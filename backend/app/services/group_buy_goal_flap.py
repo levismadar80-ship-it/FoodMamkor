@@ -66,7 +66,7 @@ def send_below_goal_emails(
 ) -> None:
     """BackgroundTask: one email per participant who stayed. Never raises
     past one recipient — send_email is fail-open."""
-    subject = f'מהמקור — הקבוצה "{title}" ירדה מתחת ליעד'
+    subject = f'מהמקור: הקבוצה "{title}" ירדה מתחת ליעד'
     url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
     body = (
         "שלום,\n\n"
@@ -77,7 +77,9 @@ def send_below_goal_emails(
         "בברכה,\nצוות מהמקור"
     )
     for to in emails:
-        send_email(to, subject, body, test_cause=test_cause)
+        send_email(
+            to, subject, body, test_cause=test_cause, kind="group_buy_below_goal"
+        )
 
 
 def notify_below_goal(

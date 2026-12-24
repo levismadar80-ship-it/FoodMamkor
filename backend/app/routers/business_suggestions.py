@@ -28,6 +28,7 @@ from app.models.models import OutreachLead, User
 from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
+from app.services.human_check import require_human  # MEH-4467
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -133,6 +134,8 @@ def submit_business_suggestion(
     # either — the point is that nobody is bothered by this traffic.
     if (body.company or "").strip():
         return BusinessSuggestionAck()
+
+    require_human(request, "business_suggestion")  # MEH-4467
 
     if body.own_business:
         _submit_own_business(db, body, background_tasks)

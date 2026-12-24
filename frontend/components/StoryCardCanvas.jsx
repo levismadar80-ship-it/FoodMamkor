@@ -420,7 +420,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     }
   };
 
-  const caption = `${t("caption_prefix")}\n${t("caption_from", { name: producer.name, city: producer.city || t("default_country") })} — ${
+  const caption = `${t("caption_prefix")}\n${t("caption_from", { name: producer.name, city: producer.city || t("default_country") })}, ${
     producer.categories?.map((c) => c.name).join(", ") || ""
   }\n${producer.short_description || producer.description?.slice(0, 100) || ""}\n${t("caption_link", { url: `${SITE_HOST}/p/${producer.slug || ""}` })}${
     // Sapir 22/12/2026: the owner's caption tags Mehamakor; the admin card is our own post.
@@ -454,7 +454,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="shrink-0 rounded-full p-1 text-muted hover:bg-background-alt hover:text-text transition"
+            className="tap-area shrink-0 rounded-full p-1 text-muted hover:bg-background-alt hover:text-text transition"
           >
             <X size={18} aria-hidden="true" />
           </Pressable>
@@ -487,7 +487,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
           onClick={download}
           disabled={!rendered}
           data-testid="story-card-download"
-          className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
+          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
         >
           <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
           {downloadLabel}
@@ -509,7 +509,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
         <Pressable
           onClick={copyCaption}
           data-testid="story-card-copy-caption"
-          className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
+          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
         >
           {captionCopied ? copiedLabel : copyLabel}
         </Pressable>

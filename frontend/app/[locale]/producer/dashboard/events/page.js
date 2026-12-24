@@ -9,18 +9,19 @@
  * Create is reachable from the header CTA.
  */
 
-import { Link, useRouter } from "@/i18n/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Link } from "@/i18n/navigation";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useOwnerList } from "@/lib/use-owner-list";
 import { showToast } from "@/lib/toast";
 import { formatEventDate } from "@/lib/format-date";
 import { detailToMessage } from "@/lib/errors";
 // MEH-999: the empty list was a bare <p> — now the shared EmptyState, same as
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
+import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
@@ -29,6 +30,9 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
+import { eventPast, splitOwnerEvents } from "@/lib/owner-lists";
+import useRevealRow from "@/lib/reveal-row";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -40,37 +44,26 @@ const NOT_LIVE_NOTE_KEY = {
 
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
+  const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [items, setItems] = useState(null);
+  const { user, allowed, items, setItems, loadFailed, retry } = useOwnerList("/events/mine");
   const [busyId, setBusyId] = useState(null);
+  const reveal = useRevealRow();
 
-  const load = useCallback(() => {
-    api.get("/events/mine").then((r) => setItems(r.data)).catch(() => setItems([]));
-  }, []);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    load();
-  }, [user, authLoading, router, load]);
-
-  if (authLoading || !user || user.role !== "producer") return null;
+  if (!allowed) return null;
 
   // Cancel/reactivate: optimistic is_active flip, revert on error.
   const toggleActive = async (ev) => {
     const next = !ev.is_active;
     setBusyId(ev.id);
     setItems((list) => list.map((e) => (e.id === ev.id ? { ...e, is_active: next } : e)));
+    reveal(ev.id); // it moves between the running rows and the closed section
     try {
       await api.put(`/events/${ev.id}`, { is_active: next });
     } catch (err) {
       setItems((list) => list.map((e) => (e.id === ev.id ? { ...e, is_active: ev.is_active } : e)));
+      reveal(ev.id);
       showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
     } finally {
       setBusyId(null);
@@ -88,6 +81,62 @@ export default function ManageEventsPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const split = splitOwnerEvents(items ?? [], today);
+
+  /** @param {any} ev @param {boolean} ended a plain row inside the closed section */
+  const renderRow = (ev, ended) => {
+    // MEH-2430: a past event read «פעיל» with a «ביטול» button (staging
+    // 27/10: an event from 23/09). Past = before Israel's today, the
+    // same calendar the public list filters on (events.py:114).
+    const past = eventPast(ev, today);
+    return (
+    <li
+      key={ev.id}
+      data-owner-row={ev.id}
+      tabIndex={-1}
+      data-testid="manage-event-row"
+      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${ev.is_active || past ? "border-border" : "border-warning-300 bg-warning-50/40"}`}
+    >
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="font-semibold text-text truncate">{ev.title}</h2>
+            {past ? (
+              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+                {t("badge_past")}
+              </span>
+            ) : (
+              <span
+                className={`text-xs px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
+              >
+                {ev.is_active ? t("badge_active") : t("badge_inactive")}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-fg-muted mt-1">
+            {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+            {ev.city ? ` · ${ev.city}` : ""}
+          </p>
+        </div>
+        <ManageRowActions
+          t={t}
+          title={ev.title}
+          editHref={`/producer/dashboard/events/${ev.id}/edit`}
+          duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
+          duplicateTestId={`duplicate-${ev.id}`}
+          toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
+          onDelete={() => remove(ev)}
+          busy={busyId === ev.id}
+        />
+      </div>
+      {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
+      {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (
+        <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} />
+      )}
+    </li>
+    );
   };
 
   return (
@@ -123,7 +172,9 @@ export default function ManageEventsPage() {
           {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
         </p>
       )}
-      {items === null ? (
+      {loadFailed ? (
+        <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />
+      ) : items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
         <EmptyState
@@ -134,58 +185,7 @@ export default function ManageEventsPage() {
           ctaHref="/producer/dashboard/events/new"
         />
       ) : (
-        <ul className="space-y-3">
-          {items.map((ev) => {
-            // MEH-2430: a past event read «פעיל» with a «ביטול» button (staging
-            // 27/10: an event from 23/09). Past = before Israel's today, the
-            // same calendar the public list filters on (events.py:114).
-            const past = ev.event_date < today;
-            return (
-            <li
-              key={ev.id}
-              data-testid="manage-event-row"
-              className={`bg-surface border rounded-md p-4 ${ev.is_active || past ? "border-border" : "border-warning-300 bg-warning-50/40"}`}
-            >
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-semibold text-text truncate">{ev.title}</h2>
-                    {past ? (
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                        {t("badge_past")}
-                      </span>
-                    ) : (
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
-                      >
-                        {ev.is_active ? t("badge_active") : t("badge_inactive")}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-fg-muted mt-1">
-                    {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-                    {ev.city ? ` · ${ev.city}` : ""}
-                  </p>
-                </div>
-                <ManageRowActions
-                  t={t}
-                  title={ev.title}
-                  editHref={`/producer/dashboard/events/${ev.id}/edit`}
-                  duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
-                  duplicateTestId={`duplicate-${ev.id}`}
-                  toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
-                  onDelete={() => remove(ev)}
-                  busy={busyId === ev.id}
-                />
-              </div>
-              {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
-              {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (
-                <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} />
-              )}
-            </li>
-            );
-          })}
-        </ul>
+        <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
       )}
     </DashboardPage>
   );

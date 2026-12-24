@@ -3,7 +3,7 @@
 /**
  * Module:   OrderSheet
  * Purpose:  The order request itself, opened from the order bar: how she
- *           gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account phone), a
+ *           gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account phone or this device proved it, MEH-3684), a
  *           note, the price with the delivery fee, the disclosure lines, and
  *           «שליחת הבקשה». On success the page moves to the order's status
  *           page, its token in the hash.
@@ -87,12 +87,16 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
+import { onSignOut } from "@/lib/sign-out-cleanup";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
+import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
+import { useCityLabel } from "@/lib/place-names-context";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -104,14 +108,17 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
+// MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
-/** Tests only: start every case from an empty sheet. */
+/** On sign-out, and in tests: the next sheet starts empty. */
 export function forgetOrderDrafts() {
   drafts.clear();
+  forgetChosenWay();
 }
+onSignOut(forgetOrderDrafts);
 
 /** @param {Record<string, any>} form */
 function keptPart(form) {
@@ -135,6 +142,7 @@ const keepOpen = () => {};
  */
 export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
   const menu = updatedMenu?.base === initialMenu ? updatedMenu.menu : initialMenu;
@@ -169,7 +177,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
-      fulfilment: ways[0] ?? "pickup",
+      // MEH-3080: the way she already chose in this visit, when it is offered here.
+      fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
+      wayPicked: false,
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
       // MEH-4231: the city she saved on the site (or in her profile) starts
@@ -187,9 +197,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       repeat: false,
     };
     const kept = drafts.get(producer.id);
-    // A kept fulfilment the menu no longer offers falls back to the first.
-    if (kept && !(/** @type {string[]} */ (ways)).includes(kept.fulfilment)) return { ...blank, ...kept, fulfilment: blank.fulfilment };
-    return { ...blank, ...kept };
+    // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
+    const keepsWay = kept?.wayPicked && (/** @type {string[]} */ (ways)).includes(kept.fulfilment);
+    return { ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment };
   });
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));
@@ -200,7 +210,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
   const [codeAsked, setCodeAsked] = useState(false);
   // MEH-4200: the owner's own order asks no code, so the field shows none.
-  const verified = manual || (!codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone));
+  // MEH-3684: a guest who proved this phone on this device skips it too.
+  const known = useKnownPhone(form.phone, !signedIn && !manual && !inert);
+  const verified = manual || (!codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone))));
   // Auth can resolve after the sheet opened: fill what is still empty.
   useEffect(() => {
     if (!me) return;
@@ -237,10 +249,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
   // MEH-4191: two pickup points or more: she picks the point first, then sees
   // only its days and times. A kept point no longer offered is dropped.
-  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
+  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points, cityLabel) : [];
   const place = places.some((point) => point.id === form.place) ? form.place : "";
   // MEH-4231: one place or none to choose: the sheet still says where.
-  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations }) : null;
+  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations, cityLabel }) : null;
   // MEH-4207: a delivery is offered only at hours that reach her city, so a
   // business with zones or delivery days asks the city before the time.
   // The business adding an order she agreed by phone may pick any hour.
@@ -336,7 +348,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   };
 
   // MEH-4231: no delivery to her city: one tap back to pickup, when offered.
-  const toPickup = () => set({ fulfilment: "pickup", slot: "" });
+  const pickWay = (/** @type {string} */ way) => {
+    if (!manual) noteChosenWay(way);
+    set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), wayPicked: true, slot: "" });
+  };
+  const toPickup = () => pickWay("pickup");
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
@@ -360,7 +376,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
+        <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (
           <>

@@ -20,12 +20,14 @@ import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
+import { publicOrigin } from "@/lib/admin-host";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonTable } from "@/components/Skeleton";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -62,19 +64,6 @@ const WA_TEMPLATE_KEYS = [{ key: "warm" }, { key: "professional" }, { key: "shor
 // set, newest first, so a slice keeps order and filters exact.
 const PAGE_SIZE = 25;
 
-// Shown until the summary arrives (and if it fails, next to the error row).
-const EMPTY_METRICS = {
-  total: 0,
-  new: 0,
-  contacted: 0,
-  replied: 0,
-  registered: 0,
-  declined: 0,
-  community: 0,
-  self_request: 0,
-};
-
-
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
@@ -97,7 +86,7 @@ export default function AdminOutreachPage() {
   const list = useAdminList("/admin/outreach", { params });
   const summary = useUserApi("/admin/outreach/metrics/summary");
   const leads = list.rows;
-  const metrics = summary.data ?? EMPTY_METRICS;
+  const metrics = summary.data ?? {};
   // The counters and the rows arrive together, as before: no zero counters
   // next to real rows.
   const loading = list.loading || (summary.data === undefined && !summary.error);
@@ -149,7 +138,7 @@ export default function AdminOutreachPage() {
       setLeads((prev) => prev.map((l) => (l.id === id ? r.data : l)));
       // Copy the link to clipboard immediately so the admin can paste
       // it into WhatsApp / the phone call.
-      const url = `${window.location.origin}/register/producer?prefill=${r.data.prefill_token}`;
+      const url = `${publicOrigin()}/register/producer?prefill=${r.data.prefill_token}`;
       // The prefill was created either way; the toast says whether the link
       // really reached the clipboard (it used to say «הועתק» on a failed copy).
       if (await copyText(url)) showToast.success(t("outreach.toasts.link_copied"));
@@ -183,7 +172,7 @@ export default function AdminOutreachPage() {
         <Pressable
           type="button"
           onClick={() => setScriptOpen(true)}
-          className="text-sm text-primary hover:underline inline-flex items-center gap-1.5"
+          className="tap-area text-sm text-primary hover:underline inline-flex items-center gap-1.5"
         >
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
@@ -270,8 +259,8 @@ export default function AdminOutreachPage() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="text-center py-8 text-muted">
-                    {t("outreach.loading_leads")}
+                  <td colSpan={7} className="py-2">
+                    <SkeletonTable rowsOnly rows={5} cols={7} label={t("outreach.loading_leads")} />
                   </td>
                 </tr>
               )}
@@ -543,7 +532,8 @@ function StatusChip({ id, label, count, active, onClick }) {
     >
       {label}
       <span className={`numeric text-xs font-bold ${active ? "text-white/85" : "text-fg-muted"}`}>
-        {count ?? 0}
+        {/* Unknown yet is not zero: a digit-wide space holds the place (MEH-3068). */}
+        {count ?? "\u2007"}
       </span>
     </Pressable>
   );
@@ -656,7 +646,7 @@ function AddLeadModal({ onClose, onCreated }) {
           <Pressable
             type="button"
             onClick={onClose}
-            className="flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
+            className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
           >
             {t("common.cancel")}
           </Pressable>
@@ -712,7 +702,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const openTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${window.location.origin}/register/producer?prefill=${fresh.prefill_token}`;
+    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
     // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
     const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
       .replaceAll("{name}", fresh.name)
@@ -724,7 +714,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const copyTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${window.location.origin}/register/producer?prefill=${fresh.prefill_token}`;
+    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
     // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
     const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
       .replaceAll("{name}", fresh.name)
@@ -773,7 +763,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
         <Pressable
           type="button"
           onClick={onClose}
-          className="w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
+          className="min-h-touch md:min-h-0 w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
         >
           {t("outreach.modal_wa.close")}
         </Pressable>

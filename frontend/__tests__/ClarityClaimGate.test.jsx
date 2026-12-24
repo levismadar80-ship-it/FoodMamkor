@@ -27,11 +27,31 @@ describe("ClarityScript on the claim link", () => {
     ["/en/verify-email"],
     // MEH-4232: the token rides after `#`, and Clarity keeps the hash too.
     ["/order/handover"],
+    // MEH-4783: the link to someone's saved businesses.
+    ["/favorites/shared/tttttttttttttttttttttt"],
+    ["/en/favorites/shared/tttttttttttttttttttttt"],
     ["/en/order/handover"],
     ["/order/0b6c1c1e-0000-4000-8000-000000000000"],
   ])("%s: not loaded", (path) => {
     pathname = path;
     render(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+  });
+
+  // MEH-4783
+  it("a shared list sent to /login by a heart: not loaded", () => {
+    pathname = "/login";
+    window.history.replaceState(null, "", "/login?redirect=%2Ffavorites%2Fshared%2Ftttttttttttttttttttttt");
+    render(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("stays off after leaving a shared list, because «back» returns to it", () => {
+    pathname = "/favorites/shared/tttttttttttttttttttttt";
+    const { rerender } = render(<ClarityScript projectId="p1" />);
+    pathname = "/some-farm";
+    rerender(<ClarityScript projectId="p1" />);
     expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
   });
 

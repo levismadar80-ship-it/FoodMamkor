@@ -30,7 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
-import { loadOrdersBetween, shekelsText } from "@/lib/product-orders";
+import { loadOrdersBetween, shekelsText, withAnswers } from "@/lib/product-orders";
 import { VIEWS, dayGroups, rangeOf, shift, summary } from "@/lib/order-calendar";
 import useIsraelToday from "@/lib/use-israel-today";
 import OrdersCalendarDay from "./OrdersCalendarDay";
@@ -38,7 +38,7 @@ import OrdersCalendarDay from "./OrdersCalendarDay";
 /** @param {{ label: string, value: string, tone?: string, testId: string }} props */
 function Stat({ label, value, tone = "bg-surface-card", testId }) {
   return (
-    <div className={`rounded-lg border border-border p-3 ${tone}`} data-testid={testId}>
+    <div className={`rounded-lg border border-border p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="text-lg font-bold tabular-nums text-text">{value}</div>
     </div>
@@ -51,7 +51,7 @@ function Stats({ orders }) {
   const tOrders = useTranslations("dashboard.producer.orders");
   const s = summary(orders);
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-x-2">
       <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
       <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)}\u00A0${MARKET.currencySymbol}`} testId="calendar-stat-total" />
       <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)}\u00A0${MARKET.currencySymbol}`} tone="bg-primary/5" testId="calendar-stat-to-collect" />
@@ -124,15 +124,18 @@ function useRangeOrders(view, anchor) {
 
 /**
  * `onChanged` is the page's own update, so the status board, the prep list
- * and the tab counts see an order changed here too.
- * @param {{ payLink?: string | null, onChanged?: (order: any) => void }} props
+ * and the tab counts see an order changed here too. `board`: the page's own
+ * orders; one answered in «מחכות לטיפול», above this view, reads here as it
+ * is now and not as it was when the range loaded.
+ * @param {{ board?: any[], payLink?: string | null, onChanged?: (order: any) => void }} props
  */
-export default function OrdersCalendar({ payLink = null, onChanged }) {
+export default function OrdersCalendar({ board = [], payLink = null, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const today = useIsraelToday();
   const [view, setView] = useState(/** @type {"day"|"week"|"month"} */ ("week"));
   const [anchor, setAnchor] = useState(today);
-  const { orders, failed, replace, retry } = useRangeOrders(view, anchor);
+  const { orders: loaded, failed, replace, retry } = useRangeOrders(view, anchor);
+  const orders = loaded && withAnswers(loaded, board);
   const changed = (/** @type {any} */ order) => {
     replace(order);
     onChanged?.(order);

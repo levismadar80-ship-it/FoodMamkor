@@ -125,7 +125,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
             type="button"
             onClick={() => search()}
             disabled={searching}
-            className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {searching ? t("searching") : t("search_google")}
           </Pressable>
@@ -157,7 +157,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
               <Pressable
                 type="submit"
                 disabled={searching || saving || !manual.trim()}
-                className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t("manual_submit")}
               </Pressable>

@@ -40,7 +40,8 @@ import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildOrganizerJsonLd, serializeJsonLd, clampDescription } from "@/lib/seo"; // MEH-3348
+import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences } from "@/lib/seo"; // MEH-3348
+import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -105,10 +106,7 @@ export async function generateMetadata(props) {
   const t = await getTranslations({ locale, namespace: "organizers.page" });
   // MEH-4459: tagline and description together, as on a business page, cut
   // on a word. The tagline alone left ~90 characters.
-  const ownText = [organizer.short_description, organizer.description]
-    .map((s) => s?.trim())
-    .filter(Boolean)
-    .join(" — ");
+  const ownText = joinSentences([organizer.short_description, organizer.description]);
   const description =
     clampDescription(ownText) || t("meta_description_fallback", { name: organizer.name });
   return {
@@ -133,7 +131,7 @@ export async function generateMetadata(props) {
 
 // MEH-3459: ContactCard draws its white frame even with nothing inside, so
 // the page asks first — 0 filled channels = no card at all.
-const CHANNEL_KEYS = ["whatsapp", "phone", "email", "instagram", "website", "facebook", "whatsapp_group", "external_order"];
+const CHANNEL_KEYS = ["whatsapp", "phone", "email", "instagram", "website", "facebook", "tiktok", "whatsapp_group", "external_order"];
 function hasAnyChannel(organizer) {
   return CHANNEL_KEYS.some((key) => contactHref(key, organizer));
 }
@@ -230,7 +228,7 @@ export default async function OrganizerPage(props) {
           <PageTitle kind="page">{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
-              {organizer.city}
+              {cityLabelFor(locale, organizer.city)}
               {organizer.city && organizer.established_year ? " · " : null}
               {/* MEH-2475: the quiet «since» line, as on a business masthead
                   (ProducerHeader established-year). Absent when unset. */}

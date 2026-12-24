@@ -15,6 +15,7 @@ import { useTranslations, useLocale } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
@@ -75,7 +76,7 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
  *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
- *     so the desktop footer is half as tall. «גלו» (at most 7 links) is always
+ *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 7 links) is always
  *     shorter than its neighbours (8 each), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
@@ -129,8 +130,10 @@ export default function Footer({ year }) {
     if (!email) return;
     setStatus("loading");
     setMessage("");
+    // The column, not the form: the form's arrow button is centred on its height.
+    const host = e.currentTarget.closest("#newsletter");
     try {
-      await api.post("/newsletter", { email });
+      await api.post("/newsletter", { email }, ...(await humanCheck("newsletter", host)));
       setStatus("success");
       setMessage(t("nav.footer.newsletter_success"));
       setEmail("");
@@ -371,7 +374,7 @@ export default function Footer({ year }) {
                           <Link prefetch={false}
                             href={link.href}
                             {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                            className="flex w-fit min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8 md:min-w-8"
+                            className="flex w-fit min-w-touch min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8 md:min-w-8"
                           >
                             {link.label}
                           </Link>
@@ -507,6 +510,9 @@ export default function Footer({ year }) {
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
               { href: "/accessibility", label: t("nav.footer.accessibility") },
+              // The help page, next to «צרו קשר»: a question often has an
+              // answer there already (Sapir 23/12/2026, Refs MEH-4467).
+              { href: "/help", label: t("nav.footer.help") },
               // MEH-1312: "צרו קשר" — Sapir-approved ADR-024 exception (18/07),
               // contact is a top-3 expected footer utility link. MEH-2832: the
               // target is /contact, the site's one contact form (was /about#contact).

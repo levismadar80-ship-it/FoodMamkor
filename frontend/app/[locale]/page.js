@@ -33,6 +33,7 @@ import { preloadHeroImage } from "@/lib/home-hero-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { budgetHomeFeed } from "@/lib/home-feed-budget"; // MEH-3080
 import { selectFeaturedProducer } from "@/lib/featured-producer"; // MEH-4406
+import { withFeaturedProducts } from "@/lib/featured-products-ssr";
 import { homeClockNow } from "@/lib/home-clock-ssr"; // MEH-4406
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -153,11 +154,16 @@ async function fetchFirstPaint() {
   // (one business with 191 cities put this page over the byte budget).
   const cards = slimCardList(producers);
   const feed = budgetHomeFeed(cards, totals["/producers"]);
+  // The band's products come with the page: read later, a business without
+  // product photos closed the row's place and moved the page under the reader.
+  const featured = await withFeaturedProducts(
+    selectFeaturedProducer(Array.isArray(cards) ? cards : [], new Date(clock)),
+  );
   return {
     // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.
     producers: feed.producers,
     producersTotal: feed.total,
-    featured: selectFeaturedProducer(Array.isArray(cards) ? cards : [], new Date(clock)),
+    featured,
     catalogWhole: feed.whole,
     categoryIds: feed.categoryIds,
     categories,

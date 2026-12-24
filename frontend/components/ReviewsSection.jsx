@@ -7,7 +7,7 @@ import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, errorMessage } from "@/lib/errors";
 import {
   CONTACTED_EVENT,
   contactedMethodLocal,
@@ -32,9 +32,11 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
@@ -152,7 +154,7 @@ export function StarRow({ value, size = 16, ariaLabel }) {
 }
 
 // Reviews the list opens with ("הצג עוד" adds 3 more); also the loading rows (MEH-3819).
-const INITIAL_VISIBLE = 3;
+const INITIAL_VISIBLE = 2;
 
 // MEH-1337: Google-style distribution — one row per star, 5★ first. Shown
 // only from DISTRIBUTION_MIN visible reviews (fewer has nothing to distribute).
@@ -281,18 +283,13 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         )}
         <div className="flex items-center gap-4 mt-2">
           {/* MEH-1103: action buttons carry min-h-touch (WCAG 2.5.5). */}
-          <Pressable
-            type="button"
-            onClick={save}
-            disabled={saving || draft.trim().length < 2}
-            className="min-h-touch bg-primary-dark text-white px-5 py-1.5 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
-          >
-            {saving ? t("submit_saving") : t("reply_save")}
-          </Pressable>
+          <Button size="sm" onClick={save} loading={saving} disabled={draft.trim().length < 2}>
+            {t("reply_save")}
+          </Button>
           <Pressable
             type="button"
             onClick={() => { setDraft(reply || ""); setEditing(false); setError(""); }}
-            className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
+            className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm text-fg-muted hover:text-text transition"
           >
             {t("cancel")}
           </Pressable>
@@ -382,8 +379,12 @@ export default function ReviewsSection({
     seeded?.rating_counts && typeof seeded.rating_counts === "object" ? seeded.rating_counts : null,
   );
   const [page, setPage] = useState(1);
-  // Reviews render 3-at-a-time; "הצג עוד" reveals +3 and appends the next
-  // server page when the local buffer runs out (replaces the old carousel).
+  // Two reviews, then «הצגת כל N הביקורות» (Sapir 23/12): one tap shows them
+  // all, read page by page from the server.
+  // Rows read from page 2 on. On Back the page's effects run again (Activity)
+  // and page 1 is re-read: these stay under it, and the rest stays shown.
+  const laterIdsRef = useRef(/** @type {Set<any>} */ (new Set()));
+  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
@@ -431,6 +432,7 @@ export default function ReviewsSection({
   // Page 1's read has ended (with an answer or an error); until then a star
   // tapped on the contact row waits for it (ReviewInviteCard `waiting`).
   const [firstReadDone, setFirstReadDone] = useState(false);
+  const [loadError, setLoadError] = useState("");
   // The answer is about one account: sign-out or a switch drops it. Signing
   // in resolves after the read started, so null -> id keeps it.
   const [answerFor, setAnswerFor] = useState(user?.id ?? null);
@@ -525,15 +527,17 @@ export default function ReviewsSection({
   }, [draftOpenedFor, draftFor, producerId]); // eslint-disable-line react-hooks/exhaustive-deps -- rePingOnce reads the current user and gate; it runs once per opened draft
 
   const fetchPage = (p) => {
-    if (inFlightRef.current) return; // HOT-018: drop overlapping requests
+    if (inFlightRef.current) return Promise.resolve(false); // HOT-018: drop overlapping requests
     inFlightRef.current = true;
     setLoading(true);
+    setLoadError("");
     // MEH-3836: page 1 joins the header quote's read (lib/reviews-page.js).
     const read =
       p === 1
         ? readFirstReviewsPage(producerId)
-        : api.get(`/producers/${producerId}/reviews`, { params: { page: p } }).then((r) => r.data);
-    read
+        : // guard-ok: read's own .catch below records the failure
+          api.get(`/producers/${producerId}/reviews`, { params: { page: p } }).then((r) => r.data);
+    return read
       .then((data) => {
         const r = { data };
         const fresh = Array.isArray(r.data?.reviews) ? r.data.reviews : [];
@@ -544,21 +548,28 @@ export default function ReviewsSection({
         // to 60 s old: a row removed since then goes, a new one comes first,
         // and the browser's `is_mine` is on them). A row posted on this page
         // before the read ended stays. Later pages append.
+        if (p !== 1) fresh.forEach((x) => laterIdsRef.current.add(x.id));
         setReviews((prev) => {
           const seen = new Set(prev.map((x) => x.id));
           if (p !== 1) return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
           const freshIds = new Set(fresh.map((x) => x.id));
-          const postedHere = prev.filter((x) => !freshIds.has(x.id) && !seededIdsRef.current.has(x.id));
-          return [...postedHere, ...fresh];
+          const kept = prev.filter((x) => !freshIds.has(x.id));
+          const later = kept.filter((x) => laterIdsRef.current.has(x.id));
+          const postedHere = kept.filter((x) => !laterIdsRef.current.has(x.id) && !seededIdsRef.current.has(x.id));
+          return [...postedHere, ...fresh, ...later];
         });
         setTotal(r.data?.total ?? 0);
         setPages(r.data?.pages ?? 1);
         const rc = r.data?.rating_counts;
         if (rc && typeof rc === "object") setRatingCounts(rc);
-        setPage(p);
+        setPage((prev) => Math.max(prev, p));
         if (p === 1) setCanWriteFirst(r.data?.can_write_first === true);
+        return true;
       })
-      .catch(() => {})
+      .catch((err) => {
+        setLoadError(errorMessage(err, tError));
+        return false;
+      })
       .finally(() => {
         inFlightRef.current = false;
         setLoading(false);
@@ -606,6 +617,10 @@ export default function ReviewsSection({
   // the public payload any more.
   const mine = user ? reviews.find((r) => r.is_mine) : undefined;
   const [prefilledFrom, setPrefilledFrom] = useState(/** @type {any} */ (null));
+  // MEH-3625: the photos sent replace the saved ones, so no photo is added
+  // while a review she already has may be out of sight (the read failed, or
+  // it is on a later page).
+  const ownReviewKnown = Boolean(mine) || (firstReadDone && !loadError && (canWriteFirst || reviews.length >= total));
   if (mine && mine !== prefilledFrom) {
     setPrefilledFrom(mine);
     setStars(mine.stars);
@@ -629,9 +644,11 @@ export default function ReviewsSection({
     try {
       // MEH-1428 chunk 2: the key is sent only when a token exists, so the
       // WhatsApp-click path posts exactly the body it always did.
-      // MEH-3034: photo_urls always goes with the form, so removing the last
-      // photo ([]) removes it on the server too.
-      const base = { stars, body, photo_urls: photos };
+      // MEH-3034: photo_urls goes with an opened review, so removing its last
+      // photo ([]) removes it on the server too. MEH-3625: a form that never
+      // loaded a review sends no empty list; one saved before (the read
+      // failed, or it is on a later page) would lose its photos.
+      const base = photos.length > 0 || prefilledFrom ? { stars, body, photo_urls: photos } : { stars, body };
       const payload = inviteToken ? { ...base, review_token: inviteToken } : base;
       const r = await api.post(`/producers/${producerId}/reviews`, payload);
       // MEH-3221: one review per user per business, so the previous one is
@@ -657,14 +674,22 @@ export default function ReviewsSection({
     setReviews((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   };
 
-  // Reveal +3; when the local buffer is exhausted and more server pages remain,
-  // append the next page. The button is disabled while loading (below) so this
-  // can't race the HOT-018 in-flight lock.
-  const handleShowMore = () => {
-    const next = visibleCount + 3;
-    setVisibleCount(next);
-    if (next > reviews.length && page < pages) {
-      fetchPage(page + 1);
+  // The rows already here at once, then the remaining pages in order. A page
+  // that fails shows «לנסות שוב» in the button's place, and it goes on from there.
+  const hasMore = reviews.length > visibleCount || page < pages;
+  /** @param {import("react").MouseEvent} [e] none on a retry */
+  const handleShowAll = async (e) => {
+    const byKeyboard = e?.detail === 0;
+    setVisibleCount(Infinity);
+    for (let p = page + 1; p <= pages; p += 1) {
+      if (!(await fetchPage(p))) return;
+    }
+    // The button is gone now; a keyboard reader goes on from the first new row.
+    if (byKeyboard) {
+      requestAnimationFrame(() => {
+        const row = listRef.current?.children[visibleCount];
+        if (row instanceof HTMLElement) row.focus();
+      });
     }
   };
 
@@ -733,7 +758,7 @@ export default function ReviewsSection({
       {/* Reviews list */}
       {/* MEH-3819: the section now mounts with the page, so its loading rows
           stand in for the list in place: one row per review that will show
-          (up to the 3 the list opens with), and none for a business with no
+          (up to the two the list opens with), and none for a business with no
           reviews — its empty state is drawn at once, and the read confirms it. */}
       {loading && reviews.length === 0 && total > 0 ? (
         <>
@@ -743,6 +768,8 @@ export default function ReviewsSection({
           <SkeletonReviewRows count={Math.min(total, INITIAL_VISIBLE)} label={t("loading")} />
           {total > INITIAL_VISIBLE && <div className="mt-4 min-h-touch" aria-hidden="true" data-testid="reviews-show-more-slot" />}
         </>
+      ) : loadError && reviews.length === 0 && total > 0 ? (
+        <ListLoadError message={loadError} onRetry={() => fetchPage(1)} testId="reviews-load-error" className="py-6" />
       ) : reviews.length === 0 ? (
         isOwner ? (
           <>
@@ -776,9 +803,9 @@ export default function ReviewsSection({
         )
       ) : (
         <>
-          <div className="divide-y divide-border">
+          <div ref={listRef} className="divide-y divide-border">
             {reviews.slice(0, visibleCount).map((review) => (
-              <div key={review.id} className="bg-background py-6">
+              <div key={review.id} tabIndex={-1} data-testid="review-item" className="bg-background py-6">
                 {/* MEH-2592: initial circle · name + date, stars under the name —
                     the stars used to sit at the far edge of the screen, away
                     from the person who gave them. */}
@@ -843,14 +870,16 @@ export default function ReviewsSection({
             ))}
           </div>
 
-          {visibleCount < total && (
+          {loadError && hasMore && visibleCount > reviews.length ? (
+            <ListLoadError message={loadError} onRetry={() => handleShowAll()} testId="reviews-more-error" className="py-6" />
+          ) : hasMore && (
             // Centered CTA — justify-center is the direction-neutral horizontal-
             // center idiom (no physical props). Replaces the MEH-877 carousel.
-            // "הצג עוד" only — no "show less" (MEH-1387 anti-pattern).
+            // One way only — no "show less" (MEH-1387 anti-pattern).
             // MEH-2592: a full-width button, like Airbnb's «הצגת כל הביקורות».
             // MEH-3052: the shared ShowMore (block) — one look site-wide.
             <div className="mt-4">
-              <ShowMore onClick={handleShowMore} disabled={loading} label={t("show_more")} />
+              <ShowMore onClick={handleShowAll} disabled={loading} label={t("show_all", { count: total })} />
             </div>
           )}
         </>
@@ -928,20 +957,16 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
-            <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />
+            {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>
                 {error}
               </InlineMessage>
             )}
             <div className="flex items-center gap-4">
-              <Pressable
-                type="submit"
-                disabled={submitting || photoBusy}
-                className="min-h-touch bg-primary-dark text-white px-6 py-2 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
-              >
-                {submitting ? t("submit_saving") : t("submit")}
-              </Pressable>
+              <Button type="submit" size="sm" loading={submitting} disabled={photoBusy}>
+                {t("submit")}
+              </Button>
               <Pressable
                 type="button"
                 onClick={() => {
@@ -949,7 +974,7 @@ export default function ReviewsSection({
                   // MEH-3034: photos picked and not sent are dropped with the form.
                   setPhotos(mine?.photos || []);
                 }}
-                className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
+                className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
               </Pressable>

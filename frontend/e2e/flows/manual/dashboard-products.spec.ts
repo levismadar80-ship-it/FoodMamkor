@@ -156,7 +156,7 @@ test.describe("products card — mount and add", () => {
     await stubEdit(page, [product({ id: 1, name: "חלה" })]);
     await openProducts(page);
     await expect(card(page)).toContainText("מוצרים");
-    await expect(body(page).getByText("המוצרים יוצגו ברשימה בעמוד העסק — עם השם, התיאור והמחיר שממלאים כאן.")).toBeVisible();
+    await expect(body(page).getByText("המוצרים יוצגו ברשימה בעמוד העסק, עם השם, התיאור והמחיר שממלאים כאן.")).toBeVisible();
     await expect(rowOf(page, "חלה")).toBeVisible();
   });
 
@@ -428,25 +428,35 @@ test.describe("products card — edit flow", () => {
     await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
   });
 
-  // MT:MEH-295:10 — the end-to-end row's third leg: delete asks in a dialog; cancel keeps the row, confirm DELETEs and removes it.
-  test("delete asks in a dialog — cancel keeps the row and sends nothing; confirm DELETEs and removes it", async ({ page }) => {
+  // MT:MEH-295:10 — the end-to-end row's third leg: delete asks in a dialog; cancel keeps the row; confirm removes it, «ביטול» in the toast brings it back (MEH-4467), and the DELETE leaves when the toast closes.
+  test("delete asks in a dialog — cancel keeps the row and sends nothing; confirm removes it, undo restores it, the DELETE leaves with the toast", async ({ page }) => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
     await openProducts(page);
     await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
     const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("הפעולה לא ניתנת לביטול.")).toBeVisible();
+    await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
     await dialog.getByRole("button", { name: "ביטול" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(rowOf(page, "לחם שיפון")).toBeVisible();
     expect(writes, "cancel must not DELETE").toHaveLength(0);
 
-    await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
-    await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
-    await expect(page.getByText("המוצר נמחק")).toBeVisible();
-    await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
-    await expect(rowOf(page, "חלה")).toBeVisible();
+    const confirmDelete = async () => {
+      await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
+      await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
+      await expect(page.getByText("המוצר נמחק")).toBeVisible();
+      await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
+      await expect(rowOf(page, "חלה")).toBeVisible();
+    };
+    await confirmDelete();
+    await page.getByTestId("toast-action").click();
+    await expect(rowOf(page, "לחם שיפון")).toBeVisible();
+    await expect(page.getByText("המוצר נמחק")).toHaveCount(0);
+    expect(writes, "undo must not DELETE").toHaveLength(0);
+
+    await confirmDelete();
+    await expect.poll(() => writes.length, { message: "the DELETE never left the browser", timeout: 15_000 }).toBe(1);
     expect(writes.map((w) => [w.method, w.url])).toEqual([["DELETE", "/producers/me/products/2"]]);
   });
 });

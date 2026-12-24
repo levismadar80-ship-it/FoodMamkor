@@ -128,7 +128,13 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      notice period and how written notice is given; «unpaid» gains
 #      UNPAID_SETTLE_DAYS (below) and a good-faith dispute; §12.2 says an
 #      automatic approval happens on sending. Not a v7: v6 was never released.
-TERMS_VERSION: str = "2026-12-v6"
+#   v7 ("2026-12-v7") — MEH-4159: §5 says what the organic and olive-oil badges
+#      mean (a document was checked, not the produce) and when they come down.
+#      Also in v7 — MEH-3180: §11 «nochoice» says that «page only» still
+#      carries the commission on paid bookings, product orders included. The
+#      code already counted them; the terms said only «free». No re-consent:
+#      like v3–v6, stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12-v7"
 
 # Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;

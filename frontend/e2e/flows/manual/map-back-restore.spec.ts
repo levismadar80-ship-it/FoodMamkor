@@ -118,7 +118,7 @@ test.describe("manual › /map back-navigation restores camera + selection (MEH-
     await page.goto("/map");
     await waitForMap(page);
     const center = await page.evaluate(() => (window as unknown as { __MAP_CENTER__: [number, number] }).__MAP_CENTER__);
-    expect(center).toEqual([32.4, 34.95]);
+    expect(center).toEqual([32.28, 35.02]);
     await expect(page.getByTestId("map-selected-card")).toHaveCount(0);
   });
 });

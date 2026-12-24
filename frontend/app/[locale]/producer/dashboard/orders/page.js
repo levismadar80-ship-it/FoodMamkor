@@ -3,8 +3,8 @@
 
 /**
  * Module:   dashboard/orders
- * Purpose:  «הזמנות» — the business's on-site orders (four lists, every
- *           action), and in their own tabs the products, the settings with
+ * Purpose:  «הזמנות» — the business's on-site orders (the ones to
+ *           answer first, then the lists, every action), and in their own tabs the products, the settings with
  *           the hand-over hours, and what the customers receive.
  *           Placement approved 14/11 (option B: a dashboard tab with a counter).
  * Touches:  GET /producers/me/order-settings · GET /producers/me/order-windows
@@ -28,6 +28,7 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · 23/12/2026 (orders to answer come first, OrdersWaiting.jsx)
  *           · MEH-4651 (the ring toggle; in «הגדרות» for owners since MEH-3816)
  *           · MEH-4650 (the «new order» Web Push switch under the header)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /
@@ -50,6 +51,7 @@ import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
@@ -211,6 +213,8 @@ export default function OrdersPage() {
     }));
   };
 
+  const waits = Boolean(data?.orders?.some((/** @type {any} */ o) => o.status === "pending"));
+
   // MEH-3752: beside the one-time setup it fills, not above the daily
   // orders. A draft opens the setup cards.
   const setupCards = data?.settings && (
@@ -285,9 +289,11 @@ export default function OrdersPage() {
       {!data && !failed && <Skeleton count={3} testId="orders-loading" />}
       {data?.staff && (
         <>
-          {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-          <OrderPrepList orders={data.orders} onChanged={replace} />
-          <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
+          <OrdersWaiting orders={data.orders} onChanged={replace}>
+            {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
+            <OrderPrepList orders={data.orders} onChanged={replace} />
+            <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
+          </OrdersWaiting>
         </>
       )}
       {data?.settings && tabs.section && (
@@ -303,25 +309,30 @@ export default function OrdersPage() {
           />
           <OrdersSectionTabs current={tabs.section} onChange={tabs.select} />
           <SectionPanel value="orders" current={tabs.section}>
-            {/* MEH-4200: an order she took by phone, WhatsApp or at the stall
-                goes on the same list. Once ordering is set up: before that
-                the form has no slot to offer. */}
-            {setUp && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
-                <Link href="/producer/dashboard/orders/new" className={buttonLook("primary", "md")} data-testid="manual-order-add">
-                  <Plus size={18} aria-hidden="true" />
-                  {t("manual_add")}
-                </Link>
-                <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
-              </div>
-            )}
+            {/* Right after an add its notice comes before everything, the
+                waiting orders too: it answers what she just did. */}
             <ManualOrderAdded orders={data.orders} />
-            {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-            <OrderPrepList orders={data.orders} onChanged={replace} />
-            {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
-            <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
-            {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
-            {!staffOf && <OrderMonthCard />}
+            <OrdersWaiting orders={data.orders} onChanged={replace} payLink={data.payLink}>
+              {/* MEH-4200: an order she took by phone, WhatsApp or at the stall
+                  goes on the same list. Once ordering is set up: before that
+                  the form has no slot to offer. Outlined while an order waits,
+                  so «לאשר» is the one filled button on the screen. */}
+              {setUp && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
+                  <Link href="/producer/dashboard/orders/new" className={buttonLook(waits ? "outlined" : "primary", "md")} data-testid="manual-order-add">
+                    <Plus size={18} aria-hidden="true" />
+                    {t("manual_add")}
+                  </Link>
+                  <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
+                </div>
+              )}
+              {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
+              <OrderPrepList orders={data.orders} onChanged={replace} />
+              {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
+              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
+              {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
+              {!staffOf && <OrderMonthCard />}
+            </OrdersWaiting>
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>
             {/* MEH-3216 gaps: «אזל כרגע» and the daily switches. */}

@@ -28,7 +28,7 @@ def mails(monkeypatch):
     monkeypatch.setattr(
         notifications,
         "_send_email",
-        lambda to, subject, body, test_cause=False: sent.append(
+        lambda to, subject, body, test_cause=False, kind=None: sent.append(
             (to, subject, body, test_cause)
         ),
     )
@@ -71,7 +71,7 @@ def test_open_group_past_deadline_is_cancelled_and_each_participant_mailed(db, m
     assert gb.status == "cancelled"
     assert sorted(m[0] for m in mails) == ["a@example.com", "b@example.com"]
     to, subject, body, test_cause = mails[0]
-    assert subject == 'מהמקור — הקבוצה "רכש קמח מלא" לא הגיעה ליעד'
+    assert subject == 'מהמקור: הקבוצה "רכש קמח מלא" לא הגיעה ליעד'
     assert (
         body == "שלום,\n\n"
         'הקבוצה שהצטרפתם אליה, "רכש קמח מלא" של מאפיית הגליל, לא הגיעה '
@@ -131,7 +131,7 @@ def test_group_with_no_participants_is_closed_silently(db, mails):
 def test_one_failed_email_does_not_stop_the_rest(db, monkeypatch):
     sent = []
 
-    def flaky(to, subject, body, test_cause=False):
+    def flaky(to, subject, body, test_cause=False, kind=None):
         if to == "a@example.com":
             raise RuntimeError("resend down")
         sent.append(to)

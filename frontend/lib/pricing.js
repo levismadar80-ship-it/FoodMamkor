@@ -5,7 +5,8 @@
  *           booking commissions (with and without a subscription), the results threshold and
  *           the notice period — plus the list of message keys that are
  *           allowed to talk about price at all.
- * Touches:  nothing — pure data + pure helpers, no React, no fetch, no env.
+ * Touches:  the clock, in currentPriceList() only — a prerendered page goes
+ *           through lib/pricing-today.js. No React, no fetch, no env.
  * Does NOT: own the WORDS (they live in messages/{he,en}.json and take these
  *           numbers as ICU values), bill anyone, or decide which tool a
  *           business may use — nothing is charged today (`phase: "launch"`).
@@ -27,14 +28,13 @@
  * CHANGING A PRICE. Prices are set in backend/app/pricing.py, then
  * `python scripts/shared_constants.py` regenerates the copy this file reads.
  * Do not edit a version that businesses may already have agreed to. Add a new
- * entry to PRICE_LISTS with its own `version` and `effective_from`, and point
- * CURRENT_PRICE_LIST_VERSION at it — the Stripe
- * rule (a price is never edited, a new one is created), so an existing
- * business can stay on the list it joined under. Per-business storage of the
- * agreed version is not built yet (MEH-3165).
+ * entry to PRICE_LISTS with its own `version` and a future `effective_from`
+ * — the Stripe rule (a price is never edited, a new one is created). The site
+ * switches to it by itself on that Israel day (MEH-3180), like the server.
  */
 
 import SHARED from "@/lib/server-constants.json";
+import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels as shekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";  // MEH-4444
 import { numberFormat } from "@/lib/intl-cache";
@@ -82,26 +82,38 @@ function fromServer(pl) {
   });
 }
 
+// Oldest first.
 const PRICE_LISTS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(SHARED.price_lists).map(([version, pl]) => [Number(version), fromServer(pl)]),
-  ),
+  Object.values(SHARED.price_lists)
+    .map(fromServer)
+    .sort((a, b) => a.version - b.version),
 );
 
-const CURRENT_PRICE_LIST_VERSION = SHARED.current_price_list_version;
+/**
+ * The newest list that has taken effect by `day` (`YYYY-MM-DD`, Israel); the
+ * first list for an earlier day. Same rule as the server's price_list_on().
+ */
+export function priceListOn(day, lists = PRICE_LISTS) {
+  return lists.filter((pl) => pl.effectiveFrom <= day).at(-1) ?? lists[0];
+}
 
 /** The price list in force today. */
 export function currentPriceList() {
-  return PRICE_LISTS[CURRENT_PRICE_LIST_VERSION];
+  // eslint-disable-next-line no-restricted-syntax -- a price list's start day; a prerendered page reads it through the cached lib/pricing-today.js, which the build enforces
+  return priceListOn(israelToday());
 }
+
+/** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
+const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 
 /**
  * Paid bookings a month (₪) from which subscribing is the cheaper choice:
  * monthly / (percent − subscriber percent), rounded up to the next 50.
  */
 function subscriptionBreakEven(list) {
-  const saved = list.commission.paidBookingPercent - list.subscriberCommission.paidBookingPercent;
-  const exact = (list.subscription.monthly * 100) / saved;
+  const saved =
+    hundredths(list.commission.paidBookingPercent) - hundredths(list.subscriberCommission.paidBookingPercent);
+  const exact = (hundredths(list.subscription.monthly) * 100) / saved;
   return Math.ceil(exact / 50) * 50;
 }
 
@@ -109,13 +121,16 @@ function subscriptionBreakEven(list) {
  * Monthly commissions (₪) from which the subscription is the cheaper choice
  * for EVERY kind of booking: a subscriber pays monthly + a share of the plain
  * commission (2/5 on a percent booking, 1/2 on a bag), so the amount is
- * monthly / (1 − the larger share), rounded up to the next 10.
+ * the first 10 above monthly / (1 − the larger share), where both cost the same.
  */
 function subscriptionBreakEvenFees(list) {
-  const percentShare = list.subscriberCommission.paidBookingPercent / list.commission.paidBookingPercent;
-  const bagShare = list.subscriberCommission.rescueBagFee / list.commission.rescueBagFee;
-  const exact = list.subscription.monthly / (1 - Math.max(percentShare, bagShare));
-  return Math.ceil(exact / 10) * 10;
+  const sameCost = (/** @type {number} */ plain, /** @type {number} */ reduced) =>
+    (list.subscription.monthly * hundredths(plain)) / (hundredths(plain) - hundredths(reduced));
+  const exact = Math.max(
+    sameCost(list.commission.paidBookingPercent, list.subscriberCommission.paidBookingPercent),
+    sameCost(list.commission.rescueBagFee, list.subscriberCommission.rescueBagFee),
+  );
+  return (Math.floor(exact / 10) + 1) * 10;
 }
 
 /**
@@ -124,6 +139,11 @@ function subscriptionBreakEvenFees(list) {
  * Pass the whole object to `t()` — a message uses the ones it names.
  */
 export function pricingCopyValues(list = currentPriceList()) {
+  // The two months of the «when do I pay» example: one just under the
+  // threshold, one over it. Computed, so they stay true when a price changes.
+  const monthAbove = list.thresholdPaidBookingsPerMonth * 1.2;
+  // A busy month, where the subscription is the cheaper track.
+  const bigMonth = list.thresholdPaidBookingsPerMonth * 3;
   const [year, month, day] = list.effectiveFrom.split("-");
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
@@ -138,7 +158,7 @@ export function pricingCopyValues(list = currentPriceList()) {
     subBagFee: String(list.subscriberCommission.rescueBagFee),
     // Monthly paid bookings (₪) above which the subscription costs less than
     // the plain commission, rounded up to the next 50. Computed, never typed.
-    breakEven: String(subscriptionBreakEven(list)),
+    breakEven: numberFormat("en-US").format(subscriptionBreakEven(list)),
     // «כשהעמלות מגיעות ל-100 ₪ בחודש»: true for percent bookings and for bags alike.
     breakEvenFees: String(subscriptionBreakEvenFees(list)),
     // What a business keeps of the example booking: price − fee.
@@ -147,6 +167,14 @@ export function pricingCopyValues(list = currentPriceList()) {
     ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
+    monthBelow: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth * 0.9),
+    monthAbove: numberFormat("en-US").format(monthAbove),
+    monthAboveFee: numberFormat("en-US").format((monthAbove * list.commission.paidBookingPercent) / 100),
+    bigMonth: numberFormat("en-US").format(bigMonth),
+    bigMonthPlain: numberFormat("en-US").format((bigMonth * list.commission.paidBookingPercent) / 100),
+    bigMonthSub: numberFormat("en-US").format(
+      list.subscription.monthly + (bigMonth * list.subscriberCommission.paidBookingPercent) / 100
+    ),
     trialDays: String(list.trialDays),
     noticeDays: String(list.noticeDays),
     earlyMonths: String(list.launchJoinerMonths),

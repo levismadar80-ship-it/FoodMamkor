@@ -17,7 +17,7 @@ import { GET } from "@/app/pricing.md/route";
 
 describe("buildPricingMd", () => {
   it("states every number of the current price list, with no ICU placeholder left", () => {
-    const md = buildPricingMd(/** @type {any} */ (translator()), true);
+    const md = buildPricingMd(/** @type {any} */ (translator()), true, pricingCopyValues());
     const list = currentPriceList();
     const v = pricingCopyValues();
     for (const n of [list.subscription.monthly, list.subscription.yearly, v.threshold, list.noticeDays, list.launchJoinerMonths]) {
@@ -30,11 +30,16 @@ describe("buildPricingMd", () => {
     expect(md).toContain("https://mehamakor.co.il/join/pricing");
   });
 
+  it("prices a product order, as the page does", () => {
+    const t = /** @type {any} */ (translator());
+    expect(buildPricingMd(t, false, pricingCopyValues())).toContain(t("fee_item_order", pricingCopyValues()));
+  });
+
   it("with rescue bags off, prices no bag — the same rule the page follows", () => {
     const t = /** @type {any} */ (translator());
     const bag = t("fee_item_bag", pricingCopyValues());
-    expect(buildPricingMd(t, true)).toContain(bag);
-    expect(buildPricingMd(t, false)).not.toContain(bag);
+    expect(buildPricingMd(t, true, pricingCopyValues())).toContain(bag);
+    expect(buildPricingMd(t, false, pricingCopyValues())).not.toContain(bag);
   });
 });
 

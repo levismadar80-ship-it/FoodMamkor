@@ -19,16 +19,19 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-4443: what POST /producers/me/bio/generate accepts per question.
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -154,9 +157,37 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
   );
 }
 
+// MEH-3652: long dashes make a text read as written by AI (Sapir, 22/12). The
+// words are the owner's, so the site only offers: a click swaps the dashes in
+// the field, nothing is saved, and an ignored offer never blocks the save.
+function LongDashOffer({ t, text, max, fieldId, onReplace }) {
+  if (!hasLongDash(text)) return null;
+  const replaced = replaceLongDashes(text);
+  // A dash with no spaces grows by one character; never past the field's limit.
+  if (replaced.length > max && replaced.length > text.length) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+      {t("dash_offer", { mark: text.includes("\u2014") ? "\u2014" : "\u2013" })}
+      <Pressable
+        type="button"
+        aria-describedby={`${fieldId}-label`}
+        onClick={() => {
+          onReplace(replaced);
+          // The button leaves the screen; keep the keyboard in the field.
+          document.getElementById(fieldId)?.focus();
+        }}
+        className="min-h-touch min-w-touch inline-flex items-center text-primary font-medium text-sm hover:text-primary-dark transition"
+      >
+        {t("dash_offer_cta")}
+      </Pressable>
+    </p>
+  );
+}
+
 // Exported for isolation tests (EditTabDescriptionCard.test.jsx) — see CategoriesCard.
 export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.description_card");
+  const seen = useSeen(profile); // MEH-3625
   const descId = useId(); // MEH-3351: ties the visible label to its textarea
   const taglineId = useId();
   const [description, setDescription] = useState(profile.description || "");
@@ -174,6 +205,12 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [highlight, setHighlight] = useState(false);
   const [error, setError] = useState("");
 
@@ -230,10 +267,8 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setError("");
     const short_description = tagline.trim() ? tagline : null;
     try {
-      await api.put("/producers/me", {
-        description,
-        short_description,
-      });
+      const payload = { description, short_description };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ description, short_description });
       setSavedDescription(description);
       setSavedTagline(tagline);
@@ -256,7 +291,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Hero: the description IS the product. Always visible, prefilled. */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
+          <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-2xs text-fg-muted">{t("desc_where")}</span>
         </div>
         <Textarea
@@ -279,6 +314,13 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
             {description.length}/{DESC_MAX}
           </span>
         </div>
+        <LongDashOffer
+          t={t}
+          text={description}
+          max={DESC_MAX}
+          fieldId={descId}
+          onReplace={(text) => { setDescription(text); setSaved(false); }}
+        />
       </div>
 
       {/* Assist: quiet text-button → inline structured form. */}
@@ -305,7 +347,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Tagline → short_description (public card in search + listings). */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
+          <label id={`${taglineId}-label`} htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
           <span className="text-2xs text-fg-muted">{t("tagline_where")}</span>
         </div>
         <Input inline size="sm"
@@ -323,18 +365,17 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
             {tagline.length}/{TAGLINE_MAX}
           </span>
         </div>
+        <LongDashOffer
+          t={t}
+          text={tagline}
+          max={TAGLINE_MAX}
+          fieldId={taglineId}
+          onReplace={(text) => { setTagline(text); setSaved(false); }}
+        />
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <Button
-        onClick={save}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

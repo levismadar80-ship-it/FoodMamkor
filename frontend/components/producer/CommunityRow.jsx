@@ -6,7 +6,8 @@
  * Purpose:  The fixed «קבוצת העדכונים לבתי עסק» row on the dashboard home,
  *           right above «מה חדש במהמקור»: a permanent way into the WhatsApp
  *           community for an approved business (Sapir 27/11, placement א׳).
- * Does NOT: know the invite link or who may see it — GET
+ * Does NOT: draw a card: it is a row of the home's one closing list
+ *           (page.js «dashboard-more-list», MEH-4467), or know the invite link or who may see it — GET
  *           /producers/me/dashboard sends `community_invite_url` only to an
  *           approved, non-organizer business, and only when the server has
  *           the link (producer_me.py _community_invite_url). No link → no row.
@@ -29,7 +30,7 @@ export default function CommunityRow({ inviteUrl }) {
   return (
     <div
       data-testid="community-row"
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
+      className="py-3 flex items-center justify-between gap-3"
     >
       <div className="min-w-0">
         <p id="community-row-title" className="font-semibold text-text text-sm flex items-center gap-2">

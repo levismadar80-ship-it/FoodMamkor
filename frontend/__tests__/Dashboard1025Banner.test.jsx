@@ -36,6 +36,9 @@ vi.mock("@phosphor-icons/react", () => ({
   Sparkle: (p) => <span {...p} />,
   WhatsappLogo: (p) => <span {...p} />,
   X: (p) => <span {...p} />,
+  MagnifyingGlass: (p) => <span {...p} />,
+  CaretLeft: (p) => <span {...p} />,
+  CaretDown: (p) => <span {...p} />,
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
@@ -75,7 +78,7 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const FEEDBACK = "חסרה תמונה — יש להעלות לפחות תמונה אחת";
+const FEEDBACK = "חסרה תמונה. יש להעלות לפחות תמונה אחת";
 const PENDING_TITLE = "status.pending.title"; // key-echo of the generic banner
 
 function setup({ requested_changes = null, changes_requested_at = null } = {}) {

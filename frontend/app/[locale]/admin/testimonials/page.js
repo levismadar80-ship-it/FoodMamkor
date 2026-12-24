@@ -24,9 +24,11 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillChoice from "@/components/ui/PillChoice";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -70,20 +72,27 @@ export default function AdminTestimonialsPage() {
   const [rows, setRows] = useState(/** @type {Row[] | null} */ (null));
   const [busyId, setBusyId] = useState(/** @type {string | null} */ (null));
   const live = view === "approved";
+  // The view whose read failed, and how many times the admin asked again.
+  const [failedView, setFailedView] = useState(/** @type {View | null} */ (null));
+  const [attempt, setAttempt] = useState(0);
+  const loadFailed = failedView === view;
 
   useEffect(() => {
+    let cancelled = false; // the other view's late answer is not this view's
     api
       .get("/admin/testimonials", { params: { status: view } })
       .then((r) => {
         const parsed = AdminTestimonialQueueSchema.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad testimonial queue payload");
-        setRows(/** @type {Row[]} */ (parsed.data));
+        if (!cancelled) setRows(/** @type {Row[]} */ (parsed.data));
       })
       .catch(() => {
-        setRows([]);
-        showToast.error(t("load_error"));
+        if (!cancelled) setFailedView(view);
       });
-  }, [t, view]);
+    return () => {
+      cancelled = true;
+    };
+  }, [view, attempt]);
 
   /** @param {string} producerId @param {string} shotId @param {"approved" | "rejected"} status */
   const decide = async (producerId, shotId, status) => {
@@ -117,7 +126,9 @@ export default function AdminTestimonialsPage() {
         hideLabel
         value={view}
         onChange={(v) => {
+          if (v === view) return; // nothing would load again
           setRows(null); // skeleton until the other view loads
+          setFailedView(null);
           setView(/** @type {View} */ (v));
         }}
         testId="testimonial-view"
@@ -127,25 +138,39 @@ export default function AdminTestimonialsPage() {
         ]}
       />
 
-      {!rows && <SkeletonList count={3} label={tc("common.loading_f")} />}
+      {loadFailed && (
+        <AdminLoadError
+          testId="testimonial-queue-error"
+          message={t("load_error")}
+          onRetry={() => {
+            setFailedView(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      )}
+      {!rows && !loadFailed && <SkeletonList count={3} label={tc("common.loading_f")} />}
       {rows && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="testimonial-queue-empty">
           {live ? t("empty_approved") : t("empty")}
         </div>
       )}
 
-      {rows?.map((r) => (
-        <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
-          <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
-            {r.producer_name}
-          </Link>
-          <ul className="flex gap-4 overflow-x-auto pb-2">
-            {r.items.map((s) => (
-              <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <AdminPagedList rows={rows ?? []} resetKey={view} className="space-y-6">
+        {(shown) =>
+          shown.map((r) => (
+            <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
+              <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
+                {r.producer_name}
+              </Link>
+              <ul className="flex gap-4 overflow-x-auto pb-2">
+                {r.items.map((s) => (
+                  <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </AdminPagedList>
     </div>
   );
 }

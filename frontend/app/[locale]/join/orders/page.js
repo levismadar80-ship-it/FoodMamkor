@@ -10,14 +10,10 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDER_STYLE_IDS } from "@/lib/order-style";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import PageTitle from "@/components/ui/PageTitle";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 /**
  * Module:   join/orders/page
@@ -101,7 +97,7 @@ export default async function OrdersGuidePage({ params }) {
   const tActions = await getTranslations({ locale, namespace: "dashboard.producer.orders.actions" });
   const tFaq = await getTranslations({ locale, namespace: "join.faq" });
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
-  const v = { ...pricingCopyValues(), ...ORDERS_GUIDE_NUMBERS };
+  const v = { ...(await pricingCopyValuesToday()), ...ORDERS_GUIDE_NUMBERS };
   const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
   // Sapir 12/12: the three ways to take orders are the dashboard's own
   // «איך מזמינים אצלכם?» answers (lib/order-style.js), read with their own
@@ -299,7 +295,7 @@ export default async function OrdersGuidePage({ params }) {
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
               <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
-                <summary className="cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
+                <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
                 <p className="mt-2 leading-relaxed text-text/85">
                   {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
                 </p>

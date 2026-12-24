@@ -11,15 +11,18 @@ import { usePathname } from "next/navigation";
 // /claim on mount; Clarity waits for that. MEH-2974: /owner-invite/<token>
 // is the same shape and the same risk, so it waits the same way.
 // MEH-3896: /c/<code>, the short claim link, is the same credential.
+// MEH-4783: /favorites/shared/<token>, the link to someone's saved businesses,
+// also encoded in /login?redirect=… when a guest there taps a heart.
 // MEH-3975: /verify-email holds the verify token and ?claim=<code> in its
 // query; the path is all this sees, so the whole page is off.
 // MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
 // recorder keeps the whole address, the hash included.
-const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|\/verify-email(?:$|[/?])/;
+const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|(?:\/|%2F)favorites(?:\/|%2F)shared(?:\/|%2F)|\/verify-email(?:$|[/?])/i;
 
 export default function ClarityScript({ projectId }) {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
+  const [sawSharedList, setSawSharedList] = useState(false);
 
   useEffect(() => {
     const check = () => setConsented(hasFullCookieConsent());
@@ -30,7 +33,11 @@ export default function ClarityScript({ projectId }) {
 
   // This only keeps Clarity from loading on a token path. It cannot unload a
   // Clarity already running in the tab; the emailed link is a fresh page load.
-  if (!consented || CLAIM_TOKEN_PATH.test(pathname || "")) return null;
+  // A shared list keeps its token in the address, and «back» from a business
+  // returns to it, so a tab that opened one stays without Clarity (MEH-4783).
+  if (!sawSharedList && (pathname || "").includes("/favorites/shared/")) setSawSharedList(true);
+  // `consented` turns true only in the browser, so `window` exists here.
+  if (!consented || sawSharedList || CLAIM_TOKEN_PATH.test((pathname || "") + window.location.search)) return null;
 
   return (
     <Script id="ms-clarity" strategy="afterInteractive">

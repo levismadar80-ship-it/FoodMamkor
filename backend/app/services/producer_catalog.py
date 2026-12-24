@@ -24,8 +24,8 @@ from app.allergens import ALLERGEN_CODES
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.schemas import DELIVERY_DAYS, ProducerRandomOut
+from app.services.listing_delivery_filters import MAX_CITIES_PER_QUERY
 from app.services.producer_listing import (
-    MAX_CITIES_PER_QUERY,
     catalog_default_availability_condition,
     is_business,
 )
@@ -83,7 +83,7 @@ def validate_listing_filters(
     if cities is not None and len(cities) > MAX_CITIES_PER_QUERY:
         raise HTTPException(
             status_code=422,
-            detail=f"יותר מדי ערים בבקשה — עד {MAX_CITIES_PER_QUERY}",
+            detail=f"יותר מדי ערים בבקשה. אפשר עד {MAX_CITIES_PER_QUERY}",
         )
     # MEH-1645: whitelist the day param against the canonical vocabulary —
     # same list DeliveryAreaCreate validates on the write path (MEH-1644).
@@ -98,7 +98,7 @@ def validate_listing_filters(
         if value is not None and value not in DELIVERY_DAYS:
             raise HTTPException(
                 status_code=422,
-                detail="יום משלוח לא מוכר — יש לבחור יום בעברית (ראשון עד שבת)",
+                detail="יום משלוח לא מוכר. יש לבחור יום בעברית (ראשון עד שבת)",
             )
 
 

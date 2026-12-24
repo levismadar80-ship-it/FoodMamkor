@@ -4,7 +4,7 @@
 import SeedMark from "@/components/brand/SeedMark";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
-import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -24,7 +24,9 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
+import usePhotoSwipe from "@/lib/use-photo-swipe";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -50,8 +52,12 @@ export function carouselSlides(current, count) {
 function previewBackground(src) {
   const small = previewPhotoUrl(src);
   // No R2 copy (an outside photo) → no preview.
-  if (!small) return;
-  return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
+  return small ? photoBackground(small) : undefined;
+}
+
+/** @param {string} url @returns {Record<string, string>} */
+function photoBackground(url) {
+  return { backgroundImage: `url("${url}")`, backgroundSize: "cover", backgroundPosition: "center" };
 }
 
 /**
@@ -127,8 +133,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const touchStartX = useRef(null);
-  const touchEndX = useRef(null);
+  const [landing] = useState(() => photoLanding(producerId));
   // Keep a ref to the currently displayed image so Lightbox can return focus to it
   const imageButtonRef = useRef(null);
   // MEH-1247: the specific trigger element that opened the lightbox. The desktop
@@ -139,34 +144,17 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // on open and restore focus to it on close (WAI-ARIA dialog pattern).
   const triggerRef = useRef(null);
 
-  const handleTouchStart = useCallback((e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchEndX.current = null;
-  }, []);
-
-  const handleTouchMove = useCallback((e) => {
-    touchEndX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-    const diff = touchStartX.current - touchEndX.current;
-    const threshold = 50;
-    if (Math.abs(diff) > threshold) {
-      if (diff > 0) {
-        // Swiped left → next (RTL: previous visual)
-        setCurrent((c) => (c + 1) % images.length);
-      } else {
-        // Swiped right → previous (RTL: next visual)
-        setCurrent((c) => (c - 1 + images.length) % images.length);
-      }
-    }
-    touchStartX.current = null;
-    touchEndX.current = null;
-  }, [images.length]);
+  const showNext = useCallback(() => setCurrent((c) => (c + 1) % images.length), [images.length]);
+  const showPrev = useCallback(
+    () => setCurrent((c) => (c - 1 + images.length) % images.length),
+    [images.length]
+  );
+  const swipe = usePhotoSwipe({ onNext: showNext, onPrev: showPrev });
 
   // MEH-1047: open the lightbox at a specific image. The desktop editorial
   // grid cells open at their own index; the mobile carousel opens at `current`.
+  // The buttons that call it carry data-replay-tap: a tap before React runs is
+  // kept (lib/prehydration-tap-inline.js).
   const openLightbox = useCallback((index, trigger) => {
     setCurrent(index);
     // MEH-1247: remember the invoker so focus returns to it on close.
@@ -369,6 +357,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // breakpoint; 2+ images get the desktop editorial grid (md+) with the
   // mobile carousel kept below (chunk 2 restyles the mobile path).
   const single = images.length === 1;
+  // The photo of the card the visitor tapped moves into this page's photo
+  // (lib/use-photo-flight.js). One name, one holder: the grid and the carousel
+  // are always both mounted.
+  const flightName = producerId ? photoFlightName(producerId) : undefined;
+  const landsInCell = !single && landing.box === "cell";
 
   return (
     <>
@@ -378,6 +371,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     {/* MEH-2593: edge to edge on phones — the -mx-4 cancels the page's px-4
         so the photo meets the screen edges (Airbnb / Wolt place pages). The
         overlay circles live in this wrapper, so they move with it. */}
+    <ViewTransition name={landsInCell ? undefined : flightName} share={PHOTO_FLIGHT_CLASS} default="none">
     <div className="relative -mx-4 md:mx-0" data-business-photo={producerId && !isPreview ? "gallery" : undefined}>
     {/* MEH-1047: desktop editorial grid (Direction B) — hero at inline-start
         + tall stacked secondary column (≤2 cells). The bottom cell of a
@@ -390,13 +384,16 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         data-testid="gallery-grid"
       >
         {/* Hero cell — inline-start; spans both rows when a stacked pair exists */}
+        <ViewTransition name={landsInCell ? flightName : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
         <Pressable
           type="button"
+          data-replay-tap=""
           onClick={(e) => openLightbox(0, e.currentTarget)}
           aria-label={t("open_aria", { current: 1 })}
           className={`relative overflow-hidden bg-background-alt focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
             images.length >= 3 ? "row-span-2" : ""
           }`}
+          style={landing.src ? photoBackground(landing.src) : undefined}
           data-testid="gallery-grid-hero"
         >
           {/* MEH-1047 LCP: images[0] is the desktop LCP → eager `priority`.
@@ -414,6 +411,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             sizes="(min-width: 1024px) 40vw, 45vw"
           />
         </Pressable>
+        </ViewTransition>
         {/* Secondary cells — images[1] (+ images[2] when 3+). */}
         {images.slice(1, 3).map((src, i) => {
           const idx = i + 1;
@@ -422,6 +420,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             <Pressable
               key={idx}
               type="button"
+              data-replay-tap=""
               onClick={(e) => openLightbox(idx, e.currentTarget)}
               aria-label={
                 isPillCell
@@ -456,15 +455,14 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge; a single image on md+ stands 380px instead of a strip.
       className={`relative h-[min(78vw,340px)] md:h-[380px] md:rounded-xl overflow-hidden bg-background-alt${single ? "" : " md:hidden"}`}
-      style={previewBackground(images[current])}
+      style={landing.src && current === 0 ? photoBackground(landing.src) : previewBackground(images[current])}
       data-testid="gallery-carousel"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      {...swipe}
     >
       <Pressable
         ref={imageButtonRef}
         type="button"
+        data-replay-tap=""
         onClick={(e) => openLightbox(current, e.currentTarget)}
         aria-label={t("open_aria", { current: current + 1 })}
         className="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
@@ -583,9 +581,12 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     <BusinessLogo
       url={logoUrl}
       size={72}
+      // React holds the movement up to 500 ms for an eager <img> inside it.
+      loading="lazy"
       className="absolute bottom-4 start-4 md:bottom-5 md:start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
     />
     </div>
+    </ViewTransition>
     {lightboxOpen && (
       <Lightbox
         images={images}

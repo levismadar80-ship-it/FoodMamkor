@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { PRICING_COPY_KEYS, currentPriceList, pricingCopyValues } from "../lib/pricing";
+import { PRICING_COPY_KEYS, priceListOn, pricingCopyValues } from "../lib/pricing";
 
 const VOCAB = {
   he: /עמלה|עמלות|עמלת|דמי מנוי|מנוי|לתמיד|לעולם|חינם,? תמיד|תמיד חינם|אחוז מ/,
@@ -32,6 +32,7 @@ const VOCAB = {
 const OTHER_MEANING = {
   "admin.help.topics.approved_actions.steps.3": "«מוחק לתמיד» — about deleting a business, not about price",
   "filter_axes.free_delivery.subtext": "«חינם תמיד» — what the buyer pays for delivery, not what a business pays Mehamakor",
+  "help.words.business.cost": "search words for /help, never shown: someone types «מנוי» and finds the price answer",
   "nav.opportunities": "«הזדמנויות» — the letters of «מנוי» sit inside the word; it is the tab name, not about price",
   "search.offers.heading": "«הזדמנויות», the same word as the tab",
 };
@@ -56,6 +57,22 @@ function strayPricingKeys(messages, vocab) {
     .filter(([key, text]) => vocab.test(text) && !isPricingKey(key) && !(key in OTHER_MEANING))
     .map(([key]) => key);
 }
+
+describe("priceListOn: the list in force by date (MEH-3180)", () => {
+  const lists = [
+    { version: 1, effectiveFrom: "2026-11-14" },
+    { version: 2, effectiveFrom: "2027-03-15" },
+  ];
+  it.each([
+    ["2020-01-01", 1],
+    ["2026-11-14", 1],
+    ["2027-03-14", 1],
+    ["2027-03-15", 2],
+    ["2030-01-01", 2],
+  ])("%s uses version %i", (day, version) => {
+    expect(priceListOn(day, /** @type {any} */ (lists)).version).toBe(version);
+  });
+});
 
 describe("PricingCopyGuard (MEH-3166)", () => {
   it("self-test: the scanner flags a stray price sentence and passes an allowed one", () => {
@@ -128,7 +145,8 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.trial_body", ["trialDays"]],
     ["terms.sections.pricing.trial", ["trialDays"]],
     ["terms.sections.pricing.threshold", ["threshold"]],
-    ["pricing.page.fee_note", ["threshold"]],
+    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
+    ["pricing.page.stay_note", ["threshold"]],
     ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);
@@ -142,13 +160,15 @@ describe("PricingCopyGuard (MEH-3166)", () => {
       expect(m, `docs/PRICING.md: ${label} not found`).not.toBeNull();
       return Number(m[1]);
     };
-    const list = currentPriceList();
+    // The document describes the NEWEST list: the PR that adds a version
+    // rewrites it, so nothing turns red on the day the version takes effect.
+    const list = priceListOn("9999-12-31");
     expect(pick(/\| חודשי \| (\d+) ₪ לחודש/, "monthly")).toBe(list.subscription.monthly);
     expect(pick(/\| שנתי \| (\d+) ₪ לשנה/, "yearly")).toBe(list.subscription.yearly);
-    expect(pick(/הרשמה לאירוע בתשלום \| (\d+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
-    expect(pick(/קבוצת רכישה שנסגרה \| (\d+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/הרשמה לאירוע בתשלום \| ([\d.]+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/קבוצת רכישה שנסגרה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
     expect(pick(/שקית הצלה שנאספה \| (\d+) ₪ לשקית/, "bag fee")).toBe(list.commission.rescueBagFee);
-    expect(pick(/מנוי משלם עמלה מופחתת: (\d+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
+    expect(pick(/מנוי משלם עמלה מופחתת: ([\d.]+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
     expect(pick(/ו-(\d+) ₪ לשקית במקום/, "subscriber bag fee")).toBe(list.subscriberCommission.rescueBagFee);
     expect(pick(/הגיעו ל-(\d+) ₪ \(הרשמות בתשלום/, "threshold")).toBe(list.thresholdPaidBookingsPerMonth);
     expect(pricingCopyValues(list).threshold.replace(/,/g, "")).toBe(String(list.thresholdPaidBookingsPerMonth));
@@ -160,7 +180,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(list.subscriberCommission.paidBookingPercent).toBeLessThan(list.commission.paidBookingPercent);
     expect(list.subscriberCommission.rescueBagFee).toBeLessThan(list.commission.rescueBagFee);
     // The break-even the docs quote (and a future note may show): at that amount the subscription is not dearer.
-    const breakEven = Number(pricingCopyValues(list).breakEven);
+    const breakEven = Number(pricingCopyValues(list).breakEven.replace(/,/g, ""));
     const plain = (breakEven * list.commission.paidBookingPercent) / 100;
     const subscribed = list.subscription.monthly + (breakEven * list.subscriberCommission.paidBookingPercent) / 100;
     expect(subscribed).toBeLessThanOrEqual(plain);
@@ -176,6 +196,18 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(subscribedCost(bagShare)).toBeLessThan(fees);
     expect(list.subscription.monthly + (fees - 10) * Math.max(percentShare, bagShare)).toBeGreaterThanOrEqual(fees - 10);
     expect(fees % 10).toBe(0);
+    // Fractional percents: 3 − 2.6 must not push the amounts a step too high.
+    const rates = (/** @type {number} */ plain, /** @type {number} */ reduced) =>
+      pricingCopyValues({
+        ...list,
+        subscription: { ...list.subscription, monthly: 49 },
+        commission: { ...list.commission, paidBookingPercent: plain },
+        subscriberCommission: { ...list.subscriberCommission, paidBookingPercent: reduced },
+      });
+    expect(rates(3, 2.6).breakEven).toBe("12,250");
+    // The same cost at 490, so cheaper from 500; 163.33 → 170.
+    expect(rates(2, 1.8).breakEvenFees).toBe("500");
+    expect(rates(3, 2.1).breakEvenFees).toBe("170");
     const [year, month, day] = list.effectiveFrom.split("-");
     expect(doc, "docs/PRICING.md as-of date").toContain(`נכון ל-${Number(day)}/${Number(month)}/${year}`);
     expect(pick(/\*\*הודעה מראש:\*\* (\d+) יום/, "notice days")).toBe(list.noticeDays);
