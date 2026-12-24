@@ -119,7 +119,7 @@ function Lines({ order }) {
         <li key={`${line.name}-${index}`} className="flex items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
-          <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
+          {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
           <span className="min-w-0">
             {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
@@ -133,7 +133,16 @@ function Lines({ order }) {
 /** @param {{ order: any, busy: boolean, onAccept: () => void, onCancel: () => void }} props */
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
+  const locale = useLocale();
   const p = order.proposal;
+  // MEH-4467: a new sum or hour says what it replaces, so she can judge it.
+  const total = p.total_agorot === null ? null : p.total_agorot + (order.delivery_fee_agorot ?? 0);
+  // A custom request had no price before this one, and an estimate is not a sum to quote back.
+  const priced = !order.is_custom && !estimateKind(order.items);
+  const totalBefore = priced && total !== null && total !== toPayAgorot(order) ? toPayAgorot(order) : null;
+  // A day order was asked for by day: only another day replaces it.
+  const moved = p.slot_start && order.slot_start && (order.time_coordinated ? dayLabel(p.slot_start, locale) !== dayLabel(order.slot_start, locale) : p.slot_start !== order.slot_start);
+  const asked = moved ? order.slot_start : null;
   // MEH-4293: a parcel's proposal names the dispatch day, not an hour.
   const kind = order.fulfilment === "shipping" ? "when_shipping" : order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
@@ -144,8 +153,18 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       ) : (
         p.slot_start && <WhenLine start={p.slot_start} end={p.slot_end} kind={kind} />
       )}
+      {asked && (
+        <p className="text-sm text-fg-muted" data-testid="order-proposal-was-time">
+          {t("instead_of", {
+            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)} · ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
+          })}
+        </p>
+      )}
       {p.total_agorot !== null && (
-        <p>{t("to_pay", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) })}</p>
+        <p>{t("to_pay", { total: shekelsText(total ?? 0) })}</p>
+      )}
+      {totalBefore !== null && (
+        <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
       {p.note && <p className="text-fg-muted">{p.note}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
@@ -305,6 +324,18 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
       )}
+      {/* MEH-3620: the business's verified-review link, sent only once handed.
+          MEH-4467: right under the status, not below the business and the seller. */}
+      {(canReview || canOrderAgain(order)) && (
+        <div className="flex flex-wrap gap-3" data-testid="order-next">
+          {canReview && (
+            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+              {t("write_review")}
+            </Button>
+          )}
+          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
+        </div>
+      )}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
@@ -387,17 +418,6 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </div>
       )}
       {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
-      {/* MEH-3620: the business's verified-review link, sent only once handed. */}
-      {(canReview || canOrderAgain(order)) && (
-        <div className="flex flex-wrap gap-3" data-testid="order-next">
-          {canReview && (
-            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-              {t("write_review")}
-            </Button>
-          )}
-          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
-        </div>
-      )}
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
       {state.changing && (

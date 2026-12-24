@@ -449,10 +449,13 @@ describe("ProductSheet — image", () => {
     expect(screen.getByTestId("product-sheet-media").className).toContain("aspect-[4/3]");
   });
 
-  it("no photo → the typographic no-photo cell (product initial), no next/image", () => {
+  it("no photo anywhere in the list → no grey band, no letter, a short bar for the controls", () => {
     renderSheet({ ...baseProduct, image_url: null });
     expect(screen.queryByTestId("sheet-image")).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /תמונה חסרה/ })).toBeInTheDocument();
-    expect(screen.getByText("ג")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /תמונה חסרה/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("ג")).not.toBeInTheDocument();
+    const media = screen.getByTestId("product-sheet-media").className;
+    expect(media).toContain("h-16");
+    expect(media).not.toContain("bg-background");
   });
 });
