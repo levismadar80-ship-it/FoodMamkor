@@ -299,7 +299,10 @@ export default function Popover({
 
   // MEH-4467: the sheet covers the page like any other, so the phone's Back
   // closes it. The anchored panel does not, and Back stays the page's.
-  useBackCloses(sheetOpen, () => setOpen(false));
+  useBackCloses(sheetOpen, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  });
 
   // Sheet mode: move focus INTO the sheet on open so the trap has a subject;
   // Esc (above) returns it to the trigger.

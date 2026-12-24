@@ -180,11 +180,12 @@ export default function ProducerHeader({
       alertsOpener.current?.focus?.();
     };
     document.addEventListener("mousedown", handleDown);
-    document.addEventListener("touchstart", handleDown, { passive: true });
+    // No touchstart: a swipe back that starts on the scrim closed the panel
+    // before the phone's Back arrived, and Back then left the page. A tap
+    // still sends mousedown, as for ui/Popover.
     window.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("mousedown", handleDown);
-      document.removeEventListener("touchstart", handleDown);
       window.removeEventListener("keydown", handleKey);
     };
   }, [panelVisible, onCloseAlerts]);
