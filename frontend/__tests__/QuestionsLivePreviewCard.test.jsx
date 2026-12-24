@@ -188,7 +188,7 @@ describe("accordion summary", () => {
     // prefix rather than a rebuilt ICU string, so this cannot pass by
     // re-deriving the same formatting the component used.
     // MEH-3460: one live default now (delivery), so the singular form.
-    expect(header).toContain("שאלה אחת מוצגת בעמוד");
+    expect(header).toContain("שאלה אחת מוצגת בחנות");
   });
 
   it("counts every kind the page shows: automatic, her answers, WhatsApp (MEH-3506)", async () => {
@@ -199,7 +199,7 @@ describe("accordion summary", () => {
     });
     expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
     const header = screen.getByTestId("accordion-questions").textContent;
-    expect(header).toContain("4 שאלות מוצגות בעמוד");
+    expect(header).toContain("4 שאלות מוצגות בחנות");
   });
 });
 

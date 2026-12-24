@@ -2,6 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -82,9 +83,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
       // the trap skips anything not rendered — otherwise a wrap would aim at
       // an element that cannot take focus and the Tab would leave the panel.
-      const focusables = [...(panelRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      ) ?? [])].filter((el) => window.getComputedStyle(el).display !== "none");
+      const focusables = tabStops(panelRef.current);
       if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];

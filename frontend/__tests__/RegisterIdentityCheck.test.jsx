@@ -8,6 +8,7 @@
  * / a failed or malformed answer (nothing). Many matches are reduced to one by
  * the server, so the component has no "many" state. Never blocks the form.
  */
+import { useRef } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import IdentityCard, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
@@ -33,7 +34,8 @@ vi.mock("@/i18n/navigation", () => ({
 
 // As the details step does it: one lookup, handed to the card.
 function RegisterIdentityCheck({ phone, signedIn = false, requester }) {
-  return <IdentityCard match={useIdentityMatch(phone, signedIn)} phone={phone} requester={requester} />;
+  const hostRef = useRef(null);
+  return <IdentityCard hostRef={hostRef} match={useIdentityMatch(phone, signedIn, hostRef)} phone={phone} requester={requester} />;
 }
 
 const ROOT = "auth.register";

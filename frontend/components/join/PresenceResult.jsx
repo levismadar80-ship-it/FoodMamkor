@@ -22,6 +22,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
+  BellRinging,
   Camera,
   ChatCircleText,
   Check,
@@ -37,18 +38,22 @@ import {
   Question as QuestionIcon,
   WarningCircle,
 } from "@phosphor-icons/react";
+import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import ShowMore from "@/components/ui/ShowMore";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
+import { MARKET } from "@/lib/site-region";
 import PageTitle from "@/components/ui/PageTitle";
 import PresenceActions, { PresenceSignup } from "@/components/join/PresenceActions";
 
+// Our public score there (Sapir 23/12). The line says the grade and no number: it moves between scans.
+const ORA_SCORE = `https://ora.ai/score/${MARKET.siteDomain}`;
 // Eight equal cards say nothing about where to start. A list one longer than
 // this is shown whole: a button that reveals a single card is not worth a tap.
 const FIRST_GAPS = 3;
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
-const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, faq: QuestionIcon, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
+const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, faq: QuestionIcon, updates: BellRinging, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
   partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
@@ -121,6 +126,8 @@ function GapCard({ gap }) {
         <p className="text-sm leading-relaxed">
           <b className="block font-semibold text-primary">{t("fill_label")}</b>
           {t(`fill.${gap.fill}`)}
+          {gap.fill === "ai" && <ExternalLink href={ORA_SCORE} newTab className="tap-area mt-2 block underline underline-offset-4" data-testid="presence-ora">{t("extra.ai")}</ExternalLink>}
+          {gap.fill === "mentions" && <span className="mt-2 block" data-testid="presence-shared-post">{t("extra.mentions")}</span>}
         </p>
       </div>
     </li>

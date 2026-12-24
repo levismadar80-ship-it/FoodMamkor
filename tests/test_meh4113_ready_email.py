@@ -129,8 +129,8 @@ def test_the_pickup_email_says_ready_for_pickup_and_links_the_order(db, monkeypa
     name, (to, subject, body, _) = _send(db, monkeypatch, "pickup")
     assert to == "pickup-4113@example.com"
     assert subject == f"ההזמנה מ{name} מוכנה"
-    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה לאיסוף. מחכים לכם ביום ")
-    assert "לתשלום 56 ₪." in body
+    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה לאיסוף. מחכים לכם.\nתאריך: יום ")
+    assert "\nלתשלום: 56 ₪\n" in body
     assert "\nמה הזמנתם:\n2 × חלה · " in body  # + the line price (13/12)
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
 
@@ -139,12 +139,13 @@ def test_a_paid_order_is_not_asked_to_pay(db, monkeypatch):
     """MEH-3962 lets the business mark «שולם» from «אושרה» on."""
     _, (_, _, body, _) = _send(db, monkeypatch, "pickup", paid_at=utc_now())
     assert "לתשלום" not in body
-    assert ". מחכים לכם ביום " in body and "\nמה הזמנתם:" in body
+    assert "\nתאריך: יום " in body and "\nמה הזמנתם:" in body
 
 
 def test_the_delivery_email_says_the_delivery_is_coming(db, monkeypatch):
     name, (_, _, body, _) = _send(db, monkeypatch, "delivery")
-    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה והמשלוח יגיע ביום ")
+    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה, ותגיע אליכם במשלוח.\nתאריך: יום ")
+    assert "\nאופן קבלה: משלוח" in body
     assert "\nמה הזמנתם:\n2 × חלה · " in body  # + the line price (13/12)
     assert "לאיסוף" not in body
 

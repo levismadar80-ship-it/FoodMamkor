@@ -58,7 +58,6 @@ vi.mock("@/lib/toast", () => ({
     info: (...args) => toastSpy("info", ...args),
   },
 }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),
   isFavorited: (id) => favCache.ids.has(id),
@@ -116,12 +115,13 @@ describe("save bloom · card heart", () => {
     expect(bloomSpy).not.toHaveBeenCalled();
   });
 
-  it("a guest tap does not celebrate an unconfirmed save", () => {
+  it("a guest save plays once, and taking it back plays nothing (MEH-4785)", () => {
     render(<ProducerCard producer={producer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
     fireEvent.click(heart);
-    expect(bloomSpy).not.toHaveBeenCalled();
+    expect(bloomSpy).toHaveBeenCalledTimes(1);
+    expect(bloomSpy.mock.calls[0][0]).toBe(heart);
   });
 });
 
@@ -146,9 +146,11 @@ describe("save bloom · business page heart", () => {
     expect(bloomSpy).not.toHaveBeenCalled();
   });
 
-  it("a guest tap opens login and plays nothing", () => {
+  it("a guest save that the browser blocked plays nothing", () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<FavoriteButton producerId="producer-1" />);
     fireEvent.click(screen.getAllByRole("button")[0]);
+    blocked.mockRestore();
     expect(bloomSpy).not.toHaveBeenCalled();
   });
 });

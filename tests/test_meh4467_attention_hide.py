@@ -36,6 +36,12 @@ def test_rows_someone_waits_on_and_bad_counts_are_refused(bad):
         set_dismissed(NS(dismissed_hints=[]), bad, True)
 
 
+def test_the_updates_group_row_can_be_hidden_and_brought_back():
+    b = NS(dismissed_hints=["checklist:hours"])
+    assert set_dismissed(b, "community:joined", True) == ["checklist:hours", "community:joined"]
+    assert set_dismissed(b, "community:joined", False) == ["checklist:hours"]
+
+
 def test_a_new_allergens_hide_replaces_the_old_count():
     b = NS(dismissed_hints=["checklist:hours"])
     assert set_dismissed(b, "attention:allergens:2", True) == ["attention:allergens:2", "checklist:hours"]

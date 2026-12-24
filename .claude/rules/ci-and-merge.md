@@ -138,7 +138,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
-    (1) `CI gate` + `Deploy gate` green on the head; (2) one `[preview]` commit,
+    (1) `CI gate` + `Deploy gate` green on the head (since MEH-4782, 23/12,
+    a push without `merge-queue` runs only the light legs, so this green
+    covers guards, lint and types; build, pytest and vitest run when the
+    label goes on, and Mergify queues only after `Full checks` is green);
+    (2) one `[preview]` commit,
     then screenshots of the Vercel preview (phone 390×844 WebKit + desktop 1280
     Chromium; 375 / 1440 are equally accepted — this is the one home of the
     screenshot sizes; with
@@ -154,7 +158,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line; other steps (`fill`, `type`, `drag`, `show`, `answer`), `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
@@ -178,8 +182,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
-    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health` and
-    `Repo guards` on the PR, then `E2E gate` on its batch), never the
+    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health`,
+    `Repo guards` and `Full checks` on the PR, then `E2E gate` and `Full
+    checks` on its batch), never the
     reviewer or the screenshots. `do-not-merge` keeps a
     PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
@@ -294,6 +299,23 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 ## Required status checks + docs-only merge (MEH-716)
 
+**Two tiers since MEH-4782 (Sapir 23/12/2026, Mergify's two-step CI).** A push
+to a PR with neither `merge-queue` nor `run-e2e` runs the light legs only:
+guards, env drift, ruff, mypy, tsc, Knip, Deploy's lint and API contract, and
+the audits when a manifest changed. `CI gate` is green on those and prints the
+heavy legs (build, AI scan, pytest, vitest, seed coverage) as `NOT RUN`. The
+`merge-queue` or `run-e2e` label, a Mergify batch, a release PR and a manual
+run are full runs: every heavy leg runs and `CI gate` enforces it as before.
+The batch and a release PR also ignore the path lists: every stack runs
+whatever changed (step `stacks`), because tests read files the lists miss
+(pytest reads `frontend/messages`, `docs/`, `scripts/`).
+`Full checks` (pr-checks.yml) is green only on a full run (or a docs-only
+PR run, which has no heavy leg) whose `CI gate` passed; it is a queue condition,
+so the light green never queues a PR. CodeQL runs on the batch, staging pushes
+and weekly; the E2E burn-in and `Paths filter` of e2e.yml only with
+`merge-queue` or `run-e2e`. Before the label, run the tests the change touches
+locally (`python scripts/test_related.py`, `scripts/prepush.sh`).
+
 `protect-staging` (ruleset 15240090) requires exactly two aggregators:
 `CI gate` and `Deploy gate`. Named jobs skip on docs/config-only diffs and a
 skipped leg still aggregates to success — docs-only PRs merge with no override
@@ -316,7 +338,7 @@ as-of claim here before acting on it.
 **Label and body events reuse the code run (MEH-4173).** On `labeled`,
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
-tip. When it has a success or failure for every heavy leg this stack enforces
+tip. When it has a success or failure for every leg this stack enforces in its tier (on a light run, MEH-4782, only the light legs)
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators

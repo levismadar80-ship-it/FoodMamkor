@@ -91,6 +91,7 @@ import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
+import { markOrderSent } from "@/lib/order-sent-mark";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
@@ -327,6 +328,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
+      if (!manual) markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

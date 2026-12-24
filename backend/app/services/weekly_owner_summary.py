@@ -68,7 +68,7 @@ from app.models import Producer, User
 from app.services.send_stamp import send_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
-from app.services.email_layout import frame
+from app.services.email_layout import button_table, frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
 
 logger = logging.getLogger(__name__)
@@ -190,8 +190,8 @@ def subject_for(views: int) -> str:
     # Views are visitor-days (one visitor counts once per Israel day), not
     # people — so the copy says «צפיות», never «אנשים».
     if views == 1:
-        return "השבוע הייתה צפייה אחת בעמוד שלכם"
-    return f"השבוע היו {views} צפיות בעמוד שלכם"
+        return "השבוע הייתה צפייה אחת בחנות שלכם"
+    return f"השבוע היו {views} צפיות בחנות שלכם"
 
 
 @dataclass(frozen=True)
@@ -204,7 +204,7 @@ class SummaryEmail:
 
 def _rows(n: WeeklyNumbers) -> list[tuple[str, int]]:
     """Label → number. Views always; the others only when not zero."""
-    rows = [("צפיות בעמוד", n["profile_views"])]
+    rows = [("צפיות בחנות שלכם", n["profile_views"])]
     optional = [
         ("קליקים בוואטסאפ", n["whatsapp_clicks"]),
         ("קליקים על טלפון, אתר ועוד", n["contact_clicks"]),
@@ -248,7 +248,7 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
             {e(intro)}
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:15px;color:#1c1a17;">{rows_html}</table>
           </td></tr>
-          <tr><td style="padding:16px 22px 24px;text-align:center;"><a href="{e(m.insights_url)}" style="display:inline-block;background:#ffffff;color:#2e6853;border:2px solid #2e6853;text-decoration:none;font-size:15px;font-weight:bold;padding:11px 28px;border-radius:10px;">לכל הנתונים</a></td></tr>
+          <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים", primary=False)}</td></tr>
 """,
         f"""{e(footer)}<br>
         <a href="{e(m.unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">{e(stop)}</a>""",

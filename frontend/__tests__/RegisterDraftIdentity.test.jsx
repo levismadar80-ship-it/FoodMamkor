@@ -277,10 +277,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   resetFavoritesCache: vi.fn(),
   setFavoritedLocal: vi.fn(),
 }));
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 vi.mock("../lib/toast.js", () => {
   const showToast = vi.fn();
   showToast.success = vi.fn();

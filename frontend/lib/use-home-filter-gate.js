@@ -5,7 +5,10 @@
  *           While html[data-home-filtered] is set, the default grid and the
  *           sections under it are hidden and a skeleton holds one screen. This
  *           hook removes the flag in the commit that ends the first filtered
- *           load (a layout effect, so the list is on screen in the same frame),
+ *           load (an insertion effect: the list is on screen in the same frame,
+ *           and a card's layout effect already measures a visible list. As a
+ *           layout effect it ran after the cards', so useBadgesThatFit read a
+ *           width of 0 and dropped a badge a frame later).
  *           The skeleton slot itself is pure CSS (shown only under the flag), so
  *           a default load pays no extra render.
  * Does NOT: decide whether the URL is filtered. The inline script did, from the
@@ -15,10 +18,8 @@
  *           app/globals.css (`[data-home-filtered]` rules).
  * History:  MEH-3887 (creation).
  */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useInsertionEffect, useRef } from "react";
 import { HOME_FILTER_GATE_ATTR, releaseHomeFilterGate } from "@/lib/home-filter-gate-inline";
-
-const useIsomorphicLayoutEffect = globalThis.window === undefined ? useEffect : useLayoutEffect;
 
 /** A filtered load that never ends (a hung request) still shows the page. */
 export const HOME_FILTER_GATE_CAP_MS = 8000;
@@ -29,7 +30,7 @@ export const HOME_FILTER_GATE_CAP_MS = 8000;
 export function useHomeFilterGate(producersLoading) {
   const sawLoadRef = useRef(false);
 
-  useIsomorphicLayoutEffect(() => {
+  useInsertionEffect(() => {
     const flagged = document.documentElement.hasAttribute(HOME_FILTER_GATE_ATTR);
     if (producersLoading) sawLoadRef.current = true;
     // Not flagged: a default load (or the failsafe already fired). Flagged:

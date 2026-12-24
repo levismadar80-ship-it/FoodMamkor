@@ -74,6 +74,7 @@ export const CORE_NAMESPACES = [
   "cuisine",
   "error",
   "errors",
+  "favorites", // MEH-4785: a guest's heart on any business card (CORE_SUBTREES)
   "filter_axes",
   "filters", // MEH-3080: only its button (CORE_SUBTREES)
   "footer",
@@ -432,6 +433,9 @@ export const CORE_SUBTREES = {
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
   common: ["aria.close", "breadcrumb", "skeleton"],
+  // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
+  // every business card, so on almost every page. ~1 KB of raw JSON.
+  favorites: ["button", "guest"],
   // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
   // discovery routes list all of `filters` for the panel itself.
   filters: ["button"],

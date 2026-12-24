@@ -114,6 +114,8 @@ it("keeps bag imagery compact without hiding pickup, price, or stock", async () 
   expect(screen.getByTestId("rescue-row-stock")).toBeVisible();
 });
 
+const dayAfterToday = () => new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 describe("RescueList filters", () => {
   it("0 bags: no button, the empty state", async () => {
     fetchOffers.mockResolvedValue([]);
@@ -178,8 +180,7 @@ describe("RescueList filters", () => {
   });
 
   it("a choice that the data moved away from: a «no match» line and the way back, never a blank", async () => {
-    const today = israelToday();
-    const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = dayAfterToday();
     const rows = [
       offer("1", { category_slug: "bread" }),
       { ...offer("2", { category_slug: "veg" }), date: tomorrow },
@@ -273,7 +274,7 @@ describe("shared mobile Rescue toolbar", () => {
   });
 
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
-    const tomorrow = new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = dayAfterToday();
     fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
     render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
     await screen.findByText("עסק 4");

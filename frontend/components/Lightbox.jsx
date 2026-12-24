@@ -2,6 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X, ImageBroken } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -95,7 +96,6 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
 
   // ESC closes; ArrowLeft=next, ArrowRight=prev (RTL-aware); Tab cycles within dialog
   useEffect(() => {
-    const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
     const onKey = (e) => {
       if (e.key === "Escape") { onClose(); return; }
       // MEH-2562: mapped to the document direction (was RTL-only) — /en is LTR.
@@ -103,7 +103,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
       if (e.key === "ArrowLeft") { if (rtl) goNext(); else goPrev(); return; }
       if (e.key === "ArrowRight") { if (rtl) goPrev(); else goNext(); return; }
       if (e.key === "Tab") {
-        const els = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE) ?? []);
+        const els = tabStops(dialogRef.current);
         if (!els.length) return;
         const first = els[0];
         const last = els[els.length - 1];

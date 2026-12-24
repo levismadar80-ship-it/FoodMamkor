@@ -130,7 +130,9 @@ def test_the_body_is_what_fastapi_sends_for_the_same_rows(client, db):
 
     @control.get("/rows", response_model=list[ProducerListOut])
     def rows():
-        return producers_router.search_businesses(db, SearchFilters()).rows
+        return producers_router.search_businesses(
+            db, SearchFilters(sort="daily")
+        ).rows
 
     sent = client.get("/producers").json()
     assert len(sent) == 2

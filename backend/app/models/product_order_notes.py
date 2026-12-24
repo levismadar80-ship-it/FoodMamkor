@@ -20,14 +20,14 @@ import uuid
 from sqlalchemy import Column, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 OWNER_NOTE_MAX = 500
 
 
-class ProducerCustomerNote(Base):
+class ProducerCustomerNote(CreatedAt, Base):
     """What the business wrote for itself about one customer. An empty note
     deletes the row, so a row always holds text."""
 

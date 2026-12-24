@@ -198,7 +198,7 @@ def test_the_old_refresh_token_stops_working(client, db):
     refresh = create_refresh_token(owner.id, owner.token_version)
     r, _ = _detach(client, producer, owner, admin)
     assert r.status_code == 200
-    res = client.post("/auth/refresh", cookies={"refresh_token": refresh})
+    res = client.post("/auth/refresh", cookies={"__Secure-Refresh": refresh})
     assert res.status_code == 401
 
 

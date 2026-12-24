@@ -109,5 +109,5 @@ def test_a_deliverer_with_no_city_sorts_with_the_other_deliverers(client, db):
     nocity = make_producer(db, name="משלוחים בלבד", city=None, delivery_cities=[CITY])
     nocity.created_at = datetime.now(timezone.utc)
     db.commit()
-    resp = client.get("/producers", params={"near_city": CITY})
+    resp = client.get("/producers", params={"near_city": CITY, "sort": "newest"})
     assert _names(resp) == ["מאפייה בעיר", "משלוחים בלבד", "מחלבה שמשלחת"]

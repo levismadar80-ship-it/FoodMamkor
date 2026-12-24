@@ -2,8 +2,8 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers thirteen tap
- *           questions; the score is out of 100 in three parts: «found»
+ *           check (/join/check, MEH-4407). A business owner answers up to
+ *           fourteen tap questions (lib/presence-flow.js skips some); the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
  *           fills it (`fill`, a key under presence_check.fill in messages).
@@ -52,7 +52,10 @@ export const QUESTIONS = [
     category: "found",
     fill: "maps",
     answers: [
+      // How many reviews is asked here, so «reviews» is not asked again
+      // (lib/presence-flow.js); being listed is worth the same either way.
       { id: "yes_reviews", points: 13 },
+      { id: "yes_few_reviews", points: 13 },
       { id: "yes_no_reviews", points: 8 },
       { id: "unsure", points: 3, unchecked: true },
       // Before «no»: both are true for a business that only delivers, and she
@@ -71,6 +74,8 @@ export const QUESTIONS = [
     fill: "page",
     answers: [
       { id: "yes", points: 10 },
+      // Sapir 23/12: a site that is hard to read on a phone loses the visitor.
+      { id: "yes_not_mobile", points: 6 },
       { id: "social_only", points: 5 },
       { id: "no", points: 0 },
     ],
@@ -114,8 +119,8 @@ export const QUESTIONS = [
     category: "order",
     fill: "orders",
     answers: [
-      { id: "online", points: 16 },
-      { id: "whatsapp", points: 7 },
+      { id: "online", points: 14 },
+      { id: "whatsapp", points: 6 },
       { id: "phone", points: 5 },
       { id: "none", points: 0 },
     ],
@@ -125,21 +130,34 @@ export const QUESTIONS = [
     category: "order",
     fill: "hours",
     answers: [
-      { id: "yes", points: 10 },
-      { id: "partly", points: 5 },
+      { id: "yes", points: 8 },
+      { id: "partly", points: 4 },
       { id: "no", points: 0 },
     ],
   },
   {
     // MEH-4407 (Sapir 23/12): the answers customers ask for again and again
     // (payment, storage, orders for an event). A page here has «שאלות ותשובות»
-    // for them (MEH-3506). «Products» and «hours» gave it 2 points each.
+    // for them (MEH-3506).
     id: "faq",
     category: "order",
     fill: "faq",
     answers: [
       { id: "yes", points: 4 },
       { id: "partly", points: 2 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    // Sapir 23/12/2026: do customers who already bought hear about something
+    // new. In «order» (repeat orders), whose 40 is now ordering 14, products 10,
+    // hours 8, and 4 each for «faq» and this one.
+    id: "updates",
+    category: "order",
+    fill: "updates",
+    answers: [
+      { id: "list", points: 4 },
+      { id: "posts_only", points: 2 },
       { id: "no", points: 0 },
     ],
   },
@@ -168,6 +186,7 @@ export const QUESTIONS = [
     answers: [
       // MEH-4735 + MEH-4407 photos (train 19, 21/12): rebalanced so «trust»
       // stays 20 with four questions: reviews 8, photos 5, mentions 4, replies 3.
+      // Over 20, 5 to 20, under 5 (Sapir 23/12: a number, not «many»).
       { id: "many", points: 8 },
       { id: "few", points: 4 },
       { id: "almost_none", points: 0 },
