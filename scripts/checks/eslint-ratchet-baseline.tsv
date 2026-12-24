@@ -2024,7 +2024,7 @@ frontend/app/[locale]/admin/page.js	design-system/no-html-status-pill	2
 frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/admin/producers/AdminDraftLinkAge.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/admin/producers/AdminDraftTwin.jsx	design-system/no-html-status-pill	1
-frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-status-pill	3
+frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-status-pill	6
 frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-table	1
 frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-heading	1
@@ -2229,6 +2229,7 @@ frontend/components/dashboard/RescueTab.jsx	sonarjs/cognitive-complexity	51
 frontend/components/dashboard/google-profile/GoogleProfileCheck.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/google-profile/GoogleProfileLink.jsx	design-system/no-html-heading	1
+frontend/components/dashboard/orders/OrderCard.jsx	design-system/no-html-status-pill	1
 frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-html-status-pill	1
 frontend/components/dashboard/orders/OrderDialogs.jsx	design-system/no-html-heading	1

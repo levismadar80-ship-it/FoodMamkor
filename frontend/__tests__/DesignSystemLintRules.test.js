@@ -64,6 +64,9 @@ tester.run("no-html-status-pill", rule("no-html-status-pill"), {
     bad("<span className='text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700'>נכשל</span>", "hand"),
     bad("<span className={`text-xs px-2 rounded-full ${STATUS_COLORS[row.status]}`}>{x}</span>", "hand"),
     bad("<span className='text-2xs px-2 rounded-md bg-green-50 text-primary'>פעיל</span>", "hand"),
+    bad("<span className={`px-2 rounded-full ${STATUS_STYLE[row.status]}`}>{x}</span>", "hand"),
+    bad("<span className={`text-xs border px-2 rounded-full ${cls}`}>{x}</span>", "hand"),
+    bad("<span className={`text-xs px-2 rounded-full ${cls || 'bg-background-alt'}`}>{x}</span>", "hand"),
   ],
 });
 
