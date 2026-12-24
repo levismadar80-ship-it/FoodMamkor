@@ -132,7 +132,10 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      mean (a document was checked, not the produce) and when they come down.
 #      Also in v7 — MEH-3180: §11 «nochoice» says that «page only» still
 #      carries the commission on paid bookings, product orders included. The
-#      code already counted them; the terms said only «free». No re-consent:
+#      code already counted them; the terms said only «free».
+#      Also in v7 — MEH-4467 (Sapir 25/12): §12.2 says a business may let its
+#      weekly orders be approved automatically after it approved one, and when
+#      such an order waits all the same (product_order_repeat). No re-consent:
 #      like v3–v6, stamped on the next acceptance only.
 TERMS_VERSION: str = "2026-12-v7"
 

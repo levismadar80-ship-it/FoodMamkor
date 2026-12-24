@@ -227,6 +227,7 @@ erDiagram
         boolean enabled "default false"
         boolean auto_confirm
         int auto_confirm_slot_cap "required when auto_confirm"
+        boolean auto_confirm_repeats "MEH-4467: weekly orders approved once, default false"
         int cancel_cutoff_hours "0..168, default 24"
         boolean shabbat_observant
         int min_order_agorot "nullable"

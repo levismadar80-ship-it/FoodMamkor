@@ -218,6 +218,7 @@ describe("settings body", () => {
       enabled: true,
       auto_confirm: false,
       auto_confirm_slot_cap: null,
+      auto_confirm_repeats: false,
       cancel_cutoff_hours: 2,
       shabbat_observant: false,
       min_order_agorot: null,

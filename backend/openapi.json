@@ -25641,6 +25641,11 @@
             "title": "Auto Confirm",
             "type": "boolean"
           },
+          "auto_confirm_repeats": {
+            "default": false,
+            "title": "Auto Confirm Repeats",
+            "type": "boolean"
+          },
           "auto_confirm_slot_cap": {
             "anyOf": [
               {
@@ -25798,6 +25803,11 @@
           },
           "auto_confirm": {
             "title": "Auto Confirm",
+            "type": "boolean"
+          },
+          "auto_confirm_repeats": {
+            "default": false,
+            "title": "Auto Confirm Repeats",
             "type": "boolean"
           },
           "auto_confirm_slot_cap": {
