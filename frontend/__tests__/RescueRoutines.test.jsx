@@ -195,7 +195,8 @@ describe("one form for several points", () => {
     expect(put.mock.calls[0][1]).toMatchObject({ weekdays: SUN_TUE, qty: 6, price_agorot: 1500, paused: false });
     expect(put.mock.calls[0][1]).not.toHaveProperty("skip_dates");
     expect(note()).toBe(s.saved);
-    expect(screen.getByTestId("rescue-schedule-note")).toHaveFocus();
+    // The focus moves in an effect after the form closes, so it can land a moment later.
+    await waitFor(() => expect(screen.getByTestId("rescue-schedule-note")).toHaveFocus());
     expect(names(groups()[0])).toEqual(["כרמל", "השוק"]);
     expect(groups()[0].textContent).toContain("6 סלים");
   });
