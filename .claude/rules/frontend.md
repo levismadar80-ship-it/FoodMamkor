@@ -72,7 +72,6 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
-| A read that failed | `components/ui/ListLoadError.jsx` | always with `onRetry`; `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»») |
 | Toast | `toast.js` | `showToast` |
 | Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
@@ -86,6 +85,8 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
 | A sideways swipe between photos, in the page's direction (/he: finger right = next) (MEH-4467) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
 | A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) (MEH-4467) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
+
+A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry`, and `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»»).
 
 ---
 
