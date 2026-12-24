@@ -12076,7 +12076,7 @@
       "notes_title": "Questions about payment",
       "cta": "Open a shop",
       "coming_title": "What changes in the price list from {from}",
-      "coming_lead": "Until then the prices on this page apply. A yearly subscription bought earlier keeps its prices until it renews.",
+      "coming_lead": "Until then the prices do not change. A yearly subscription bought before that date keeps its prices until it renews.",
       "coming_percent": "Commission without a subscription: {to}% instead of {was}%",
       "coming_subPercent": "Commission with a subscription: {to}% instead of {was}%",
       "coming_monthly": "Monthly subscription: ₪{to} instead of ₪{was}",

@@ -122,8 +122,9 @@ def _own_words(
     notice = billing_track.open_notice(db, producer.id)
     if billing_track.at_reduced_rate(db, producer, notice):
         return (
-            f"אצלכם: קיבלתם במתנה מנוי עמלה מופחתת. {reduced} "
-            "דמי מנוי לא תשלמו, ולפני שהמתנה תיגמר נודיע לכם."
+            "אצלכם: הצטרפתם בתקופת ההשקה, ולכן קיבלתם במתנה את העמלה של מנוי, "
+            f"בלי דמי מנוי. {reduced} דמי מנוי עדיין לא תשלמו, ולפני שהמתנה "
+            "תיגמר נודיע לכם."
         )
     row: Any = billing_track.running_track(db, producer.id)
     if row is None or notice is not None:
@@ -142,12 +143,12 @@ def _own_words(
         if old.subscription_monthly_agorot != new.subscription_monthly_agorot:
             price = (
                 f"דמי המנוי יהיו {_price_text(new.subscription_monthly_agorot)} לחודש "
-                f"במקום {_price_text(old.subscription_monthly_agorot)}, מהתשלום "
-                f"החודשי הראשון שיהיה ב-{_notice_day(starts)} או אחריו. "
+                f"במקום {_price_text(old.subscription_monthly_agorot)}, החל "
+                f"בתשלום החודשי הראשון מ-{_notice_day(starts)} והלאה. "
             )
         return (
             f"אצלכם: יש לכם מנוי חודשי. {reduced} {price}"
-            "אפשר לבטל את המנוי בכל רגע, והוא נשאר פעיל עד סוף החודש ששולם."
+            "אפשר לבטל את המנוי בכל רגע, והוא נשאר פעיל עד סוף החודש ששילמתם עליו."
         )
     plain = _own_fee(old.paid_booking_percent, new.paid_booking_percent)
     return f"אצלכם: אתם בלי מנוי. {plain}"
@@ -162,7 +163,7 @@ def build_price_change_email(
     own_part = f"{own}\n\n" if own else ""
     body = (
         f"שלום {business},\n\n"
-        f"מ-{day} משתנה מה שבתי עסק משלמים למהמקור. "
+        f"ב-{day} משתנים המחירים שבתי עסק משלמים למהמקור. "
         f"עד {_notice_day(starts - timedelta(days=1))}, כולל, נשארים המחירים של היום.\n\n"
         f"{own_part}"
         f"כל השינויים במחירון:\n{changes}\n\n"
@@ -173,7 +174,7 @@ def build_price_change_email(
         f"המסלול שלכם היום: {_choose_link()}\n\n"
         "צוות מהמקור"
     )
-    return f"מהמקור: מ-{day} משתנה מה שבתי עסק משלמים", body
+    return f"מהמקור: המחירים לבתי עסק משתנים ב-{day}", body
 
 
 # ---------- sending ----------

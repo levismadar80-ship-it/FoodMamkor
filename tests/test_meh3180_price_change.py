@@ -310,7 +310,7 @@ def test_a_launch_joiner_reads_that_the_reduced_rate_is_its_rate(
 ):
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", None)
     tell(db)
-    assert "העמלה שלכם תהיה 4% במקום 3%. דמי מנוי לא תשלמו" in mail["sent"][0][2]
+    assert "העמלה שלכם תהיה 4% במקום 3%. דמי מנוי עדיין לא תשלמו" in mail["sent"][0][2]
 
 
 def test_the_daily_run_sends_it(db, owner, announced, mail):
@@ -394,7 +394,7 @@ def test_a_list_that_changes_nothing_does_not_hold_back_the_next_one(
     monkeypatch.setitem(pricing.PRICE_LISTS, 4, dearer)
     monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3, 4))
     assert tell(db) == 1
-    assert "מ-01/10/2028" in mail["sent"][0][1]
+    assert "ב-01/10/2028" in mail["sent"][0][1]
 
 
 def test_the_end_of_the_gift_does_not_stand_in_for_a_price_change(
