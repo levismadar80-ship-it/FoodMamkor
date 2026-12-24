@@ -120,6 +120,11 @@ BILLING_PHASES: Final = ("launch", "billing")
 # change. False = the admin's button answers 409 and no email leaves.
 BILLING_NOTICES_OPEN: bool = False
 
+# A confirmed order the business never marked is counted two days after a
+# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). False until
+# the price page and terms §11 say so in the words Sapir approved.
+UNMARKED_ORDERS_COUNT: bool = False
+
 # The first day after the launch period (Israel date). None = it still runs, so
 # every business is a launch joiner (§11 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.

@@ -432,19 +432,27 @@ def close_summaries(db: Session) -> int:
     cron_monitor_config(BILLING_MONTH_CRON, timezone=BILLING_MONTH_TZ),
 )
 def run_billing_month_job() -> None:
-    """Write, send and close the monthly summaries. Nothing on Shabbat or a
+    """Follow up on orders never marked (services/billing_unmarked_orders.py),
+    then write, send and close the monthly summaries. Nothing on Shabbat or a
     festival; the next day covers it."""
     from app.database import SessionLocal
+    from app.services.billing_unmarked_orders import follow_up_unmarked_orders
 
     if not pricing.BILLING_NOTICES_OPEN or is_rest_day(israel_today()):
         return
     db = SessionLocal()
     try:
+        reminded, counted = follow_up_unmarked_orders(db)
         written = write_statements(db)
         sent = send_summaries(db)
         closed = close_summaries(db)
         logger.info(
-            "[BILLING-MONTH] written=%s sent=%s closed=%s", written, sent, closed
+            "[BILLING-MONTH] unmarked=%s/%s written=%s sent=%s closed=%s",
+            reminded,
+            counted,
+            written,
+            sent,
+            closed,
         )
     except Exception as exc:
         db.rollback()

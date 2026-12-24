@@ -33,15 +33,18 @@ from app.models.events import (
     Registration,
 )
 from app.models.models import Producer
+from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
 from app.services import admin_digest, billing_ledger, billing_month, billing_statement
 from app.services.auth_notifications import (
     _sanitize_wa_param,  # noqa: PLC2701 — an owner-typed name kept to one line
 )
 from app.services.billing_notice import (
+    _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
     _price_text,  # noqa: PLC2701 — one way to write an amount in these emails
 )
 from app.services.email_outbox import enqueue_email
+from app.services.product_order_handover import agreed_end
 from app.services.weekly_owner_summary import (
     _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
 )
@@ -134,7 +137,7 @@ def list_statements(db: Session, producer_id: Any) -> list[dict[str, Any]]:
 
 
 def _item_names(db: Session, events: list[Any]) -> dict[Any, str]:
-    """Ledger row id → the workshop, event or group it was for. A sign-up is
+    """Ledger row id → the workshop, event, group or order it was for. A sign-up is
     deleted 30 days after its date, so some rows have no name."""
     sources = [e.source_id for e in events]
     names: dict[Any, str] = {}
@@ -154,6 +157,16 @@ def _item_names(db: Session, events: list[Any]) -> dict[Any, str]:
         .filter(GroupBuyCommit.id.in_(sources))
     )
     names.update({source: title for source, title in groups})
+    # An order has no title: its day tells the business which one it was, also
+    # when it was counted two days after its reminder.
+    orders = db.query(ProductOrder).filter(ProductOrder.id.in_(sources))
+    names.update(
+        {
+            o.id: "הזמנת מוצרים ל-"
+            + _notice_day(as_utc(agreed_end(o)).astimezone(ISRAEL_TZ).date())
+            for o in orders
+        }
+    )
     return {e.id: names[e.source_id] for e in events if e.source_id in names}
 
 

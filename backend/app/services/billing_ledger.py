@@ -13,7 +13,8 @@ Related:  app/models/billing.py · app/pricing.py ·
           routers/registrations.py (sign-up, cancel) ·
           routers/group_buys.py (fulfilled) · routers/rescue.py (handed) ·
           services/billing_report.py (a reported booking) ·
-          services/product_order_actions.py (product order handed, MEH-4320).
+          services/product_order_actions.py (product order handed, MEH-4320) ·
+          services/billing_unmarked_orders.py (an order never marked).
 History:  MEH-3179 (creation, 2026-11-14).
 """
 
@@ -29,6 +30,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.billing import BillableEvent
+from app.models.billing_accounts import BillingAdjustment
 from app.pricing import (
     AGOROT_PER_SHEKEL,
     PriceList,
@@ -100,6 +102,8 @@ def _record(db: Session, booking: _Booking) -> None:
                 )
                 .first()
             )
+            if exists and booking.kind == "product_order":
+                _count_again(db, booking)
             if exists:
                 return
             # The list this business was told about, not simply today's (§11).
@@ -125,6 +129,54 @@ def _record(db: Session, booking: _Booking) -> None:
             "billing ledger: could not record %s %s", booking.kind, booking.source_id
         )
         capture_background_exception(exc, task="billing_ledger.record")
+
+
+def _reported(db: Session, event_id: Any) -> bool:
+    """The business reported this row, and the admin answers or answered."""
+    return (
+        db.query(BillingAdjustment.id)
+        .filter(
+            BillingAdjustment.billable_event_id == event_id,
+            BillingAdjustment.kind == "dispute",
+        )
+        .first()
+        is not None
+    )
+
+
+def _count_again(db: Session, booking: _Booking) -> None:
+    """An order whose row was taken back (a no-show marked by mistake) and that
+    was handed after all. A row the admin removed on a report stays removed."""
+    row: Any = (
+        db.query(BillableEvent)
+        .filter(
+            BillableEvent.kind == booking.kind,
+            BillableEvent.source_id == booking.source_id,
+            BillableEvent.status == "voided",
+        )
+        .first()
+    )
+    if row is None or _reported(db, row.id):
+        return
+    prices = price_list_for(db, booking.producer_id, israel_today())
+    row.status, row.voided_at = "counted", None
+    row.occurred_at = _now()
+    row.base_amount_agorot = booking.base_amount_agorot
+    row.fee_agorot = booking.fee(prices)
+    row.price_list_version = prices.version
+    db.flush()
+
+
+def product_order_is_settled(db: Session, order_id: Any) -> bool:
+    """Counted already, or taken off after a report: nothing left to count."""
+    row: Any = (
+        db.query(BillableEvent)
+        .filter(
+            BillableEvent.kind == "product_order", BillableEvent.source_id == order_id
+        )
+        .first()
+    )
+    return row is not None and (row.status == "counted" or _reported(db, row.id))
 
 
 def record_event_registration(db: Session, registration: Any, event: Any) -> None:
@@ -185,7 +237,8 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
 
 
 def record_product_order_handed(db: Session, order: Any) -> None:
-    """Count a product order the business marked handed (MEH-4320).
+    """Count a product order the business marked handed (MEH-4320), or never
+    marked although it was reminded (services/billing_unmarked_orders.py).
 
     The fee is on the goods: the total the business confirmed, or the
     buyer's estimate when it never set one. The delivery fee is not part of
