@@ -16,7 +16,8 @@
  * branch (vitest.config.js excludes e2e/**).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import api from "@/lib/api";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 // Router — the auth guard pushes to /login on a missing/non-producer user;
@@ -116,5 +117,14 @@ describe("Producer dashboard — load-error graceful state (MEH-956)", () => {
 
     // Producer user cleared the guard — no redirect to /login.
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("«נסו שוב» on the card reads the dashboard again", async () => {
+    const reads = () => vi.mocked(api.get).mock.calls.filter(([url]) => url === "/producers/me/dashboard").length;
+    render(<ProducerDashboardPage />);
+    const retry = await screen.findByTestId("dashboard-load-error-retry");
+    const before = reads();
+    fireEvent.click(retry);
+    await waitFor(() => expect(reads()).toBe(before + 1));
   });
 });

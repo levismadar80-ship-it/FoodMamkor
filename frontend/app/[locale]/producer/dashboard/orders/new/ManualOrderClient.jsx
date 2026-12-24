@@ -172,7 +172,8 @@ export default function ManualOrderClient() {
   const t = useTranslations("dashboard.producer.orders");
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
-  const step = useMissingStep(producerId);
+  const [attempt, setAttempt] = useState(0);
+  const step = useMissingStep(producerId, attempt);
   const [producer, setProducer] = useState(/** @type {any} */ (null));
   // The business read failed: the same «could not load» line as a failed menu.
   const [readFailed, setReadFailed] = useState(false);
@@ -189,7 +190,12 @@ export default function ManualOrderClient() {
     return () => {
       live = false;
     };
-  }, [producerId]);
+  }, [producerId, attempt]);
+  // One tap reads both again: the page and the order menu.
+  const retry = () => {
+    setReadFailed(false);
+    setAttempt((n) => n + 1);
+  };
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives.
   if (loading || !producerId) return null;
@@ -204,13 +210,13 @@ export default function ManualOrderClient() {
       description={t("manual_banner")}
     >
       {readFailed && step !== "failed" ? (
-        <MissingStepLine step="failed" />
+        <MissingStepLine step="failed" onRetry={retry} />
       ) : (
-        step && step !== "loading" && <MissingStepLine step={step} />
+        step && step !== "loading" && <MissingStepLine step={step} onRetry={retry} />
       )}
       {producer && (
         <PreviewModeProvider ownerOrderMenu manualOrder>
-          <ManualOrderForm producer={producer} />
+          <ManualOrderForm key={attempt} producer={producer} />
         </PreviewModeProvider>
       )}
     </DashboardPage>

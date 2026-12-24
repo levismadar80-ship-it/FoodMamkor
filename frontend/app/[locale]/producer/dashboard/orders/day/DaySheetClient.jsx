@@ -177,7 +177,7 @@ export default function DaySheetClient() {
         </div>
       )}
       {groups && !hasWork && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
-      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={!filtered && prepFailed} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}
+      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={!filtered && prepFailed} onPackRetry={retry} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import Input from "@/components/ui/Input";
 import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
@@ -54,6 +55,8 @@ export function BusinessNameCard({ profile }) {
   const [saving, setSaving] = useState(false);
   const [justSent, setJustSent] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -63,12 +66,13 @@ export function BusinessNameCard({ profile }) {
         if (!alive) return;
         const list = Array.isArray(r.data) ? r.data : [];
         setPending(list.find((x) => x.status === "pending") || null);
+        setLoadFailed(false);
       })
       .catch(() => {
         // A failed history read must not present as "no pending request" —
         // that would offer a form whose submit is guaranteed to 409. Leave
         // `pending` null but surface the error so the state is legible.
-        if (alive) setError(t("load_error"));
+        if (alive) setLoadFailed(true);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -76,8 +80,7 @@ export function BusinessNameCard({ profile }) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const trimmed = requestedName.trim();
   const unchanged = trimmed === (profile?.name || "").trim();
@@ -170,6 +173,9 @@ export function BusinessNameCard({ profile }) {
           />
           {unchanged && trimmed.length > 0 && !missing.of("name-change-input") && (
             <p className="text-sm text-fg-muted">{t("same_name_hint")}</p>
+          )}
+          {loadFailed && (
+            <ListLoadError inline message={t("load_error")} onRetry={() => { setLoadFailed(false); setAttempt((n) => n + 1); }} testId="name-change-load-error" />
           )}
           {error && (
             <InlineMessage data-testid="name-change-error">

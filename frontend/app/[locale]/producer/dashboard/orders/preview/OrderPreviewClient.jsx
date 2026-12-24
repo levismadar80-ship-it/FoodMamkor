@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import { Info, Warning } from "@phosphor-icons/react";
 
 import BackLink from "@/components/ui/BackLink";
+import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -40,12 +41,13 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
  * cart does not report an empty or failed menu, and one cheap GET per visit
  * keeps this page from reaching into it. Waits for the owner's business id.
  * @param {string | undefined} producerId
+ * @param {number} [attempt]  another number reads the menu again («נסו שוב»)
  * MEH-4561: pickup hours with nowhere to pick up from come before an empty
  * week, and show even beside delivery times: they are hours she set that
  * buyers cannot use.
  * @returns {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null}
  */
-export function useMissingStep(producerId) {
+export function useMissingStep(producerId, attempt = 0) {
   const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null} */ ("loading"));
   useEffect(() => {
     if (!producerId) return undefined;
@@ -61,7 +63,7 @@ export function useMissingStep(producerId) {
     return () => {
       live = false;
     };
-  }, [producerId]);
+  }, [producerId, attempt]);
   return step;
 }
 
@@ -73,9 +75,10 @@ const STEP_KEYS = {
   no_slots: "preview_no_slots",
 };
 
-/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
-export function MissingStepLine({ step }) {
+/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots", onRetry: () => void }} props  onRetry: shown for "failed" */
+export function MissingStepLine({ step, onRetry }) {
   const tr = useTranslations("dashboard.producer.orders");
+  const tError = useTranslations("error");
   const failed = step === "failed";
   const Icon = failed ? Warning : Info;
   // REUSES: components/ui/InlineMessage.jsx — the one in-page message look.
@@ -90,6 +93,9 @@ export function MissingStepLine({ step }) {
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span>
         {tr(STEP_KEYS[step])}{" "}
+        {failed && (
+          <Button type="button" variant="outlined" size="sm" onClick={onRetry} className="block mt-2" data-testid="order-preview-retry">{tError("retry")}</Button>
+        )}
         {!failed && (
           // MEH-4561: the address is set with her places, not on the orders tab.
           <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
@@ -105,7 +111,8 @@ export default function OrderPreviewClient() {
   const t = useTranslations("dashboard.producer.orders");
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
-  const step = useMissingStep(producerId);
+  const [attempt, setAttempt] = useState(0);
+  const step = useMissingStep(producerId, attempt);
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives — no fetch for `/producers/undefined`.
   if (loading || !producerId) return null;
@@ -118,10 +125,11 @@ export default function OrderPreviewClient() {
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
         {t("preview_banner")}
       </PreviewBanner>
-      {step && step !== "loading" && <MissingStepLine step={step} />}
+      {step && step !== "loading" && <MissingStepLine step={step} onRetry={() => setAttempt((n) => n + 1)} />}
       <PreviewModeProvider ownerOrderMenu>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
-        <ProducerDetail fetchPath={`/producers/${producerId}`} />
+        {/* key: «נסו שוב» reads the form itself again too, not only the line above. */}
+        <ProducerDetail key={attempt} fetchPath={`/producers/${producerId}`} />
       </PreviewModeProvider>
     </div>
   );

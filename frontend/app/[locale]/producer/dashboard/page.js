@@ -50,6 +50,7 @@ import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCar
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
@@ -110,6 +111,7 @@ export default function ProducerDashboardPage() {
   const today = useIsraelToday();
   const t = useTranslations("dashboard.producer");
   const locale = useLocale();
+  const tError = useTranslations("error");
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
   const { user, loading: authLoading } = useAuth();
@@ -122,6 +124,7 @@ export default function ProducerDashboardPage() {
   // reset inside the effect.
   const [loadErrorFor, setLoadErrorFor] = useState(null);
   const loadError = loadErrorFor !== null && loadErrorFor === user;
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [analytics, setAnalytics] = useState(null);
   const [profile, setProfile] = useState(null);
   // MEH-1261 F2: analytics/profile fetch failures used to collapse into their
@@ -177,7 +180,7 @@ export default function ProducerDashboardPage() {
         r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
       );
     }).catch(() => setLoadErrorFor(user));
-  }, [user, authLoading]);
+  }, [user, authLoading, loadAttempt]);
 
   // MEH-1261 F2: analytics + profile fetch in their own effects so each can be
   // retried independently (attempt counter) and a failure in one never hides
@@ -398,13 +401,25 @@ export default function ProducerDashboardPage() {
           <p className="text-fg-muted mb-4">
             {t("load_error.body")}
           </p>
-          <LocaleLink
-            href="/contact"
-            data-testid="dashboard-load-error-cta"
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition"
-          >
-            {t("load_error.cta")}
-          </LocaleLink>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setLoadErrorFor(null);
+                setLoadAttempt((n) => n + 1);
+              }}
+              data-testid="dashboard-load-error-retry"
+            >
+              {tError("retry")}
+            </Button>
+            <LocaleLink
+              href="/contact"
+              data-testid="dashboard-load-error-cta"
+              className="inline-flex items-center min-h-touch text-primary font-semibold underline"
+            >
+              {t("load_error.cta")}
+            </LocaleLink>
+          </div>
         </div>
       </div>
     );
