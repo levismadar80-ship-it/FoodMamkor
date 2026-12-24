@@ -837,6 +837,12 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
   seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
+  the last 90 days, orders it cancelled after accepting, no-shows and how many the
+  customer contests, what customers answered, events and workshops deleted with
+  their sign-ups, and which other selling businesses share its phone or email
+  (`services/billing_signals.py`). Names and counts of businesses, no customer.
+  Nothing else reads it, and it changes no charge.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`

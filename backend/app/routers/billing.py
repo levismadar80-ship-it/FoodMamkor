@@ -34,11 +34,13 @@ from app.schemas.billing import (
     BillingAccountOut,
     BillingNoticeOut,
     BillingOverviewOut,
+    BillingSignalsOut,
     BillingSummaryOut,
     BillingTrackIn,
 )
 from app.services import (
     billing_notice,
+    billing_signals,
     billing_summary,
     billing_track,
     product_order_month,
@@ -96,6 +98,17 @@ def admin_billing_overview(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     return billing_summary.overview(db, _month(month))
+
+
+@router.get("/admin/billing/signals", response_model=BillingSignalsOut)
+@limiter.limit("60/minute")
+def admin_billing_signals(
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3180: what is worth a look. It binds nobody."""
+    return billing_signals.signals(db)
 
 
 # ---------- MEH-3180 stage 3: the notice and the track ----------

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-577 routes. admin: 181 · verified business owner: 18 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 125
+578 routes. admin: 182 · verified business owner: 18 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 125
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -41,6 +41,7 @@
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
 | POST | `/admin/billing/reports/{report_id}/answer` | admin | 60 per 1 minute |
+| GET | `/admin/billing/signals` | admin | 60 per 1 minute |
 | GET | `/admin/billing/statements` | admin | 60 per 1 minute |
 | POST | `/admin/billing/statements/{statement_id}/lower` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |

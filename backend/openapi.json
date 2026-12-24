@@ -3337,6 +3337,100 @@
         "title": "BillingReportOut",
         "type": "object"
       },
+      "BillingSignalRowOut": {
+        "description": "What there is to look at about one business. Counts, never a customer;\nnone of them proves anything by itself.",
+        "properties": {
+          "accepted_orders": {
+            "title": "Accepted Orders",
+            "type": "integer"
+          },
+          "cancelled_orders": {
+            "title": "Cancelled Orders",
+            "type": "integer"
+          },
+          "contested_no_shows": {
+            "title": "Contested No Shows",
+            "type": "integer"
+          },
+          "deleted_items": {
+            "title": "Deleted Items",
+            "type": "integer"
+          },
+          "deleted_sign_ups": {
+            "title": "Deleted Sign Ups",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_shows": {
+            "title": "No Shows",
+            "type": "integer"
+          },
+          "not_received": {
+            "title": "Not Received",
+            "type": "integer"
+          },
+          "paid_more": {
+            "title": "Paid More",
+            "type": "integer"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "received_though_cancelled": {
+            "title": "Received Though Cancelled",
+            "type": "integer"
+          },
+          "shares_contact_with": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shares Contact With",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "accepted_orders",
+          "cancelled_orders",
+          "no_shows",
+          "contested_no_shows",
+          "not_received",
+          "paid_more",
+          "received_though_cancelled",
+          "deleted_items",
+          "deleted_sign_ups",
+          "shares_contact_with"
+        ],
+        "title": "BillingSignalRowOut",
+        "type": "object"
+      },
+      "BillingSignalsOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingSignalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "rows"
+        ],
+        "title": "BillingSignalsOut",
+        "type": "object"
+      },
       "BillingStatementDetailOut": {
         "properties": {
           "adjustment_agorot": {
@@ -38643,6 +38737,33 @@
           }
         ],
         "summary": "Admin Answer Billing Report",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/signals": {
+      "get": {
+        "description": "MEH-3180: what is worth a look. It binds nobody.",
+        "operationId": "admin_billing_signals_admin_billing_signals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSignalsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Signals",
         "tags": [
           "billing"
         ]

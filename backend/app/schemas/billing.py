@@ -106,6 +106,31 @@ class BillingOverviewOut(BaseModel):
     rows: list[BillingOverviewRowOut]
 
 
+class BillingSignalRowOut(BaseModel):
+    """What there is to look at about one business. Counts, never a customer;
+    none of them proves anything by itself."""
+
+    producer_id: UUID
+    name: str
+    accepted_orders: int
+    cancelled_orders: int
+    no_shows: int
+    contested_no_shows: int
+    not_received: int
+    paid_more: int
+    received_though_cancelled: int
+    # Events and workshops deleted before their date, and their sign-ups.
+    deleted_items: int
+    deleted_sign_ups: int
+    # The names of businesses with the same phone or email that also sell.
+    shares_contact_with: list[str]
+
+
+class BillingSignalsOut(BaseModel):
+    days: int  # how far back it looks
+    rows: list[BillingSignalRowOut]
+
+
 # ---------- MEH-3180 stage 3: the notice and the track ----------
 
 # «page_only» is still allowed by the database and offered by nothing

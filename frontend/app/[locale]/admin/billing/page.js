@@ -13,6 +13,7 @@ import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
+import BillingSignals from "@/components/admin/BillingSignals";
 import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
 import PageTitle from "@/components/ui/PageTitle";
@@ -30,7 +31,8 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  *           Actions: a CSV of a month (MEH-3189, read only) and, once
  *           notices are opened (MEH-3180), the written notice to one business
  *           (components/admin/BillingNoticeAction.jsx), answering reports and
- *           lowering a summary (components/admin/BillingStatementsAdmin.jsx).
+ *           lowering a summary (components/admin/BillingStatementsAdmin.jsx);
+ *           what is worth a look is components/admin/BillingSignals.jsx.
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
  *           (the «חיוב» nav entry).
  * History:  MEH-3182 (creation, 2026-11-14); the six-month history (shadow
@@ -353,6 +355,8 @@ export default function AdminBillingPage() {
           </AdminPagedList>
         )}
       </section>
+
+      {data.notices_open === true && <BillingSignals />}
 
       <section
         className="mt-8"
