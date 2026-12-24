@@ -613,7 +613,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "bf4152c98395",
+    sha: "49ab79fbac5a",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
