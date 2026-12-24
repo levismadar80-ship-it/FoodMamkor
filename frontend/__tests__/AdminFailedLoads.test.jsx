@@ -53,4 +53,15 @@ describe("admin lists: a failed read is not an empty list", () => {
     expect(await screen.findByText(empty)).toBeInTheDocument();
     expect(screen.queryByTestId(testId)).toBeNull();
   });
+
+  it("WhatsApp failures: an answer that is not a list is a failed read, not a broken page", async () => {
+    mock.down = false;
+    mock.empty = {};
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <WhatsappFailures />
+      </NextIntlClientProvider>,
+    );
+    expect(await screen.findByTestId("whatsapp-failures-load-error")).toBeInTheDocument();
+  });
 });

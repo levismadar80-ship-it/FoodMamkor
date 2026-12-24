@@ -43,7 +43,11 @@ export default function AdminWhatsappFailuresPage() {
   const load = useCallback(() => {
     api
       .get("/admin/whatsapp/failed")
-      .then((r) => setRows(r.data))
+      .then((r) => {
+        // Anything but a list is a failed read too; it used to break the page.
+        if (!Array.isArray(r.data)) throw new Error("not a list");
+        setRows(r.data);
+      })
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
