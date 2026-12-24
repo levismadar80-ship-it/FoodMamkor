@@ -455,17 +455,25 @@ def test_the_reservations_are_of_this_bag_only_and_listed_by_code(db, shop):
     from app.models.models import RescueOrder
 
     buyer = make_user(db, email="two-bags3897@example.com")
+    stranger = make_user(db, email="not-asked3897@example.com")
     now = utc_now()
+    before = now - timedelta(hours=1)
     offer, other = (_seed_offer(db, shop["location"], status="cancelled") for _ in "ab")
-    for bag, code in ((offer, "9000"), (offer, "1000"), (other, "5000")):
+    for bag, who, code, at in (
+        (offer, buyer, "9000", now),
+        (offer, buyer, "1000", now),
+        (other, buyer, "5000", now),
+        (offer, buyer, "6000", before),  # the buyer's own cancel, told about then
+        (offer, stranger, "7000", now),  # not among the buyers of this cancel
+    ):
         db.add(
             RescueOrder(
                 offer_id=bag.id,
-                user_id=buyer.id,
+                user_id=who.id,
                 qty=1,
                 pickup_code=code,
                 status="cancelled",
-                cancelled_at=now,
+                cancelled_at=at,
             )
         )
         db.flush()
