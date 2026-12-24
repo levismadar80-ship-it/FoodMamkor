@@ -36,6 +36,12 @@ describe("overlay entrances", () => {
     expect(screen.getByRole("presentation")).toHaveClass("enter-scrim");
   });
 
+  it("a small sheet fills a 390px phone and is small again from md", () => {
+    render(<Dialog onClose={() => {}} label="חלון" mobileSheet size="sm">תוכן</Dialog>);
+    expect(screen.getByRole("dialog")).toHaveClass("max-w-md", "md:max-w-sm");
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-w-sm");
+  });
+
   it("a mobileSheet dialog rises on a phone and is a centred dialog from md", () => {
     render(<Dialog onClose={() => {}} label="חלון" mobileSheet>תוכן</Dialog>);
     expect(screen.getByRole("dialog")).toHaveClass("enter-sheet", "md:enter-dialog");

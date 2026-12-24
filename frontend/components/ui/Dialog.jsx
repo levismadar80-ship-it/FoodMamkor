@@ -112,7 +112,7 @@ export default function Dialog({
         id={id}
         data-testid={testId}
         onSubmit={onSubmit}
-        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
       >
         {children}
       </Panel>
@@ -123,3 +123,5 @@ export default function Dialog({
 }
 
 const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" };
+// A small sheet (384px) would leave thin strips beside it on a 390px phone.
+const SMALL_SHEET = "max-w-md md:max-w-sm";
