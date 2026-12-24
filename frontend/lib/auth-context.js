@@ -36,6 +36,7 @@ import {
 import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
+import { setViewer } from "./viewer"; // MEH-4467
 
 const AuthContext = createContext(null);
 
@@ -125,6 +126,9 @@ export function AuthProvider({ children }) {
 
   // Mount only, as before: a re-run on every render would refetch /auth/me.
   useEffect(() => loadSession(), []);
+
+  // MEH-4467: the counting code marks an owner's or an admin's own visits.
+  useEffect(() => setViewer(loading ? undefined : user), [user, loading]);
 
   // MEH-3172: the retry button of that state. Back to loading, ask again.
   const retrySession = () => {

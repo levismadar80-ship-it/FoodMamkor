@@ -431,6 +431,7 @@ export default function AboutProcessClient() {
         title={t("cta.h2")}
         body={t("cta.intro")}
         ctaHref="/register/producer"
+        ctaPlacement="process-closing"
         ctaLabel={t("cta.submit")}
       />
 

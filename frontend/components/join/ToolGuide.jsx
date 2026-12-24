@@ -20,6 +20,7 @@ import { getTranslations } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -122,7 +123,7 @@ function GuideHeader({ ctx, eyebrow }) {
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", `${testId}-register`) })}</p>
+      <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <JoinLink href="/register/producer" placement={testId} className={GUIDE_LINK} data-testid={`${testId}-register`}>{chunks}</JoinLink> })}</p>
       <p className="mt-5">
         <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
       </p>

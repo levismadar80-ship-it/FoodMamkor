@@ -5,7 +5,7 @@ import { ChatCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
-import { pingWhatsAppBeacon } from "@/lib/contact-tracking";
+import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-tracking";
 import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
@@ -62,7 +62,11 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
       <ExternalLink
         href={href}
         newTab
-        onClick={() => pingWhatsAppBeacon(producer?.id, value)}
+        onClick={() => {
+          pingWhatsAppBeacon(producer?.id, value);
+          // MEH-4467: a contact like any other: counted, and opens her first review.
+          markWhatsAppClickedLocal(producer?.id);
+        }}
         data-testid="coverage-request-link"
         aria-describedby={describedBy}
         className="inline-flex items-center gap-1.5 min-h-touch rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"

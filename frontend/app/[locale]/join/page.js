@@ -204,6 +204,7 @@ export default async function JoinPage({ params }) {
               draft request is one way of four (site, menu, Wolt, draft). */}
           <BusinessCtaLink
             href="/register/producer?import=1"
+            trackPlacement="join-hero-import"
             hideForProducer
             data-testid="join-hero-import-cta"
             className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"

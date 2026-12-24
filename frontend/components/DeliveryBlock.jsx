@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { labelNamesCity } from "@/lib/address-line";
 import { telHref } from "@/lib/contact-method";
+import { trackPrimaryCtaClick } from "@/lib/contact-tracking"; // MEH-4467
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
 import { daysText } from "@/lib/delivery-days";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -371,6 +372,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
         {telLink && (
           <ExternalLink
             href={telLink}
+            onClick={() => trackPrimaryCtaClick(producer?.id, "phone")}
             dir="ltr"
             className="inline-flex items-center gap-1 min-h-touch text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
