@@ -13,7 +13,7 @@
 3849	.claude/rules/deployment.md
 3887	.claude/rules/feature-docs.md
 2261	.claude/rules/file-preservation.md
-21339	.claude/rules/frontend.md
+21560	.claude/rules/frontend.md
 9709	.claude/rules/labels.md
 4674	.claude/rules/linear.md
 2128	.claude/rules/meta-patterns.md
@@ -22,13 +22,13 @@
 2285	.claude/rules/observability.md
 935	.claude/rules/prompting.md
 13574	.claude/rules/rtl.md
-7617	.claude/rules/scripts.md
+8420	.claude/rules/scripts.md
 9504	.claude/rules/security.md
 20095	.claude/rules/skills.md
 1901	.claude/rules/system-map.md
 24821	.claude/rules/testing-specs.md
 7886	.claude/rules/testing.md
-28900	.claude/rules/workflow.md
+29020	.claude/rules/workflow.md
 6800	CLAUDE.md
 5525	backend/app/routers/CLAUDE.md
 23974	docs/STANDING_RULES.md
