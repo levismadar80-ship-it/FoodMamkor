@@ -979,7 +979,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test or producer.is_test",
     ),
-    ("services/billing_month.py", "_send_one", "send_email_result"): (
+    ("services/billing_month.py", "_send_statement", "send_email_result"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",
