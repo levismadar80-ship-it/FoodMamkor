@@ -1637,8 +1637,13 @@ body:has([aria-modal="true"]:not(
   .max-w-read {
     text-wrap: pretty;
   }
-  .read-lines :where(p.text-center, .text-center > p, .sm\:text-center > p) {
+  .read-lines :where(p.text-center, .text-center > p) {
     margin-inline: auto;
+  }
+  @media (min-width: 640px) {
+    .read-lines :where(.sm\:text-center > p) {
+      margin-inline: auto;
+    }
   }
 }
 /* The same rhythm, faster, for a button that works (ButtonSpinner). */

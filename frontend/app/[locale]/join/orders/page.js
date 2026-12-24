@@ -136,7 +136,7 @@ export default async function OrdersGuidePage({ params }) {
           <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
+          <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <ul className="mt-5 flex flex-wrap gap-2 sm:justify-center" data-testid="orders-guide-chips">
             {["chip_pay", "chip_approve", "chip_off"].map((key) => (
               <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">

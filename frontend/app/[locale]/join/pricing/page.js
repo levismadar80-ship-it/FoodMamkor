@@ -123,7 +123,7 @@ export default async function PricingPage({ params }) {
           <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
+          <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <p className="mt-6">
             <BusinessCtaLink
               href="/register/producer"

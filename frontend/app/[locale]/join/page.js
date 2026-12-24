@@ -183,7 +183,7 @@ export default async function JoinPage({ params }) {
           <PageTitle kind="hero" tone="primary" className="mb-5">
             {t("h1")}
           </PageTitle>
-          <p className="text-text/85 leading-relaxed max-w-read mx-auto mb-8">{t("subhead")}</p>
+          <p className="text-text/85 leading-relaxed max-w-read sm:mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}
           <span data-join-hero-cta className="inline-block">
