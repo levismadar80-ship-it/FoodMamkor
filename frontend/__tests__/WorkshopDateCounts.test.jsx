@@ -61,7 +61,7 @@ describe("a number per date", () => {
   it("one date → its own field, named by day and hour, and no workshop-wide one", async () => {
     await dash({ sessions: [day(5, 2)] });
     expect(fields()).toHaveLength(1);
-    expect(fields()[0]).toHaveAccessibleName(/5 בנובמבר, 10:00/);
+    expect(fields()[0]).toHaveAccessibleName(/5\sבנובמבר, 10:00/);
     expect(fields()[0]).toHaveValue(2);
     expect(screen.queryByTestId("experience-signup-count")).toBeNull();
     expect(screen.queryByText(M.signed_up_hint)).toBeNull();
@@ -78,6 +78,24 @@ describe("a number per date", () => {
     expect(fields()).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "הצגת עוד 3 מועדים" }));
     expect(fields()).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "הצגת פחות מועדים" }));
+    expect(fields()).toHaveLength(3);
+  });
+
+  it("a date filled from both sides says how many came through the site", async () => {
+    await dash({ sessions: [day(1, 5, 0), day(2, 5)] });
+    expect(fields()[0]).toHaveAccessibleName(/10:00 · 3 באתר$/);
+    expect(within(group()).getAllByText(M.count_full)).toHaveLength(1);
+    expect(fields()[1]).toHaveAccessibleName(/10:00$/);
+  });
+
+  it("says when a date is full, and that a save went through", async () => {
+    await dash({ sessions: [day(1, 8), day(2)] });
+    expect(within(group()).getByText(M.count_autosaves)).toBeInTheDocument();
+    expect(within(group()).getAllByText(M.count_full)).toHaveLength(1);
+    api.put.mockResolvedValue({ data: { ...BASE, sessions: [day(1, 8), day(2, 2)] } });
+    type(fields()[1], 2);
+    expect(await within(group()).findByText("נשמר")).toBeVisible();
   });
 
   it("dates with sign-up on WhatsApp → no number field at all", async () => {

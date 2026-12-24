@@ -9,7 +9,7 @@
  *           one is pointed out and can be removed, with «ביטול».
  * States:   0 dates: the page draws the one workshop-wide field instead.
  *           1 to 4 dates: a row each. More: the first 3 and «הצגת עוד N
- *           מועדים», which opens the rest and stays open.
+ *           מועדים», which opens the rest, and «הצגת פחות מועדים» back.
  * Saving:   every save sends the whole list of dates, so saves run one after
  *           the other, each built from the last stored answer; two quick
  *           edits must not conflict with each other. A date somebody else
@@ -37,10 +37,42 @@ import { withSeen } from "@/lib/use-seen";
 const FIRST = 3;
 const sessionFieldKey = (/** @type {Session} */ s) => `${s.date}-${s.time.replace(":", "")}`;
 
+/** Places on this date taken through the site. Not `registered`, which also
+ * counts the waiting list. */
+const takenOnSite = (/** @type {Session} */ s, /** @type {number} */ cap) =>
+  Math.max(0, cap - s.participants_count - (s.spots_left ?? cap));
+
 /** The upcoming dates carry counts that take places: a cap to count against,
  * and the on-site form, the only sign-up that reads a date's places. */
 export const countsPerDate = (/** @type {any} */ ex) =>
   (ex.sessions ?? []).length > 0 && ex.max_participants != null && ex.registration_method === "site_form";
+
+/**
+ * «יום חמישי, 7 בינואר, 10:00 · 3 באתר». On a phone the hour has its own line
+ * in every row, and a date too long for 320px breaks after the weekday, never
+ * inside «7 בינואר».
+ * @param {{ session: Session, onSite: number }} props
+ */
+function DateLabel({ session, onSite }) {
+  const t = useTranslations("dashboard.producer.manage_experiences");
+  const day = formatDate(session.date, useLocale(), "long").split(" ");
+  const last = day.pop();
+  return (
+    <>
+      {day.join(" ")}&nbsp;{last}
+      <span className="max-sm:sr-only">,</span>{" "}
+      <span className="max-sm:block numeric">
+        {session.time}
+        {onSite > 0 && (
+          <>
+            {" · "}
+            <span className="whitespace-nowrap text-fg-muted">{t("count_on_site", { count: onSite })}</span>
+          </>
+        )}
+      </span>
+    </>
+  );
+}
 
 /**
  * @param {{ ex: any, onSaved: (saved: any) => void }} props
@@ -48,10 +80,11 @@ export const countsPerDate = (/** @type {any} */ ex) =>
 export default function WorkshopDateCounts({ ex, onSaved }) {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tReg = useTranslations("registration.list");
-  const locale = useLocale();
   const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
-  const [oldHidden, setOldHidden] = useState(false);
+  // The old number she removed. Kept after the save, so the line cannot come
+  // back for a moment between the answer and the list that carries it.
+  const [removed, setRemoved] = useState(0);
   const undo = useUndoDelete();
   const latest = useRef(ex);
   const queue = useRef(/** @type {Promise<any>} */ (Promise.resolve()));
@@ -91,14 +124,14 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
   const dates = ex.sessions;
   const shown = open || dates.length <= FIRST + 1 ? dates : dates.slice(0, FIRST);
   const titleId = `date-counts-${ex.id}`;
-  const old = oldHidden ? 0 : (ex.participants_count ?? 0);
+  const stored = ex.participants_count ?? 0;
+  const old = stored === removed ? 0 : stored;
 
   const removeOld = () => {
-    setOldHidden(true);
-    const restore = () => setOldHidden(false);
+    setRemoved(stored);
     undo.start({
-      send: () => put(() => ({ participants_count: 0 })).then(restore),
-      restore,
+      send: () => put(() => ({ participants_count: 0 })),
+      restore: () => setRemoved(0),
       failed: () => {}, // put() has shown why
       message: t("old_count_removed"),
       label: tCommon("undo"),
@@ -113,6 +146,7 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
       data-testid="experience-date-counts"
     >
       <p id={titleId} className="text-sm font-medium text-text">{tReg("offline_label")}</p>
+      <p className="text-sm text-fg-muted">{t("count_autosaves")}</p>
       {old > 0 && (
         <p className="mt-1 max-w-md text-sm text-fg-muted" data-testid="experience-old-count">
           {t("old_count", { count: old })}{" "}
@@ -129,7 +163,7 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
         <SignupCountField
           key={sessionFieldKey(s)}
           id={`signed-up-${ex.id}-${sessionFieldKey(s)}`}
-          label={`${formatDate(s.date, locale, "long")}, ${s.time}`}
+          label={<DateLabel session={s} onSite={takenOnSite(s, ex.max_participants)} />}
           value={s.participants_count}
           max={s.participants_count + (s.spots_left ?? 0)}
           cap={ex.max_participants}
@@ -139,11 +173,12 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
           data-testid="experience-date-count"
         />
       ))}
-      {shown.length < dates.length && (
+      {dates.length > FIRST + 1 && (
         <ShowMore
           size="inline"
-          label={t("more_dates", { count: dates.length - shown.length })}
-          onClick={() => setOpen(true)}
+          expanded={open}
+          label={open ? t("fewer_dates") : t("more_dates", { count: dates.length - FIRST })}
+          onClick={() => setOpen(!open)}
           data-testid="experience-date-counts-more"
         />
       )}

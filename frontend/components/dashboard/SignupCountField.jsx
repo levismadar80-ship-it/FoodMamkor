@@ -5,7 +5,8 @@
  * Module:   SignupCountField
  * Purpose:  One number the owner types: how many people signed up off the
  *           site. Saved on blur / Enter, held to `max`, put back when the
- *           save fails, with a check mark once it is stored.
+ *           save fails, with «נשמר» once it is stored and «מלא» when no
+ *           place is left.
  * Does NOT: call the API or say what the number is for. `onSave(n)` saves and
  *           resolves to the stored number, and shows its own error before it
  *           rejects.
@@ -23,20 +24,21 @@ import Input from "@/components/ui/Input";
 /**
  * @param {{
  *   id: string,
- *   label: string,
+ *   label: import("react").ReactNode,
  *   value: number,
  *   max: number,
- *   cap: number,
+ *   cap?: number,
  *   onSave: (n: number) => Promise<number>,
  *   describedBy?: string,
  *   className?: string,
  *   labelClassName?: string,
  *   "data-testid"?: string,
- * }} props `value` is the stored number, `max` the ceiling, `cap` the number after the slash
+ * }} props `value` is the stored number, `max` the ceiling, `cap` all the places (left out when there is no limit)
  */
 export default function SignupCountField(props) {
   const { id, label, value: stored, max, cap, onSave, describedBy, className = "", labelClassName = "" } = props;
-  const t = useTranslations("dashboard.producer.pricing");
+  const t = useTranslations("dashboard.producer.manage_experiences");
+  const tSaved = useTranslations("dashboard.producer.pricing");
   const [value, setValue] = useState(String(stored));
   const [state, setState] = useState("idle"); // idle | saving | saved
 
@@ -61,7 +63,7 @@ export default function SignupCountField(props) {
   };
 
   return (
-    <div className={`flex items-center gap-3 ${className}`} data-testid={props["data-testid"]}>
+    <div className={`flex items-center gap-2 sm:gap-3 ${className}`} data-testid={props["data-testid"]}>
       <label htmlFor={id} className={`text-sm text-text ${labelClassName}`}>
         {label}
       </label>
@@ -83,18 +85,24 @@ export default function SignupCountField(props) {
           onKeyDown={(/** @type {any} */ e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="w-20 text-center numeric"
+          className="w-16 sm:w-20 text-center numeric"
         />
-        <span className="text-sm text-fg-muted numeric" aria-hidden="true">/ {cap}</span>
-        {/* Its place is kept, so the check mark never moves the field. */}
-        <span className="w-[18px] shrink-0" role="status">
-          {state === "saved" && (
-            <>
-              <Check size={18} weight="bold" className="text-primary" aria-hidden="true" />
-              <span className="sr-only">{t("saved")}</span>
-            </>
+        {/* As tall as the field with both lines, so a save never moves it. */}
+        <div className="w-14 shrink-0 text-sm leading-5">
+          {cap !== undefined && (
+            <p className="text-fg-muted numeric whitespace-nowrap" aria-hidden="true">{t("count_of", { cap })}</p>
           )}
-        </span>
+          <p className="whitespace-nowrap" role="status">
+            {state === "saved" ? (
+              <span className="inline-flex items-center gap-1 font-medium text-primary">
+                <Check size={14} weight="bold" aria-hidden="true" />
+                {tSaved("saved")}
+              </span>
+            ) : (
+              stored >= max && <span className="font-medium text-text">{t("count_full")}</span>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   );
