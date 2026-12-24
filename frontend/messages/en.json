@@ -2758,7 +2758,7 @@
           "merge": "Move the draft to the owner",
           "question": "Move the draft to the account of “{own}”?",
           "question_named": "Move the draft “{draft}” to the account of “{own}”?",
-          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. That page is then deleted, and this can't be undone.",
+          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. The page the business opened is then deleted, and it can't be restored.",
           "confirm_yes": "Move",
           "done": "The draft was moved to the owner",
           "error": "The move failed",

@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
+import { buttonLook } from "@/components/ui/button-look";
 import Categories from "@/app/[locale]/admin/category-requests/page";
 
 const { get, patch } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
@@ -50,6 +51,10 @@ describe("category requests badge", () => {
     );
     const actions = he.admin.category_requests.actions;
     await screen.findByText("עסק a");
+    // One filled button in the row, the wanted action; the rest are outlined.
+    const row = screen.getByRole("button", { name: actions.approve }).closest("[data-action-row]");
+    const filled = within(row).getAllByRole("button").filter((b) => b.className.startsWith(buttonLook("primary", "sm")));
+    expect(filled.map((b) => b.textContent)).toEqual([actions.approve]);
     const fold = () => screen.getByTestId("category-requests-decided");
     expect(within(fold()).getByText("עסק b")).toBeInTheDocument();
     expect(within(fold()).queryByText("עסק a")).not.toBeInTheDocument();

@@ -20,4 +20,15 @@ describe("global-error says the same as error.js", () => {
     const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
     expect(view).toContain(text);
   });
+
+  it("draws both ways out in one column, so they share one width", () => {
+    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
+    const container = new DOMParser().parseFromString(view, "text/html").body;
+    const again = [...container.querySelectorAll("button")].find((b) => b.textContent === retry);
+    const back = [...container.querySelectorAll("a")].find((a) => a.textContent === home);
+    expect(again.parentElement).toBe(back.parentElement);
+    expect(again.parentElement.style.display).toMatch(/grid/);
+    expect(again.style.lineHeight).toBe(back.style.lineHeight);
+    expect(again.style.padding).toBe(back.style.padding);
+  });
 });
