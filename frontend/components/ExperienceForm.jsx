@@ -42,6 +42,7 @@ import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
@@ -328,7 +329,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
   // would save the PREVIOUS image_url while the owner is watching a new one
   // upload, which reads as the upload having been ignored.
-  const [uploading, setUploading] = useState(false);
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
 
@@ -368,38 +368,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   // has no way to produce — every other one (products, avatar, owner photo,
   // kashrut cert, events) already posts to /upload/image.
   //
-  // REUSES: components/EventForm.jsx:158-173 (handleImageUpload). Two deliberate
-  // departures from it, both because this form is the MEH-1809 inline-error one:
-  //   1. failure renders inline on the field, not as a toast, so it lands where
-  //      the eye already is and matches every other error in this form;
-  //   2. the previous image_url survives a failed retry — `setForm` is never
-  //      touched on the error path, so a re-upload that fails does not silently
-  //      strip an image the owner had already attached.
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setFieldErrors((errs) => (errs.image_url ? { ...errs, image_url: undefined } : errs));
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      // The endpoint's own Hebrew detail when it has one (file too large,
-      // wrong type: a real sentence the owner needs) — otherwise ours.
-      const detail = err?.response?.data?.detail;
-      setFieldErrors((errs) => ({
-        ...errs,
-        image_url: detailToMessage(detail) || t("error_image_upload"),
-      }));
-    } finally {
-      setUploading(false);
-      // Let the same file be re-picked after a failure; without this the input
-      // holds the old value and onChange never fires again.
-      e.target.value = "";
-    }
-  };
+  // Two differences from EventForm, both because this form shows its errors
+  // inline (MEH-1809): a failure lands on the field and not in a toast, and
+  // the photo already attached stays when a new one fails.
+  const { uploading, pick } = useImageUpload({
+    words: { failed: t("error_image_upload") },
+    onError: (m) => setFieldErrors((errs) => (m || errs.image_url ? { ...errs, image_url: m ?? undefined } : errs)),
+  });
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   // Debounced real-time moderation check (create + edit both re-validate).
   const checkContent = useMemo(

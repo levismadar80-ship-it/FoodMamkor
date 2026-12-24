@@ -21,8 +21,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload, { sendImage, uploadErrorMessage } from "@/lib/image-upload";
 import { photoFile } from "@/lib/extension-import";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -36,20 +35,13 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
  */
 export default function AdminLogoField({ url, onChange, candidate = null }) {
   const t = useTranslations("dashboard.producer.logo");
-  const [busy, setBusy] = useState(false);
+  const [candidateBusy, setCandidateBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const usedCandidate = useRef(/** @type {string | null} */ (null));
 
-  /** @param {File} file */
-  const send = async (file) => {
-    const fd = new FormData();
-    fd.append("file", file);
-    const r = await api.post("/upload/image", fd);
-    onChange(r.data.url);
-  };
-  /** @param {unknown} err */
-  const fail = (err) =>
-    setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("upload_error"));
+  const words = { failed: t("upload_error") };
+  const { uploading, pick } = useImageUpload({ words, onError: setError });
+  const busy = uploading || candidateBusy;
 
   // The extension's profile picture: uploaded once, and only into an empty
   // field. All state is set after the upload answers, not in the effect body.
@@ -58,29 +50,17 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
     usedCandidate.current = candidate;
     Promise.resolve()
       .then(() => {
-        setBusy(true); // «מעלה את הלוגו…» while it goes up
-        return send(photoFile(candidate, "logo.jpg"));
+        setCandidateBusy(true); // «מעלה את הלוגו…» while it goes up
+        return sendImage(photoFile(candidate, "logo.jpg"));
       })
-      .catch(fail)
-      .finally(() => setBusy(false));
+      .then(onChange)
+      .catch((err) => setError(uploadErrorMessage(err, words)))
+      .finally(() => setCandidateBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per candidate
   }, [candidate, url]);
 
   /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await send(file);
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const handleFile = (e) => pick(e, (url) => onChange(url));
 
   return (
     <div className="mb-4 pb-4 border-b border-border" data-testid="admin-logo-field">

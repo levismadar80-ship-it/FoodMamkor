@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -28,7 +29,7 @@ export function LogoCard({ profile, onSave }) {
   const t = useTranslations("dashboard.producer.logo");
   const seen = useSeen(profile); // MEH-3625
   const [logoUrl, setLogoUrl] = useState(profile.logo_url || "");
-  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
 
   const persist = async (next) => {
@@ -38,39 +39,26 @@ export function LogoCard({ profile, onSave }) {
     onSave({ logo_url: next });
   };
 
-  const upload = async (e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setBusy(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      let url;
+  const { uploading, pick } = useImageUpload({ words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const busy = uploading || removing;
+  const upload = (e) =>
+    pick(e, async (url) => {
       try {
-        url = (await api.post("/upload/image", fd)).data.url;
+        await persist(url);
       } catch (error_) {
-        setError(detailToMessage(error_?.response?.data?.detail) || t("upload_error"));
-        return;
+        setError(detailToMessage(error_?.response?.data?.detail) || t("save_error"));
       }
-      await persist(url);
-    } catch (error_) {
-      setError(detailToMessage(error_?.response?.data?.detail) || t("save_error"));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   const remove = async () => {
     setError("");
-    setBusy(true);
+    setRemoving(true);
     try {
       await persist(null);
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || t("save_error"));
     } finally {
-      setBusy(false);
+      setRemoving(false);
     }
   };
 

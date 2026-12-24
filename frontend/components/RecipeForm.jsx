@@ -34,7 +34,8 @@ import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { withSeen } from "@/lib/use-seen";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
@@ -87,7 +88,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const [form, setForm] = useState({ ...EMPTY, ...(initial || {}) });
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("errors.upload_image_failed") }, onError: (m) => m && showToast.error(m) });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   // MEH-1164 B: verified-email 403 → resend CTA notice instead of a dead-end.
@@ -132,22 +133,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     });
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("errors.upload_image_failed"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleSubmit = async (e) => {
     e.preventDefault();

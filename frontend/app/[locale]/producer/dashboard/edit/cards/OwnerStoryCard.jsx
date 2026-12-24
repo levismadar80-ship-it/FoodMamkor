@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
 import CardSaveButton from "./CardSaveButton";
@@ -59,7 +60,6 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [year, setYear] = useState(profile.established_year ?? "");
   const [savedYear, setSavedYear] = useState(profile.established_year ?? "");
   const [photoUrl, setPhotoUrl] = useState(profile.owner_photo_url || "");
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // Back to «שמירה» after 3 seconds, as on the other cards.
@@ -82,24 +82,12 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   // The endpoint saves owner_photo_url itself (atomic, MEH-375 fixed-slot
   // overwrite) — success here needs no explicit Save click, mirroring the
   // ImagesCard MEH-1236 "upload≠save trap" fix.
-  const uploadPhoto = async (e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/owner-photo", fd);
-      setPhotoUrl(r.data.url);
-      onSave({ owner_photo_url: r.data.url });
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const { uploading, pick } = useImageUpload({ to: "ownerPhoto", words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const uploadPhoto = (e) =>
+    pick(e, (url) => {
+      setPhotoUrl(url);
+      onSave({ owner_photo_url: url });
+    });
 
   const save = async () => {
     if (!dirty) return;

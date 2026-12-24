@@ -115,8 +115,7 @@ describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/upload/image",
-        expect.anything(),
-        expect.anything(),
+        expect.any(FormData),
       ),
     );
     expect(api.put).not.toHaveBeenCalled();

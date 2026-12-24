@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -39,7 +40,6 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   // Optional proof: a screenshot of the written consent. Uploaded on pick, so
   // the publish request carries a URL and stays a small JSON body.
   const [shotUrl, setShotUrl] = useState(null);
-  const [shotBusy, setShotBusy] = useState(false);
   const [shotError, setShotError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -47,29 +47,13 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   // suggested English address, which the admin confirms or edits here.
   const [slug, setSlug] = useState(null);
 
+  const { uploading: shotBusy, pick } = useImageUpload({ words: { failed: t("screenshot_error") }, onError: setShotError });
+
   // An upload in flight blocks submit: publishing mid-upload would drop the
   // screenshot the admin believes she attached.
   const canSubmit = note.trim() && consent && !busy && !shotBusy;
 
-  const pickShot = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setShotBusy(true);
-    setShotError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setShotUrl(r.data.url);
-    } catch (err) {
-      setShotError(detailToMessage(err?.response?.data?.detail) || t("screenshot_error"));
-    } finally {
-      setShotBusy(false);
-    }
-  };
+  const pickShot = (e) => pick(e, setShotUrl);
 
   const publish = async (e) => {
     e.preventDefault();
