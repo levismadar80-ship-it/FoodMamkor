@@ -10,6 +10,7 @@
  * Does NOT: decide who may see a preview; the server does (409 otherwise).
  * History:  MEH-4467 (the link opened a 404 on a business not yet approved).
  */
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -20,22 +21,34 @@ import Pressable from "@/components/ui/Pressable";
 
 const LOOK = "text-muted hover:text-primary text-xs";
 
+/** @param {Window | null} tab @param {string} url */
+function show(tab, url) {
+  if (!tab) return globalThis.location.assign(url);
+  tab.opener = null;
+  tab.location.href = url;
+}
+
 /** @param {{ producer: { id: string, slug?: string | null, status?: string, has_owner?: boolean | null } }} props */
 export default function AdminViewLink({ producer }) {
   const tCommon = useTranslations("admin.common");
   const tDraft = useTranslations("admin.producers.draft_preview");
 
+  // One link per row and visit: each mint counts against the hourly limit.
+  const minted = useRef("");
+
   const openPreview = async () => {
     // Opened during the tap: a tab opened after the request is blocked.
     const tab = globalThis.open("", "_blank");
     try {
+      if (minted.current) {
+        show(tab, minted.current);
+        return;
+      }
       const response = await api.post(`/admin/producers/${producer.id}/preview-link`);
       const parsed = ProducerClaimLinkSchema.safeParse(response.data);
       if (!parsed.success) throw new Error("bad link");
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = parsed.data.url;
-      } else globalThis.location.assign(parsed.data.url);
+      minted.current = parsed.data.url;
+      show(tab, parsed.data.url);
     } catch (error) {
       tab?.close();
       showToast.error(detailToMessage(/** @type {any} */ (error)?.response?.data?.detail) || tDraft("error"));
