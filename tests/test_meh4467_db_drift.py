@@ -27,6 +27,8 @@ DRIFT = (
     "CREATE INDEX idx_producers_lat_lng ON producers (lat, lng)",
     "CREATE UNIQUE INDEX ix_producers_slug ON producers (slug)",
     "ALTER TABLE producers ALTER COLUMN availability_status SET DEFAULT 'available'",
+    # Nothing writes this one, so without its default NOT NULL would refuse a row.
+    "ALTER TABLE producers ALTER COLUMN availability_status SET NOT NULL",
     "ALTER TABLE producers ALTER COLUMN delivery_nationwide SET DEFAULT false",
     "ALTER TABLE producers ALTER COLUMN has_physical_location SET DEFAULT true",
     "ALTER TABLE producers ALTER COLUMN kashrut_badges SET DEFAULT '{}'",
@@ -90,3 +92,24 @@ def test_a_database_with_that_shape_is_left_alone(conn):
     revision.upgrade()
     revision.upgrade()
     assert _shape(conn) == built
+
+
+def test_indexes_wait_for_open_transactions_and_alters_do_not(conn, monkeypatch):
+    for statement in DRIFT:
+        conn.execute(text(statement))
+    conn.execute(text("SET lock_timeout = '7s'"))
+    waits: dict[str, set[str]] = {}
+    for step in ("create_index", "drop_index", "alter_column"):
+        real = getattr(revision.op, step)
+
+        def record(*args, _step=step, _real=real, **kwargs):
+            now = conn.execute(text("SHOW lock_timeout")).scalar_one()
+            waits.setdefault(_step, set()).add(now)
+            return _real(*args, **kwargs)
+
+        monkeypatch.setattr(revision.op, step, record, raising=False)
+    revision.upgrade()
+    # RESET returns to the connection's own value: env.py's 5 s in a deploy, and
+    # whatever this test connection started with here.
+    assert waits["create_index"] == waits["drop_index"] == {"0"}
+    assert conn.execute(text("SHOW lock_timeout")).scalar_one() != "7s"

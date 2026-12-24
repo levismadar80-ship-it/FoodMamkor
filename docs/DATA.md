@@ -371,8 +371,8 @@ producers (
   -- a VALUE meaning "משלוח חינם" and is distinct from NULL ("not stated" → no
   -- line renders); free_delivery_above rejects 0 (a threshold every order
   -- clears says nothing). Independent: a threshold with no fee is legal.
-  -- App-validated in ProducerUpdate ONLY — no DB CHECK, so a bad payload is a
-  -- clean 422 rather than a 500. Declared on ProducerListOut (Detail inherits).
+  -- App-validated in ProducerUpdate, so a bad payload is a clean 422; the DB
+  -- CHECK ck_producers_amounts (MEH-4467) refuses negatives behind it. Declared on ProducerListOut (Detail inherits).
   delivery_fee integer nullable, free_delivery_above integer nullable,
   -- MEH-3511 (b4e6a8c0d2f3): business-wide delivery time (business days, 1..30,
   -- min ≤ max) and minimum order for delivery; NULL = not stated.
@@ -555,8 +555,8 @@ delivery_areas (id, producer_id FK, city, min_order int, delivery_day,
   -- MEH-3968: a city that resolves to NULL (no override, no business fee) is
   -- "not stated", never 0. Beside a stated city it is variance: the page top
   -- line and the card show no single fee, each row shows its own (or none).
-  -- App-validated on DeliveryAreaCreate only — no DB CHECK, same reasoning as
-  -- the producer-level pair above (bad payload → clean 422, not a 500).
+  -- App-validated on DeliveryAreaCreate (clean 422), with the DB CHECK
+  -- ck_delivery_areas_amounts behind it, like the producer-level pair above.
 favorites      (user_id FK, producer_id FK, PK(both), created_at)
 favorite_share_links (user_id PK FK users ON DELETE CASCADE, token varchar(32) UNIQUE, created_at, updated_at)
   -- MEH-4783 (b3f7d2a9c6e1): one row while the user shares their favourites; stopping deletes it.
