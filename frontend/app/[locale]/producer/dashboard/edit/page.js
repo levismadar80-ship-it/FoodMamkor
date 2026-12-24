@@ -689,6 +689,14 @@ function EditPageInner() {
       {tAcc("hub_back")}
     </Pressable>
   );
+  // Which section is open, under the way back: the title was on the hub only, so
+  // an open section had no heading at all (MEH-4467).
+  const groupHead = (/** @type {string} */ key) => (
+    <div className="space-y-2">
+      {backLink}
+      <PageTitle kind="tool">{tAcc(`hub_group_${key}`)}</PageTitle>
+    </div>
+  );
 
   return (
     // MEH-2460: the chips read the organizer's gate when she is one.
@@ -789,7 +797,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-profile"
       >
-        {backLink}
+        {groupHead("profile")}
 
         {/* ① Edit-tab chunk B — producer-facing gallery images editor */}
         <EditAccordionCard
@@ -924,7 +932,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-products"
       >
-        {backLink}
+        {groupHead("products")}
 
         {/* ⑤ MEH-999 follow-up — producer-facing product-catalog editor. Self-
             fetching (no profile prop): full CRUD against /producers/me/products.
@@ -1039,7 +1047,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-location"
       >
-        {backLink}
+        {groupHead("location")}
 
         {/* MEH-2058: the duplicate "מיקום על המפה" card (owner-facing
             Producer.lat/lng/city editor) was removed here — LocationsEditor
@@ -1128,7 +1136,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-contact"
       >
-        {backLink}
+        {groupHead("contact")}
 
         {/* ⑥ MEH-296 Chunk 3b — producer-facing contact-channel editor */}
         <EditAccordionCard
@@ -1254,7 +1262,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-trust"
       >
-        {backLink}
+        {groupHead("trust")}
 
         <EditAccordionCard
           anchorId="trust"
