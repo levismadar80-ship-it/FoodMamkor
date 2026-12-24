@@ -194,6 +194,12 @@ def brief(folder, body, out_path):
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
                          "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+        if re.search(r"(^| )built with NEXT_PUBLIC_", str(s.get("state") or "")):
+            lines.append("  - this shot was opened as if the site was built with that setting; the live site may not "
+                         "have it: judge how the screen looks, and take no fact about the live site from it")
+        if re.search(r"(^| )crash frame( |$)", str(s.get("state") or "")):
+            lines.append("  - the capture made the site's frame fail on purpose, to show the last error page "
+                         "(app/global-error.js): the crash itself is not a finding, the look of the page is")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -427,6 +433,16 @@ def self_test():
         told.append("was written in the PR body" in brief(d, "", "-"))
     status |= 0 if told == [True, False] else 1
     print(f"  [{'ok' if told == [True, False] else 'XX'}] a pretended answer is named in the brief")
+    # 24/12: the same for a pretended build setting and a crash made on purpose.
+    for state, note in (("built with NEXT_PUBLIC_A=b click #go", "built with that setting"), ("crash frame", "fail on purpose")):
+        told = []
+        for said in (state, "click #built"):
+            d = tempfile.mkdtemp()
+            with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump([dict(shot[0], state=said)], f)
+            told.append(note in brief(d, "", "-"))
+        status |= 0 if told == [True, False] else 1
+        print(f"  [{'ok' if told == [True, False] else 'XX'}] `{state}` is named in the brief")
     # 21/12: the reviewer's own error reaches the status, a token never does.
     d = tempfile.mkdtemp()
     log = os.path.join(d, "claude-execution-output.json")

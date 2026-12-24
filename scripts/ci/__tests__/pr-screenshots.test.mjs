@@ -24,7 +24,7 @@ const browser = (name) => ({
       async newContext({ viewport }) {
         const env = process.env;
         let handler, opened = 0;
-        return { async route(_, h) { handler = h; }, async addInitScript() {}, async addCookies() {},
+        const context = { async route(_, h) { handler = h; }, async addInitScript() {}, async addCookies() {},
           async cookies() { return [{ name: "__Secure-Fgp", value: "x", path: "/" }]; },
           request: { async post() { return { status: () => 200, ok: () => true, json: async () => ({ access_token: "t" }) }; } },
           async newPage() {
@@ -38,6 +38,9 @@ const browser = (name) => ({
             async boundingBox() { return { x: 10, y: 20, width: 20, height: 40 }; },
           });
           return {
+            context: () => context,
+            async addInitScript(fn, arg) { log(arg ? "built " + JSON.stringify(arg) : "frame will crash"); },
+            async close() { log("tab closed"); },
             async route(matches, h) {
               routes.push([matches, h]);
               // An answer step registers one path. Call it as a GET would, once per server answer.
@@ -89,7 +92,7 @@ const browser = (name) => ({
               return { status: () => 200 };
             },
             async waitForLoadState() {},
-            async waitForFunction(fn) { if (String(fn).includes("document.images")) log("photos"); },
+            async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos"); },
             async waitForTimeout() {},
             async evaluate() {},
             locator: (selector) => ({ first: () => steps(selector) }),
@@ -107,6 +110,7 @@ const browser = (name) => ({
             },
           };
         } };
+        return context;
       },
     };
   },
@@ -234,6 +238,26 @@ test("a pretended answer is in place before the page opens, replaces a real one,
 test("a pretended answer never says who is signed in", (t) => {
   const { shots } = runState(t, '/map pretend /api/auth/me with {"role":"admin"} click #go');
   assert.match(shots[0].error, /cannot read this part of the Screenshot state line: pretend \/api\/auth\/me/);
+});
+
+test("a build setting is in place before the page opens, in a tab of its own", (t) => {
+  const line = "built with NEXT_PUBLIC_APPLE_CLIENT_ID=capture show .apple";
+  const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`);
+  assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
+  assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "tab closed", "shot whole page"]);
+});
+
+test("a setting that is not public, or has no value, is not read", (t) => {
+  for (const bad of ["built with SECRET_KEY=a", "built with NEXT_PUBLIC_A click #go"]) {
+    assert.match(runState(t, `/map ${bad}`).shots[0].error, /cannot read this part of the Screenshot state line: built with/);
+  }
+});
+
+test("`crash frame` is armed before the page opens, and an unbroken page is never passed off as the error page", (t) => {
+  const { shots, steps } = runState(t, "/map crash frame");
+  assert.deepEqual([shots[0].state, shots[0].error], ["crash frame", null]);
+  assert.deepEqual(steps, ["frame will crash", "photos", "shot one screen"]);
+  assert.match(runState(t, "/map crash frame", { STUB_NO_CRASH: "1" }).shots[0].error, /the frame did not fail/);
 });
 
 test("an answer step with broken JSON is reported", (t) => {
