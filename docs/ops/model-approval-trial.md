@@ -32,6 +32,7 @@ from her today still needs none.
    and after screenshots. Never the author, never the author's opinion.
 3. Post its three answer lines as they came, as one comment on the PR, before
    she answers. Do not tell her the verdict first: it would steer her answer.
+   FIX is not an answer from her: fix it, and run the model again on the new commit.
 4. Ask her as usual.
 
 ## At the end of the week
@@ -46,11 +47,29 @@ Why 20 and not a promise of safety: 20 agreements in a row still leave room
 for about 1 wrong OK in 7 (95% bound, 3 divided by 20). What limits the harm is
 that staging is not the live site, and going live still waits for her.
 
+## If she lets the model answer alone after the trial
+
+These join the fixed rules; without them the model does not start.
+
+- **One off switch**, and one serious mistake turns it off until she looks.
+- **Every week** she sees a few of the PRs the model approved, picked at random.
+- **Every approval is followed up:** was the PR reverted, or did the same screen
+  need a fix within 7 days.
+- The model never edits its own rules. A change to them is a PR that waits for her.
+
 ## What this copies
 
-Vercel, Cursor, Rootly and Rewind describe the same shape: fixed rules first,
-the model second, unsure goes to a person, a new push drops the answer, the
-author never approves. Rewind ran a week without power first and asked for 90%
-agreement. Read 24/12/2026 through search excerpts, not in full: Vercel's post
-answered 404 and the other hosts are not on our list of allowed sites. None of
-them says a model approves design, so the design rows here are ours.
+Read 24/12/2026 in the owner's Chrome, as notes: Cursor's approval-agent docs
+(now at docs.grok.com), Rootly (17/11/2026) and Rewind. Vercel's post answers 404.
+
+- **Fixed rules decide, the model only judges** (all three). Always a person:
+  sign-in, permissions, migrations, billing, CI, dependencies, the policy itself.
+- **Anything cut short or unfinished goes to a person; an answer belongs to one
+  commit; the author never approves** (Rootly). There, 43% of approvals by people
+  were on an older commit than the one that merged.
+- **A week without power, then 90% agreement** (Rewind). Later about 40% of PRs
+  were approved by the model, with 0 reverts so far; Rewind calls the sample small.
+- **Why the list stays narrow:** Rootly tried a wide rule, with no kept subjects,
+  on its history. Of 8 PRs where a person had raised something real, the model
+  fully raised 1, partly 4, and missed 3, two of them in migrations or sign-in.
+- None of them says a model approves design, so the design rows here are ours.
