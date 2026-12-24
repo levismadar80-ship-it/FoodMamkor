@@ -12,7 +12,7 @@ OK is her approval. The right column still waits for her, and so does going live
 |---|---|
 | Every design, new pages and new looks too (Fable only) | A new term, marketing text, a page she did not ask for |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
-| Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site | Changing or deleting data that exists, sign-in, security |
+| Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site, and nothing on a page that presents the site (home, about, join, pricing) | Changing or deleting data that exists, sign-in, security |
 | Tests and internal docs | Messages to businesses or customers; order totals; claims about a business (kosher, licence, allergens, reviews); admin screens |
 | | The rules, checks and CI themselves; the live site |
 

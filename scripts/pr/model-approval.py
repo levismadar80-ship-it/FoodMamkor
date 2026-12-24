@@ -117,6 +117,36 @@ def path_reasons(status, path):
     return out
 
 
+# Where the site speaks for itself. Every string there is hers, short ones too.
+MARKETING = re.compile(r"^(home|about\w*|join\w*|pricing|seo|stories|business_features|footer)$")
+
+
+def marketing_strings(text):
+    """Every (key, value) in the marketing parts of a messages file."""
+    found = set()
+
+    def walk(key, node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(k, v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(key, v)
+        elif isinstance(node, str):
+            found.add((key, node))
+
+    for part, node in json.loads(text).items():
+        if MARKETING.match(part):
+            walk(part, node)
+    return found
+
+
+def in_marketing(added, strings):
+    rows = re.findall(r'"((?:[^"\\]|\\.)*)"\s*:\s*("(?:[^"\\]|\\.)*")', added)
+    lone = re.findall(r'^\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', added, re.M)
+    return any((k, json.loads(v)) in strings for k, v in rows) or any(json.loads(v) in {s for _, s in strings} for v in lone)
+
+
 def copy_reasons(path, removed, added):
     """Text already on the site is hers once it is more than a label."""
     def values(rows):
@@ -147,6 +177,8 @@ def reasons(files):
         removed = "\n".join(r[1:] for r in rows if r[0] == "-")
         if f["filename"].startswith("frontend/messages/"):
             out += copy_reasons(f["filename"], removed.splitlines(), added.splitlines())
+            if in_marketing(added, f.get("marketing", ())):
+                out.append(f"text on a page that presents the site: {f['filename']}")
         if TESTS.match(f["filename"]):
             weaker = not f["filename"].startswith("docs/") and (
                 any(len(rx.findall(removed)) > len(rx.findall(added)) for rx in (CHECKS, TEST_CASES))
@@ -181,6 +213,13 @@ def read_pr(n):
         if not got:
             raise OSError(f"read {len(files)} of {pr['changed_files']} files")
         files, page = files + got, page + 1
+    for f in files:
+        if f["filename"].startswith("frontend/messages/") and f["status"] != "removed":
+            r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw",
+                                f"repos/{REPO}/contents/{f['filename']}?ref={pr['head']['sha']}"], capture_output=True, text=True)
+            if r.returncode:
+                raise OSError(f"could not read {f['filename']}")
+            f["marketing"] = marketing_strings(r.stdout)
     return pr, files
 
 
@@ -441,6 +480,12 @@ def self_test():
         ("a text of hers changed", [f("frontend/messages/he.json", f'@@\n-  "a": "{"מ" * 31}",\n+  "a": "קצר",')], True),
         ("a text of hers taken out", [f("frontend/messages/he.json", f'@@\n-  "a": "{"מ" * 31}"')], True),
         ("a label changed", [f("frontend/messages/he.json", '@@\n-  "a": "שליחה",\n+  "a": "לשלוח",')], False),
+        ("a short tagline on the home page", [f("frontend/messages/he.json", '@@\n+    "sub": "אוכל טוב מקרוב",',
+            marketing=marketing_strings('{"home": {"hero": {"sub": "אוכל טוב מקרוב"}}}'))], True),
+        ("the same words in a button elsewhere", [f("frontend/messages/he.json", '@@\n+    "sub": "אוכל טוב מקרוב",',
+            marketing=marketing_strings('{"map": {"sub": "אוכל טוב מקרוב"}, "home": {"a": "x"}}'))], False),
+        ("a line in a marketing list", [f("frontend/messages/he.json", '@@\n+      "טרי כל יום",',
+            marketing=marketing_strings('{"join": {"why": ["טרי כל יום"]}}'))], True),
         ("only a comma added", [f("frontend/messages/he.json", f'@@\n-  "a": "{"מ" * 50}"\n+  "a": "{"מ" * 50}",\n+  "b": "סגירה"')], False),
         *[(f"hers: {p}", [f(p)], True) for p in (
             "frontend/components/order/OrderSheet.jsx", "frontend/lib/bag.js", "frontend/lib/order-total.js", "frontend/lib/badges.js",
