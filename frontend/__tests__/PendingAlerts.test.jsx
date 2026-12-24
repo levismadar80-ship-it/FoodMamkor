@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn(), pos
 vi.mock("@/lib/api", () => ({ default: api }));
 
 import PendingAlerts from "@/components/public/PendingAlerts";
-import { RESTOCK_INTENT, SLOT_ALERT_INTENT, setPendingAction } from "@/lib/pending-action";
+import { consumePendingAction, RESTOCK_INTENT, SLOT_ALERT_INTENT, setPendingAction } from "@/lib/pending-action";
 import { showToast } from "@/lib/toast";
 
 const BUSINESS = "11111111-1111-4111-8111-111111111111";
@@ -42,7 +42,7 @@ describe("PendingAlerts", () => {
     render(<PendingAlerts producerId={BUSINESS} userId={null} />);
     render(<PendingAlerts producerId="other" userId="u1" />);
     expect(api.put).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem("pending_action")).toContain(PRODUCT);
+    expect(consumePendingAction(RESTOCK_INTENT, BUSINESS)?.data).toEqual({ productId: PRODUCT });
   });
 
   it("a refusal a retry cannot change is said in the server's words", async () => {

@@ -16,6 +16,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
 
 import api from "@/lib/api";
 import OrderSheet from "@/components/public/OrderSheet";
+import { consumePendingAction, SLOT_ALERT_INTENT } from "@/lib/pending-action";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -64,7 +65,7 @@ describe("«לעדכן אותי במייל אם יתפנה»", () => {
     expect(api.put).not.toHaveBeenCalled();
     expect(api.get).not.toHaveBeenCalled();
     // MEH-4467: the ask is kept for after the sign-in (PendingAlerts).
-    expect(JSON.parse(sessionStorage.getItem("pending_action"))).toMatchObject({ type: "slot_alert", producerId: PRODUCER, data: { start: D1_10, fulfilment: "pickup" } });
+    expect(consumePendingAction(SLOT_ALERT_INTENT, PRODUCER)?.data).toMatchObject({ start: D1_10, fulfilment: "pickup" });
     vi.unstubAllGlobals();
   });
 

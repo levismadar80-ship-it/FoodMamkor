@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: api }));
 
 import RestockControl from "@/components/public/RestockControl";
 import RowOrderControl from "@/components/public/RowOrderControl";
+import { consumePendingAction, RESTOCK_INTENT } from "@/lib/pending-action";
 import { resetRestockRequests } from "@/lib/restock-requests";
 
 const PRODUCER = "11111111-1111-4111-8111-111111111111";
@@ -44,8 +45,7 @@ describe("RestockControl", () => {
     vi.unstubAllGlobals();
     expect(assign).toHaveBeenCalledWith("/login?redirect=%2Fproducer%2Fx");
     // MEH-4467: the ask is kept for after the sign-in (PendingAlerts).
-    expect(JSON.parse(sessionStorage.getItem("pending_action"))).toMatchObject({ type: "restock", producerId: PRODUCER, data: { productId: PRODUCT } });
-    sessionStorage.clear();
+    expect(consumePendingAction(RESTOCK_INTENT, PRODUCER)?.data).toMatchObject({ productId: PRODUCT });
     expect(api.put).not.toHaveBeenCalled();
     expect(api.get).not.toHaveBeenCalled();
   });
@@ -80,7 +80,8 @@ describe("RestockControl", () => {
     api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
     const { showToast } = await import("@/lib/toast");
     render(<RestockControl producerId={PRODUCER} productId={PRODUCT} productName="עוגה" wide={wide} />);
-    await act(async () => fireEvent.click(await screen.findByTestId("restock-ask")));
+    fireEvent.click(await screen.findByTestId("restock-ask"));
+    await (wide ? screen.findByTestId("unverified-email-notice") : waitFor(() => expect(showToast.info).toHaveBeenCalled()));
     expect(showToast.error).not.toHaveBeenCalled();
     expect(Boolean(screen.queryByTestId("unverified-email-notice"))).toBe(wide);
     expect(showToast.info).toHaveBeenCalledTimes(wide ? 0 : 1);
