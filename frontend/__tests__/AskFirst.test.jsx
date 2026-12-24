@@ -2,6 +2,7 @@
  * One question before an action that cannot be taken back (lib/use-ask-first.jsx).
  * The states: closed, open, running, done, failed. Copy comes from he.json.
  */
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -9,11 +10,11 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { useAskFirst } from "@/lib/use-ask-first";
 
-function Row({ run, danger }) {
+function Row({ run, danger, cancels }) {
   const { ask, question } = useAskFirst();
   return (
     <>
-      <button onClick={() => ask({ title: "למחוק?", body: "אי אפשר לשחזר.", confirm: "מחיקת המתכון", danger, run })}>פח</button>
+      <button onClick={() => ask({ title: "למחוק?", body: "אי אפשר לשחזר.", confirm: "מחיקת המתכון", danger, cancels, run })}>פח</button>
       {question}
     </>
   );
@@ -65,6 +66,29 @@ describe("useAskFirst", () => {
     expect(screen.getByTestId("ask-first-cancel")).toBeDisabled();
     await act(async () => done());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("a cancel is backed out of with «חזרה», never a second «ביטול»", () => {
+    open({ run: vi.fn(), cancels: true });
+    expect(screen.getByTestId("ask-first-cancel")).toHaveTextContent(he.dashboard.producer.orders.actions.back);
+  });
+
+  it("the dialog is in <body>, so a card's own spacing cannot move it", () => {
+    open({ run: vi.fn() });
+    expect(screen.getByRole("dialog").parentElement?.parentElement).toBe(document.body);
+  });
+
+  it("when the pressed row is gone, focus goes to the section it was in", async () => {
+    function List() {
+      const { ask, question } = useAskFirst();
+      const [gone, setGone] = useState(false);
+      return <section data-testid="list">{!gone && <button onClick={() => ask({ title: "למחוק?", confirm: "מחיקה", run: () => setGone(true) })}>פח</button>}{question}</section>;
+    }
+    render(<NextIntlClientProvider locale="he" messages={he}><List /></NextIntlClientProvider>);
+    screen.getByText("פח").focus();
+    fireEvent.click(screen.getByText("פח"));
+    fireEvent.click(screen.getByTestId("ask-first-confirm"));
+    await waitFor(() => expect(screen.getByTestId("list")).toHaveFocus());
   });
 
   it("an action that is not a delete keeps the green button", () => {

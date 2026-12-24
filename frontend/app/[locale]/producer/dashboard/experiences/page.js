@@ -178,6 +178,12 @@ export default function ManageExperiencesPage() {
     }
   };
 
+  // Switching off cancels every sign-up and mails them; switching on harms no one.
+  const askToToggle = (ex) => {
+    if (!ex.is_active) { toggleActive(ex); return; }
+    ask({ title: tAsk("experience.cancel_title", { title: ex.title }), body: tAsk("event.cancel_body"), confirm: tAsk("experience.cancel_confirm"), cancels: true, run: () => toggleActive(ex) });
+  };
+
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);
 
   const split = splitOwnerExperiences(items ?? [], today);
@@ -239,7 +245,7 @@ export default function ManageExperiencesPage() {
           editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
-          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
+          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => askToToggle(ex) } : null}
           onDelete={() => ask({ title: tAsk("experience.title", { title: ex.title }), body: tAsk("experience.body"), confirm: tAsk("experience.confirm"), run: () => remove(ex) })}
           busy={busyId === ex.id}
         />

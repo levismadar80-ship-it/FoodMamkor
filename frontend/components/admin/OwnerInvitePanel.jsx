@@ -15,6 +15,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
+import { useAskFirst } from "@/lib/use-ask-first";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -82,6 +83,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const t = useTranslations("admin.producers.owner_invite");
   // MEH-4273: the one name shared with the draft panel (title + button).
   const account = useTranslations("admin.producers.account_link");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
 
   const [form, setForm] = useState({ email: "", name: "", note: "", consent: false });
@@ -463,12 +466,13 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             </Button>
           )}
           {pending && (
-            <Button type="button" data-testid="owner-invite-cancel" onClick={cancel} disabled={busy} variant="secondary" size="sm">
+            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), cancels: true, run: cancel })} disabled={busy} variant="secondary" size="sm">
               {t("cancel_invite")}
             </Button>
           )}
         </ActionRow>
       )}
+      {question}
     </section>
   );
 }

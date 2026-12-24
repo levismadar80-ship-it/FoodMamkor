@@ -84,6 +84,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
     expect(screen.queryByRole("button", { name: L.action_cancel })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_cancel);
+    confirmAsked(api.put);
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/events/e1", { is_active: false }),
     );

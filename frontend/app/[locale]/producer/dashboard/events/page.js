@@ -85,6 +85,12 @@ export default function ManageEventsPage() {
     }
   };
 
+  // Switching off cancels every sign-up and mails them; switching on harms no one.
+  const askToToggle = (ev) => {
+    if (!ev.is_active) { toggleActive(ev); return; }
+    ask({ title: tAsk("event.cancel_title", { title: ev.title }), body: tAsk("event.cancel_body"), confirm: tAsk("event.cancel_confirm"), cancels: true, run: () => toggleActive(ev) });
+  };
+
   const split = splitOwnerEvents(items ?? [], today);
 
   /** @param {any} ev @param {boolean} ended a plain row inside the closed section */
@@ -128,7 +134,7 @@ export default function ManageEventsPage() {
           editHref={`/producer/dashboard/events/${ev.id}/edit`}
           duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
           duplicateTestId={`duplicate-${ev.id}`}
-          toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
+          toggle={!past ? { active: ev.is_active, onSelect: () => askToToggle(ev) } : null}
           onDelete={() => ask({ title: tAsk("event.title", { title: ev.title }), body: tAsk("event.body"), confirm: tAsk("event.confirm"), run: () => remove(ev) })}
           busy={busyId === ev.id}
         />

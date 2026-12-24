@@ -13,7 +13,10 @@
  * Related:  components/ui/Dialog.jsx, __tests__/AskFirst.test.jsx.
  *
  * Order: the action, then «ביטול». Focus starts on «ביטול», so Enter never
- * confirms by accident.
+ * confirms by accident. When the action itself is a cancel, pass
+ * `cancels: true`: the way out reads «חזרה», so two buttons never both say
+ * «ביטול». After the action, when the pressed button is gone (its row was
+ * deleted), focus goes to the section it was in and not to the page's top.
  *
  * @example
  * const { ask, question } = useAskFirst();
@@ -22,6 +25,7 @@
  */
 
 import { useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
@@ -31,12 +35,13 @@ import Heading from "@/components/ui/Heading";
 
 /**
  * @typedef {{ title: string, body?: string, confirm: string, danger?: boolean,
- *   run: () => unknown }} Question
+ *   cancels?: boolean, run: () => unknown }} Question
  */
 
-/** @param {{ asked: Question, onClose: () => void }} props */
-function AskFirstDialog({ asked, onClose }) {
+/** @param {{ asked: Question, place: Element | null, onClose: () => void }} props */
+function AskFirstDialog({ asked, place, onClose }) {
   const t = useTranslations("settings.security.common");
+  const tBack = useTranslations("dashboard.producer.orders.actions");
   const titleId = useId();
   const [busy, setBusy] = useState(false);
 
@@ -49,8 +54,20 @@ function AskFirstDialog({ asked, onClose }) {
     }
   };
 
-  return (
-    <Dialog labelledBy={titleId} size="sm" dismissible={!busy} onClose={onClose} className="space-y-4" testId="ask-first">
+  const focusPlace = () => {
+    // The action already moved focus (a cancelled event's row, in its new list).
+    if (document.activeElement && document.activeElement !== document.body) return null;
+    const el = place?.isConnected ? place : document.querySelector("main");
+    if (el instanceof HTMLElement) {
+      if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+    }
+    return null;
+  };
+
+  // In <body>: inside a `space-y-*` card the scrim took the card's margin.
+  return createPortal(
+    <Dialog labelledBy={titleId} size="sm" fallbackFocus={focusPlace} dismissible={!busy} onClose={onClose} className="space-y-4" testId="ask-first">
       <Heading level={2} size={4} id={titleId} className="[overflow-wrap:anywhere]">{asked.title}</Heading>
       {asked.body && <p className="whitespace-pre-line text-sm text-fg-muted [overflow-wrap:anywhere]">{asked.body}</p>}
       <ActionRow>
@@ -58,17 +75,19 @@ function AskFirstDialog({ asked, onClose }) {
           {asked.confirm}
         </Button>
         <Button variant="outlined" disabled={busy} onClick={onClose} data-autofocus data-testid="ask-first-cancel">
-          {t("cancel")}
+          {asked.cancels ? tBack("back") : t("cancel")}
         </Button>
       </ActionRow>
-    </Dialog>
+    </Dialog>,
+    document.body,
   );
 }
 
 export function useAskFirst() {
-  const [asked, setAsked] = useState(/** @type {Question | null} */ (null));
+  const [asked, setAsked] = useState(/** @type {{ q: Question, place: Element | null } | null} */ (null));
   return {
-    ask: setAsked,
-    question: asked ? <AskFirstDialog asked={asked} onClose={() => setAsked(null)} /> : null,
+    /** @param {Question} q */
+    ask: (q) => setAsked({ q, place: document.activeElement?.closest("section, main") ?? null }),
+    question: asked ? <AskFirstDialog asked={asked.q} place={asked.place} onClose={() => setAsked(null)} /> : null,
   };
 }
