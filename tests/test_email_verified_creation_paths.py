@@ -27,6 +27,7 @@ import pytest
 
 from app.config import settings
 from app.models import User
+from app.models.admin_passkeys import AdminPasskey
 from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
 
@@ -198,6 +199,11 @@ class TestCreateAdminVerified:
         )
         db.commit()
 
+        # A passkey that signed the account in alone is not an admin's passkey.
+        user_id = db.query(User.id).filter(User.email == email).scalar()
+        db.add(AdminPasskey(user_id=user_id, credential_id=b"x", public_key=b"k"))
+        db.commit()
+
         create_admin = _load_create_admin()
         monkeypatch.setattr(sys, "argv", ["create_admin.py", email, "AdminPass123"])
         assert create_admin.main() == 0
@@ -206,3 +212,4 @@ class TestCreateAdminVerified:
         user = db.query(User).filter(User.email == email).one()
         assert user.role == "admin"
         assert user.email_verified is True
+        assert db.query(AdminPasskey).filter_by(user_id=user_id).count() == 0

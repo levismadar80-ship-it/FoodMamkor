@@ -45,7 +45,7 @@ from app.schemas.schemas import (
     OwnedMergeOut,
     OwnedMergeRequest,
 )
-from app.services import admin_audit, product_lead_days
+from app.services import admin_audit, admin_passkey, product_lead_days
 from app.services import owned_merge_policy as policy
 from app.services.business_identity import mask_email, matches_for_producer
 from app.services.draft_merge_emails import (
@@ -300,10 +300,13 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     # (Fable review). Same three columns admin_delete_producer resets; the
     # reviews they wrote are recomputed after the commit, as it does.
     reviewed = reviewed_by_owners_of(db, other_id)
+    demoted = db.query(User).filter(User.producer_id == other_id).all()
     db.query(User).filter(User.producer_id == other_id).update(
         {"producer_id": None, "is_producer": False, "role": "consumer"},
         synchronize_session=False,
     )
+    for owner in demoted:
+        admin_passkey.forget_all(db, owner)
     # The bulk updates bypassed the session: reload, so the delete below sees
     # an emptied row and its cascade cannot reach a moved row.
     db.expire_all()

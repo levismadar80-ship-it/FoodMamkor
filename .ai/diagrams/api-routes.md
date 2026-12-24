@@ -158,6 +158,7 @@ graph TD
 
     Login[/login page] --> LoginPost[POST /auth/login<br/>🌐 rate-limited 5/min]
     LoginPost -.->|admin with a passkey, MEH-3305| PasskeyVerify[POST /auth/passkey/login/verify<br/>or /login/recovery]
+    Login -.->|business owner, no password, MEH-4467, off by OWNER_PASSKEYS_ON| OwnerPasskey[POST /auth/owner-passkey/login/options<br/>then /login/verify<br/>🌐 rate-limited 10/min, producer accounts only]
 
     Account[/settings page] --> Me[GET /auth/me<br/>🔑 current user]
     Account --> Delete[POST /auth/me/delete<br/>🔑 password or fresh Google/Apple token<br/>403 for admins MEH-3248<br/>cascade delete, App Store requirement]
