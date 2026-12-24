@@ -26,7 +26,8 @@ import { useHydrated } from "@/lib/use-client-store";
 import { useSavedCarts } from "@/lib/use-saved-carts";
 import CartBusinessCard, { dropCartUndo } from "./CartBusinessCard";
 
-export default function CartClient() {
+/** @param {{ initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null }} props */
+export default function CartClient({ initialBusinesses = null }) {
   const t = useTranslations("cart");
   const hydrated = useHydrated();
   const carts = useSavedCarts();
@@ -42,7 +43,7 @@ export default function CartClient() {
       <div data-testid="cart-empty">
         <EmptyState icon={ShoppingBag} circle headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
         <RecentlyViewedStrip className="mb-9" />
-        <EmptyPageBusinesses kind="order" cols={3} button="outlined" />
+        <EmptyPageBusinesses kind="order" initial={initialBusinesses} cols={3} button="outlined" />
       </div>
     );
   } else {
