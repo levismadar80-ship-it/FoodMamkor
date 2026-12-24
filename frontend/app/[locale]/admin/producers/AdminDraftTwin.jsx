@@ -84,7 +84,7 @@ export function DraftTwinNotice({ producer, onMerged }) {
       <span className="text-2xs text-muted" data-testid="draft-twin-detail">
         {otherName} · {reasons}
       </span>
-      <Button variant="outlined" size="sm" onClick={() => setConfirming(true)}>
+      <Button variant="outlined" size="sm" className="whitespace-nowrap" onClick={() => setConfirming(true)}>
         {t("merge")}
       </Button>
       {/* The site's own dialog: inside the table cell the question was a
