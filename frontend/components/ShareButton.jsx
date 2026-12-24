@@ -15,6 +15,7 @@ import Button from "@/components/ui/Button";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Variants (MEH-1334):
@@ -48,6 +49,7 @@ export default function ShareButton({
   subject = "business",
 }) {
   const t = useTranslations("share");
+  const cityLabel = useCityLabel();
   const tPage = useTranslations("share_page");
   const ariaLabel = t(ARIA_LABEL_KEY[subject] ?? ARIA_LABEL_KEY.business);
   // Variants that SHOW text name the button with that text first (WCAG 2.5.3
@@ -61,7 +63,7 @@ export default function ShareButton({
     t("wa_message_with_meta", { title: resolvedTitle }),
     description ? `${description.slice(0, 80)}...` : "",
     city || category
-      ? `${city || ""}${city && category ? metaSep : ""}${category || ""}`
+      ? `${cityLabel(city) || ""}${city && category ? metaSep : ""}${category || ""}`
       : "",
   ]
     .filter(Boolean)

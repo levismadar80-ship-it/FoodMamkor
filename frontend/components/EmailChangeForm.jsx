@@ -26,11 +26,14 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { invalidateApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 export default function EmailChangeForm() {
   const t = useTranslations("settings.profile.email_change");
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
+  const tMissing = useTranslations("forms.missing");
   const { updateProfile } = useAuth();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -72,9 +75,15 @@ export default function EmailChangeForm() {
     }
   }, [open]);
 
+  const missing = useMissingFields([
+    { id: "email-change-new", problem: !validateEmail(email) && tMissing(email.trim() ? "email_invalid" : "email") },
+    { id: "email-change-password", problem: !password && tMissing("password") },
+  ]);
+
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
     e.preventDefault();
+    if (missing.stop()) return;
     setSaving(true);
     setError(null);
     try {
@@ -120,7 +129,7 @@ export default function EmailChangeForm() {
   }
 
   return (
-    <form id="email-change" onSubmit={submit} className="mt-3 space-y-3" data-testid="email-change">
+    <form id="email-change" noValidate onSubmit={submit} className="mt-3 space-y-3" data-testid="email-change">
       <Input
         ref={emailRef}
         id="email-change-new"
@@ -130,6 +139,7 @@ export default function EmailChangeForm() {
         dir="ltr"
         required
         label={t("new_label")}
+        error={missing.of("email-change-new")}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
@@ -137,6 +147,7 @@ export default function EmailChangeForm() {
         id="email-change-password"
         autoComplete="current-password"
         label={tPw("current_label")}
+        error={missing.of("email-change-password")}
         required
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -144,7 +155,7 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button type="submit" size="sm" disabled={saving || !email.trim() || !password}>
+      <Button type="submit" size="sm" disabled={saving}>
         {t("save")}
       </Button>
     </form>

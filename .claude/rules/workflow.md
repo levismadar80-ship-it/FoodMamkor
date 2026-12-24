@@ -115,7 +115,7 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     | The PR… | Update | Checked by |
     |---|---|---|
     | adds/changes an endpoint, model or `auth.py` | `docs/DATA.md` + `.ai/diagrams/` (rule 12) | `api-docs-route-guard.sh` (DATA.md paths only) |
-    | adds a page | `docs/FEATURES.md` «route inventory» | `features-route-guard.sh` |
+    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan) | `features-route-guard.sh`, `AxeRouteCoverage.test.js` |
     | changes a feature's routes, key files, flags or guard test | `docs/features/<slug>.md` ([feature-docs.md](./feature-docs.md)) | `feature-docs-guard.sh` (paths only) |
     | adds a status, transition, service, store or load limit | STATE_MACHINES / SYSTEM_MAP ([system-map.md](./system-map.md)) | `test_state_machines_doc_sync.py` (status columns only) |
     | adds or removes an external service, account, token, app or other asset someone must own (Meta, Cloudflare, Railway, a SaaS) | `docs/ACCESS.md`: the row (owner, access, secret **name**, expiry), and its date in §9 | `expiry-register-check.sh` (dates only); the rule-5a reviewer |
@@ -366,8 +366,8 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
 
 32. **CC מוסיפה אילוצים, לא מסירה — CC adds constraints, never removes or
     weakens one (MEH-1779).** Judge by outcome (the set of caught violations must
-    not shrink), not by whether the diff "adds". `.claude/settings.json` and
-    `.claude/hooks/**` are hard-denied — guardrail changes are Sapir-only in both
+    not shrink), not by whether the diff "adds". `.claude/settings.json`,
+    `.claude/hooks/**` and `scripts/hooks/**` are hard-denied — guardrail changes are Sapir-only in both
     directions.
 
     ### The parallel-actor case: the direction of the change is the test (11/08)
@@ -457,7 +457,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first |
+    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
     | Speed | `optimize`, `vercel-react-best-practices`; for slow App Router requests, navigation or heavy client JavaScript, use the pinned `next-performance` / `next-bundle-optimizer` guidance under the restrictions below |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |

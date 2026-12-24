@@ -90,7 +90,6 @@ import {
   israelNowParts,
   normalizeDayEntries,
 } from "@/lib/order-window-status";
-import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -474,14 +473,14 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
         <thead>
           <tr className="border-b border-border text-text">
             {/* The day column needs no heading: its cells are day names. */}
-            <td className="px-3.5 py-2.5" />
-            <th scope="col" className="px-2 py-2.5 text-start font-semibold">
+            <td className="px-3.5 py-2.5 max-sm:px-2.5" />
+            <th scope="col" className="px-2 py-2.5 text-start font-semibold max-sm:px-1.5">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarCheck size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
                 {ordersLabel}
               </span>
             </th>
-            <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">
+            <th scope="col" className="px-3.5 py-2.5 text-start font-semibold max-sm:px-2.5">
               <span className="inline-flex items-center gap-1.5">
                 <Storefront size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
                 {visitLabel}
@@ -502,9 +501,12 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                 data-today={isToday ? "true" : undefined}
                 className={`align-top ${isToday ? "font-medium text-text" : "text-fg-muted"}`}
               >
-                <th scope="row" className={`px-3.5 py-1.5 text-start ${isToday ? "font-medium" : "font-normal"}`}>
-                  <span className="flex items-center gap-1.5">
-                    {dayLabel(row)}
+                <th scope="row" className={`px-3.5 py-1.5 text-start max-sm:px-2.5 ${isToday ? "font-medium" : "font-normal"}`}>
+                  {/* MEH-4467: inside a row of BusinessInfo the table is 32px
+                      narrower on a phone. A day name never breaks inside, and the
+                      chip moves under it. */}
+                  <span className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="break-normal">{dayLabel(row)}</span>
                     {/* The same «היום» chip the week list carries, so today
                         is said in words, not by weight alone. */}
                     {isToday && (
@@ -517,8 +519,8 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     )}
                   </span>
                 </th>
-                <td className="px-2 py-1.5">{cell(ordersMap?.[d])}</td>
-                <td className="px-3.5 py-1.5">{cell(visitMap?.[d])}</td>
+                <td className="px-2 py-1.5 max-sm:px-1.5">{cell(ordersMap?.[d])}</td>
+                <td className="px-3.5 py-1.5 max-sm:px-2.5">{cell(visitMap?.[d])}</td>
               </tr>
             );
           })}
@@ -605,7 +607,8 @@ export function ExtraHoursSets({ producer }) {
 }
 
 /**
- * MEH-2803 — the business page's ONE hours section, «שעות».
+ * MEH-2803 — the business page's ONE set of hours: the details of the «שעות»
+ * row (BusinessInfo.jsx owns the title, the anchor and today's line).
  *
  * Two facts can live here, each under its own label: when the business takes
  * orders (`order_window`, + upcoming special dates) and when the place is open
@@ -667,8 +670,7 @@ export function ProducerHoursSection({ producer }) {
 
   if (table) {
     return (
-      <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
-        <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
+      <div data-testid="producer-hours">
         <HoursTable
           ordersMap={orderWindowAsHoursMap(orderWindow)}
           visitMap={storeMap}
@@ -677,14 +679,12 @@ export function ProducerHoursSection({ producer }) {
           tableLabel={t("heading")}
           closedLabel={tClosed("closed_day")}
         />
-      </section>
+      </div>
     );
   }
 
   return (
-    <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
-      <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
-      <div className="space-y-3">
+    <div data-testid="producer-hours" className="space-y-3">
         {hasOrders && (
           <OrderWindowScheduleBlock
             orderWindow={orderWindow}
@@ -716,7 +716,6 @@ export function ProducerHoursSection({ producer }) {
         )}
         {/* MEH-4563: «שעות נוספות», after the business's own hours. */}
         <ExtraHoursSets producer={producer} />
-      </div>
-    </section>
+    </div>
   );
 }

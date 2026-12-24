@@ -39,13 +39,17 @@ from app.schemas.schemas import (
     ProductUpdate,
 )
 from app.services.owner_attention import owner_attention  # MEH-3108
-from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
+from app.services.product_order_menu import (  # MEH-3999
+    attach_home_pickup,
+    attach_takes_site_orders,
+)
 from app.services.customer_questions import (
     asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
 from app.services.dismissed_hints import set_dismissed  # MEH-4463
+from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.schemas.catalog import OwnerProductOut  # MEH-4254
 from app.services.submission_gate import (
     attach_owner_email_verified,
@@ -114,10 +118,12 @@ def get_my_producer(
         raise business_not_found()
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    attach_faqs(db, producer)  # MEH-3506, before the questions that read them
     attach_customer_questions(producer)  # MEH-4463
     # MEH-3999 follow-up: the same answer as the public page, for the
     # contact-card preview in «עריכה».
     attach_takes_site_orders(db, producer, producer)
+    attach_home_pickup(db, [producer])  # MEH-4786: the map-card preview
     return producer
 
 

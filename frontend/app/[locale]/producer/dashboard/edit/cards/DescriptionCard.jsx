@@ -19,6 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
@@ -30,6 +31,7 @@ import SHARED from "@/lib/server-constants.json";
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -185,6 +187,7 @@ function LongDashOffer({ t, text, max, fieldId, onReplace }) {
 // Exported for isolation tests (EditTabDescriptionCard.test.jsx) — see CategoriesCard.
 export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.description_card");
+  const seen = useSeen(profile); // MEH-3625
   const descId = useId(); // MEH-3351: ties the visible label to its textarea
   const taglineId = useId();
   const [description, setDescription] = useState(profile.description || "");
@@ -202,6 +205,12 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [highlight, setHighlight] = useState(false);
   const [error, setError] = useState("");
 
@@ -258,10 +267,8 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setError("");
     const short_description = tagline.trim() ? tagline : null;
     try {
-      await api.put("/producers/me", {
-        description,
-        short_description,
-      });
+      const payload = { description, short_description };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ description, short_description });
       setSavedDescription(description);
       setSavedTagline(tagline);
@@ -368,15 +375,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <Button
-        onClick={save}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

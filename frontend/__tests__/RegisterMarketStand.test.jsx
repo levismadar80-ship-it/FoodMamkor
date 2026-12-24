@@ -214,7 +214,9 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     expect(screen.queryByTestId("register-frame-category")).toBeNull();
     const error = screen.getByTestId("register-fulfilment-error");
     expect(error).toHaveTextContent("market_stands.required_row");
-    const bad = screen.getByTestId("register-market-stand-label-1");
+    // The name is fine; only the town is missing, so only the town is marked.
+    expect(screen.getByTestId("register-market-stand-label-1")).not.toHaveAttribute("aria-invalid");
+    const bad = screen.getByTestId("register-market-stand-city-1");
     expect(bad).toHaveAttribute("aria-invalid", "true");
     expect(bad).toHaveAttribute("aria-describedby", error.id);
     expect(error.id).toBeTruthy();

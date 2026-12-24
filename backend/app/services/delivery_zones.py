@@ -11,7 +11,7 @@ Does NOT: validate (schemas/catalog.py DeliveryZoneIn + check_zones), or
           replace the city list (services/producer_me_writes.py _sync_delivery_areas,
           services/admin_producer_writes.py _write_delivery_areas run first).
 Related:  services/product_order_delivery.py (reads the copied threshold),
-          services/producer_listing.py _delivery_day_condition (reads
+          services/listing_delivery_filters.py _delivery_day_condition (reads
           delivery_days).
 History:  MEH-3484 (creation); MEH-3511 (delivery time + own cutoff copied
           too; a nationwide business may hold zones — areas on other terms).

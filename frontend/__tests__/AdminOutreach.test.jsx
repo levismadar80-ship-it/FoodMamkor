@@ -170,6 +170,17 @@ describe("AdminOutreachPage", () => {
     expect(screen.getByText("חדשים")).toBeInTheDocument();
   });
 
+  it("shows no number on a counter until the numbers arrive", async () => {
+    let answer;
+    metricsRef.current = new Promise((resolve) => { answer = resolve; });
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
+    const total = screen.getByTestId("outreach-chip-all");
+    expect(total.textContent).not.toMatch(/\d/);
+    answer({ data: { total: 7, new: 0 } });
+    await waitFor(() => expect(total).toHaveTextContent("7"));
+    expect(screen.getByTestId("outreach-chip-new")).toHaveTextContent("0");
+  });
+
   it("renders a lead row with name + status dropdown", async () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מאפיית אביב"));

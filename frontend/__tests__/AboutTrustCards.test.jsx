@@ -7,7 +7,7 @@ import en from "../messages/en.json";
 import { clientMessagesFor } from "@/lib/client-messages";
 
 /**
- * MEH-2827 PR 1 — /about trust cards, founder quote, business line and the
+ * MEH-2827 PR 1 — /about trust cards, founder story, closing band and the
  * comparison table, as approved on the FinalAbout board (Sapir 08/11).
  * Rendered with the REAL Hebrew catalog through the root client message set,
  * so a key in the wrong namespace fails here.
@@ -102,13 +102,15 @@ describe("split copy keeps every word (he + en)", () => {
 });
 
 // MEH-3667 (Sapir 21/11): the full cards moved to /about/badges. /about keeps
-// the chapter mark, that page's intro, the three badge faces and the link.
+// the three badge faces, the licence rule, «badges can't be bought» and the
+// link, inside «כך אנחנו בוחרות» (Sapir 23/12/2026).
 describe("/about trust group — a summary that links to /about/badges", () => {
-  it("chapter mark, the badges intro, the three faces and the link; no cards", () => {
+  it("the three faces, the licence rule, not for sale and the link; no cards", () => {
     renderAbout();
     const group = screen.getByTestId("about-trust");
-    expect(within(group).getByRole("heading", { level: 2 }).textContent).toBe(he.about_badges.h1);
-    expect(group.textContent).toContain(he.about_badges.intro);
+    expect(within(group.closest("section")).getByRole("heading", { level: 2 }).textContent).toBe(C.values.heading);
+    expect(group.textContent).toContain(C.values.licence);
+    expect(group.textContent).toContain(C.values.not_for_sale);
     expect(group.querySelectorAll("article")).toHaveLength(0);
     expect(group.querySelectorAll("h3")).toHaveLength(0);
     for (const body of [C.verification.body_1, C.editors_pick.body_1, C.community_leader.body_1]) {
@@ -179,32 +181,35 @@ describe("/about/badges carries the full text /about used to show (MEH-3667)", (
   });
 });
 
-describe("founder signature — quote first, then who said it", () => {
-  it("gold quote mark → caption3 → name · role; no side border", () => {
+describe("founder story — three paragraphs, the rest in a closed row", () => {
+  it("p1, p3, p5 and the signature show; p2, p4, p6 and caption3 wait inside the row", () => {
     renderAbout();
-    const sig = screen.getByTestId("about-signature");
-    expect(classes(sig)).not.toContain("border-s-2");
-    const [mark, quote, attribution] = sig.children;
-    expect(mark.getAttribute("aria-hidden")).toBe("true");
-    expect(classes(mark)).toContain("text-accent");
-    expect(quote.textContent).toBe(C.story.caption3);
-    expect(attribution.textContent).toContain(he.about.signature.name);
-    expect(attribution.textContent).toContain(he.about.signature.role);
-    expect(attribution.textContent.indexOf(he.about.signature.name)).toBeLessThan(
-      attribution.textContent.indexOf(he.about.signature.role),
-    );
+    const row = screen.getByTestId("about-story-full");
+    expect(row.tagName).toBe("DETAILS");
+    expect(row.hasAttribute("open")).toBe(false);
+    expect(within(row).getByText(C.story.full).closest("summary")).not.toBeNull();
+    for (const key of ["p2", "p4", "p6", "caption3"]) expect(row.textContent).toContain(C.story[key]);
+    for (const key of ["p1", "p3", "p5"]) {
+      expect(row.textContent).not.toContain(C.story[key]);
+      expect(screen.getByText(C.story[key])).toBeTruthy();
+    }
+    expect(screen.getByTestId("about-signature").textContent).toBe(`${he.about.signature.name} · ${he.about.signature.role}`);
   });
 });
 
-describe("business line — one row, plural copy (row 1)", () => {
-  it("lead + link share one flex-wrap row; aria-labelledby unchanged", () => {
+describe("the closing band carries every way on", () => {
+  it("map, join, joining questions, contact, recommend, why local", () => {
     renderAbout();
-    const lead = document.getElementById("about-biz-lead");
-    expect(lead.textContent).toBe("יש לכם עסק?");
-    const link = screen.getByTestId("about-biz-strip");
-    expect(link.getAttribute("aria-labelledby")).toBe("about-biz-lead about-biz-cta");
-    expect(lead.parentElement).toBe(link.parentElement);
-    expect(classes(lead.parentElement)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "items-baseline"]));
+    const band = screen.getByTestId("about-close");
+    expect([...band.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      "/map",
+      "/join",
+      "/about/for-businesses",
+      "/contact",
+      "/recommend",
+      "/about/why-local",
+    ]);
+    expect(screen.getByTestId("about-biz-strip").textContent).toBe(he.about.biz_strip);
   });
 });
 

@@ -1,5 +1,7 @@
 // @ts-check
 import EventsClient from "../events/EventsClient";
+import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
+import { FEW_ROWS } from "@/lib/empty-page-businesses";
 import { serverFetch } from "@/lib/server-fetch";
 import { API_URL } from "@/lib/env";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
@@ -26,6 +28,9 @@ export default async function WhatsOnLayout({ children }) {
   // (staging 20/11, slow 4G + CPU x4). The layout does not know the tab, so it
   // reads both; each is cached for 60s (ISR), like the home page's feed.
   const [events, experiences] = await Promise.all([firstList("/events"), firstList("/experiences")]);
+  // Few or no rows on either tab → the shops the page then offers (EventsClient).
+  const few = [events, experiences].some((rows) => rows && rows.length <= FEW_ROWS);
+  const businesses = few ? await emptyPageBusinesses("visit") : null;
   // MEH-4088: the hub's own message namespaces (lib/client-messages.js),
   // around EventsClient too, which the layout renders outside the pages.
   return (
@@ -36,7 +41,7 @@ export default async function WhatsOnLayout({ children }) {
           visitor arriving from a scrolled home page kept that offset and landed
           on the footer. Tab switches stay put: HubShell pushes scroll:false. */}
       {children}
-      <EventsClient initialRows={{ events, experiences }} />
+      <EventsClient initialRows={{ events, experiences }} initialBusinesses={businesses} />
     </RouteMessagesProvider>
   );
 }

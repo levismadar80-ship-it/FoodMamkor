@@ -32,6 +32,7 @@ import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
@@ -42,6 +43,7 @@ import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
+import { useCityLabel } from "@/lib/place-names-context";
 
 const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
@@ -67,6 +69,7 @@ function GroupBuyCard({ gb }) {
   // with an explicit separator. Keep the seller’s stored title untouched.
   const title = stripGroupBuyPrefix(gb.title) || gb.title;
   const t = useTranslations("group_buys.card");
+  const cityLabel = useCityLabel();
   const td = useTranslations("group_buys.detail");
   const locale = useLocale();
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -128,7 +131,7 @@ function GroupBuyCard({ gb }) {
 
       <div className="p-4 flex flex-col gap-2 flex-1">
         <p className="text-sm text-fg-muted">
-          {[gb.producer_name, gb.city].filter(Boolean).join(" · ")}
+          {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
         <h2 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2">
           {title}
@@ -219,8 +222,9 @@ export function showFewGroupBuysHint({ status, query, count }) {
   return status === "open" && !query.trim() && count > 0 && count < 3;
 }
 
-export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
+export default function GroupBuysClient({ initialItems = null, initialCounts = null, initialBusinesses = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
+  const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
   // Hub copy belongs to the shared navigation namespace, not a home shelf.
@@ -312,8 +316,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
     route: "/group-buys",
     ...searchPanelFor(loading || error || items.length > 0),
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
+    scopeLabel: cityLabel(city) || undefined,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
     filterLabel: tFilters("button"),
     count: Number(statusFilter !== "open"),
   });
@@ -363,7 +367,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         </div>
         {(city || statusFilter !== "open") && (
           <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
-            {city && <AppliedFilterPill label={city} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
+            {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
             {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}
           </div>
         )}
@@ -411,7 +415,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <div data-testid="group-buys-empty">
             <EmptyState icon={ShoppingCart} circle size="md" title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
             {/* MEH-3117: the way out — the group-buy alert (MEH-2828). */}
-            <HubAlertHint kind="group_buys" className="-mt-6 pb-12" />
+            <HubAlertHint kind="group_buys" cta={false} className="-mt-6 pb-10" />
+            <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />

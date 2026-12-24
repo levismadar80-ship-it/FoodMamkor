@@ -32,7 +32,11 @@ from app.services import (
     admin_audit,
     indexnow,  # MEH-2871
 )
-from app.services.account_guards import is_super_admin
+from app.services.account_guards import (
+    assert_can_manage_admins,
+    assert_can_toggle_block,
+    is_super_admin,
+)
 from app.services.booking_cancellations import (  # MEH-2871, MEH-3375
     count_open_bookings,
     hide_business,
@@ -89,6 +93,8 @@ def change_user_role(
                 "לא ניתן לשנות הרשאות של האדמין הראשי",
             ),
         )
+    # Refs MEH-4467: only the owner account decides who is an admin.
+    assert_can_manage_admins(user)
     if target.id == user.id and data.role != "admin":
         raise HTTPException(
             status_code=403,
@@ -166,6 +172,7 @@ def toggle_user_block(
                 "admin_cannot_block_self", "אי אפשר לחסום את החשבון שלך"
             ),
         )
+    assert_can_toggle_block(user, target)  # Refs MEH-4467
     target.is_blocked = not bool(target.is_blocked)  # type: ignore[assignment]
     admin_audit.note(user, after={"is_blocked": bool(target.is_blocked)})
     # MEH-2871 (Sapir 18/11): blocking the only owner of a live business takes

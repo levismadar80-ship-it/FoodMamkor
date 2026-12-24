@@ -5,10 +5,7 @@ with staging, edit many files the same way) has a script here. A thread runs it 
 the step by hand. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
 
 Why: every hand step is a tool call whose output the model reads in full. A script does the same
-work in one call and prints only what matters (a failure, a count, a link). Anthropic's Claude
-Code guidance is the same: give the agent the commands it should run, and keep repeated
-workflows as files in the repo (code.claude.com/docs/en/best-practices). Industry calls the
-shared set a «golden path» (Spotify engineering blog, 2020).
+work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
 
 ## The index
 
@@ -19,7 +16,8 @@ shared set a «golden path» (Spotify engineering blog, 2020).
 | Prove a bug fix: does its test fail without it (rule 50) | `python scripts/pr/fix-proof.py [--commit <sha>]` | the `Fix proof:` line for the PR body: PROVEN, NOT PROVEN or UNMEASURED, with the first failing test; your checkout is not touched |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL per guard that reads the body (Skills, Big sites, Reviewer, Closes…), with the guard's own message; ~5 s |
 | Everything CI would fail on, before a push | `bash scripts/prepush.sh [--body <file>]` | PASS / FAIL for guards, related tests, API contract and (with `--body`) the body guards, in parallel; only a failing step's last lines |
-| Release staging to main (Sapir merges) | `python scripts/release/release.py prepare` then, after her merge, `… finish`; `python scripts/release/reliability.py` before (`budget`) and after (`after`) it | the next version, release notes grouped from the merged PRs, the rollback target (production's Vercel and Railway deployments); opens the draft release PR; `finish` tags, publishes the GitHub Release and opens the back-merge PR (MEH-4762); one verdict line on the error budget, and on errors and speed against the release before ([docs/SLO.md](../../docs/SLO.md)) |
+| Release staging to main (Sapir merges) | `python scripts/release/release.py prepare` then, after her merge, `… finish`; `python scripts/release/reliability.py` before (`budget`, `vitals`) and after (`after`) it | the next version, release notes grouped from the merged PRs, the rollback target (production's Vercel and Railway deployments); opens the draft release PR; `finish` tags, publishes the GitHub Release and opens the back-merge PR (MEH-4762); one verdict line on the error budget, one on speed in visitors' browsers, and on errors and speed against the release before ([docs/SLO.md](../../docs/SLO.md)) |
+| See where code quality is heading (runs monthly in CI) | `python3 scripts/ops/quality_report.py [--days 30]` | sizes, complexity, copied and dead code, lint debt and coverage floors against N days ago, and the big files that change most (MEH-4467) |
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>]` | the route row in `docs/FEATURES.md`, the route in the feature doc, and the PR body lines a new page needs |
 | Run the tests a change can affect | `python scripts/test_related.py` | the vitest / pytest run for the changed files only (testing.md, MEH-4453) |
 | Open a PR (draft, full body and labels, then ready once; workflow rule 46) | `bash scripts/pr/open-pr.sh --title <t> --body-file <f> [--base staging] [--label <l>]… [--keep-draft]` | the PR number and URL; on a re-run «already open as #N», only the labels still missing, «already ready»; refuses if the branch on origin is not HEAD. Subscribes to nothing |
@@ -30,6 +28,8 @@ shared set a «golden path» (Spotify engineering blog, 2020).
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files | a codemod in `scripts/codemods/` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
 | Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
+| Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
+| See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 

@@ -5,12 +5,10 @@ import { render, screen, within } from "@testing-library/react";
  * Sapir 22/12: «אולי נחליף את התמונות לתמונות של בתי עסק» and «משהו כאן לא
  * סימטרי» on /about.
  *
- * 1. The offset duo shows two listed businesses' own photos (not stock), and
+ * 1. The duo shows two listed businesses' own photos (not stock), and
  *    the caption links each one to its business page.
  * 2. Both comparison column heads sit in the same 18px row box, so their
  *    names share one line.
- * 3. The «למה מהמקור» cards are start-aligned on the phone, like the chapter
- *    label above them; centred only from md, where they are three columns.
  *
  * Mocks mirror AboutCalmPass.test.jsx, except t.rich, which calls the tag
  * renderers so the credit links render.
@@ -108,15 +106,5 @@ describe("/about — business photos and symmetry (22/12)", () => {
     expect(heads).toHaveLength(2);
     for (const th of heads) expect(th.className.split(/\s+/)).toContain("pt-3");
     expect(heads[1].querySelector("span").className).toContain("min-h-[18px]");
-  });
-
-  it("the benefit cards are start-aligned on the phone, centred from md", () => {
-    render(<AboutClient />);
-    const title = screen.getByText(/benefits\.local\.title$/);
-    const card = title.closest("div");
-    const cls = card.className.split(/\s+/);
-    expect(cls).toContain("text-start");
-    expect(cls).toContain("md:text-center");
-    expect(cls).not.toContain("text-center");
   });
 });

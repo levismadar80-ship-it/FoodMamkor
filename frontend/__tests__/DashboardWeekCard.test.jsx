@@ -66,6 +66,8 @@ vi.mock("@phosphor-icons/react", () => ({
   LockSimple: (p) => <span {...p} />,
   PaperPlaneTilt: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
+  MagnifyingGlass: (p) => <span {...p} />,
+  CaretDown: (p) => <span {...p} />,
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
@@ -157,7 +159,7 @@ describe("the week card (MEH-2884 item 5)", () => {
     const all = screen.getByTestId("week-all-insights");
     expect(all.getAttribute("href")).toBe("/producer/dashboard/insights");
     expect(all).toHaveTextContent("all_insights");
-    expect(all.parentElement, "the link sits in the week card").toBe(strip.parentElement);
+    expect(all.parentElement, "the link sits in the week card").toBe(strip);
   });
 
   it("organizer with activity: the strip, but no link to an insights tab she does not have", async () => {

@@ -20,7 +20,7 @@ import en from "../../../messages/en.json";
  *           nothing is submitted. The one navigation away from the family is
  *           MT:MEH-534:9, which only READS the CTA's href.
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). This chunk adds
- *           attribute-only ids — `about-comparison`, `about-close-process-link`,
+ *           attribute-only ids — `about-comparison`, `about-process-link`,
  *           `about-close-why-local-link` (AboutClient.jsx); `process-hero`,
  *           `process-steps`, `process-badge-aside`, `process-everyone`,
  *           `process-badge`, `process-badge-tooltip`, `process-matrix`,
@@ -214,32 +214,46 @@ test.describe("manual › /about (MEH-841)", () => {
     await expectSeen(blocks.last(), "last /about reveal block");
   });
 
-  // MT:MEH-841:1 — /about comparison: between the pull-quote and Benefits, a two-column table
+  // Refs MEH-2827 (Sapir 23/12): the long story and the logo's story wait in
+  // closed rows; a tap opens each, and the text is the full one.
+  test("the full story and the logo's story open from closed rows", async ({ page }) => {
+    await gotoAbout(page);
+    for (const [id, last] of [
+      ["about-story-full", ABOUT_HE.consumer.story.caption3],
+      ["about-logo", ABOUT_HE.consumer.logo.closing],
+    ] as const) {
+      const row = scope(page).getByTestId(id);
+      await row.scrollIntoViewIfNeeded();
+      await expect(row.getByText(last)).toBeHidden();
+      await row.locator("summary").click();
+      await expect(row.getByText(last)).toBeVisible();
+    }
+  });
+
+  // MT:MEH-841:1 — /about comparison: between the pull-quote and «כך אנחנו בוחרות», a two-column table
   //   «מהמקור / בסופר» (05/11, replaced the gold-dot spine): column heads are <th scope="col">,
   //   each of the 3 rows = a brand <th scope="row"> + a supermarket <td>; no spine, RTL.
   //   MEH-2827 (FinalAbout, Sapir 08/11): each cell now opens with ONE decorative
   //   icon — ✓ for the brand side, − for the supermarket side — aria-hidden, so
   //   the accessible text is still the copy alone.
-  test("comparison table: two column heads, three rows, between the quote and Benefits, no spine, one hidden icon per cell", async ({
+  test("comparison table: two column heads, three rows, between the quote and «how we choose», no spine, one hidden icon per cell", async ({
     page,
   }) => {
     await gotoAbout(page);
     const section = scope(page).getByTestId("about-comparison");
     await section.scrollIntoViewIfNeeded(); // scroll-reveal section (opacity 0 until in view)
 
-    await expect(section).toContainText(ABOUT_HE.chapter[2].label);
-
-    // Placement: the pull-quote is this chapter's h2 and sits ABOVE the table;
-    // the Benefits chapter (h2 = chapter 03's label) comes AFTER the section.
+    // Placement: the pull-quote is this section's h2 and sits ABOVE the table;
+    // «כך אנחנו בוחרות» comes AFTER the section.
     const quote = section.getByRole("heading", { level: 2 });
     await expect(quote).toHaveCount(1);
     await expect(quote).toHaveText(he.about.consumer.parallax.quote);
     const table = section.locator("table");
     await expect(table).toHaveCount(1);
     expect(await precedes(quote, table), "the quote must precede the table").toBe(true);
-    const benefits = scope(page).getByRole("heading", { level: 2, name: ABOUT_HE.chapter[3].label });
-    await expect(benefits).toHaveCount(1);
-    expect(await precedes(section, benefits), "Benefits must follow the comparison").toBe(true);
+    const choosing = scope(page).getByRole("heading", { level: 2, name: ABOUT_HE.consumer.values.heading });
+    await expect(choosing).toHaveCount(1);
+    expect(await precedes(section, choosing), "«how we choose» must follow the comparison").toBe(true);
 
     // The spine is gone: no list, no dots. Icons: exactly one per body cell,
     // every one hidden from assistive tech (MEH-2827).
@@ -303,7 +317,7 @@ test.describe("manual › /about (MEH-841)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     const section = scope(page).getByTestId("about-comparison");
     await section.scrollIntoViewIfNeeded();
-    await expect(section).toContainText(ABOUT_EN.chapter[2].label);
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText(ABOUT_EN.consumer.parallax.quote);
     const table = section.locator("table");
     expect(await computed(table, "direction")).toBe("ltr");
     const heads = table.locator('thead th[scope="col"]');
@@ -578,10 +592,10 @@ test.describe("manual › /about/process (MEH-534)", () => {
   // MT:MEH-534:11 — cross-link from the bottom of /about → /about/process.
   //   (The checklist quotes «כך אנחנו מכירות כל בית עסק»; the copy key reads «כך אנחנו בודקות כל בית עסק» — drift recorded.)
   // MEH-3667: the verification card (and its teaser link) moved to /about/badges,
-  // whose «מאומת» group intro links to /about/process. The Close row link stays.
-  test("cross-link from /about: the Close row link → /about/process", async ({ page }) => {
+  // whose «מאומת» group intro links to /about/process. On /about the link closes «how we choose».
+  test("cross-link from /about: the link under «how we choose» → /about/process", async ({ page }) => {
     await gotoAbout(page);
-    const closeLink = scope(page).getByTestId("about-close-process-link");
+    const closeLink = scope(page).getByTestId("about-process-link");
     await closeLink.scrollIntoViewIfNeeded();
     await expect(closeLink).toHaveText(PROCESS_HE.crosslink_from_about);
     await expect(closeLink).toHaveAttribute("href", /\/about\/process(?:[/?#]|$)/);
@@ -801,12 +815,12 @@ test.describe("manual › design leftovers (MEH-2487)", () => {
     expect(style).toBe("italic");
   });
 
-  // /about/process and (MEH-2827) /about/why-local end on a green band. (/about
-  // does NOT: its contact form follows the green close, so it keeps the footer
-  // margin — control below.)
+  // /about/process, (MEH-2827) /about/why-local and (23/12, its contact links
+  // moved into the green close) /about end on a green band.
   for (const [path, go] of [
     ["/about/process", gotoProcess],
     ["/about/why-local", gotoWhyLocal],
+    ["/about", gotoAbout],
   ] as const) test(`${path}: the green close runs straight into the footer — no cream strip`, async ({ page }) => {
     await go(page);
     const footer = page.locator("footer[data-site-footer]");
@@ -824,9 +838,10 @@ test.describe("manual › design leftovers (MEH-2487)", () => {
 
   // Control for the rule above: pages that do NOT end on a coloured band keep
   // the footer's own top margin (64px was the strip measured on /about/process).
-  for (const [path, go] of [["/about", gotoAbout]] as const) {
+  for (const path of ["/mcp"]) {
     test(`${path} keeps the footer's top margin`, async ({ page }) => {
-      await go(page);
+      await page.goto(path);
+      await expect(scope(page).getByTestId("mcp-docs-page")).toBeVisible(FIRST_PAINT);
       const footer = page.locator("footer[data-site-footer]");
       await expect(footer).toHaveCount(1);
       await expect(page.locator("[data-meets-footer]")).toHaveCount(0);

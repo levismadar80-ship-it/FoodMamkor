@@ -135,7 +135,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
           </label>
           {shotUrl ? (
             <div className="flex items-center gap-3 text-sm" data-testid="consent-publish-screenshot-attached">
-              <ExternalLink href={shotUrl} newTab className="underline text-primary">
+              <ExternalLink href={shotUrl} newTab className="tap-area underline text-primary">
                 {t("screenshot_attached")}
               </ExternalLink>
               <Button
