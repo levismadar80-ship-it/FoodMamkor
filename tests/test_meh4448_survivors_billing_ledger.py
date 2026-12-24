@@ -146,6 +146,7 @@ def test_a_product_order_with_a_zero_total_counts_zero(db):
         estimated_total_agorot=0,
         producer_id=producer.id,
         id=uuid4(),
+        created_at=None,
     )
     billing_ledger.record_product_order_handed(db, order)
     db.commit()
@@ -158,11 +159,11 @@ def test_a_product_order_with_a_zero_total_counts_zero(db):
 def test_a_rescue_order_whose_offer_is_gone_counts_nothing_and_does_not_crash(db):
     # Kills `offer is not None → or True` and `location is not None → or True`.
     billing_ledger.count_bag_and_commit(
-        db, SimpleNamespace(offer=None, qty=2, id=uuid4())
+        db, SimpleNamespace(offer=None, qty=2, id=uuid4(), created_at=None)
     )
     no_location = SimpleNamespace(location=None, price_agorot=1000)
     billing_ledger.count_bag_and_commit(
-        db, SimpleNamespace(offer=no_location, qty=2, id=uuid4())
+        db, SimpleNamespace(offer=no_location, qty=2, id=uuid4(), created_at=None)
     )
     assert db.query(BillableEvent).count() == 0
 
@@ -179,7 +180,7 @@ def test_a_rescue_order_counts_its_bags_and_value(db, qty, price, want_qty, want
         location=SimpleNamespace(producer_id=producer.id), price_agorot=price
     )
     billing_ledger.count_bag_and_commit(
-        db, SimpleNamespace(offer=offer, qty=qty, id=uuid4())
+        db, SimpleNamespace(offer=offer, qty=qty, id=uuid4(), created_at=None)
     )
     row = db.query(BillableEvent).one()
     assert (row.quantity, row.base_amount_agorot) == (want_qty, want_base)
