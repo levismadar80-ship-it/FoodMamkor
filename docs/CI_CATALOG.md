@@ -123,14 +123,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1852 (58%) · L1 1081 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1853 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
 | L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1732 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1081 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1733 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1082 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
@@ -157,7 +157,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`address-line-owner-guard.sh`](../scripts/checks/address-line-owner-guard.sh) | A printed «street, city» line is built ONLY by backend/app/services/address_line.py (address_line) and frontend/lib/address-line.js (addressLine). | Repo guards |
 | [`adr-citation-guard.sh`](../scripts/checks/adr-citation-guard.sh) | An `ADR-NNN (MEH-XXXX)` citation inside a always-loaded rule file must point at the ADR that actually records MEH-XXXX's decision. | Repo guards |
 | [`alembic-head-guard.sh`](../scripts/checks/alembic-head-guard.sh) | Fail the build when backend/alembic/versions/ has more than one head revision, and — more importantly — do the counting with a method that cannot be fooled by prose. | Repo guards |
-| [`always-loaded-rules-cap-guard.sh`](../scripts/checks/always-loaded-rules-cap-guard.sh) | Cap the instructions every Claude Code session loads: CLAUDE.md plus every `.claude/rules/**/*.md` with no `paths:` frontmatter. | Repo guards |
+| [`always-loaded-rules-cap-guard.sh`](../scripts/checks/always-loaded-rules-cap-guard.sh) | Keep the working rules from growing back: a size cap in bytes for every rules file, and a total that no PR may raise. 1. | Repo guards |
 | [`announced-guard.sh`](../scripts/checks/announced-guard.sh) | FAIL a pull request that adds something a user can meet (a new page, a new component, a new API router, or a change to the /join tool registry) and whose body has no `Announced:` line saying where users hear about it: /join tool list, «מה חדש», the FAQ,… | Repo guards |
 | [`api-docs-route-guard.sh`](../scripts/checks/api-docs-route-guard.sh) | fail when a path in backend/openapi.json is not named in docs/DATA.md (workflow rule 12 / backend.md «Docs update rule» was prose only — 25 of 202 paths had drifted out, 14/11/2026). | Repo guards |
 | [`backend-error-copy-guard.sh`](../scripts/checks/backend-error-copy-guard.sh) | MEH-1943 — API error copy a person reads lives in frontend/messages/*.json (`error.api.<code>`), not in a Hebrew sentence written in backend/app. | Repo guards |
