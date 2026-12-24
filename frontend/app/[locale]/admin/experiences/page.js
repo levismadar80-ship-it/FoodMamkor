@@ -18,6 +18,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
@@ -165,6 +166,7 @@ export default function AdminExperiencesPage() {
                     <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
                     <th className="text-start p-3 font-medium">
                       {t("experiences.columns.claude")}
                       <InfoTooltip
@@ -268,6 +270,9 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           {ex.by_arrangement ? tWhen("when_by_arrangement") : shortDate(ex.event_date, locale)}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.city")}>{ex.city || "—"}</td>
+        <td className="p-3" data-label={t("recipes.columns.status")}>
+          <ModerationStatusChip status={ex.status} />
+        </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
           <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
@@ -312,7 +317,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       </tr>
       {expanded && (
         <tr className="bg-green-50/20 border-t border-border">
-          <td colSpan={6} className="p-4">
+          <td colSpan={7} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
               {ex.address && (
