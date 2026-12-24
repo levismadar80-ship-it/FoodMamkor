@@ -43,7 +43,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body": {
-    sha: "18967e45851c",
+    sha: "007395526be6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -51,7 +51,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body_no_rescue": {
-    sha: "9da27b425367",
+    sha: "7424dcd6eee6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -82,31 +82,31 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.coming_monthly": {
-    sha: "2560142def56",
+    sha: "6cd93088f479",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_yearly": {
-    sha: "587a3152233d",
+    sha: "76cbe30070a9",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_threshold": {
-    sha: "c0d7671bbad5",
+    sha: "6c0eaefca876",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_bagFee": {
-    sha: "03c339d4c4cd",
+    sha: "1356bf943b52",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_subBagFee": {
-    sha: "794421654a03",
+    sha: "e487122f9501",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],

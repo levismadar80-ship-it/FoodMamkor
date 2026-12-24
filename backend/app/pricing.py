@@ -102,6 +102,8 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 # The daily run emails every business that pays, or is about to, so a version
 # is added here only after Sapir approved the numbers and read the email. Until
 # a business was told, it stays on the prices it was told (price_list_told).
+# A list that raises a price is never sent, so nobody ever pays it: before the
+# first rise, build the approval that §11 «change» asks for.
 PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
@@ -171,6 +173,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-notice-reaches-every-business",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
+    # A business that did not approve takes no new paid order: every place that
+    # receives one refuses (capabilities.orders_stopped), and the shop list and
+    # the order menu hide the button. The pages of its paid events, workshops,
+    # group buys and surprise bags still show the form until it is pressed.
+    "customer-pages-hide-stopped-orders",
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
@@ -234,6 +241,25 @@ def price_list_told(told: Sequence[tuple[int, date]], day: date) -> PriceList:
     those days nothing is charged, and the published list is shown."""
     versions = [version for version, first in told if first <= day]
     return PRICE_LISTS[max(versions)] if versions else price_list_on(day)
+
+
+def raises_a_price(old: PriceList, new: PriceList) -> bool:
+    """Would any business pay more on `new`? §11 «change»: a rise applies only
+    to a business that approved it, and nothing asks for that approval yet."""
+    return (
+        new.threshold_paid_bookings_agorot < old.threshold_paid_bookings_agorot
+        or any(
+            getattr(new, price) > getattr(old, price)
+            for price in (
+                "subscription_monthly_agorot",
+                "subscription_yearly_agorot",
+                "paid_booking_percent",
+                "subscriber_booking_percent",
+                "rescue_bag_fee_agorot",
+                "subscriber_bag_fee_agorot",
+            )
+        )
+    )
 
 
 def current_price_list() -> PriceList:

@@ -40,7 +40,7 @@ from app.services import billing_ledger, billing_month
 from app.services.billing_notice import (
     _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
 )
-from app.services.billing_track import price_list_for
+from app.services.billing_track import approved_on, price_list_for
 from app.services.email_outbox import enqueue_email
 from app.services.product_daily_stock import israel_day
 from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
@@ -82,8 +82,8 @@ def order_names(db: Session, order_ids: list[Any]) -> dict[Any, str]:
 def _open_orders(db: Session, producer: Any, now: datetime) -> list[Any]:
     """The business's site orders whose time passed, still not marked."""
     charged_from = billing_month.billed_from(db, producer.id)
-    if charged_from is None:
-        return []
+    if charged_from is None or not approved_on(db, producer.id, israel_day(now)):
+        return []  # counted today, it would be in no monthly sum
     first = max(charged_from, israel_day(now) - timedelta(days=LOOKBACK_DAYS))
     since = datetime.combine(first, time.min, tzinfo=ISRAEL_TZ)
     ends = func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
@@ -181,6 +181,8 @@ def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
         order
         for order in _open_orders(db, producer, now)
         if not billing_ledger.product_order_is_settled(db, order.id)
+        # Sent on a day with no approved track: no commission, nothing to ask.
+        and approved_on(db, producer.id, israel_day(order.created_at))
     ]
     if not orders:
         return 0, 0

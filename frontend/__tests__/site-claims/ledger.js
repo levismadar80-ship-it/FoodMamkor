@@ -325,15 +325,17 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.early_body": {
-    sha: "dd64466ff9a7",
+    sha: "61c3b2f8ae18",
     claims: [
+      { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
     ],
   },
   "pricing.page.early_body_no_rescue": {
-    sha: "56487db319e0",
+    sha: "29528decd472",
     claims: [
+      { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
     ],
@@ -351,9 +353,16 @@ export const SITE_CLAIMS = {
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
-  "pricing.page.step3_body": {
-    sha: "23e51245ed34",
+  "pricing.page.step3_title": {
+    sha: "0db75bf13eb6",
     claims: [
+      { says: "a commission only after the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_track_without_the_tick_is_refused" },
+    ],
+  },
+  "pricing.page.step3_body": {
+    sha: "3a2070e273f9",
+    claims: [
+      { says: "nothing starts without the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
@@ -802,11 +811,27 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "a55419a1ae10",
+    sha: "720573730fd1",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
-      { says: "a business that picks no plan goes on without a subscription, all tools open", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_goes_on_without_a_subscription" },
-      { says: "a launch joiner has nothing to choose", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing" },
+      { says: "nobody is charged without an approval; the shop stays and new paid orders stop", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
+      { says: "an approval opens paid orders again", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_late_approval_starts_the_same_day_and_opens_orders" },
+    ],
+  },
+  // Billing cannot open before the approval of a rise and the yearly price are
+  // built: both are switch blockers, and this test fails once one is dropped.
+  "pricing.page.fee_item_group": {
+    sha: "1d151ca0d990",
+    claims: [
+      { says: "an order in a group buy is charged once the group is completed, at the list's percent", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
+    ],
+  },
+  "pricing.page.change_body": {
+    sha: "0087365817cb",
+    claims: [
+      { says: "{priceChangeDays} is the price list's number", check: () => Number(pricingCopyValues().priceChangeDays) === currentPriceList().priceChangeNoticeDays },
+      { says: "a rise needs an approval, a yearly plan keeps its price", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_every_unbuilt_promise_is_a_switch_blocker" },
+      { says: "without an approval: no charge, the shop stays, new paid orders stop", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
     ],
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.

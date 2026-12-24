@@ -55,7 +55,10 @@ def plain_account(**changes):
         launch_over_from=LAUNCH_OVER,
         joiner_months_used=V1.launch_joiner_months,
     )
-    return replace(account, **changes)
+    account = replace(account, **changes)
+    if "approved" in changes or account.billed_from is None:
+        return account
+    return replace(account, approved=[(account.billed_from, None)])
 
 
 @pytest.fixture
@@ -122,14 +125,46 @@ def test_only_this_israel_months_counted_rows_enter():
 def test_a_business_without_notice_owes_nothing():
     rows = [paid(il(2027, 3, 5), 5000)]
     s = monthly_statement(MAR, rows, plain_account(billed_from=None))
-    assert s.over_threshold
-    assert s.total_agorot == 0
+    assert (s.over_threshold, s.total_agorot) == (False, 0)
 
 
-def test_bookings_before_the_notice_ends_have_no_fee():
-    rows = [paid(il(2027, 3, 14, 23), 5000), paid(il(2027, 3, 15, 0), 200)]
-    s = monthly_statement(MAR, rows, plain_account(billed_from=date(2027, 3, 15)))
-    assert s.commission_agorot == 1000
+def test_bookings_before_the_notice_ends_are_not_in_the_sum():
+    rows = [paid(il(2027, 3, 14, 23), 5000), paid(il(2027, 3, 15, 0), 1000)]
+    account = plain_account(billed_from=date(2027, 3, 15))
+    s = monthly_statement(MAR, rows, account)
+    assert (s.value_agorot, s.commission_agorot) == (100000, 5000)
+    s = monthly_statement(MAR, [rows[0], paid(il(2027, 3, 15, 0), 200)], account)
+    assert (s.over_threshold, s.commission_agorot) == (False, 0)
+
+
+def test_a_business_that_approved_nothing_owes_nothing():
+    s = monthly_statement(MAR, [paid(il(2027, 3, 5), 5000)], plain_account(approved=[]))
+    assert (s.bookings, s.value_agorot, s.total_agorot) == (0, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("day", "counted"), [(9, False), (10, True), (19, True), (20, False)]
+)
+def test_an_approved_track_counts_from_its_first_day_to_its_last(day, counted):
+    account = plain_account(approved=[(date(2027, 3, 10), date(2027, 3, 20))])
+    s = monthly_statement(MAR, [paid(il(2027, 3, day), 2000)], account)
+    assert s.commission_agorot == (10000 if counted else 0)
+
+
+@pytest.mark.parametrize(
+    ("ends", "months"),
+    [
+        (date(2027, 3, 10), []),  # rewritten before it began: covers no day
+        (date(2027, 3, 11), [3]),
+        (date(2027, 4, 1), [3]),
+        (date(2027, 4, 2), [3, 4]),
+        (None, [3, 4, 5]),
+    ],
+)
+def test_the_months_with_an_approved_day(ends, months):
+    account = plain_account(approved=[(date(2027, 3, 10), ends)])
+    found = [m for m in range(1, 6) if account.has_counted_day(Month(2027, m))]
+    assert found == months
 
 
 def test_the_day_a_booking_was_made_is_the_israel_day():
@@ -176,7 +211,10 @@ def test_joining_on_the_day_the_launch_is_over_is_a_later_joiner():
 def test_a_later_joiner_pays_no_commission_for_ninety_days():
     joined = date(2027, 2, 1)  # day 90 is 1/5/2027, the 91st is 2/5
     account = Account(
-        joined_on=joined, billed_from=joined, launch_over_from=LAUNCH_OVER
+        joined_on=joined,
+        billed_from=joined,
+        launch_over_from=LAUNCH_OVER,
+        approved=[(joined, None)],
     )
     may = Month(2027, 5)
     free = joined + timedelta(days=89)
@@ -403,7 +441,12 @@ SCENARIO = {
         [4000, 0, 4000, 10000, 10000, 10000],
     ),
     "new joiner in trial": (
-        Account(joined_on=_FEB, billed_from=_FEB, launch_over_from=_FEB),
+        Account(
+            joined_on=_FEB,
+            billed_from=_FEB,
+            launch_over_from=_FEB,
+            approved=[(_FEB, None)],
+        ),
         [0, 2000, 2000, 2000, 2000, 2000],
         [0, 0, 0, 0, 10000, 10000],
     ),

@@ -270,7 +270,7 @@ class TestRegistrations:
         def boom(*a, **kw):
             raise RuntimeError("ledger down")
 
-        monkeypatch.setattr(billing_ledger, "price_list_for", boom)
+        monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )

@@ -34,18 +34,19 @@ from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.pricing import (
     AGOROT_PER_SHEKEL,
     PriceList,
+    billing_is_on,
     booking_fee_agorot,
     rescue_bag_fee_agorot,
 )
+from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
-from app.services.billing_track import price_list_for
+from app.services import billing_track
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
     participant_unit_price,
 )
 from app.models.models import Registration
-from app.models.utc_datetime import as_utc
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 logger = logging.getLogger(__name__)
@@ -73,11 +74,25 @@ class _Booking:
     source_id: UUID
     quantity: int
     base_amount_agorot: int
+    # When the customer sent it. None = just now (a sign-up).
+    placed_at: datetime | None = None
 
     def fee(self, prices: PriceList) -> int:
         if self.kind == "rescue_bag":
             return rescue_bag_fee_agorot(self.quantity, prices)
         return booking_fee_agorot(self.base_amount_agorot, prices)
+
+
+def _counted_at(db: Session, booking: _Booking) -> datetime:
+    """The moment the booking counts from: now. A booking the customer sent on
+    a day with no approved track is written to that day instead, so it stays
+    outside every charged day and every monthly sum (terms §11, «nochoice»)."""
+    now = _now()
+    if booking.placed_at is None or not billing_is_on():
+        return now
+    placed: Any = as_utc(booking.placed_at)
+    day = placed.astimezone(ISRAEL_TZ).date()
+    return now if billing_track.approved_on(db, booking.producer_id, day) else placed
 
 
 def _record(db: Session, booking: _Booking) -> None:
@@ -108,14 +123,16 @@ def _record(db: Session, booking: _Booking) -> None:
             if exists:
                 return
             # The list this business was told about, not simply today's (§11).
-            prices = price_list_for(db, booking.producer_id, israel_today())
+            prices = billing_track.price_list_for(
+                db, booking.producer_id, israel_today()
+            )
             db.add(
                 BillableEvent(
                     producer_id=booking.producer_id,
                     producer_ref=booking.producer_id,
                     kind=booking.kind,
                     source_id=booking.source_id,
-                    occurred_at=_now(),
+                    occurred_at=_counted_at(db, booking),
                     created_at=_now(),
                     quantity=max(booking.quantity, 1),
                     base_amount_agorot=booking.base_amount_agorot,
@@ -161,9 +178,9 @@ def _count_again(db: Session, booking: _Booking) -> None:
     )
     if row is None or _report_stands(db, row.id):
         return
-    prices = price_list_for(db, booking.producer_id, israel_today())
+    prices = billing_track.price_list_for(db, booking.producer_id, israel_today())
     row.status, row.voided_at = "counted", None
-    row.occurred_at = _now()
+    row.occurred_at = _counted_at(db, booking)
     row.base_amount_agorot = booking.base_amount_agorot
     row.fee_agorot = booking.fee(prices)
     row.price_list_version = prices.version
@@ -235,6 +252,7 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
                 source_id=commit.id,
                 quantity=max(commit.quantity or 1, 1),
                 base_amount_agorot=base,
+                placed_at=commit.created_at,
             ),
         )
 
@@ -261,6 +279,7 @@ def record_product_order_handed(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=1,
             base_amount_agorot=base,
+            placed_at=order.created_at,
         ),
     )
 
@@ -282,6 +301,7 @@ def count_bag_and_commit(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=qty,
             base_amount_agorot=max((offer.price_agorot if offer else 0) or 0, 0) * qty,
+            placed_at=order.created_at,
         ),
     )
     db.commit()

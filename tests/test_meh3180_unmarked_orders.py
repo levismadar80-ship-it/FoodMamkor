@@ -15,10 +15,11 @@ from app.models.billing_accounts import (
     BillingAdjustment,
     BillingNotice,
     BillingStatement,
+    BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProductOrder, ProductOrderEvent
-from app.services import billing_report, product_order_privacy
+from app.services import billing_ledger, billing_report, product_order_privacy
 from app.services import billing_unmarked_orders as unmarked
 from app.services import product_order_actions as actions
 from app.services.product_order_state import Actor
@@ -49,6 +50,17 @@ def charged_shop(db, state="active"):
             ends_on=date(2027, 2, 28),
         )
     )
+    if state != "page_only":  # it never approved a track
+        db.add(
+            BillingTrack(
+                producer_id=shop.producer.id,
+                track="commission",
+                starts_on=date(2027, 3, 1),
+                price_list_version=2,
+                chosen_by="owner",
+                chosen_at=datetime(2027, 1, 5, tzinfo=UTC),
+            )
+        )
     db.commit()
     return shop
 
@@ -59,6 +71,7 @@ def shop(db):
 
 
 def past_order(db, shop, ended=ENDED, status="confirmed", **over):
+    over.setdefault("created_at", ended - timedelta(days=1))
     return stored_order(
         db, shop, status, slot_start=ended - timedelta(hours=1), slot_end=ended, **over
     )
@@ -99,6 +112,20 @@ def test_reminded_first_and_counted_two_days_later(db, shop, run):
     db.refresh(order)
     assert order.status == "confirmed"  # the business can still mark it
     assert run(RUN + timedelta(days=3)) == (0, 0)
+
+
+@pytest.mark.parametrize("free", ["sent before the approval", "stopped now"])
+def test_an_order_with_no_commission_is_not_asked_about(db, shop, run, free):
+    """The email says the order will be in the month's commission."""
+    past_order(db, shop)
+    track = db.query(BillingTrack).one()
+    if free == "stopped now":
+        track.ends_before = RUN.date()
+    else:
+        track.starts_on = ENDED.date()
+    db.commit()
+    assert run() == (0, 0)
+    assert db.query(EmailOutbox).count() == 0
 
 
 def test_the_email_says_which_orders_and_until_when(db, shop, run):
@@ -290,6 +317,20 @@ def test_a_no_show_undone_and_handed_counts_again(db, shop, run):
     db.commit()
     assert counted(db) == {order.id}
     assert db.query(BillableEvent).one().voided_at is None
+
+
+def test_counted_again_it_stays_on_its_free_day(db, shop, run, monkeypatch):
+    """An order sent before the approval has no commission, also when a no-show
+    is taken back and it is handed after all."""
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
+    order = past_order(db, shop, created_at=datetime(2027, 2, 27, 9, tzinfo=UTC))
+    for _ in range(2):
+        billing_ledger.record_product_order_handed(db, order)
+        db.commit()
+        row = db.query(BillableEvent).one()
+        assert (row.status, row.occurred_at) == ("counted", order.created_at)
+        row.status, row.voided_at = "voided", RUN
+        db.commit()
 
 
 def test_the_summary_names_the_order_by_its_own_day(db, shop, run):

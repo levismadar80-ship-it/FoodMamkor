@@ -32,10 +32,10 @@ NEW = replace(
     BASE,
     version=3,
     effective_from="2028-07-01",
-    subscription_monthly_agorot=5900,
-    subscription_yearly_agorot=59000,
-    paid_booking_percent=6,
-    subscriber_booking_percent=4,
+    subscription_monthly_agorot=3900,
+    subscription_yearly_agorot=39000,
+    paid_booking_percent=4,
+    subscriber_booking_percent=2,
     threshold_paid_bookings_agorot=150000,
 )
 BILLED_FROM = date(2027, 5, 1)
@@ -177,6 +177,33 @@ def test_no_email_leaves_before_both_approvals(  # noqa: PLR0913 — fixtures
     assert mail["sent"] == []
 
 
+# ---------- a rise needs an approval that is not built ----------
+
+
+@pytest.mark.parametrize(
+    "dearer",
+    [
+        {"subscription_monthly_agorot": 5900},
+        {"subscription_yearly_agorot": 59000},
+        {"paid_booking_percent": 5.5},
+        {"subscriber_booking_percent": 4},
+        {"rescue_bag_fee_agorot": 300},
+        {"subscriber_bag_fee_agorot": 200},
+        {"threshold_paid_bookings_agorot": 90000},
+    ],
+)
+def test_a_list_that_raises_a_price_is_never_sent(  # noqa: PLR0913 — fixtures
+    db, owner, announced, mail, clock, monkeypatch, dearer
+):
+    """Terms §11: a rise applies only to a business that approved it. Not
+    told, the business goes on paying what it knows, whatever else got cheaper."""
+    monkeypatch.setitem(pricing.PRICE_LISTS, 3, replace(NEW, **dearer))
+    assert tell(db) == 0
+    assert mail["sent"] == []
+    clock(STARTS)
+    assert book(db, owner, 1000, STARTS).fee_agorot == 5000
+
+
 # ---------- the email ----------
 
 
@@ -187,15 +214,15 @@ def test_the_email_says_what_changes_and_when(db, owner, announced, mail):
     assert "01/07/2028" in subject
     assert "עד 30/06/2028, כולל, נשארים המחירים של היום" in body
     for line in (
-        "עמלה בלי מנוי: 6% במקום 5%",
-        "עמלה עם מנוי: 4% במקום 3%",
-        "מנוי חודשי: 59 ₪ במקום 49 ₪",
-        "מנוי שנתי: 590 ₪ במקום 490 ₪",
+        "עמלה בלי מנוי: 4% במקום 5%",
+        "עמלה עם מנוי: 2% במקום 3%",
+        "מנוי חודשי: 39 ₪ במקום 49 ₪",
+        "מנוי שנתי: 390 ₪ במקום 490 ₪",
         "1,500 ₪ במקום 1,000 ₪",
     ):
         assert line in body
     assert "ימים לכתוב לנו" not in body  # it did not change
-    assert "אתם בלי מנוי. העמלה שלכם תהיה 6% במקום 5%." in body
+    assert "אתם בלי מנוי. העמלה שלכם תהיה 4% במקום 5%." in body
 
 
 def test_the_email_goes_out_once(db, owner, announced, mail):
@@ -280,7 +307,7 @@ def test_a_list_that_changes_nothing_a_business_pays_sends_nothing(
 
 
 def test_a_list_already_replaced_is_skipped(db, owner, announced, mail, monkeypatch):
-    newer = replace(NEW, version=4, effective_from="2028-10-01", paid_booking_percent=7)
+    newer = replace(NEW, version=4, effective_from="2028-10-01", paid_booking_percent=3)
     monkeypatch.setitem(pricing.PRICE_LISTS, 4, newer)
     monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3, 4))
     monkeypatch.setattr(
@@ -289,13 +316,13 @@ def test_a_list_already_replaced_is_skipped(db, owner, announced, mail, monkeypa
         lambda: datetime(2028, 10, 3, 8, tzinfo=timezone.utc),
     )
     assert tell(db) == 1
-    assert "עמלה בלי מנוי: 7% במקום 5%" in mail["sent"][0][2]
+    assert "עמלה בלי מנוי: 3% במקום 5%" in mail["sent"][0][2]
 
 
 @pytest.mark.parametrize(
     ("track", "words"),
     [
-        ("monthly", "העמלה שלכם תהיה 4% במקום 3%. דמי המנוי יהיו 59 ₪ לחודש"),
+        ("monthly", "העמלה שלכם תהיה 2% במקום 3%. דמי המנוי יהיו 39 ₪ לחודש"),
         ("yearly", "עד 30/04/2029, כולל, לא משתנה דבר"),
     ],
 )
@@ -310,7 +337,7 @@ def test_a_launch_joiner_reads_that_the_reduced_rate_is_its_rate(
 ):
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", None)
     tell(db)
-    assert "העמלה שלכם תהיה 4% במקום 3%. דמי מנוי עדיין לא תשלמו" in mail["sent"][0][2]
+    assert "העמלה שלכם תהיה 2% במקום 3%. דמי מנוי עדיין לא תשלמו" in mail["sent"][0][2]
 
 
 def test_the_daily_run_sends_it(db, owner, announced, mail):
@@ -330,7 +357,7 @@ def test_a_booking_is_counted_by_the_list_the_business_was_told(
     clock(STARTS)
     after = book(db, owner, 1000, STARTS)
     assert (before.price_list_version, before.fee_agorot) == (2, 5000)
-    assert (after.price_list_version, after.fee_agorot) == (3, 6000)
+    assert (after.price_list_version, after.fee_agorot) == (3, 4000)
 
 
 def test_a_business_that_was_not_told_keeps_its_prices(  # noqa: PLR0913 — fixtures
@@ -352,7 +379,7 @@ def test_the_owner_sees_the_new_prices_from_their_first_day(
     client, db, owner, announced, clock
 ):
     tell(db)
-    for day, percent in ((STARTS - timedelta(days=1), 5), (STARTS, 6)):
+    for day, percent in ((STARTS - timedelta(days=1), 5), (STARTS, 4)):
         clock(day)
         seen = client.get("/producers/me/billing/account", headers=auth_header(owner))
         assert seen.json()["prices"]["paid_booking_percent"] == percent
@@ -362,7 +389,7 @@ def test_a_monthly_plan_pays_the_new_fee_from_its_next_period(db, announced):
     monthly = charged(db, track="monthly", starts_on=date(2028, 1, 1))
     tell(db)
     assert owes(db, monthly, Month(2028, 6)).subscription_fee_agorot == 4900
-    assert owes(db, monthly, Month(2028, 7)).subscription_fee_agorot == 5900
+    assert owes(db, monthly, Month(2028, 7)).subscription_fee_agorot == 3900
 
 
 def test_a_yearly_plan_keeps_the_prices_it_was_bought_at(db, announced, clock):
@@ -371,7 +398,7 @@ def test_a_yearly_plan_keeps_the_prices_it_was_bought_at(db, announced, clock):
     clock(date(2028, 7, 10))
     book(db, yearly, 1200, STARTS)
     july = owes(db, yearly, Month(2028, 7))
-    # 3% and the old 1,000 ₪ threshold, not 4% and 1,500 ₪.
+    # 3% and the old 1,000 ₪ threshold, not 2% and 1,500 ₪.
     assert (july.threshold_agorot, july.commission_agorot) == (100000, 3600)
 
 
@@ -389,9 +416,9 @@ def test_a_list_that_changes_nothing_does_not_hold_back_the_next_one(
     db, owner, announced, mail, monkeypatch
 ):
     same = replace(BASE, version=3, effective_from="2028-07-01", trial_days=30)
-    dearer = replace(NEW, version=4, effective_from="2028-10-01")
+    cheaper = replace(NEW, version=4, effective_from="2028-10-01")
     monkeypatch.setitem(pricing.PRICE_LISTS, 3, same)
-    monkeypatch.setitem(pricing.PRICE_LISTS, 4, dearer)
+    monkeypatch.setitem(pricing.PRICE_LISTS, 4, cheaper)
     monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3, 4))
     assert tell(db) == 1
     assert "ב-01/10/2028" in mail["sent"][0][1]
@@ -406,7 +433,7 @@ def test_the_end_of_the_gift_does_not_stand_in_for_a_price_change(
     assert billing_notice.send_joiner_end_notices(db) == 1
     body = mail["sent"][0][2]
     assert "קיבלתם במתנה עמלה מופחתת של 3%" in body
-    assert "6%" not in body
+    assert "4%" not in body and "2%" not in body
     assert tell(db) == 1  # the price change is still told, in its own email
     assert notice(db, owner).price_list_version == 3
 
@@ -416,7 +443,7 @@ def test_after_the_paid_year_the_screen_shows_the_prices_that_apply(
 ):
     yearly = charged(db, track="yearly", starts_on=date(2028, 5, 1))
     tell(db)
-    for day, percent in ((date(2029, 4, 30), 5), (date(2029, 5, 1), 6)):
+    for day, percent in ((date(2029, 4, 30), 5), (date(2029, 5, 1), 4)):
         clock(day)
         seen = client.get("/producers/me/billing/account", headers=auth_header(yearly))
         assert seen.json()["prices"]["paid_booking_percent"] == percent

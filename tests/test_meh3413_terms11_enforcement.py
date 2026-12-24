@@ -37,6 +37,7 @@ _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
 _MONTH = "test_meh3180_monthly_summary.py"
 _CHANGE = "test_meh3180_price_change.py"
+_STOPPED = "test_meh3180_orders_stopped.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
@@ -47,6 +48,7 @@ TERMS11 = {
             f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
         ),
         ("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page"),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_is_not_charged"),
     ],
     "scope": [
         ("test", f"{_LEDGER}::test_paid_event_signup_is_counted_with_five_percent"),
@@ -67,6 +69,9 @@ TERMS11 = {
         ),
         ("test", f"{_MONTH}::test_the_reduced_rate_does_not_end_without_a_notice"),
         ("blocker", "terms11-launch-end-published"),
+        ("test", f"{_NOTICE}::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms"),
+        ("test", f"{_NOTICE}::test_a_launch_joiner_who_approves_late_still_gets_the_reduced_rate"),
+        ("test", f"{_NOTICE}::test_the_end_of_the_reduced_months_without_an_answer_closes_the_track"),
     ],
     "change": [
         ("test", f"{_FILE}::test_price_list_1_is_what_was_published"),
@@ -76,6 +81,7 @@ TERMS11 = {
         ),
         ("test", f"{_CHANGE}::test_a_business_that_was_not_told_keeps_its_prices"),
         ("test", f"{_CHANGE}::test_a_yearly_plan_keeps_the_prices_it_was_bought_at"),
+        ("test", f"{_CHANGE}::test_a_list_that_raises_a_price_is_never_sent"),
     ],
     "threshold": [
         (
@@ -93,10 +99,17 @@ TERMS11 = {
             f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
         ),
         ("test", f"{_NOTICE}::test_an_email_that_did_not_leave_is_not_a_notice"),
-        (
-            "test",
-            f"{_NOTICE}::test_no_answer_by_the_last_day_goes_on_without_a_subscription",
-        ),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_is_not_charged"),
+        ("test", f"{_NOTICE}::test_a_track_without_the_tick_is_refused"),
+        ("test", f"{_NOTICE}::test_the_approval_is_kept_with_its_day_and_the_version_of_the_terms"),
+        ("test", f"{_NOTICE}::test_a_late_approval_starts_the_same_day_and_opens_orders"),
+        ("test", f"{_STOPPED}::test_a_product_order"),
+        ("test", f"{_STOPPED}::test_a_paid_sign_up"),
+        ("test", f"{_STOPPED}::test_joining_a_group"),
+        ("test", f"{_STOPPED}::test_a_surprise_bag"),
+        ("test", f"{_STOPPED}::test_an_order_sent_before_the_approval_is_kept_out_of_the_charged_days"),
+        ("test", f"{_NOTICE}::test_paid_orders_stop_at_midnight_not_at_the_daily_run"),
+        ("test", f"{_MONTH}::test_days_with_no_approved_track_are_in_no_sum"),
         (
             "test",
             "test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking",
