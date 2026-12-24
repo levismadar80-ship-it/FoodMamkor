@@ -5,6 +5,7 @@
  *           /join/compare. `ChatScene`: a customer asks a price by message,
  *           next to the same answer in a shop. `HandoffScene`: someone finds
  *           the business here and moves on to the business's own site.
+ *           `MenuScene`: the list a photographed menu becomes.
  *           `SearchScene`: the page's first picture, a search and the shop it leads to.
  * Touches:  nothing: static drawings. The product is the sample bakery's.
  * Does NOT: copy the look or the mark of any messaging app or shop system.
@@ -16,6 +17,7 @@ import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingBag, Truck } fr
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
+const BREAD = "/images/join/sample-bread.webp";
 const BOX = "flex flex-col rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 const FAKE_BUTTON = "mt-auto rounded-full px-4 py-2 text-center text-sm font-semibold";
 const BUBBLE = "w-fit max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed text-text";
@@ -33,11 +35,11 @@ function Side({ title, tag, children }) {
   );
 }
 
-/** @param {{ name: string, children: import("react").ReactNode }} props */
-function Product({ name, children }) {
+/** @param {{ name: string, photo?: string, className?: string, children: import("react").ReactNode }} props */
+function Product({ name, photo = CHALLAH, className = "mb-4", children }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <Image src={CHALLAH} alt="" width={80} height={80} className="h-20 w-20 shrink-0 rounded-md object-cover" />
+    <div className={`flex items-center gap-3 ${className}`}>
+      <Image src={photo} alt="" width={80} height={80} className="h-20 w-20 shrink-0 rounded-md object-cover" />
       <div className="min-w-0 leading-relaxed">
         <p className="font-semibold text-text">{name}</p>
         {children}
@@ -65,6 +67,28 @@ export function ChatScene({ t, tag }) {
         <span className={`${FAKE_BUTTON} bg-primary/10 text-primary`}>{t("order")}</span>
       </Side>
     </div>
+  );
+}
+
+/**
+ * What a photographed menu becomes: a list with a photo and a price.
+ * @param {{ t: (key: string) => string, tag: string }} props
+ */
+export function MenuScene({ t, tag }) {
+  const items = [
+    { name: t("social.product"), price: t("social.price"), photo: CHALLAH },
+    { name: t("gains.menu.second"), price: t("gains.menu.second_price"), photo: BREAD },
+  ];
+  return (
+    <Side title={t("gains.menu.scene")} tag={tag}>
+      <div className="divide-y divide-border">
+        {items.map(({ name, price, photo }) => (
+          <Product key={name} name={name} photo={photo} className="py-3 first:pt-0 last:pb-0">
+            <p className="font-semibold text-text">{price}</p>
+          </Product>
+        ))}
+      </div>
+    </Side>
   );
 }
 

@@ -72,10 +72,18 @@ describe("/join/compare", () => {
     });
   });
 
+  it.each(SIDES)("%s: the full table waits behind a tap, and opens", async (side) => {
+    await renderPage();
+    const row = screen.getByTestId(`join-compare-${side}-table`);
+    expect(row).not.toHaveAttribute("open");
+    fireEvent.click(within(row).getByText(copy.full_table));
+    expect(row).toHaveAttribute("open");
+  });
+
   it("marks every picture of the sample business, so nobody takes it for a real one", async () => {
     await renderPage();
     const tags = screen.getAllByTestId("join-sample-label");
-    expect(tags.map((el) => el.textContent)).toEqual(Array(5).fill(he.join.features.sample_label));
+    expect(tags.map((el) => el.textContent)).toEqual(Array(4).fill(he.join.features.sample_label));
   });
 
   it("says a commission is coming and links to the price list and sign-up", async () => {
@@ -83,13 +91,13 @@ describe("/join/compare", () => {
     const cost = screen.getByTestId("join-compare-page-cost");
     // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
-    expect(cost).toHaveTextContent(`נודיע בכתב ${list.noticeDays} יום לפני שמתחילים לגבות`);
+    expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום מראש`);
     // The commission is named here; its rates stay in the price list, the one place that prints them.
     expect(cost).toHaveTextContent(copy.cost.fee);
     expect(cost.textContent).not.toMatch(/%/);
     expect(cost.textContent).not.toMatch(/[{}]/);
     // The price answer and the sign-up button share a section, so the price link is named.
-    expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");
+    expect(within(cost).getByRole("link", { name: copy.cost.link })).toHaveAttribute("href", "/join/pricing");
     expect(screen.getByTestId("join-compare-page-cta")).toHaveAttribute("href", "/register/producer");
     expect(screen.getByTestId("join-compare-page-hero-cta")).toHaveAttribute("href", "/register/producer");
   });
