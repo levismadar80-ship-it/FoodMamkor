@@ -5300,7 +5300,7 @@
     },
     "email_typo": "Did you mean <fix>{email}</fix>?",
     "password": {
-      "placeholder_default": "Password",
+      "placeholder_default": "At least 12 characters",
       "aria_label_default": "Password",
       "toggle_show": "Show password",
       "toggle_hide": "Hide password",

@@ -81,7 +81,7 @@ import { watchLoginSubmit } from "./_login-submit-diagnostics";
 // ./_settled-field.ts; the why is there.
 
 const LOGIN_TITLE = "כניסה למהמקור";
-const FORGOT_LINK = "שכחת סיסמה?";
+const FORGOT_LINK = "שכחתם סיסמה?";
 const FORGOT_ACK = "✓ אם המייל קיים במערכת, נשלח אליו קישור לאיפוס";
 /**
  * The strings above are literals on purpose. Reading them out of

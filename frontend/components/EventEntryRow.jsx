@@ -59,6 +59,9 @@ export const CATEGORY_ICON = {
 // both read one string; the row adds ms-auto to push it to the row's end.
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric";
 const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
+// MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
+// loses its chip. There it follows the chip; the narrow home cards keep the end.
+const PRICE_WIDE = `${PRICE_TOKEN} md:ms-1`;
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
 // server-rendered organizer page can build rows too; re-exported for the
@@ -113,6 +116,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
   const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
+  const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -251,13 +255,13 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span className={`${priceToken} ${accentText}`} data-testid="event-row-price">
                 <PriceOnRequestLabel />
               </span>
             ) : isFree ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
+              <span className={`${priceToken} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span dir="ltr" className={`${priceToken} ${accentText}`} data-testid="event-row-price">
                 {formatPrice(entry.price)}
               </span>
             )}
