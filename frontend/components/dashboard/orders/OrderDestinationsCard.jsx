@@ -22,6 +22,7 @@ import { Plus } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
@@ -69,11 +70,11 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-text" dir="ltr">{shown}</span>
         {dest.label && <span className="text-sm text-fg-muted">{dest.label}</span>}
-        <Badge variant={status === "live" ? "primary" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
+        <Badge variant={status === "live" ? "primary" : status === "failing" ? "danger" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
       </div>
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {status === "waiting" && (
           <Button variant="outlined" size="sm" disabled={busy} aria-label={t("resend_aria", { who })} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
             {t(dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email")}
@@ -90,10 +91,10 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
             {t("sample")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
+        <Button variant="outlined" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
-      </div>
+      </ActionRow>
       {started && status === "waiting" && <NextStep started={started} />}
       {sample === "sent" && <InlineMessage tone="success" data-testid="destinations-sample-sent">{t("sample_sent")}</InlineMessage>}
       {sample === "failed" && <InlineMessage data-testid="destinations-sample-failed">{t("sample_failed")}</InlineMessage>}

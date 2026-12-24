@@ -25,12 +25,13 @@ import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
  * @param {{ message: import("react").ReactNode, onRetry?: (() => void) | null,
- *   testId: string, retryTestId?: string, className?: string }} props
+ *   testId: string, retryTestId?: string, className?: string, align?: "center" | "start" }} props
+ *   align — "start" on a page whose text starts at the side (the billing page).
  */
-export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12" }) {
+export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12", align = "center" }) {
   const t = useTranslations("error");
   return (
-    <div data-testid={testId} className={`text-center ${className}`}>
+    <div data-testid={testId} className={`${align === "start" ? "text-start" : "text-center"} ${className}`}>
       <InlineMessage size="inherit" className="mb-3">{message}</InlineMessage>
       {onRetry && (
         <Button variant="outlined" onClick={onRetry} data-testid={retryTestId}>{t("retry")}</Button>

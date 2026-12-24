@@ -128,6 +128,13 @@ describe("a notice that asks for a choice", () => {
     expect(screen.queryByTestId("billing-track-saved")).toBeNull(); // «saved» is about the other one
   });
 
+  it("a choice saved on an earlier visit says so, and until when it can change", async () => {
+    await show({ ...NOTICE, track: "yearly", track_starts_on: "2027-03-01" });
+    expect(screen.getByTestId("billing-choice-kept")).toHaveTextContent("הבחירה נשמרה. אפשר לשנות עד 28.02.2027, כולל.");
+    fireEvent.click(screen.getByRole("radio", { name: /^מנוי חודשי/ }));
+    expect(screen.queryByTestId("billing-choice-kept")).toBeNull(); // about the other one
+  });
+
   it("a refusal is shown and nothing reads as saved", async () => {
     server.answer = () => Promise.reject({ response: { data: { detail: "המחירים השתנו" } } });
     await show(NOTICE);

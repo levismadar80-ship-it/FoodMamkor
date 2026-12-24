@@ -25,7 +25,6 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import BackLink from "@/components/ui/BackLink";
-import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
@@ -705,9 +704,35 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
-            {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
-          </span>
+          <div className="flex shrink-0 items-start gap-1">
+            <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
+              {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
+            </span>
+            {actions.includes("deliver") && actions.length > 1 && (
+              <span className="-mt-3 -me-3">
+              <AdminRowMenu
+                touch
+                ariaLabel={tQ("menu_aria", { item: gb.title })}
+                items={actions
+                  .filter((a) => a !== "deliver")
+                  .map((a) => ({
+                    key: a,
+                    label: tActions(a),
+                    // The item unmounts with the menu, so the dialog
+                    // would record <body> as its opener; put focus
+                    // back on this card's ⋮ first so «חזרה» returns there.
+                    onSelect: () => {
+                      /** @type {HTMLElement | null} */ (
+                        document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
+                      )?.focus();
+                      openAction(gb, a);
+                    },
+                    tone: /** @type {"danger"} */ ("danger"),
+                  }))}
+              />
+              </span>
+            )}
+          </div>
         </div>
 
         {!ended && (
@@ -760,13 +785,13 @@ export default function ProducerGroupBuysPage() {
           // lone «סגירת הקבוצה» no longer sits by itself under a divider.
           <div
             data-testid="group-buy-actions"
-            className={`flex items-start gap-2 mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
+            className={`mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
           >
             {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
-                («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
-                card; a lone cancel/close stays a visible button, after
+                («ביטול הקבוצה») sit in a ⋮ at the end of the title
+                row, so both buttons fill the card; a lone cancel/close stays a visible button, after
                 the public page and as wide as it. */}
-            <ActionRow className="flex-1 sm:flex-none">
+            <ActionRow>
               {actions.includes("deliver") && (
                 <Button size="sm" data-testid="group-buy-action-deliver" onClick={() => openAction(gb, "deliver")}>
                   {tActions("deliver")}
@@ -784,28 +809,6 @@ export default function ProducerGroupBuysPage() {
                 </Pressable>
               ))}
             </ActionRow>
-            {actions.includes("deliver") && actions.length > 1 && (
-              <AdminRowMenu
-                touch
-                ariaLabel={tQ("menu_aria", { item: gb.title })}
-                items={actions
-                  .filter((a) => a !== "deliver")
-                  .map((a) => ({
-                    key: a,
-                    label: tActions(a),
-                    // The item unmounts with the menu, so the dialog
-                    // would record <body> as its opener; put focus
-                    // back on this card's ⋮ first so «חזרה» returns there.
-                    onSelect: () => {
-                      /** @type {HTMLElement | null} */ (
-                        document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
-                      )?.focus();
-                      openAction(gb, a);
-                    },
-                    tone: /** @type {"danger"} */ ("danger"),
-                  }))}
-              />
-            )}
           </div>
         )}
       </div>
@@ -815,7 +818,7 @@ export default function ProducerGroupBuysPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button); the guide link and the create button
+          wrapped beside the button); the create button and the guide link
           share the row under it. */}
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
@@ -829,8 +832,6 @@ export default function ProducerGroupBuysPage() {
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
-        {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
-        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
             in recipes/page.js:85). The button returns once a group exists, or
@@ -852,6 +853,11 @@ export default function ProducerGroupBuysPage() {
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>
         )}
+        {/* MEH-4316: how group buys work, in plain words (/join/group-buys).
+            MEH-4467: a plain link after the main button, not a second button. */}
+        <Link href={GROUP_BUYS_GUIDE_PATH} data-testid="group-buys-guide-link" className="inline-flex items-center min-h-touch text-sm font-medium text-primary underline underline-offset-[5px] decoration-primary/35 hover:decoration-current focus-ring">
+          {tJoin("guide_links.group_buys")}
+        </Link>
       </div>
 
       {/* MEH-1165: why-locked hint (availability-card idiom,

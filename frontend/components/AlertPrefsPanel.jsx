@@ -96,7 +96,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         return;
       }
       setPushStatus(Notification.permission === "granted" ? "granted" : "prompt");
-    })();
+    })().catch(() => {
+      // The code did not download (lost network): no button, as with no key.
+      if (alive) setPushStatus("unsupported");
+    });
     return () => {
       alive = false;
     };
@@ -121,7 +124,12 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   };
 
   const enablePush = async () => {
-    const { requestPushPermission, subscribeToPush } = await import("@/lib/push");
+    const push = await import("@/lib/push").catch(() => null);
+    if (!push) {
+      showToast.error(tError("generic"));
+      return;
+    }
+    const { requestPushPermission, subscribeToPush } = push;
     const granted = await requestPushPermission();
     if (!granted) {
       setPushStatus("denied");
