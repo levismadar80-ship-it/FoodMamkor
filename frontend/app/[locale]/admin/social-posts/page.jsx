@@ -273,7 +273,7 @@ export default function AdminSocialPostsPage() {
                     {shown.map((row) => (
                       <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
                         <td className="px-5 py-3">
-                          <ExternalLink href={row.image_url} newTab>
+                          <ExternalLink href={row.image_url} newTab aria-label={t("social_posts.columns.photo")}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
                             <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
                           </ExternalLink>

@@ -214,4 +214,11 @@ describe("admin social posts", () => {
     fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
     expect(await screen.findByText("פייסבוק: denied")).toBeTruthy();
   });
+
+  it("the photo's link has a name", async () => {
+    apiMock.lists.open = [post()];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByRole("link", { name: he.admin.social_posts.columns.photo })).toHaveAttribute("target", "_blank");
+  });
 });
