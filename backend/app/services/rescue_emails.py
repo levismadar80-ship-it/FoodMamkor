@@ -235,10 +235,10 @@ def send_cancel_email(
     )
 
 
-def _nothing_to_do(name: str, may_have_paid: bool) -> str:
+def _nothing_to_do(name: str, may_have_paid: bool, off_site: bool = False) -> str:
     """«אין מה לשלם» only to a buyer who could not have paid already."""
     if may_have_paid:
-        return f"אין צורך להגיע. {buyer_refund_line(name)}"
+        return f"אין צורך להגיע. {buyer_refund_line(name, off_site=off_site)}"
     return "אין צורך להגיע ואין מה לשלם."
 
 
@@ -299,6 +299,6 @@ def send_delisted_cancel_email(
     name = " ".join(producer_name.split())
     line1 = (
         f"בית העסק {name} כבר לא מופיע במהמקור, ולכן השריון שלכם לסל בוטל. "
-        f"{_nothing_to_do(name, may_have_paid)}"
+        f"{_nothing_to_do(name, may_have_paid, off_site=True)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)

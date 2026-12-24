@@ -45,6 +45,7 @@ from app.models.models import (
 )
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
+from app.services.prepay_copy import CUSTOMER_CANCEL_DEPOSIT, CUSTOMER_CANCEL_MAYBE
 from app.schemas.payment_link import refund_timing
 from app.utils.money import agorot_from_shekels, shekels_text
 
@@ -80,12 +81,17 @@ def _fail_open(fn: _F) -> _F:
 Item = tuple[str | None, int, bool]  # pickup code or None, agorot, deposit
 
 
-def _refund_body(intro: str, items: list[Item], path: str) -> str:
+def _refund_body(
+    intro: str, items: list[Item], path: str, by_customer: bool = False
+) -> str:
     """A deposit's size is the business's, not ours, so a deposit line names
     the code only (the MEH-3895 rule). Each item carries its own terms
-    (MEH-3897: stored on the reservation), so one note can hold both."""
+    (MEH-3897: stored on the reservation), so one note can hold both. When the
+    customer cancelled, the business's own cancellation terms decide."""
     all_deposit = all(dep for _c, _a, dep in items)
-    if all_deposit:
+    if by_customer:
+        ask = CUSTOMER_CANCEL_DEPOSIT if all_deposit else CUSTOMER_CANCEL_MAYBE
+    elif all_deposit:
         ask = "אם המקדמה כבר התקבלה, צריך להחזיר אותה באותה דרך שבה שולמה."
     else:
         ask = "אם התשלום מראש כבר התקבל, צריך להחזיר אותו באותה דרך שבה שולם."
@@ -236,7 +242,12 @@ def group_buy_leave_mails(
         return []
     title = " ".join(str(gb.title or "").split())
     code = f" (קוד האיסוף {commit.pickup_code})" if commit.pickup_code else ""
-    body = _refund_body(f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.', items, GB_PATH)
+    body = _refund_body(
+        f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.',
+        items,
+        GB_PATH,
+        by_customer=True,
+    )
     return _mails(db, gb.producer, f'בוטלה הצטרפות לקבוצה "{title}"', body)
 
 

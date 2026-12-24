@@ -224,7 +224,7 @@ def test_a_cancelled_paid_order_tells_the_destination_what_to_return(db, monkeyp
     owe_now(db, order, dest, "buyer_cancelled")
     lane.dispatch_copies_due(db)
     body = wire.mail[0][2]
-    assert "סימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו" in body
+    assert "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם" in body
 
 
 def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):

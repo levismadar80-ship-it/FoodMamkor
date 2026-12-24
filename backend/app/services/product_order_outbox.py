@@ -64,7 +64,12 @@ from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.schemas.payment_link import refund_timing
-from app.services.prepay_copy import buyer_refund_line
+from app.services.prepay_copy import (
+    CUSTOMER_CANCEL_DEPOSIT,
+    CUSTOMER_CANCEL_MARKED,
+    CUSTOMER_CANCEL_MAYBE,
+    buyer_refund_line,
+)
 from app.services.product_order_paid import (
     cancelled_after_paying,
     with_logged_payment,
@@ -72,9 +77,6 @@ from app.services.product_order_paid import (
 from app.services.product_order_copy import (  # MEH-4467
     ADDRESS_LINE,
     BUSINESS_ITEMS_HEADING,
-    BUSINESS_REFUND_DEPOSIT,
-    BUSINESS_REFUND_MARKED,
-    BUSINESS_REFUND_MAYBE,
     BUSINESS_SUBJECT,
     BUYER_CANCELLED_SUBJECT,
     BUYER_CANT_COME_BODY,
@@ -597,14 +599,14 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
 
 
 def refund_line(db: Session, order: ProductOrder, producer: Producer) -> str:
-    """The buyer-cancelled email's last line: what the business has to return."""
+    """The buyer-cancelled email's last line: whose the refund is."""
     logged = order.id in with_logged_payment(db, [order])
     if not cancelled_after_paying(order, producer.payment_info, logged):
         return ""
     if logged or order.paid_at is not None:
-        return BUSINESS_REFUND_MARKED
+        return f"\n{CUSTOMER_CANCEL_MARKED}"
     deposit = refund_timing(None, producer.payment_info) == "deposit"
-    return BUSINESS_REFUND_DEPOSIT if deposit else BUSINESS_REFUND_MAYBE
+    return f"\n{CUSTOMER_CANCEL_DEPOSIT if deposit else CUSTOMER_CANCEL_MAYBE}"
 
 
 def repeat_tag(orders: int) -> str:

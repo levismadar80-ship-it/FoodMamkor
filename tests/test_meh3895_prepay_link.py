@@ -134,8 +134,10 @@ def test_a_cancel_of_a_prepaid_bag_tells_the_owner_what_to_return(
     assert [m["to"] for m in refunds] == ["owner@example.com"]
     body = refunds[0]["body"]
     assert refunds[0]["subject"] == "בוטל שריון של סל הפתעה במאפיית ההצלה"
-    assert f"שריון של שני סלים בוטל עכשיו (קוד האיסוף {code})." in body
-    assert "צריך להחזיר 30 ₪" in body  # 2 × 15 ₪
+    assert f"שריון של שני סלים בוטל עכשיו (קוד האיסוף {code}, 30 ₪)." in body  # 2 × 15 ₪
+    # Her cancel: the business's own cancellation terms decide what goes back.
+    assert "\nאם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n" in body
+    assert "צריך להחזיר" not in body
 
 
 def test_a_deposit_names_no_amount(client, db, shop, rescue_on, monkeypatch):
@@ -143,8 +145,16 @@ def test_a_deposit_names_no_amount(client, db, shop, rescue_on, monkeypatch):
     _pay(db, shop["producer"].id, {"methods": ["bit"], "timing": "deposit", "note": None, "link": BIT})
     _reserve_and_cancel(client, db, shop, qty=1)
     (m,) = [m for m in sent if m["subject"].startswith("בוטל שריון")]
-    assert "אם המקדמה כבר התקבלה, צריך להחזיר אותה" in m["body"]
+    assert "\nאם המקדמה כבר התקבלה, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n" in m["body"]
     assert "₪" not in m["body"]
+
+
+def test_paid_ahead_without_a_link_still_tells_the_owner(client, db, shop, rescue_on, monkeypatch):
+    # The business takes the money by a Bit number or a call: nothing to link.
+    sent = _capture(monkeypatch)
+    _pay(db, shop["producer"].id, {"methods": ["bit"], "timing": "advance", "note": None})
+    _reserve_and_cancel(client, db, shop, qty=1)
+    assert [m["to"] for m in sent if m["subject"].startswith("בוטל שריון")] == ["owner@example.com"]
 
 
 def test_a_failing_refund_email_leaves_the_cancel_done(client, db, shop, rescue_on, monkeypatch):

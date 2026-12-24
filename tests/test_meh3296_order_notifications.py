@@ -640,19 +640,19 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
         (
             {"confirmed_at": utc_now()},
             "deposit",
-            "אם המקדמה כבר התקבלה, צריך להחזיר אותה באותה דרך שבה שולמה.",
+            "אם המקדמה כבר התקבלה, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
         ),
         ({}, "advance", None),  # never confirmed: the pay link was not shown
         ({"confirmed_at": utc_now()}, None, None),  # pays at pickup
         (
             {"confirmed_at": utc_now()},
             "advance",
-            "אם התשלום מראש כבר התקבל, צריך להחזיר אותו באותה דרך שבה שולם.",
+            "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
         ),
         (
             {"confirmed_at": utc_now(), "paid_at": utc_now()},
             None,
-            "סימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו באותה דרך שבה שולם.",
+            "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
         ),
     ],
 )
@@ -672,7 +672,7 @@ def test_the_buyer_cancelled_email_says_what_to_return(
     outbox.dispatch_due(db)
     body = wire.mail[0][2]
     if line is None:
-        assert "להחזיר" not in body
+        assert "החזר" not in body
     else:
         assert body.endswith(f"\n{line}")
 

@@ -10,6 +10,7 @@ Related:  backend/app/services/product_order_outbox.py (on_status, _compose),
 History:  MEH-4066 (creation)
 """
 
+import pytest
 import re
 
 from app.models.product_orders import ProductOrderItem
@@ -93,12 +94,13 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert body.startswith(
         f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור שלהם."
     )
-    assert re.search(r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n", body)
+    assert re.search(
+        r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n",
+        body,
+    )
     # The time is still a request until the business answers (preview lane).
     assert "מחכה לאישור שלהם. נעדכן אתכם כשיענו.\nתאריך: יום " in body
-    assert (
-        "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
-    )
+    assert "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
     # On its own line, so the email frame turns it into a button.
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
 
@@ -251,9 +253,18 @@ def test_a_cancelled_order_she_may_have_prepaid_says_whom_to_ask(db, monkeypatch
     )
     assert "לא חויבתם" not in body
     assert (
-        f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n"
-        in body
+        f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n" in body
     )
+
+
+@pytest.mark.parametrize("timing", ["advance", "deposit"])
+def test_paid_ahead_without_a_link_says_whom_to_ask_too(db, monkeypatch, timing):
+    info = {"methods": ["bit"], "timing": timing, "note": None}
+    _name, (_, _s, body, _) = _closed_mail(
+        db, monkeypatch, "cancelled", payment_info=info
+    )
+    assert "פנו אליהם לגבי ההחזר." in body
+    assert "contact@" not in body  # the business is still on the site
 
 
 def test_a_declined_order_was_never_payable_even_with_a_pay_link(db, monkeypatch):
@@ -349,7 +360,8 @@ def test_a_link_in_an_item_name_does_not_become_a_button(db, monkeypatch):
 def test_the_business_preview_lists_the_received_email_and_not_the_closed_one(db):
     shop = Shop(db)
     rows = {
-        (m["kind"], m["channel"]): m["text"] for m in customer_messages(db, shop.producer)
+        (m["kind"], m["channel"]): m["text"]
+        for m in customer_messages(db, shop.producer)
     }
     assert ("received", "email") in rows
     assert ("closed_email", "email") not in rows  # MEH-4345: a fallback only

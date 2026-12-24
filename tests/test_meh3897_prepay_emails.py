@@ -242,6 +242,8 @@ def test_a_leave_from_a_funded_group_tells_the_business_what_to_return(
     assert subject == 'בוטלה הצטרפות לקבוצה "רכש קמח מלא"'
     assert "(קוד האיסוף 1001)" in body
     assert "• קוד 1001: 180 ₪" in body  # 2 × 90 ₪
+    # Her choice to leave: the business's own cancellation terms decide.
+    assert "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק." in body
 
 
 def test_a_leave_from_a_group_never_funded_sends_nothing(client, db, notes):
@@ -270,6 +272,8 @@ def test_the_owner_cancel_of_a_funded_group_lists_every_member(client, db, notes
 
 
 REFUND_LINE = "אם כבר שילמתם, הכסף עבר ישירות אל"
+# A business taken off the site has no page left to reach it through.
+OFF_SITE = "אין לכם דרך להשיג אותם? כתבו לנו: contact@mehamakor.co.il"
 
 
 def test_a_member_of_a_cancelled_funded_group_is_told_whom_to_ask(
@@ -359,6 +363,8 @@ def test_only_the_member_who_may_have_paid_reads_whom_to_ask(
     db.commit()
     _close_by(how, client, db, gb, owner)
     assert REFUND_LINE in member_mail[paid.email]
+    assert (OFF_SITE in member_mail[paid.email]) is (how == "delisted")
+    assert OFF_SITE not in member_mail[counter.email]
     assert "שילמתם" not in member_mail[counter.email]
 
 
@@ -567,7 +573,7 @@ def test_a_link_removed_after_reserving_still_gets_the_refund_note(
     r = client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(buyer))
     assert r.status_code == 200, r.text
     ((_s, body),) = [(s, b) for to, s, b in outbox if to == "owner@example.com"]
-    assert "אם התשלום מראש כבר התקבל, צריך להחזיר 15 ₪" in body
+    assert "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם" in body
 
 
 def test_a_link_added_after_reserving_still_counts(client, db, shop, rescue_on, outbox):
@@ -712,13 +718,12 @@ def test_a_buyer_who_may_have_prepaid_a_cancelled_bag_is_told_whom_to_ask(
     _reserve(client, db, offer, "shop-cancel@example.com")
     outbox.clear()
     client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(own))
-    client.post(
-        f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"])
-    )
+    client.post(f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"]))
     for email in ("own-cancel@example.com", "shop-cancel@example.com"):
         (body,) = [b for to, _s, b in outbox if to == email]
         assert f"{REFUND_LINE} {shop['producer'].name}. פנו אליהם לגבי ההחזר." in body
         assert "אין מה לשלם" not in body
+        assert OFF_SITE not in body  # still on the site, reachable there
 
 
 def test_a_delisted_business_buyers_read_whom_to_ask_only_if_they_may_have_paid(
@@ -740,7 +745,8 @@ def test_a_delisted_business_buyers_read_whom_to_ask_only_if_they_may_have_paid(
     for t in tasks.tasks:
         t.func(*t.args, **t.kwargs)
     mail = {to: body for to, _s, body in outbox}
-    assert REFUND_LINE in mail["paid-delist@example.com"]
+    assert f"פנו אליהם לגבי ההחזר. {OFF_SITE}\n" in mail["paid-delist@example.com"]
+    assert OFF_SITE not in mail["counter-delist@example.com"]
     assert "אין צורך להגיע ואין מה לשלם." in mail["counter-delist@example.com"]
 
 
@@ -773,3 +779,19 @@ def test_a_business_taken_off_the_site_without_a_link_gets_no_list(
     delist_business(db, db.get(Producer, shop["producer"].id), tasks, "hidden")
     db.commit()
     assert not [t for t in tasks.tasks if t.func is refunds.send_mails]
+
+
+@pytest.mark.parametrize("timing", ["advance", "deposit", "on_pickup"])
+def test_paid_ahead_needs_no_link_for_the_buyer_to_read_whom_to_ask(
+    client, db, shop, rescue_on, outbox, timing
+):
+    # A business may take the money ahead by a Bit number or a phone call.
+    _pay(db, shop["producer"].id, {"methods": ["bit"], "timing": timing, "note": None})
+    offer = _seed_offer(db, shop["location"])
+    _reserve(client, db, offer, "nolink@example.com")
+    outbox.clear()
+    client.post(f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"]))
+    (body,) = [b for to, _s, b in outbox if to == "nolink@example.com"]
+    ahead = timing != "on_pickup"
+    assert (REFUND_LINE in body) is ahead
+    assert ("אין מה לשלם" in body) is not ahead

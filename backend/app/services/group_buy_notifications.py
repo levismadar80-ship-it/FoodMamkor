@@ -296,8 +296,9 @@ def notify_participant_cancelled_delisted(
 
     Not the business's own cancel, so the wording of notify_participant_cancelled
     («בוטלה על ידי {name}. לשאלות צרו קשר עם {name}») would be false here. Same
-    subject and shape; no link (the group is off the site) and no contact
-    details (PRIVACY CONTRACT); the reason for the delisting is not given.
+    subject and shape; no link (the group is off the site) and none of the
+    business's contact details (PRIVACY CONTRACT); a member who may have paid
+    gets our own address, as she has no page left to reach the business by; the reason for the delisting is not given.
     Decided under Sapir's delegation 28/10/2026.
     """
     subject = f'מהמקור: הקבוצה "{title}" בוטלה'
@@ -305,7 +306,7 @@ def notify_participant_cancelled_delisted(
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {producer_name} '
         f"כבר לא מופיע במהמקור.\n"
-        f"{buyer_refund_line(producer_name) if may_have_paid else 'אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.'}\n\n"
+        f"{buyer_refund_line(producer_name, off_site=True) if may_have_paid else 'אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.'}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(

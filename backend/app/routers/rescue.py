@@ -647,7 +647,9 @@ def cancel_order(
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(background_tasks, db, offer, order)
+        queue_business_refund_email(
+            background_tasks, db, offer, order, by_customer=True
+        )
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)
