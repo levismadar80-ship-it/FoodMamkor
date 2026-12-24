@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "./_cloudinary-stub";
 import { LOCAL_BACKEND, NO_LOCAL_BACKEND, israelDayPlus, ownerContext } from "./_delivery-days-shared";
-import { BOARD, orderCardOf as cardOf } from "./_manual-order";
+import { BOARD, orderCardOf as cardOf, waitingCardOf } from "./_manual-order";
 import { FARM, FARM_BUYERS, buyerFor, buyerOrder, type Buyer } from "./_persona-shared";
 
 /**
@@ -45,11 +45,9 @@ test.describe("a farm that sells by weight (MEH-3962)", () => {
 
       const board = await owner.newPage();
       await board.goto(BOARD);
-      await board.getByTestId("orders-tab-waiting").click();
+      const waiting = await waitingCardOf(board, name);
       const card = cardOf(board, name);
-      await expect(card).toHaveCount(1, { timeout: 20_000 });
-      await expect(card).toHaveAttribute("data-status", "pending");
-      const lines = card.getByTestId("order-lines");
+      const lines = waiting.getByTestId("order-lines");
       const tomatoes = lines.getByRole("listitem").filter({ hasText: PRODUCTS.tomatoes });
       const potatoes = lines.getByRole("listitem").filter({ hasText: PRODUCTS.potatoes });
       await expect(tomatoes).toContainText("300 גרם");
@@ -65,7 +63,7 @@ test.describe("a farm that sells by weight (MEH-3962)", () => {
       await expect(prep).not.toContainText("×");
 
       // She weighs: the dialog offers the estimate, she sends the real price.
-      await card.getByTestId("order-action-confirm").click();
+      await waiting.getByTestId("order-action-confirm").click();
       const dialog = board.getByTestId("order-confirm-dialog");
       const price = dialog.getByLabel("מחיר סופי אחרי שקילה");
       await expect(price).toHaveValue(/^74(\.00?)?$/);

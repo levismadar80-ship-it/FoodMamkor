@@ -44,7 +44,7 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 3. **Phase 3 — Read cutover:** קריאות עוברות ל-new בכל ה-surfaces. old נשאר ל-rollback.
 4. **Phase 4 — Contract:** `DROP` של old. תנאי-קדם (כל ארבעה): 7-day soak ✓, R2 backup ≤24h ✓, ללא dual-write divergence ✓, traffic על ה-new endpoint מוודא כתיבות אמיתיות ✓.
 
-**לפני Phase 4, release אחד קודם: העמודה מסומנת `deferred(...)` במודל ויוצאת מתשובות ה-API (MEH-903).** המיגרציה רצה כשהשרת הקודם עוד עונה. אם ה-`SELECT` שלו מזכיר עמודה שנמחקה, כל דף עסק וכל רשימה נופלים עד שהוא מוחלף. דוגמה וטסט: `tests/test_meh903_old_columns_not_loaded.py`.
+**לפני Phase 4, release אחד קודם: העמודה יוצאת מהמיפוי של המודל ומתשובות ה-API (MEH-903).** המיגרציה רצה כשהשרת הקודם עוד עונה. אם ה-`SELECT` או ה-`INSERT` שלו מזכיר עמודה שנמחקה, כל דף עסק, כל רשימה וכל הרשמה נופלים עד שהוא מוחלף. איך: העמודה נשארת רק ב-`__table_args__` (כדי ש-`alembic check` יעבור) ושמה נכנס ל-`__mapper_args__["exclude_properties"]`. עמודת `NOT NULL` צריכה לפני כן ברירת מחדל ב-DB. **`deferred(...)` לא מספיק:** הוא מוציא את העמודה מה-`SELECT` בלבד, וה-`INSERT` ממשיך לכתוב אותה. דוגמה וטסט: `tests/test_meh903_old_columns_not_loaded.py`.
 
 דוגמה קנונית: MEH-291 (Phase 1-3) → **MEH-1854** (Phase 4) — availability-state consolidation.
 
@@ -297,13 +297,13 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 
 PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדשות, אחת אחת, על עותק טרי של ה-DB של staging (אותו תפקיד קריאה בלבד ואותן בדיקות כמו ב-Restore drill, MEH-1517). סיכום ה-job מראה לכל revision: כמה שניות לקחה, אילו טבלאות קיימות נכתבו מחדש (rewrite, למשל `ALTER TYPE`), והאם נכשלה על הנתונים האמיתיים (`NOT NULL` על שורות ריקות, `CHECK` על ערכים ישנים).
 
-* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה מקרה ירוק ושני אדומים).
+* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה שני מקרים ירוקים וארבעה אדומים).
 * נכשל על שגיאה, ועל revision שלוקחת יותר מ-180 שניות (ההנחיה של GitLab למיגרציה רגילה, docs.gitlab.com/development/migration_style_guide). ב-staging יש פחות שורות מבייצור, אז הזמן כאן הוא גבול תחתון.
 * טבלה שנכתבה מחדש היא אזהרה, לא כישלון: בייצור היא נעולה כל זמן השכתוב. אם היא גדולה, עדיף Expand-Contract.
 * בפריסה כל ה-revisions רצות בטרנזקציה אחת, אז נעילה של הראשונה מוחזקת עד סוף האחרונה. הזמן לכל revision כאן לא מראה את זה.
-* הלוג ציבורי: בשגיאה מודפסות רק שורות השגיאה, בלי `DETAIL` ובלי `[parameters: …]`, שבהן Postgres ו-SQLAlchemy שמים ערכי שורות.
+* הלוג ציבורי: בשגיאה מודפסות רק שורות השגיאה, בלי `DETAIL` ובלי `[parameters: …]`, שבהן Postgres ו-SQLAlchemy שמים ערכי שורות. גם שרת ה-Postgres של ה-job לא כותב שגיאות ללוג שלו, כי GitHub מדפיס אותו בסוף הריצה.
 * ענף שמאחורי staging נכשל עם הודעה לעשות merge ל-`origin/staging`.
-* ה-workflow: `docs/ci/migration-timing.patch.md`.
+* ה-workflow: `.github/workflows/migration-timing.yml` (רץ מ-23/12/2026; הרקע ב-`docs/ci/migration-timing.patch.md`).
 
 ## Troubleshooting
 
@@ -383,6 +383,7 @@ def upgrade() -> None:
 2. עם עמודת FK שאף אינדקס, PK או unique לא מתחיל בה (Postgres לא יוצר אינדקס ל-FK מעצמו);
 3. עם עמודה בוליאנית nullable;
 4. בלי שורה ב-`docs/data/retention.tsv` שאומרת כמה זמן נשמרות השורות ומי מוחק אותן.
+5. עם FK שלא אומר מה קורה כשמוחקים את השורה שהוא מצביע עליה (`ondelete=`: `CASCADE` כשהשורה שייכת לה, `SET NULL` כששומרים אותה, או `RESTRICT`). ברירת המחדל של Postgres היא NO ACTION, שחוסמת מחיקה בלי הסבר (MEH-4443).
 
 מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 33 עמודות FK בלי אינדקס מלא (תוקנו ב-revision `d7528873d405`, 14/12), 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
 

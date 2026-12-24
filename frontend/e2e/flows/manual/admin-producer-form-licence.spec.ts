@@ -68,7 +68,7 @@ import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
  *      form's toggle DOES read «יש לי רישיון יצרן ↓» — two surfaces, two strings.
  * D3 · MT:MEH-530:5 calls the format warning "orange". On the register form it
  *      is `text-fg-muted` (gray, deliberately softer than the red blocking
- *      error — card 952); the admin form's is `text-warning-600`. Both asserted
+ *      error — card 952); the admin form's is `text-warning-800`. Both asserted
  *      by text; the register colour is asserted as measured.
  * D4 · MT:MEH-213:4 says ticking «משלוחים לכל הארץ» makes "CitiesAutocomplete
  *      disappear". The DELIVERY-CITIES one does; card 1255 then renders a second
@@ -379,7 +379,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     await openNewProducer(page);
     await setChecked(page.getByRole("checkbox", { name: "בשר" }), true);
     await licenceInput(page).fill("abc");
-    await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveClass(/text-warning-600/);
+    await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveClass(/text-warning-800/);
     await licenceInput(page).fill("1234567");
     await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
@@ -458,7 +458,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(page.getByText("ערים שמשלוחים אליהן")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     await expect(page.getByText("חוץ מ:")).toBeVisible();
-    await expect(page.getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(page.getByText("לא חובה", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(typeSection(page).getByRole("combobox"), "exactly one combobox — the exclusion one").toHaveCount(1);
   });
 

@@ -10,7 +10,9 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import BagRow from "@/components/rescue/BagRow";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -26,8 +28,9 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
-// eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
+// eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens, and in the header city button, which this page adds after the load
 import { useUserCityInRender } from "@/lib/use-user-city";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   RescueList
@@ -45,6 +48,7 @@ import { useUserCityInRender } from "@/lib/use-user-city";
 export default function RescueList({ initialCity = "", limit = null, heading = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
   const tSort = useTranslations("producers.sort");
   const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/rescue");
@@ -158,15 +162,17 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const selectedCount = filters.size + Number(order !== "time");
   // The shared panel hook: route-scoped open state, and a desktop resize
   // dismisses the phone sheet (as on /group-buys).
+  const savedCityOffered = useSavedCityOffer(savedCity, commitCity);
   const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
     route: "/rescue",
     ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
-    scopeLabel: committedCity,
-    locationLabel: committedCity || null,
+    scopeLabel: cityLabel(committedCity),
+    locationLabel: cityLabel(committedCity) || null,
     onLocation: () => setLocationOpen(true),
+    savedCity: savedCityOffered,
     // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
     // /rescue, so a button that came and went with the list would jump.
     count: selectedCount,
@@ -252,7 +258,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         testId="rescue-active-search" /></div>}
       {!limit && (committedCity || selectedCount > 0) && (
         <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
-          {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
+          {committedCity && <AppliedFilterPill label={cityLabel(committedCity)} onRemove={() => commitCity("")} testId="rescue-active-city" />}
           {[...filters].map((key) => (
             <AppliedFilterPill key={key} label={filterLabel(key)} onRemove={() => setFilters((previous) => {
               const next = new Set(previous);
@@ -266,9 +272,11 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
 
       {/* MEH-3626: a skeleton, as on the other hub tabs — the loading line
           appeared above the field and vanished, which read as a jump. The
-          words stay for screen readers (role="status" permits aria-label). */}
+          words stay for screen readers (role="status" permits aria-label).
+          The full page holds the room of the longer empty state, so the
+          questions under the list do not jump down when it arrives (23/12). */}
       {offers === null && (
-        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className="border-t border-border">
+        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`skeleton-reveal border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-4 border-b border-border">
               <SkeletonBlock className="w-16 h-16 rounded-lg shrink-0" />
@@ -297,12 +305,13 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             icon={Basket}
             circle
             size="md"
-            title={committedCity ? t("list.empty_title_city", { city: committedCity }) : t("list.empty_title")}
+            title={committedCity ? t("list.empty_title_city", { city: cityLabel(committedCity) }) : t("list.empty_title")}
             description={t("list.empty_subtitle")}
             headingLevel={heading ? 3 : 2}
           />
           {/* MEH-3117: the way out of «no bags» — the follower alert. */}
-          <HubAlertHint kind="rescue" className="-mt-6 pb-12" />
+          <HubAlertHint kind="rescue" cta={Boolean(limit)} className="-mt-6 pb-10" />
+          {!limit && <EmptyPageBusinesses kind="visit" />}
         </div>
       )}
 

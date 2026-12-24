@@ -108,7 +108,7 @@ from app.services.product_order_copy import (  # MEH-4467
     WAITING_SUBJECT,
     item_line_text,
 )
-from app.services.product_order_menu import seller_id_number
+from app.services.product_order_menu import is_test_run, seller_id_number
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -1108,8 +1108,10 @@ def order_people(
         if order.user_id
         else None
     )
+    # An admin's own order from a hidden test business goes out for real, so
+    # the messages are part of what is tested; a test account never gets one.
     test = bool(
-        producer.is_test
+        (producer.is_test and not is_test_run(producer, buyer))
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
@@ -1130,6 +1132,45 @@ def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> b
         return False
     row.send_after = rest_end
     return True
+
+
+def _business_message(
+    db: Session,
+    row: ProductOrderNotification,
+    order: ProductOrder,
+    business: tuple[Producer, User | None, bool],
+    now: datetime,
+) -> _Message | str:
+    producer, owner, test = business
+    place = business_pickup_place(order) if row.kind == "new_order" else None
+    # Refs MEH-3962 (21/12): a returning customer is named in the email,
+    # counted as the order card counts her (product_order_customers).
+    repeat = (
+        orders_so_far(db, order)
+        if row.kind == "new_order" and row.channel == "email"
+        else 0
+    )
+    template, subject, body = _business_text(str(row.kind), order, now, place, repeat)
+    if row.channel == "email":
+        address = owner.email if owner is not None else None
+        if row.kind == "new_order":
+            body += sold_out_line(db, order)  # daily stock (27/11)
+        # MEH-3691 (04/12): the business's own name first, as Shopify's
+        # «[Store] Order placed» does. Her inbox also holds the mails of
+        # what she bought herself (each names the business she bought from).
+        subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
+        # Email-structure doc 13/12: the item photos.
+        html = _order_html(subject, body, order) if row.kind == "new_order" else None
+        if not address:
+            return "no_address"
+        kind = f"order_{row.kind}"
+        return _Message(_mail(str(address), subject, body, test, kind, html=html))
+    if row.kind == "new_order" and str(order.status) != "pending":
+        return "auto_confirmed"
+    # The business's phone is stored as typed (0501234567); WhatsApp
+    # needs the international form, and a landline has none.
+    msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
+    return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
 
 
 def _compose(
@@ -1153,51 +1194,7 @@ def _compose(
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
-        place = business_pickup_place(order) if row.kind == "new_order" else None
-        # Refs MEH-3962 (21/12): a returning customer is named in the email,
-        # counted as the order card counts her (product_order_customers).
-        repeat = (
-            orders_so_far(db, order)
-            if row.kind == "new_order" and row.channel == "email"
-            else 0
-        )
-        template, subject, body = _business_text(
-            str(row.kind), order, now, place, repeat
-        )
-        if row.channel == "email":
-            address = owner.email if owner is not None else None
-            if row.kind == "new_order":
-                body += sold_out_line(db, order)  # daily stock (27/11)
-            # MEH-3691 (04/12): the business's own name first, as Shopify's
-            # «[Store] Order placed» does. Her inbox also holds the mails of
-            # what she bought herself (each names the business she bought from).
-            subject = BUSINESS_SUBJECT.format(
-                business_name=producer.name, subject=subject
-            )
-            # Email-structure doc 13/12: the item photos.
-            html = (
-                _order_html(subject, body, order) if row.kind == "new_order" else None
-            )
-            return (
-                _Message(
-                    _mail(
-                        str(address),
-                        subject,
-                        body,
-                        test,
-                        f"order_{row.kind}",
-                        html=html,
-                    )
-                )
-                if address
-                else "no_address"
-            )
-        if row.kind == "new_order" and str(order.status) != "pending":
-            return "auto_confirmed"
-        # The business's phone is stored as typed (0501234567); WhatsApp
-        # needs the international form, and a landline has none.
-        msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
-        return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
+        return _business_message(db, row, order, (producer, owner, test), now)
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"

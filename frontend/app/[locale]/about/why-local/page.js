@@ -25,11 +25,6 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-2597: the mid-article photo sits under this (0-based) section.
 const PHOTO_AFTER_SECTION = 1;
 
@@ -211,7 +206,7 @@ export default async function WhyLocalPage({ params }) {
       <Link
         href="/map"
         data-testid="why-local-cta"
-        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt transition-colors duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
       >
         {t("cta")}
         {/* Forward arrow: points left in Hebrew, flips to point right in English. */}

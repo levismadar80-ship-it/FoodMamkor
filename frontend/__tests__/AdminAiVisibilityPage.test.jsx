@@ -70,10 +70,10 @@ describe("admin AI-visibility page", () => {
   it("shows the day's and the month's usage, each labelled", async () => {
     renderPage();
     expect((await screen.findByTestId("ai-visibility-usage-day")).textContent).toContain(
-      "Claude — 120 מתוך 120",
+      "Claude 120 מתוך 120",
     );
     expect(screen.getByTestId("ai-visibility-usage-month").textContent).toContain(
-      "Gemini — 40 מתוך 4000 המותרות",
+      "Gemini 40 מתוך 4000 המותרות",
     );
   });
 

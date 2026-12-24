@@ -39,9 +39,9 @@ TEXT = "#1c1a17"
 MUTED = "#5C584F"
 CARD_BORDER = "#e5dfd3"
 
-# A subject reads «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
+# A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
 # the logo already says «מהמקור», so the heading drops that prefix.
-_BRAND_PREFIX = re.compile(r"^\s*מהמקור\s*[—–-]\s*")
+_BRAND_PREFIX = re.compile(r"^\s*מהמקור\s*[:—–-]\s*")
 _URL = re.compile(r"https?://[^\s<>\"']+")
 # «לדף העסק: https://…» at the end of a line, optionally after a sentence
 # («…10:00–11:00. לאישור: https://…»): the words after the last sentence
@@ -237,6 +237,16 @@ def note_row(html: str) -> str:
     return (
         f'<tr><td style="padding:6px 22px 18px;text-align:right;font-size:13px;'
         f'color:{MUTED};line-height:1.7;">{html}</td></tr>'
+    )
+
+
+def greeting_html(greeting: str) -> str:
+    """«שלום דנה,» as the first line of the body, escaped here. A greeting is
+    never the heading: the heading says what the email is about (screen survey
+    23/12; tests/test_email_headings.py)."""
+    return (
+        f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+        f"{html_escape(greeting)}</p>\n"
     )
 
 

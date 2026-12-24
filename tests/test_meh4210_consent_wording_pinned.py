@@ -16,6 +16,7 @@ re-pin an old key to a new hash.
 import hashlib
 import inspect
 import json
+import re
 from pathlib import Path
 
 from app.routers import marketing
@@ -25,7 +26,18 @@ PINNED = {
     "2026-12-footer-v1": "20a0d522904b2d8cd0309570dafd7902c2fc0f8a48279bd7f930220c8cdd06e4",
     "2026-12-footer-v2": "8f1e8d75a4eb6e7d994dceb023b2cdb5a8ab6a953ca40699ce856070c1dca101",
     "2026-12-footer-v3": "b5e76a5e7455246dc3f7c6f4e946410f16bf55f72a34fc2ab178e100b234f616",
+    "2026-12-footer-v4": "a2cbdecf8c0aad49017d00d929ede8b2c20a227b089f8f0cb908c17a4e2f4af9",
 }
+
+
+def _email_source(sender) -> str:
+    """The sender's source without `kind=`, the sent-emails log's name for the
+    mail (MEH-3404). No subscriber reads it, so it is not part of the wording."""
+    return re.sub(
+        r'send_email\(\s*([^\n]*?), kind="[a-z_]+"\s*\)',
+        r"send_email(\1)",
+        inspect.getsource(sender),
+    )
 
 
 def _wording() -> str:
@@ -36,8 +48,8 @@ def _wording() -> str:
     parts = [
         json.dumps(footer, ensure_ascii=False, sort_keys=True),
         json.dumps(he["newsletter_confirm"], ensure_ascii=False, sort_keys=True),
-        inspect.getsource(marketing._send_newsletter_confirm),
-        inspect.getsource(marketing._send_newsletter_welcome),
+        _email_source(marketing._send_newsletter_confirm),
+        _email_source(marketing._send_newsletter_welcome),
     ]
     return "\n".join(parts)
 

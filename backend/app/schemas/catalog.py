@@ -44,6 +44,7 @@ from app.schemas.packaging_stamp import (  # MEH-4254
 from app.utils.clock import israel_today
 from app.validation_messages import invalid_value, not_in_list
 from app.utils.weekdays import weekdays_mask  # MEH-3618
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas import order_cutoff  # MEH-3512
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import (
@@ -625,7 +626,7 @@ class ProducerLocationCreate(BaseModel):
         return self
 
 
-class ProducerLocationUpdate(BaseModel):
+class ProducerLocationUpdate(SeenMixin):
     """MEH-1421: partial update — every field optional; the endpoint applies with
     `exclude_unset=True` so an unsupplied field is left untouched (products
     precedent, producer_me.py:1109). Sending `label: ""` clears the label."""
@@ -895,7 +896,7 @@ class ProducerOfferCreate(BaseModel):
         # Both-or-neither, same equality form as the DB CHECK.
         if (self.threshold_value is None) != (self.threshold_unit is None):
             raise ValueError(
-                "הסכום או הכמות ויחידת המידה נקבעים יחד — או שניהם או אף אחד"
+                "צריך למלא גם מספר (סכום או כמות) וגם יחידת מידה, או להשאיר את שניהם ריקים"
             )
         # Israel-tz "today", not server UTC — the MEH-1543 / _validate_vacation_until
         # precedent, so an owner in Israel isn't blocked on a date still valid
@@ -1035,7 +1036,7 @@ class ProductCreate(BaseModel):
         return self
 
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(SeenMixin):
     name: SanitizedLabelField | None = None
     # MEH-3962: what one unit costs her, agorot (materials and packaging, and
     # her own work). Owner-only: never in ProductOut, only OwnerProductOut.

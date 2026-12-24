@@ -76,7 +76,7 @@ added_he_lines() {
   else
     [ -n "${GITHUB_BASE_REF:-}" ] || return 1
     git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-    git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+    git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
     range="origin/$GITHUB_BASE_REF...HEAD"
   fi
   diff="$(git diff --unified=0 "$range" -- "$HE_FILE" 2>/dev/null)" || return 2

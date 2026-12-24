@@ -1,19 +1,22 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CaretDown } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
+import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
@@ -28,9 +31,10 @@ export const instant = false;
  *
  * Purpose:  The canonical door for recruiting business owners. Order (SPEC §1):
  *           hero → photo → three benefits (MEH-4024; the full tool list moved to
- *           /join/tools) → comparison (3 rows) → draft card → page video →
- *           four steps (step 1 holds «what to prepare») → FAQ → closing band (full brand
- *           green, meets the footer). A sticky «מצטרפים» bar covers the middle,
+ *           /join/tools) → page video → four steps (step 1 holds «what to
+ *           prepare», closed) → FAQ, which opens with the comparison (3 rows) and
+ *           the draft offer as closed rows → closing band (full brand green,
+ *           meets the footer). A sticky «מצטרפים» bar covers the middle,
  *           and only the middle — never two «מצטרפים» on screen at once.
  * Does NOT: own the tool list (lib/business-features.js does — JoinFeatures
  *           renders it on /join/tools), mention premium/fees outside the FAQ (the price
@@ -48,7 +52,11 @@ export const instant = false;
  *           MEH-4619 22/12 (Sapir «לקצר ולאחד»: 9.4 phone screens → 6.8;
  *           the live card left, the compare block shows 3 rows, «what to
  *           prepare» sits in step 1, the FAQ keeps 5 questions; the length
- *           budget is e2e/flows/77-join-length.spec.ts).
+ *           budget is e2e/flows/77-join-length.spec.ts) ·
+ *           MEH-4619 23/12 (a link to the real pages under the sample video) ·
+ *           MEH-4024 23/12 (Sapir chose the shorter pages from a mockup: the
+ *           comparison, the draft offer and «what to prepare» open with a tap;
+ *           no sentence was removed).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -66,12 +74,12 @@ export async function generateMetadata({ params }) {
 
 // MEH-995 drew these as 5xl gold Cormorant "01–04", louder than the step
 // titles. MEH-2564 keeps the numbers (this IS an ordered process) but as a
-// small green timeline badge in the body font, below the title in weight.
+// small green timeline badge in the body font, on the title's line.
 function StepNumeral({ children }) {
   return (
     <div
       data-testid="join-step-numeral"
-      className="numeric inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-base leading-none mb-3"
+      className="numeric inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-base leading-none shrink-0"
     >
       {children}
     </div>
@@ -82,7 +90,7 @@ function StepNumeral({ children }) {
 function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
   return (
     <div
-      className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
+      className="relative mx-auto aspect-[4/5] w-full max-w-[240px] sm:max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
       data-testid={testId}
     >
       <video
@@ -106,9 +114,29 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
   );
 }
 
+/**
+ * One closed row of the FAQ list. Native <details>: keyboard, screen reader and
+ * no-JS for free. REUSES: app/[locale]/about/for-businesses/page.js:183
+ * @param {{ title: string, testId: string, open?: boolean, children: import("react").ReactNode }} props
+ */
+function JoinFaqRow({ title, testId, open = false, children }) {
+  return (
+    <details data-testid={testId} open={open || undefined} className="group rounded-lg border border-border bg-surface-card">
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <h3 className="font-headline-md text-lg font-bold text-text">{title}</h3>
+        <CaretDown
+          aria-hidden="true"
+          size={20}
+          className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
+        />
+      </summary>
+      <div className="px-5 pb-5">{children}</div>
+    </details>
+  );
+}
+
 const LINK_CLASS =
   "tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4";
 // MEH-2841 (Sapir, 08/11): cost and price lead, because they are the two
 // questions that stop a registration. (The price promise itself changed
 // with ADR-042 — MEH-3166; a_cost now takes its numbers from lib/pricing.js.) Then discovery, then the «one more place to
@@ -134,8 +162,10 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
+  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
-  const pricingValues = pricingCopyValues();
+  const pricingValues = await pricingCopyValuesToday();
   const sample = t("features.sample_label");
 
   const steps = ["1", "2", "3", "4"].map((n) => ({
@@ -182,6 +212,7 @@ export default async function JoinPage({ params }) {
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
+          <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>
         </header>
 
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
@@ -203,26 +234,6 @@ export default async function JoinPage({ params }) {
                /join/tools (MEH-4024 — the list used to sit here, 1,587px at 390). ── */}
         <JoinBenefits />
 
-        {/* MEH-4574: «I already have Instagram» — what a page here adds, row by row. */}
-        <JoinCompare rows={SHORT_ROWS} />
-
-        {/* ── Draft card: "no time for forms? we'll draft it" ── */}
-        <section className="mb-14 sm:mb-20" data-testid="join-draft">
-          <div className={CARD_CLASS}>
-            <p className="font-medium text-text flex items-center gap-2 mb-2">
-              <PencilSimple size={20} className="text-primary shrink-0" aria-hidden="true" />
-              {t("draft.title")}
-            </p>
-            <p className="text-text/85 leading-relaxed mb-3">{t("draft.body")}</p>
-            {/* Sapir 07/12: the request lands in the admin outreach list as
-                «ביקשו עמוד» (it used to go to the general contact page). */}
-            <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
-              {t("draft.cta_own")}
-              <ArrowLeft size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
-
         {/* ── One page video, click-to-play (MEH-2310's /join half) ── */}
         <section className="mb-14 sm:mb-20 text-center" data-testid="join-video">
           <p className="text-sm font-medium text-fg-muted mb-2">{t("video.eyebrow")}</p>
@@ -230,6 +241,14 @@ export default async function JoinPage({ params }) {
             {t("video.heading")}
           </SectionHeading>
           <JoinVideo name="video-page" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
+          {/* MEH-4619: the video is a sample business; the list holds the real
+              ones. The list and not one business: a fixed link goes stale. */}
+          <p className="mt-6">
+            <Link href="/producers" className={LINK_CLASS} data-testid="join-real-pages-link">
+              {t("video.real_pages_link")}
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+            </Link>
+          </p>
         </section>
         {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
@@ -237,26 +256,24 @@ export default async function JoinPage({ params }) {
           <SectionHeading className="text-center mb-10">
             {t("how.heading")}
           </SectionHeading>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 sm:gap-y-10">
             {steps.map((step) => (
               <div key={step.numeral}>
-                <StepNumeral>{step.numeral}</StepNumeral>
-                <h3 className="font-headline-md text-xl font-bold mb-2">{step.title}</h3>
-                <p className="text-text/85 leading-relaxed">{step.text}</p>
+                <div className="flex items-center gap-3 mb-1">
+                  <StepNumeral>{step.numeral}</StepNumeral>
+                  <h3 className="font-headline-md text-xl font-bold">{step.title}</h3>
+                </div>
+                <p className="ps-12 text-text/85 leading-relaxed">{step.text}</p>
                 {/* Sapir 22/12: «what to prepare» is part of signing up, so it
                     sits in step 1 instead of a card of its own. */}
                 {step.numeral === "1" && (
-                  <div className="mt-3" data-testid="join-prepare">
-                    <p className="font-medium text-text flex items-center gap-2 mb-2">
-                      <ListChecks size={20} className="text-primary shrink-0" aria-hidden="true" />
-                      {t("prepare.title")}
-                    </p>
+                  <MoreDetails label={t("prepare.title")} testId="join-prepare" className="ps-12">
                     <ul className="space-y-1 text-text/85 list-disc ps-5">
                       <li>{t("prepare.item_story")}</li>
                       <li>{t("prepare.item_photos")}</li>
                       <li>{t("prepare.item_license")}</li>
                     </ul>
-                  </div>
+                  </MoreDetails>
                 )}
               </div>
             ))}
@@ -264,7 +281,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-8 text-center">
             <Link href="/about/process" className={LINK_CLASS}>
               {t("how.process_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>
@@ -277,26 +294,24 @@ export default async function JoinPage({ params }) {
             {t("faq.heading")}
           </SectionHeading>
           <div className="flex flex-col gap-3">
+            {/* MEH-4574: «I already have Instagram», what a page here adds, row by row. */}
+            <JoinFaqRow title={t("compare.eyebrow")} testId="join-compare-toggle">
+              <JoinCompare rows={SHORT_ROWS} embedded />
+            </JoinFaqRow>
+            {/* "No time for forms?" Sapir 07/12: the request lands in the admin
+                outreach list as «ביקשו עמוד», not on the general contact page. */}
+            <JoinFaqRow title={t("draft.title")} testId="join-draft">
+              <p className="text-text/85 leading-relaxed mb-3">{t("draft.body")}</p>
+              <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
+                {t("draft.cta_own")}
+                <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </JoinFaqRow>
             {FAQ_KEYS.map((key) => (
-              // REUSES: app/[locale]/about/for-businesses/page.js:183 — native
-              // <details>: keyboard + screen reader + no-JS for free.
-              <details
-                key={key}
-                data-testid="join-faq-item"
-                open={FAQ_OPEN.has(key) || undefined}
-                className="group rounded-lg border border-border bg-surface-card"
-              >
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                  <h3 className="font-headline-md text-lg font-bold text-text">{faqQ(key)}</h3>
-                  <CaretDown
-                    aria-hidden="true"
-                    size={20}
-                    className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
-                  />
-                </summary>
+              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item" open={FAQ_OPEN.has(key)}>
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
-                <p className="relative px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
+                <p className="relative leading-relaxed text-text/85 whitespace-pre-line">
                   {t(`faq.a_${key}`, pricingValues)}
                   {key === "cost" && (
                     <>
@@ -307,13 +322,13 @@ export default async function JoinPage({ params }) {
                     </>
                   )}
                 </p>
-              </details>
+              </JoinFaqRow>
             ))}
           </div>
           <p className="mt-8 text-center">
             <Link href="/about/for-businesses" className={LINK_CLASS}>
               {t("faq.all_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>

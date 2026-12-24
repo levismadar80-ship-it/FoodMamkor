@@ -296,7 +296,13 @@ def notify_admin_claim_link_requested(
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
     try:
         if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+            send_email(
+                settings.admin_email,
+                subject,
+                message,
+                test_cause=test_cause,
+                kind="admin_claim_link_request",
+            )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(f"[NOTIFY] Claim-link request email FAILED for '{safe_name}': {e}")
 
@@ -361,7 +367,7 @@ def notify_admin_producer_resubmit(
         headline = f"שליחה חוזרת #{resubmission_count}: {safe_name}, {safe_city}"
         subject = f"מהמקור - שליחה חוזרת #{resubmission_count}: {safe_name}"
     else:
-        headline = f"העסק {safe_name} השלים את הפרטים — מוכן לבדיקה חוזרת"
+        headline = f"העסק {safe_name} השלים את הפרטים ומוכן לבדיקה חוזרת"
         subject = f"מהמקור - {safe_name} מוכן לבדיקה חוזרת"
     message = (
         f"{headline}\nעיר: {safe_city}\nלבדיקה: {settings.frontend_url}/admin/producers"
@@ -394,7 +400,13 @@ def notify_admin_producer_resubmit(
 
     try:
         if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+            send_email(
+                settings.admin_email,
+                subject,
+                message,
+                test_cause=test_cause,
+                kind="admin_business_resubmitted",
+            )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             f"[NOTIFY] Admin producer-resubmit email FAILED for '{safe_name}': {e}"
@@ -422,7 +434,7 @@ def notify_admin_producer_review_ready(
     safe_name = _sanitize_wa_param(producer_name) or "ללא שם"
     safe_city = (_sanitize_wa_param(city) if city else "") or "לא צוין"
     message = (
-        f"העסק {safe_name} מוכן לאישור — יש תמונה וכל הפרטים הדרושים\n"
+        f"העסק {safe_name} מוכן לאישור: יש תמונה וכל הפרטים הדרושים\n"
         f"עיר: {safe_city}\n"
         f"לבדיקה: {settings.frontend_url}/admin/producers"
     )
@@ -456,6 +468,7 @@ def notify_admin_producer_review_ready(
                 f"מהמקור - {safe_name} מוכן לאישור",
                 message,
                 test_cause=test_cause,
+                kind="admin_business_ready",
             )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(f"[NOTIFY] Admin review-ready email FAILED for '{safe_name}': {e}")
@@ -480,12 +493,12 @@ SENSITIVE_FIELD_LABELS: dict[str, str] = {
     # pin on the map and nothing to submit. Phrased as a full clause because it
     # is joined into the same comma list as the field labels above, where a bare
     # noun would read as "a field named primary location changed".
-    "primary_location_removed": "נמחק המיקום האחרון — העסק בלי מיקום ראשי",
+    "primary_location_removed": "נמחק המיקום האחרון, והעסק בלי מיקום ראשי",
     # MEH-3982: not columns — a «כן» saved on a category whose products cannot
     # be vegan / vegetarian (services/dietary_scope_conflict.py).
-    "vegan_scope_animal_category": "הצהרת טבעוני על קטגוריה מן החי (דבש, חלב, ביצים, בשר או דגים) — לבדוק",
-    "vegetarian_scope_animal_category": "הצהרת צמחוני על קטגוריה של בשר או דגים — לבדוק",
-    "gluten_free_facility_bread_category": "הצהרת «אין גלוטן במקום הייצור» על קטגוריית לחמים ואפייה — לבדוק",
+    "vegan_scope_animal_category": "הצהרת טבעוני על קטגוריה מן החי (דבש, חלב, ביצים, בשר או דגים). לבדוק",
+    "vegetarian_scope_animal_category": "הצהרת צמחוני על קטגוריה של בשר או דגים. לבדוק",
+    "gluten_free_facility_bread_category": "הצהרת «אין גלוטן במקום הייצור» על קטגוריית לחמים ואפייה. לבדוק",
 }
 
 
@@ -518,7 +531,7 @@ def notify_admin_producer_sensitive_edit(
     fields = ", ".join(
         SENSITIVE_FIELD_LABELS.get(field, field) for field in changed_fields
     )
-    message = f"עסק מאושר עדכן פרטים רגישים: {safe_name} — {fields}"
+    message = f"עסק מאושר עדכן פרטים רגישים: {safe_name} ({fields})"
 
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
 
@@ -529,6 +542,7 @@ def notify_admin_producer_sensitive_edit(
                 f"מהמקור - {safe_name} עדכן פרטים רגישים",
                 message,
                 test_cause=test_cause,
+                kind="admin_sensitive_edit",
             )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
@@ -664,6 +678,7 @@ def notify_admin_new_producer(
             f"מהמקור - בית עסק חדש: {name}",
             message,
             test_cause=test_cause,
+            kind="admin_new_business",
         )
 
 
@@ -702,7 +717,7 @@ def notify_admin_owner_invite_accepted(
     safe_name = _sanitize_wa_param(producer_name)
     safe_email = _sanitize_wa_param(owner_email)
     if published:
-        headline = f"{safe_name} אישרה את הדף — והדף עלה לאוויר"
+        headline = f"{safe_name} אישרה את הדף, והדף עלה לאוויר"
     elif missing:
         headline = (
             f"{safe_name} אישרה את הדף וקיבלה גישה, אבל הדף לא עלה לאוויר."

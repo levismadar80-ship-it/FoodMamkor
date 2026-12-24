@@ -11,6 +11,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import FeatureTip from "@/components/join/FeatureTip";
+import { BUSINESS_FAQ_CATEGORIES } from "@/lib/business-faq";
 import { guidePath } from "@/lib/owner-guides";
 import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
@@ -23,17 +24,13 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 // the contact form + email instead of an Instagram DM (untracked, no record).
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -67,67 +64,9 @@ export async function generateMetadata({ params }) {
   };
 }
 
-// MEH-1770: FAQ set replaced 8 -> 10 (research-backed; money -> ownership ->
-// numbers -> return). The locked copy fixes the Q1..Q10 order, and this array is
-// what produces render order, so each category must hold a CONTIGUOUS run of that
-// sequence — section order therefore follows the copy, not the previous grouping.
-// DO NOT collapse this back to 4 sections. Q10 ("difference") needs its own:
-// it lands after Q9, and `trust` — where it belongs by subject — is already spent
-// on Q7/Q8, so any 4-section arrangement of this sequence mis-files at least one
-// question. `categories.difference` ("ההבדל והאנשים") was approved for exactly
-// this slot; the 4 pre-existing headings are unchanged (MEH-579: an unauthorized
-// heading change cost a revert PR).
-// Sapir 13/12: price, home, branches, license and updates join the categories
-// they belong to by subject; the Q1..Q10 order above still holds among the ten,
-// and organizers stays last.
-const CATEGORIES = [
-  {
-    key: "money_value",
-    items: [
-      // MEH-3003 (Sapir, 12/11): every question starts closed — this one
-      // used to open on load. Same as /join (MEH-2799).
-      { key: "cost" },
-      // Sapir 13/12: moved here from /join.
-      { key: "price" },
-      { key: "revenue_model" },
-    ],
-  },
-  {
-    key: "control",
-    items: [
-      { key: "customer_ownership" },
-      { key: "analytics" },
-      { key: "repeat_customers" },
-      { key: "visibility" },
-      // MEH-3869: where customers come from while the site is new.
-      { key: "new_site" },
-      // Sapir 13/12: moved here from /join.
-      { key: "home" },
-      { key: "branches" },
-    ],
-  },
-  {
-    key: "trust",
-    items: [
-      { key: "reviews" },
-      // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
-      { key: "license" },
-    ],
-  },
-  {
-    key: "time_effort",
-    items: [{ key: "time" }, { key: "updates" }],
-  },
-  {
-    key: "difference",
-    // MEH-3000: appended after Q10 (not inserted), so Q1..Q10 keep their order.
-    items: [{ key: "difference" }, { key: "organizers" }],
-  },
-];
+const ALL_ITEM_KEYS = BUSINESS_FAQ_CATEGORIES.flatMap((c) => c.items.map((i) => i.key));
 
-const ALL_ITEM_KEYS = CATEGORIES.flatMap((c) => c.items.map((i) => i.key));
-
-function buildFaqJsonLd(t) {
+function buildFaqJsonLd(t, pricingValues) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -137,7 +76,7 @@ function buildFaqJsonLd(t) {
       name: t(`faq.${k}.q`),
       acceptedAnswer: {
         "@type": "Answer",
-        text: t(`faq.${k}.a`, pricingCopyValues()).replace(/\*\*/g, ""),
+        text: t(`faq.${k}.a`, pricingValues).replace(/\*\*/g, ""),
       },
     })),
   };
@@ -188,8 +127,8 @@ export default async function FaqForBusinessesPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
   const tA11y = await getTranslations({ locale, namespace: "a11y" });
-  const pricingValues = pricingCopyValues();
-  const jsonLd = buildFaqJsonLd(t);
+  const pricingValues = await pricingCopyValuesToday();
+  const jsonLd = buildFaqJsonLd(t, pricingValues);
   return (
     <>
     <section className="min-h-svh bg-background text-text">
@@ -229,7 +168,7 @@ export default async function FaqForBusinessesPage({ params }) {
         />
 
         <div className="flex flex-col gap-10 sm:gap-12">
-          {CATEGORIES.map((cat) => (
+          {BUSINESS_FAQ_CATEGORIES.map((cat) => (
             <section key={cat.key}>
               <h2 className="font-headline-md mb-4 text-primary text-xl font-bold">
                 {t(`categories.${cat.key}`)}
@@ -267,7 +206,7 @@ export default async function FaqForBusinessesPage({ params }) {
                           <p className="mt-3">
                             <Link
                               href={JOIN_TOOLS_PATH}
-                              className="font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               data-testid="for-businesses-tools-link"
                             >
                               {tPricing("page.tools_link")}

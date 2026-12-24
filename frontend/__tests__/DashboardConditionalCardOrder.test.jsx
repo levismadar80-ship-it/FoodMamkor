@@ -84,6 +84,9 @@ vi.mock("@phosphor-icons/react", () => ({
   Sparkle: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
   X: (p) => <span {...p} />,
+  MagnifyingGlass: (p) => <span {...p} />,
+  CaretLeft: (p) => <span {...p} />,
+  CaretDown: (p) => <span {...p} />,
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));

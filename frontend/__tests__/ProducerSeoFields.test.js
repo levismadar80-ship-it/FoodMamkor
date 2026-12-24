@@ -10,9 +10,9 @@ const base = { id: 1, slug: "farm", name: "משק הגליל", city: "קצרין
 const business = (p) => buildJsonLd(p)["@graph"].find((e) => e["@type"] === "FoodEstablishment");
 
 describe("buildDescription — the tagline", () => {
-  it("tagline + description → «tagline — description», capped at 160", () => {
+  it("tagline + description → «tagline. description», capped at 160", () => {
     const d = buildDescription({ ...base, short_description: "גבינות עיזים מהגולן", description: "x".repeat(300) });
-    expect(d.startsWith("גבינות עיזים מהגולן — ")).toBe(true);
+    expect(d.startsWith("גבינות עיזים מהגולן. ")).toBe(true);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(d.endsWith("...")).toBe(true);
   });
@@ -48,6 +48,11 @@ describe("buildJsonLd — sameAs and foundingDate", () => {
   it("the same URL as website and Facebook appears once", () => {
     const b = business({ ...base, website: "https://facebook.com/farm", facebook: "https://facebook.com/farm" });
     expect(b.sameAs).toEqual(["https://facebook.com/farm"]);
+  });
+
+  it("a TikTok page joins sameAs", () => {
+    const tiktok = "https://www.tiktok.com/@farm_galil";
+    expect(business({ ...base, tiktok }).sameAs).toEqual([tiktok]);
   });
 
   it("instagram only → sameAs carries just it", () => {

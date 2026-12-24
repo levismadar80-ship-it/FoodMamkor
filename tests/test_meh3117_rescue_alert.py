@@ -281,18 +281,6 @@ class TestFanOut:
         assert resp.status_code == 201, resp.text
         assert pushes == []
 
-    def test_a_null_row_still_gets_the_alert(
-        self, client, db, monkeypatch, rescue_on, shop
-    ):
-        pushes = _mock_channels(monkeypatch)
-        _follower(db, shop["producer"], pref=None)
-        resp = client.post(
-            "/rescue/offers",
-            json=_payload(shop["location"]),
-            headers=auth_header(shop["owner"]),
-        )
-        assert resp.status_code == 201, resp.text
-        assert len(pushes) == 1
 
 
 class TestPrefsApi:

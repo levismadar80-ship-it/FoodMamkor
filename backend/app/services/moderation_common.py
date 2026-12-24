@@ -28,6 +28,7 @@ from typing import Any, cast
 import structlog
 
 from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.services.ai_text import clean_for_reader
 from app.services.moderation_fail_open import classify_failure
 from app.services.moderation_schemas import MODERATION_VERDICT_SCHEMA
 
@@ -35,7 +36,7 @@ logger = structlog.get_logger(__name__)
 
 VALID_STATUSES = {"APPROVED", "FLAGGED", "REJECTED"}
 
-REFUSAL_REASON = "המודל סירב לבדוק את התוכן — נדרשת בדיקה ידנית"
+REFUSAL_REASON = "המודל סירב לבדוק את התוכן, נדרשת בדיקה ידנית"
 
 
 def approved() -> dict[str, Any]:
@@ -114,6 +115,10 @@ def first_text(message: Any) -> str:
     raise ValueError("empty response from Claude")
 
 
+def _readable(value: Any) -> Any:
+    return clean_for_reader(value) if isinstance(value, str) else value
+
+
 def verdict_from_text(raw: str, tag: str) -> dict[str, Any] | None:
     """The verdict in a reply, or None (logged) when its status is not one of ours."""
     parsed = parse_verdict_json(raw)
@@ -126,8 +131,9 @@ def verdict_from_text(raw: str, tag: str) -> dict[str, Any] | None:
         return None
     return {
         "status": status,
-        "reason": parsed.get("reason"),
-        "suggestion": parsed.get("suggestion"),
+        # An owner reads both (MEH-3652).
+        "reason": _readable(parsed.get("reason")),
+        "suggestion": _readable(parsed.get("suggestion")),
     }
 
 

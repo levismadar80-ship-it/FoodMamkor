@@ -100,6 +100,19 @@ export const DIET_CHIP_MIN = 5;
 // was the choice; this is the rule /map already applied.
 export const GATED_DIET_KEYS = gatedAxisKeys("count");
 
+// MEH-4074: «משלוח חינם» on a list row, the terms ?free_delivery=true reads with
+// no city asked (backend listing_extra_filters.free_delivery_condition): a fee
+// of 0, or free from a stated order total, on a city's row or, for a business
+// that delivers nationwide, on the business.
+const deliversFree = ({ offers_delivery, delivery_nationwide, delivery_fee, free_delivery_above, delivery_areas }) => {
+  const fromTotal = free_delivery_above != null;
+  const nationwide = delivery_nationwide && (fromTotal || delivery_fee === 0);
+  const toACity = (delivery_areas ?? []).some(
+    (area) => fromTotal || area.free_delivery_above != null || (area.delivery_fee ?? delivery_fee) === 0,
+  );
+  return !!offers_delivery && (!!nationwide || toACity);
+};
+
 // Per gated axis: does this loaded producer count toward the gate? Read off
 // the same fields the badge layer reads, so chip visibility and badge display
 // cannot disagree. Exported because /map (lib/map-chips.js) gates the same two
@@ -118,10 +131,14 @@ export const GATED_AXIS_PREDICATES = {
     p.vegetarian_scope === "all" ||
     p.vegan_scope === "all",
   // MEH-4237: a trust switch shows once one business carries it (gateMin 1 in
-  // filter-taxonomy.js). Same fields the server filters on: verified_at
-  // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
-  verified: (p) => !!p.verified_at,
-  kosher: (p) => !!p.kashrut_verified_at,
+  // filter-taxonomy.js). MEH-2572: the server's own answers, so a licence or
+  // certificate past its date does not keep a switch that matches nobody.
+  // DO NOT check a date here: this runs while /map prerenders, where a clock
+  // read fails the build.
+  verified: (p) => p.verification_tier === "verified",
+  // The site can go out minutes before the server: until the server sends the
+  // answer, the older field stands in, so the switch does not vanish.
+  kosher: (p) => p.has_current_kashrut ?? !!p.kashrut_verified_at,
   no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,
@@ -129,6 +146,7 @@ export const GATED_AXIS_PREDICATES = {
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
   open_saturday: (p) => !!p.open_saturday, // MEH-4475
+  free_delivery: deliversFree, // MEH-4074
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).
   rescue_today: (p) => !!p.rescue_today,

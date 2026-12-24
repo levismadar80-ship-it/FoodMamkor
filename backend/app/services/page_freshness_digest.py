@@ -93,7 +93,7 @@ def _line(p: StalePage) -> str:
     when = "לא נבדק אף פעם" if p.days is None else f"נבדק לפני {p.days} ימים"
     who = "" if p.has_owner_email else " · אין מייל של בעלים"
     where = f" ({p.city})" if p.city else ""
-    return f"- {p.name}{where} — {when}{who}"
+    return f"- {p.name}{where}: {when}{who}"
 
 
 def build_email(pages: list[StalePage]) -> tuple[str, str]:
@@ -142,6 +142,6 @@ def send_stale_digest(db: Session, now: datetime | None = None) -> int:
         logger.warning("[PAGE-FRESHNESS] ADMIN_EMAIL not set — stale digest skipped")
         return 0
     subject, body = build_email(pages)
-    send_email(settings.admin_email, subject, body)
+    send_email(settings.admin_email, subject, body, kind="admin_stale_pages")
     logger.info("[PAGE-FRESHNESS] stale digest sent, %d page(s) listed", len(pages))
     return len(pages)

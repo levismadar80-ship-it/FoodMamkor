@@ -74,8 +74,9 @@ _BUSINESS_CARD: Docs = {
         "order on Mehamakor (see takes_orders)."
     ),
     "offers_pickup": (
-        "The business has a place to collect from. Arranged with the "
-        "business; not an order on Mehamakor (see takes_orders)."
+        "Customers can collect from the business. When takes_orders is true, "
+        "the order menu says when an order can be collected; otherwise it is "
+        "arranged with the business."
     ),
     "open_saturday": (
         "True when its opening hours, a location's hours or its order hours "

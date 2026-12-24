@@ -3,14 +3,18 @@
  * Module:   presence-saved
  * Purpose:  What the presence check keeps on this device (MEH-4407, Sapir
  *           23/12): an unfinished check, so a closed tab can be continued,
- *           and the last score, so the next check can say what changed.
+ *           the last score, so the next check can say what changed, and what
+ *           that check found missing, so the owner's dashboard can mark it
+ *           after signup.
  * Touches:  localStorage `mehamakor.presence_check` (answers, the step and the
  *           opening screen's picks and link, 14 days, gone once the check is
  *           finished or started over) and `mehamakor.presence_score` (one
- *           number, a year).
+ *           number, a year, and the ids of the questions that lost points,
+ *           which count for 90 days).
  * Does NOT: send anything to the server, or keep a screenshot, a name or a
  *           phone. Storage that is off or full only means nothing is kept.
- * Related:  components/join/PresenceCheck.jsx · docs/SYSTEM_MAP.md.
+ * Related:  components/join/PresenceCheck.jsx · components/producer/PresenceGaps.jsx ·
+ *           components/ProfileCompletenessCard.jsx · docs/SYSTEM_MAP.md.
  */
 
 import { useMemo } from "react";
@@ -23,7 +27,13 @@ export const SCORE_KEY = "mehamakor.presence_score";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PROGRESS_DAYS = 14;
 const SCORE_DAYS = 365;
+const GAPS_DAYS = 90;
 const MAX_SCORE = 100;
+
+/** The gaps the dashboard marks: the setup checklist's rows and PresenceGaps'
+ * rows. A website, AI, mentions, answers to reviews and photos on Google Maps
+ * have no row there, so the result promises nothing about them. */
+export const DASHBOARD_GAPS = ["products", "hours", "ordering", "maps", "details", "reviews", "faq"];
 
 /** @typedef {import("@/components/join/PresenceOpening").Start} Start */
 /** @typedef {{ step: number, answers: Record<string, string>, start: Start | null }} Progress */
@@ -99,8 +109,12 @@ export function parseProgress(raw, now) {
   return { step, answers, start: knownStart(data.start) };
 }
 
-/** @param {number} score @param {number} [now] */
-export const saveScore = (score, now = Date.now()) => write(SCORE_KEY, { at: now, score });
+/**
+ * @param {number} score
+ * @param {string[]} [gaps] ids of the questions that lost points, in the result's order
+ * @param {number} [now]
+ */
+export const saveScore = (score, gaps = [], now = Date.now()) => write(SCORE_KEY, { at: now, score, gaps });
 
 /** The last finished check's score on this device, or null. @param {number} [now] */
 export function readScore(now = Date.now()) {
@@ -123,4 +137,32 @@ export function useSavedProgress() {
   const raw = useStoredValue(readSavedCheck, null);
   const now = useNow().getTime();
   return useMemo(() => (raw ? parseProgress(raw, now) : null), [raw, now]);
+}
+
+const readSavedScore = () => window.localStorage.getItem(SCORE_KEY); // eslint-disable-line no-restricted-syntax -- useStoredValue's reader: the server and the hydration use null
+
+/** @param {string | null} raw @param {number} now @returns {string[]} */
+export function parseGaps(raw, now) {
+  const gaps = parseFresh(raw, GAPS_DAYS, now)?.gaps;
+  return Array.isArray(gaps) ? QUESTIONS.map((q) => q.id).filter((id) => gaps.includes(id)) : [];
+}
+
+/** What the last check on this device found missing: question ids, none while hydrating. */
+export function useSavedGaps() {
+  const raw = useStoredValue(readSavedScore, null);
+  const now = useNow().getTime();
+  return useMemo(() => parseGaps(raw, now), [raw, now]);
+}
+
+/** «להסתיר את הרשימה»: the score stays for the next check, its list goes. */
+export function forgetGaps() {
+  let raw = null;
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- on a tap, never while a page is drawn
+    raw = localStorage.getItem(SCORE_KEY);
+  } catch {
+    return;
+  }
+  const saved = parseFresh(raw, SCORE_DAYS, Date.now());
+  if (saved) write(SCORE_KEY, { at: saved.at, score: saved.score, gaps: [] });
 }

@@ -28,7 +28,7 @@ def mails(monkeypatch):
     out = []
     monkeypatch.setattr(
         "app.services.rescue_no_show.send_email",
-        lambda to, subject, body, html=None, test_cause=False: out.append(
+        lambda to, subject, body, html=None, test_cause=False, kind=None: out.append(
             {
                 "to": to,
                 "subject": subject,

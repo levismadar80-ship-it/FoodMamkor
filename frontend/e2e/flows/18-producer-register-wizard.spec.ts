@@ -174,6 +174,56 @@ test.describe("Producer register wizard (5-frame)", () => {
     await expect(page.getByTestId("register-frame-confirm")).toBeHidden(); // did NOT silently advance to CONFIRM
   });
 
+  // Sapir 23/12: one click marks every missing item, in each step. The email
+  // message appears on blur, which is the same press that hits «הבא»: the
+  // button must not move under it, so the press still counts.
+  test("one click marks everything missing in each step", async ({ page }) => {
+    await page.goto("/register/producer");
+    const account = page.getByTestId("register-frame-account");
+    const next = page.getByTestId("register-account-next");
+    const email = page.getByTestId("register-account-email");
+    await expect(account).toBeVisible();
+    await expect(account.getByRole("alert")).toHaveCount(0);
+    await email.fill("not-an-email");
+    const before = await next.boundingBox();
+    await email.blur();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    expect((await next.boundingBox())?.y).toBeCloseTo(before?.y ?? -1, 0);
+
+    await next.click();
+    for (const id of ["name", "email", "password"]) {
+      await expect(page.getByTestId(`register-account-${id}`)).toHaveAttribute("aria-invalid", "true");
+    }
+    await expect(account.getByRole("alert")).toHaveText("3 פרטים חסרים או לא תקינים");
+    await expect(page.getByTestId("register-account-name")).toBeFocused();
+
+    await page.getByTestId("register-account-name").fill("טסט בדיקה");
+    await email.fill(`wizard+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-password").fill("Abcdefgh1234");
+    await expect(account.getByRole("alert")).toHaveCount(0);
+    await next.click();
+
+    const details = page.getByTestId("register-frame-details");
+    await expect(details).toBeVisible();
+    await page.getByTestId("register-details-next").click();
+    await expect(details.getByRole("alert")).toHaveText("4 פרטים חסרים או לא תקינים");
+    await expect(page.getByTestId("register-fulfilment-error")).toBeVisible();
+    await page.getByTestId("register-details-name").fill("העסק שלי");
+    await page.getByTestId("register-details-phone").fill("0501234567");
+    await pickCity(page.getByTestId("register-details-city"), "תל אביב");
+    await checkSettled(page.getByTestId("register-fulfilment-onsite"));
+    await page.getByTestId("register-details-next").click();
+
+    const category = page.getByTestId("register-frame-category");
+    await expect(category).toBeVisible();
+    await page.getByTestId("register-category-submit").click();
+    await expect(category.getByRole("alert")).toHaveText("3 פרטים חסרים או לא תקינים");
+    await expect(page.getByTestId("register-category-error")).toBeVisible();
+    await expect(page.getByTestId("register-consent-terms")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByTestId("register-consent-declaration")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#register-category-selector")).toBeFocused();
+  });
+
   // Sapir 22/11: signup asks no licence number — the dashboard does. A
   // licence-required category submits with no licence field and no opt-in.
   test("a licence-required category submits with no licence field", async ({ page }) => {

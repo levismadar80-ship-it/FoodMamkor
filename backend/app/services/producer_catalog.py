@@ -83,7 +83,7 @@ def validate_listing_filters(
     if cities is not None and len(cities) > MAX_CITIES_PER_QUERY:
         raise HTTPException(
             status_code=422,
-            detail=f"יותר מדי ערים בבקשה — עד {MAX_CITIES_PER_QUERY}",
+            detail=f"יותר מדי ערים בבקשה. אפשר עד {MAX_CITIES_PER_QUERY}",
         )
     # MEH-1645: whitelist the day param against the canonical vocabulary —
     # same list DeliveryAreaCreate validates on the write path (MEH-1644).
@@ -98,7 +98,7 @@ def validate_listing_filters(
         if value is not None and value not in DELIVERY_DAYS:
             raise HTTPException(
                 status_code=422,
-                detail="יום משלוח לא מוכר — יש לבחור יום בעברית (ראשון עד שבת)",
+                detail="יום משלוח לא מוכר. יש לבחור יום בעברית (ראשון עד שבת)",
             )
 
 

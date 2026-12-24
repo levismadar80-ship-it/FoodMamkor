@@ -49,7 +49,7 @@ from app.services.product_order_slots import (
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.models.utc_datetime import as_utc
 
-ORDER_DATE_DETAIL = "תאריך לא זמין — אפשר לבחור מהיום ועד 60 יום קדימה"
+ORDER_DATE_DETAIL = "תאריך לא זמין. אפשר לבחור מהיום ועד 60 יום קדימה"
 
 
 def validate_order_date(order_date: date | None) -> None:
@@ -214,6 +214,30 @@ def producer_ids_open_on(
     return slot_day_answers(db, day, fulfilment)[0]
 
 
+def _with_room(
+    db: Session,
+    day: date,
+    candidates: list[tuple[ProducerOrderSettings, Producer]],
+    day_slots: dict[Any, list[Slot]],
+) -> set[Any]:
+    """The businesses of `day_slots` with a slot their cap has not filled."""
+    caps = {
+        row.producer_id: int(row.auto_confirm_slot_cap)
+        for row, _ in candidates
+        if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
+    }
+    loads = _loads(db, caps, *_day_bounds_utc(day))
+    return {
+        pid
+        for pid, slots in day_slots.items()
+        if pid not in caps
+        or any(
+            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
+            for slot in slots
+        )
+    }
+
+
 def slot_day_answers(
     db: Session, day: date, fulfilment: str | None = None
 ) -> tuple[set[Any], set[Any]]:
@@ -249,22 +273,7 @@ def slot_day_answers(
         if slots:
             day_slots[row.producer_id] = slots
     _drop_unpriced_delivery(db, day_slots, {p.id: p for _, p in candidates})
-    caps = {
-        row.producer_id: int(row.auto_confirm_slot_cap)
-        for row, _ in candidates
-        if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
-    }
-    loads = _loads(db, caps, *_day_bounds_utc(day))
-    is_open = {
-        pid
-        for pid, slots in day_slots.items()
-        if pid not in caps
-        or any(
-            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
-            for slot in slots
-        )
-    }
-    return is_open, later
+    return _with_room(db, day, candidates, day_slots), later
 
 
 def _drop_unpriced_delivery(

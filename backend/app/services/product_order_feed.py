@@ -14,7 +14,7 @@ Does NOT: put a phone, an address, a note or a price in the feed: a calendar
           ten lines of escaping and folding (backend/pyproject.toml is
           edit-denied in threads, and the format is small).
 Related:  routers/product_order_feed.py, models/product_order_feeds.py,
-          services/product_order_outbox.py (item_line_text, the order's own
+          services/product_order_copy.py (item_line_text, the order's own
           item wording), services/product_order_handover.py (the agreed hour)
 History:  MEH-3962 (creation, 09/12/2026)
 """

@@ -609,6 +609,34 @@ def _normalize_instagram(value: str | None) -> str | None:
     return stripped or None
 
 
+# MEH-4564: a TikTok page, typed as a handle or pasted as any TikTok link. One
+# address is stored, so the page can use it as it is. A short link the app's
+# «copy link» gives (vm. / vt. / tiktok.com/t/…) holds no name, so it is kept.
+_TIKTOK_PAGE_RE = re.compile(
+    r"^(?:https?://)?(?:www\.|m\.)?tiktok\.com/@([\w.]{1,30})(?:[/?#].*)?$",
+    re.IGNORECASE | re.ASCII,
+)
+_TIKTOK_SHORT_RE = re.compile(
+    r"^(?:https?://)?((?:vm|vt)\.tiktok\.com/\w{1,40}|(?:www\.)?tiktok\.com/t/\w{1,40})/?(?:[?#].*)?$",
+    re.IGNORECASE | re.ASCII,
+)
+# Without «@» a dot reads as a site address (hasade.co.il), not a handle.
+_TIKTOK_HANDLE_RE = re.compile(r"^(?:@([\w.]{1,30})|(\w{1,30}))$", re.ASCII)
+
+
+def _tiktok_validator(value: str | None) -> str | None:
+    stripped = (value or "").strip()
+    if not stripped:
+        return None
+    short = _TIKTOK_SHORT_RE.match(stripped)
+    if short:
+        return f"https://{short.group(1)}/"
+    page = _TIKTOK_PAGE_RE.match(stripped) or _TIKTOK_HANDLE_RE.match(stripped)
+    if not page:
+        raise ValueError("כתבו את שם המשתמש בטיקטוק, או הדביקו קישור לעמוד הטיקטוק")
+    return f"https://www.tiktok.com/@{next(g for g in page.groups() if g)}"
+
+
 def _url_scheme_validator(value: str | None) -> str | None:
     # MEH-1626 chunk 3 (item 3): empty/whitespace now normalises to None, not
     # "". The old "" return existed only so a cleared dashboard field would not
@@ -943,7 +971,7 @@ def _delivery_day_validator(value: str) -> str | None:
     if not cleaned:
         return None
     if cleaned not in DELIVERY_DAYS:
-        raise ValueError("יום משלוח לא מוכר — יש לבחור יום בעברית (ראשון עד שבת)")
+        raise ValueError("יום משלוח לא מוכר. יש לבחור יום בעברית (ראשון עד שבת)")
     return cleaned
 
 
@@ -1245,6 +1273,7 @@ from app.schemas.site import (  # noqa: E402
     NewsletterIn as NewsletterIn,
     NewsletterConfirmIn as NewsletterConfirmIn,
     NewsletterUnsubscribeIn as NewsletterUnsubscribeIn,
+    EmailLogListOut as EmailLogListOut,
     OutboundMessageAdminOut as OutboundMessageAdminOut,
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,

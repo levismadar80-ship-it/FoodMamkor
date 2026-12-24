@@ -19,7 +19,7 @@ import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { formatAiAssistants } from "./ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN, formatAiAssistants } from "./ai-assistants";
 import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
@@ -65,24 +65,50 @@ function plain(text) {
  * @type {Record<string, (locale: "he" | "en") => string[]>}
  */
 const SECTION_URLS = {
-  connect: () => [`${SITE_URL}/api/mcp`],
   customers: () => [`${SITE_URL}/api/mcp/customer`],
   business: () => [`${SITE_URL}/api/mcp/owner`],
   contact: (locale) => [pageUrl(locale, "contact")],
 };
 
+/** The steps of an assistant that has its own; the rest share `item_custom`. */
+const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", "item_chatgpt"] };
+
+/**
+ * «How to connect» as lines: on the page each step sits under an assistant's
+ * chip, so here each one carries the assistant's name.
+ * @param {Record<string, string>} section
+ * @param {string} otherApp the page's word for «another app»
+ */
+function connectLines(section, otherApp) {
+  const custom = AI_ASSISTANTS.filter((name) => !(name in OWN_STEPS));
+  /** @type {[string, string[]][]} */
+  const steps = [...Object.entries(OWN_STEPS), [custom.join(", "), ["item_custom"]], [otherApp, ["item_other"]]];
+  return [
+    `${plain(section.copy)} ${SITE_URL}/api/mcp`,
+    "",
+    ...steps.map(([name, keys]) => {
+      const screen = CONNECTORS_SCREEN[name];
+      return `- ${name}${screen ? ` (${screen})` : ""}: ${keys.map((key) => plain(section[key])).join(" ")}`;
+    }),
+  ];
+}
+
 /**
  * /mcp.md: the MCP docs page, from the same `mcp_docs` messages it renders.
- * @param {{ heading: string, date_label: string, sections: Record<string, Record<string, string>> }} docs
+ * @param {{ heading: string, other_app?: string, sections: Record<string, Record<string, string>> }} docs
  *   the raw `mcp_docs` messages of one locale
  * @param {"he" | "en"} locale
  */
 export function buildMcpMd(docs, locale) {
   // The title names the assistants from lib/ai-assistants.json, as the page does.
   const heading = docs.heading.replace("{assistants}", formatAiAssistants(locale));
-  const lines = [`# ${heading}`, "", docs.date_label, "", `- ${pageUrl(locale, "mcp")}`];
+  const lines = [`# ${heading}`, "", `- ${pageUrl(locale, "mcp")}`];
   for (const [id, section] of Object.entries(docs.sections)) {
     lines.push("", `## ${plain(section.title)}`, "");
+    if (id === "connect") {
+      lines.push(...connectLines(section, docs.other_app));
+      continue;
+    }
     for (const [key, value] of Object.entries(section)) {
       if (key === "title") continue;
       if (!key.startsWith("item_")) lines.push(plain(value), "");
@@ -90,6 +116,8 @@ export function buildMcpMd(docs, locale) {
       else lines.push(`- ${plain(value)}`);
     }
     for (const url of SECTION_URLS[id]?.(locale) ?? []) lines.push("", `- ${url}`);
+    // Only these two sign in; the public search needs no account.
+    if (id === "customers" || id === "business") lines.push("", plain(docs.sections.connect.sign_in));
   }
   return join(lines);
 }
@@ -137,7 +165,7 @@ export function buildBusinessMd(p, locale, now = new Date()) {
     ...[oneLine(p.city), cats.join(", ")].filter(Boolean).map((s) => `- ${s}`),
     ...contactLines(p, locale),
     `- ${url}`,
-    `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`) — ${SITE_URL}/api/mcp`,
+    `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`): ${SITE_URL}/api/mcp`,
     ...businessSections(p, locale, now),
   ]);
 }

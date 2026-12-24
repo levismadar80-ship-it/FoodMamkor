@@ -291,6 +291,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
+    await act(async () => result.current.loadChecks("p1")); // a tick needs the recorded set first
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
 
     expect(api.put).toHaveBeenCalledWith("/admin/producers/p1/review-checks", {
@@ -308,6 +309,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
+    await act(async () => result.current.loadChecks("p1")); // a tick needs the recorded set first
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
 
     await waitFor(() =>
@@ -323,6 +325,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
+    await act(async () => result.current.loadChecks("p1")); // a tick needs the recorded set first
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
     await waitFor(() => expect(result.current.checked.p1.size).toBe(1));
 
@@ -352,6 +355,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
+    await act(async () => result.current.loadChecks("p1")); // a tick needs the recorded set first
     for (const item of ITEMS) {
       await act(async () => result.current.toggleItem("p1", item.id));
     }
@@ -419,7 +423,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // The copy has to branch, or the dialog reads "נשארו null סעיפים".
     const unavailable = confirmMessage(null);
     expect(unavailable).toBe(
-      "רשימת הבדיקה לא נטענה — לא ניתן לוודא שכל הסעיפים נבדקו.",
+      "רשימת הבדיקה לא נטענה, אז אי אפשר לוודא שכל הסעיפים נבדקו.",
     );
     expect(unavailable).not.toMatch(/null|\d/);
     // …and the counted case is untouched.

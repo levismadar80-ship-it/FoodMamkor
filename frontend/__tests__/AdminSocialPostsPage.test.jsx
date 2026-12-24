@@ -79,6 +79,15 @@ describe("admin social posts", () => {
     expect(apiMock.get).toHaveBeenCalledWith("/admin/social-posts", { params: { view: "open" } });
   });
 
+  it("the chosen tab points at the list, and the list names its tab (axe aria-valid-attr-value)", async () => {
+    renderPage();
+    await screen.findByText(he.admin.social_posts.empty_open);
+    const tab = screen.getByRole("tab", { selected: true });
+    const panel = screen.getByRole("tabpanel");
+    expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+  });
+
   it("1 queued, form closed → caption, handle and the three actions", async () => {
     apiMock.lists.open = [post()];
     renderPage();
@@ -190,7 +199,7 @@ describe("admin social posts", () => {
 
   it("a refused approve shows the server's reason and keeps the button", async () => {
     apiMock.lists.open = [post()];
-    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור — רעננו את הרשימה" } } });
+    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור. רעננו את הרשימה" } } });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));

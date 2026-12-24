@@ -539,7 +539,7 @@ describe("non-upgrade confirm screen — the way in that exists (MEH-2920)", () 
     const cta = await screen.findByTestId("register-confirm-dashboard-cta");
     expect(cta.tagName).toBe("A");
     expect(cta.getAttribute("href")).toBe("/login?redirect=%2Fproducer%2Fdashboard");
-    expect(cta.textContent).toBe(`${K}.success.cta`);
+    expect(cta.textContent).toBe(`${K}.success.inbox_cta`);
     expect(screen.getByTestId("register-confirm-home").textContent).toBe(`${K}.success.back_home`);
   });
 });
