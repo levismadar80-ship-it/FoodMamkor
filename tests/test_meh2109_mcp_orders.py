@@ -12,10 +12,12 @@ from datetime import datetime, time
 
 import pytest
 
+from app.models.catalog import ProductVariant
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_orders as orders_module
 from app.services import mcp_orders
+from app.services.mcp_business_out import price_span
 from app.services.mcp_directory import site_url
 from tests.conftest import add_main_address, make_producer
 
@@ -276,3 +278,46 @@ def test_cart_link_names_a_variant_after_a_tilde():
         ],
     )
     assert url == f"https://mehamakor.co.il/x?cart={product}~{variant}:2,{product}:1"
+
+
+def test_a_product_sold_in_sizes_shows_its_dearest_size(flag_on, client, db):
+    """24/12/2026, live: yamit-desserts sells a box at 55 and a bigger one at 75,
+    and both tools told the assistant the highest price is 55."""
+    producer, box = _shop(db)
+    box.price_min = box.price_max = 55
+    big = ProductVariant(name="קופסה 10-12 יחידות", price_agorot=7500, position=1)
+    box.variants = [
+        ProductVariant(name="קופסה 6-8 יחידות", price_agorot=5500, position=0),
+        big,
+    ]
+    db.commit()
+
+    def prices():
+        [row] = _ok(client, "get_order_menu", {"slug": producer.slug})["products"]
+        [page] = _ok(client, "get_business", {"slug": producer.slug})["products"]
+        return (
+            (row["price_ils"], row["price_max_ils"]),
+            (page["price"]["min"], page["price"]["max"]),
+        )
+
+    assert prices() == ((55, 75), (55, 75))
+    big.in_stock = False
+    db.commit()
+    assert prices() == ((55, 55), (55, 55))
+
+
+@pytest.mark.parametrize(
+    "low, high, sizes, expected",
+    [
+        (28, 28, [], (28, 28)),
+        (49, 300, [], (49, 300)),
+        (50, 60, [(None, True), (None, True)], (50, 60)),
+        (50, 50, [(None, True), (80, True)], (50, 80)),
+        (50, 50, [(60, False), (80, False)], (60, 80)),
+        (None, None, [(None, True), (80, True)], (80, 80)),
+        (None, None, [(None, True)], None),
+        (None, None, [], None),
+    ],
+)
+def test_price_span(low, high, sizes, expected):
+    assert price_span(low, high, sizes) == expected

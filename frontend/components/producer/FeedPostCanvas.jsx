@@ -190,6 +190,7 @@ export default function FeedPostCanvas({ producer }) {
   // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
   const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
+  const tSizes = useTranslations("product_variants");
   const tError = useTranslations("error");
   const { products, failed, retry } = useOwnerProducts();
   const { list: moments, holidayName } = useMoments(t, tHoliday);
@@ -209,7 +210,7 @@ export default function FeedPostCanvas({ producer }) {
     if (!content || !canvasRef.current) return undefined;
     let live = true;
     setRendered(false);
-    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), isCurrent: () => live })
+    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), from: tSizes("from"), isCurrent: () => live })
       .then((ok) => live && setRendered(ok === true))
       .catch(() => live && setRendered(false));
     return () => {

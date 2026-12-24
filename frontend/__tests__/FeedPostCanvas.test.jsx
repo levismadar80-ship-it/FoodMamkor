@@ -46,6 +46,14 @@ describe("lib/share-post", () => {
     expect(priceLabel({ name: "x", price_range: "₪₪" })).toBe("");
     expect(priceLabel({ name: "x", price_range: "45₪/ק״ג" })).toBe("45₪/ק״ג");
   });
+  it("reads sizes at different prices as «from» the lowest, like the page", () => {
+    const box = { id: "s", name: "קופסה 6-8", price_agorot: 5500, in_stock: true };
+    const big = { id: "b", name: "קופסה 10-12", price_agorot: 7500, in_stock: true };
+    const cake = product("a", "x", 55);
+    expect(priceLabel({ ...cake, variants: [box, big] }, "from ")).toBe("from 55\u00A0₪");
+    expect(priceLabel({ ...cake, variants: [{ ...box, in_stock: false }, big] }, "from ")).toBe("75\u00A0₪");
+    expect(priceLabel({ ...cake, variants: [] }, "from ")).toBe("55\u00A0₪");
+  });
   it("tags the link with from=share so the visit is counted, plus utm source/medium", () => {
     const url = new URL(trackedLink("test-bakery", "instagram"));
     expect(url.pathname).toBe("/p/test-bakery");

@@ -38,6 +38,7 @@ from app.services.mcp_directory import (
     business_by_slug,
     site_url,
 )
+from app.services.mcp_business_out import price_span
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
@@ -162,11 +163,17 @@ def _settings_if_ordering(
 
 
 def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
+    low, high = product["price_min_agorot"], product["price_max_agorot"]
+    # Each size already carries the price an order would store for it.
+    span = price_span(
+        low, high, ((v["price_agorot"], v["in_stock"]) for v in product["variants"])
+    )
+    low, high = span or (low, high)
     out = {
         "id": str(product["id"]),
         "name": product["name"],
-        "price_ils": _ils(product["price_min_agorot"]),
-        "price_max_ils": _ils(product["price_max_agorot"]),
+        "price_ils": _ils(low),
+        "price_max_ils": _ils(high),
         "price_unit": product["price_unit"],
         "price_is_estimate": product["price_is_estimate"],
         "in_stock": product["in_stock"],

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +39,7 @@ from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.services.mcp_business_out import price_span
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_now, israel_today
@@ -300,11 +302,38 @@ def _money(value: Any) -> str | None:
     return None if value is None else f"{value} {MARKET.currency_symbol}"
 
 
-def _price(p: Any) -> str:
-    low = f"{p.price_min} {MARKET.currency_symbol}"
-    if p.price_max is not None and p.price_max != p.price_min:
-        return f"{low} עד {p.price_max} {MARKET.currency_symbol}"
-    return low
+def _shekels(amount: Any) -> str:
+    return f"{amount} {MARKET.currency_symbol}"
+
+
+def _own_price(size: Any) -> Decimal | None:
+    if size.price_agorot is None:
+        return None
+    return Decimal(size.price_agorot).scaleb(-2)
+
+
+def _price(p: Any) -> str | None:
+    """Over the sizes in stock, so a box sold at 55 and 75 is not «55»."""
+    span = price_span(
+        p.price_min,
+        p.price_min if p.price_max is None else p.price_max,
+        ((_own_price(v), v.in_stock) for v in p.variants),
+    )
+    if span is None:
+        return None
+    low, high = span
+    return _shekels(low) if low == high else f"{_shekels(low)} עד {_shekels(high)}"
+
+
+def _size(size: Any) -> dict[str, Any]:
+    """One size or flavour the page lists; no price = the product's price."""
+    price = _own_price(size)
+    out: dict[str, Any] = {"name": size.name}
+    if price is not None:
+        out["price"] = _shekels(price)
+    if not size.in_stock:
+        out["sold_out"] = True
+    return out
 
 
 _TAGS = (
@@ -323,6 +352,7 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
+        "sizes_or_flavours": [_size(v) for v in p.variants],
         "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
@@ -349,8 +379,9 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
     send can never reach the chat."""
     p = ProductOut.model_validate(row)
     item: dict[str, Any] = {"name": p.name}
-    if p.price_min is not None:
-        item["price"] = _price(p)
+    price = _price(p)
+    if price is not None:
+        item["price"] = price
         # MEH-3510: the page's word («למארז»), not the stored code («pack»).
         item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
     if groups and p.group_id in groups:
