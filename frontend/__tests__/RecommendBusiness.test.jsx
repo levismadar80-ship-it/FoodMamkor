@@ -53,6 +53,8 @@ vi.mock("next-intl", () => {
     "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
       "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
+    "recommend.error_name_missing": "יש למלא שם עסק",
+    "recommend.error_city_missing": "יש למלא יישוב",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -196,16 +198,23 @@ describe("RecommendClient", () => {
     expect(body.wants_update).toBe(false);
   });
 
-  it("keeps the browser's empty-field gate: no noValidate, native required", () => {
-    // Adversarial review, finding 2. jsdom's fireEvent.submit does NOT run
-    // constraint validation, so there is no honest way to assert "an empty
-    // name is blocked" here — a test that claimed to would be measuring
-    // nothing. What IS checkable is the structure the native gate needs:
-    // the form must not opt out, and the field must carry the real attribute
-    // (ui/Input forwards `required`, MEH-2015). Both reds on the old code.
+  it("an empty name and city show our own messages, and NOTHING is posted", async () => {
     render(<RecommendClient />);
-    expect(screen.getByTestId("recommend-form").hasAttribute("novalidate")).toBe(false);
-    expect(document.getElementById("recommend-name").required).toBe(true);
+    fireEvent.change(screen.getByLabelText("אינסטגרם"), { target: { value: "hazeitim" } });
+    fireEvent.submit(screen.getByTestId("recommend-form"));
+    expect(await screen.findByText("יש למלא שם עסק")).toBeInTheDocument();
+    expect(screen.getByText("יש למלא יישוב")).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("recommend-form").hasAttribute("novalidate")).toBe(true);
+  });
+
+  it("a website typed without a scheme is sent with https", async () => {
+    render(<RecommendClient />);
+    fillValid();
+    fireEvent.change(screen.getByLabelText("אתר"), { target: { value: "zeitim.co.il" } });
+    fireEvent.submit(screen.getByTestId("recommend-form"));
+    await screen.findByTestId("recommend-success");
+    expect(api.post.mock.calls[0][1].website).toBe("https://zeitim.co.il");
   });
 
   it("uses the canonical CitySearch, not a hand-rolled city input", () => {
@@ -241,6 +250,7 @@ describe("RecommendClient", () => {
   it("a phone alone satisfies the contact rule", async () => {
     render(<RecommendClient />);
     fireEvent.change(screen.getByLabelText(/שם בית העסק/), { target: { value: "מעדנייה" } });
+    fireEvent.change(screen.getByTestId("recommend-city-search"), { target: { value: "חיפה" } });
     fireEvent.change(screen.getByLabelText("טלפון"), { target: { value: "0521234567" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());

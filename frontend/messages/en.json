@@ -5677,6 +5677,8 @@
     "submit": "Send recommendation",
     "success": "Thank you! We got your recommendation. We'll check it and reach out to the business.",
     "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
+    "error_name_missing": "Please enter a business name",
+    "error_city_missing": "Please enter a city",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
     "error_generic": "Something went wrong. Try again in a moment.",

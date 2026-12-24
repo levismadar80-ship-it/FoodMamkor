@@ -126,6 +126,9 @@ export default function RecommendClient() {
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
   const [contactError, setContactError] = useState(false);
+  // 24/12/2026: our own message under an empty required field, in the page's
+  // language, instead of the browser's bubble.
+  const [missing, setMissing] = useState({ name: false, city: false });
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
   const [thanked, setThanked] = useState(false);
@@ -162,12 +165,22 @@ export default function RecommendClient() {
       form.instagram.trim() || form.phone.trim() || form.website.trim()
     );
     setContactError(!hasContact);
+    const empty = { name: !form.name.trim(), city: !form.city.trim() };
+    setMissing(empty);
+    if (empty.name || empty.city) {
+      const id = empty.name ? "recommend-name" : "recommend-city";
+      e.currentTarget.querySelector(`#${id}`)?.focus();
+      return;
+    }
     if (!hasContact) return;
 
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
+      // An address typed without a scheme («example.co.il») is a website too.
+      const site = form.website.trim();
+      const website = site && !/^https?:\/\//i.test(site) ? `https://${site}` : site;
+      await api.post("/business-suggestions", { ...form, website, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
       sentRef.current = true;
       setStatus("success");
@@ -224,26 +237,20 @@ export default function RecommendClient() {
             </BusinessCtaLink>
           </p>
 
-          {/* No `noValidate` (adversarial review, finding 2). ui/Input
-              forwards `required` as the NATIVE attribute, and MEH-2015 records
-              that intercepting it was a measured regression: the browser gate
-              IS the empty-field gate on this repo's public forms. With
-              noValidate an empty business name posted and came back 422, which
-              surfaced the generic error instead of naming the field.
-              City is a separate matter: CitySearch sets aria-required only
-              (CitySearch.jsx:286), not the native attribute, so an empty city
-              still falls through to the server's 422 — the same behaviour
-              every other CitySearch form in the repo has. Not changed here;
-              it would mean editing the canonical component. */}
+          {/* `noValidate` (24/12/2026): handleSubmit is the empty-field gate for
+              the name and the city, so the two messages are ours and in Hebrew.
+              DO NOT drop that check: without it an empty name posts and comes
+              back 422 as the generic error (adversarial review, MEH-2015). */}
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} data-testid="recommend-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} noValidate data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
+              error={missing.name ? t("error_name_missing") : undefined}
               {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
@@ -258,7 +265,14 @@ export default function RecommendClient() {
                 required
                 value={form.city}
                 onChange={(next) => setForm((prev) => ({ ...prev, city: next }))}
+                aria-invalid={missing.city || undefined}
+                aria-describedby={missing.city ? "recommend-city-error" : undefined}
               />
+              {missing.city && (
+                <p id="recommend-city-error" role="alert" className="mt-1 text-sm text-error">
+                  {t("error_city_missing")}
+                </p>
+              )}
             </div>
 
             <fieldset
