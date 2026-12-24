@@ -5,7 +5,7 @@
  * error is gone once the second read answers.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import api from "@/lib/api";
@@ -25,7 +25,7 @@ import RescueList from "@/components/rescue/RescueList";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "u1", role: "producer", producer_id: "p1" }, loading: false }) }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
 }));
@@ -36,11 +36,11 @@ const none = () => {};
 
 /** name → [screen, error test id, what opens it] */
 const SCREENS = {
-  "sign-ups of an event": [<RegistrationsList key="a" kind="events" itemId="e1" count={2} />, "registrations-load-error", (root) => {
-    root.querySelector("details").open = true; // fires «toggle» itself
+  "sign-ups of an event": [<RegistrationsList key="a" kind="events" itemId="e1" count={2} />, "registrations-load-error", () => {
+    screen.getByRole("group").open = true; // fires «toggle» itself
   }],
   "order history": [<OrderHistory key="b" orderId="o1" open panelId="h" />, "order-history-load-error"],
-  "messages to customers": [<OrderCustomerMessagesCard key="c" />, "customer-messages-load-error", (root) => fireEvent.click(root.querySelector("[aria-expanded]"))],
+  "messages to customers": [<OrderCustomerMessagesCard key="c" />, "customer-messages-load-error", () => fireEvent.click(screen.getByRole("button", { expanded: false }))],
   "products open for ordering": [<OrderProductsCard key="d" setUp initial={null} onChange={none} onError={none} draft={null} />, "order-products-load-error"],
   "connected lists": [<CatalogSync key="e" onChanged={none} />, "catalog-load-error"],
   "add-on groups": [<OptionGroupsPanel key="f" products={[]} onProductsChange={none} />, "option-groups-load-error", () => fireEvent.click(screen.getByTestId("option-groups-open"))],
@@ -58,11 +58,10 @@ describe("a load error offers «נסו שוב», and it works", () => {
 
   it.each(Object.entries(SCREENS))("%s", async (_name, [ui, testId, open]) => {
     vi.mocked(api.get).mockRejectedValue(new Error("down"));
-    const { container } = show(ui);
-    open?.(container);
+    show(ui);
+    open?.();
     const box = await screen.findByTestId(testId);
-    const retry = screen.getByTestId(`${testId}-retry`);
-    expect(box.contains(retry)).toBe(true);
+    const retry = within(box).getByTestId(`${testId}-retry`);
     expect(retry.textContent).toBe(RETRY);
 
     const before = vi.mocked(api.get).mock.calls.length;
