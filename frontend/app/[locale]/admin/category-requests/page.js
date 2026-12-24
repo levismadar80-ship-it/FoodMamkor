@@ -139,21 +139,21 @@ export default function AdminCategoryRequestsPage() {
                               <Pressable
                                 onClick={() => updateStatus(req.id, "approved")}
                                 disabled={actionLoading === req.id}
-                                className="text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
+                                className="min-h-touch md:min-h-8 text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
                               >
                                 {t("category_requests.actions.approve")}
                               </Pressable>
                               <Pressable
                                 onClick={() => updateStatus(req.id, "rejected")}
                                 disabled={actionLoading === req.id}
-                                className="text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
+                                className="min-h-touch md:min-h-8 text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
                               >
                                 {t("category_requests.actions.reject")}
                               </Pressable>
                               <Pressable
                                 onClick={() => updateStatus(req.id, "merged")}
                                 disabled={actionLoading === req.id}
-                                className="text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
+                                className="min-h-touch md:min-h-8 text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
                               >
                                 {t("category_requests.actions.merge")}
                               </Pressable>
@@ -163,7 +163,7 @@ export default function AdminCategoryRequestsPage() {
                             <Pressable
                               onClick={() => updateStatus(req.id, "pending")}
                               disabled={actionLoading === req.id}
-                              className="text-xs text-fg-muted hover:text-text transition"
+                              className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-fg-muted hover:text-text transition"
                             >
                               {t("category_requests.actions.reset")}
                             </Pressable>
