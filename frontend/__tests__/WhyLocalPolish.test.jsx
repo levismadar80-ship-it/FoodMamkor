@@ -29,18 +29,6 @@ vi.mock("next/image", () => ({
   default: ({ fill, priority, ...props }) => <img {...props} />,
 }));
 
-let showShops = false;
-vi.mock("@/lib/join-type-listing", () => ({
-  // The first row is another shop, so the page has to pick the named one.
-  typeBusinessesOrNull: async (entry) =>
-    showShops
-      ? [
-          { id: "0", name: "אחר", slug: "other", photo: "https://x.test/shop-0.jpg" },
-          { id: "1", name: "חוה", slug: entry.slug === "farm" ? "farmerim" : "ilanhalulan", photo: "https://x.test/shop-1.jpg" },
-        ]
-      : null,
-}));
-
 import WhyLocalPage from "@/app/[locale]/about/why-local/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
@@ -48,27 +36,25 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 const REASONS = ["taste_h", "money_h", "fairness_h", "provenance_h", "env_h"];
 
 describe("/about/why-local — FinalWhyLocal", () => {
-  // MEH-4467: the 01–05 numerals above each reason are gone; the order stays.
-  it("the five reasons keep their order as h2s, then «איפה מתחילים», with no numerals", async () => {
+  // MEH-4467: small green 1–5 beside the titles, instead of 01–05 above them.
+  it("the five reasons carry 1–5 beside their h2, hidden from assistive tech", async () => {
     const { container } = render(await WhyLocalPage(params));
     const titles = [...container.querySelectorAll("article h2")].map((h) => h.textContent);
     expect(titles).toEqual([...REASONS, "start_h", "changes_h"].map((k) => W[k]));
-    expect(container.querySelector("article").textContent).not.toMatch(/\b0[1-5]\b/);
+    const marks = [...container.querySelectorAll('[data-testid="why-local-numeral"]')];
+    expect(marks.map((m) => m.textContent)).toEqual(["1", "2", "3", "4", "5"]);
+    for (const [i, mark] of marks.entries()) {
+      expect(mark.getAttribute("aria-hidden")).toBe("true");
+      expect(mark.nextElementSibling.textContent).toBe(W[REASONS[i]]);
+    }
   });
 
-  it("shows two real shops by their own photo, each a link to its page", async () => {
-    showShops = true;
+  // A listed business's photo goes here only after its written yes (24/12/2026).
+  it("shows no listed business: no name, no link to a shop", async () => {
     const { container } = render(await WhyLocalPage(params));
-    showShops = false;
-    const shops = [...container.querySelectorAll('[data-testid="why-local-shop"]')];
-    expect(shops.map((a) => a.getAttribute("href"))).toEqual(["/farmerim", "/ilanhalulan"]);
-    for (const a of shops) expect(a.querySelector("img").getAttribute("src")).toContain("shop-");
-  });
-
-  it("reads whole without the shops when the list does not answer", async () => {
-    const { container } = render(await WhyLocalPage(params));
-    expect(container.querySelectorAll('[data-testid="why-local-shop"]')).toHaveLength(0);
-    expect(container.querySelector("h1").textContent).toBe(W.h1);
+    const links = [...container.querySelectorAll("article a")].map((a) => a.getAttribute("href"));
+    expect(links.every((href) => href.startsWith("http"))).toBe(true);
+    expect(container.querySelectorAll("article figure figcaption")).toHaveLength(0);
   });
 
   it("«מה שמשתנה בדרך»: h2 + the three lines as a gold-dot list inside a card", async () => {

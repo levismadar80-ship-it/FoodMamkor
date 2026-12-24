@@ -29,7 +29,7 @@ import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
-const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
+const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
@@ -209,7 +209,7 @@ function CustomerScreens({ ctx, keys }) {
 
 /** Rows between hairlines: a title and its line, no box around each.
  * @param {{ ctx: Ctx, rows: { key: string, title: string }[], numbered?: boolean }} props */
-function Rows({ ctx, rows, numbered = false }) {
+function GuideRows({ ctx, rows, numbered = false }) {
   const List = numbered ? "ol" : "ul";
   return (
     <List className="divide-y divide-border border-y border-border">
@@ -233,7 +233,7 @@ function OwnerSection({ ctx, ownerItems }) {
     <section className="grid items-start gap-x-16 gap-y-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]" data-testid={`${testId}-owner`}>
       <div>
         <SectionHeading className="mb-6">{t("owner_title")}</SectionHeading>
-        <Rows ctx={ctx} rows={ownerItems.map((k) => ({ key: `owner_${k}`, title: t(`owner_${k}_title`) }))} />
+        <GuideRows ctx={ctx} rows={ownerItems.map((k) => ({ key: `owner_${k}`, title: t(`owner_${k}_title`) }))} />
       </div>
       <Screen ctx={ctx} shotKey="owner" className="max-w-md md:justify-self-end" />
     </section>
@@ -325,7 +325,7 @@ export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, 
         <CustomerScreens ctx={ctx} keys={range(customerSteps).map((n) => `customer_${n}`)} />
         <OwnerSection ctx={ctx} ownerItems={ownerItems} />
         <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
-          <Rows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
+          <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
         </SideSection>
         <Handover ctx={ctx} handover={handover} />
         <Faq ctx={ctx} faq={faq} />

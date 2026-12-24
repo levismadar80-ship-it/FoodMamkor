@@ -3,17 +3,17 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "@phosphor-icons/react/ssr";
-import BusinessPhoto, { PHOTO_LARGE_PX } from "@/components/BusinessPhoto";
+import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { BusinessStrip } from "@/components/join/RecentBusinesses";
-import SampleScreen from "@/components/join/SampleScreen";
+import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { landingMetadata } from "@/lib/landing-listing";
-import { isJoinTypeIndexable, typeBusinessesOrNull, typeShowcase } from "@/lib/join-type-listing";
+import { isJoinTypeIndexable, typeBusinessesOrNull } from "@/lib/join-type-listing";
 import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath } from "@/lib/join-types";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
@@ -27,18 +27,18 @@ export const instant = false;
  * Purpose:  One /join page per food type (cakes, bakery, farm, dairy and
  *           eggs, pantry, cooked to order), for owners who search «אתר
  *           הזמנות לעוגות» and never heard of Mehamakor (Sapir 21/12/2026).
- *           Title beside the photos of three real businesses of this type →
- *           three things the page gives, beside a real screen → two type
- *           questions → the other types → closing band.
+ *           Title beside a sample of such a shop → three things the page gives
+ *           → two type questions → the logos of listed businesses → the
+ *           other types → closing band.
  * Touches:  GET /categories and GET /producers?category=… (public, cached an
- *           hour); the photos and the logo row fail soft and hide under 3 businesses.
+ *           hour); the logo row fails soft and hides under 3 businesses.
  * Does NOT: claim a tool the site lacks (every point maps to an entry in
  *           lib/business-features.js), say whether a licence is required
  *           (open question to Sapir), or repeat the full /join (it links back).
  * Related:  lib/join-types.js · components/join/RecentBusinesses.jsx
  *           (BusinessStrip) · app/[locale]/join/page.js (links here).
- * History:  MEH-4619 (creation, 21/12/2026); MEH-4467 (photos and a screen instead
- *           of three boxes, 24/12/2026).
+ * History:  MEH-4619 (creation, 21/12/2026); MEH-4467 (a sample shop beside the
+ *           title instead of three boxes, 24/12/2026).
  */
 
 export function generateStaticParams() {
@@ -63,64 +63,62 @@ async function typeBusinesses(entry) {
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-const PHOTO_TEST_ID = "join-type-businesses-item";
-
-/** Real businesses of this type, by their own photo, each a link to its shop. */
-function TypePhotos({ businesses, heading }) {
-  const [first, ...rest] = businesses;
+/** What stands beside the title: food, or the screen that shows this type's shop. */
+function HeroPicture({ entry, t, tJoin }) {
+  const label = tJoin("features.sample_label");
+  if (entry.hero === "photo") {
+    return <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceBox} label={label} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="join-type-picture" />;
+  }
+  const shop = entry.hero === "shop";
   return (
-    <section data-testid="join-type-businesses" aria-labelledby="join-type-businesses-heading">
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-4">
-        <li className="col-span-2 md:row-span-2">
-          <BusinessPhoto biz={first} width={PHOTO_LARGE_PX} priority imgClassName="aspect-[4/3] md:aspect-[5/6]" data-testid={PHOTO_TEST_ID} />
-        </li>
-        {rest.map((biz) => (
-          <li key={biz.id}>
-            <BusinessPhoto biz={biz} data-testid={PHOTO_TEST_ID} />
-          </li>
-        ))}
-      </ul>
-      <p id="join-type-businesses-heading" className="mt-5 border-t border-border pt-3 text-sm text-fg-muted">{heading}</p>
-    </section>
+    <SampleScreen
+      screen={shop ? SHOP_SCREENS.top : entry.screen}
+      alt={shop ? tJoin("features.media_alt.bakery") : t("screen_alt")}
+      note={entry.ownerScreen ? t("screen_note") : undefined}
+      label={label}
+      priority
+      testId="join-type-picture"
+    />
   );
 }
 
-function TypeHero({ t, tJoin, placement, photos }) {
+function TypeHero({ entry, t, tJoin, placement }) {
   return (
-    <div className={`${WRAP} grid items-center gap-x-14 gap-y-12 pb-14 pt-10 md:pb-24 md:pt-16 ${photos.length ? "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : ""}`}>
+    <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
       <header data-testid="join-type-hero">
         <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
         <p className="mt-7">
-          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
+          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={`${JOIN_CTA} w-full md:w-auto`}>
             {tJoin("cta")}
             <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
           </BusinessCtaLink>
         </p>
         <p className="mt-3 text-sm text-fg-muted">{tJoin("trust_hint")}</p>
       </header>
-      {photos.length ? <TypePhotos businesses={photos} heading={t("list_heading")} /> : null}
+      <HeroPicture entry={entry} t={t} tJoin={tJoin} />
     </div>
   );
 }
 
-/** The three points as plain rows, beside a real screen that shows one of them. */
-function TypePoints({ t, tShared, screen, sampleLabel }) {
+/** The three points: rows beside the type's screen, or three columns when the title already has it. */
+function TypePoints({ entry, t, tShared, sampleLabel }) {
+  const beside = Boolean(entry.hero);
   return (
     <section className="bg-background-alt" data-testid="join-type-points">
-      <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] md:py-24`}>
+      <div className={`${WRAP} py-14 md:py-24 ${beside ? "grid items-center gap-x-16 gap-y-10 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" : ""}`}>
         <div>
           <SectionHeading>{tShared("points_heading")}</SectionHeading>
-          <ul className="mt-6 divide-y divide-text/15 border-t border-text/15 md:mt-8">
+          <ul className={`mt-6 md:mt-8 ${beside ? "divide-y divide-text/15 border-t border-text/15" : "grid gap-x-10 md:grid-cols-3"}`}>
             {JOIN_TYPE_POINTS.map((key) => (
-              <li key={key} className="py-5 md:py-6" data-testid="join-type-point">
+              <li key={key} className={`py-5 ${beside ? "md:py-6" : "border-t border-text/15"}`} data-testid="join-type-point">
                 <Heading level={3}>{t(`${key}_title`)}</Heading>
                 <p className="mt-1 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_body`)}</p>
               </li>
             ))}
           </ul>
         </div>
-        <SampleScreen screen={screen} alt={t("screen_alt")} label={sampleLabel} />
+        {beside ? <SampleScreen screen={entry.screen} alt={t("screen_alt")} label={sampleLabel} /> : null}
       </div>
     </section>
   );
@@ -159,15 +157,14 @@ export default async function JoinTypePage({ params }) {
     getTranslations({ locale, namespace: "join" }),
     typeBusinesses(entry),
   ]);
-  const { photos, logos } = typeShowcase(businesses);
   const placement = `join-type-${entry.slug}`;
   return (
     <div className="min-h-svh bg-background text-text" data-testid={`join-type-${entry.slug}`}>
-      <TypeHero t={t} tJoin={tJoin} placement={placement} photos={photos} />
-      <TypePoints t={t} tShared={tShared} screen={entry.screen} sampleLabel={tJoin("features.sample_label")} />
+      <TypeHero entry={entry} t={t} tJoin={tJoin} placement={placement} />
+      <TypePoints entry={entry} t={t} tShared={tShared} sampleLabel={tJoin("features.sample_label")} />
       <div className={WRAP}>
         <TypeFaq t={t} tShared={tShared} />
-        {photos.length ? null : <BusinessStrip businesses={logos} heading={t("list_heading")} testId="join-type-businesses" />}
+        <BusinessStrip businesses={businesses} heading={t("list_heading")} testId="join-type-businesses" />
         <JoinTypeLinks current={entry.slug} align="start" />
       </div>
       <ClosingCtaBand

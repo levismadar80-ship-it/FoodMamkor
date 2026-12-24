@@ -46,7 +46,7 @@ const biz = (i) => ({ id: `b${i}`, name: `עסק ${i}`, slug: `biz-${i}`, logo_u
 const ok = (rows) => ({ ok: true, json: async () => rows });
 
 async function renderType(type) {
-  render(await JoinTypePage({ params: Promise.resolve({ locale: "he", type }) }));
+  return render(await JoinTypePage({ params: Promise.resolve({ locale: "he", type }) }));
 }
 
 beforeEach(() => {
@@ -109,13 +109,20 @@ describe("/join/for/<type> page", () => {
     expect(fetchMock.mock.calls[0][0]).toContain("category=13&category=14");
   });
 
-  it("shows three photos, the chosen shops first, and no logo row beside them", async () => {
-    const photo = (i, slug) => ({ ...biz(i), images: [`https://res.cloudinary.com/x/image/upload/p${i}.jpg`], ...(slug ? { slug } : {}) });
-    fetchMock.mockResolvedValue(ok([{ ...photo(1), logo_url: null }, photo(2), photo(3), photo(4, "farmerim")]));
-    await renderType("farm");
-    const items = screen.getAllByTestId("join-type-businesses-item");
-    expect(items.map((a) => a.textContent)).toEqual(["עסק 4", "עסק 1", "עסק 2"]);
-    expect(screen.queryByTestId("join-type-businesses-list")).toBeNull();
+  // The logo row is the only place a listed business stands on these pages:
+  // its photo needs a written yes first (24/12/2026).
+  it("shows a marked sample beside the title and no listed business's photo", async () => {
+    fetchMock.mockResolvedValue(ok([1, 2, 3].map((i) => ({ ...biz(i), images: [`https://res.cloudinary.com/x/image/upload/p${i}.jpg`] }))));
+    const { container } = await renderType("farm");
+    expect(screen.getByTestId("join-type-picture").textContent).toContain("join.features.sample_label");
+    expect(container.innerHTML).not.toMatch(/upload\/[^"]*p1\.jpg/);
+    expect(screen.getAllByTestId("join-type-businesses-item")).toHaveLength(3);
+  });
+
+  it("says the prep list on the cooked-to-order page is the owner's screen", async () => {
+    fetchMock.mockResolvedValue(ok([]));
+    await renderType("cooked-to-order");
+    expect(screen.getByText("join_types.cooked.screen_note")).toBeTruthy();
   });
 
   it("hides the list with two businesses, and when the API is down", async () => {

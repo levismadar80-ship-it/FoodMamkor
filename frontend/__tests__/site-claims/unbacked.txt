@@ -102,8 +102,6 @@ about_business.meta_description 2c47c25d6c26
 about_business.meta_title 5e0d47a009cc
 about_business.og_description b4633cf2f768
 about_business.og_title 5e0d47a009cc
-about_business.showcase.example_name 3e0bf2d597d8
-about_business.showcase.example_tagline c607a9cb964b
 about_business.showcase.items.delivery.desc 44a764b16c21
 about_business.showcase.items.delivery.title 50d75f0a7452
 about_business.showcase.items.photos.desc 1cb5307610eb
@@ -116,7 +114,6 @@ about_business.showcase.items.story.desc 249765e71ab6
 about_business.showcase.items.story.title ea96825e12ec
 about_business.showcase.items.verified.desc da2f983d506f
 about_business.showcase.items.verified.title de1db812db3d
-about_business.showcase.label ffd1e35cc3bf
 about_why_local.changes_1 264271eac7ef
 about_why_local.changes_2 0780dada2c6b
 about_why_local.changes_3 a47dd723a8d6
@@ -492,7 +489,6 @@ guides.getting_paid.preview ef08d9b5fcae
 guides.getting_paid.subtitle 65da8e9ce2e0
 guides.getting_paid.title 8ceb169b242f
 guides.index.card_previews.asking_for_reviews 40cdaaf7a6e6
-guides.index.cta 3286c37923b5
 guides.index.footer_prefix 3c21e9484e18
 guides.index.heading cf0969d63b60
 guides.index.intro bab65bb53670

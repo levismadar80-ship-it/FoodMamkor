@@ -23,7 +23,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           Instagram/WhatsApp comparison and the sample product card moved
  *           here from /join, which keeps 3 comparison rows (Sapir «לקצר ולאחד»).
  *           Same day: the two no-signup tools (presence check, price
- *           calculator) as a block at the top, under the h1 (JoinFreeTools).
+ *           calculator) as a block (JoinFreeTools), under the tools since 24/12 (MEH-4467).
  */
 
 export async function generateMetadata({ params }) {
@@ -38,7 +38,7 @@ export default async function JoinToolsPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
     <div className="min-h-svh bg-background text-text">
-      <JoinFeatures headingAs="h1" lead={<JoinFreeTools />} />
+      <JoinFeatures headingAs="h1" after={<JoinFreeTools />} />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:px-6 md:gap-24 md:py-24">
         <JoinLiveDemo />
         <JoinCompare />

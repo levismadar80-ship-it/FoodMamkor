@@ -35,35 +35,15 @@ const REVALIDATE_SECONDS = 3600;
 /**
  * The newest businesses that have a logo, at most RECENT_MAX.
  * @param {unknown} rows
- * @param {boolean} [photoCounts]  also keep a business that has a photo and no logo
- * @returns {Array<{ id: string, name: string, slug: string | null, logo_url: string, photo?: string, city?: string }>}
+ * @returns {Array<{ id: string, name: string, slug: string | null, logo_url: string }>}
  */
-export function pickRecent(rows, photoCounts = false) {
+export function pickRecent(rows) {
   if (!Array.isArray(rows)) return [];
   return rows
-    .filter((row) => row && typeof row === "object" && typeof row.name === "string")
-    .filter((row) => Boolean(row.logo_url) || (photoCounts && Boolean(row.images?.[0])))
+    .filter((row) => row && typeof row === "object" && typeof row.logo_url === "string" && row.logo_url && typeof row.name === "string")
     .filter((row) => (row.kind ?? "producer") === "producer")
     .slice(0, RECENT_MAX)
-    .map((row) => ({
-      id: String(row.id),
-      name: row.name,
-      slug: row.slug ?? null,
-      logo_url: row.logo_url ?? "",
-      ...(typeof row.images?.[0] === "string" ? { photo: row.images[0] } : {}),
-      ...(row.city ? { city: row.city } : {}),
-    }));
-}
-
-/**
- * The same rows with the shops named in `leads` first, in that order.
- * @param {unknown} rows
- * @param {readonly string[]} leads  shop slugs
- */
-function leadsFirst(rows, leads) {
-  if (!Array.isArray(rows) || leads.length === 0) return rows;
-  const chosen = leads.map((slug) => rows.find((row) => row?.slug === slug)).filter(Boolean);
-  return [...chosen, ...rows.filter((row) => !chosen.includes(row))];
+    .map((row) => ({ id: String(row.id), name: row.name, slug: row.slug ?? null, logo_url: row.logo_url }));
 }
 
 /**
@@ -75,13 +55,13 @@ async function fetchStrip(query) {
 }
 
 /** The same read, null when it failed, so a caller can tell «none» from «unknown». */
-export async function fetchStripOrNull(query, leads = []) {
+export async function fetchStripOrNull(query) {
   try {
     const res = await serverFetch(`${API_URL}/producers?${query}&limit=${FETCH_LIMIT}`, {
       next: { revalidate: REVALIDATE_SECONDS },
     });
     if (!res.ok) return null;
-    return pickRecent(leadsFirst(await res.json(), leads), leads.length > 0);
+    return pickRecent(await res.json());
   } catch {
     return null;
   }

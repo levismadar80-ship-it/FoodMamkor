@@ -6154,7 +6154,8 @@
         "contact": "A delivery check for a city, and pickup points",
         "return": "A group-buy page",
         "trust": "Reviews on a business's shop",
-        "insights": "The dashboard: a views chart and top cities"
+        "insights": "The dashboard: a views chart and top cities",
+        "bakery": "A bakery shop: a photo of breads, the name and a line about the business"
       }
     },
     "closing": {
@@ -6326,11 +6327,8 @@
     },
     "showcase": {
       "products_alt": "The product list in the shop: a photo, a name, a short description and a price range for each product",
-      "label": "Example",
       "heading": "What a complete shop on Mehamakor looks like",
       "intro": "A complete shop is the difference between a business card and a place people want to order from. These are the elements customers actually read:",
-      "example_name": "Ruach HaSadeh Bakery",
-      "example_tagline": "Slow-fermented sourdough, stone-milled flour, baked daily in a stone oven.",
       "items": {
         "photos": {
           "title": "Real photos",
@@ -6902,7 +6900,6 @@
       "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
       "heading": "Short guides for businesses",
       "intro": "What works for businesses on Mehamakor, in brief. Each guide takes a few minutes to read.",
-      "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything in your shop: how to write it once, right, without it reading like an ad.",
@@ -12206,7 +12203,7 @@
     "faq_cancel_a": "Tap «Cancel the group». All participants get an email.",
     "faq_delivery_q": "I chose delivery. How do I know where to send it?",
     "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them.",
-    "hero_alt": "A group buy page: photo, group price and regular price, and how many joined",
+    "hero_alt": "A group buy for a vegetable crate: photo, group price and regular price, and how many joined",
     "customer_1_alt": "A group buy card with the price and how many joined",
     "customer_2_alt": "Choosing a quantity and the join button",
     "customer_3_alt": "The confirmation with the pickup code",
@@ -13361,7 +13358,8 @@
       "points_heading": "What your shop gives you",
       "faq_heading": "Questions before you join",
       "more_link": "More about joining",
-      "by_type_heading": "An online shop for each type of business"
+      "by_type_heading": "An online shop for each type of business",
+      "other_types_heading": "For other kinds of businesses too"
     },
     "cakes": {
       "nav_label": "Cakes and desserts",
@@ -13395,7 +13393,7 @@
       "q2_q": "What if the bread runs out mid-day?",
       "q2_a": "Mark the product as sold out, and customers can ask to be told when it's back.",
       "list_heading": "Bakeries already on Mehamakor",
-      "screen_alt": "Order form for challah and cookies: pickup day, time and price"
+      "screen_alt": "An order of challah and cookies: choosing a pickup day and hour"
     },
     "farm": {
       "nav_label": "Farms",
@@ -13463,7 +13461,8 @@
       "q2_q": "What if the menu changes every week?",
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
       "list_heading": "Cooked-to-order businesses already on Mehamakor",
-      "screen_alt": "Tomorrow's prep list: how many of each dish to make"
+      "screen_alt": "Tomorrow's prep list: how many of each dish to make",
+      "screen_note": "The prep list in your own account"
     }
   },
   "order_handover": {

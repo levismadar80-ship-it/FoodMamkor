@@ -22,7 +22,8 @@ export default function JoinTypeLinks({ current, align = "center" } = {}) {
   return (
     <nav className={`pb-14 sm:pb-20 ${align === "center" ? "text-center" : ""}`.trim()} aria-labelledby="join-type-links-heading" data-testid="join-type-links">
       <p id="join-type-links-heading" className="text-sm font-medium text-fg-muted mb-4">
-        {t("shared.by_type_heading")}
+        {/* On a type's own page the row offers the others; on /join it introduces all of them. */}
+        {current ? t("shared.other_types_heading") : t("shared.by_type_heading")}
       </p>
       <ul className={`flex flex-wrap gap-2 ${align === "center" ? "justify-center" : ""}`.trim()}>
         {JOIN_TYPES.map((type) => (

@@ -239,7 +239,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(allLink).toHaveAttribute("href", /\/about\/for-businesses(?:[/?#]|$)/);
   });
 
-  // MT:MEH-995:4 — "כך נראית חנות מלאה במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading + example tag, sample card, component list, nudge; RTL at 375px.
+  // MT:MEH-995:4 — "כך נראית חנות מלאה במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading, sample screen, component list, nudge; RTL at 375px.
   test("showcase section on /about/for-businesses: example card, components, nudge, RTL at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/about/for-businesses");
@@ -249,27 +249,23 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(showcase).toBeVisible();
 
     await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_HE.heading);
-    // Two "example" markers: the prominent tag beside the heading and the
-    // small tag on the sample card — a sample business must never read as real.
-    await expect(showcase.getByText(SHOWCASE_HE.label, { exact: true })).toHaveCount(2);
     await expect(showcase).toContainText(SHOWCASE_HE.intro);
 
+    // MEH-4467: the demo shop's own product list, with the mark that it is a sample.
     const card = showcase.locator("figure");
     await expect(card).toHaveCount(1);
-    await expect(card).toContainText(SHOWCASE_HE.example_name);
-    await expect(card).toContainText(SHOWCASE_HE.example_tagline);
+    await expect(card.locator("figcaption")).toHaveText(COPY.features.sample_label);
+    await expect(card.locator("img")).toHaveAttribute("alt", SHOWCASE_HE.products_alt);
 
     // FIVE, not six: `verified` is absent from the list under MEH-1285 (legal-gated).
     // When that entry is restored this count — and the checklist row — move to 6.
-    const items = card.locator("li");
+    const items = showcase.locator("li");
     await expect(items).toHaveCount(5);
     for (let i = 0; i < 5; i += 1) {
       const title = (await items.nth(i).locator("p").first().textContent())?.trim() ?? "";
       expect(SHOWCASE_ITEM_TITLES_HE, `item ${i} title "${title}" must be a showcase item`).toContain(title);
     }
-    // Each component carries a Phosphor icon (decorative svg).
-    await expect(card.locator("li svg")).toHaveCount(5);
-    await expect(card).toContainText(SHOWCASE_HE.nudge);
+    await expect(showcase).toContainText(SHOWCASE_HE.nudge);
 
     // RTL at 375px rides this spec: document direction, the section's own
     // computed direction, and no horizontal spill out of the section box.
@@ -287,8 +283,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(showcase).toBeAttached(FIRST_PAINT);
     await showcase.scrollIntoViewIfNeeded();
     await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_EN.heading);
-    await expect(showcase.getByText(SHOWCASE_EN.label, { exact: true })).toHaveCount(2);
-    await expect(showcase.locator("figure")).toContainText(SHOWCASE_EN.example_name);
+    await expect(showcase.locator("figure img")).toHaveAttribute("alt", SHOWCASE_EN.products_alt);
     expect(await computedDirection(showcase)).toBe("ltr");
   });
 

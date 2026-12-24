@@ -4,27 +4,24 @@
  * Purpose:  /about/why-local — static editorial page making the reader-facing
  *           case for choosing local food (5 reasons + "where to start" → CTA).
  *           Copy locked by Sapir (MEH-1289); body namespace `about_why_local`.
- * Touches:  GET /categories and GET /producers (public, cached an hour) for the
- *           two shops shown; a failed read leaves the text without them.
+ * Touches:  none.
  * Does NOT: own the footer nav-link (that lives in components/Footer.jsx) nor
  *           the /about cross-link (app/[locale]/about/AboutClient.jsx).
  * Related:  frontend/app/[locale]/about/for-businesses/page.js (same page
- *           pattern — metadata + OG + max-w-3xl container),
+ *           pattern — metadata + OG),
  *           frontend/components/GuideArticle.jsx (same prose typography).
  * History:  MEH-1289 (creation, 2026-07-17); MEH-1810 (adds the "מה שמשתנה
  *           בדרך" three-line block between the sections and the CTA); MEH-4467
- *           (real shops and a wide layout instead of a numbered column, 24/12/2026).
+ *           (photos and a wide layout instead of a numbered column, 24/12/2026).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
-import BusinessPhoto, { PHOTO_LARGE_PX } from "@/components/BusinessPhoto";
+import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import ReadingProgress from "@/components/ReadingProgress";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { typeBusinessesOrNull } from "@/lib/join-type-listing";
-import { joinTypeBySlug } from "@/lib/join-types";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
@@ -66,44 +63,36 @@ export async function generateMetadata({ params }) {
 // MEH-1810: closing block — one h2 over three short lines. Copy locked by Sapir.
 const CHANGES_LINES = ["changes_1", "changes_2", "changes_3"];
 
-// MEH-4467: the two shops the page shows, by their own photos: a farmer beside
-// the title, an egg farm beside «לדעת מאיפה זה בא». Each is the first listed
-// business of its type that has a photo, starting from the named shop.
-const HERO_SHOP = { type: "farm", slug: "farmerim" };
-const PROVENANCE_SHOP = { type: "dairy-eggs", slug: "ilanhalulan" };
-
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 const BODY = "max-w-[31em] text-base leading-[1.8] text-text/90 sm:text-lg";
 const SOURCE_LINK = "underline hover:text-primary focus-ring rounded-sm";
 
-/** @param {{ type: string, slug: string }} pick */
-async function shopWithPhoto({ type, slug }) {
-  const entry = joinTypeBySlug(type);
-  const listed = entry ? ((await typeBusinessesOrNull(entry)) ?? []) : [];
-  const withPhoto = listed.filter((biz) => biz.photo);
-  return withPhoto.find((biz) => biz.slug === slug) ?? withPhoto[0] ?? null;
-}
-
-/** One reason: its title and its text; `wide` puts the title beside the text on a wide screen. */
-function Reason({ t, name, wide = false, children = null }) {
+/** One reason: its place in the five, its title and its text; `wide` puts the title beside the text on a wide screen. */
+function Reason({ n = 0, title, wide = false, children }) {
   return (
     <div className={wide ? "md:grid md:grid-cols-2 md:gap-x-14" : ""}>
-      <SectionHeading className="mb-4 text-balance">{t(`${name}_h`)}</SectionHeading>
-      <p className={BODY}>{children ?? t(`${name}_body`)}</p>
+      <div className="mb-4 flex items-baseline gap-3">
+        {n ? <ReasonNumber n={n} /> : null}
+        <SectionHeading className="text-balance">{title}</SectionHeading>
+      </div>
+      <p className={BODY}>{children}</p>
     </div>
   );
 }
 
-function WhyHeader({ t, shop }) {
+/** Decorative: the headings carry the order. @param {{ n: number }} props */
+function ReasonNumber({ n }) {
+  return <span aria-hidden="true" data-testid="why-local-numeral" className="numeric text-2xl font-bold leading-none text-primary">{n}</span>;
+}
+
+function WhyHeader({ t }) {
   return (
-    <header className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:pb-24 md:pt-16 ${shop ? "md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" : ""}`}>
+    <header className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:pb-24 md:pt-16`}>
       <div>
         <PageTitle kind="hero">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] text-lg leading-[1.8] text-text/90 sm:text-xl">{t("intro")}</p>
       </div>
-      {shop ? (
-        <BusinessPhoto biz={shop} width={PHOTO_LARGE_PX} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" data-testid="why-local-shop" />
-      ) : null}
+      <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceBox} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-hero-photo" />
     </header>
   );
 }
@@ -147,11 +136,7 @@ function Sources({ t }) {
 export default async function WhyLocalPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [t, heroShop, provenanceShop] = await Promise.all([
-    getTranslations({ locale, namespace: "about_why_local" }),
-    shopWithPhoto(HERO_SHOP),
-    shopWithPhoto(PROVENANCE_SHOP),
-  ]);
+  const t = await getTranslations({ locale, namespace: "about_why_local" });
   const studyLink = (/** @type {import("react").ReactNode} */ chunks) => (
     <ExternalLink href={NEF_URL} newTab className="underline text-primary hover:opacity-90 focus-ring rounded-sm">
       {chunks}
@@ -163,10 +148,10 @@ export default async function WhyLocalPage({ params }) {
     <div className="min-h-svh bg-background text-text">
       <article data-testid="why-local-article">
         <ReadingProgress />
-        <WhyHeader t={t} shop={heroShop} />
+        <WhyHeader t={t} />
 
         <section className={`${WRAP} pb-14 md:pb-24`}>
-          <Reason t={t} name="taste" wide />
+          <Reason n={1} title={t("taste_h")} wide>{t("taste_body")}</Reason>
         </section>
 
         {/* MEH-2597: the market photo stays inside the second reason. */}
@@ -175,32 +160,33 @@ export default async function WhyLocalPage({ params }) {
             src="https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg"
             testId="why-local-photo"
           />
-          <Reason t={t} name="money">{t.rich("money_body", { nef: studyLink })}</Reason>
+          <Reason n={2} title={t("money_h")}>{t.rich("money_body", { nef: studyLink })}</Reason>
         </section>
 
         {/* One sentence, so it is set as the page's own large line. */}
         <section className="bg-background-alt" data-testid="why-local-fairness">
           <div className={`${WRAP} py-14 md:py-24`}>
-            <SectionHeading size="content" className="text-primary">{t("fairness_h")}</SectionHeading>
+            <div className="flex items-baseline gap-3">
+              <ReasonNumber n={3} />
+              <SectionHeading size="content" className="text-primary">{t("fairness_h")}</SectionHeading>
+            </div>
             <p className="mt-4 max-w-[20ch] font-headline-lg text-headline-lg font-bold leading-tight text-balance md:text-headline-display">
               {t("fairness_body")}
             </p>
           </div>
         </section>
 
-        <section className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:py-24 ${provenanceShop ? "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : ""}`}>
-          <Reason t={t} name="provenance" />
-          {provenanceShop ? (
-            <BusinessPhoto biz={provenanceShop} width={PHOTO_LARGE_PX} imgClassName="aspect-[4/3] object-top md:aspect-[4/5]" data-testid="why-local-shop" />
-          ) : null}
+        <section className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]`}>
+          <Reason n={4} title={t("provenance_h")}>{t("provenance_body")}</Reason>
+          <StockFoodPhoto src={STOCK_FOOD_PHOTOS.oliveOil} imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-provenance-photo" />
         </section>
 
         <section className={`${WRAP} pb-14 md:pb-24`}>
-          <Reason t={t} name="env" wide />
+          <Reason n={5} title={t("env_h")} wide>{t("env_body")}</Reason>
         </section>
 
         <section className={`${WRAP} grid items-start gap-x-16 gap-y-10 pb-14 md:grid-cols-2 md:pb-20`}>
-          <Reason t={t} name="start" />
+          <Reason title={t("start_h")}>{t("start_body")}</Reason>
           <Changes t={t} />
         </section>
 

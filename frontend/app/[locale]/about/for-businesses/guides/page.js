@@ -56,13 +56,14 @@ export async function generateMetadata({ params }) {
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-// MEH-4467: each topic opens with the screen its guides are about, shown from
-// the top down. Decorative: the rows beside it say what each guide holds.
+// MEH-4467: each topic opens with one whole piece of the screen its guides are
+// about, on a wide screen only (on a phone the rows alone read faster).
+// Decorative: the rows beside it say what each guide holds.
 const GROUP_SCREENS = {
-  your_page: { src: "/join/for/dairy-shop.webp", width: 780, height: 2036 },
-  new_customers: { src: "/join/shop/insights.webp", width: 780, height: 770 },
-  orders_payment: { src: "/join/for/farm-delivery-check.webp", width: 712, height: 1174 },
-  more_ways: { src: "/join/group-buys/hero-page.webp", width: 780, height: 1582 },
+  your_page: { src: "/join/shop/two-products.webp", width: 780, height: 398 },
+  new_customers: { src: "/join/shop/insights-tiles.webp", width: 744, height: 614 },
+  orders_payment: { src: "/join/for/delivery-answer.webp", width: 708, height: 408 },
+  more_ways: { src: "/join/group-buys/price-and-goal.webp", width: 708, height: 652 },
 };
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
@@ -97,7 +98,7 @@ export default async function GuidesIndexPage({ params }) {
               {/* The group is the h2; each guide's title is an h3 under it. */}
               <Heading level={2}>{tm(`groups.${group.key}`)}</Heading>
               {GROUP_SCREENS[group.key] ? (
-                <SampleScreen screen={GROUP_SCREENS[group.key]} alt="" label={tJoin("sample_label")} className="mt-4" frameClassName="h-44 md:h-64" />
+                <SampleScreen screen={GROUP_SCREENS[group.key]} alt="" label={tJoin("sample_label")} className="mt-7 hidden md:block" />
               ) : null}
             </div>
             <ul className="divide-y divide-border border-y border-border">

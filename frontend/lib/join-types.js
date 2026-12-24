@@ -20,18 +20,19 @@ const JOIN_TYPES_BASE = "/join/for";
  * slug: the URL part. key: the messages block. categories: site category
  * slugs (lib/category-taxonomy.js) whose businesses the page lists. screen: a
  * real screen of a demo business that shows one of the type's three points
- * (its text is screen_alt in its own block). leads: the shops shown first
- * beside the title, chosen for their photo; one that is no longer listed is
- * skipped and the newest business takes its place.
- * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[], leads: readonly string[], screen: { src: string, width: number, height: number } }>}
+ * (its text is screen_alt in its own block). hero: what stands beside the
+ * title when that screen opens with no food on it («shop», the demo shop's
+ * front, or «photo»); without it the screen itself does. ownerScreen: the
+ * screen is the owner's, and says so (screen_note).
+ * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[], screen: { src: string, width: number, height: number }, hero?: "shop" | "photo", ownerScreen?: boolean }>}
  */
 export const JOIN_TYPES = Object.freeze([
-  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], leads: ["tbonibos", "yamit-desserts", "ortalis-sweet-boutique"], screen: { src: "/join/for/cakes-sizes.webp", width: 780, height: 1588 } },
-  { slug: "bakery", key: "bakery", categories: ["bread"], leads: ["fischgrund-bakery", "pitputim", "tasty-v"], screen: { src: "/join/for/bakery-order.webp", width: 716, height: 1654 } },
-  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], leads: ["farmerim", "meshekforer", "haziza-agriculture"], screen: { src: "/join/for/farm-delivery-check.webp", width: 712, height: 1174 } },
-  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], leads: ["magbena", "ilanhalulan", "pri-teva"], screen: { src: "/join/for/dairy-shop.webp", width: 780, height: 2036 } },
-  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], leads: ["dvash-harama", "meshek-dvir-kfar-netter", "meshek-pinchas"], screen: { src: "/join/for/pantry-sizes.webp", width: 780, height: 1396 } },
-  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"], leads: ["aruhot-ktanot", "avigail-lisha-ofakim", "bustan-habsor"], screen: { src: "/join/for/cooked-prep.webp", width: 716, height: 660 } },
+  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], screen: { src: "/join/for/cakes-prices.webp", width: 780, height: 1588 } },
+  { slug: "bakery", key: "bakery", categories: ["bread"], screen: { src: "/join/for/bakery-basket.webp", width: 716, height: 1156 }, hero: "shop" },
+  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], screen: { src: "/join/for/farm-delivery-check.webp", width: 712, height: 1174 }, hero: "photo" },
+  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], screen: { src: "/join/for/dairy-products.webp", width: 780, height: 1906 } },
+  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], screen: { src: "/join/for/pantry-prices.webp", width: 780, height: 1396 } },
+  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"], screen: { src: "/join/for/cooked-prep-list.webp", width: 716, height: 660 }, ownerScreen: true },
 ]);
 
 /** The three points and two questions every type page shows, in order. */

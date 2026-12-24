@@ -181,7 +181,7 @@ export default async function FaqForBusinessesPage({ params }) {
           </p>
         </header>
         {/* MEH-4467: what the questions are about, a shop as customers see it. */}
-        <SampleScreen screen={SHOP_SCREENS.top} alt={tJoin("features.media_alt.page")} label={tJoin("features.sample_label")} priority testId="for-businesses-photo" frameClassName={PHONE_CUT} />
+        <SampleScreen screen={SHOP_SCREENS.top} alt={tJoin("features.media_alt.bakery")} label={tJoin("features.sample_label")} priority testId="for-businesses-photo" frameClassName={PHONE_CUT} />
       </div>
 
       <div className={`${WRAP} pb-14 md:pb-24`}>
