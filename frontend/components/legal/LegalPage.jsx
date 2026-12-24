@@ -12,7 +12,6 @@
  * History:  MEH-3623 (creation: the three pages carried the same 20-line
  *           shell; clone-baseline listed privacy↔terms at 18 windows).
  */
-import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
@@ -23,10 +22,10 @@ import PageTitle from "@/components/ui/PageTitle";
  *   heading: string,
  *   dateLines: string[],
  *   sections: { id: string, title: string, body: import("react").ReactNode }[],
+ *   contentsLabel?: string,
  * }} props
  */
-export default function LegalPage({ testId, heading, dateLines, sections }) {
-  const t = useTranslations("common");
+export default function LegalPage({ testId, heading, dateLines, sections, contentsLabel }) {
   return (
     <section className="min-h-svh" data-testid={testId}>
       <div className="max-w-3xl mx-auto px-4 py-16">
@@ -43,17 +42,17 @@ export default function LegalPage({ testId, heading, dateLines, sections }) {
         ))}
 
         {/* Long documents: jump to a section instead of scrolling past them all. */}
-        {sections.length > 4 && (
+        {contentsLabel && sections.length > 4 && (
           <details className="group mb-4 bg-surface rounded-lg border border-border" data-testid="legal-contents">
             <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-7 py-3 font-semibold text-text rounded-lg focus-ring [&::-webkit-details-marker]:hidden">
-              {t("contents")}
+              {contentsLabel}
               <CaretDown
                 size={18}
                 aria-hidden="true"
                 className="shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
               />
             </summary>
-            <nav aria-label={t("contents")} className="px-7 pb-3">
+            <nav aria-label={contentsLabel} className="px-7 pb-3">
               <ul>
                 {sections.map((section) => (
                   <li key={section.id}>
