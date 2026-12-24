@@ -192,7 +192,7 @@ def notify_name_rejected(
         to_email,
         "השם החדש לא אושר",
         f"שלום,\n\n"
-        f"לא אישרנו את השם «{_one_line(name)}», והשם הקודם נשאר.\n"
+        f"לא אישרנו את השם «{_one_line(name)}», והשם הנוכחי נשאר.\n"
         f"{reason_line}"
         f"אפשר לשלוח שם אחר מלוח הבקרה: "
         f"{_link('/producer/dashboard/edit#business-name')}\n\n"

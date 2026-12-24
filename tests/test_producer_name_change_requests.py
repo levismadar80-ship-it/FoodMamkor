@@ -281,7 +281,7 @@ class TestTheOwnerHearsTheDecision:
         [mail] = mails
         assert mail["kind"] == "name_change_rejected"
         assert mail["subject"] == "השם החדש לא אושר"
-        assert "לא אישרנו את השם «מאפיית רותי», והשם הקודם נשאר." in mail["body"]
+        assert "לא אישרנו את השם «מאפיית רותי», והשם הנוכחי נשאר." in mail["body"]
         assert "הסיבה: השם כבר שייך לעסק אחר" in mail["body"]
         assert row["admin_notes"] == "השם כבר שייך לעסק אחר"
 

@@ -13,6 +13,7 @@ History:  MEH-1872 (creation) — reopens the gap MEH-1851 left when it closed
           the unmoderated setattr path.
 """
 
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -35,6 +36,7 @@ from app.services.content_publish import owner_email
 from app.services.submission_gate import is_host_page
 from app.utils.clock import utc_now
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["producer-name-requests"])
 
 
@@ -144,7 +146,20 @@ def _mail_decision(
     reason: str | None,
 ) -> None:
     """MEH-4467: the form promises «נשלח עדכון כשהשם החדש יאושר», and nothing
-    was sent. After the commit: a mail problem never undoes the decision."""
+    was sent. After the commit: a mail problem never undoes the decision, and
+    never answers 500 for one that is saved (a retry would get a 409)."""
+    try:
+        _queue_decision_mail(background_tasks, db, row, reason)
+    except Exception:  # the decision is already saved
+        log.exception("[NAME-CHANGE] decision mail not queued: %s", row.id)
+
+
+def _queue_decision_mail(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    row: ProducerNameChangeRequest,
+    reason: str | None,
+) -> None:
     producer = db.get(Producer, row.producer_id)
     email = owner_email(db, row.producer_id)  # type: ignore[arg-type]
     if producer is None or not email:

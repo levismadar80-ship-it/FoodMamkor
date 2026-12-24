@@ -671,7 +671,7 @@ def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
     [entry] = sent_log
     subject, body = entry[1], entry[2]
     assert subject == "נשאר רק לשלוח את החנות לבדיקה"
-    assert "מילאתם את כל הפרטים של «חוות הניסוי», אבל החנות עוד לא נשלחה" in body
+    assert "מילאתם את כל פרטי החובה של «חוות הניסוי», אבל החנות עוד לא נשלחה" in body
     assert "/producer/dashboard" in body
     assert "נשאר להשלים" not in body
 
@@ -681,7 +681,7 @@ def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
 
 def test_a_draft_missing_only_an_unnamed_item_is_not_told_it_is_complete(db, sent_log):
     """An unconfirmed email has no line in this email, and it keeps the submit
-    button locked: «מילאתם את כל הפרטים» would be false."""
+    button locked: «מילאתם את כל פרטי החובה» would be false."""
     producer, user = _make_producer_user(
         db,
         status="draft",

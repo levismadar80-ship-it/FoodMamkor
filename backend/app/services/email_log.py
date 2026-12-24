@@ -75,8 +75,9 @@ EMAIL_KINDS: dict[str, bool] = {
     "page_freshness": False,
     "pending_nudge": False,
     "submit_nudge": False,
-    "name_change_approved": True,
-    "name_change_rejected": True,
+    # A later rename makes either one untrue.
+    "name_change_approved": False,
+    "name_change_rejected": False,
     "weekly_summary": False,
     "onboarding_2": False,
     "onboarding_3": False,
