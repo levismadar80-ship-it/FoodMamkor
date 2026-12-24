@@ -310,6 +310,8 @@ describe("the bag page — a reload keeps the order (MEH-2680)", () => {
     fetchMyOrders.mockResolvedValue([order()]);
     await renderPage(offer({ state: "sold_out", qty_left: 0 }));
     expect((await screen.findByTestId("rescue-confirmation-code")).textContent).toBe("0431");
+    // MEH-4467: the buyer of the last bag still reads the cancel rule.
+    expect(screen.getByTestId("rescue-offer-cancel")).toBeTruthy();
   });
 
   it("an order at another business is not shown here", async () => {

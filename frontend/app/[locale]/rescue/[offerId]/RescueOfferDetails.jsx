@@ -48,7 +48,7 @@ function rescueHowSteps(producer, isItem = false) {
  * History:  MEH-3586 (creation) · MEH-3610 (allergens drawn by the shared
  *           components/offer-detail/AllergenSection, the group buy's block)
  *
- * @param {{ offer: any }} props
+ * @param {{ offer: any, showCancel: boolean }} props
  */
 export default function RescueOfferDetails({ offer, showCancel }) {
   const t = useTranslations("rescue");
@@ -155,7 +155,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
       )}
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5 md:py-3" />
     </div>
   );
 }
