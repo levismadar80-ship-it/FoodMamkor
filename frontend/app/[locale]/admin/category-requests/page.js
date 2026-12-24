@@ -118,7 +118,7 @@ export default function AdminCategoryRequestsPage() {
                         {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
                       </td>
                       <td
-                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!min-h-touch max-md:!pt-3"}`}
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!min-h-touch max-md:!pt-3 max-md:before:!top-3"}`}
                         data-label={t("category_requests.columns.status")}
                       >
                         <span
