@@ -27,7 +27,8 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -161,6 +162,7 @@ export default function ChecklistSettings({ preload } = {}) {
   // Rows read as text until she asks to edit one. A new row, or one whose
   // label would not save, is always open.
   const [editing, setEditing] = useState(() => new Set());
+  const fields = useRef(/** @type {Record<string, HTMLInputElement | null>} */ ({}));
 
   const addItem = () => {
     dirty();
@@ -285,7 +287,11 @@ export default function ChecklistSettings({ preload } = {}) {
                   </div>
                   <Pressable
                     type="button"
-                    onClick={() => setEditing((prev) => new Set(prev).add(item.id))}
+                    onClick={() => {
+                      // «עריכה» replaces itself with the field: put the cursor in it.
+                      flushSync(() => setEditing((prev) => new Set(prev).add(item.id)));
+                      fields.current[item.id]?.focus();
+                    }}
                     aria-label={t("edit_item", { label: item.label })}
                     className="tap-area shrink-0 text-sm text-primary underline"
                   >
@@ -295,8 +301,9 @@ export default function ChecklistSettings({ preload } = {}) {
               ) : (
               <div className="flex-1 space-y-2">
                 <Input
-                  // «עריכה» replaces itself with this field: put the cursor in it.
-                  autoFocus
+                  ref={(el) => {
+                    fields.current[item.id] = el;
+                  }}
                   label={t("item_label")}
                   value={item.label}
                   onChange={(e) => update(index, { label: e.target.value })}
