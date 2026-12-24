@@ -2,7 +2,7 @@
  * MEH-4467 — a button that was pressed gets its focus back once it stops
  * loading; a focus the person moved themselves stays where they put it.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -27,9 +27,12 @@ function pressed() {
 describe("<Button> focus after loading", () => {
   it("comes back when the browser dropped it on the disabled button", () => {
     const { view, button } = pressed();
-    button.blur();
+    // jsdom keeps focus on a disabled button; a browser moves it to <body>.
+    const dropped = vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+    const focus = vi.spyOn(button, "focus");
     view.rerender(ui(false));
-    expect(document.activeElement).toBe(button);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    dropped.mockRestore();
   });
 
   it("stays where the person moved it", () => {
