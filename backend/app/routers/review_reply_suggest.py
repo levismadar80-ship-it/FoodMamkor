@@ -43,7 +43,8 @@ def _mark_business(request: Request, user: User = Depends(get_current_user)) -> 
 
 @router.post("/reviews/{review_id}/reply/suggest", response_model=ReviewReplySuggestOut)
 @limiter.limit("10/hour")
-@limiter.limit(DAILY_CAP, key_func=_business_key)
+# Shared: a plain limit counts per URL, so per review and not per business.
+@limiter.shared_limit(DAILY_CAP, scope="review-reply-suggest", key_func=_business_key)
 def suggest_review_reply(
     request: Request,
     review_id: UUID,

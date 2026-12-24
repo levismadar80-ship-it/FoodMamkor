@@ -183,3 +183,26 @@ def test_the_prompt_asks_for_one_concrete_detail_and_no_ai_signs(monkeypatch):
     reply_writer.draft(5, "החלה מעולה")
     for cue in ("refer to that one thing", "no exclamation marks", "על מנת"):
         assert cue in seen["prompt"], cue
+
+
+def test_daily_cap_counts_every_review_of_the_business_together(client, db, monkeypatch):
+    """MEH-4467: the cap was counted per review, so each review had its own 30."""
+    monkeypatch.setenv("TRUSTED_PROXY", "1")  # a new IP each time: only the daily cap acts
+    owner, first, producer = _setup(db)
+    other = ProducerReview(
+        producer_id=producer.id,
+        user_id=make_user(db, email=f"r{uuid.uuid4().hex[:8]}@example.com").id,
+        stars=5,
+        body="לחם מצוין",
+    )
+    db.add(other)
+    db.commit()
+    _answer(monkeypatch, "תודה.")
+    codes = [
+        client.post(
+            _url(other if i % 2 else first),
+            headers={**auth_header(owner), "X-Real-IP": f"10.2.{i}.1"},
+        ).status_code
+        for i in range(31)
+    ]
+    assert codes == [200] * 30 + [429]
