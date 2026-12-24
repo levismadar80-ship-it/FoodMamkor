@@ -101,7 +101,9 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
           size="xs"
           className="max-w-full min-h-touch"
           value=""
-          disabled={none || Boolean(state.busy)}
+          disabled={none}
+          // Not disabled while saving: that drops keyboard focus. apply() waits.
+          aria-busy={Boolean(state.busy)}
           onChange={(/** @type {any} */ e) => e.target.value && apply({ lead_days: Number(e.target.value) })}
           data-testid="products-bulk-lead"
         >
