@@ -115,13 +115,15 @@ function StopShare({ busy, stop }) {
   return (
     <div className="space-y-2" role="group" aria-labelledby="favorites-share-stop-note">
       <p id="favorites-share-stop-note" className="text-sm text-text">{t("stop_note")}</p>
-      <ActionRow ref={focusButton}>
-        {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
-        <Button variant="outlined" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
-        <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
-          {t("stop")}
-        </Button>
-      </ActionRow>
+      <div ref={focusButton}>
+        <ActionRow>
+          {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
+          <Button variant="outlined" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
+          <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
+            {t("stop")}
+          </Button>
+        </ActionRow>
+      </div>
     </div>
   );
 }

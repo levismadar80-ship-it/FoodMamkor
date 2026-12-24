@@ -70,7 +70,7 @@ const ON_PURPOSE = {
   "components/ui/DateField.jsx «סגירה»": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 
-const BACK_OUT = /^(?:ביטול|סגירה|סגרו|בטלו|חזרה(?: .*)?|סגירה בלי שינוי|לא|לא, .*|להשאיר .*)$/;
+const BACK_OUT = /^(?:ביטול|סגירה|סגרו|בטלו|סגירה בלי שינוי|לא|חזרה)$|^(?:חזרה |לא, |להשאיר )/;
 const TAKES_AWAY = /^(?:כן, )?(?:מחיק|מחק|למחוק|להסיר|הסר|הסירי|לבטל|בטלו |ביטול |ניתוק|לנתק|לרוקן|לחסום|לעצור|הפסקת|להפסיק)/;
 
 const message = (key) => {
