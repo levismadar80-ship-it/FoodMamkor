@@ -68,6 +68,7 @@ const ROUTES = [
   "/terms",
   "/join",
   "/join/tools",
+  "/join/instagram",
   "/register/producer",
 ];
 

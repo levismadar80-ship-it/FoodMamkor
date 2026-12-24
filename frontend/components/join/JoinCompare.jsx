@@ -16,10 +16,12 @@
  *           link there is the benefits block's «לרשימת הכלים המלאה», right
  *           above, so this block adds no second copy of it. MEH-4024 (23/12):
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
- *           in view and the rest open with a tap.
+ *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
+ *           has a page of its own, /join/instagram; the other places link to it.
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
+import { Link } from "@/i18n/navigation";
 import MoreDetails from "@/components/join/MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -35,19 +37,27 @@ export const COMPARE_ROWS = ["seen", "prices", "hours", "orders", "reviews", "op
 // rest are one tap away on /join/tools.
 export const SHORT_ROWS = ["seen", "prices", "orders"];
 
+/** The comparison's own page (MEH-4574). */
+export const JOIN_INSTAGRAM_PATH = "/join/instagram";
+// Its rows. `open` compares only a WhatsApp group: a public Instagram profile is
+// also open to anyone, so a page that weighs both leaves the row out (cold read, 24/12).
+export const PAGE_ROWS = COMPARE_ROWS.filter((key) => key !== "open");
+
 /** How many rows are in view before «עוד N הבדלים». */
 const OPEN_ROWS = 3;
 
 /**
- * @param {{ rows?: string[], embedded?: boolean }} props
+ * @param {{ rows?: string[], embedded?: boolean, page?: boolean }} props
  *   rows — which COMPARE_ROWS to show (all by default).
  *   embedded — inside a row that already carries the block's question (/join's
  *   FAQ): the heading is a plain line and every row is in view.
+ *   page — on /join/instagram: every row in view, no eyebrow (the h1 asks it),
+ *   no note (the page's own steps say it) and no link to itself.
  */
-export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = {}) {
+export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, page = false } = {}) {
   // Sync on purpose, like JoinBenefits: renders from the server page and stays testable in jsdom.
   const t = useTranslations("join.compare");
-  const shown = embedded ? rows : rows.slice(0, OPEN_ROWS);
+  const shown = embedded || page ? rows : rows.slice(0, OPEN_ROWS);
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (
     <ul className="flex flex-col gap-3">
@@ -72,18 +82,30 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
       ))}
     </ul>
   );
+  const fullLink = (
+    <p className="mt-2">
+      <Link
+        href={JOIN_INSTAGRAM_PATH}
+        data-testid="join-compare-full"
+        className="tap-area rounded font-semibold text-primary underline underline-offset-4 focus-ring"
+      >
+        {t("full_link")}
+      </Link>
+    </p>
+  );
   if (embedded) {
     return (
       <div data-testid="join-compare">
         <p className="mb-3 text-text/85 leading-relaxed">{t("heading")}</p>
         {list(shown)}
         <p className="mt-4 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+        {fullLink}
       </div>
     );
   }
   return (
     <section className="mb-10 sm:mb-20" data-testid="join-compare">
-      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>
+      {!page && <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>}
       <SectionHeading className="text-center mb-8">{t("heading")}</SectionHeading>
       {list(shown)}
       {more.length > 0 && (
@@ -91,7 +113,12 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
           {list(more)}
         </MoreDetails>
       )}
-      <p className="mt-3 text-center text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+      {!page && (
+        <div className="text-center">
+          <p className="mt-3 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+          {fullLink}
+        </div>
+      )}
     </section>
   );
 }

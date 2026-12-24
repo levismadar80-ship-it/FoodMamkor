@@ -1,0 +1,60 @@
+/**
+ * /join/instagram (MEH-4574): the comparison with Instagram and WhatsApp as a
+ * page of its own. Rendered with the real he.json. What must hold: the rows it
+ * weighs are fair (no row about a WhatsApp group only), it says when Instagram
+ * is enough and what Mehamakor lacks, and it leads to the price and sign-up.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import he from "../messages/he.json";
+
+const { translator } = vi.hoisted(() => ({ translator: { make: null } }));
+vi.mock("next-intl", async (importOriginal) => {
+  const actual = await importOriginal();
+  translator.make = (namespace) => actual.createTranslator({ locale: "he", namespace, messages: he });
+  return { ...actual, useTranslations: (ns) => translator.make(ns) };
+});
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => {},
+  getTranslations: async ({ namespace }) => translator.make(namespace),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : href.pathname} {...rest}>{children}</a>,
+}));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+
+import JoinInstagramPage from "@/app/[locale]/join/instagram/page";
+import JoinCompare, { PAGE_ROWS, SHORT_ROWS } from "@/components/join/JoinCompare";
+
+const renderPage = async () => render(await JoinInstagramPage({ params: Promise.resolve({ locale: "he" }) }));
+
+describe("/join/instagram", () => {
+  it("shows every row in view, without the row that is true only of a WhatsApp group", async () => {
+    await renderPage();
+    expect(screen.getAllByTestId("join-compare-row")).toHaveLength(PAGE_ROWS.length);
+    expect(PAGE_ROWS).not.toContain("open");
+    expect(screen.queryByTestId("join-compare-more")).toBeNull();
+    expect(screen.queryByTestId("join-compare-note")).toBeNull();
+    expect(screen.queryByTestId("join-compare-full")).toBeNull();
+  });
+
+  it("says when Instagram is enough and what Mehamakor does not have", async () => {
+    await renderPage();
+    for (const key of ["enough", "helps", "missing"]) {
+      expect(within(screen.getByTestId(`join-instagram-${key}`)).getAllByRole("listitem")).toHaveLength(3);
+    }
+  });
+
+  it("answers the price with its commission and links to the price list and sign-up", async () => {
+    await renderPage();
+    const cost = screen.getByTestId("join-instagram-cost");
+    expect(cost).toHaveTextContent("עמלה");
+    expect(within(cost).getByRole("link")).toHaveAttribute("href", "/join/pricing");
+    expect(screen.getByTestId("join-instagram-cta")).toHaveAttribute("href", "/register/producer");
+  });
+
+  it.each([["/join", { rows: SHORT_ROWS, embedded: true }], ["/join/tools", {}]])("the block on %s links here", (_where, props) => {
+    render(<JoinCompare {...props} />);
+    expect(screen.getByTestId("join-compare-full")).toHaveAttribute("href", "/join/instagram");
+  });
+});

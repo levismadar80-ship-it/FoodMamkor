@@ -1259,6 +1259,12 @@
     "staff_invite": {
       "description": "Handling a business's orders on Mehamakor"
     },
+    "join_instagram": {
+      "title": "Instagram or an online shop for a food business?",
+      "description": "What Instagram and a WhatsApp group give a food business, what a shop on Mehamakor adds, when you don't need one, and how to use both.",
+      "og_title": "You have Instagram. Do you need an online shop too?",
+      "og_description": "A short comparison for food businesses, and when Instagram is enough."
+    },
     "join_tools": {
       "title": "All the tools for businesses",
       "description": "What a business gets on Mehamakor: its own online shop, the map, orders, delivery, reviews and stats. Free during the launch, and we can make the shop for you.",
@@ -6189,26 +6195,56 @@
       "product_name": "Extra virgin olive oil",
       "product_city": "Pardes Hanna"
     },
+    "instagram": {
+      "h1": "I have Instagram or a WhatsApp group. Do I need an online shop too?",
+      "lead": "You don't have to give up what already works for you. Mehamakor is a site where people look for food from local businesses. You open a shop there and get one link with your products, prices and hours that you can send to anyone who asks.",
+      "enough_title": "When Instagram or WhatsApp is enough",
+      "enough": {
+        "known": "You sell only to people who already know you and aren't looking for new customers",
+        "few": "You have few products and are happy to answer everyone by message",
+        "full": "Everything you make sells, and there is no room for more orders"
+      },
+      "helps_title": "When an online shop helps",
+      "helps": {
+        "asked": "People keep asking what it costs, when you're open and where you deliver",
+        "lost": "Orders get lost among the messages",
+        "new": "You want people who don't follow you to be able to find you too"
+      },
+      "missing_title": "What Mehamakor doesn't have",
+      "missing": {
+        "payment": "There is no payment on the site. Customers pay you directly.",
+        "delivery": "We don't deliver. You choose pickup, delivery or both.",
+        "young": "Mehamakor is a young site, and Instagram has far more people."
+      },
+      "both_title": "How to use both",
+      "both": {
+        "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check and publish.",
+        "link": "Put the shop link in your Instagram bio and in the WhatsApp group description.",
+        "post": "Keep posting as usual, and when someone asks about a price or your hours, send the link."
+      },
+      "checked": "This comparison was checked in December 2026. WhatsApp and Instagram are Meta services, and Mehamakor is not connected to Meta."
+    },
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
       "heading": "What an online shop on Mehamakor adds to Instagram and WhatsApp",
       "more_rows": "{count, plural, one {# more difference} other {# more differences}}",
+      "full_link": "See the full comparison",
       "col_social": "Instagram or WhatsApp",
       "col_page": "A shop on Mehamakor",
       "rows": {
         "seen": {
           "topic": "Who finds you",
-          "social": "People who already follow you or are in the group",
+          "social": "Mostly people who already follow you or are in the group",
           "page": "Also people looking for food near them, on the map and in site search"
         },
         "prices": {
           "topic": "Where customers see what you sell and for how much",
-          "social": "In posts and stories",
+          "social": "In posts, stories or a WhatsApp Business catalog",
           "page": "Everything you offer, with prices, in one place"
         },
         "hours": {
           "topic": "When you're open and where",
-          "social": "Customers ask you in a message",
+          "social": "On your profile, if you filled it in, or in a reply to a message",
           "page": "Hours, location and delivery areas are in the shop"
         },
         "orders": {
