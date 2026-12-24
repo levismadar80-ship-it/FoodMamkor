@@ -64,6 +64,12 @@ def test_the_switch_stays_off_while_a_known_hole_is_open():
     assert not pricing.SWITCH_ON_BLOCKERS or pricing.BILLING_PHASE == "launch"
 
 
+def test_no_notice_goes_out_while_something_it_must_say_is_missing():
+    """The notice leaves 60 days before the phase moves, so SWITCH_ON_BLOCKERS
+    alone would let it out; it has its own list."""
+    assert not pricing.NOTICE_BLOCKERS or pricing.BILLING_NOTICES_OPEN is False
+
+
 def test_every_state_has_an_answer_and_closed_states_are_real_states():
     assert capabilities.CLOSED_STATES < set(BILLING_STATES)
     assert capabilities.LAUNCH_STATE in BILLING_STATES

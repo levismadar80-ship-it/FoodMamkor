@@ -117,7 +117,8 @@ BILLING_PHASES: Final = ("launch", "billing")
 # MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
-# change. False = the admin's button answers 409 and no email leaves.
+# change. False = the admin's button answers 409 and no email leaves. It stays
+# False while NOTICE_BLOCKERS, below, lists anything.
 BILLING_NOTICES_OPEN: bool = False
 
 # The wording a business ticks to get its receipts by email
@@ -195,6 +196,21 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
     # would give or take the reduced rate by the wrong date.
     "launch-joiner-date-after-draft-merge",
+    # /privacy says the receipt details are kept seven years from the end of
+    # the tax year (billing_receipts in frontend/messages). Nothing deletes a
+    # row after that; the only delete is of a business never asked to pay
+    # (services/billing_receipt_details.py forget_unused).
+    "receipt-details-deleted-after-seven-years",
+)
+
+# What the first written notice still lacks. It leaves notice_days BEFORE the
+# phase moves, so SWITCH_ON_BLOCKERS does not hold it back; a test keeps
+# BILLING_NOTICES_OPEN False while this is not empty.
+NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
+    # Businesses joined under terms that left whoever does not choose with a
+    # free page only. The email (services/billing_notice.py) neither says that
+    # the terms changed nor links to §11 (found 24/12/2026).
+    "notice-says-the-terms-changed-and-links-to-them",
 )
 
 
