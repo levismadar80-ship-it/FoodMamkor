@@ -9718,7 +9718,7 @@
           "consent": "We agree to get receipts from Mehamakor by email, as a computerized document and not on paper.",
           "save": "Save details",
           "by_mail": "Prefer not to get receipts by email? <contact>Write to us</contact> before the first payment.",
-          "saved": "Receipts are issued to {name} and sent to {email}. You agreed to receipts by email on {date}.",
+          "saved": "Receipts are issued to <name></name> and sent to <email></email>. You agreed to receipts by email on {date}.",
           "change": "Change details",
           "name_missing": "Please fill in the registered name of the business.",
           "email_invalid": "Please fill in a valid email address.",

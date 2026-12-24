@@ -160,8 +160,8 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         {details && !changing && (
           <p className="break-words text-text" data-testid="billing-receipt-saved">
             {t.rich("saved", {
-              name: <bdi key="name">{details.payer_name}</bdi>,
-              email: <bdi key="email" dir="ltr" className="[overflow-wrap:anywhere]">{details.email}</bdi>,
+              name: () => <bdi>{details.payer_name}</bdi>,
+              email: () => <bdi dir="ltr" className="[overflow-wrap:anywhere]">{details.email}</bdi>,
               date: formatDate(details.consented_on, locale),
             })}
           </p>
