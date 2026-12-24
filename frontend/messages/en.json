@@ -7632,6 +7632,11 @@
       },
       "greeting": "Hi {name}",
       "welcome_subtitle_generic": "Welcome to managing your business",
+      "passkey_offer": {
+        "heading": "Sign in without a password next time?",
+        "body": "With a fingerprint, face recognition or your screen lock. The usual sign-in keeps working.",
+        "cta": "Turn on"
+      },
       "attention": {
         "title": "Waiting for you",
         "reviews": "{count, plural, one {One review without a reply} other {# reviews without a reply}}",

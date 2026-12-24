@@ -48,11 +48,14 @@ const NOT_FOR_THIS_ACCOUNT = [403, 404];
 /** @typedef {{ id: string, name: string | null, created_at: string, last_used_at: string | null }} Device */
 /** @typedef {"password" | "google" | "apple"} Method */
 
-/** The list, asked for by the page too, so the tab opens with an answer. */
-export function useOwnerPasskeys() {
+/**
+ * The list, asked for by the page too, so the tab opens with an answer.
+ * @param {{ enabled?: boolean }} [options]
+ */
+export function useOwnerPasskeys({ enabled = true } = {}) {
   const { user } = useAuth();
   return useUserApi("/auth/owner-passkey", {
-    enabled: user?.role === "producer",
+    enabled: enabled && user?.role === "producer",
     view: "parsed",
     transform: (/** @type {unknown} */ raw) => OwnerPasskeysSchema.parse(raw),
   });
