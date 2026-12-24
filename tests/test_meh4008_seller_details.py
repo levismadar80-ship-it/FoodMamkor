@@ -9,10 +9,13 @@ order, not only before it (Consumer Protection Law §14ג: a written record).
 """
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrderNotification
 from app.services import product_order_outbox as outbox
-from app.services.product_order_actions import cancel_until
+from app.services import product_order_views as views
+from app.services.product_order_actions import buyer_can_cancel, cancel_until, cutoff_hours
+from app.models.utc_datetime import as_utc
 from app.services.product_order_state import Actor, apply_transition
 from app.services.product_order_views import buyer_view
 from tests.conftest import make_user
@@ -120,10 +123,29 @@ def test_the_confirmation_email_and_page_say_until_when_to_cancel(db, monkeypatc
     order = due_order(db, shop, "confirmed", user_id=buyer.id)
     owe_now(db, order, *CONFIRMED_EMAIL)
     outbox.dispatch_due(db)
-    assert "אפשר לבטל עד " in wire.mail[0][2]
     view = buyer_view(db, order)
+    until = as_utc(view["cancel_until"]).astimezone(ZoneInfo("Asia/Jerusalem"))
+    line = next(l for l in wire.mail[0][2].splitlines() if "אפשר לבטל עד " in l)
+    assert f"{until:%H:%M}" in line
     assert view["cancel_until"] is not None
     assert view["cancel_until"] <= order.slot_start
+
+
+def test_the_button_and_its_deadline_read_the_clock_once(db, monkeypatch):
+    shop = Shop(db)
+    order = due_order(db, shop, "confirmed")
+    deadline = buyer_view(db, order)["cancel_until"]
+    # A clock that crosses the deadline between two reads.
+    ticks = iter([deadline, deadline + timedelta(seconds=1)])
+    monkeypatch.setattr(views, "utc_now", lambda: next(ticks, deadline))
+    view = buyer_view(db, order)
+    assert view["can_cancel"] is (view["cancel_until"] is not None)
+    for late, open_ in ((-1, True), (0, True), (1, False)):
+        now = deadline + timedelta(seconds=late)
+        cutoff = cutoff_hours(db, order)
+        assert buyer_can_cancel(order, cutoff, now) is open_
+        assert (cancel_until(order, cutoff, now) is not None) is open_
+    db.rollback()
 
 
 def test_no_deadline_once_packed_or_past(db):

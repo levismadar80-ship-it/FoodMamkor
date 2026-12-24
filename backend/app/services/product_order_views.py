@@ -338,6 +338,7 @@ class _BuyerFacts:
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
+        now = utc_now()  # one reading: the button and its deadline agree
         return {
             **_common(order),
             "producer_name": name or "",
@@ -350,8 +351,8 @@ class _BuyerFacts:
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
-            "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
-            "cancel_until": cancel_until(order, cutoff, utc_now()),
+            "can_cancel": buyer_can_cancel(order, cutoff, now),
+            "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
