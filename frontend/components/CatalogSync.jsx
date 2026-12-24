@@ -67,9 +67,11 @@ function toConnections(data) {
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
- * @param {{ onSynced: () => void, hidden?: boolean }} props
+ * `beforeWrite`: called when the panel opens and when a run starts (a delete that
+ * waits for its undo goes first, MEH-4467).
+ * @param {{ onSynced: () => void, hidden?: boolean, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false }) {
+export default function CatalogSync({ onSynced, hidden = false, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tErr = useTranslations("error");
@@ -148,6 +150,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
   };
 
   const uploadCsv = (/** @type {File} */ f, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
     const fd = new FormData();
     fd.append("file", f, f.name);
     fd.append("consent", "true");
@@ -155,8 +158,10 @@ export default function CatalogSync({ onSynced, hidden = false }) {
     return api.post("/producers/me/catalog-connections/csv", fd);
   };
 
-  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) =>
-    api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
+    return api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  };
 
   const submit = async () => {
     setFieldError("");
@@ -281,15 +286,15 @@ export default function CatalogSync({ onSynced, hidden = false }) {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")} disabled={busy}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>
-                    {busy ? t("reading") : t("run")}
+                    {t("run")}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")} disabled={busy}
                     leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
                     data-testid="catalog-upload-new" onClick={() => fileRef.current?.click()}>
-                    {busy ? t("reading") : t("upload_new")}
+                    {t("upload_new")}
                   </Button>
                 )}
                 <Button type="button" size="sm" variant="ghost" disabled={busy}
@@ -316,7 +321,8 @@ export default function CatalogSync({ onSynced, hidden = false }) {
     return (
       <div data-testid="catalog-button" className="mb-4">
         <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-          onClick={() => { setOpen(true); setError(""); setResult(null); }}>
+          className="w-full sm:w-auto"
+          onClick={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
           {t("button")}
         </Button>
         {resultBlock}
@@ -376,8 +382,8 @@ export default function CatalogSync({ onSynced, hidden = false }) {
       {resultBlock}
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={submit} loading={busy} disabled={busy} data-testid="catalog-submit">
-          {busy ? t("reading") : source === "sheet" ? t("submit_sheet") : t("submit_csv")}
+        <Button type="button" onClick={submit} loading={busy} loadingText={t("reading")} disabled={busy} data-testid="catalog-submit">
+          {source === "sheet" ? t("submit_sheet") : t("submit_csv")}
         </Button>
         <Button type="button" variant="ghost" disabled={busy}
           onClick={() => { setOpen(false); setError(""); setFieldError(""); setResult(null); setRetry(null); }}>

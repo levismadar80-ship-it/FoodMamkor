@@ -15,7 +15,8 @@
  *           stock (27/11: «+» stops at what is left, «נשארו N» at 3 or less,
  *           «אזל לימים הקרובים» when no offered day has any left); a bin in
  *           place of «−» at 1, «+» off at the per-item cap with its reason
- *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12)
+ *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12);
+ *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12)
  */
 
 import { useEffect, useRef } from "react";
@@ -25,6 +26,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
+import { flyToCart } from "@/lib/fly-to-cart";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
@@ -32,6 +34,8 @@ const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-rin
 // does not compete with the page's one green button (Sapir 22/12).
 const FILLED = "bg-action-primary text-white";
 const OUTLINED = "border border-action-primary text-action-primary bg-surface";
+// How long a press waits for its quantity to come back (it is there on the next draw).
+const PRESS_MS = 1000;
 
 /**
  * @param {{
@@ -46,6 +50,9 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
   const moved = useRef(/** @type {number | null} */ (null));
+  // The qty an adding press asked for, and until when it counts: a refused add
+  // leaves it behind, and a later change from another tab is not this press.
+  const added = useRef(/** @type {{ want: number, until: number } | null} */ (null));
   // Daily stock: the most she can pick on any offered day; null = no limit.
   const left = typeof product.left === "number" ? product.left : null;
   /** @param {number} n */
@@ -70,10 +77,18 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
     )?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on qty only; plusOff reads this render's props
   }, [qty]);
+  // On a product row the photo travels to the bag once the add went through:
+  // a refused one (cart full) leaves qty as it was, and this does not run.
+  useEffect(() => {
+    const press = added.current;
+    added.current = null;
+    if (press && press.want === qty && performance.now() < press.until) flyToCart(root.current);
+  }, [qty]);
   /** @param {number} next */
   const set = (next) => {
     const hides = (qty === 0) !== (next === 0) || (!plusOff(qty) && plusOff(next));
     moved.current = hides ? next : null;
+    added.current = next > qty ? { want: next, until: performance.now() + PRESS_MS } : null;
     onChange(product.id, next);
   };
   // Sold out with nothing picked: the words alone. With some already in the

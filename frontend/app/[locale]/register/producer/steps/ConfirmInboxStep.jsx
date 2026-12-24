@@ -8,6 +8,7 @@
 import { Link } from "@/i18n/navigation";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/button-look";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmInboxStep({ router, t }) {
@@ -16,9 +17,11 @@ export default function ConfirmInboxStep({ router, t }) {
       <div className="w-16 h-16 rounded-full bg-background mx-auto mb-4 flex items-center justify-center" aria-hidden="true">
         <EnvelopeSimple size={32} className="text-fg-muted" aria-hidden="true" />
       </div>
-      <h2 className="font-headline-lg text-3xl font-bold text-text mb-2">{t("auth.register.producer.success.inbox_title")}</h2>
-      <p className="text-fg-muted text-sm mb-3">{t("auth.register.producer.success.inbox_body")}</p>
-      <p className="text-fg-muted text-xs mb-3">{t("auth.register.producer.success.inbox_hint")}</p>
+      <h2 className="font-headline-lg text-3xl font-bold text-text mb-2 text-balance">{t("auth.register.producer.success.inbox_title")}</h2>
+      {/* MEH-328: the «if there is no account yet» stays. The screen is the same for
+          an address that already has an account, so it never says which. */}
+      <p className="text-fg-muted text-sm mb-3 text-balance">{t("auth.register.producer.success.inbox_body")}</p>
+      <p className="text-fg-muted text-sm mb-3 text-balance">{t("auth.register.producer.success.inbox_hint")}</p>
       {/* MEH-2492: say the next step up front — the link verifies, it does not log in. */}
       <p className="text-text text-sm font-medium mb-6" data-testid="register-confirm-next-step">
         {t("auth.register.producer.success.inbox_next")}
@@ -33,9 +36,9 @@ export default function ConfirmInboxStep({ router, t }) {
         <Link
           href={`/login?redirect=${encodeURIComponent("/producer/dashboard")}`}
           data-testid="register-confirm-dashboard-cta"
-          className="w-full sm:max-w-xs bg-primary-dark text-white px-6 py-3 rounded-full hover:bg-primary transition font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={`${buttonLook("primary", "lg")} w-full sm:max-w-xs`}
         >
-          {t("auth.register.producer.success.cta")}
+          {t("auth.register.producer.success.inbox_cta")}
         </Link>
         <Pressable
           onClick={() => router.push("/")}

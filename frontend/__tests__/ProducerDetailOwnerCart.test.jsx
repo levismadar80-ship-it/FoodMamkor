@@ -9,7 +9,7 @@ const state = { user: null };
 const sectionProps = [];
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="order-sheet" /> }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock("@/components/ImageGallery", () => ({ default: () => null }));

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a business-dashboard page hand-rolls an empty state, a
+#           back link or a text arrow that a shared component already owns
+#           (MEH-999).
+#
 # ui-pattern-guard.sh — grep-level guard against the three producer-dashboard
 # UI-consistency defects fixed in MEH-999 (QA sweep, 26/07/2026).
 #

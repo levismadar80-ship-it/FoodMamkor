@@ -25,6 +25,7 @@ from app.limits import (
     cap_list,
 )
 from app.schemas.schemas import reject_emoji
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 
 MAX_GROUP_NAME = 40
@@ -77,7 +78,7 @@ class ProductGroupIn(BaseModel):
         return cleaned
 
 
-class ProductGroupsIn(BaseModel):
+class ProductGroupsIn(SeenMixin):  # MEH-3625
     """The whole ordered list. Absent ids are deleted, order is list order."""
 
     groups: list[ProductGroupIn] = Field(..., max_length=MAX_PRODUCT_GROUPS * 2)

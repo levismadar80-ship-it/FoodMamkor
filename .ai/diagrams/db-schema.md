@@ -21,6 +21,7 @@
 ```mermaid
 erDiagram
     users ||--o{ favorites : "saves"
+    users ||--o| favorite_share_links : "shares favorites (MEH-4783)"
     users ||--o{ saved_items : "saves (MEH-2556)"
     producers ||--o{ delivery_waitlist : "waited_for_by (MEH-2618)"
     users |o--o{ delivery_waitlist : "left_while_signed_in (SET NULL)"
@@ -84,8 +85,8 @@ erDiagram
         boolean is_test "MEH-2952 — NOT NULL default false; hidden by is_business(); never in a response"
         float avg_rating "cached aggregate"
         int reviews_count "cached aggregate"
-        boolean is_available_today "legacy — unread, unwritten, in no response (MEH-2272); MEH-2273 drops it"
-        string availability_status "legacy — unread, unwritten, in no response (MEH-2272); MEH-2273 drops it"
+        boolean is_available_today "legacy — outside the ORM mapping (MEH-903); MEH-2273 drops it"
+        string availability_status "legacy — outside the ORM mapping (MEH-903); MEH-2273 drops it"
         string availability_state "accepting_orders|on_vacation (MEH-2758 pause-only writes; MEH-2782 removed available_today|full_this_week)"
         date vacation_until "nullable — null with on_vacation = «סגור זמנית» (MEH-4571)"
         date opening_date "nullable — future date = «נפתח בקרוב», no orders until then (MEH-4571)"
@@ -108,6 +109,7 @@ erDiagram
         string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
+        string tiktok "nullable — MEH-4564, VARCHAR(200) — TikTok page address"
         string reservation_url "nullable — MEH-4564, VARCHAR(500) — table-booking link"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"
         text risk_reasoning "nullable — one-sentence Hebrew explanation, truncated to 500 chars"
@@ -493,6 +495,21 @@ erDiagram
         timestamp created_at "deleted after 30 days"
     }
 
+    email_log {
+        uuid id PK
+        string kind "services/email_log.py EMAIL_KINDS (MEH-3404)"
+        string outcome "sent | redirected | failed (CHECK)"
+        uuid user_id FK "nullable, SET NULL"
+        uuid producer_id "business at send time, no FK"
+        string recipient_hash "keyed fingerprint, never the address"
+        string recipient_domain
+        string resend_email_id "joins email_events for the delivery status"
+        string error "exception class of a failed send"
+        timestamp resent_at "last «send again»"
+        timestamp created_at "deleted after 30 days"
+        timestamp updated_at
+    }
+
     oauth_grants {
         uuid id PK
         uuid user_id FK "CASCADE"
@@ -544,6 +561,22 @@ erDiagram
         uuid consented_by FK "users, SET NULL"
     }
 
+    producer_faqs {
+        uuid id PK
+        uuid producer_id FK
+        string question "1-120 chars"
+        text answer "1-500 chars"
+        datetime created_at
+        datetime updated_at
+    }
+    producer_unanswered_topics_monthly {
+        uuid producer_id PK
+        date month PK "first day of the Israel month"
+        string topic PK "closed list, never the question"
+        int asked
+        datetime created_at
+        datetime updated_at
+    }
     social_posts {
         uuid id PK "MEH-3325, MEH-3324"
         uuid producer_id FK "SET NULL (a published post stays findable); one queued row per business"
@@ -722,6 +755,11 @@ erDiagram
     experiences ||--o{ registrations : "on-site sign-ups (MEH-2763)"
     producers ||--o{ billable_events : "bookings counted (MEH-3179)"
     producers ||--o| business_billing : "billing state (MEH-3180)"
+    producers ||--o{ billing_notices : "written notices (MEH-3180)"
+    producers ||--o{ billing_tracks : "track chosen (MEH-3180)"
+    producers ||--o{ billing_statements : "one a month (MEH-3180)"
+    producers ||--o{ billing_state_changes : "state history (MEH-3180)"
+    billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
 
@@ -824,6 +862,7 @@ erDiagram
         int price_list_version
         string status "counted|voided"
         timestamp voided_at
+        date item_date "MEH-3180, no writer yet"
         timestamp created_at
     }
 
@@ -1143,6 +1182,8 @@ erDiagram
     product_option_groups ||--o{ product_option_links : "dishes that use it"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
+    producers ||--o{ producer_faqs : "questions it answers itself, up to 10 (MEH-3506)"
+    producers ||--o{ producer_unanswered_topics_monthly : "topics the chat could not answer, counts only (MEH-3506)"
     producers ||--o{ social_posts : "brand posts about the business (MEH-3325)"
     catalog_connections ||--o{ catalog_sync_runs : "run log"
     catalog_connections |o--o{ products : "synced items, SET NULL"
@@ -1283,6 +1324,12 @@ erDiagram
 > `product_order` to the `billable_events.kind` CHECK (MEH-3216). Adds one
 > table → **`EXPECTED_TABLES` 51 → 52**, edited once on the merge train together
 > with the product-orders tables. Migration `f7d1b4c8e563`.
+
+> **MEH-3180 stage 2 — billing records (23/12/2026):** `billing_notices`,
+> `billing_tracks`, `billing_statements`, `billing_adjustments`,
+> `billing_state_changes`, and `billable_events.item_date`. They outlive the
+> business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
+> docs/DATA.md. Migration `b7e3d9c1a5f2`.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

@@ -222,30 +222,17 @@ def test_protected_owner_cannot_be_demoted(
     assert _role_in_db(db, owner.id) == owner_role
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "MEH-2890 known gap: POST /admin/users/{id}/block has no protected-owner "
-        "guard, so any admin can lock the site owner out. Fix needs approved "
-        "copy — tracked on MEH-2890, not fixed here."
-    ),
-    raises=KnownGap,
-)
 def test_protected_owner_cannot_be_blocked(client, db, protected_owner_email):
+    """Was a known gap (strict xfail) until account_guards.assert_can_toggle_block
+    (Refs MEH-4467)."""
     admin = make_user(db, role="admin")
     owner = make_user(db, role="admin", email=protected_owner_email)
 
     resp = client.post(f"/admin/users/{owner.id}/block", headers=auth_header(admin))
 
-    # Plain assert first: a moved route (404/405) or a bad admin token (401)
-    # is a real failure, never the documented gap.
-    assert resp.status_code in (200, 403), resp.text
+    assert resp.status_code == 403, resp.text
     db.expire_all()
-    is_blocked = db.query(User).filter(User.id == owner.id).one().is_blocked
-    if resp.status_code == 200:
-        assert is_blocked is True, "200 but the owner is not blocked"
-        raise KnownGap("an admin blocked the protected owner (200, is_blocked=True)")
-    assert is_blocked is False
+    assert db.query(User).filter(User.id == owner.id).one().is_blocked is False
 
 
 # --------------------------------------------------------- invalid input

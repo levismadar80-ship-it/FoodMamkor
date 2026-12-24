@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import { SkeletonList, SkeletonTable, SkeletonForm, SkeletonTiles } from "@/components/Skeleton";
+import { SkeletonList, SkeletonRows, SkeletonTable, SkeletonForm, SkeletonTiles } from "@/components/Skeleton";
 
 /**
  * MEH-2601 — the four shape skeletons share one contract: a role="status"
@@ -16,9 +16,8 @@ const LABEL = "בטעינה…";
 
 function noVisibleText(status) {
   const sr = status.querySelector(".sr-only");
-  // The styled-jsx <style> block is text in jsdom, never on screen.
   return Array.from(status.childNodes)
-    .filter((n) => n !== sr && n.nodeName !== "STYLE")
+    .filter((n) => n !== sr)
     .map((n) => n.textContent)
     .join("");
 }
@@ -34,20 +33,20 @@ describe("shape skeletons", () => {
   });
 
   it("SkeletonTable: wide rows carry `cols` cells and the phone stack is capped at 4 cards", () => {
-    const { container } = render(<SkeletonTable rows={6} cols={5} label={LABEL} />);
-    const wide = container.querySelector('[data-testid="skeleton-table-wide"]');
+    render(<SkeletonTable rows={6} cols={5} label={LABEL} />);
+    const wide = screen.getByTestId("skeleton-table-wide");
     // header + 6 rows, each a grid of 5 cells
     expect(wide.children).toHaveLength(7);
     expect(wide.children[1].children).toHaveLength(5);
-    const narrow = container.querySelector('[data-testid="skeleton-table-stack"]');
+    const narrow = screen.getByTestId("skeleton-table-stack");
     expect(narrow.children).toHaveLength(4);
     expect(noVisibleText(screen.getByRole("status"))).toBe("");
   });
 
   it("SkeletonTable with rows=2 draws 2 wide rows and 2 phone cards — the cap only clips above 4", () => {
-    const { container } = render(<SkeletonTable rows={2} cols={3} label={LABEL} />);
-    expect(container.querySelector('[data-testid="skeleton-table-wide"]').children).toHaveLength(3); // header + 2
-    expect(container.querySelector('[data-testid="skeleton-table-stack"]').children).toHaveLength(2);
+    render(<SkeletonTable rows={2} cols={3} label={LABEL} />);
+    expect(screen.getByTestId("skeleton-table-wide").children).toHaveLength(3); // header + 2
+    expect(screen.getByTestId("skeleton-table-stack").children).toHaveLength(2);
   });
 
   it("count=0 / fields=0 render the status wrapper with the label and no boxes (0-state)", () => {
@@ -67,5 +66,17 @@ describe("shape skeletons", () => {
   it("SkeletonTiles draws `count` tiles and passes a test id through", () => {
     render(<SkeletonTiles count={4} label={LABEL} testId="admin-home-skeleton" />);
     expect(screen.getByTestId("admin-home-skeleton").querySelectorAll('[aria-hidden="true"]')).toHaveLength(4);
+  });
+
+  it("SkeletonRows draws `count` rows of `lines` bars, a thumbnail only when asked", () => {
+    const { container, unmount } = render(<SkeletonRows count={2} lines={3} label={LABEL} />);
+    const status = screen.getByRole("status");
+    expect(status.querySelector(".sr-only")).toHaveTextContent(LABEL);
+    expect(status.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".skeleton-box")).toHaveLength(6);
+    expect(noVisibleText(status)).toBe("");
+    unmount();
+    render(<SkeletonRows count={1} thumb="w-10 h-10 rounded-full" label={LABEL} />);
+    expect(screen.getByRole("status").querySelectorAll(".skeleton-box")).toHaveLength(2);
   });
 });

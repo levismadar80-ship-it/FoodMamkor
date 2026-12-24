@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when an E2E spec opens or requests a seeded row by a numeric
+#           id, because CI and staging number the same rows differently
+#           (MEH-4408).
+#
 # e2e-seeded-id-guard.sh — BLOCKING guard (MEH-4408): an E2E spec never
 # navigates to, or requests, a seeded row by a numeric id written in the spec.
 #

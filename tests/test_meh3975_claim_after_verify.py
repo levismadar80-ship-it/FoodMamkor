@@ -63,7 +63,7 @@ def test_register_rejects_malformed_claim_code(client, monkeypatch, bad):
 def _capture_send(monkeypatch):
     sent = {}
 
-    def fake_send(to, subject, body, html=None, test_cause=False):
+    def fake_send(to, subject, body, html=None, test_cause=False, kind=None):
         sent["body"] = body
         sent["html"] = html
         return True

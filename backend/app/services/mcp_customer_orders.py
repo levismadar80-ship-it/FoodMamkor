@@ -73,7 +73,7 @@ from app.services.product_order_create import (
     check_order,
     create_order,
 )
-from app.services.product_order_outbox import item_line_text
+from app.services.product_order_copy import item_line_text
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -439,7 +439,7 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
             via_app=ctx.session.grant.client_name,
         )
     except HTTPException as exc:
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
             raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
     except ToolInputError:
@@ -524,7 +524,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
         )
     except HTTPException as exc:
         db.rollback()
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
             # MEH-3680: from the 4th order to her phone within an hour the
             # site asks for a code again; the chat cannot take one.
             raise ToolInputError(_NEEDS_CODE) from None

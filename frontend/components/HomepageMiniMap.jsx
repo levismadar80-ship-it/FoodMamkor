@@ -28,18 +28,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
+import BasemapTiles from "@/components/BasemapTiles";
 import { ArrowRight, MapTrifold } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import "leaflet/dist/leaflet.css";
 
 import { fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { stashHomeReturnPosition } from "@/lib/home-return-position";
 import { styleForProducer } from "@/lib/category-registry";
+import { PIN_SHADOW } from "@/lib/basemap";
 import { primaryPoint } from "@/lib/producer-points";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -51,7 +54,7 @@ import { MARKET } from "@/lib/site-region";
 // fixed Tel-Aviv frame. (Chosen over /map's then-current Jerusalem center
 // 31.7683,35.2137 as a neutral country-level fallback before the marker bounds
 // are known. Historical note — MEH-939: /map's default has since moved to the
-// MEH-932 producer band [32.4, 34.95]; this pre-fit fallback is independent of
+// MEH-932 producer band [32.28, 35.02]; this pre-fit fallback is independent of
 // that change and stays [32.0853, 34.7818].)
 /** @type {[number, number]} */
 // MEH-4443: both from the market table (Israel: [32.0853, 34.7818], zoom 8).
@@ -87,7 +90,7 @@ function createPreviewMarker(producer) {
       background:${color};
       border:2px solid #fff;
       display:flex;align-items:center;justify-content:center;
-      box-shadow:0 2px 6px rgba(0,0,0,0.18);
+      box-shadow:${PIN_SHADOW};
     ">${iconSvg}</div>`;
   return L.divIcon({
     html,
@@ -280,12 +283,7 @@ export default function HomepageMiniMap() {
               zoomControl={false}
               attributionControl={true}
             >
-              {/* MEH-3077: per-tile referrerPolicy — OSM 403s a tile with no Referer. */}
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
+              <BasemapTiles />
               <DisableNonClickZoom />
               <CanvasClickToFullMap onOpen={openFullMap} />
               <FitToBusinesses points={plottable} />

@@ -17,7 +17,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
@@ -27,6 +27,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   ClaimClient
@@ -451,6 +452,7 @@ function isCloudinaryUrl(value) {
 }
 
 function Preview({ preview, kicker }) {
+  const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
   const src = isCloudinaryUrl(preview.image)
@@ -467,7 +469,7 @@ function Preview({ preview, kicker }) {
       <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
       </PageTitle>
-      {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
+      {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>
   );
@@ -479,7 +481,7 @@ function PrimaryLink({ href, children, testid }) {
     <Link
       href={href}
       data-testid={testid}
-      className="min-h-touch w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white rounded-full px-6 py-2 font-medium hover:bg-primary-dark transition"
+      className={`${buttonLook()} w-full sm:w-auto`}
     >
       {children}
     </Link>

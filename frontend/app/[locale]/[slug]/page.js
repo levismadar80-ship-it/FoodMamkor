@@ -6,7 +6,6 @@ import { buildProducerMetadata, buildJsonLd, buildTitleNoBrand, serializeJsonLd 
 import { API_URL } from "@/lib/env";
 import * as Sentry from "@sentry/nextjs";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
-import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 // MEH-1119: isSlugShaped (+ its RESERVED / SLUG_SHAPE / SCANNER_PREFIXES) moved
 // to lib/slug.js — a non-Page `export` in a page.js file breaks the Next Page
@@ -117,13 +116,9 @@ async function getProducerActivities(producerId, slug) {
   }
 }
 
-// MEH-3950 · MEH-4143: the review quote under the header, picked on the
-// server so it is in the first frame. Read in the browser, it landed ~1.5 s
-// after the page and pushed the contact card and everything under it down
-// 116px on a phone (CLS 0.06–0.10). MEH-4452 (10/12): the same page-1 body
-// also seeds the reviews list, so its rows and the rating bars are in the
-// first frame too (read in the browser they grew the section by up to 72px
-// after the paint). A business with no reviews makes no read (null). Any
+// MEH-4452 (10/12): page 1 of the reviews, read on the server, so the list's
+// rows and the rating bars are in the first frame (read in the browser they
+// grew the section by up to 72px after the paint). A business with no reviews makes no read (null). Any
 // failure returns undefined and the browser reads it as before — a missing
 // page must never cost the page. Same cache tag and the same short timeout
 // as the activities above.
@@ -232,8 +227,6 @@ export default async function ProducerSlugPage(props) {
     // read is 0, which keeps the links on /producers?category=<id>.
     categoryTotals(producer.categories?.slice(0, 1) ?? []),
   ]);
-  // null = no reviews (no quote), undefined = not read (the browser reads it).
-  const reviewExcerpt = reviewsPage ? excerptFromReviewsPage(reviewsPage) : reviewsPage;
 
   return (
     <>
@@ -253,7 +246,6 @@ export default async function ProducerSlugPage(props) {
           key={slug}
           initialProducer={producer}
           initialActivities={activities}
-          initialReviewExcerpt={reviewExcerpt}
           initialReviewsPage={reviewsPage ?? null}
           initialOtherBusinesses={otherBusinesses}
           initialCategoryTotals={categoryCounts}

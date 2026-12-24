@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, ChatCircle, Wallet } from "@phosphor-icons/react";
 import { normalizePhone, getWhatsAppHref, formatPrice } from "@/lib/utils";
 import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
-import { ownerQuestionPairs, CITY_PLACEHOLDER } from "@/lib/resolved-questions";
+import { answeredByOwner, ownerFaqs, ownerQuestionPairs, CITY_PLACEHOLDER } from "@/lib/resolved-questions";
 import { isWhatsAppPrimary } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-tracking";
 // eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; labels and row count do not read it (quickAnswers.test.js)
@@ -15,6 +15,7 @@ import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -33,6 +34,7 @@ import Pressable from "@/components/ui/Pressable";
  *                                 under it), else buildDeliveryAnswer
  *                                 disclosure, else WA link
  *   Q2  "איך מזמינים?"          → REMOVED 19/11: it repeated the primary CTA
+ *   Hers  question + answer      → disclosure, on any channel (MEH-3506)
  *   Q3+ custom (owner-written)  → WhatsApp (MEH-2385: category stock set no longer renders)
  *   Escalation "שאלה אחרת?"     → REMOVED 20/11: it repeated the primary CTA
  *
@@ -209,16 +211,17 @@ function WaItem({ href, question, onTrack }) {
 
 /** Render the delivery descriptor into localized disclosure content. */
 function DeliveryContent({ answer, t }) {
+  const cityLabel = useCityLabel();
   switch (answer.kind) {
     case "nationwide":
       return <p>{t("delivery_nationwide")}</p>;
     case "nationwide_except":
-      return <p>{t("delivery_nationwide_except", { cities: answer.cities.join(", ") })}</p>;
+      return <p>{t("delivery_nationwide_except", { cities: answer.cities.map(cityLabel).join(", ") })}</p>;
     case "areas": {
       const label =
         answer.moreCount > 0
-          ? t("delivery_areas_more", { cities: answer.cities.join(", "), count: answer.moreCount })
-          : t("delivery_areas", { cities: answer.cities.join(", ") });
+          ? t("delivery_areas_more", { cities: answer.cities.map(cityLabel).join(", "), count: answer.moreCount })
+          : t("delivery_areas", { cities: answer.cities.map(cityLabel).join(", ") });
       const subs = [];
       if (answer.minOrder != null) subs.push(t("delivery_sub_min", { min: formatPrice(answer.minOrder) }));
       if (answer.deliveryDay) subs.push(t("delivery_sub_day", { day: answer.deliveryDay }));
@@ -233,7 +236,7 @@ function DeliveryContent({ answer, t }) {
       return (
         <p>
           {answer.city
-            ? t("delivery_pickup_only", { city: answer.city })
+            ? t("delivery_pickup_only", { city: cityLabel(answer.city) })
             : t("delivery_pickup_only_nocity")}
         </p>
       );
@@ -322,7 +325,8 @@ export default function WhatsAppQuestionChips({ producer }) {
   // asked: that section IS the answer, on the same page (Sapir 19–20/11; this
   // section moved up to «מוצרים» on 07/12, MEH-4410, and the rule stayed).
   // Otherwise answer-first, else WhatsApp fallback.
-  const deliveryOnPage = hasDeliverySection(producer);
+  const answered = answeredByOwner(producer);
+  const deliveryOnPage = hasDeliverySection(producer) || answered(deliveryQ);
   if (!deliveryOnPage && delivery) {
     items.push(
       <Disclosure key="delivery" question={deliveryQ}>
@@ -339,10 +343,21 @@ export default function WhatsAppQuestionChips({ producer }) {
   // fallback when unset: the question simply does not appear (the button
   // and the channel icons cover it), so a business that said nothing is not shown asking.
   const payment = paymentAnswer(producer?.payment_info);
-  if (payment) {
+  if (payment && !answered(t("payment_q"))) {
     items.push(
       <Disclosure key="payment" question={t("payment_q")}>
         <PaymentContent answer={payment} t={t} />
+      </Disclosure>,
+    );
+  }
+
+  // MEH-3506: what the business answered itself. Its words are plain text:
+  // line breaks are kept, a link or HTML in them is never rendered. An answer
+  // that asks the same thing as an automatic row or a WhatsApp question wins.
+  for (const faq of ownerFaqs(producer)) {
+    items.push(
+      <Disclosure key={`faq-${faq.id}`} question={faq.question}>
+        <p className="whitespace-pre-line break-words" data-testid="owner-faq-answer">{faq.answer}</p>
       </Disclosure>,
     );
   }

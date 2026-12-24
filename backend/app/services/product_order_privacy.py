@@ -22,7 +22,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           repeats are deleted); MEH-4038 (owner notes about her are deleted,
           including those on her verified phone at any business); MEH-4070 (guest
           orders shown as hers are released too); MEH-4390 (the photo of a
-          custom request)
+          custom request); MEH-3684 (the codes sent to her phones, so no device
+          remembers them)
 """
 
 from typing import Any
@@ -33,7 +34,11 @@ from sqlalchemy.orm import Session
 from app.models.models import User
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_order_repeats import ProductOrderRepeat
-from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProductOrder,
+    ProductOrderPhoneCode,
+)
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
@@ -93,7 +98,18 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     # keyed by her phone, not her account. Her VERIFIED phone is proved hers,
     # so every note on it goes; an unverified number may be someone else's.
     _delete_notes_on_verified_phone(db, user_id)
+    _delete_phone_codes(db, user, {phone for _, phone in known})
     return len(orders)
+
+
+def _delete_phone_codes(db: Session, user: User | None, phones: set[Any]) -> None:
+    """MEH-3684: a spent code row is what a remembered device points at, so
+    with the rows gone every device asks for a code again."""
+    if user is not None and user.phone_verified:
+        phones = phones | {canonical_il_msisdn(str(user.phone))}
+    db.query(ProductOrderPhoneCode).filter(
+        ProductOrderPhoneCode.phone.in_(sorted(p for p in phones if p))
+    ).delete(synchronize_session=False)
 
 
 def _delete_notes_on_verified_phone(db: Session, user_id: Any) -> None:

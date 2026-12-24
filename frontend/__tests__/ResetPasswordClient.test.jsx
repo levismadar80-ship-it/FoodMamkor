@@ -136,13 +136,14 @@ describe("ResetPasswordClient — missing token (:42-53)", () => {
 });
 
 describe("ResetPasswordClient — form gating and client-side checks (:59-66, :169)", () => {
-  it("submit is disabled until BOTH fields carry a value", () => {
+  it("an empty form and a missing repeat each say what to fix, and send nothing", () => {
     mountWithToken();
-    expect(submit()).toBeDisabled();
+    fireEvent.click(submit());
+    expect(screen.getByRole("alert")).toHaveTextContent(R("errors.too_short"));
     fireEvent.change(pw(), { target: { value: VALID } });
-    expect(submit()).toBeDisabled();
-    fireEvent.change(confirm(), { target: { value: VALID } });
-    expect(submit()).not.toBeDisabled();
+    fireEvent.click(submit());
+    expect(screen.getByRole("alert")).toHaveTextContent(R("errors.mismatch"));
+    expect(apiMock.post).not.toHaveBeenCalled();
   });
 
   it("too short → errors.too_short alert, no request", async () => {

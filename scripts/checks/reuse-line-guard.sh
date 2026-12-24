@@ -51,7 +51,7 @@ added_files() {
   if [ -n "${REUSE_LINE_ADDED+x}" ]; then printf '%s\n' "$REUSE_LINE_ADDED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-  git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only --diff-filter=A "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null
 }
 
