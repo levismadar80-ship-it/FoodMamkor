@@ -767,7 +767,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // the same height on neighbouring cards. MEH-2487: line-clamp works
           // only on display:-webkit-box; never add a display utility here.
           <p className="min-h-[2lh] text-sm leading-snug text-text/85 line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
-            {leadText}
+            {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
+            <bdi>{leadText}</bdi>
           </p>
         ) : category ? (
           <p className="min-h-[2lh] text-sm leading-snug text-text/85" data-testid="location-line">{category}</p>
