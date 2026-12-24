@@ -62994,15 +62994,11 @@
         "parameters": [
           {
             "in": "query",
-            "name": "source",
-            "required": false,
+            "name": "wording",
+            "required": true,
             "schema": {
-              "default": "settings",
-              "enum": [
-                "order_sheet",
-                "settings"
-              ],
-              "title": "Source",
+              "maxLength": 60,
+              "title": "Wording",
               "type": "string"
             }
           }

@@ -155,6 +155,14 @@ def has_consent(db: Session, user_id: Any) -> bool:
     )
 
 
+def consent_source(wording: str) -> str | None:
+    """The place whose current wording has this key; None = an old or unknown one."""
+    for source, version in CART_REMINDER_CONSENT_VERSIONS.items():
+        if version == wording:
+            return source
+    return None
+
+
 def _keep_as_proof(db: Session, row: CartReminderConsent, now: datetime) -> None:
     """Copies the consent about to be written over, if a reminder went out
     under it. Without one there is nothing it would have to prove."""
@@ -184,6 +192,11 @@ def give_consent(db: Session, user_id: Any, source: str = "settings") -> None:
         row.withdrawn_at = None  # type: ignore[assignment]
         row.consent_version = version  # type: ignore[assignment]
         row.created_at = now  # type: ignore[assignment]
+        # Carts kept under the old wording stopped following her page when it
+        # changed (`save` writes nothing without consent), so they may be old.
+        db.query(SavedCart).filter(SavedCart.user_id == user_id).delete(
+            synchronize_session=False
+        )
     else:
         return
     try:
@@ -355,13 +368,13 @@ def render_reminder(
     )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"לביטול מייל הפרסומת הזה: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
+        f"להפסקת מיילי הפרסומת על הזמנות שלא שלחתם: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
         f'<a href="{html_escape(stop_url)}" style="color:#5C584F;'
-        f'text-decoration:underline;">לביטול מייל הפרסומת הזה</a>'
+        f'text-decoration:underline;">להפסקת מיילי הפרסומת על הזמנות שלא שלחתם</a>'
     )
     html = frame(
         f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",

@@ -108,7 +108,7 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4210: names the wording a subscriber saw when she consented, stored in
 # newsletter_subscribers.consent_version. The wording behind this key: the
 # footer form (he.json nav.footer.newsletter_*) and the confirm page and email
-# «אישור הרשמה לעדכונים ממהמקור». A new wording gets a new key, so every row
+# «אישור הרשמה למיילים של מהמקור, ובהם פרסומת». A new wording gets a new key, so every row
 # keeps pointing at what its subscriber actually read:
 # tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
 # under an unchanged key.
@@ -308,7 +308,7 @@ def _send_newsletter_confirm(email: str) -> None:
     body = (
         "קיבלנו בקשה לשלוח לכתובת הזאת מיילים של מהמקור: עדכונים ופרסומת לאתר ולבתי העסק שבו, "
         "למשל לקראת חגים. כדי להסכים, לחצו על הכפתור ואשרו בעמוד שייפתח. אפשר לבטל בקישור שבכל מייל. "
-        "הקישור תקף ל-48 שעות. לא ביקשתם? אפשר להתעלם מהמייל, והכתובת לא תצורף."
+        "הקישור תקף ל-48 שעות. לא ביקשתם? אפשר להתעלם מהמייל, ולא ישתנה דבר."
     )
     html_body = frame(
         subject,

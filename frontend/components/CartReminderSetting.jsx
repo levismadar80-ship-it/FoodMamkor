@@ -27,7 +27,11 @@ import { errorMessage } from "@/lib/errors";
 import { SkeletonBlock } from "@/components/Skeleton";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import SHARED from "@/lib/server-constants.json";
 import { useUserApi } from "@/lib/use-api";
+
+// The key of the wording below: the server records only what this page showed.
+const WORDING = SHARED.cart_reminder_consent_versions.settings;
 
 export default function CartReminderSetting() {
   const t = useTranslations("settings.profile.cart_reminder");
@@ -35,17 +39,17 @@ export default function CartReminderSetting() {
   const verified = user?.email_verified !== false;
   const tError = useTranslations("error");
   const { data, error, isValidating, mutate } = useUserApi("/users/me/cart-reminder");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const on = Boolean(data?.on);
   const readFailed = Boolean(error) && !data && !isValidating;
 
   const toggle = () => {
     const next = !on;
-    setFailed(false);
+    setFailed("");
     mutate({ on: next }, { revalidate: false });
-    (next ? api.put("/users/me/cart-reminder") : api.delete("/users/me/cart-reminder")).catch(() => {
+    (next ? api.put(`/users/me/cart-reminder?wording=${WORDING}`) : api.delete("/users/me/cart-reminder")).catch((err) => {
       mutate({ on }, { revalidate: false });
-      setFailed(true);
+      setFailed(err?.response?.status === 409 ? errorMessage(err, tError) : t("error"));
     });
   };
 
@@ -78,7 +82,7 @@ export default function CartReminderSetting() {
           className="py-3"
         />
       )}
-      {failed && <InlineMessage tone="error" className="mt-3">{t("error")}</InlineMessage>}
+      {failed && <InlineMessage tone="error" className="mt-3">{failed}</InlineMessage>}
     </section>
   );
 }

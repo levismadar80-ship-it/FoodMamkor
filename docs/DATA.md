@@ -1183,7 +1183,7 @@ ai_visibility_runs (
 ### Marketing + admin + content
 
 ```sql
-newsletter_subscribers (id, email unique, created_at, consented_at, consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
+newsletter_subscribers (id, email unique, created_at, consented_at, consent_version, earlier_consented_at, earlier_consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
 holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
                         status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
                         sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
@@ -3327,8 +3327,9 @@ PUT    /users/me/saved-carts/{producer_id}  auth — Refs MEH-4069: { picks: {li
                                  409 `saved_carts_cap` at 30 carts; 240/hour
 DELETE /users/me/saved-carts/{producer_id}  auth — 204, her cart there is gone (sent or emptied); 240/hour
 GET    /users/me/cart-reminder   auth — { on }: did she ask for the cart reminder email; 120/min
-PUT    /users/me/cart-reminder?source=order_sheet|settings   auth, verified email (403) — { on: true }, records the
-                                 consent row with that source's wording version (re-consent clears withdrawn_at); 30/hour
+PUT    /users/me/cart-reminder?wording=<key>   auth, verified email (403) — { on: true }, records the consent row with
+                                 the wording the page showed; a key that is not current: 409 `consent_wording_changed`
+                                 (re-consent clears withdrawn_at and drops carts kept under an old wording); 30/hour
 DELETE /users/me/cart-reminder   auth — { on: false }, sets withdrawn_at and deletes her saved carts; 30/hour
 POST /cart-reminders/unsubscribe public — { token } → consent withdrawn (withdrawn_at), saved carts deleted; token scope
                                  `cart_reminder_unsubscribe`, sub = user id; 400 `unsubscribe_link_invalid`;

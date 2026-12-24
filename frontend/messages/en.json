@@ -856,6 +856,7 @@
       "billing_no_open_notice": "There is nothing to choose right now, or the deadline has passed.",
       "billing_track_not_offered": "This option isn't available to you right now.",
       "billing_prices_changed": "The prices changed since you opened this page. Refresh it and choose again.",
+      "consent_wording_changed": "The wording has changed since this page opened. Refresh it and tick again.",
       "billing_notices_closed": "Sending notices about the start of billing is still closed.",
       "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
       "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
@@ -5589,10 +5590,10 @@
     "error_title": "This link isn't valid"
   },
   "cart_reminder_unsubscribe": {
-    "meta_title": "Cancel the advertising email about an order you did not send",
-    "success_title": "The advertising email is cancelled",
-    "success_body": "We will not send you another advertising email about an order you did not send. You can turn it on again in the account settings.",
-    "error_title": "We could not cancel the advertising email"
+    "meta_title": "Stop advertising emails about orders you did not send",
+    "success_title": "The advertising emails have stopped",
+    "success_body": "We will not send you more advertising emails about orders you did not send. You can turn them on again in the account settings.",
+    "error_title": "We could not stop the advertising emails"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",

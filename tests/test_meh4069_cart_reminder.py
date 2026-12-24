@@ -52,6 +52,11 @@ def sent(monkeypatch):
     return out
 
 
+def _consent_url(source):
+    """The write the page sends: the key of the wording it shows."""
+    return f"/users/me/cart-reminder?wording={CART_REMINDER_CONSENT_VERSIONS[source]}"
+
+
 def _business(db, n_products=1, *, enabled=True):
     """A business that takes site orders, with n products on its menu
     (shape of tests/test_meh4000_site_orders_filter.py::_business)."""
@@ -275,6 +280,10 @@ class TestWhoIsDue:
         assert svc.has_consent(db, user.id) is True
         # No reminder went out under the old one: nothing to prove.
         assert db.query(CartReminderPastConsent).count() == 0
+        # The cart kept under the old wording may be stale: it goes, and only
+        # one saved from now on is mailed.
+        assert db.query(SavedCart).count() == 0
+        _cart(db, user, producer, products)
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
 
     def test_the_consent_behind_a_sent_reminder_survives_a_new_one(self, db):
@@ -429,7 +438,7 @@ class TestRoutes:
         user = _buyer(db, consent=False)
         h = auth_header(user)
         assert client.get("/users/me/cart-reminder", headers=h).json() == {"on": False}
-        assert client.put("/users/me/cart-reminder", headers=h).json() == {"on": True}
+        assert client.put(_consent_url("settings"), headers=h).json() == {"on": True}
         assert db.query(CartReminderConsent).count() == 1
         assert client.delete("/users/me/cart-reminder", headers=h).json() == {
             "on": False
@@ -440,18 +449,31 @@ class TestRoutes:
 
     def test_consent_records_where_she_agreed(self, client, db):
         user = _buyer(db, consent=False)
-        r = client.put(
-            "/users/me/cart-reminder?source=order_sheet", headers=auth_header(user)
-        )
+        r = client.put(_consent_url("order_sheet"), headers=auth_header(user))
         assert r.json() == {"on": True}
         assert (
             db.get(CartReminderConsent, user.id).consent_version
             == CART_REMINDER_CONSENT_VERSIONS["order_sheet"]
         )
 
+    def test_a_wording_she_did_not_see_is_not_recorded(self, client, db):
+        # A tab opened before the wording changed sends the key it was built with.
+        user = _buyer(db, consent=False)
+        r = client.put(
+            "/users/me/cart-reminder?wording=2026-12-order-sheet-v2",
+            headers=auth_header(user),
+        )
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "consent_wording_changed"
+        assert (
+            client.put("/users/me/cart-reminder", headers=auth_header(user)).status_code
+            == 422
+        )
+        assert db.query(CartReminderConsent).count() == 0
+
     def test_consent_needs_verified_email(self, client, db):
         user = _buyer(db, consent=False, verified=False)
-        r = client.put("/users/me/cart-reminder", headers=auth_header(user))
+        r = client.put(_consent_url("settings"), headers=auth_header(user))
         assert r.status_code == 403
         assert db.query(CartReminderConsent).count() == 0
 
