@@ -141,15 +141,10 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # «terms.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «dispute»: a monthly summary before the charge, and dispute_days to
-    # report a booking that did not happen. No email, no «disputed» status.
-    "terms11-monthly-summary-and-dispute",
-    # §11 «early»: a launch-period joiner pays the subscriber's rates for
-    # launch_joiner_months. services/billing_statement.py computes it; nothing
-    # stores who gets it or charges by it yet. Also promised: notice_days of
-    # notice before those months end. The last month is known only once it was
-    # charged, so the reduced rate has to go on until that notice has run out.
-    "terms11-launch-joiner-reduced-rate",
+    # A booking cancelled after its month was closed (services/billing_month.py)
+    # leaves the ledger and not the charge: the money has to go back, and there
+    # is no refund yet. Example: a sign-up in March for a workshop in May.
+    "refund-of-a-booking-cancelled-after-the-close",
     # §11 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
@@ -157,6 +152,10 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
+    # §11 «launch»: nobody is charged without the notice. /admin/billing lists
+    # only the businesses with bookings this month, so the others have no
+    # button for it.
+    "terms11-notice-reaches-every-business",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # §11 «change»: a new price list takes effect price_change_notice_days
@@ -168,6 +167,16 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
     "terms11-yearly-price-kept",
+    # §11 «change»: a price increase applies only after a new tick; without one
+    # nothing is charged, paid orders stop, and an unfinished yearly plan is
+    # refunded pro rata. An approval holds the price list it was given on
+    # (billing_tracks.price_list_version), but nothing asks for a second one.
+    "terms11-price-rise-needs-approval",
+    # A business that did not approve takes no new paid order: every place that
+    # receives one refuses (capabilities.orders_stopped), and the shop list and
+    # the order menu hide the button. The pages of its paid events, workshops,
+    # group buys and surprise bags still show the form until it is pressed.
+    "customer-pages-hide-stopped-orders",
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",

@@ -28,6 +28,9 @@ const DIFFERENT_ROLES = [
   ["events.list.subtitle_experiences", "seo.experiences.og_description"],
   // A heading, and the same words as a sentence with a link after it.
   ["auth.register.producer.identity_check.phone_line", "auth.register.producer.identity_check.title"],
+  // An order's label, and a sentence under a monthly billing summary (MEH-3180).
+  ["dashboard.producer.billing.statements.status.paid", "dashboard.producer.orders.paid.paid"],
+  ["dashboard.producer.billing.statements.status.unpaid", "dashboard.producer.orders.calendar.stat_to_collect"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");

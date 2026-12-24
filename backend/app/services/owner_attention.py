@@ -53,9 +53,12 @@ class SignupItem(TypedDict):
 
 
 class BillingNoticeItem(TypedDict):
-    choose_until: date
-    # False = nothing is asked of her: a launch joiner, or she already chose.
+    # The last day to approve the payment terms; None once it passed.
+    choose_until: date | None
+    # False = already approved.
     waiting: bool
+    # The day passed with no approval: customers cannot order for pay.
+    stopped: bool
 
 
 class OwnerAttention(TypedDict):
@@ -195,17 +198,19 @@ def _live_rescue_offers(db: Session, producer_id: UUID) -> int:
 
 
 def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
-    # MEH-3180: the written notice of terms §11 is under way. The row links to
-    # the screen where the track is chosen.
+    # MEH-3180: the written notice of terms §11 is under way, or it ended with
+    # no approval and paid orders stopped. The row links to the screen where
+    # the payment terms are approved.
     notice: Any = billing_track.open_notice(db, producer_id)
-    if notice is None:
-        return None
+    if notice is not None:
+        waiting = billing_track.chosen_for(db, notice) is None
+        if notice.kind == "joiner_end" and not waiting:
+            return None  # it is charged already and has chosen: nothing begins
+        return {"choose_until": notice.ends_on, "waiting": waiting, "stopped": False}
     producer: Any = db.get(Producer, producer_id)
-    waiting = (
-        billing_track.must_choose(notice.kind, producer)
-        and billing_track.chosen_for(db, notice) is None
-    )
-    return {"choose_until": notice.ends_on, "waiting": waiting}
+    if billing_track.stopped_since(db, producer) is None:
+        return None
+    return {"choose_until": None, "waiting": True, "stopped": True}
 
 
 def owner_attention(

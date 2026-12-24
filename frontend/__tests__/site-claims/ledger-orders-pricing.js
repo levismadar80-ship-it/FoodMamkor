@@ -8,12 +8,6 @@
  * History:  MEH-3200 (split out when ledger.js passed 1,500 lines).
  */
 export const ORDER_AND_PRICE_CLAIMS = {
-  "pricing.page.stay_price": {
-    sha: "2333ffa4e60e",
-    claims: [
-      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-    ],
-  },
   "pricing.page.results_title": {
     sha: "f6ff5982a33c",
     noClaim: "a heading: names the section on what is paid for after the launch",
@@ -25,10 +19,6 @@ export const ORDER_AND_PRICE_CLAIMS = {
   "pricing.page.fee_more": {
     sha: "ed9928c846cc",
     noClaim: "a row label: opens the list of what carries the commission",
-  },
-  "pricing.page.stay_more": {
-    sha: "e6579ebc99e7",
-    noClaim: "a row label: opens stay_body",
   },
   "pricing.page.notes_title": {
     sha: "73167f4142c4",
@@ -53,7 +43,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body": {
-    sha: "18967e45851c",
+    sha: "007395526be6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -61,7 +51,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body_no_rescue": {
-    sha: "9da27b425367",
+    sha: "7424dcd6eee6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },

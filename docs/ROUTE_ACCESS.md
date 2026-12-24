@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-570 routes. admin: 178 · verified business owner: 17 · business owner: 111 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 125
+576 routes. admin: 181 · verified business owner: 18 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 125
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -40,6 +40,9 @@
 | GET | `/admin/analytics/liquidity` | admin | — |
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
+| POST | `/admin/billing/reports/{report_id}/answer` | admin | 60 per 1 minute |
+| GET | `/admin/billing/statements` | admin | 60 per 1 minute |
+| POST | `/admin/billing/statements/{statement_id}/lower` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |
 | POST | `/admin/categories` | admin | — |
 | DELETE | `/admin/categories/{category_id}` | admin | — |
@@ -351,6 +354,9 @@
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/account` | business owner | 60 per 1 minute |
+| GET | `/producers/me/billing/statements` | business owner | 60 per 1 minute |
+| GET | `/producers/me/billing/statements/{statement_id}` | business owner | 60 per 1 minute |
+| POST | `/producers/me/billing/statements/{statement_id}/reports` | verified business owner | 60 per 1 hour |
 | GET | `/producers/me/billing/summary` | business owner | 60 per 1 minute |
 | POST | `/producers/me/billing/track` | verified business owner | 20 per 1 hour |
 | POST | `/producers/me/bio/generate` | business owner | 20 per 1 day; 5 per 1 hour |
