@@ -151,23 +151,20 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
       wrong code, not the file you happened to be in, and the script first
       checks that it hits the bug you fixed. A bug that is something missing
       takes `--without '<regex>'`. Places in the same class are fixed in the
-      same PR; one left says why, or names its card or PR. A case that cannot
-      repeat says `one of a kind, <why>`.
+      same PR; one left says why, or names its card or PR. **A design or
+      wording fault gets the same search, unasked (Sapir's card, 24/12):**
+      where no regex finds it, look at every screen, or every string in
+      `messages/*.json`, and write `looked at N of M screens (states after an
+      action included), found X, fixed Y, left Z: <why or #PR>, not seen:
+      <which, or none>`. A case that cannot repeat says `one of a kind, <why>`.
 
     **The order for a fix (Sapir 24/12/2026: «לאמץ את השילוב של מיקרוסופט
     וגיטהאב ואת גוגל»):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.
     Prefer a lint rule or a type over a sentence in a rule file. The PR reports
     found, fixed and left, and what the guard cannot see; it never says «there
-    are no more». Sources, read through search excerpts on 24/12: Microsoft
-    («root cause, then find and patch all variants together»,
-    msrc.microsoft.com/blog/2018/08/vulnerability-hunting-with-semmle-ql-part-1;
-    in the product and then across products,
-    azure.microsoft.com/blog/microsoft-azure-security-expands-variant-hunting-capacity-at-a-cloud-tempo)
-    and GitHub (a known bug as the seed of a search, then a standing query for
-    it, github.blog/engineering/how-github-uses-codeql-to-secure-github).
-    Precedent: smooth scrolling that ignored the reduced-motion setting was
-    fixed in single files; one search on 24/12 found it in 22 more places.
+    are no more». [Sources and
+    precedent](../../docs/rules-notes/code-change.md).
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -185,6 +182,5 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     Action Items», research.google/pubs/pub45906; read through search excerpts
     on 23/12, not in full. The list of triggers above is ours.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12 (`Siblings:` from 06/01/2027). It reads the lines;
-    whether the cause is the real one and the search wide enough, the rule-5a
-    reviewer reads.
+    and blocks from 30/12. It reads the lines; whether the cause is the real one
+    and the search wide enough, the rule-5a reviewer reads.

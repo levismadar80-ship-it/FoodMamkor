@@ -15,7 +15,9 @@
 # Related:  scripts/pr/variant-hunt.py, .claude/rules/code-change.md rule 50, docs/INCIDENTS/TEMPLATE.md,
 #           business-types-guard.sh (same reader).
 # History:  23/12/2026 (creation). Warns until BLOCK_FROM, then blocks.
-#           24/12/2026 `Siblings:`, warns until SIBLINGS_FROM, then blocks.
+#           24/12/2026 `Siblings:`, warns until SIBLINGS_FROM, then blocks;
+#           the same day a second form of it, for a fault no regex finds
+#           (Sapir's card: design and wording too, from 30/12).
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -25,12 +27,14 @@
 #   Prevents: the size list is now closed, an unknown size does not compile
 #   Prevents: mitigation only, the real fix is MEH-1234
 #   Siblings: `behavior: "smooth"` hit the old bug in a.js; found 18, fixed 16, left 2: #7540 fixes them
+#   Siblings: looked at 40 of 52 screens (states after an action included), found 6, fixed 4, left 2: #7540, not seen: 12 admin screens
+#   Siblings: looked at 9100 of 9100 strings, found 27, fixed 27, left 0, not seen: none
 #   Siblings: one of a kind, the only place that reads this webhook
 
 set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
-SIBLINGS_FROM="2027-01-06"
+SIBLINGS_FROM="2026-12-30"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -67,7 +71,7 @@ changed_files() {
 is_product() {
   case "$1" in *.test.*|*.spec.*|frontend/lib/generated/*) return 1 ;; esac
   case "$1" in
-    frontend/app/*|frontend/components/*|frontend/lib/*|frontend/hooks/*|frontend/messages/*|frontend/middleware.js|backend/app/*) return 0 ;;
+    frontend/app/*|frontend/components/*|frontend/lib/*|frontend/hooks/*|frontend/messages/*|frontend/i18n/*|frontend/middleware.js|frontend/tailwind.*|frontend/theme-*|backend/app/*) return 0 ;;
   esac
   return 1
 }
@@ -82,20 +86,39 @@ no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->
 
 # siblings_problem <value>: what is wrong with the `Siblings:` line, or nothing.
 siblings_problem() {
-  local counts found fixed left
+  local counts found fixed left value="$1" seen total unseen
   if printf '%s' "$1" | grep -qiE '^one of a kind.{10,}'; then return 0; fi
   if printf '%s' "$1" | grep -qiE '^NOT A CONTROL'; then
     echo " 'Siblings: NOT A CONTROL': the search does not see the bug you fixed, so it cannot see the same bug elsewhere. Widen it."; return 0
   fi
   if ! printf '%s' "$1" | grep -qiE 'found [0-9]+, fixed [0-9]+, left [0-9]+'; then
-    echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints, or 'one of a kind, <why>'."; return 0
+    echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints. No regex finds it (design, wording)? 'looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>'. Cannot repeat? 'one of a kind, <why>'."; return 0
   fi
-  counts="$(printf '%s' "$1" | grep -oiE 'found [0-9]+, fixed [0-9]+, left [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | tr '\n' ' ')"
+  # The second form: a person or a script looked at screens or strings.
+  if printf '%s' "$1" | grep -qiE '^looked at '; then
+    read -r seen total <<< "$(printf '%s' "$1" | grep -oiE '^looked at [0-9]+ of [0-9]+ (screens|strings)' | grep -oE '[0-9]+' | tr '\n' ' ')"
+    if [ -z "$total" ] || [ $(( 10#$seen )) -gt $(( 10#$total )) ]; then
+      echo " 'Siblings: looked at' needs 'N of M screens' (or strings), N no larger than M."; return 0
+    fi
+    unseen="$(printf '%s' "$1" | grep -oiE ', not seen:.*$' | sed -E 's/^, not seen:[[:space:]]*//I')"
+    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]]; then
+      echo " 'Siblings:' does not say what was not seen: 'not seen: <which, or none>'."; return 0
+    fi
+    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && printf '%s' "$unseen" | grep -qiE '^none[.]?$'; then
+      echo " 'Siblings:' looked at $seen of $total and says 'not seen: none'. Name the rest."; return 0
+    fi
+    # The reason for the places left must stand before «not seen».
+    value="$(printf '%s' "$1" | sed -E 's/, not seen:.*$//I')"
+  fi
+  counts="$(printf '%s' "$value" | grep -oiE 'found [0-9]+, fixed [0-9]+, left [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | tr '\n' ' ')"
   read -r found fixed left <<< "$counts"
+  if [ $(( 10#$found )) -eq 0 ]; then
+    echo " 'Siblings:' found 0, so it did not find even the fault this PR fixes."; return 0
+  fi
   if [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
     echo " 'Siblings:' found $found, but fixed $fixed and left $left do not add up to it."; return 0
   fi
-  if [ "$left" -gt 0 ] && ! printf '%s' "$1" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
+  if [ "$left" -gt 0 ] && ! printf '%s' "$value" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
     echo " 'Siblings:' leaves $left place(s) and does not say why each is right as it is, or which card or PR fixes it."
   fi
 }
@@ -188,7 +211,22 @@ self_test() {
   }
   day_case "no proof, the day before"        warn  1 2026-12-29
   day_case "no proof, the day itself"        block 1 "$BLOCK_FROM"
-  day_case "no Siblings, the day before"     warn  3 2027-01-05
+  # A fault no regex finds (design, wording): the screens or strings looked at.
+  local eye="looked at 40 of 52 screens (states after an action included), found 6"
+  run_case "screens, left 2 with a reason"   0 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2: #7540 changes both, not seen: 12 admin screens\n'
+  run_case "screens, left 0"                 0 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: 12 admin screens\n'
+  run_case "all strings, not seen: none"     0 "fix: x" "frontend/messages/he.json" "$two"$'Siblings: looked at 9100 of 9100 strings, found 27, fixed 27, left 0, not seen: none\n'
+  run_case "screens, no not seen"            3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0\n'
+  run_case "screens, empty not seen"         3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen:\n'
+  run_case "screens, the template's words"   3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: <which, or none>\n'
+  run_case "12 not looked at, says none"     3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none\n'
+  run_case "more looked at than there are"   3 "fix: x" "$code" "$two"$'Siblings: looked at 60 of 52 screens, found 6, fixed 6, left 0, not seen: none\n'
+  run_case "screens, do not add up"          3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 1, left 0, not seen: 12 admin screens\n'
+  run_case "left 2, only not seen after it"  3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2, not seen: 12 admin screens\n'
+  run_case "left 2, empty reason"            3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2: , not seen: 12 admin screens, #7540\n'
+  run_case "found 0: not even this one"      3 "fix: x" "$code" "$two"$'Siblings: looked at 52 of 52 screens, found 0, fixed 0, left 0, not seen: none\n'
+  run_case "a design fix in Tailwind only"   3 "fix(design): x" "frontend/tailwind.config.js" "$two"
+  day_case "no Siblings, the day before"     warn  3 2026-12-29
   day_case "no Siblings, the day itself"     block 3 "$SIBLINGS_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''
