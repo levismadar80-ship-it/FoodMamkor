@@ -93,16 +93,21 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
     }
     setBusy(true);
     setError("");
+    let linking = false;
     try {
       const body = groupBodyFrom(draft, sizes);
       const stored = await saveGroup(storedId, opened ? seen.add(body) : body);
       if (opened) seen.saved(body, { data: stored });
       setStoredId(stored.id);
       onStored(stored);
+      linking = true;
       onSaved(await linkGroup(stored.id, draft.productIds, opened?.product_ids));
       showToast.success(t("saved"));
     } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));
+      const { status, data } = /** @type {any} */ (err)?.response ?? {};
+      // The group is saved by now; only its dishes were changed elsewhere (MEH-3625).
+      const half = linking && status === 409 && data?.detail?.code === "edit_conflict";
+      setError(half ? t("links_conflict") : detailToMessage(data?.detail) || t("save_failed"));
     } finally {
       setBusy(false);
     }

@@ -76,6 +76,18 @@ describe("add-ons", () => {
     expect(bodies()[1]).toEqual({ product_ids: [P1], seen: { product_ids: [P1] } });
   });
 
+  it("its products changed elsewhere: the group is saved, and the message says only the products were not", async () => {
+    const onStored = vi.fn();
+    const detail = { code: "edit_conflict", message: "השינויים שלכם לא נשמרו" };
+    api.put.mockResolvedValueOnce({ data: GROUP }).mockRejectedValueOnce({ response: { status: 409, data: { detail } } });
+    wrap(<OptionGroupEditor groupId={G1} opened={GROUP} initial={draftFrom(GROUP)} products={[{ id: P1, name: "פיצה" }]}
+      onClose={() => {}} onStored={onStored} onSaved={() => {}} onDeleted={() => {}} />);
+    fireEvent.click(screen.getByTestId("option-group-save"));
+    expect(await screen.findByText(he.option_groups.links_conflict)).toBeInTheDocument();
+    expect(onStored).toHaveBeenCalledWith(expect.objectContaining({ id: G1 }));
+    expect(screen.queryByText(detail.message)).toBeNull();
+  });
+
   it("a product's groups: what another window added is shown, and stays", async () => {
     const lib = [GROUP, { ...GROUP, id: G2, name: "רטבים" }];
     api.get.mockResolvedValue({ data: lib });
@@ -138,6 +150,22 @@ describe("rescue bags", () => {
     fireEvent.click(screen.getByTestId("rescue-schedule-save"));
     await saved(2);
     expect(bodies()[1]).toMatchObject({ qty: 4, paused: true, seen: { qty: 4, paused: true } });
+  });
+
+  it("a removal whose answer was lost and did land: the next save says there is no routine", async () => {
+    api.delete.mockRejectedValue(new Error("timeout"));
+    api.put.mockImplementation(async (_url, { seen, ...body }) => ({ data: rowOf(body) }));
+    function Gone() {
+      const [rows, setRows] = useState([rowOf(S)]);
+      return <RescueRoutineEditor rows={rows} points={[uuidFor("l1")]} origin={[uuidFor("l1")]} single onRows={() => {}} onReread={async () => setRows([rowOf(null)])} />;
+    }
+    wrap(<Gone />);
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove"));
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove-yes"));
+    await waitFor(() => expect(screen.getByTestId("rescue-schedule-save")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("rescue-schedule-save"));
+    await saved(1);
+    expect(new Set(Object.values(bodies()[0].seen))).toEqual(new Set([null]));
   });
 
   it("a first routine says there was none; a save whose answer was lost and did land counts as seen", async () => {

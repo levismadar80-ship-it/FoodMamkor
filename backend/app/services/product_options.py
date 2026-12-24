@@ -243,6 +243,8 @@ def owned_group(db: Session, producer_id: UUID, group_id: UUID) -> ProductOption
             ProductOptionGroup.id == group_id,
             ProductOptionGroup.producer_id == producer_id,
         )
+        # Read again under the lock: the session may already hold an older copy.
+        .populate_existing()
         .with_for_update()
         .first()
     )

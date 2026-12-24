@@ -213,6 +213,20 @@ def test_an_add_on_group(client, db, flag_on):
     body = {"group_ids": [], "seen": {"group_ids": []}}
     assert len(_ok(client.put(links, json=body, headers=headers))) == 1
 
+    # The dish holds [sauces, extras], the form sends the library's order: an
+    # untouched form is still untouched, and a third group is kept.
+    names = ("רטבים", "לחם")
+    sauces, bread = (
+        client.post(GROUPS_URL, json={**EXTRAS, "name": n}, headers=headers).json()["id"]
+        for n in names
+    )
+    first, extras = [sauces, opened["id"]], opened["id"]
+    _ok(client.put(links, json={"group_ids": first}, headers=headers))
+    _ok(client.put(links, json={"group_ids": [*first, bread]}, headers=headers))
+    body = {"group_ids": [extras, sauces], "seen": {"group_ids": first}}
+    kept = _ok(client.put(links, json=body, headers=headers))
+    assert [g["id"] for g in kept] == [*first, bread]
+
 
 # --- the surprise-bag routine -------------------------------------------------
 

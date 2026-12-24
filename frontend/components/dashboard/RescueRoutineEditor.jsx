@@ -116,6 +116,8 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
   const put = (r, body) => {
     const id = pointId(r);
     const lost = unanswered.current.get(id);
+    // A removal that landed though its answer was lost: this form's own doing.
+    if (unanswered.current.has(id) && !lost && !r.schedule) opened.current.set(id, null);
     if (lost && r.schedule) opened.current.set(id, { ...openedAs(lost, opened.current.get(id)), ...landed(lost, r.schedule) });
     return [r, () => putSchedule(r, withSeen(body, openedAs(body, opened.current.get(id)))), body];
   };
