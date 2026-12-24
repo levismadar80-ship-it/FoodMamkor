@@ -234,7 +234,7 @@ export default function ProducerDashboardPage() {
     return () => {
       live = false;
     };
-  }, [userId, isProducerUser, authLoading]);
+  }, [userId, isProducerUser, authLoading, loadAttempt]);
 
   // MEH-291 Phase 3 — unified 4-value availability enum. Replaces the
   // old toggleAvailability + setAvailabilityStatus pair. Backend
@@ -405,8 +405,11 @@ export default function ProducerDashboardPage() {
             <Button
               variant="primary"
               onClick={() => {
+                // One cut can fail all four reads: one tap reads them all.
                 setLoadErrorFor(null);
                 setLoadAttempt((n) => n + 1);
+                setAnalyticsAttempt((n) => n + 1);
+                setProfileAttempt((n) => n + 1);
               }}
               data-testid="dashboard-load-error-retry"
             >

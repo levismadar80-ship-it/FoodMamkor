@@ -14,7 +14,7 @@
  * History:  MEH-4201 (creation; delivery days stage 3b)
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Printer } from "@phosphor-icons/react";
@@ -23,7 +23,7 @@ import BackLink from "@/components/ui/BackLink";
 import SeedMark from "@/components/brand/SeedMark";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -53,23 +53,28 @@ function isDay(/** @type {string} */ value) {
 /** Both reads; the pack counts may fail on their own without hiding the orders. */
 function useDayData() {
   const [state, setState] = useState(/** @type {{ orders: any[] | null, prep: any[] | null, failed: boolean, prepFailed: boolean }} */ ({ orders: null, prep: null, failed: false, prepFailed: false }));
-  const [attempt, setAttempt] = useState(0);
+  const live = useRef(false);
+  const read = useCallback(async () => {
+    const [orders, prep] = await Promise.allSettled([loadAcceptedOrders(), loadPrepList()]);
+    if (!live.current) return;
+    // A second read that fails keeps what the first one brought: «נסו שוב» on
+    // the pack counts must not take the orders off the screen.
+    setState((old) => ({
+      orders: orders.status === "fulfilled" ? orders.value : old.orders,
+      prep: prep.status === "fulfilled" ? prep.value : old.prep,
+      failed: orders.status === "rejected" && !old.orders,
+      prepFailed: prep.status === "rejected" && !old.prep,
+    }));
+  }, []);
   useEffect(() => {
-    let live = true;
-    Promise.allSettled([loadAcceptedOrders(), loadPrepList()]).then(([orders, prep]) => {
-      if (!live) return;
-      setState({
-        orders: orders.status === "fulfilled" ? orders.value : null,
-        prep: prep.status === "fulfilled" ? prep.value : null,
-        failed: orders.status === "rejected",
-        prepFailed: prep.status === "rejected",
-      });
-    });
+    live.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state is set when the reads answer, not here
+    read();
     return () => {
-      live = false;
+      live.current = false;
     };
-  }, [attempt]);
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+  }, [read]);
+  return { ...state, retry: read };
 }
 
 /** @param {{ days: string[], day: string, placeQuery?: string }} props */
@@ -171,10 +176,7 @@ export default function DaySheetClient() {
       {handover && <HandoverLinkCard key={JSON.stringify(handover)} list={handover} />}
       {!orders && !failed && <SkeletonList />}
       {failed && (
-        <div className="space-y-2" data-testid="order-day-failed">
-          <InlineMessage tone="error">{t("day.load_error")}</InlineMessage>
-          <Button type="button" variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
-        </div>
+        <ListLoadError inline message={t("day.load_error")} onRetry={retry} testId="order-day-failed" />
       )}
       {groups && !hasWork && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
       {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={!filtered && prepFailed} onPackRetry={retry} packTools={prepDay} pointHref={pointHref} zoneHref={zoneHref} />}

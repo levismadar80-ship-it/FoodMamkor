@@ -65,7 +65,8 @@ export function BusinessNameCard({ profile }) {
       .then((r) => {
         if (!alive) return;
         const list = Array.isArray(r.data) ? r.data : [];
-        setPending(list.find((x) => x.status === "pending") || null);
+        // A request she sent while this was read stays.
+        setPending((sent) => sent || list.find((x) => x.status === "pending") || null);
         setLoadFailed(false);
       })
       .catch(() => {

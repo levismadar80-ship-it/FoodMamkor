@@ -31,7 +31,7 @@
  *           MEH-3816 (this compact screen).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
@@ -60,10 +60,19 @@ const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/Pro
 const NO_GROUPS = new Set();
 
 /**
- * @param {{ producer: any }} props
+ * @param {{ producer: any, attempt: number }} props `attempt` goes up on «נסו שוב»
  */
-function ManualOrderForm({ producer }) {
+function ManualOrderForm({ producer, attempt }) {
   const orderCart = useOrderCart(producer);
+  // Read the menu again only when it is the menu that failed: a form that has
+  // one keeps what she already picked.
+  const { menu, reload } = orderCart;
+  const readOn = useRef(attempt);
+  useEffect(() => {
+    if (readOn.current === attempt) return;
+    readOn.current = attempt;
+    if (!menu) reload();
+  }, [attempt, menu, reload]);
   const free = useFreeLines(); // MEH-4518
   const [sheetOpen, setSheetOpen] = useOrderSheetOpen(orderCart.count);
   const [query, setQuery] = useState("");
@@ -216,7 +225,7 @@ export default function ManualOrderClient() {
       )}
       {producer && (
         <PreviewModeProvider ownerOrderMenu manualOrder>
-          <ManualOrderForm key={attempt} producer={producer} />
+          <ManualOrderForm attempt={attempt} producer={producer} />
         </PreviewModeProvider>
       )}
     </DashboardPage>

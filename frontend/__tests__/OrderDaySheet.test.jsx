@@ -268,6 +268,15 @@ describe("DaySheetClient", () => {
     show();
     await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+    // «נסו שוב» on the counts, while the orders read fails: the orders stay.
+    accepted.mockClear();
+    accepted.mockRejectedValue(new Error("down"));
+    prep.mockResolvedValue([]);
+    fireEvent.click(within(screen.getByTestId("order-day-pack")).getByRole("button", { name: he.error.retry }));
+    await waitFor(() => expect(screen.queryByText(t.prep.load_error)).toBeNull());
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+    expect(screen.queryByTestId("order-day-failed")).toBeNull();
   });
   // MEH-4299: the printed sheet — a box to tick for every order and every
   // pack line (paper only), and the brand line at its head, paper only too.

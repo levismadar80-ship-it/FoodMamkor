@@ -120,11 +120,16 @@ describe("Producer dashboard — load-error graceful state (MEH-956)", () => {
   });
 
   it("«נסו שוב» on the card reads the dashboard again", async () => {
-    const reads = () => vi.mocked(api.get).mock.calls.filter(([url]) => url === "/producers/me/dashboard").length;
+    const count = (url) => vi.mocked(api.get).mock.calls.filter(([asked]) => asked === url).length;
+    const reads = () => count("/producers/me/dashboard");
     render(<ProducerDashboardPage />);
     const retry = await screen.findByTestId("dashboard-load-error-retry");
     const before = reads();
+    const rest = ["/producers/me", "/producers/me/analytics"];
+    const restBefore = rest.map(count);
     fireEvent.click(retry);
     await waitFor(() => expect(reads()).toBe(before + 1));
+    // One cut fails all the reads, so one tap repeats them all.
+    expect(rest.map(count)).toEqual(restBefore.map((n) => n + 1));
   });
 });
