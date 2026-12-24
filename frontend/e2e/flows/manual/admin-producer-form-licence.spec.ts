@@ -469,7 +469,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await deliveryOnly(page);
     await setChecked(nationwide(page), true);
     await setChecked(nationwide(page), false);
-    const hint = page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».");
+    const hint = page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».");
     await expect(hint).toBeVisible();
     await expect(hint).not.toHaveClass(/text-danger-600/);
     await expect(saveBtn(page)).toBeEnabled();
@@ -491,11 +491,11 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(citiesBlock(page).getByText("תל אביב-יפו")).toBeVisible();
     await expect(listbox).toHaveCount(0);
     await expect(cityInput(page)).toHaveValue("");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     // MT:MEH-213:7
     await removeChip(page, "תל אביב-יפו");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toBeVisible();
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toBeVisible();
   });
 
   // MT:MEH-213:8 — keyboard: arrows move, Enter adds, Backspace on an empty input removes the last chip.

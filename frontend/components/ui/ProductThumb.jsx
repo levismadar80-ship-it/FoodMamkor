@@ -24,6 +24,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
+import { softPhoto } from "@/lib/soft-photo";
 
 /**
  * @param {{
@@ -46,7 +47,7 @@ export default function ProductThumb({ src, name, className, px, initialClassNam
   return (
     <div className={`relative flex-shrink-0 overflow-hidden bg-background ${className}`} data-testid="product-thumb">
       {hasPhoto ? (
-        <Image src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => setFailedSrc(img)} />
+        <Image ref={softPhoto} src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => setFailedSrc(img)} />
       ) : (
         <div
           className="w-full h-full bg-primary/[0.06] flex items-center justify-center"

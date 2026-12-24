@@ -45,6 +45,9 @@ const { apiMock, authState, toast } = vi.hoisted(() => ({
   authState: { user: null },
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
+const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState, useOptionalAuth: () => authState }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
@@ -183,4 +186,27 @@ describe("MEH-3260 review report menu", () => {
     );
     expect(screen.queryAllByRole("button", { name: /אפשרויות לביקורת של/ })).toHaveLength(n);
   });
+});
+
+it("MEH-4467: the report carries the robot check's token, and a refusal is said in words", async () => {
+  humanCheck.mockResolvedValue([TOKEN]);
+  apiMock.post.mockRejectedValueOnce({ response: { status: 403, data: { detail: { code: "human_check_failed", message: "refused in words" } } } });
+  renderMenu();
+  const d = await openDialog();
+  fireEvent.click(within(d).getAllByRole("radio")[0]);
+  fireEvent.click(submit(d));
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith("refused in words"));
+  expect(apiMock.post).toHaveBeenLastCalledWith("/reports/review", expect.any(Object), TOKEN);
+  expect(humanCheck).toHaveBeenCalledWith("report", expect.any(HTMLFormElement));
+});
+
+it("MEH-4467: the dialog can be closed while the robot check waits for a tick", async () => {
+  humanCheck.mockReturnValueOnce(new Promise(() => {}));
+  renderMenu();
+  const d = await openDialog();
+  fireEvent.click(within(d).getAllByRole("radio")[0]);
+  fireEvent.click(submit(d));
+  await waitFor(() => expect(humanCheck).toHaveBeenCalled());
+  fireEvent.click(within(d).getByRole("button", { name: "סגרו" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

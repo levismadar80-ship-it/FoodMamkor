@@ -47,7 +47,7 @@ from sqlalchemy.orm import Session
 from app.database import engine
 from app.market import MARKET
 from app.models import AgentUsageDaily, Producer, ProducerAgentDaily
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
 
@@ -266,7 +266,11 @@ def flush_if_due(force: bool = False) -> None:
                     conn.execute(
                         stmt.on_conflict_do_update(
                             index_elements=["day", "server", "kind", "name"],
-                            set_={"calls": AgentUsageDaily.calls + calls},
+                            # An upsert does not run the column's onupdate.
+                            set_={
+                                "calls": AgentUsageDaily.calls + calls,
+                                "updated_at": utc_now(),
+                            },
                         )
                     )
                 if producers:

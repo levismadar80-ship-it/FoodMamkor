@@ -1,6 +1,6 @@
 /**
  * MEH-4368 — «סגנון מטבח» in the categories card: shown only for a business
- * saved in «מוצרים מוכנים», up to 3 styles, saved on each tap.
+ * saved in «מוצרים מוכנים» or «בישול לפי הזמנה», up to 3 styles, saved on each tap.
  * Real NextIntlClientProvider + he.json, same harness as KashrutKitchenField.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -19,6 +19,7 @@ vi.mock("@/lib/api", () => ({
 
 const C = he.dashboard.producer.categories;
 const PREPARED = { id: 7, name: "מוצרים מוכנים", slug: "prepared" };
+const COOKED = { id: 9, name: "בישול לפי הזמנה", slug: "cooked-to-order" };
 const HONEY = { id: 3, name: "דבש", slug: "honey" };
 
 const wrap = (ui) =>
@@ -54,6 +55,27 @@ describe("dashboard: «סגנון מטבח»", () => {
     const pills = screen.getByTestId("cuisine-styles").querySelectorAll("[aria-pressed]");
     expect([...pills].map((b) => b.textContent)).toEqual(Object.values(he.cuisine.styles));
     expect([...pills].every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
+  });
+
+  it("is asked of a business in «בישול לפי הזמנה» too (a private chef)", () => {
+    wrap(<CategoriesCard profile={{ categories: [COOKED] }} onSave={() => {}} />);
+    expect(screen.getByTestId("cuisine-styles")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["«מוצרים מוכנים» → «בישול לפי הזמנה» keeps the styles", COOKED, false],
+    ["«מוצרים מוכנים» → «דבש» drops them", HONEY, true],
+  ])("a category save: %s", async (_name, next, dropped) => {
+    api.get.mockResolvedValue({ data: [PREPARED, COOKED, HONEY] });
+    const onSave = vi.fn();
+    wrap(<CategoriesCard profile={{ categories: [PREPARED], cuisine_styles: ["asian"] }} onSave={onSave} />);
+    // A search lists every category, the unpopular ones included.
+    fireEvent.change(screen.getByTestId("category-search"), { target: { value: next.name } });
+    fireEvent.click(await screen.findByTestId(`category-chip-${next.id}`));
+    fireEvent.click(screen.getByTestId(`category-chip-${PREPARED.id}`));
+    fireEvent.click(screen.getByRole("button", { name: C.save_cta }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect("cuisine_styles" in onSave.mock.calls[0][0]).toBe(dropped);
   });
 
   it("a tap saves the list at once and reports it to the page", async () => {

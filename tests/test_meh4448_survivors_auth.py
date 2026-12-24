@@ -165,3 +165,34 @@ def test_require_admin_refuses_with_its_reason():
         auth.require_admin(SimpleNamespace(role="producer"))
     assert exc.value.status_code == 403
     assert exc.value.detail == "Admin access required"
+
+
+# ── a password over bcrypt's 72 bytes (MEH-4467) ────────────────────────────
+
+
+def test_a_long_password_is_stored_with_its_mark_and_checked_to_the_end():
+    # Kills the mutants of LONG_PASSWORD_PREFIX, of the branch that reads it,
+    # and `_long_secret(None)`: the last character has to matter.
+    long = "Zx7Yp9Mq2Lr4" * 7  # 84 bytes
+    hashed = auth.hash_password(long)
+    assert hashed.startswith("long-v1:$2b$12$")
+    assert auth.verify_password(long, hashed) is True
+    assert auth.verify_password(long[:-1] + "!", hashed) is False
+    assert auth.verify_password(long[:72], hashed) is False
+
+
+def test_the_long_form_starts_after_72_bytes_not_at_them():
+    # Kills `> BCRYPT_MAX_BYTES → >=` and any other edge. Hebrew is 2 bytes.
+    assert not auth.hash_password("a" * 72).startswith("long-v1:")
+    assert auth.hash_password("a" * 73).startswith("long-v1:")
+    assert not auth.hash_password("א" * 36).startswith("long-v1:")
+    assert auth.hash_password("א" * 37).startswith("long-v1:")
+
+
+def test_the_digest_under_a_long_password_never_changes():
+    # A stored hash is only as good as this value staying the same: a change to
+    # the salt text, the digest or the encoding locks out everyone with a long
+    # password. The expected value is written out, not computed by the code.
+    assert (
+        auth._long_secret("a" * 73) == b"BnZaCxAfzEc5xPN9bxnX0gMD1vVcuyIltmcnB4+O4bc="
+    )

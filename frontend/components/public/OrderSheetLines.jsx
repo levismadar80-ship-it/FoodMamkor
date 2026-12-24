@@ -30,6 +30,7 @@ import { productUnitLabel } from "@/lib/product-price";
 import { variantCap } from "@/lib/daily-stock";
 import { shekelsText } from "@/lib/product-orders";
 import { optionsText, pickedOf, splitKey } from "@/lib/product-variants";
+import { useListFold } from "@/lib/use-list-fold";
 import SHARED from "@/lib/server-constants.json";
 
 const THUMB_PX = 44;
@@ -44,11 +45,13 @@ const LINE_NOTE_MAX = SHARED.order_line_note_max;
  *   onNote?: (key: string, note: string) => void,
  *   cartLook?: boolean,
  * }} props `cartLook`: the /cart page's lines (22/12, Sapir): the price says
- * what it is per (the price, then «ליחידה») and the stepper is outlined.
+ * what it is per (the price, then «ליחידה»), the stepper is outlined, and a
+ * line that leaves or comes back moves the rest (lib/use-list-fold.js).
  */
 export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote, cartLook = false }) {
+  const list = useListFold(Object.keys(picks), cartLook);
   return (
-    <ul className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
+    <ul ref={list} className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
         <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
       ))}

@@ -12,6 +12,7 @@ import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
+import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
 import { formatAgorot } from "@/lib/money";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
@@ -25,9 +26,10 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * Touches:  GET /admin/billing/overview (read only).
  * Does NOT: charge, change a business's state or hold a price. Every number
  *           comes from the server; the price list is ADR-042 / lib/pricing.js.
- *           No actions yet — the «needs attention» queue and manual
- *           corrections arrive with the billing stage (MEH-3180). The one
- *           action is a CSV of a month (MEH-3189, read only).
+ *           The «needs attention» queue and manual corrections arrive with
+ *           the billing stage (MEH-3180). Two actions: a CSV of a month
+ *           (MEH-3189, read only) and, once notices are opened, the written
+ *           notice to one business (components/admin/BillingNoticeAction.jsx).
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
  *           (the «חיוב» nav entry).
  * History:  MEH-3182 (creation, 2026-11-14); the six-month history (shadow
@@ -150,8 +152,8 @@ function MonthCard({ data }) {
   );
 }
 
-/** @param {{ row: any, threshold: number }} props */
-function BusinessRow({ row, threshold }) {
+/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number }} props */
+function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
@@ -175,6 +177,15 @@ function BusinessRow({ row, threshold }) {
           {t.rich("row_would_pay", { amount: amountOf(row.would_pay_agorot) })}
         </p>
       ) : null}
+      {/* MEH-3180: the written notice before a business is charged. */}
+      <BillingNoticeAction
+        producerId={row.producer_id}
+        name={row.name}
+        state={row.billing_state}
+        endsOn={row.notice_ends_on}
+        open={noticesOpen}
+        days={noticeDays}
+      />
     </li>
   );
 }
@@ -323,6 +334,8 @@ export default function AdminBillingPage() {
                     key={row.producer_id}
                     row={row}
                     threshold={data.threshold_agorot}
+                    noticesOpen={data.notices_open === true}
+                    noticeDays={data.notice_days}
                   />
                 ))}
               </ul>

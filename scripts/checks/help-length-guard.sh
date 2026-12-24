@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
 # Module:   help-length-guard
-# Purpose:  A NEW explanation longer than 14 words printed on a working screen
-#           (owner dashboard, admin, forms) instead of behind a «?». The logic
-#           and its self-test live in lib/help_length.py.
+# Purpose:  A NEW line longer than 14 words printed on a screen instead of behind
+#           a «?»: explanations on owner, admin and form screens, and every line
+#           on a customer screen, toasts and errors included. Not the pages people
+#           come to read. The logic and its self-test live in lib/help_length.py.
 # History:  MEH-4237 follow-up (Sapir 23/12/2026: «איך תמנע מזה לקרות שוב»).
 #
 # USAGE

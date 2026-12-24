@@ -42,6 +42,10 @@ test.describe("Map markers", () => {
       test.skip(true, "No markers rendered — staging DB may have no geocoded producers");
       return;
     }
-    await expect(markers.first()).toBeVisible();
+    // The page holds two maps, phone and desktop, and one is display:none. A
+    // cluster can land in the hidden one too (where clusters form depends on
+    // the order the businesses arrive in, new every day: MEH-4467), so look
+    // for a marker on the map that is on screen.
+    await expect(markers.filter({ visible: true }).first()).toBeVisible();
   });
 });

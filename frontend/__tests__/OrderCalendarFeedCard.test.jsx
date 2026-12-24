@@ -58,7 +58,7 @@ describe("OrderCalendarFeedCard", () => {
     vi.mocked(api.get).mockResolvedValue({ data: { active: true, created_at: "2026-12-09T10:00:00" } });
     vi.mocked(api.delete).mockResolvedValue({ data: null });
     renderCard();
-    expect(await screen.findByTestId("orders-feed-active")).toHaveTextContent("הקישור הקודם יפסיק לעבוד");
+    expect(await screen.findByTestId("orders-feed-active")).toHaveTextContent("והקודם יפסיק לעבוד");
     expect(screen.queryByTestId("orders-feed-url")).toBeNull();
     fireEvent.click(screen.getByTestId("orders-feed-stop"));
     expect(await screen.findByTestId("orders-feed-make")).toBeInTheDocument();

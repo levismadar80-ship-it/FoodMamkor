@@ -183,7 +183,7 @@ const Input = forwardRef(function Input({
           ? "border-error"
           : showSuccess
             ? "border-primary"
-            : "border-border focus:border-primary",
+            : "border-control focus:border-primary",
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         className,
       ].join(" ")}

@@ -9,15 +9,13 @@
  *           from memory. A plain link: no Google key, no cost.
  * Does NOT: call Google or our server, or keep the name anywhere. An empty
  *           field opens Google Maps itself.
- * Related:  lib/nav-links.js (builds the link) · components/join/PresenceCheck.jsx.
+ * Related:  lib/nav-links.js (builds the link) · components/join/PresenceLookup.jsx (the box).
  */
 
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { addressNavLinks } from "@/lib/nav-links";
-import { buttonLook } from "@/components/ui/Button";
-import ExternalLink from "@/components/ui/ExternalLink";
-import Input from "@/components/ui/Input";
+import PresenceLookup from "@/components/join/PresenceLookup";
 
 const MAPS_HOME = "https://www.google.com/maps";
 
@@ -26,15 +24,10 @@ export default function PresenceMapsSearch({ name, onName }) {
   const t = useTranslations("presence_check.maps_search");
   const href = addressNavLinks(name)?.google ?? MAPS_HOME;
   return (
-    <form
-      onSubmit={(e) => { e.preventDefault(); window.open(href, "_blank", "noopener"); }}
-      className="mb-6 space-y-3 rounded-lg bg-primary/5 p-4" data-testid="presence-maps-search"
-    >
-      <Input label={t("label")} value={name} onChange={(e) => onName(e.target.value)} className="text-base" autoComplete="off" data-testid="presence-maps-name" />
-      <ExternalLink href={href} newTab className={buttonLook("outlined", "md")} data-testid="presence-maps-open">
-        <MagnifyingGlass size={18} aria-hidden="true" />
-        {t("cta")}
-      </ExternalLink>
-    </form>
+    <PresenceLookup
+      label={t("label")} cta={t("cta")} icon={<MagnifyingGlass size={18} aria-hidden="true" />}
+      href={href} value={name} onValue={onName}
+      testIds={{ box: "presence-maps-search", field: "presence-maps-name", open: "presence-maps-open" }}
+    />
   );
 }

@@ -16,19 +16,18 @@ remember:
 **When pytest runs (as of 18/12/2026).** On an ordinary non-draft code PR, the full pytest suite runs when the
 `backend` or `workflows` filter in `.github/workflows/pr-checks.yml` matches
 (`backend/**`, `tests/**`, `.github/**`, …). On eligible label or body
-updates, CI may reuse results for the same commit and base instead. Until the patch in
+updates, CI may reuse results for the same commit and base instead. Since the patch in
 [`docs/ci/backend-filter-inputs.patch.md`](../ci/backend-filter-inputs.patch.md)
-is applied, a PR that changes only `frontend/package.json`, `frontend/messages/*.json`
-or `docs/privacy/*.tsv` skips them, and the break shows first on the next run that
-does start pytest, after the merge (PR #6758).
-After it is applied, those files start pytest too, and a PR that changes only
+was applied (23/12/2026), a PR that changes `frontend/package.json`, `frontend/messages/*.json`
+or `docs/privacy/*.tsv` starts pytest too (before it, such a PR skipped it and the break
+showed after the merge, PR #6758), and a PR that changes only
 frontend source (a new outside host or environment variable in `frontend/app`,
 `components`, `lib` or `hooks`) runs `tests/test_privacy_recipients.py` in the
 no-database leg `Frontend-reading tests (pytest, no DB)`, which `CI gate` requires
 on such a PR. `tests/test_privacy_column_ledger.py` reads only named files, which
-the filter lists. If the separate [full-batch proposal](../ci/backend-filter-readers.patch.md)
-is applied and its override is enabled, Mergify batches run the full
-suite regardless of those filters.
+the filter lists. Mergify batches run the full suite regardless of those filters
+([`backend-filter-readers`](../ci/backend-filter-readers.patch.md), applied 23/12/2026;
+`BATCH_FULL_TESTS=off` switches it off).
 
 ## The three questions behind a `Privacy:` line
 

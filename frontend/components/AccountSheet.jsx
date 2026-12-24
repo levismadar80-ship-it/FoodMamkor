@@ -18,6 +18,7 @@ import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   AccountSheet
@@ -110,10 +111,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    const items = () =>
-      panelRef.current
-        ? panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')
-        : [];
+    const items = () => tabStops(panelRef.current);
     items()[0]?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();
@@ -254,9 +252,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* MEH-2982: signed-in only, like the desktop dropdown. A guest
-              tap used to bounce to /login with no explanation; the registry
-              now gives both rows audience "auth" (nav-registry.js). */}
+          {/* MEH-4785: guests too. Their saves live in the browser. */}
           {row("favorites") && (
             <li className={liCls}>
               <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>
@@ -303,8 +299,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               carrying rowCls — geometrically identical to the SignOut row (same
               min-h-[48px], gap-3, start line, muted tier) and a single
               full-row tap target (≥44px). "עב / EN" moves inside as the visible
-              affordance label (aria-hidden — the button's aria-label already
-              names the switch action). */}
+              label, which is also the button's name (WCAG 2.5.3). */}
           {row("language") && (
             <li className={liCls}>
               <LanguageToggle

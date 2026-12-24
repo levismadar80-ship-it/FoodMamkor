@@ -72,9 +72,6 @@ describe("RescueTab — pilot town known before the form (MEH-2921 c)", () => {
     renderTab();
     await screen.findByTestId("rescue-publish-today");
     expect(screen.queryByTestId("rescue-not-in-pilot")).toBeNull();
-    expect(screen.getByTestId("rescue-publish-suggestion").textContent).toBe(
-      "מילאנו הצעה לפי ערב רגיל. משנים לפי מה שנשאר היום.",
-    );
   });
 
   it("pilot read fails: the form stays (the server still guards)", async () => {
@@ -105,14 +102,13 @@ describe("RescueTab — code box only where there is something to hand over (MEH
     ["pending", [RESERVED], true],
     ["suspended", [], false],
     ["suspended", [RESERVED], true],
-    ["approved", [], true],
+    ["approved", [], false],
     ["approved", [RESERVED], true],
   ])("%s with %j orders → code box %s", async (status, orders, shown) => {
     mock({ status, orders });
     renderTab();
-    await screen.findByTestId("rescue-counters");
     // wait until status + orders both answered
-    await screen.findByTestId(status === "approved" ? "rescue-publish-today" : status === "pending" ? "rescue-pending-banner" : "rescue-not-approved");
+    await screen.findByTestId(status === "approved" ? (orders.length ? "rescue-publish-open" : "rescue-publish-today") : status === "pending" ? "rescue-pending-banner" : "rescue-not-approved");
     if (orders.length) await screen.findByTestId("rescue-order-row");
     expect(!!screen.queryByTestId("rescue-code-box")).toBe(shown);
   });
@@ -149,9 +145,11 @@ describe("RescueTab — both publish buttons, same facts (MEH-2935)", () => {
     mock();
     renderTab();
     const button = await screen.findByTestId("rescue-publish-today");
-    const items = screen.getByTestId("rescue-items-section");
+    const items = screen.getByLabelText("מה בדרך כלל בסל");
     expect(items.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(items.textContent).toContain("מה בדרך כלל בסל");
+    fireEvent.click(screen.getByTestId("rescue-publish-more"));
+    const allergen = screen.getByTestId("rescue-allergen-milk");
+    expect(allergen.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("מחיר לסל (₪)")).toBeTruthy();
   });
 });
@@ -166,8 +164,9 @@ describe("RescueTab — review findings (MEH-2921)", () => {
       url === "/producers/me/rescue/pilot-locations" ? new Promise(() => {}) : base(url),
     );
     renderTab();
-    await screen.findByTestId("rescue-counters");
-    await screen.findByTestId("rescue-items-section");
+    await screen.findByTestId("rescue-lead");
+    // Nor the settings: the form would push them down when it comes.
+    expect(screen.queryByTestId("rescue-settings")).toBeNull();
     expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
     expect(screen.queryByTestId("rescue-not-in-pilot")).toBeNull();
   });

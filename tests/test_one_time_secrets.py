@@ -98,9 +98,9 @@ def test_the_verify_link_from_register_works_and_is_not_stored(client, db):
     user = db.query(User).filter(User.email == "verify1@example.com").one()
     assert user.email_verify_token == one_time_secret.token_hash(token)
 
-    r = client.get(f"/auth/verify-email?token={user.email_verify_token}")
+    r = client.post("/auth/verify-email", json={"token": user.email_verify_token})
     assert r.status_code == 404  # the hash is not a link
-    r = client.get(f"/auth/verify-email?token={token}")
+    r = client.post("/auth/verify-email", json={"token": token})
     assert r.status_code == 200, r.text
     db.refresh(user)
     assert user.email_verified is True

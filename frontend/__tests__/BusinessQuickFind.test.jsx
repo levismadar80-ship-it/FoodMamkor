@@ -24,7 +24,7 @@ describe("business quick find", () => {
     const onAsk = vi.fn();
     render(<BusinessQuickFind
       producer={{ id: "my", name: "המאפייה", products: [flour, bag] }}
-      prompts={[]} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} />);
+      prompts={[]} pageLabels={{ hours: "hours", clear: "clear" }} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} />);
     const input = screen.getByTestId("business-find-input");
     expect(screen.queryByTestId("business-find-results")).toBeNull();
     fireEvent.focus(input);
@@ -41,7 +41,7 @@ describe("business quick find", () => {
 
   it("still exposes confirmed sections and the assistant when there is no catalogue", () => {
     render(<BusinessQuickFind producer={{ id: "my", name: "המאפייה" }}
-      prompts={[]} flags={{ location: true }} onProduct={vi.fn()} onAsk={vi.fn()} />);
+      prompts={[]} pageLabels={{ hours: "hours", clear: "clear" }} flags={{ location: true }} onProduct={vi.fn()} onAsk={vi.fn()} />);
     fireEvent.focus(screen.getByTestId("business-find-input"));
     expect(screen.getByRole("button", { name: "find_location" })).toBeVisible();
     expect(screen.getByTestId("business-find-ask")).toBeVisible();
@@ -52,7 +52,7 @@ describe("business quick find", () => {
     const onAsk = vi.fn();
     const searchSite = vi.fn();
     render(<BusinessQuickFind producer={{ id: "my", name: "המאפייה", products: [flour] }}
-      prompts={[]} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} searchSite={searchSite} />);
+      prompts={[]} pageLabels={{ hours: "hours", clear: "clear" }} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} searchSite={searchSite} />);
     const input = screen.getByTestId("business-find-input");
     expect(screen.getByTestId("business-find-scope")).toHaveTextContent("חיפוש אצל המאפייה");
     expect(input).toHaveAccessibleName("חיפוש אצל המאפייה");

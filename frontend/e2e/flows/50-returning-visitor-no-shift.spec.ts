@@ -36,6 +36,7 @@ function returningVisitor(ids: string[]): Stored {
   return {
     local: {
       recently_viewed: JSON.stringify(ids.map((id, i) => ({ id, viewedAt: now - i * 60_000 }))),
+      guest_favorites: JSON.stringify(ids),
       user_city: "חיפה",
       favorite_hint_shown: "1",
       chatWasOpened: "true",
@@ -75,8 +76,8 @@ const CLOCKS: Array<[string, string]> = [
 ];
 const CLOCK_PAGES = ["/", "/producers", "/group-buys", "/events", "/producer"];
 
-// /favorites with no session token is the guest redirect to /login: what a
-// signed-out returning visitor gets there, so it is measured as such.
+// /favorites with no session token lists what the visitor saved in this browser
+// (MEH-4785), so the guest list is seeded with the same businesses.
 // /rescue is left out: it is behind a flag and answers 404 where it is off.
 const PAGES = ["/", "/producers", "/group-buys", "/events", "/experiences", "/favorites", "/recommend", "/about"];
 

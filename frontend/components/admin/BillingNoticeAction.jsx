@@ -1,0 +1,100 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   BillingNoticeAction
+ * Purpose:  One business's line on /admin/billing about the written notice of
+ *           terms §11: a button that sends it, after a confirmation, or what
+ *           already happened (MEH-3180 stage 3).
+ * Touches:  POST /admin/producers/{id}/billing/notice (an email to the owner;
+ *           it cannot be taken back, so it asks first).
+ * Does NOT: show at all while pricing.BILLING_NOTICES_OPEN is False on the
+ *           server and nothing was sent.
+ * Related:  app/[locale]/admin/billing/page.js (mounts it in each row).
+ * History:  MEH-3180 (creation, 2026-12-23).
+ */
+
+import { useId, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import api from "@/lib/api";
+import { AdminSendBillingNoticeAdminProducersProducerIdBillingNoticePostResponse as NoticeOut } from "@/lib/generated/api.zod";
+import { detailToMessage } from "@/lib/errors";
+import { formatDate } from "@/lib/format-date";
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import InlineMessage from "@/components/ui/InlineMessage";
+
+/**
+ * @param {{
+ *   producerId: string,
+ *   name: string,
+ *   state: string,
+ *   endsOn: string | null | undefined,
+ *   open: boolean,
+ *   days: number,
+ * }} props
+ */
+export default function BillingNoticeAction({ producerId, name, state, endsOn, open, days }) {
+  const t = useTranslations("admin.billing.notice");
+  const tCommon = useTranslations("admin.common");
+  const locale = useLocale();
+  const titleId = useId();
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [sentUntil, setSentUntil] = useState(/** @type {string | null} */ (null));
+
+  const lastDay = sentUntil ?? endsOn;
+  if (state !== "launch" && state !== "notice") {
+    return <p className="mt-2 text-sm text-text">{t(`state.${state}`)}</p>;
+  }
+  if (lastDay) {
+    return (
+      <p className="mt-2 text-sm text-text" role={sentUntil ? "status" : undefined} data-testid="billing-notice-sent">
+        {t("sent", { until: formatDate(lastDay, locale) })}
+      </p>
+    );
+  }
+  if (!open) return null;
+
+  const close = () => {
+    setAsking(false);
+    setError(null);
+  };
+  const send = async () => {
+    setSending(true);
+    setError(null);
+    try {
+      const answer = await api.post(`/admin/producers/${producerId}/billing/notice`);
+      setSentUntil(NoticeOut.parse(answer.data).ends_on); // rule 19
+      setAsking(false);
+    } catch (/** @type {any} */ err) {
+      setError(detailToMessage(err?.response?.data?.detail) ?? t("error"));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="mt-3">
+      <Button variant="outlined" size="sm" onClick={() => setAsking(true)} data-testid="billing-notice-open">
+        {t("button")}
+      </Button>
+      <Dialog open={asking} onClose={close} dismissible={!sending} labelledBy={titleId} size="sm" testId="billing-notice-dialog">
+        <p id={titleId} className="font-medium text-base">
+          {t("confirm_title", { name })}
+        </p>
+        <p className="mt-2 text-sm text-text">{t("confirm_body", { days })}</p>
+        {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button onClick={send} loading={sending} data-testid="billing-notice-send">
+            {t("confirm")}
+          </Button>
+          <Button variant="ghost" onClick={close} disabled={sending} data-autofocus>
+            {tCommon("cancel")}
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

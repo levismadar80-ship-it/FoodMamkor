@@ -94,18 +94,3 @@ export function forgetSavedDeliveryAddress(accountId) {
   notifyClientStore();
   return true;
 }
-
-/** Sign-out and account deletion: no address stays behind for the next
- *  person on this device, whichever account kept it. */
-export function forgetAllSavedDeliveryAddresses() {
-  try {
-    const keys = [];
-    for (let i = 0; i < globalThis.localStorage.length; i += 1) {
-      const key = globalThis.localStorage.key(i);
-      if (key?.startsWith(PREFIX)) keys.push(key);
-    }
-    for (const key of keys) globalThis.localStorage.removeItem(key);
-  } catch {
-    // Storage blocked: nothing could have been kept either.
-  }
-}

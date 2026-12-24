@@ -211,7 +211,7 @@ class TestChangePasswordPolicy:
         )
         assert login_resp.status_code == 200
         # TestClient does NOT auto-forward Secure cookies over http://testserver.
-        login_refresh_cookie = login_resp.cookies.get("refresh_token")
+        login_refresh_cookie = login_resp.cookies.get("__Secure-Refresh")
         assert login_refresh_cookie
         login_fp = _extract_set_cookie(login_resp, "__Secure-Fgp")
         assert login_fp
@@ -232,21 +232,21 @@ class TestChangePasswordPolicy:
         # httpx joins multiple Set-Cookie headers into a single comma-separated
         # value and the second cookie's parse fails.
         set_cookies = change_resp.headers.get_list("set-cookie")
-        assert any(c.startswith("refresh_token=") for c in set_cookies), (
+        assert any(c.startswith("__Secure-Refresh=") for c in set_cookies), (
             f"Expected refresh_token Set-Cookie on the 204; got: {set_cookies}"
         )
         assert any(c.startswith("__Secure-Fgp=") for c in set_cookies), (
             f"Expected __Secure-Fgp Set-Cookie on the 204; got: {set_cookies}"
         )
 
-        new_refresh_cookie = _extract_set_cookie(change_resp, "refresh_token")
+        new_refresh_cookie = _extract_set_cookie(change_resp, "__Secure-Refresh")
         new_fp = _extract_set_cookie(change_resp, "__Secure-Fgp")
         assert new_refresh_cookie and new_fp
 
         # New cookies must work on /auth/refresh — login-time cookie would 401.
         refresh_resp = client.post(
             "/auth/refresh",
-            cookies={"refresh_token": new_refresh_cookie, "__Secure-Fgp": new_fp},
+            cookies={"__Secure-Refresh": new_refresh_cookie, "__Secure-Fgp": new_fp},
         )
         assert refresh_resp.status_code == 200, refresh_resp.text
         new_token = refresh_resp.json()["access_token"]

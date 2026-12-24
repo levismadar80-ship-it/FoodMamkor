@@ -192,6 +192,7 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
         aria-controls={panelId}
         label={t("map.pane.key.title")}
         data-testid={`map-key-toggle${testIdSuffix}`}
+        data-replay-tap="" // a tap before React runs is kept (MEH-4467)
         style={buttonStyle}
         className={`${buttonClassName} ${CONTROL_CLASS} ${open ? CONTROL_ON : CONTROL_OFF}`}
       >
