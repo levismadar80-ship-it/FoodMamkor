@@ -21,7 +21,7 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <a href="/x">{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
 
 const A = he.admin;
 const SCREENS = [
