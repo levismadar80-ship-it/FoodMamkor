@@ -76,7 +76,7 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
         data-testid="search-product-list"
       >
         {cards.map((card) => (
-          <li key={card.id} className={`snap-start shrink-0 ${textRow ? "w-60 md:w-64" : "w-40 md:w-48"}`}>
+          <li key={card.id} className={`snap-start shrink-0 ${textRow ? "w-64 md:w-72" : "w-48"}`}>
             <SearchProductCard card={card} textRow={textRow} />
           </li>
         ))}

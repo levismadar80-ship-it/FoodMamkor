@@ -16,7 +16,8 @@
  *           «אזל לימים הקרובים» when no offered day has any left); a bin in
  *           place of «−» at 1, «+» off at the per-item cap with its reason
  *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12);
- *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12)
+ *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12);
+ *           `compact` round «+» for the search card's price line (Sapir 24/12)
  */
 
 import { useEffect, useRef } from "react";
@@ -43,9 +44,11 @@ const PRESS_MS = 1000;
  *   qty: number,
  *   onChange: (id: string, qty: number) => void,
  *   outlined?: boolean,
+ *   compact?: boolean,
  * }} props
+ *   `compact`: at zero a round «+» in place of the word, same accessible name.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -117,15 +120,28 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   if (qty === 0) {
     return (
       <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
-        <Button
-          variant="outlined"
-          size="sm"
-          data-testid="order-add"
-          onClick={() => set(1)}
-        >
-          {t("add")}
-          <span className="sr-only"> {product.name}</span>
-        </Button>
+        {compact ? (
+          <IconButton
+            className={ROUND}
+            label={`${t("add")} ${product.name}`}
+            data-testid="order-add"
+            onClick={() => set(1)}
+          >
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full ${OUTLINED}`}>
+              <Plus size={18} weight="bold" aria-hidden="true" />
+            </span>
+          </IconButton>
+        ) : (
+          <Button
+            variant="outlined"
+            size="sm"
+            data-testid="order-add"
+            onClick={() => set(1)}
+          >
+            {t("add")}
+            <span className="sr-only"> {product.name}</span>
+          </Button>
+        )}
         {low}
       </span>
     );
