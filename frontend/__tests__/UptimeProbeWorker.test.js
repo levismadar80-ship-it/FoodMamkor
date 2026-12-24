@@ -2,6 +2,7 @@
 // worker.js) run against a fake fetch: the probes' pass/fail rules, and the
 // two-ticks issue rule it shares with .github/workflows/uptime.yml.
 import { describe, expect, it } from "vitest";
+import { ownBasemap } from "@/lib/basemap";
 import { CHECKS, LABEL, PENDING, TEXT, TITLE, handle, partState, probe, statusHtml, tick } from "../../infra/cloudflare/uptime-probe/worker.js";
 
 const ENV = { GITHUB_REPO: "o/r", GITHUB_TOKEN: "t" };
@@ -62,7 +63,13 @@ describe("probes", () => {
     expect(seen.filter((u) => !u.startsWith("https://api.github.com/"))).toHaveLength(CHECKS.length);
   });
 
-  it("an OSM tile answered 200 with x-blocked is a failure", async () => {
+  it("the map check asks for a tile of the background the site draws now (MEH-953)", () => {
+    const [address] = ownBasemap("he").url.split("{z}");
+    expect(url("map tiles")).toMatch(/\/\d+\/\d+\/\d+\.webp$/);
+    expect(url("map tiles").startsWith(address)).toBe(true);
+  });
+
+  it("a tile answered 200 with x-blocked is a failure", async () => {
     const w = fakeWorld({ bad: { [url("map tiles")]: "blocked" } });
     expect(await probe(w.fetchFn, noSleep, url("map tiles"), "tile")).toMatch(/^blocked/);
   });

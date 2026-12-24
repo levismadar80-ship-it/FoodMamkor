@@ -9,8 +9,9 @@ A Cloudflare cron does not queue.
 - **When:** at :15 and :45 every hour (`wrangler.jsonc`), between the
   workflow's ticks.
 - **What:** GET `/`, `/api/health/readiness` (200), `/api/health/ai`,
-  `/whatsapp`, `/email` (200 and `"status":"ok"`), one OSM tile (200 and no
-  `x-blocked`). Each check gets 3 tries, 20 s each, 5 s apart. Unlike the
+  `/whatsapp`, `/email` (200 and `"status":"ok"`), one of our map tiles on
+  `img.mehamakor.co.il` (200 and no `x-blocked`; `uptime.yml` checks the OSM
+  fallback tile). Each check gets 3 tries, 20 s each, 5 s apart. Unlike the
   workflow's `curl --retry 2`, a wrong answer is retried too, not only a
   network error.
 - **Not Google Places:** its health route makes one billable Google call per

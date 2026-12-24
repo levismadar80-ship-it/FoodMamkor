@@ -9,14 +9,15 @@
  *           1,000 writes a day, this makes 48);
  *           GitHub REST issues of env.GITHUB_REPO (label `uptime`), with the
  *           secret env.GITHUB_TOKEN (fine-grained, Issues read+write on that
- *           repo only). GET only on mehamakor.co.il and one OSM tile.
+ *           repo only). GET only on mehamakor.co.il and one of our map tiles.
  * Does NOT: run the user-journey check (scripts/checks/smoke_production.py),
  *           which stays in .github/workflows/uptime.yml and keeps its own
  *           issue title there. Each source owns its issue, so a green tick of
  *           one can never close the other's outage.
  * History:  MEH-2202 (uptime probe); 15/12/2026 moved here after 8 GitHub
  *           ticks were cancelled while they waited behind the night's CI;
- *           23/12/2026 the public status page. One file on purpose: it is
+ *           23/12/2026 the public status page; 24/12/2026 our own map tile
+ *           in place of an OSM one (MEH-953). One file on purpose: it is
  *           pasted into the dashboard editor (README «Deploy»).
  */
 export const TITLE = "uptime: mehamakor.co.il core probes failing";
@@ -36,8 +37,9 @@ export const CHECKS = [
   ["ai", `${SITE}/api/health/ai`, "ok"],
   ["whatsapp", `${SITE}/api/health/whatsapp`, "ok"],
   ["email", `${SITE}/api/health/email`, "ok"],
-  // MEH-3356: OSM can block with 200 + x-blocked, so the header is checked.
-  ["map tiles", "https://tile.openstreetmap.org/8/153/104.png", "tile"],
+  // Our own map background (MEH-953, infra/cloudflare/image-cache). When it is
+  // down the site falls back to OpenStreetMap, whose tile uptime.yml checks.
+  ["map tiles", "https://img.mehamakor.co.il/tiles/v1/he/7/76/52.webp", "tile"],
 ];
 
 const TRIES = 3; // the workflow's curl --retry 2
