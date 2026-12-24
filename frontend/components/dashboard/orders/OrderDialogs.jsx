@@ -27,15 +27,17 @@ import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
 /**
  * Posts one action and reports back. Returns [busy, error, run].
- * @param {{ order: any, onDone: (order: any) => void }} props
+ * @param {{ order: any, onDone: (order: any) => void, forget?: () => void }} props
+ *   forget: drops the text the dialog kept, once it was sent.
  */
-function useAction({ order, onDone }) {
+function useAction({ order, onDone, forget }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string|null} */ (null));
@@ -44,7 +46,9 @@ function useAction({ order, onDone }) {
     setBusy(true);
     setError(null);
     try {
-      onDone(await act(order.id, action, body));
+      const updated = await act(order.id, action, body);
+      forget?.();
+      onDone(updated);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed"));
     } finally {
@@ -114,9 +118,8 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
 /** @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
 export function DeclineDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
-  const [busy, error, run] = useAction({ order, onDone });
-  const [reason, setReason] = useState(/** @type {string} */ (REASONS[0]));
-  const [other, setOther] = useState("");
+  const [{ reason, other }, setText, forget] = useKeptDraft(`order-decline:${order.id}`, { reason: /** @type {string} */ (REASONS[0]), other: "" });
+  const [busy, error, run] = useAction({ order, onDone, forget });
   // MEH-4572 chunk E: «אזל המלאי» can also mark what ran out on the site, so
   // the next customer does not order it. Nothing is ticked until she ticks it.
   const choices = soldOutChoices(order);
@@ -146,7 +149,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
         label={t("decline_title")}
         value={reason}
         onChange={(/** @type {any} */ e) => {
-          setReason(e.target.value);
+          setText({ reason: e.target.value, other });
           setGone(new Set());
         }}
       >
@@ -155,7 +158,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
         ))}
       </Select>
       {reason === "reason_other" && (
-        <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setOther(e.target.value)} />
+        <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ reason, other: e.target.value })} />
       )}
       {canMark && (
         <fieldset className="space-y-1" data-testid="decline-sold-out">
@@ -199,10 +202,10 @@ function SlotSelect({ slots, value, onChange, dayOnly = false }) {
 /** @param {{ order: any, slots: any[], onClose: () => void, onDone: (order: any) => void }} props */
 export function ProposeDialog({ order, slots, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
-  const [busy, error, run] = useAction({ order, onDone });
+  // The slot is not kept: it may be gone by the next time.
+  const [{ total, note }, setText, forget] = useKeptDraft(`order-propose:${order.id}`, { total: "", note: "" });
+  const [busy, error, run] = useAction({ order, onDone, forget });
   const [slot, setSlot] = useState("");
-  const [total, setTotal] = useState("");
-  const [note, setNote] = useState("");
   const [local, setLocal] = useState(/** @type {string|null} */ (null));
   const [handover, setHandover] = useState("");
   // MEH-4012: the buyer's yes confirms a day order, so the hour goes with it.
@@ -225,8 +228,8 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
         <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
       )}
       <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
-        onChange={(/** @type {any} */ e) => setTotal(e.target.value)} data-testid="order-propose-total" />
-      <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+        onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
+      <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>
   );
 }
@@ -247,8 +250,8 @@ export function HandedDialog({ order, onClose, onDone }) {
 /** @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
 export function CancelDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
-  const [busy, error, run] = useAction({ order, onDone });
-  const [note, setNote] = useState("");
+  const [note, setNote, forget] = useKeptDraft(`order-cancel:${order.id}`, "");
+  const [busy, error, run] = useAction({ order, onDone, forget });
   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
   return (
     <FormDialog id="order-cancel-dialog" title={t("cancel_title")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>

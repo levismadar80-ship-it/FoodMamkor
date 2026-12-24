@@ -37,6 +37,7 @@ import {
   blankRow, groupBodyFrom, deleteGroup, linkGroup, problemOf, saveGroup, sizesOf,
 } from "@/lib/option-groups";
 import { showToast } from "@/lib/toast";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { MARKET } from "@/lib/site-region";
 
 const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
@@ -61,13 +62,18 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
   const t = useTranslations("option_groups");
   const tp = useTranslations("settings.products");
   const titleId = useId();
-  const [draft, setDraft] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   // The id the server gave a new group on a save whose dish links then
   // failed: the retry updates that group instead of making a second one.
   const [storedId, setStoredId] = useState(groupId);
+  // Closed by X, Escape or a tap outside, it waits for her; «ביטול» drops it.
+  const [draft, setDraft, forgetDraft] = useKeptDraft(`option-group:${storedId ?? "new"}`, initial);
+  const cancel = () => {
+    forgetDraft();
+    onClose();
+  };
   /** @param {Partial<Draft>} change */
   const patch = (change) => setDraft((d) => ({ ...d, ...change }));
   /** @param {number} i @param {Partial<OptionRow>} change */
@@ -92,6 +98,7 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     setError("");
     try {
       const stored = await saveGroup(storedId, groupBodyFrom(draft, sizes));
+      forgetDraft();
       setStoredId(stored.id);
       onStored(stored);
       onSaved(await linkGroup(stored.id, draft.productIds));
@@ -108,6 +115,7 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     setBusy(true);
     try {
       await deleteGroup(storedId);
+      forgetDraft();
       onDeleted(storedId);
       showToast.success(t("deleted"));
     } catch (err) {
@@ -212,7 +220,7 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
         )}
       </div>
       <DialogFooter>
-        <Button type="button" variant="outlined" onClick={onClose}>{tp("delete_confirm.cancel")}</Button>
+        <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
         <Button type="submit" disabled={busy} data-testid="option-group-save">{t("save")}</Button>
       </DialogFooter>
     </Dialog>

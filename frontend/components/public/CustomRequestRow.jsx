@@ -23,7 +23,8 @@ import Button from "@/components/ui/Button";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { consumePendingAction } from "@/lib/pending-action";
-import { CUSTOM_REQUEST_INTENT } from "@/lib/custom-request";
+import { CUSTOM_REQUEST_INTENT, customRequestKey } from "@/lib/custom-request";
+import { keepDraft } from "@/lib/use-kept-draft";
 
 // guard-ok: as the order sheet (optional-chunk-guard REQUIRED), a buyer who tapped must see a failed load, not nothing.
 const CustomRequestSheet = dynamic(() => import("@/components/public/CustomRequestSheet"), { ssr: false });
@@ -36,7 +37,6 @@ const CustomRequestSheet = dynamic(() => import("@/components/public/CustomReque
 export default function CustomRequestRow({ producer, menu = null, hidden = false }) {
   const t = useTranslations("producer.detail.custom_request");
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(/** @type {any} */ (null));
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const producerId = producer?.id;
   const leadDays = producer?.custom_request_lead_days;
@@ -52,7 +52,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
     // sessionStorage is outside React and is read only after sign-in is known,
     // so the form opens from here, once (the read is one-shot).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
-    setDraft(intent.data);
+    keepDraft(customRequestKey(producerId), intent.data);
     setOpen(true);
     window.scrollTo({ top: intent.scrollY });
   }, [user, producerId, shown]);
@@ -72,7 +72,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
       <Button type="button" variant="outlined" onClick={() => setOpen(true)} data-testid="custom-request-open" className="shrink-0">
         {t("row_cta")}
       </Button>
-      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} draft={draft} onClose={() => { setOpen(false); setDraft(null); }} />}
+      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} onClose={() => setOpen(false)} />}
     </div>
   );
 }

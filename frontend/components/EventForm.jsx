@@ -51,6 +51,7 @@ import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/EventPlaceField";
 import FormSection from "@/components/ui/FormSection";
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -207,12 +208,17 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tPrice = useTranslations("product_price"); // MEH-4423
   const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
-  const [repeat, setRepeat] = useState(false);
-  const [repeatUntil, setRepeatUntil] = useState("");
+  // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
+  const draftKey = `event:${adminProducerId ?? "me"}:${mode === "edit" ? initial?.id : "new"}`;
+  const [{ on: repeat, until: repeatUntil }, setRepeatChoice, forgetRepeat] = useKeptDraft(`${draftKey}:repeat`, { on: false, until: "" });
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 
-  const [form, setForm] = useState(() => seed(initial));
+  const [form, setForm, forgetForm] = useKeptDraft(draftKey, seed(initial));
+  const forget = () => {
+    forgetForm();
+    forgetRepeat();
+  };
   const place = useEventPlace({ adminProducerId, hasPlace: Boolean(form.location || form.city) });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -317,6 +323,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       // where to land (events/new may still be asking for the business status).
       // MEH-4082: a weekly repeat says how many events it made.
       if (r.data?.repeat_count > 1) showToast.success(tRepeat("created", { count: r.data.repeat_count }));
+      forget();
       await onSuccess?.(r.data);
     } catch (err) {
       if (isUnverifiedEmailError(err)) {
@@ -483,8 +490,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <EventRepeatField
               repeat={repeat}
               until={repeatUntil}
-              onRepeatChange={setRepeat}
-              onUntilChange={setRepeatUntil}
+              onRepeatChange={(/** @type {boolean} */ on) => setRepeatChoice((old) => ({ ...old, on }))}
+              onUntilChange={(/** @type {string} */ until) => setRepeatChoice((old) => ({ ...old, until }))}
               error={fieldErrors.repeat_until}
             />
           )}
@@ -601,12 +608,13 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             {submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
           </Button>
           {onCancel ? (
-            <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
+            <Button type="button" variant="outlined" size="lg" onClick={() => { forget(); onCancel(); }}>
               {t("cancel")}
             </Button>
           ) : (
             <Link
               href={cancelHref}
+              onClick={forget}
               className="border border-border text-text px-6 py-3 rounded-sm hover:bg-green-50 transition"
             >
               {t("cancel")}

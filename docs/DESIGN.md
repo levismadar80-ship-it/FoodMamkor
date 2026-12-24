@@ -1712,6 +1712,23 @@ element supplying the group's accessible name (the `aria-label`/
 `aria-labelledby` target) — same "(חובה)" wording as `license_required_label`,
 audible once, never announced as "star".
 
+## Typed text is never lost (Apple HIG «Modality», approved 24/12/2026)
+
+A window or a form that closes before it was sent keeps what was typed, and
+opens with it again. X, Escape, Back, a tap outside and going to another page
+all count as closing; none of them asks a question first. `useKeptDraft`
+(`frontend/lib/use-kept-draft.js`) takes the place of `useState`:
+
+- The key names the window and the item: `order-cancel:<order id>`.
+- It is forgotten once sent, and on «ביטול» in a form that edits something.
+  «סגירה» and «חזרה» keep it.
+- It lives in this tab's memory only, never in storage (it can hold a name, a
+  phone, an address), and goes on sign-out. A code is never kept.
+- If the saved item changed meanwhile, the saved one is shown.
+
+Guards: `__tests__/KeptTextGuard.test.js` (a new `<Dialog>` with a text field
+that does not use it fails), `__tests__/KeptDrafts.test.jsx` (each form).
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
