@@ -158,6 +158,10 @@ export default function ChecklistSettings({ preload } = {}) {
     });
   };
 
+  // Rows read as text until she asks to edit one. A new row, or one whose
+  // label would not save, is always open.
+  const [editing, setEditing] = useState(() => new Set());
+
   const addItem = () => {
     dirty();
     setItems((prev) => [...prev, blankItem()]);
@@ -220,10 +224,10 @@ export default function ChecklistSettings({ preload } = {}) {
         <p className="sr-only">{t("loading")}</p>
         {/* The key keeps React from turning this box into the button row below
             the list, which the browser reports as a layout shift. Row heights
-            are the real rows' (226 px on a phone, 214 px from md). */}
+            are the closed rows' (114 px on a phone, 90 px from md). */}
         <div key="loading" className="space-y-3" data-testid="checklist-settings-loading">
           {Array.from({ length: LOADING_ROWS }, (_, i) => (
-            <SkeletonBlock key={i} className="block h-[226px] md:h-[214px] rounded-lg" />
+            <SkeletonBlock key={i} className="block h-[114px] md:h-[90px] rounded-lg" />
           ))}
           <SkeletonBlock className="!mt-4 block h-11 rounded-md" />
         </div>
@@ -272,6 +276,23 @@ export default function ChecklistSettings({ preload } = {}) {
                 </Pressable>
               </div>
 
+              {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
+                <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+                  <div className="min-w-0 break-words">
+                    <p className="text-sm font-medium">{item.label}</p>
+                    {item.hint && <p className="text-xs text-muted mt-1">{item.hint}</p>}
+                    {!item.active && <p className="text-xs text-muted mt-1">{t("inactive")}</p>}
+                  </div>
+                  <Pressable
+                    type="button"
+                    onClick={() => setEditing((prev) => new Set(prev).add(item.id))}
+                    aria-label={t("edit_item", { label: item.label })}
+                    className="tap-area shrink-0 text-sm text-primary underline"
+                  >
+                    {t("edit")}
+                  </Pressable>
+                </div>
+              ) : (
               <div className="flex-1 space-y-2">
                 <Input
                   label={t("item_label")}
@@ -299,6 +320,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   <span>{item.active ? t("active") : t("inactive")}</span>
                 </Checkbox>
               </div>
+              )}
             </div>
           </li>
         ))}

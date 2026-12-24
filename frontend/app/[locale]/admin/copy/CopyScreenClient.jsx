@@ -84,7 +84,7 @@ function GroupBlock({ group, all, startOpen }) {
           dir="ltr"
           className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
         >
-          {group.name}
+          {t.has(`names.${group.name}`) ? t(`names.${group.name}`) : group.name}
         </span>
         <span className="ms-auto shrink-0 text-sm text-muted">
           {t("count", { count: group.rows.length })}

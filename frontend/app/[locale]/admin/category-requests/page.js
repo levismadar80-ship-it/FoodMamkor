@@ -10,6 +10,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import FoldCard from "@/components/ui/FoldCard";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -63,24 +64,13 @@ export default function AdminCategoryRequestsPage() {
 
   if (loading) return <SkeletonTable rows={4} cols={4} label={t("common.loading_f")} />;
 
-  return (
-    <div className="space-y-6" dir="rtl">
-      <div>
-        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">
-          {t("category_requests.subtitle", { count: groups.length })}
-        </p>
-      </div>
+  const hasPending = (group) => group.requests.some((r) => r.status === "pending");
+  const waiting = groups.filter(hasPending);
+  const decided = groups.filter((g) => !hasPending(g));
+  const pendingFirst = (requests) =>
+    [...requests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
-      {groups.length === 0 && (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
-          {t("category_requests.empty")}
-        </div>
-      )}
-
-      <AdminPagedList rows={groups} className="space-y-6">
-        {(shown) =>
-          shown.map((group) => (
+  const renderGroup = (group) => (
             <div
               key={group.requested_name}
               className="bg-surface border border-border rounded-md overflow-x-auto"
@@ -104,7 +94,6 @@ export default function AdminCategoryRequestsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-background text-fg-muted text-xs">
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.business")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.date")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.status")}</th>
@@ -112,11 +101,8 @@ export default function AdminCategoryRequestsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {group.requests.map((req) => (
+                  {pendingFirst(group.requests).map((req) => (
                     <tr key={req.id} className="border-t border-border hover:bg-background/50">
-                      <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("category_requests.columns.id")}>
-                        {req.id.slice(0, 8)}…
-                      </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
                         {/* MEH-3816: the business's name; the short id only when the name is missing. */}
                         {req.producer_name || (req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—")}
@@ -176,9 +162,37 @@ export default function AdminCategoryRequestsPage() {
                 </tbody>
               </table>
             </div>
-          ))
-        }
+  );
+
+  return (
+    <div className="space-y-6" dir="rtl">
+      <div>
+        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
+        <p className="text-muted text-sm mt-1">
+          {t("category_requests.subtitle", { count: waiting.length })}
+        </p>
+      </div>
+
+      {groups.length === 0 && (
+        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+          {t("category_requests.empty")}
+        </div>
+      )}
+
+      <AdminPagedList rows={waiting} className="space-y-6">
+        {(shown) => shown.map(renderGroup)}
       </AdminPagedList>
+
+      {decided.length > 0 && (
+        <FoldCard
+          data-testid="category-requests-decided"
+          summary={<h2 className="font-semibold text-text">{t("category_requests.decided", { count: decided.length })}</h2>}
+        >
+          <AdminPagedList rows={decided} className="space-y-4">
+            {(shown) => shown.map(renderGroup)}
+          </AdminPagedList>
+        </FoldCard>
+      )}
     </div>
   );
 }

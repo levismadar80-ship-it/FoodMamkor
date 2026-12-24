@@ -31,6 +31,8 @@ import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import Dialog from "@/components/ui/Dialog";
+import Textarea from "@/components/ui/Textarea";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -39,6 +41,9 @@ export default function AdminNameChangeRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  // A rejection waits for a second press: it cannot be taken back here.
+  const [rejecting, setRejecting] = useState(null);
+  const [note, setNote] = useState("");
 
   const STATUS_LABELS = {
     pending: t("status.pending"),
@@ -61,14 +66,23 @@ export default function AdminNameChangeRequestsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const review = async (requestId, status) => {
+  const closeReject = () => {
+    setRejecting(null);
+    setNote("");
+  };
+
+  const review = async (requestId, status, adminNotes = "") => {
     setActionLoading(requestId);
     try {
-      await api.patch(`/admin/name-change-requests/${requestId}`, { status });
+      await api.patch(`/admin/name-change-requests/${requestId}`, {
+        status,
+        ...(adminNotes ? { admin_notes: adminNotes } : {}),
+      });
       // Drop the row rather than recolour it: this queue is filtered to
       // ?status=pending, so a decided request no longer belongs to the list
       // being displayed. Leaving it would show a row the next reload won't.
       setRequests((prev) => prev.filter((r) => r.id !== requestId));
+      closeReject();
       showToast.success(
         status === "approved" ? t("approved_toast") : t("rejected_toast")
       );
@@ -169,7 +183,7 @@ export default function AdminNameChangeRequestsPage() {
                   </Button>
                   <Pressable
                     type="button"
-                    onClick={() => review(r.id, "rejected")}
+                    onClick={() => setRejecting(r)}
                     disabled={actionLoading === r.id}
                     className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
                     data-testid="name-change-reject"
@@ -182,6 +196,36 @@ export default function AdminNameChangeRequestsPage() {
           ))
         }
       </AdminPagedList>
+
+      {rejecting && (
+        <Dialog onClose={closeReject} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
+          <h2 id="name-reject-title" className="text-lg font-semibold text-text mb-2">
+            {t("reject_title", { name: rejecting.requested_name })}
+          </h2>
+          <p className="text-sm text-fg-muted mb-3">{t("reject_body", { name: rejecting.current_name })}</p>
+          <Textarea
+            label={t("note_label")}
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="flex gap-3 justify-end mt-4">
+            <Button type="button" variant="outlined" size="sm" onClick={closeReject}>
+              {tc("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={actionLoading === rejecting.id}
+              onClick={() => review(rejecting.id, "rejected", note.trim())}
+              data-testid="name-change-reject-confirm"
+            >
+              {t("reject_confirm")}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
