@@ -87,7 +87,7 @@ describe("one approved headline per status", () => {
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
     ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
-    ["expired", "בית העסק לא ענה בזמן, ולכן הבקשה בוטלה. לא חויבתם."],
+    ["expired", "הבקשה לא אושרה בזמן"],
     ["handed", "נמסר. בתיאבון."],
   ];
   it.each(cases)("%s", (status, text) => {
@@ -600,5 +600,15 @@ describe("until when to cancel", () => {
     cleanup();
     show(order({ status: "confirmed", can_cancel: false, cancel_until: "2026-11-19T07:00:00Z" }));
     expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+  });
+});
+
+// MEH-4467: the site has no paid mark on the buyer's side, so after hand-over
+// the sum is not asked for.
+describe("the sum after hand-over", () => {
+  it("reads «סה״כ», not «לתשלום»", () => {
+    show(order({ status: "handed", can_cancel: false }));
+    expect(screen.queryByText(/לתשלום לבית העסק/)).toBeNull();
+    expect(screen.getByText(/^סה״כ:/)).toBeTruthy();
   });
 });
