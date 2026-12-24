@@ -38,10 +38,9 @@ Claude Code loads none of these skills, with no error; CI (Linux) cannot see it.
 `postinstall.mjs` and the session-start hook run it locally, and
 `scripts/checks/skill-links-guard.sh` tests it.
 
-**The four `mehamakor-*` skills also live in Sapir's claude.ai account
-(11/12/2026).** The repo copy is the source: change it here first, then propose
-the same text to the account copy. `bash scripts/check-account-skill-drift.sh`
-(cloud sessions only) names any shared skill whose two copies differ.
+**No repo skill has a copy in the claude.ai account (Sapir, 24/12/2026).** A
+cloud session loads both copies, and they drifted apart. See «Mehamakor's own
+skills» below.
 
 **Editing implication:** symlinks in `.claude/skills/` resolve to the same
 inode as the corresponding file in `.agents/skills/`, so editing either
@@ -405,20 +404,19 @@ skills (`source: local`). Sapir asked for the skills to be organised after
 `mehamakor-daily-outreach` reached 49 KB and could no longer take a change from
 a `propose_skills` card (48 KB cap).
 
-- **One home: the repo.** `.agents/skills/<name>/` holds the skill. When the
-  same skill also lives in Sapir's claude.ai account (today:
-  `mehamakor-daily-outreach`, `mehamakor-instagram-posts`,
-  `mehamakor-voice-reel`), the account `SKILL.md` is byte-identical to the
-  repo one. A change is a repo PR plus, in the same turn, a `propose_skills`
-  card carrying the same text. `bash scripts/skills/account-copy-check.sh`
-  compares the two in a session that has the account copy.
+- **One home: the repo, and no copy in the claude.ai account** (Sapir deleted the
+  six copies on 24/12/2026). `.agents/skills/<name>/` holds the skill. A change
+  is a repo PR only, never a `propose_skills` card. The copies went stale twice:
+  on 03/12 a message went out from the old outreach copy, and on 24/12 all six
+  differed. `bash scripts/skills/account-copy-check.sh` fails when a repo skill
+  is also in the account. The cost: these skills load only where the repo is
+  attached, not in a regular Claude chat.
 - **Short core, details in `references/`** (Anthropic's skill authoring
   guidance: SKILL.md body under 500 lines, references one level deep, each
   named in SKILL.md with when to read it). Here: SKILL.md ≤ 20 KB, holding the
   workflow and the rules that apply to every run; wordings, answer banks,
-  field maps and rarely used flows go to `references/*.md`. An account card can
-  carry only SKILL.md, so the core names the repo path of every reference file
-  and a `gh api` fallback.
+  field maps and rarely used flows go to `references/*.md`. The core
+  names the repo path of every reference file and a `gh api` fallback.
 - **A fact lives in one skill.** Sheet rules: `mehamakor-daily-outreach/
   references/sheet.md`; approved wordings: `.../references/messages.md`;
   anything about the page itself: `mehamakor-business-page`. Others point.
@@ -428,5 +426,4 @@ a `propose_skills` card (48 KB cap).
   (claude.com/blog/lessons-from-building-claude-code-how-we-use-skills): one
   line per mistake that actually happened, with its date or ticket, never a
   guess. The next PR that fixes a failure in one of these skills adds the line
-  there, in the repo copy and on the same turn's `propose_skills` card. No
-  section is written ahead of a real failure.
+  there. No section is written ahead of a real failure.
