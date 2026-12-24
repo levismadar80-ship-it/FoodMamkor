@@ -128,6 +128,7 @@ test("the search sheet's idle download meets a lost network: no page error, and 
   await expect.poll(() => gaveUp.length + errors.length, { message: "control: the idle download never failed", timeout: 15_000 }).toBeGreaterThan(0);
   expect(errors, "the idle download failed as an uncaught error").toEqual([]);
   await context.setOffline(false);
+  await expect(search).toBeInViewport();
   await search.click();
   await expect(page.getByRole("dialog"), "the search sheet opens once the network is back").toBeVisible({ timeout: 15_000 });
 });
