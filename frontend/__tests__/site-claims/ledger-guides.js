@@ -188,7 +188,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.faq_no_show_a": {
-    sha: "78669486e15e",
+    sha: "67a6cda2512d",
     claims: [
       { says: "marking «הלקוח לא הגיע» closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
       { says: "two within the window stop orders from that phone, on the whole site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_two_recent_no_shows_close_ordering_to_that_phone" },
