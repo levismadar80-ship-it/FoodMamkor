@@ -282,7 +282,7 @@ export default function ContactClient() {
               />
 
               {status === "error" && (
-                <div role="alert" className="text-sm text-danger-600 bg-danger-50 rounded-md p-3">
+                <div role="alert" className="text-sm text-danger-700 bg-danger-50 rounded-md p-3">
                   <p>{errorMsg}</p>
                   <ExternalLink
                     href={mailtoHref}
