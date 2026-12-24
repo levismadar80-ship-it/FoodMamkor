@@ -286,7 +286,7 @@ export default function ContactClient() {
                   <p>{errorMsg}</p>
                   <ExternalLink
                     href={mailtoHref}
-                    className="tap-area text-primary hover:underline inline-block mt-2"
+                    className="tap-area text-primary underline inline-block mt-2"
                   >
                     {t("open_mail_fallback")}
                   </ExternalLink>
