@@ -15,7 +15,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
 }));
 vi.mock("@/lib/auth-context", () => {
   const useAuth = () => ({ user: { id: "u1", role: "producer" }, loading: false });
