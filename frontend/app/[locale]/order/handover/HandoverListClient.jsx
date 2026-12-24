@@ -204,8 +204,9 @@ export default function HandoverListClient() {
           {!state.list && <Button variant="outlined" size="sm" onClick={refresh} disabled={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
         </div>
       )}
-      {/* Always mounted, so a list that dies on refresh is read out. */}
-      <div role="status">
+      {/* Always mounted, so a list that dies on refresh is read out. StatusPage
+          brings its own side padding, so this page's is taken back. */}
+      <div role="status" className="-mx-4">
         {state.dead && (
           <StatusPage
             icon={LinkBreak}

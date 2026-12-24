@@ -10709,7 +10709,7 @@
       "switch_account": "Switch account"
     },
     "has_business": {
-      "body": "Each account runs one business, and this one already has one. Is this shop yours? Write to us and we'll move it. Is it another business's? Sign in with another account.",
+      "body": "Each account runs one business, and this one already has one. Is this shop yours? <contact>Write to us</contact> and we'll move it. Is it another business's? Sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },

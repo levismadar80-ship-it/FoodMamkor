@@ -25,7 +25,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
-import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH, ContactUs } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
@@ -119,6 +119,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // earlier (e.g. on WhatsApp), the server never clears it on a claim.
   const [socialConsent, setSocialConsent] = useState(false);
   const [phoneCode, setPhoneCode] = useState("");
+  // The code field turns red with the error line, until she types again.
+  const [codeRefused, setCodeRefused] = useState(false);
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
@@ -201,7 +203,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
     setSubmitError(null);
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
-    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) return setValidation(tErr("api.claim_phone_code_needed"));
+    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) {
+      setCodeRefused(true);
+      return setValidation(tErr("api.claim_phone_code_needed"));
+    }
     setValidation(null);
     setSubmitting(true);
     try {
@@ -233,6 +238,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
       else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
+      if (PHONE_CODE_REFUSALS.has(error?.response?.data?.detail?.code)) setCodeRefused(true);
     } finally {
       setSubmitting(false);
     }
@@ -337,10 +343,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
   return (
     <Shell testid="claim-ready">
       <Preview preview={preview} kicker={t("kicker")} />
-      <p className="text-fg-muted mb-6" data-testid="claim-explainer">
-        {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
-        {t(preview.is_live ? "explainer_live" : "explainer")}
-      </p>
+      {/* An account that already has a business can't take this one, so what
+          happens after taking it is not said there. */}
+      {(isAdmin || !hasBusiness) && (
+        <p className="text-fg-muted mb-6" data-testid="claim-explainer">
+          {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
+          {t(preview.is_live ? "explainer_live" : "explainer")}
+        </p>
+      )}
 
       {!user && (
         <div data-testid="claim-logged-out" className="space-y-4">
@@ -373,7 +383,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
 
       {user && !isAdmin && hasBusiness && (
         <div data-testid="claim-has-business" className="space-y-4">
-          <p className="text-text">{t("has_business.body")}</p>
+          <p className="text-text">
+            {t.rich("has_business.body", {
+              contact: (chunks) => <ContactUs label={chunks} testid="claim-has-business-contact" />,
+            })}
+          </p>
           <ActionRow className="gap-3">
             <PrimaryLink href="/producer/dashboard">{t("has_business.dashboard")}</PrimaryLink>
             <SwitchAccount onClick={logout}>{t("has_business.switch_account")}</SwitchAccount>
@@ -421,7 +435,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
               token={token}
               hint={preview.phone_hint ?? null}
               code={phoneCode}
-              onCode={setPhoneCode}
+              codeRefused={codeRefused}
+              onCode={(next) => {
+                setPhoneCode(next);
+                setCodeRefused(false);
+              }}
               onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
             />
           )}
@@ -448,6 +466,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
     </Shell>
   );
 }
+
+// The two answers of POST /producer-claim that are about the code itself.
+const PHONE_CODE_REFUSALS = new Set(["claim_phone_code_wrong", "claim_phone_code_needed"]);
 
 /** @param {{ children: import("react").ReactNode, testid?: string }} props */
 function Shell({ children, testid }) {

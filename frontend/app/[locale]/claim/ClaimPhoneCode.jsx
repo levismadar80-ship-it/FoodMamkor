@@ -37,9 +37,9 @@ import UiLink from "@/components/ui/Link";
 /**
  * `onUnverified`: the account's email is not verified yet (403) — the parent
  * shows the same resend notice the claim button does.
- * @param {{ token: string, hint: string | null, code: string, onCode: (code: string) => void, onUnverified: () => void }} props
+ * @param {{ token: string, hint: string | null, code: string, codeRefused?: boolean, onCode: (code: string) => void, onUnverified: () => void }} props
  */
-export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified }) {
+export default function ClaimPhoneCode({ token, hint, code, codeRefused = false, onCode, onUnverified }) {
   const t = useTranslations("claim.phone");
   const tPhone = useTranslations("phone_verify");
   const tClaim = useTranslations("claim");
@@ -122,6 +122,7 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
             autoComplete="one-time-code"
             dir="ltr"
             value={code}
+            invalid={codeRefused}
             onChange={(e) => onCode(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
             placeholder={tPhone("code_placeholder")}
             className="w-40 text-center tracking-[0.3em] placeholder:tracking-normal"
@@ -163,13 +164,13 @@ const LINK_LOOK =
  * business can type to Sapir at once (Sapir 06/12/2026). Without the number
  * configured it falls back to the contact page.
  * REUSES: components/SupportContactSheet.jsx — the same number and helper.
- * @param {{ label: string }} props
+ * @param {{ label: import("react").ReactNode, testid?: string }} props
  */
-function ContactUs({ label }) {
+export function ContactUs({ label, testid = "claim-phone-contact" }) {
   const support = env.NEXT_PUBLIC_SUPPORT_PHONE;
   if (!support) {
     return (
-      <Link href="/contact?topic=business" className={LINK_LOOK} data-testid="claim-phone-contact">
+      <Link href="/contact?topic=business" className={LINK_LOOK} data-testid={testid}>
         {label}
       </Link>
     );
@@ -180,7 +181,7 @@ function ContactUs({ label }) {
       target="_blank"
       rel="noopener noreferrer"
       className={LINK_LOOK}
-      data-testid="claim-phone-contact"
+      data-testid={testid}
     >
       {label}
     </UiLink>

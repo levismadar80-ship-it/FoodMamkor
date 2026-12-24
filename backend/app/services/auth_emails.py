@@ -37,7 +37,7 @@ def send_reset_email(
     body = (
         f"שלום {name},\n\n"
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
-        f"לאיפוס הסיסמה יש ללחוץ על הקישור הבא (תוקף: שעה אחת):\n"
+        f"לאיפוס הסיסמה לחצו על הקישור. הוא תקף לשעה אחת.\n"
         f"{reset_link}\n\n"
         f"אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה. החשבון בטוח.\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -46,7 +46,7 @@ def send_reset_email(
         html_escape(heading_from_subject(subject)),
         greeting_html(f"שלום {name or ''},")
         + """\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה יש ללחוץ על הכפתור (תוקף: שעה אחת):</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
         """,
         button(reset_link, "איפוס סיסמה")
         + note_row(
@@ -180,15 +180,14 @@ def send_welcome_email(
             <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
             • לגלות בתי עסק לפי עיר או קטגוריה<br>
-            • לפתוח את המפה ולראות מה יש בסביבה: <a href="{settings.frontend_url}/map" style="color:#2e6853;">{settings.frontend_url}/map</a><br>
+            • <a href="{settings.frontend_url}/map" style="color:#2e6853;">לפתוח את המפה ולראות מה יש בסביבה</a><br>
             • לשמור מועדפים כדי לא לאבד אותם
             </p>
         """,
         button(settings.frontend_url, "גלו בתי עסק")
         + note_row(
             """\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 16px;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
+            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
             """
         ),
         preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
@@ -260,26 +259,31 @@ def send_duplicate_attempt_email(
         # Frontend route, embedded in an email body. Named so a rename has a
         # grep surface here — already-sent mail cannot be fixed retroactively.
         producer_register_path = _PRODUCER_REGISTER_PATH
+        # The details never reached the account, but the wizard keeps its draft
+        # in the browser until a business is really created (MEH-1815,
+        # RegisterProducerClient), so both halves are true: say where they are.
+        draft_line = (
+            "פרטי העסק שמילאתם עוד לא נשמרו בחשבון. "
+            "הם שמורים בדפדפן שבו מילאתם את הטופס: "
+            "היכנסו לחשבון מאותו דפדפן, והטופס ימתין שם."
+        )
         if provider == "password":
             identity = (
-                "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, חשוב לדעת: "
-                "פרטי העסק שמולאו בטופס לא נשמרו."
+                f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, חשוב לדעת: {draft_line}"
             )
             closing = "אם זה לא הייתם אתם, הסיסמה לא נחשפה ולא דרושה פעולה."
         else:
             provider_label = "Google" if provider == "google" else "Apple"
             identity = (
                 f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, חשוב לדעת: "
-                f"פרטי העסק שמולאו בטופס לא נשמרו."
+                f"{draft_line}"
             )
             closing = "אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה."
         body = (
-            f"היי {name},\n"
+            f"שלום {name},\n\n"
             f"מישהו ניסה לרשום בית עסק במהמקור עם כתובת המייל הזאת.\n"
-            f"{identity}\n"
-            f"כדי לרשום את העסק, צריך להיכנס לחשבון ולמלא את הטופס. "
-            f"הפרטים ששמרנו בדפדפן ימתינו שם:\n"
-            f"{login_url}?redirect={producer_register_path}\n\n"
+            f"{identity}\n\n"
+            f"כניסה לחשבון: {login_url}?redirect={producer_register_path}\n\n"
             f"{closing}\n"
             f"בברכה,\n"
             f"צוות מהמקור"
@@ -295,10 +299,10 @@ def send_duplicate_attempt_email(
     subject = "ניסיון רישום במהמקור: כבר יש חשבון"
     if provider == "password":
         body = (
-            f"היי {name},\n"
+            f"שלום {name},\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס כאן:\n"
-            f"{login_url}\n\n"
+            f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
+            f"כניסה לחשבון: {login_url}\n\n"
             f"אם זה לא הייתם אתם, הסיסמה לא נחשפה ולא דרושה פעולה.\n"
             f"בברכה,\n"
             f"צוות מהמקור"
@@ -306,10 +310,10 @@ def send_duplicate_attempt_email(
     else:
         provider_label = "Google" if provider == "google" else "Apple"
         body = (
-            f"היי {name},\n"
+            f"שלום {name},\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס כאן:\n"
-            f"{login_url}\n\n"
+            f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
+            f"כניסה לחשבון: {login_url}\n\n"
             f"אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה.\n"
             f"בברכה,\n"
             f"צוות מהמקור"
@@ -326,6 +330,7 @@ def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".
         f"אם לא אתם ביקשתם למחוק את החשבון, צרו איתנו קשר מיד.\n\n"
+        f"ליצירת קשר: {settings.frontend_url}/contact\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(
@@ -370,7 +375,8 @@ def send_email_changed_notice(
         f"כתובת המייל בחשבון במהמקור שונתה ל-{_hint(new_email)}.\n"
         f"מעכשיו ההודעות מהאתר יישלחו לכתובת החדשה.\n\n"
         f"אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
-        f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון: {contact_url}\n\n"
+        f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון.\n\n"
+        f"ליצירת קשר: {contact_url}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(
@@ -563,7 +569,7 @@ def send_owner_invite_code_email(
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
             <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1C1A17;margin:0 0 24px;" dir="ltr">{code_html}</p>
             <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
+            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 14px;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )
     send_email(

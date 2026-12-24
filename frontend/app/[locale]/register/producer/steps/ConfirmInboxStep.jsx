@@ -34,8 +34,9 @@ export default function ConfirmInboxStep({ email, router, t }) {
       }}
     >
       <div className="grid gap-2">
-        {/* No «תיקון» here: the business is already saved, and sending the form
-            again would open a second one. The line under it says where to fix. */}
+        {/* No «תיקון» here: a new business is already saved, and sending the form
+            again would open a second one (an address that has an account saves
+            nothing, and this screen must not tell the two apart, MEH-328). The line under it says where to fix. */}
         {email && <SentAddress email={email} />}
         <p className="text-sm text-fg-muted">{t("auth.register.producer.success.inbox_hint")}</p>
       </div>

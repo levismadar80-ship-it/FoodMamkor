@@ -689,7 +689,7 @@ function LogoutAllDevicesCard() {
               setDone(false);
               setConfirming(true);
             }}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-full text-sm font-medium hover:bg-warning-50 transition"
           >
             {t("heading")}
           </Pressable>
@@ -705,21 +705,12 @@ function LogoutAllDevicesCard() {
         <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
           <ActionRow>
-            <Pressable
-              type="button"
-              onClick={handleLogout}
-              disabled={loading}
-              className="min-h-touch md:min-h-0 bg-warning-700 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-800 transition disabled:opacity-50"
-            >
-              {loading ? t("confirm_submitting") : t("confirm_submit")}
-            </Pressable>
-            <Pressable
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="min-h-touch md:min-h-0 px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
-            >
+            <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
+              {t("confirm_submit")}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
               {tCommon("cancel")}
-            </Pressable>
+            </Button>
           </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>

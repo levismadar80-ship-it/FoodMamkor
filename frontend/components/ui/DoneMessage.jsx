@@ -26,7 +26,7 @@
  *     primary={{ href: "/", label: t("home") }} />
  * );
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
@@ -38,11 +38,11 @@ const HEADER_PX = 80;
 
 /** @typedef {{ label: import("react").ReactNode, href?: string, onClick?: () => void, testId?: string, variant?: string }} DoneAction */
 
-/** @param {{ heading: string, children: import("react").ReactNode }} props */
-function Title({ heading, children }) {
-  if (heading === "page") return <PageTitle kind="page">{children}</PageTitle>;
+/** @param {{ heading: string, id: string, children: import("react").ReactNode }} props */
+function Title({ heading, id, children }) {
+  if (heading === "page") return <PageTitle kind="page" id={id}>{children}</PageTitle>;
   return (
-    <SectionHeading as={heading === "panel" ? "h3" : "h2"} size={SECTION_SIZE[heading]} className={heading === "step" ? "leading-tight" : ""}>
+    <SectionHeading id={id} as={heading === "panel" ? "h3" : "h2"} size={SECTION_SIZE[heading]} className={heading === "step" ? "leading-tight" : ""}>
       {children}
     </SectionHeading>
   );
@@ -69,10 +69,14 @@ function DoneButton({ action, variant }) {
 /** @param {{ heading?: "page" | "step" | "section" | "panel", title: import("react").ReactNode, body?: import("react").ReactNode, bodyTestId?: string, children?: import("react").ReactNode, primary?: DoneAction, secondary?: DoneAction, testId?: string }} props */
 export default function DoneMessage({ heading = "section", title, body, bodyTestId, children, primary, secondary, testId }) {
   const top = useRef(/** @type {HTMLDivElement | null} */ (null));
-  // The pressed button is gone: a screen reader starts here.
+  const arrived = useRef(false);
+  const titleId = useId();
+  // The pressed button is gone: a screen reader starts here. Once: a page kept
+  // alive runs its effects again on Back, and must keep its place then.
   useEffect(() => {
     const el = top.current;
-    if (!el) return;
+    if (!el || arrived.current) return;
+    arrived.current = true;
     el.focus({ preventScroll: true });
     if (heading === "page") {
       window.scrollTo(0, 0);
@@ -85,9 +89,9 @@ export default function DoneMessage({ heading = "section", title, body, bodyTest
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
   return (
-    <div ref={top} tabIndex={-1} className="grid gap-6 text-start outline-none scroll-mt-24" data-testid={testId} data-done-message="">
+    <div ref={top} tabIndex={-1} role="group" aria-labelledby={titleId} className="grid gap-6 text-start outline-none scroll-mt-24" data-testid={testId} data-done-message="">
       <div className="grid gap-2">
-        <Title heading={heading}>{title}</Title>
+        <Title heading={heading} id={titleId}>{title}</Title>
         {body && <p className="text-fg-muted" data-testid={bodyTestId}>{body}</p>}
       </div>
       {children}

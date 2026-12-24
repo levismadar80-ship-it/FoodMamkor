@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { Activity } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DoneMessage from "@/components/ui/DoneMessage";
 
@@ -22,6 +23,23 @@ describe("DoneMessage (MEH-4467)", () => {
     render(<DoneMessage testId="done" title="נשלח" />);
     expect(screen.getByTestId("done")).toHaveFocus();
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("a page shown again with Back keeps its place", () => {
+    const scroll = landsAt(700);
+    const page = (mode) => <Activity mode={mode}><DoneMessage testId="done" title="נשלח" /></Activity>;
+    const { rerender } = render(page("visible"));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    screen.getByTestId("done").blur();
+    rerender(page("hidden"));
+    rerender(page("visible"));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("done")).not.toHaveFocus();
+  });
+
+  it("is read out by its title when focus lands on it", () => {
+    render(<DoneMessage title="נשלח" body="נחזור אליכם" />);
+    expect(screen.getByRole("group", { name: "נשלח" })).toHaveFocus();
   });
 
   it.each([-400, 20, 700])("comes into view when it landed at %i", (y) => {

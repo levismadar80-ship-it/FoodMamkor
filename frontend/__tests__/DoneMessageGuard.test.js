@@ -4,8 +4,10 @@
  * beside a form that stays on screen is ui/InlineMessage.
  *
  * What it catches, when none of the shared components is inside:
- * `if (sent) return <…>` with a text, and `sent ? <…> : …` / `sent && <…>`
- * with two texts or more.
+ * `if (sent) return <…>`, `sent ? <…> : …` / `sent && <…>` with two texts or
+ * more, and the same said the other way round (`!sent ? <form> : <…>`,
+ * `if (!sent) return <form>; return <…>`). An InlineMessage counts as the
+ * shared part only on its own, not inside a panel with a title and a line.
  * What it cannot see: whether a screen looks right, and a done state with a
  * name outside DONE_NAME / DONE_VALUE (a wizard step in a file of its own).
  *
@@ -30,7 +32,7 @@ const ALLOWED = {
 
 const DONE_NAME = /^(is|did|has|show)?_?(done|sent|submitted|success|succeeded|saved|joined|reported|subscribed|registered|reserved|thanked|completed|finished|requested|emailsent)$/i;
 const DONE_VALUE = /^(done|sent|submitted|success|joined|reported|subscribed|registered|reserved|completed|finished|requested|thanks)$/;
-const SHARED = new Set(["DoneMessage", "StatusPage", "InlineMessage", "SentMailScreen"]);
+const SHARED = new Set(["DoneMessage", "StatusPage", "SentMailScreen"]);
 const TEXT_TAGS = new Set(["p", "h1", "h2", "h3", "h4", "PageTitle", "SectionHeading"]);
 
 function visit(node, fn) {
@@ -45,11 +47,18 @@ function visit(node, fn) {
 function saysDone(test) {
   if (!test) return false;
   if (test.type === "Identifier") return DONE_NAME.test(test.name);
-  if (test.type === "MemberExpression") return test.property.type === "Identifier" && DONE_NAME.test(test.property.name);
+  if (test.type === "MemberExpression" || test.type === "OptionalMemberExpression") return test.property.type === "Identifier" && DONE_NAME.test(test.property.name);
   if (test.type === "LogicalExpression") return saysDone(test.left) || saysDone(test.right);
   if (test.type === "BinaryExpression" && test.operator === "===") {
     return [test.left, test.right].some((side) => side.type === "StringLiteral" && DONE_VALUE.test(side.value));
   }
+  return false;
+}
+
+/** The same condition said the other way round: the done screen is the «else». */
+function saysNotDone(test) {
+  if (test?.type === "UnaryExpression" && test.operator === "!") return saysDone(test.argument);
+  if (test?.type === "BinaryExpression" && test.operator === "!==") return saysDone({ ...test, operator: "===" });
   return false;
 }
 
@@ -58,14 +67,16 @@ function saysDone(test) {
 function isHandBuilt(drawing, minTexts) {
   let isJsx = false;
   let hasShared = false;
+  let hasInline = false;
   let texts = 0;
   visit(drawing, (n) => {
     if (n.type !== "JSXOpeningElement") return;
     isJsx = true;
     if (SHARED.has(n.name.name)) hasShared = true;
+    if (n.name.name === "InlineMessage") hasInline = true;
     if (TEXT_TAGS.has(n.name.name)) texts += 1;
   });
-  return isJsx && !hasShared && texts >= minTexts;
+  return isJsx && !hasShared && texts >= (hasInline ? 2 : minTexts);
 }
 
 function returned(consequent) {
@@ -79,6 +90,12 @@ export function handBuiltDone(src) {
   visit(ast.program, (n) => {
     if (n.type === "IfStatement" && saysDone(n.test)) count += returned(n.consequent).filter((drawing) => isHandBuilt(drawing, 1)).length;
     if (n.type === "ConditionalExpression" && saysDone(n.test) && isHandBuilt(n.consequent, 2)) count += 1;
+    if (n.type === "ConditionalExpression" && saysNotDone(n.test) && isHandBuilt(n.alternate, 2)) count += 1;
+    if (n.type === "BlockStatement") {
+      const gate = n.body.findIndex((s) => s.type === "IfStatement" && saysNotDone(s.test) && returned(s.consequent).length > 0);
+      const last = n.body.at(-1);
+      if (gate >= 0 && last.type === "ReturnStatement" && isHandBuilt(last.argument, 2)) count += 1;
+    }
     if (n.type === "LogicalExpression" && n.operator === "&&" && saysDone(n.left) && isHandBuilt(n.right, 2)) count += 1;
   });
   return count;
@@ -110,6 +127,12 @@ describe("DoneMessageGuard (MEH-4467)", () => {
     expect(handBuiltDone(`function A(){ return state.done ? ${panel} : null; }`)).toBe(1);
     expect(handBuiltDone(`function A(){ return isSent && ${panel}; }`)).toBe(1);
     expect(handBuiltDone(`function A(){ if (sent) return <p>{t("b")}</p>; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ return !sent ? <form /> : ${panel}; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ return status !== "sent" ? <form /> : ${panel}; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ if (!sent) return <form />; return ${panel}; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ if (state?.done) return ${panel}; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ return sent ? <div><h2>a</h2><p>b</p><InlineMessage /></div> : null; }`)).toBe(1);
+    expect(handBuiltDone(`function A(){ return sent ? <InlineMessage /> : null; }`)).toBe(0);
     expect(handBuiltDone(`function A(){ return !sent && ${panel}; }`)).toBe(0);
     expect(handBuiltDone(`function A(){ return status !== "sent" ? ${panel} : null; }`)).toBe(0);
     expect(handBuiltDone(`function A(){ if (sent) return <DoneMessage title={t("a")} />; }`)).toBe(0);

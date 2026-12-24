@@ -197,7 +197,7 @@ export default function AccountDeleteCard() {
           <Pressable
             type="button"
             onClick={() => setOpen(true)}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-danger-400 text-danger-600 px-5 py-2 rounded-md text-sm font-medium hover:bg-danger-50 transition"
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-danger-400 text-danger-600 px-5 py-2 rounded-full text-sm font-medium hover:bg-danger-50 transition"
           >
             {t("delete_cta")}
           </Pressable>
