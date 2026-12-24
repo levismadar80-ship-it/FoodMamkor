@@ -6,6 +6,7 @@ import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
@@ -58,10 +59,13 @@ export default function AdminRecipesPage() {
   const approve = async (recipe) => {
     setBusy(true);
     try {
-      await api.post(`/admin/recipes/${recipe.id}/approve`);
+      await api.post(`/admin/recipes/${recipe.id}/approve`, undefined, {
+        params: { expected_status: recipe.moderation_status },
+      });
       showToast.success(t("recipes.approve_toast"), { icon: <Bread size={18} /> });
       load();
     } catch (e) {
+      if (alreadyDecided(e)) load();
       showToast.error(detailToMessage(e.response?.data?.detail) || t("recipes.approve_error"));
     } finally {
       setBusy(false);
@@ -92,6 +96,7 @@ export default function AdminRecipesPage() {
         modalAction === "changes" ? "request-changes" : "reject";
       await api.post(`/admin/recipes/${modalRecipe.id}/${endpoint}`, {
         feedback: feedback.trim(),
+        expected_status: modalRecipe.moderation_status,
       });
       showToast.success(
         modalAction === "changes" ? t("recipes.changes_toast") : t("recipes.reject_toast"),
@@ -99,6 +104,10 @@ export default function AdminRecipesPage() {
       closeModal();
       load();
     } catch (e) {
+      if (alreadyDecided(e)) {
+        closeModal();
+        load();
+      }
       showToast.error(detailToMessage(e.response?.data?.detail) || t("recipes.submit_error"));
     } finally {
       setBusy(false);

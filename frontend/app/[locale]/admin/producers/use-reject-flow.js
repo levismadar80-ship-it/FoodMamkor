@@ -29,6 +29,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { OTHER, REJECT, groupOf, presetKeyOf } from "./ProducerDecisionModal";
@@ -42,10 +43,6 @@ import { OTHER, REJECT, groupOf, presetKeyOf } from "./ProducerDecisionModal";
 // The LABELS are fetched, never hardcoded. The backend composes the persisted
 // reason and the owner's email from the same dict, so a local copy here would
 // be a second owner of one fact and could disagree with the email (Smell #1).
-// MEH-4467: the 409 of a business another admin already decided on.
-export const statusChanged = (err) =>
-  err?.response?.data?.detail?.code === "admin_business_status_changed";
-
 export function useDecisionFlow(loadAllProducers, run) {
   const t = useTranslations("admin");
   const tError = useTranslations("error");
@@ -142,7 +139,7 @@ export function useDecisionFlow(loadAllProducers, run) {
       // no free text). Mirrors the request-changes 409 handling above.
       (err) => {
         // MEH-4467: another admin decided first; show the list as it is now.
-        if (statusChanged(err)) {
+        if (alreadyDecided(err)) {
           closeDecision();
           loadAllProducers();
         }

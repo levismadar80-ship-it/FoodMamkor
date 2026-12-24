@@ -656,6 +656,7 @@
       "admin_passkey_verification_failed": "Verification failed. You can try again.",
       "admin_reject_unsubmitted_blocked": "You can't reject a business that hasn't been submitted for review",
       "admin_business_status_changed": "This was not done: someone has already handled the business. The list was refreshed",
+      "admin_item_status_changed": "This was not done: someone has already handled this item. The list was refreshed",
       "admin_rejection_reason_unknown": "Unknown rejection reason",
       "admin_revoke_linked_to_business": "You can't remove the permission while the user is linked to a business. Disconnect the ownership first.",
       "admin_service_unknown": "Unknown service",

@@ -2862,7 +2862,7 @@ PUT    /admin/producers/{id}                   admin — MEH-3245: a changed `ph
                                                remaining city's day / minimum / fee (it used to rewrite them blank)
                                                MEH-3484: also takes `delivery_zones` (same shape and 422s as PUT /producers/me); the flat
                                                list keeps each remaining city in its zone
-POST   /admin/producers/{id}/toggle-status     admin — MEH-2945: inactive→approved runs the approval gates (photo, licence, verified WhatsApp) → 422; approved→inactive is never gated
+POST   /admin/producers/{id}/toggle-status     admin — MEH-2945: inactive→approved runs the approval gates (photo, licence, verified WhatsApp) → 422; approved→inactive is never gated; optional `expected_status` (see «A decision from an old list»)
 DELETE /admin/producers/{id}                   admin
 GET    /admin/producers/pending                admin
 POST   /admin/producers/{id}/approve           admin — emails + WhatsApp. A license-required category with no producer_license_number is approved and logged, without the verified badge (MEH-3026, replacing the MEH-971 422 and its ?allow_without_license override; the param is ignored if sent). MEH-3914: a business with no slug, no Instagram handle and no Latin letter in its name answers 422 {code: "slug_required", message, suggested}; the admin confirms or edits the suggestion and sends ?slug= (Latin, normalised; a reserved or non-Latin one is 400 / 422 slug_not_latin; one another business holds is 409 {code: "slug_taken", message, suggested: the free variant}, never suffixed silently). Same gate and param on publish-with-consent
@@ -3178,6 +3178,10 @@ POST   /admin/recipes/{id}/request-changes  admin     — feedback required → 
 POST   /admin/recipes/{id}/reject           admin     — feedback optional → rejected
 ```
 
+### A decision from an old list — `expected_status` (`services/admin_seen.py`, MEH-4467)
+
+Approve, reject and toggle-status of a business, and approve, request-changes and reject of a recipe or an experience, take the status the admin's screen showed: `?expected_status=` where the route has no body, a body field where it has one. A different status → 409 `admin_business_status_changed` / `admin_item_status_changed`, nothing written and nothing sent; the screen loads its list again. Left out → not checked. A read, not a row lock (an approval must not make the owner's save wait, MEH-2908), so two decisions within the same milliseconds are not told apart. `tests/test_admin_decision_from_old_list.py` fails on a new admin decision route that takes neither `expected_status` nor `seen` and has no reason in its list.
+
 ### Producer posts — «עדכונים מבית העסק» (`app/routers/producer_posts.py` — MEH-4569)
 
 Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` → producers (CASCADE), `body` (1–300 chars, CHECK), `image_url`, `expires_at` (naive UTC; created_at + 7, 30 or 90 days), `created_at`, `updated_at`. Live = `expires_at > now`; at most `MAX_LIVE_POSTS` (10) live per business. Purged 90 days after `expires_at` (`services/retention_purge.py`). A new post on an approved business fires the follower alert type `new_post` (`favorite_alerts.notify_new_post`, NOT NULL default true: on for a new follower and for existing ones, except a row that had every other type off, which the migration set to false; no row = no alert; the MEH-1338 24-hour cap applies). `image_url` is in `services/image_refs.py` `SCALAR_URL_SOURCES`. The public page reads them as `posts` on `GET /producers/{id}` (live only, newest first).
@@ -3233,7 +3237,7 @@ PUT    /admin/review-photos/{photo_id}/unhide  admin — MEH-3034: show a hidden
 GET    /admin/reviews            admin — all reviews incl. hidden (AdminReviewOut; carries `source`, MEH-2349 `ai_moderation_status`, MEH-2381 `edited_after_hidden_at` ISO | null, MEH-3259 `reply` / `reply_at` / `reply_ai_moderation_status`, MEH-3258 `conflict` "owner" | "competitor" | null)
                                  MEH-3258: a review whose author NOW owns the business, or owns one sharing a category (the MEH-2076 intersection), is left out of both public GETs, `total`, `rating_counts` and the stored avg_rating/reviews_count. Computed per read (services/review_conflicts.py), never stored; is_hidden untouched. Rating recomputed on claim, registration upgrade, owner/admin category save, approval, and admin delete of the author's business (each fail-open, logged). Applies to any linked account, admin included, and to a business in any status (draft counts: the conflict is the ownership, not the listing). The owner's unreplied-reviews badge (services/owner_attention.py) uses the same filter
 PUT    /admin/reviews/{id}/hide  admin — is_hidden=true, edited_after_hidden_at=NULL, recompute aggregates (on a hidden row = "keep hidden", MEH-2381; optional ?seen=<the ISO value the page showed> → 409 {code: "review_changed"} when a newer edit landed)
-PUT    /admin/reviews/{id}/unhide admin — is_hidden=false, edited_after_hidden_at=NULL, recompute aggregates (MEH-2348)
+PUT    /admin/reviews/{id}/unhide admin — is_hidden=false, edited_after_hidden_at=NULL, recompute aggregates (MEH-2348); optional `seen`, as on hide: 409 review_changed when the author edited since (MEH-4467)
 PUT    /admin/reviews/{id}/clear-reply admin — MEH-3259: reply, reply_at, reply_ai_moderation_status = NULL; the review itself is untouched; the business may reply again. No notification to the business (v1 gap)
 ```
 

@@ -1056,11 +1056,17 @@ def hide_review(
 @router.put("/admin/reviews/{review_id}/unhide", response_model=None)
 def unhide_review(
     review_id: UUID,
+    seen: str | None = Query(None, max_length=40),
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """MEH-2348: set is_hidden=False — the only way a hidden review returns.
-    Recomputes producer aggregates."""
+    Recomputes producer aggregates.
+
+    MEH-4467: `seen` as in hide_review: a text its author edited after the
+    admin's page loaded is not published unread. Empty = the page showed no
+    edit; left out = not checked.
+    """
     review = (
         db.query(ProducerReview)
         .filter(ProducerReview.id == review_id)
@@ -1069,6 +1075,11 @@ def unhide_review(
     )
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
+    if seen is not None and (seen or None) != _iso_or_none(
+        review.edited_after_hidden_at  # type: ignore[arg-type]
+    ):
+        db.rollback()
+        raise HTTPException(status_code=409, detail=_ADMIN_REVIEW_CHANGED)
     review.is_hidden = False  # type: ignore[assignment]
     review.edited_after_hidden_at = None  # type: ignore[assignment]  # MEH-2381: public again
     db.commit()

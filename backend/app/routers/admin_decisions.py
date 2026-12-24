@@ -57,36 +57,12 @@ from app.services.producer_approval import (
 )
 from app.services.producer_queries import attach_badge_fields, get_producer_or_404
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
+from app.services.admin_seen import refuse_if_decided_since  # MEH-4467
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _producer_as_seen(
-    db: Session, producer_id: UUID, expected_status: str | None
-) -> Producer:
-    """The business, if it is still what the admin was looking at (MEH-4467).
-
-    Two admins, or one with an old list open: the first approves, the second
-    presses «דחייה» on the same row and takes a live page down. Rejecting a
-    live business is also a wanted action (MEH-3227), so the server cannot
-    tell the two apart alone: the screen sends the status it showed, and a
-    different one is a 409. The row is locked first, so of two decisions sent
-    together the second reads what the first wrote. A caller that sends no
-    status is not checked."""
-    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
-    producer = get_producer_or_404(db, producer_id)
-    if expected_status is not None and producer.status != expected_status:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "admin_business_status_changed",
-                "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",
-            ),
-        )
-    return producer
 
 
 @router.get("/producers/pending", response_model=list[ProducerAdminOut])
@@ -128,12 +104,13 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-3914: the English address the admin confirmed after a 422
     # `slug_required` (assert_slug_decided).
     slug: str | None = Query(default=None, max_length=60),
-    # MEH-4467: the status the admin's list showed (_producer_as_seen).
+    # MEH-4467: the status the admin's list showed (services/admin_seen.py).
     expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _producer_as_seen(db, producer_id, expected_status)
+    producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -304,7 +281,8 @@ def reject_producer(
             ),
         )
 
-    producer = _producer_as_seen(db, producer_id, body.expected_status)
+    producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, body.expected_status, business=True)
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request

@@ -8521,6 +8521,18 @@
       "ExperienceModerationAction": {
         "description": "Admin action payload for reject / request-changes.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -27402,8 +27414,20 @@
         "type": "object"
       },
       "ProducerRecipeModerationAction": {
-        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — single\noptional `feedback` field. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
+        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — optional\n`feedback` and `expected_status`. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -38679,6 +38703,23 @@
               "title": "Experience Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -44350,6 +44391,23 @@
               "title": "Producer Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -44843,6 +44901,23 @@
               "format": "uuid",
               "title": "Recipe Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],
@@ -45461,7 +45536,7 @@
     },
     "/admin/reviews/{review_id}/unhide": {
       "put": {
-        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.",
+        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.\n\nMEH-4467: `seen` as in hide_review: a text its author edited after the\nadmin's page loaded is not published unread. Empty = the page showed no\nedit; left out = not checked.",
         "operationId": "unhide_review_admin_reviews__review_id__unhide_put",
         "parameters": [
           {
@@ -45472,6 +45547,23 @@
               "format": "uuid",
               "title": "Review Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen"
             }
           }
         ],

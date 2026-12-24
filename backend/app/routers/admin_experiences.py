@@ -34,6 +34,7 @@ from app.services.experience_notifications import (
     notify_host_rejected,
 )
 from app.api_errors import api_error_detail
+from app.services.admin_seen import refuse_if_decided_since
 
 router = APIRouter(prefix="/admin/experiences", tags=["admin-experiences"])
 
@@ -70,6 +71,8 @@ def admin_list_experiences(
 def approve_experience(
     experience_id: UUID,
     background_tasks: BackgroundTasks,
+    # MEH-4467: the status the admin's list showed (services/admin_seen.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
@@ -84,6 +87,7 @@ def approve_experience(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    refuse_if_decided_since(ex.status, expected_status)
 
     # MEH-4150: shared with the auto-publish of an AI-approved experience.
     publish_experience(db, ex, background_tasks, notify_host=True)
@@ -122,6 +126,7 @@ def request_changes(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    refuse_if_decided_since(ex.status, action.expected_status)
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "changes_requested"  # type: ignore[assignment]
@@ -165,6 +170,7 @@ def reject_experience(
             status_code=404,
             detail=api_error_detail("experience_not_found", "החוויה לא נמצאה"),
         )
+    refuse_if_decided_since(ex.status, action.expected_status)
 
     was_live = ex.status == "approved"  # MEH-2852
     ex.status = "rejected"  # type: ignore[assignment]

@@ -656,6 +656,7 @@
       "admin_passkey_verification_failed": "האימות לא הצליח. אפשר לנסות שוב",
       "admin_reject_unsubmitted_blocked": "אי אפשר לדחות עסק שטרם נשלח לבדיקה",
       "admin_business_status_changed": "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",
+      "admin_item_status_changed": "הפעולה לא בוצעה: מישהו כבר טיפל בפריט הזה. הרשימה עודכנה",
       "admin_rejection_reason_unknown": "סיבת דחייה לא מוכרת",
       "admin_revoke_linked_to_business": "אי אפשר להוריד את ההרשאה כל עוד המשתמשת מקושרת לבית עסק. קודם מנתקים את הבעלות.",
       "admin_service_unknown": "השירות שנבחר לא מוכר. אפשר לבחור שירות מהרשימה.",
