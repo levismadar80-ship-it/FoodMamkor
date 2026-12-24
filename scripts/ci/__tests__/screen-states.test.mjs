@@ -77,12 +77,22 @@ const [white, cream, ink] = [[255, 255, 255], [245, 240, 232], [20, 20, 20]];
 
 test("cream that turned white is a change, a trace of smoothing is not", () => {
   const before = picture(ink, cream, cream, cream, ink);
-  assert.deepEqual(changedRows(picture(ink, white, white, white, ink), before, 8), { top: 1, bottom: 4 });
+  assert.deepEqual(changedRows(picture(ink, white, white, white, ink), before, 8), { top: 1, bottom: 4, removed: 0 });
   assert.equal(changedRows(picture(ink, [246, 243, 236], [246, 243, 236], [246, 243, 236], ink), before, 8), null);
 });
 
 test("a new row marks itself, not everything it pushed down", () => {
-  assert.deepEqual(changedRows(picture(ink, white, cream, ink), picture(ink, cream, ink), 8), { top: 1, bottom: 2 });
+  assert.deepEqual(changedRows(picture(ink, white, cream, ink), picture(ink, cream, ink), 8), { top: 1, bottom: 2, removed: 0 });
+});
+
+test("a row that was taken out is a change with no rows of its own", () => {
+  assert.deepEqual(changedRows(picture(ink, cream), picture(ink, white, cream), 8), { top: 1, bottom: 1, removed: 1 });
+});
+
+test("a state the time ran out for is named", () => {
+  const list = decide([shot("a", { late: true, diff: false }), shot("b")]);
+  assert.deepEqual(list.map((s) => s.result), ["late", "read"]);
+  assert.match(report(list, { compared: true }), /לא נבדקו, כי נגמר הזמן: a 390/);
 });
 
 test("states that come out as one picture are named: their setup may have stopped working", () => {

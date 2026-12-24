@@ -205,6 +205,9 @@ def brief(folder, body, out_path):
                              f"which is {area['height']} px tall ({share[0]}% to {share[1]}% of its height). "
                              "A problem outside it is older than the PR: "
                              'caused_by_pr "no", and say so')
+                if area.get("removed"):
+                    lines.append(f"  - the page is {area['removed']} px shorter than before the PR: something was taken out "
+                                 "there. Look at the gap it left and at what now touches")
             if not s["business_state"].get("compared"):
                 lines.append("  - before the PR this state did not open, so all of it is new")
             continue
@@ -445,12 +448,12 @@ def self_test():
     # 24/12: a changed state of a screen whose text lives outside frontend/app has
     # no pages.txt, and its findings count all the same.
     state = dict(shot[0], state="business state: rejected", file="s.jpg", problems=None,
-                 business_state={"area": {"height": 1400, "top": 240, "bottom": 600}, "compared": True})
+                 business_state={"area": {"height": 1400, "top": 240, "bottom": 600, "removed": 90}, "compared": True})
     case("a changed state alone, with a finding, fails", "failure", [state], {"findings": [dict(bug, shot="s.jpg")], "read": ["s.jpg"]}, pages=False)
     case("a state that opened only before the PR fails", "failure", [dict(state, file=None, error="timeout")], {"findings": [], "read": []}, pages=False)
     d = tempfile.mkdtemp()
     json.dump([state], open(os.path.join(d, "manifest.json"), "w"))
-    ok = "the change is 240 to 600 px from the top of this picture, which is 1400 px tall (17% to 43%" in brief(d, "x", "-")
+    ok = "the change is 240 to 600 px from the top of this picture, which is 1400 px tall (17% to 43%" in brief(d, "x", "-") and "the page is 90 px shorter" in brief(d, "x", "-")
     status |= 0 if ok else 1
     print(f"  [{'ok' if ok else 'XX'}] the brief says where on the picture the change is")
     # 24/12: «nothing changed» is said only by a comparison that finished.

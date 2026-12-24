@@ -10,7 +10,8 @@
 # for every page, a 2xx shot that ended on that page in both browsers (a
 # Chromium fallback, a 404, a login redirect, a dynamic page with no real URL
 # or two shots sharing a file fail it) AND the upload returned an artifact
-# URL. A diff with no UI file gets a green status at once, no build.
+# URL. A diff with no UI file gets a green status at once, no build, unless a
+# screen whose states are drawn (below) shows its text or uses its code.
 #
 # Rollout (review on #6820): piloted on every ready PR from 18/12 (634 runs
 # by 20/12). Since MEH-3816 follow-up (20/12, Sapir «מאשרת הכל») `PR screenshots` and
@@ -39,7 +40,7 @@
 # the PR touches, from this build and from the commit the PR grew from. Only
 # pictures that changed go to the reader, 12 at most. The screens are chosen on
 # every head, so `Visual review` stays pending until they are drawn; they are
-# drawn only where the paid read runs: one more build and about two minutes.
+# drawn only where the paid read runs: one more build, 2:20 minutes together.
 # When it breaks, no status fails and the comment says
 # «לא נבדקו». A state that opens before the PR and not in it does fail.
 #
@@ -167,9 +168,10 @@ jobs:
             number="$EVENT_PR"; sha="$EVENT_SHA"
             if [ "$EVENT_ACTION" = "labeled" ]; then
               # MEH-3816 follow-up: both statuses green, or the run goes ahead (a body
-              # answer to a visual finding is weighed by a new run).
+              # answer to a visual finding is weighed by a new run). A read that says
+              # its screen states were not checked is not one: the label tries again.
               have=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" \
-                --jq '[.statuses[] | select(.context == "PR screenshots" or .context == "Visual review") | select(.state == "success") | .context] | unique | length')
+                --jq '[.statuses[] | select(.context == "PR screenshots" or .context == "Visual review") | select(.state == "success") | select((.description // "") | startswith("screen states not checked") | not) | .context] | unique | length')
               if [ "$have" = "2" ]; then
                 echo "PR screenshots and Visual review already green on ${sha:0:7}; nothing to backfill"
                 echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0
@@ -451,6 +453,7 @@ jobs:
           [ -s "$OUT_DIR/manifest.json" ] || exit 0
           marker='<!-- pr-screenshots (rules 23/38) -->'
           shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1])) if not s.get("business_state")))' "$OUT_DIR/manifest.json")
+          [ -n "$shots" ] || exit 0  # only screen states: they are in the visual review's comment
           body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה (לשורה `Screenshots:` בגוף ה-PR): %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
@@ -480,7 +483,7 @@ jobs:
           elif [ "$UI" = "false" ] && [ "$REVIEW" = "false" ]; then
             state=pending; desc="screen states not drawn yet: runs when the merge-queue label is added"
           elif [ "$UI" = "false" ]; then
-            state=success; desc="the screen states were not checked, the comment says why"
+            state=success; desc="nothing else to read"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
           elif [ "$REVIEW" = "false" ]; then
@@ -498,6 +501,7 @@ jobs:
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
             comment=$(tail -n +2 <<<"$out")
           fi
+          if grep -qs '^\*\*מצבי מסך: לא נבדקו' "$OUT_DIR/states.md"; then desc="screen states not checked, see the comment; $desc"; fi
           if [ -s "$OUT_DIR/states.md" ]; then comment=$(printf '%s\n\n%s' "$comment" "$(cat "$OUT_DIR/states.md")"); fi
           echo "Visual review: $state — $desc"
           now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)

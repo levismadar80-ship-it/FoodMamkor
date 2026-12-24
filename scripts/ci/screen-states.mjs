@@ -39,6 +39,9 @@ const PARALLEL = 4;
 // How far a colour may move (0 to 255) before it counts. The page's cream and white
 // differ by 10 to 23, so anything near that hides a real change of background.
 const NOISE = 8;
+// A state not started by then is named as not checked, so that the step's own limit
+// (8 minutes) never throws away what was already found.
+const DRAW_SECONDS = 330;
 // Far enough ahead to be a real pause on any day this runs.
 const NEXT_WEEKS = new Date(Date.now() + 17 * 86400e3).toISOString().slice(0, 10);
 
@@ -66,7 +69,8 @@ const OWNER_STATES = {
 // One entry per screen. `needs` are the answers a state is written into: without one
 // of them the picture is not that state, and it is not checked. `patch` puts a state into a real answer of the staging
 // server; a path it does not name keeps its answer. Add a screen here only after
-// the minutes and tokens of the ones before it were measured (docs/CI_CATALOG.md).
+// the minutes and tokens of the ones before it were measured. owner-home, measured in
+// CI on 24/12: 2 minutes 20 seconds more (65 s the older build, 70 s 24 pictures twice).
 export const SCREENS = {
   "owner-home": {
     route: "/producer/dashboard",
@@ -77,7 +81,7 @@ export const SCREENS = {
     ],
     ready: '[data-testid="producer-overview"]',
     email: "demo-owner@example.com",
-    password: "DEMO_OWNER_PASSWORD",
+    secretName: "DEMO_OWNER_PASSWORD",
     states: OWNER_STATES,
     needs: ["/producers/me", "/producers/me/dashboard", "/auth/me"],
     patch(pathname, json, state) {
@@ -125,7 +129,7 @@ export function touched({ repo, changed, pages = [], baseMessages = null, screen
 /**
  * @param {object[]} shots  one per state and width:
  *   { name, width, head: error|null, base: error|null, compared, diff, digest,
- *     unserved: the server did not give an answer the state needs }
+ *     late: the time ran out before it, unserved: the server did not give an answer the state needs }
  *   in the order they should be read
  * @returns the same shots, each with `result`:
  *   same · read · like (a picture already read shows the same thing) · over (past
@@ -137,6 +141,7 @@ export function decide(shots, cap = MAX_READ) {
   let read = 0;
   return shots.map((s) => {
     if (!s.compared) return { ...s, result: "uncompared" };
+    if (s.late) return { ...s, result: "late" };
     if (s.unserved) return { ...s, result: "stale" }; // the server's fault, not the PR's
     if (s.head) return { ...s, result: s.base ? "stale" : "broken" };
     if (!s.base && !s.diff) return { ...s, result: "same" };
@@ -163,6 +168,7 @@ export function report(shots, { compared, twins = [] }) {
   if (by("like").length) lines.push(`- אותו שינוי בדיוק כמו בתמונה שנקראה: ${names(by("like"))}`);
   if (by("over").length) lines.push(`- השתנו ולא נקראו, מעבר ל-${MAX_READ}: ${names(by("over"))}`);
   if (by("broken").length) lines.push(`- לא נפתחו בגרסה של ה-PR, ולפניו כן: ${names(by("broken"))}`);
+  if (by("late").length) lines.push(`- לא נבדקו, כי נגמר הזמן: ${names(by("late"))}`);
   if (by("stale").length) lines.push(`- לא נבדקו, כי לא נפתחו גם בלי השינוי או שהשרת לא ענה: ${names(by("stale"))}`);
   if (twins.length) lines.push(`- מצבים שנראים זהים, אז אולי ההכנה שלהם כבר לא עובדת: ${twins.join(", ")}`);
   return lines.join("\n") + "\n";
@@ -217,7 +223,7 @@ export function changedRows(a, b, noise) {
   while (top < least && rowDiff(top, top) === 0) top++;
   let tail = 0;
   while (tail < least - top && rowDiff(a.h - 1 - tail, b.h - 1 - tail) === 0) tail++;
-  return { top, bottom: a.h - tail };
+  return { top, bottom: a.h - tail, removed: Math.max(0, b.h - a.h) };
 }
 
 // ── drawing ───────────────────────────────────────────────────────────────
@@ -235,13 +241,15 @@ async function compareInPage({ head, base, scale, noise }) {
     return { c, w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
   };
   const a = await load(head);
-  let [top, bottom] = [0, a.h];
+  let [top, bottom, removed] = [0, a.h, 0];
   if (base) {
     const b = await load(base);
     if (a.w === b.w) {
       const rows = window.changedRows(a, b, noise);
       if (!rows) return null;
-      ({ top, bottom } = rows);
+      // What touches the change belongs to it: a removed row leaves only the new gap.
+      const near = 40 * scale;
+      [top, bottom, removed] = [Math.max(0, rows.top - near), Math.min(a.h, rows.bottom + near), rows.removed];
     }
   }
   const room = 120 * scale;
@@ -252,7 +260,7 @@ async function compareInPage({ head, base, scale, noise }) {
   [cut.width, cut.height] = [a.w, to - from];
   cut.getContext("2d").drawImage(a.c, 0, -from);
   // In pixels of the picture that is written, which is what its reader sees.
-  return { height: to - from, top: top - from, bottom: bottom - from, jpeg: cut.toDataURL("image/jpeg", 0.8).split(",")[1] };
+  return { height: to - from, top: top - from, bottom: bottom - from, removed, jpeg: cut.toDataURL("image/jpeg", 0.8).split(",")[1] };
 }
 
 async function steady(page) {
@@ -280,6 +288,12 @@ async function capture(names) {
   const OUT = path.resolve(process.env.OUT_DIR || "pr-screenshots");
   const { HEAD_URL, BASE_URL: OLD_URL = "", STATES_API } = process.env;
   const front = process.env.FRONTEND_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "frontend");
+  // Read, then taken out of the environment, before any code of the PR loads.
+  const secrets = {};
+  for (const { secretName } of Object.values(SCREENS)) {
+    secrets[secretName] = process.env[secretName] || "";
+    delete process.env[secretName];
+  }
   const { chromium, request, webkit } = createRequire(path.join(front, "package.json"))("@playwright/test");
   mkdirSync(OUT, { recursive: true });
   const now = new Date();
@@ -302,7 +316,7 @@ async function capture(names) {
   for (const screenName of names) {
     const screen = SCREENS[screenName];
     const up = await request.newContext({ baseURL: STATES_API, extraHTTPHeaders: bypass });
-    const login = await up.post(`${STATES_API}/auth/login`, { data: { email: screen.email, password: process.env[screen.password] || "" }, failOnStatusCode: false });
+    const login = await up.post(`${STATES_API}/auth/login`, { data: { email: screen.email, password: secrets[screen.secretName] }, failOnStatusCode: false });
     if (!login.ok()) throw new Error(`the demo login for ${screenName} answered HTTP ${login.status()}`);
     const { access_token: token } = await login.json();
     const answer = answerOnce((key) => up.get(`${STATES_API}${key}`, { headers: { authorization: `Bearer ${token}` }, failOnStatusCode: false })
@@ -335,7 +349,7 @@ async function capture(names) {
         const page = await context.newPage();
         await page.clock.setFixedTime(now);
         await page.goto(origin + screen.route, { waitUntil: "load", timeout: 60000 });
-        await page.locator(screen.ready).first().waitFor({ timeout: 30000 });
+        await page.locator(screen.ready).first().waitFor({ timeout: 20000 });
         const png = await steady(page);
         return unserved ? { unserved, error: unserved } : { png };
       } catch (e) {
@@ -346,6 +360,9 @@ async function capture(names) {
     };
 
     const one = async (w, [name, state]) => {
+      if (Date.now() - now > DRAW_SECONDS * 1000) {
+        return { screen: screenName, route: screen.route, name, width: w.width, head: null, base: null, compared: Boolean(OLD_URL), diff: false, late: true };
+      }
       const pair = async () => {
         const head = await shoot(HEAD_URL, w, state);
         const base = OLD_URL ? await shoot(OLD_URL, w, state) : {};
@@ -364,7 +381,7 @@ async function capture(names) {
         unserved: Boolean(head.unserved || base.unserved),
         whole: head.png ? createHash("sha1").update(head.png).digest("hex") : null,
         digest: cut ? createHash("sha1").update(cut.jpeg).digest("hex") : null,
-        area: cut && { height: cut.height, top: cut.top, bottom: cut.bottom },
+        area: cut && { height: cut.height, top: cut.top, bottom: cut.bottom, removed: cut.removed },
       };
       if (cut) shot.jpeg = cut.jpeg;
       return shot;
@@ -383,7 +400,10 @@ async function capture(names) {
 
   const file = path.join(OUT, "manifest.json");
   const manifest = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
-  const decided = decide(all).map(({ jpeg, ...s }) => {
+  // A state's phone and desktop side by side, so the cap never leaves one width unread.
+  const states = [...new Set(all.map((s) => `${s.screen} ${s.name}`))];
+  const sides = states.flatMap((key) => all.filter((s) => `${s.screen} ${s.name}` === key));
+  const decided = decide(sides).map(({ jpeg, ...s }) => {
     if (s.result !== "read" && s.result !== "broken") return s;
     const name = `${s.screen}-${s.name}-${s.width}.jpg`;
     if (s.result === "read") writeFileSync(path.join(OUT, name), Buffer.from(jpeg, "base64"));
