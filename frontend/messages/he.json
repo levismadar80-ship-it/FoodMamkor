@@ -679,7 +679,7 @@
       "experience_not_found": "החוויה לא נמצאה.",
       "kashrut_badge_code_invalid": "קוד התג לא מוכר. אפשר לבחור תג מהרשימה.",
       "kashrut_needs_rabbinate": "קודם מאשרים את התג «כשר מרבנות». בלעדיו אסור להציג את בית העסק ככשר.",
-      "kashrut_revoke_others_first": "קודם מבטלים את שאר תגי הכשרות, ורק אז את «כשר מרבנות». הם תקפים רק איתו.",
+      "kashrut_revoke_others_first": "קודם מבטלים את שאר תגי הכשרות, ורק אז את «כשר מרבנות».",
       "kashrut_only_approved_badge_revocable": "אפשר לבטל רק תג שאושר",
       "kashrut_organizer_no_badge": "מארגן שווקים ואירועים לא מקבל תג כשרות",
       "kashrut_request_already_handled": "הבקשה כבר טופלה",
