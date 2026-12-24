@@ -232,15 +232,15 @@ export function OrderWindowScheduleBlock({
 
   return (
     // MEH-2803: one labelled SET inside ProducerHoursSection's «שעות» section —
-    // the section owns the heading; this owns its label and its card.
-    <div data-testid="hours-set" data-set={setKey} className={hasMergedRows && !expanded && upcoming.length === 0 ? "last:-mb-4" : undefined}>
+    // the section owns the heading; this owns its label and its rows.
+    <div data-testid="hours-set" data-set={setKey}>
       {/* MEH-4467: no frame, the hours already sit in a row of «משלוח, שעות
           והגעה»; since MEH-2809 both hours sets render through this block. */}
       <div
         data-testid={tid("schedule")}
       >
-        {/* MEH-2803 option ב׳: the label is the card's own header row, with a
-            line icon, so it reads as part of the card it names. */}
+        {/* MEH-2803 option ב׳: the label is the set's own header row, with a
+            line icon, so it reads as part of the rows it names. */}
         {label && <SetHeader label={label} setKey={setKey} />}
         {/* MEH-1917: the summary is REPLACED by the full week, not stacked above
             it. Caught by eye, not by a pin: the first build rendered both, so a
@@ -287,6 +287,7 @@ export function OrderWindowScheduleBlock({
               aria-expanded={expanded}
               aria-controls={tid("week")}
               data-testid={tid("week-toggle")}
+              data-show-more="inline"
               // min-h-touch: measured at 41px with py-2.5 alone
               // (qa-meh1917-order-window.mjs P6 [deleted probe, docs/media-archive.md]), which is under the tap target.
               // The floor is explicit rather than tuned via padding so a future
@@ -391,7 +392,7 @@ export function OrderWindowScheduleBlock({
   );
 }
 
-/** MEH-2803 option ב׳ — a set's label as the first row INSIDE its card. */
+/** MEH-2803 option ב׳ — a set's label as the first row of its set. */
 function SetHeader({ label, setKey }) {
   const Icon = setKey === "visit" ? Storefront : setKey === "extra" ? Clock : CalendarCheck;
   return (
@@ -526,7 +527,8 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           aria-expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          className="-mb-4 flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+          data-show-more="inline"
+          className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? tWindow("hide_week") : tWindow("show_week")}
           <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
@@ -550,7 +552,7 @@ function orderWindowAsHoursMap(orderWindow) {
 }
 
 /**
- * MEH-4563 «שעות נוספות»: one card per service inside «שעות», its name with
+ * MEH-4563 «שעות נוספות»: one set per service inside «שעות», its name with
  * «פתוח עכשיו» while it is open, then «פתוח 24 שעות, כל השבוע» or its week.
  * The header status stays the business's own: a fridge open at night does not
  * make the nursery open. Every service of `producer.extra_hours`, or nothing.

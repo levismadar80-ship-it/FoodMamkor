@@ -31,8 +31,8 @@ import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
 
-// MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
-// card instead of between hairlines, and rows carry their own side padding.
+// MEH-4467: every row list in the block (areas and pickup) is plain rows with a
+// line between them (AreaTermsRow's LIST_ROWS), no frame.
 // MEH-2592 C: the 44px logo circles (Waze, Google Maps) on each pickup stop.
 const NAV_CIRCLE =
   "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
@@ -753,7 +753,7 @@ export default function DeliveryBlock({
         daysMax={producer?.delivery_days_max}
         minOrder={producer?.delivery_min_order}
         // One «·» line, not a stack (Sapir 20/11).
-        className="-mt-2 mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']"
+        className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
         testid="delivery-business-terms"
       />
 

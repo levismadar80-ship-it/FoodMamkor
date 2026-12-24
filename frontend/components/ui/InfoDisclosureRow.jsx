@@ -18,6 +18,11 @@ import { useId } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 
+// The details end on a «show more», however deep it sits: its 44px tap area
+// already holds the gap, so the panel adds almost none.
+const ENDS_ON_TOGGLE =
+  "has-[>:last-child>[data-show-more]:last-child,>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>:last-child>[data-show-more]:last-child]:pb-1";
+
 /**
  * With no `children` the row says everything in its summary and has no toggle.
  * @param {{
@@ -74,8 +79,7 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
       {expandable && (
         // ps-8: the details and their lines start under the title, not the
         // icon, so an inner line never reads as the next row's line.
-        // Ending on a «show more», whose tap area already holds the gap.
-        <div id={panelId} className={`ps-8 pb-5 pt-1 has-[>div>[data-show-more]:last-child]:pb-1 lg:block ${open ? "" : "hidden"}`}>
+        <div id={panelId} className={`ps-8 pb-5 pt-1 ${ENDS_ON_TOGGLE} lg:block ${open ? "" : "hidden"}`}>
           {children}
         </div>
       )}
