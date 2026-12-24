@@ -17,7 +17,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null }));
+const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null, passkeys: false }));
 const AUTH = vi.hoisted(() => ({ user: { id: 1, name: "נועה", role: "producer", producer_id: "p1" }, loading: false }));
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
@@ -26,6 +26,7 @@ vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   usePathname: () => "/producer/dashboard",
 }));
+vi.mock("@/lib/webauthn", () => ({ passkeysSupported: () => st.passkeys }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => null }));
 vi.mock("@/components/producer/EmailBouncedBanner", () => ({ default: () => null }));
@@ -42,6 +43,7 @@ vi.mock("@/lib/api", () => {
     if (url === "/producers/me/analytics") return Promise.resolve({ data: st.analytics });
     if (url === "/producers/me/order-settings") return Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } }));
     if (url === "/producers/me") return Promise.resolve({ data: { ...st.profile, status } });
+    if (url === "/auth/owner-passkey") return Promise.resolve({ data: { enabled: true, passkeys: [], proofs: ["password"] } });
     return Promise.reject(new Error(`not mocked: ${url}`));
   };
   return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) } };
@@ -90,7 +92,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/producer/dashboard");
   Element.prototype.scrollIntoView = vi.fn();
-  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {} });
+  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {}, passkeys: false });
 });
 
 afterEach(() => {
@@ -151,6 +153,27 @@ describe("a live business: the order (MEH-4467)", () => {
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
     fireEvent.click(within(card).getByTestId("owner-welcome-close"));
     expect(screen.queryByTestId("owner-welcome")).toBeNull();
+  });
+
+  it.each([["draft"], ["pending"]])("the offer to sign in without a password: not for a business that is %s", async (status) => {
+    Object.assign(st, { status, passkeys: true });
+    await show();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+  });
+
+  it("the offer to sign in without a password: after what waits, before the search", async () => {
+    Object.assign(st, { attention: ONE, passkeys: true });
+    await show();
+    expect(order("owner-attention", "passkey-offer", "dashboard-search")).toEqual(["owner-attention", "passkey-offer", "dashboard-search"]);
+  });
+
+  it("the offer waits for the next visit when the welcome was up in this one", async () => {
+    Object.assign(st, { passkeys: true, profile: { ...COMPLETE, created_at: new Date(NOW).toISOString() } });
+    await show();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+    fireEvent.click(screen.getByTestId("owner-welcome-close"));
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
   });
 
   it("a live page with details missing: the checklist comes before the availability row", async () => {

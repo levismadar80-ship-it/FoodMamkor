@@ -115,6 +115,8 @@ export default function ProducerDashboardPage() {
   const tHoliday = useTranslations("holidays");
   const { user, loading: authLoading } = useAuth();
   const passkeyOffer = usePasskeyOffer();
+  // One card per visit: closing the welcome does not bring the passkey offer up in its place.
+  const [welcomeSeen, setWelcomeSeen] = useState(false);
   const [data, setData] = useState(null);
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
@@ -493,6 +495,7 @@ export default function ProducerDashboardPage() {
   // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
   // setup checklist lives inside it — one card, not a welcome above a list.
   const welcomeShown = slotOpen && welcome.show;
+  if (welcomeShown && !welcomeSeen) setWelcomeSeen(true);
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   // Changes requested: the changes banner speaks; the welcome claims no stage,
   // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
@@ -834,7 +837,7 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {isApproved && !welcomeShown && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+      {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
 
       {/* Keyed: when a refetch flips the order the two move, they are not
           drawn again (a typed search would be lost). */}
