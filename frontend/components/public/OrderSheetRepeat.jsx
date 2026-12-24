@@ -21,18 +21,21 @@ import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
 import { trackEvent } from "@/lib/analytics";
 import { repeatWhen } from "@/lib/order-repeat";
+import { usePreviewMode } from "@/lib/preview-mode";
 
 /** @param {{ slot: string, checked: boolean, signedIn: boolean, onChange: (checked: boolean) => void }} props */
 export default function OrderSheetRepeat({ slot, checked, signedIn, onChange }) {
   const t = useTranslations("order_repeat");
   const tDays = useTranslations("product_weekdays");
   // How many buyers saw the offer, once per open form; the tick is counted below.
+  // Never in the owner's preview: that is the owner, not a buyer.
+  const preview = usePreviewMode();
   const counted = useRef(false);
   useEffect(() => {
-    if (!signedIn || counted.current) return;
+    if (!signedIn || preview || counted.current) return;
     counted.current = true;
     trackEvent("order_weekly_shown");
-  }, [signedIn]);
+  }, [signedIn, preview]);
   if (!signedIn) return null;
   return (
     <div className="space-y-1">
@@ -40,7 +43,7 @@ export default function OrderSheetRepeat({ slot, checked, signedIn, onChange }) 
         className="flex items-start gap-2 text-sm text-text"
         checked={checked}
         onChange={(e) => {
-          if (e.target.checked) trackEvent("order_weekly_ticked");
+          if (e.target.checked && !preview) trackEvent("order_weekly_ticked");
           onChange(e.target.checked);
         }}
         data-testid="order-sheet-repeat"

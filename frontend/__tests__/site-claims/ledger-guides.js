@@ -613,11 +613,11 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_repeat": {
-    sha: "d1cea4a8495c",
+    sha: "bf4152c98395",
     claims: [
       { says: "the box in the order form reads «להזמין את זה שוב כל שבוע»", check: () => he.order_repeat.sheet_label === "להזמין את זה שוב כל שבוע" },
       { says: "only a signed-in customer gets it", check: "pytest:tests/test_meh3933_order_repeats.py::test_a_guest_cannot_start_one" },
-      { says: "the next order is for the same day and hour a week later", check: "pytest:tests/test_meh3933_order_repeats.py::test_the_next_week_keeps_the_israel_hour_across_the_clock_change" },
+      { says: "the next order is for the same day a week later", check: "pytest:tests/test_meh3933_order_repeats.py::test_the_next_week_keeps_the_israel_hour_across_the_clock_change" },
     ],
   },
   "orders_guide.share_body": {

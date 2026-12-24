@@ -21,23 +21,32 @@ import {
   StopOwnRepeatProductOrdersStatusRepeatStopPostResponse,
 } from "@/lib/generated/api.zod";
 import { hhmm } from "@/lib/product-orders";
-import { israelWeekday } from "@/lib/product-weekdays";
+import { israelWeekday, slotsForProducts } from "@/lib/product-weekdays";
 import SHARED from "@/lib/server-constants.json";
 
 // A week's order is made seven days before its slot, so a product asked for
 // earlier than that cannot repeat.
 const REPEAT_LEAD_DAYS_MAX = SHARED.order_repeat_lead_days_max;
+const WEEK_HOURS = 7 * 24;
 
 /**
- * Can anything on this menu be ordered every week? The same three rules the
- * server refuses by (product_order_repeat.start_repeat, and no parcel): not
- * alcohol, not asked for more than a week ahead, by pickup or delivery.
+ * Can anything on this menu be ordered every week? The rules the server
+ * refuses by (product_order_repeat.start_repeat, and no parcel): not alcohol,
+ * not asked for more than a week ahead, by pickup or delivery, on a day the
+ * product is made. A business that asks for a whole week's notice on every
+ * order is out too: next week's order is made when this week's slot begins.
  * @param {import("@/lib/order-cart").OrderMenu | null} menu
  */
 export function canRepeatWeekly(menu) {
-  if (!menu) return false;
-  const byHand = menu.slots.some((slot) => slot.fulfilment === "pickup" || slot.fulfilment === "delivery");
-  return byHand && menu.products.some((p) => p.in_stock && !p.contains_alcohol && (p.lead_days ?? 0) <= REPEAT_LEAD_DAYS_MAX);
+  if (!menu || (menu.lead_time_hours ?? 0) >= WEEK_HOURS) return false;
+  const byHand = menu.slots.filter((slot) => slot.fulfilment === "pickup" || slot.fulfilment === "delivery");
+  return menu.products.some(
+    (p) =>
+      p.in_stock &&
+      !p.contains_alcohol &&
+      (p.lead_days ?? 0) <= REPEAT_LEAD_DAYS_MAX &&
+      slotsForProducts(byHand, [p]).length > 0,
+  );
 }
 
 /**

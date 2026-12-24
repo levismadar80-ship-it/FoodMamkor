@@ -7,7 +7,7 @@
  * business card with no repeat / active / stopped; the repeat day and time on
  * the Israel clock, the evening UTC hour included. Real he.json.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -23,6 +23,7 @@ import OrderCard from "@/components/dashboard/orders/OrderCard";
 import { orderBody } from "@/lib/order-sheet";
 import WeeklyOrderLine from "@/components/public/WeeklyOrderLine";
 import { trackEvent } from "@/lib/analytics";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import { canRepeatWeekly, repeatWhen } from "@/lib/order-repeat";
 
 const DAYS = he.product_weekdays.days_long;
@@ -131,6 +132,25 @@ describe("what is counted (MEH-4467)", () => {
     expect(names()).toEqual([]);
   });
 
+  it("away to a parcel and back is still one form (OrderSheet hides it with signedIn)", () => {
+    const at = (signedIn) => <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{sheet({ signedIn })}</NextIntlClientProvider>;
+    const { rerender } = render(at(true));
+    rerender(at(false));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    rerender(at(true));
+    expect(names()).toEqual(["order_weekly_shown"]);
+  });
+
+  it("the owner's preview counts nothing", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <PreviewModeProvider ownerOrderMenu>{sheet({})}</PreviewModeProvider>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(names()).toEqual([]);
+  });
+
   it("seen once per open form, ticked on a tick, nothing on an untick", () => {
     const { rerender } = wrap(sheet({}));
     fireEvent.click(screen.getByRole("checkbox"));
@@ -144,6 +164,10 @@ describe("what is counted (MEH-4467)", () => {
 });
 
 describe("the line above the products (MEH-4467)", () => {
+  // Eight days before the slot, so a dish asked for a week ahead still makes it.
+  beforeEach(() => vi.useFakeTimers({ now: new Date(new Date(FRIDAY_9).getTime() - 8 * 86400000), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
   const dish = (over = {}) => ({ id: "a", in_stock: true, contains_alcohol: false, lead_days: null, ...over });
   const menuOf = (products, ways = ["pickup"]) =>
     /** @type {any} */ ({ products, slots: ways.map((fulfilment) => ({ fulfilment, start: FRIDAY_9 })) });
@@ -163,6 +187,26 @@ describe("the line above the products (MEH-4467)", () => {
     expect(canRepeatWeekly(menuOf(products, ways))).toBe(can);
     wrap(<WeeklyOrderLine menu={menuOf(products, ways)} pending={false} />);
     expect(screen.queryByText(he.order_repeat.shop_line) !== null).toBe(can);
+  });
+
+  it("a business that asks for a week's notice on every order: no", () => {
+    expect(canRepeatWeekly({ ...menuOf([dish()]), lead_time_hours: 168 })).toBe(false);
+    expect(canRepeatWeekly({ ...menuOf([dish()]), lead_time_hours: 24 })).toBe(true);
+  });
+
+  it("a product made only on a day with no times: no", () => {
+    // One bit per weekday, Sunday first: FRIDAY_9 is bit 5, Tuesday bit 2.
+    expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 2 })]))).toBe(false);
+    expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 5 })]))).toBe(true);
+  });
+
+  it("not while the owner types a customer's order", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <PreviewModeProvider ownerOrderMenu manualOrder><WeeklyOrderLine menu={menuOf([dish()])} pending={false} /></PreviewModeProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("weekly-order-line")).toBeNull();
   });
 
   it("while the menu loads it holds its place, hidden from everyone", () => {

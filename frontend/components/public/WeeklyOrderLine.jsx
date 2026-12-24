@@ -16,10 +16,14 @@
 import { useTranslations } from "next-intl";
 
 import { canRepeatWeekly } from "@/lib/order-repeat";
+import { useManualOrder } from "@/lib/preview-mode";
 
 /** @param {{ menu: import("@/lib/order-cart").OrderMenu | null, pending: boolean }} props */
 export default function WeeklyOrderLine({ menu, pending }) {
   const t = useTranslations("order_repeat");
+  // «הוספת הזמנה»: the owner types a customer's order, nothing to offer there.
+  const manual = useManualOrder();
+  if (manual) return null;
   if (!pending && !canRepeatWeekly(menu)) return null;
   return (
     <p
