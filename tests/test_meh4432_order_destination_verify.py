@@ -90,6 +90,7 @@ def add_whatsapp(client, shop):
 
 # What the person is told is kept about them, in full (MEH-4467).
 PRIVACY = verify.PRIVACY_LINE.format(privacy_url=verify.privacy_url())
+PRIVACY_PHONE = verify.PRIVACY_LINE_PHONE.format(privacy_url=verify.privacy_url())
 
 
 def token_from(mail):
@@ -132,7 +133,7 @@ def test_the_code_from_the_added_number_confirms_it(
     assert wire["text"] and wire["text"][0][0] == f"+{STAFF_PHONE}"
     assert shop.producer.name in wire["text"][0][1]
     # MEH-4467: the person is told what is kept about them.
-    assert wire["text"][0][1].endswith(PRIVACY)
+    assert wire["text"][0][1].endswith(PRIVACY_PHONE)
 
 
 @pytest.mark.parametrize(

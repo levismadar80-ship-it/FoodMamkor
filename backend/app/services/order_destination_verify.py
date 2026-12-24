@@ -50,9 +50,13 @@ PRIVACY_LINE = (
     "מהמקור שומרת את הכתובת הזאת ורישום של ההזמנות שנשלחו אליה. "
     "מדיניות הפרטיות: {privacy_url}"
 )
+PRIVACY_LINE_PHONE = (
+    "מהמקור שומרת את המספר הזה ורישום של ההזמנות שנשלחו אליו. "
+    "מדיניות הפרטיות: {privacy_url}"
+)
 CONFIRMED_TEXT = (
     "האישור התקבל. מעכשיו הזמנות של {business_name} יגיעו גם לכאן. "
-    "כדי להפסיק לקבל אותן, כתבו הסר.\n\n" + PRIVACY_LINE
+    "כדי להפסיק לקבל אותן, כתבו הסר.\n\n" + PRIVACY_LINE_PHONE
 )
 EMAIL_SUBJECT = "אישור קבלת הזמנות של {business_name}"
 EMAIL_BODY = (
