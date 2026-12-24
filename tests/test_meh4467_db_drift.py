@@ -10,7 +10,8 @@ History:  MEH-4467 (creation)
 
 import pytest
 from _meh4467_alembic_ops import TestOps, load_revision
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
+from sqlalchemy.pool import NullPool
 
 from app.database import engine
 
@@ -68,7 +69,11 @@ def _shape(conn) -> set[tuple]:
 @pytest.fixture
 def conn(db, monkeypatch):
     db.commit()  # the session holds no lock while the shape changes
-    with engine.connect() as c:
+    # Opened with the 5 s of alembic/env.py, so RESET has the same value to go to.
+    deploy = create_engine(
+        engine.url, connect_args={"options": "-c lock_timeout=5s"}, poolclass=NullPool
+    )
+    with deploy.connect() as c:
         trans = c.begin()
         monkeypatch.setattr(revision, "op", TestOps(c))
         try:
@@ -136,7 +141,6 @@ def test_a_database_with_that_shape_is_left_alone(conn):
 def test_indexes_wait_for_open_transactions_and_alters_do_not(conn, monkeypatch):
     for statement in DRIFT:
         conn.execute(text(statement))
-    conn.execute(text("SET lock_timeout = '7s'"))
     waits: dict[str, set[str]] = {}
     for step in ("create_index", "drop_index", "alter_column"):
         real = getattr(revision.op, step)
@@ -148,7 +152,5 @@ def test_indexes_wait_for_open_transactions_and_alters_do_not(conn, monkeypatch)
 
         monkeypatch.setattr(revision.op, step, record, raising=False)
     revision.upgrade()
-    # RESET returns to the connection's own value: env.py's 5 s in a deploy, and
-    # whatever this test connection started with here.
     assert waits["create_index"] == waits["drop_index"] == {"0"}
-    assert conn.execute(text("SHOW lock_timeout")).scalar_one() != "7s"
+    assert waits["alter_column"] == {"5s"}
