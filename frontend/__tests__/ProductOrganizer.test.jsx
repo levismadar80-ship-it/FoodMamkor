@@ -136,7 +136,7 @@ describe("ProductOrganizer", () => {
     fireEvent.change(await screen.findByTestId("product-group-new"), { target: { value: "  לחמים " } });
     fireEvent.click(screen.getByTestId("product-group-add"));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [{ name: "לחמים" }] }),
+      expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [{ name: "לחמים" }], seen: { groups: [] } }),
     );
     expect(await screen.findAllByTestId("product-group-row")).toHaveLength(1);
     expect(screen.getAllByTestId("product-group-select")).toHaveLength(2);
@@ -163,11 +163,27 @@ describe("ProductOrganizer", () => {
     const onChange = mount(products);
     fireEvent.click(screen.getByTestId("product-organizer-open"));
     fireEvent.click(await screen.findByTestId("product-group-delete"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [] }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [], seen: { groups: [{ id: "g1", name: "לחמים" }] } }));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     const next = onChange.mock.calls[0][0];
     expect(next).toHaveLength(2);
     expect(next[0].group_id).toBeNull();
+  });
+
+  it("two quick moves of a group: the second one starts from what the first one left (MEH-3625)", async () => {
+    const [a, b, c] = ["א", "ב", "ג"].map((name, i) => ({ id: `g${i}`, name }));
+    api.get.mockResolvedValue({ data: [a, b, c] });
+    api.put.mockImplementation((_url, body) => Promise.resolve({ data: body.groups }));
+    mount(prods(2));
+    fireEvent.click(screen.getByTestId("product-organizer-open"));
+    const down = await screen.findByRole("button", { name: O.move_down_aria.replace("{name}", "א") });
+    fireEvent.click(down);
+    fireEvent.click(down);
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(api.put.mock.calls.map(([, body]) => body)).toEqual([
+      { groups: [b, a, c], seen: { groups: [a, b, c] } },
+      { groups: [b, c, a], seen: { groups: [b, a, c] } },
+    ]);
   });
 
   // MEH-3472: the admin edit page mounts the same organizer on its own routes.

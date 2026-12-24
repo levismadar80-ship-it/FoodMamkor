@@ -156,17 +156,17 @@ def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
         )
     if joiner:
         return (
-            f"עמלה מופחתת: {reduced}, בלי דמי מנוי, "
+            f"מנוי עמלה מופחתת במתנה: {reduced}, בלי דמי מנוי, "
             f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תשלמו עמלה. "
             "לפני שהעמלה המופחתת נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
-    return f"עמלה על הזמנה: {_commission_words(pl, reduced=False)}, בלי דמי מנוי"
+    return f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}"
 
 
 def _threshold_words(pl: PriceList) -> str:
     amount = _price_text(pl.threshold_paid_bookings_agorot)
     return (
-        f"בחודש שבו ההזמנות בתשלום דרך האתר לא הגיעו ל-{amount}, אין עמלה. "
+        f"בחודש שבו ההזמנות בתשלום דרך מהמקור לא הגיעו ל-{amount}, אין עמלה. "
         f"מ-{amount} ומעלה, העמלה היא על כל הסכום."
     )
 
@@ -187,7 +187,7 @@ def build_notice_email(
     opening = (
         f"שלום {business},\n\n"
         f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שנרשמות "
-        f"דרך האתר. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
+        f"דרך מהמקור. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
     )
     limits = (
         f"{_threshold_words(pl)} "
@@ -236,7 +236,7 @@ def build_reminder_email(
     body = (
         f"שלום {business},\n\n"
         f"מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה על הזמנות בתשלום "
-        f"דרך האתר.\n{now}\n\n"
+        f"דרך מהמקור.\n{now}\n\n"
         f"{_threshold_words(pl)}\n\n"
         f"{change}\n\n"
         "צוות מהמקור"

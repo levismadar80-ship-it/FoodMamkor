@@ -18,6 +18,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -49,6 +50,7 @@ export default function OrderWindowEditor({
   const t = useTranslations("dashboard.producer.order_window");
   const tDays = useTranslations("opening_hours.weekdays");
   const seed = profile?.order_window ?? null;
+  const seen = useSeen(profile, seed); // MEH-3625
 
   const seedDays = useMemo(() => daysFromOrderWindow(seed), [seed]);
   // Compare serialized payloads, not row arrays — two different row models can
@@ -151,8 +153,7 @@ export default function OrderWindowEditor({
     setErrorMsg(null);
     try {
       const payload = { order_window: current };
-      await api.put(saveUrl, payload);
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       // MEH-1270 pattern: keep the ✓ until the next edit.
       setSaved(true);
     } catch (err) {
@@ -187,7 +188,7 @@ export default function OrderWindowEditor({
                 className="flex items-center gap-2 text-sm w-28 shrink-0"
                 checked={day.open}
                 onChange={(e) => patchDay(i, { open: e.target.checked })}
-                aria-label={`${tDays(key)} — ${t("toggle_label")}`}
+                aria-label={`${tDays(key)}: ${t("toggle_label")}`}
               >
                 <span>{tDays(key)}</span>
               </Checkbox>
@@ -219,7 +220,7 @@ export default function OrderWindowEditor({
                       {day.ranges.length > 1 && (
                         <IconButton
                           onClick={() => removeRange(i, rangeIdx)}
-                          label={`${tDays(key)} — ${t("remove_range")}`}
+                          label={`${tDays(key)}: ${t("remove_range")}`}
                           data-testid={`order-window-remove-${i}-${rangeIdx}`}
                           className="text-fg-muted hover:text-danger-600 transition p-1"
                         >
@@ -278,7 +279,7 @@ export default function OrderWindowEditor({
             onClick={revertChanges}
             disabled={saving}
             data-testid="order-window-revert"
-            className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {t("revert_cta")}
           </Pressable>
@@ -289,7 +290,7 @@ export default function OrderWindowEditor({
             onClick={clearAll}
             disabled={saving}
             data-testid="order-window-clear"
-            className="text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
+            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >
             {t("clear_cta")}
           </Pressable>

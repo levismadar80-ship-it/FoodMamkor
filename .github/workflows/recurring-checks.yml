@@ -3,7 +3,7 @@ name: Recurring checks
 # Sapir, 16/12/2026 (workflow rule 49, docs/ops/recurring-checks.md «הצעה»):
 # recurring checks run as code on a free clock, never as Claude scheduled
 # tasks. Each job opens a GitHub issue only when it finds something (or, for
-# the reminders, once a month / quarter); a clean run sends nothing. One open
+# the reminders, once a week / month / quarter); a clean run sends nothing. One open
 # issue per title: a repeat finding adds a comment instead of a new issue.
 #
 # The job's `if:` conditions match these cron strings verbatim
@@ -11,15 +11,16 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
+    - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | monthly | quarterly | ai_golden | ready_not_queued"
+        description: "weekly | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
         required: true
         default: weekly
 
@@ -128,6 +129,31 @@ jobs:
               else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
             }
 
+  # MEH-4733: the report needs judgement, so the clock only reminds. One open
+  # issue: an unanswered week adds a comment. No figures here, the repo is public.
+  traffic_report:
+    permissions:
+      issues: write
+    name: Weekly traffic report reminder
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'traffic_report'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const title = 'תזכורת: דוח כניסות שבועי';
+            const body = [
+              'הגיע הזמן לדוח הכניסות של השבוע שהסתיים בשבת.',
+              'כדי לקבל אותו, כותבים לפרויקט ב-Claude: «דוח כניסות שבועי». ההוראות ב-`docs/ops/weekly-traffic-report.md`.',
+              'אחרי שהדוח מוכן, סוגרים את ה-issue.',
+            ].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
   monthly:
     permissions:
       contents: read
@@ -135,22 +161,26 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    name: Monthly MCP version + reminder
+    name: Monthly MCP version + quality report + reminder
     if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
     # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0             # the quality report compares with last month
       - name: MCP SDK major version
         id: mcp
         run: |
           set +e
           python3 scripts/ops/mcp_version_check.py | tee "$RUNNER_TEMP/mcp.txt"
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # MEH-4467: numbers against last month and the big files that change most.
+      - name: Code quality report
+        run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
       - name: Issues
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -158,6 +188,8 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const read = (name) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${name}`, 'utf8').trim(); } catch (e) { return ''; } };
+            const quality = read('quality.md') || `הדוח לא נוצר: ${read('quality.err') || 'בלי הודעת שגיאה'}`;
             const month = new Date().toISOString().slice(0, 7);
             await upsert(`בדיקות חודשיות עם AI — ${month}`, [
               'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
@@ -167,8 +199,13 @@ jobs:
               '- [ ] סקילים מוכנים חדשים (`docs/ops/recurring-checks.md`)',
               '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
               '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
+              '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
+              '',
+              '## איכות הקוד',
+              '',
+              quality,
             ].join('\n'));
             // After the reminder, so a broken MCP step never costs the reminder.
             let mcp = '(mcp_version_check.py wrote no output)';
@@ -264,6 +301,77 @@ jobs:
               ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
               : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
             const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4448: do the tests still catch bugs in the money-and-permissions code?
+  mutation:
+    permissions:
+      contents: read
+      issues: write
+    name: Mutation run (money and permissions)
+    if: github.event.schedule == '17 22 3 * *' || inputs.job == 'mutation'
+    # 2 h 05 min on 4 cores (22/12/2026). Free while the repo is public.
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_mutation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+      - name: Run every mutant
+        id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 325
+        env:
+          # Stop after 5 h, so a slow runner reports INCOMPLETE instead of being killed.
+          MUTATION_BUDGET: "18000"
+          SECRET_KEY: ci-test-secret-not-for-production
+        run: |
+          set +e
+          bash scripts/mutation/run.sh > "$RUNNER_TEMP/mutation.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/mutation.txt"
+          # run.sh: 1 = a new survivor, 2 = the run is void or incomplete.
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const file = process.env.RUNNER_TEMP + '/mutation.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const missed = process.env.CODE === '1';
+            const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';
+            const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });

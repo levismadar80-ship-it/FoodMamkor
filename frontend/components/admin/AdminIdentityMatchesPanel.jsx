@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import AdminMatchLine from "@/components/admin/AdminMatchLine";
+import { SkeletonRows } from "@/components/Skeleton";
 
 // A merge moves rows and deletes a business; give it longer than a read.
 const MERGE_TIMEOUT_MS = 30000;
@@ -120,7 +121,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
       {state.phase === "idle" && (
         <Button variant="secondary" size="sm" onClick={load}>{t("check")}</Button>
       )}
-      {state.phase === "loading" && <p className="text-sm text-muted">{t("loading")}</p>}
+      {state.phase === "loading" && <SkeletonRows count={2} lines={2} label={t("loading")} />}
       {state.phase === "error" && <InlineMessage>{t("load_error")}</InlineMessage>}
       {state.phase === "ready" && state.matches.length === 0 && (
         <p className="text-sm" data-testid="identity-matches-empty">{t("empty")}</p>

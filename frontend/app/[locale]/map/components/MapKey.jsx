@@ -94,7 +94,7 @@ function SamplePickup() {
 // MEH-3119: an approximate point shows two ways on the map — a halo around a
 // business pin, a dashed ring on a pickup pin (createSecondaryMarker
 // borderStyle) — so the sample shows both side by side.
-const APPROX_HALO = { boxShadow: "0 0 0 4px rgba(46,104,83,0.14)" };
+const APPROX_HALO = { boxShadow: "0 0 0 4px rgba(46,104,83,0.2)" };
 
 function SampleApproximate() {
   const { color, icon: Glyph } = PICKUP_SAMPLE;

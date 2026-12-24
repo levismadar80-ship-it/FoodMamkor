@@ -96,7 +96,7 @@ import { openRowMenu } from "../_row-menu";
 // ── fixtures ───────────────────────────────────────────────────────────────
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ADMIN = { id: uuid(1), email: "admin@example.com", name: "מנהלת", role: "admin" };
+const ADMIN = { id: uuid(1), email: "admin@example.com", name: "מנהלת", role: "admin", can_manage_admins: true };
 // MEH-2890: the page reads `is_super_admin` from GET /admin/users; no address.
 const OWNER_EMAIL = "owner@example.com";
 
@@ -889,7 +889,7 @@ test.describe("/admin/content — categories", () => {
     const d = categoryDialog(page);
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
-    await expect(d).toContainText("— 3 בתי עסק משויכים");
+    await expect(d).toContainText(": 3 בתי עסק משויכים");
     await expect(d.getByRole("button")).toHaveText(["מחקו", "ביטול"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
@@ -900,11 +900,11 @@ test.describe("/admin/content — categories", () => {
   // (''{name}''), this went from expected-fail to unexpected-pass on the very next run, and the
   // annotation came off. That transition is why it was written as a real assertion and not a skip:
   // it now guards the escape — re-break the string and this goes red.
-  test("the dialog names the category: «מחיקת 'לחמים ואפייה' — 3 בתי עסק משויכים»", async ({ page }) => {
+  test("the dialog names the category: «מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים»", async ({ page }) => {
     await stubAdmin(page);
     await openCategories(page);
     await categoryRow(page, "לחמים ואפייה").getByRole("button", { name: "מחקו" }).click();
-    await expect(categoryDialog(page)).toHaveText(/^מחיקת 'לחמים ואפייה' — 3 בתי עסק משויכים/);
+    await expect(categoryDialog(page)).toHaveText(/^מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים/);
   });
 
   // MT:MEH-530:24 — cancel closes, the category stays, no DELETE.

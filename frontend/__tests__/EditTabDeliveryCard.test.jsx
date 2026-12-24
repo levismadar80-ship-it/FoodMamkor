@@ -111,6 +111,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [], delivery_nationwide: false, has_physical_location: true, offers_delivery: false },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -158,6 +159,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [], delivery_excluded_cities: ["אילת"], delivery_nationwide: true, has_physical_location: false, offers_delivery: true },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -261,6 +263,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [{ city: "חיפה", delivery_day: "שישי", min_order: 100 }, { city: "עכו", delivery_day: null }], delivery_nationwide: false, has_physical_location: true, offers_delivery: true },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -289,8 +292,8 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
       },
     });
 
-    // MEH-3475: the label now also captions each row's fee box (header + 2 rows).
-    expect(screen.getAllByText(D.area_fee_label)).toHaveLength(3);
+    // MEH-3475: the label now also captions each row's fee box (2 rows).
+    expect(screen.getAllByText(D.area_fee_label)).toHaveLength(2);
     const atlit = screen.getByTestId("delivery-fee-input-עתלית");
     const haifa = screen.getByTestId("delivery-fee-input-חיפה");
     // 0 survives the load; the un-overridden row stays empty (= inherit).
@@ -417,6 +420,25 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
     expect(screen.getByText(D.default_block_hint)).toBeInTheDocument();
   });
 
+  // Sapir 23/12: an explanation that only teaches waits behind the «?».
+  it("each explanation is closed until its «?» is tapped, and closes again", () => {
+    renderCard(DeliveryCard, { profile: withCities });
+    for (const [mark, text] of [
+      ["delivery-default-help", D.default_block_hint],
+      ["delivery-min-order-help", D.business_min_hint],
+      ["delivery-days-help", D.delivery_days_hint],
+      ["delivery-zones-help", D.zones_hint],
+    ]) {
+      const line = screen.getByText(text);
+      expect(line, mark).not.toBeVisible();
+      fireEvent.click(screen.getByTestId(mark));
+      expect(line, mark).toBeVisible();
+      expect(screen.getByTestId(mark), mark).toHaveAttribute("aria-expanded", "true");
+      fireEvent.click(screen.getByTestId(mark));
+      expect(line, mark).not.toBeVisible();
+    }
+  });
+
   it("(b) a null area fee shows the inherited business-level value", () => {
     renderCard(DeliveryCard, { profile: withCities });
     expect(screen.getByTestId("delivery-fee-hint-חיפה")).toHaveTextContent(
@@ -495,6 +517,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [{ city: "חיפה", delivery_fee: null }, { city: "עכו", delivery_fee: 0 }, { city: "נהריה", delivery_fee: 20 }], delivery_days_max: null, delivery_days_min: null, delivery_fee: 35, delivery_min_order: null, delivery_nationwide: false, free_delivery_above: 250, has_physical_location: true, offers_delivery: true },
       }),
     );
   });

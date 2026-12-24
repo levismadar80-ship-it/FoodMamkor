@@ -406,10 +406,10 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     name = " ".join((producer_name or "").split())
     contact = f"{settings.frontend_url}/contact"
     if deleted:
-        subject = f"מהמקור — הדף של {name} הוסר"
+        subject = f"מהמקור: הדף של {name} הוסר"
         first = f"הדף של {name} הוסר ממהמקור על ידי צוות האתר. החשבון שלכם נשאר פעיל."
     else:
-        subject = f"מהמקור — הדף של {name} הוסתר מהאתר"
+        subject = f"מהמקור: הדף של {name} הוסתר מהאתר"
         first = (
             f"הדף של {name} הוסתר מהאתר על ידי צוות מהמקור, וכרגע הוא לא מופיע "
             "בחיפוש, במפה וברשימות."
@@ -430,7 +430,7 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
         )
     lines.append(f"לשאלות אפשר לכתוב לנו: {contact}")
     body = "שלום,\n\n" + "\n".join(lines) + "\n\nבברכה,\nצוות מהמקור"
-    send_email(to, subject, body, test_cause=test_cause, kind="booking_cancelled")
+    send_email(to, subject, body, test_cause=test_cause, kind="page_hidden")
 
 
 def queue_owner_delisted(  # noqa: PLR0913 — the email's flags, passed through (MEH-3768)

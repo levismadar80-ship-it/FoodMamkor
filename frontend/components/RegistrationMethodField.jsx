@@ -16,14 +16,16 @@
  *           backend/app/routers/registrations.py
  * History:  MEH-2766 (creation). Copy approved by Sapir 6/11 (items 1–4).
  *           MEH-4080: «בלי הרשמה» on events (allowNone), approved 30/11.
+ *           MEH-4467, 23/12/2026: the options fold to the picked one
+ *           (ui/ChoiceDisclosure); the link field sits outside the list.
  */
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { normalizePhone } from "@/lib/utils";
+import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
 import Input from "@/components/ui/Input";
-import RadioCard from "@/components/ui/RadioCard";
 
 /**
  * Which methods the business can use, from GET /producers/me.
@@ -68,14 +70,16 @@ function useBusinessPhone(businessUrl) {
  */
 export default function RegistrationMethodField({ value, onChange, url, onUrlChange, urlError, businessUrl = "/producers/me", allowNone = false }) {
   const t = useTranslations("registration.form");
+  const [open, setOpen] = useState(false);
   const phone = useBusinessPhone(businessUrl);
   // normalizePhone accepts Israeli MOBILE numbers only — the same rule the
   // public page uses to build wa.me (ExperienceDetailClient.jsx).
   const noMobile = phone !== null && !normalizePhone(phone);
   const noPhone = phone !== null && !phone.trim();
 
+  /** @type {{ key: string, label: string, hint: string | null, short?: string, disabled?: boolean }[]} */
   const options = [
-    { key: "site_form", label: t("site_form"), hint: t("site_form_hint") },
+    { key: "site_form", label: t("site_form"), hint: t("site_form_hint"), short: t("site_form_short") },
     {
       key: "whatsapp",
       label: t("whatsapp"),
@@ -90,46 +94,36 @@ export default function RegistrationMethodField({ value, onChange, url, onUrlCha
     },
     { key: "external_url", label: t("external_url"), hint: t("external_url_hint") },
     // MEH-4080: an event the visitor simply comes to (a market, an open day).
-    ...(allowNone ? [{ key: "none", label: t("none"), hint: t("none_hint") }] : []),
+    ...(allowNone ? [{ key: "none", label: t("none"), hint: t("none_hint"), short: t("none_short") }] : []),
   ];
 
+  const picked = options.find((o) => o.key === value);
+
   return (
-    <fieldset data-testid="registration-method">
-      <legend className="block text-sm font-medium text-text mb-2">{t("legend")}</legend>
-      <div className="space-y-2">
-        {options.map((o) => {
-          const id = `registration_method_${o.key}`;
-          const checked = value === o.key;
-          return (
-            <div key={o.key}>
-              <RadioCard
-                id={id}
-                name="registration_method"
-                value={o.key}
-                label={o.label}
-                hint={o.hint}
-                checked={checked}
-                disabled={o.disabled}
-                onPick={onChange}
-              />
-              {o.key === "external_url" && checked && (
-                <div className="mt-2">
-                  <Input
-                    id="registration_url"
-                    type="url"
-                    aria-label={t("external_url")}
-                    value={url}
-                    onChange={(e) => onUrlChange(e.target.value)}
-                    placeholder={t("external_url_placeholder")}
-                    dir="ltr"
-                    error={urlError}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div className="space-y-3" data-testid="registration-method">
+      <ChoiceDisclosure
+        id="registration_method"
+        legend={t("legend")}
+        options={options.map(({ key, label, hint, disabled }) => ({ key, label, hint, disabled, id: `registration_method_${key}` }))}
+        value={value}
+        onChange={onChange}
+        summary={picked ? { label: picked.label, hint: picked.short ?? picked.hint } : null}
+        open={open}
+        onOpenChange={setOpen}
+      />
+      {value === "external_url" && (
+        <Input
+          id="registration_url"
+          type="url"
+          label={t("external_url")}
+          required
+          value={url}
+          onChange={(e) => onUrlChange(e.target.value)}
+          placeholder={t("external_url_placeholder")}
+          dir="ltr"
+          error={urlError}
+        />
+      )}
+    </div>
   );
 }

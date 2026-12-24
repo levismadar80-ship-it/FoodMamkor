@@ -13,7 +13,7 @@ vi.mock("next-intl/server", () => ({
 // MEH-2824: the closing band is now the shared ClosingCtaBand, which reads its
 // «שאלה לפני? כתבו לנו» pair with useTranslations (it renders from server and
 // client parents alike). Same key-echo stub as getTranslations above.
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
@@ -26,6 +26,8 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, cla
 // stays a test of the server page's structure.
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+// OwnerLoginLink is the real one: the hero's links are what this file checks.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 // MEH-4619: two async server islands that read the API; their own suite
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
@@ -59,11 +61,12 @@ describe("MEH-2799 · /join v2 structure", () => {
     "join-hero",
     "join-photo",
     "join-benefits",
-    "join-draft",
     "join-video",
     "join-how",
     "join-prepare", // Sapir 22/12: inside step 1 of «join-how», no card of its own
     "join-faq",
+    "join-compare", // Sapir 23/12: the comparison and the draft offer are closed FAQ rows
+    "join-draft",
     "join-closing",
     "join-sticky-bar",
   ];
@@ -82,7 +85,11 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/register/producer",
       "/register/producer?import=1",
+      // MEH-4467: the way in for an owner who already has a page (OwnerLoginLink).
+      "/login?redirect=%2Fproducer%2Fdashboard",
     ]);
+    // The label comes from the page: the browser has no events messages on /join.
+    expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
     const link = hero.getByTestId("join-hero-import-cta");
     expect(link.querySelector("span").classList.contains("underline")).toBe(true);
     expect(link.classList.contains("gap-1")).toBe(true);
@@ -142,6 +149,23 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
   });
 
+  // Sapir 23/12, from the mockup: shorter on a phone, no sentence removed.
+  it("what to prepare, the comparison and the draft offer are closed, with all their text in the page", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const texts = {
+      "join-prepare": ["prepare.title", "prepare.item_story", "prepare.item_photos", "prepare.item_license"],
+      "join-compare-toggle": ["compare.eyebrow", "heading", "rows.seen.page", "rows.prices.page", "rows.orders.page", "note"],
+      "join-draft": ["draft.title", "draft.body", "draft.cta_own"],
+    };
+    for (const [id, keys] of Object.entries(texts)) {
+      const row = screen.getByTestId(id);
+      expect(row.tagName, id).toBe("DETAILS");
+      expect(row, id).not.toHaveAttribute("open");
+      for (const key of keys) expect(row.textContent, id).toContain(key);
+    }
+    expect(screen.getByTestId("join-draft-cta")).toBeInTheDocument();
+  });
+
   // MEH-4024: the signup video left «איך זה עובד»; one page video remains.
   it("the page video is click-to-play: native controls, preload none, never autoplay", async () => {
     const { container } = render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
@@ -154,5 +178,17 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(video.getAttribute("src")).toBe("/images/join/video-page.mp4");
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
+  });
+
+  // MEH-4619: the video shows a sample business, so the link under it opens
+  // the list of real ones, never one fixed business (a fixed link goes stale).
+  it("under the video, one link opens the list of real business pages", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const section = within(screen.getByTestId("join-video"));
+    const links = section.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
+    expect(links[0].textContent).toBe("video.real_pages_link");
+    const video = section.getByTestId("join-page-video");
+    expect(video.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

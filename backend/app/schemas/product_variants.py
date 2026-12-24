@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import MAX_SMALL_LIST, cap_list
 from app.models.catalog import VARIANT_NAME_MAX
+from app.schemas.seen import SeenMixin
 
 VARIANT_PRICE_MIN_AGOROT = 100
 VARIANT_PRICE_MAX_AGOROT = 1_000_000
@@ -61,7 +62,7 @@ class ProductVariantIn(BaseModel):
         return clean_variant_name(value)
 
 
-class ProductVariantsIn(BaseModel):
+class ProductVariantsIn(SeenMixin):  # MEH-3625
     """The whole list, in the order the page shows it. Empty = no variants."""
 
     model_config = ConfigDict(extra="forbid")

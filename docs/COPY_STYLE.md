@@ -33,6 +33,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «וואטסאפ» in Hebrew text, Latin only inside a product name | BRAND.md §7 (MEH-2837), §3 below | Not enforced generally (point tests only) |
 | One spelling per string: `…`, `״`, no stray trailing `.` | MEH-3462 | `frontend/__tests__/CopyVariantsGuard.test.js` |
 | No emoji in copy | BRAND.md §3 Emoji LOCK | `NoEmojiInMessages.test.js`, `NoEmojiInComponents.test.js` |
+| No long dash (—) in text a person reads | §8 below | `scripts/checks/long-dash-guard.sh` |
 | Copy lives in `messages/*.json`, not in code | MEH-1687 | `frontend/__tests__/HebrewLiteralRatchet.test.js` (ratchet) |
 | Every he key exists in en | MEH-978 | `frontend/__tests__/en-parity-guard.test.js` |
 | Which sentence goes where (tagline, descriptor) | BRAND.md §1b, ADR-043, ADR-011 | `adr011-tagline.test.js`, `CanonicalSentenceCopy.test.js` |
@@ -41,6 +42,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
 | Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page). A repeat built from two different keys is review only |
+| A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
 
@@ -236,3 +238,59 @@ repetition», Pega), tables put the shared part in the header, and a second
 person reads the page before it ships (GOV.UK «2i»). Linters such as Vale and
 Acrolinx read text files only, so they cannot see a sentence that repeats
 because a page renders it once per row; spec 68 checks the rendered page.
+
+## 8. No long dash, and the other marks of AI text (MEH-3652, Sapir 22/12/2026)
+
+Sapir: long dashes across the site read as written by AI. A reader who thinks
+that stops trusting the text around it, so the rule covers everything a person
+reads: pages, errors, aria labels, page titles, emails and AI answers.
+
+Write what the dash was doing:
+
+| The dash was | Write | Example |
+|---|---|---|
+| between what happened and what to do | a full stop | «השמירה לא הצליחה. נסו שוב.» |
+| before a list or an explanation | a colon | «נקודות המיקום: חנות, דוכן או נקודת איסוף» |
+| a light pause or an aside | a comma, or parentheses | «מוצג בעמוד העסק, למשל…» |
+| holding two loose halves together | one sentence | «הפרטים נמצאים בעמוד החוויות» |
+| between brand and title | `\|` in a page title, `:` in an email subject | «מהמקור: הסרטון אושר» |
+
+- Never swap it for « - »: the sentence stays as loose as it was.
+- A range keeps the short dash with no spaces: «10:00–14:00».
+- A table cell with no value may show «—» alone.
+- No «!» in the site's own Hebrew text either: «תודה, הבקשה התקבלה» (22/12).
+
+The same family, for review (no guard): «לא X אלא Y» used for effect, three
+adjectives in a row, a slogan as the closing line («פחות X, יותר Y»), and one
+sentence chopped into dramatic fragments. The full list is in the
+`hebrew-human-comments` skill, which is built on blader/humanizer and
+Wikipedia's «Signs of AI writing».
+
+## 9. A working screen explains only what is needed now (Sapir 23/12/2026)
+
+Sapir, on the line under «משלוח חינם» in the filter panel: «לא כדאי לעשות את
+זה בסימן … כדי לא להוסיף סתם מלל». §7 asks whether a sentence repeats. This
+section asks whether it has to be on screen at all. It covers the owner
+dashboard, admin, forms and filter panels, not pages people come to read.
+
+For each line of explanation, the first answer that fits decides:
+
+1. **The label or the example in the field already says it** → delete it.
+2. **It is needed to fill the field right** (a format, a unit, a limit that
+   blocks saving) → keep it on screen, in a few words.
+3. **It is about money, privacy, consent, a licence or something that cannot be
+   undone** → keep it on screen, whole.
+4. **It explains why, or a rare case** → behind the label's «?»
+   (`FieldHelpLabel`), or the ⓘ of a filter (`FilterOption`).
+5. **It says where the thing appears for customers** → once per card, not under
+   every field.
+
+An explanation longer than 14 words is almost always number 4.
+
+- Never a hover-only tip: a phone has no hover. The «?» opens in place on tap.
+- A picture of the thing (a channel's logo beside its field) replaces the
+  sentence that describes it.
+
+Industry: Shopify's Polaris says help text must not repeat the label and is
+often not needed; GOV.UK (DWP) keeps a field's hint to a few words. What decides
+if a field stays right is visible, never inside a tip.

@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when an E2E file that writes a fake session token does not
+#           import `test` from the shared _cloudinary-stub fixture, which
+#           names the unstubbed call instead of losing the login in silence
+#           (MEH-4707).
+#
 # e2e-fake-token-fixture-guard.sh — BLOCKING guard (MEH-4707): an E2E file that
 # writes a session token into localStorage imports `test` from the shared
 # `_cloudinary-stub` fixture.

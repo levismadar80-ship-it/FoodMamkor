@@ -232,18 +232,18 @@ describe("publishing", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("keeps the form (and its server-side guard) when the pickup points could not be loaded", async () => {
+  it("keeps the form, says the pickup points did not load, and does not publish without them", async () => {
     get.mockImplementation((url) =>
       url === "/producers/me/locations" ? Promise.reject(new Error("down")) : Promise.resolve({ data: [] }),
     );
     render(<RescueTab />);
     await pointsLoaded();
     expect(screen.queryByTestId("rescue-needs-address")).toBeNull();
+    // MEH-3625: unknown points are not «no point», so publish waits for them.
+    expect(await screen.findByTestId("rescue-locations-error")).toBeTruthy();
+    expect(screen.getByTestId("rescue-publish-today")).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
-    expect(await screen.findByTestId("rescue-tab-notice")).toHaveProperty(
-      "textContent",
-      lookup("rescue.dashboard.no_location"),
-    );
+    expect(screen.queryByTestId("rescue-tab-notice")).toBeNull();
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -390,6 +390,7 @@ describe("the «בדרך כלל» editor", () => {
       expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", {
         items: ["לחם", "חלה", "בורקס"],
         allergens: [],
+        seen: { items: ["לחם"] },
       }),
     );
   });

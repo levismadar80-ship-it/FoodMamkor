@@ -627,7 +627,10 @@ def test_a_later_joiner_is_not_shown_the_reduced_rate(
 
 def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open):
     now = datetime.now(timezone.utc)
-    for producer in (owner.producer, make_producer(db, name="מאפייה")):
+    # A state with no notice row (set before notices existed) still shows.
+    no_notice = make_producer(db, name="מחלבה")
+    db.add(BusinessBilling(producer_id=no_notice.id, state="page_only"))
+    for producer in (owner.producer, make_producer(db, name="מאפייה"), no_notice):
         db.add(
             BillableEvent(
                 producer_id=producer.id,
@@ -647,4 +650,8 @@ def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open)
     seen = client.get("/admin/billing/overview", headers=auth_header(admin)).json()
     assert seen["notices_open"] is True
     rows = {r["name"]: (r["billing_state"], r["notice_ends_on"]) for r in seen["rows"]}
-    assert rows == {"משק הדגן": ("notice", "2027-05-01"), "מאפייה": ("launch", None)}
+    assert rows == {
+        "משק הדגן": ("notice", "2027-05-01"),
+        "מאפייה": ("launch", None),
+        "מחלבה": ("page_only", None),
+    }

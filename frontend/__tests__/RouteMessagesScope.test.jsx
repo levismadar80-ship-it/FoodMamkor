@@ -107,6 +107,14 @@ function readsBeyondSubtrees(ns, text) {
   return false;
 }
 
+/**
+ * MEH-4467: `getTranslations({ …, namespace: "x" })` is next-intl/server. It
+ * runs only on the server, which has every message, so it is not a read the
+ * browser needs a namespace for. Only that call is dropped; every other
+ * literal in the file still counts.
+ */
+const withoutServerReads = (text) => text.replace(/\bgetTranslations\(\{[^{}]*\}\)/g, "");
+
 const perFile = new Map();
 /**
  * Client namespaces one file needs from outside the root provider's whole
@@ -115,7 +123,7 @@ const perFile = new Map();
  */
 function fileReads(f) {
   if (!perFile.has(f)) {
-    const text = src.get(f);
+    const text = withoutServerReads(src.get(f));
     perFile.set(
       f,
       NAMESPACES.filter(
@@ -201,12 +209,37 @@ describe("route message namespaces (MEH-4088)", () => {
     expect(readsBeyondSubtrees("auth", banner)).toBe(false);
   });
 
+  it("control: a server read is dropped, a client read next to it is not", () => {
+    const server = 'getTranslations({ locale, namespace: "events.list.host_gate" })';
+    expect(readRe.get("events").test(withoutServerReads(server))).toBe(false);
+    expect(readRe.get("events").test(withoutServerReads(`${server}; useTranslations("events.list")`))).toBe(true);
+    expect(readRe.get("events").test(withoutServerReads(`${server}; const k = "events.list.title"`))).toBe(true);
+  });
+
   it("the root layout and its error / not-found / loading read only core namespaces", () => {
     const rootFiles = ["layout.js", "error.js", "not-found.js", "loading.js"]
       .map((n) => path.join(LOCALE, n))
       .filter((f) => src.has(f));
     const missing = [...reads(rootFiles)].filter((ns) => !WHOLE_CORE.includes(ns));
     expect(missing, "add these to CORE_NAMESPACES, or the keys to CORE_SUBTREES, in lib/client-messages.js").toEqual([]);
+  });
+
+  // MEH-4300: a page can hand the header a search of its own (`scopedSearch`).
+  // The page's file imports it, so the walk below counts its reads as the
+  // page's, but the header draws it, above the page's messages: a search for
+  // «שעות» on a business page showed the raw key «opening_hours.heading».
+  it("a search a page hands to the header reads only core namespaces", () => {
+    const handed = [...src].flatMap(([f, text]) =>
+      [...text.matchAll(/\bscopedSearch: \(.*?(?:\n {4}\},|\/>,\n)/gs)].flatMap(([block]) =>
+        [...block.matchAll(/<([A-Z]\w+)/g)].map(([, name]) => {
+          const spec = text.match(new RegExp(`import ${name}\\b[^;]*? from "([^"]+)"`))?.[1];
+          return spec && resolveImport(f, spec);
+        }),
+      ),
+    );
+    expect(handed.map((f) => f && path.basename(f))).toEqual(["BusinessQuickFind.jsx", "OfferScopedSearch.jsx"]);
+    const missing = [...reads(handed)].filter((ns) => !WHOLE_CORE.includes(ns));
+    expect(missing, "add the keys to CORE_SUBTREES in lib/client-messages.js").toEqual([]);
   });
 
   it("the home page gets what it reads", () => {

@@ -88,7 +88,7 @@ describe("TagsCard — diet (ported from DietaryScopeCard, MEH-1508)", () => {
     fireEvent.click(saveBtn());
     const expected = { vegan_scope: "all", vegetarian_scope: "some", gluten_free_facility: "dedicated" };
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", expected);
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { ...expected, seen: expect.any(Object) });
     expect(onSave).toHaveBeenCalledWith(expected);
   });
 });
@@ -99,7 +99,7 @@ describe("TagsCard — partial payloads (MEH-2729 review)", () => {
     fireEvent.click(radio("vegan_scope", D.opt_yes));
     fireEvent.click(saveBtn());
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put.mock.calls[0][1]).toEqual({ vegan_scope: "all" });
+    expect(api.put.mock.calls[0][1]).toEqual({ vegan_scope: "all", seen: expect.any(Object) });
   });
 });
 
@@ -155,7 +155,7 @@ describe("TagsCard — grass-fed (ported from GrassFedCard, MEH-1851 row 23)", (
     const [url, payload] = api.put.mock.calls[0];
     expect(url).toBe("/producers/me");
     // Exact shape: the untouched diet keys must not ride along.
-    expect(payload).toEqual({ grass_fed: true });
+    expect(payload).toEqual({ grass_fed: true, seen: expect.any(Object) });
     expect(onSave).toHaveBeenCalledWith({ grass_fed: true });
   });
 
@@ -164,7 +164,7 @@ describe("TagsCard — grass-fed (ported from GrassFedCard, MEH-1851 row 23)", (
     fireEvent.click(box());
     fireEvent.click(saveBtn());
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put.mock.calls[0][1]).toEqual({ grass_fed: false });
+    expect(api.put.mock.calls[0][1]).toEqual({ grass_fed: false, seen: expect.any(Object) });
   });
 
   it("toggling back to the stored value disables save again (no no-op PUT)", () => {

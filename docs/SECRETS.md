@@ -61,6 +61,7 @@
 | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME` | Cloudinary | Railway | לא נבדק | |
 | `R2_ACCOUNT_ID`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET` | Cloudflare R2 (token מוגבל לדלי `mehamakor-images`, Object Read & Write) | Railway, אותו דלי ל-staging ול-production (MEH-4190) | לא נבדק | חסר → אין עותק ב-R2, התמונות נשארות ב-Cloudinary |
 | `BACKEND_SENTRY_DSN`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Sentry | Railway + Vercel | לא נבדק | DSN אינו סוד במלוא מובן המילה, אבל לא מפרסמים |
+| `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile | Railway production (הסוד) + Vercel (ציבורי), לא ב-staging | חשבון Cloudflare של ספיר | לא הוגדרו עדיין (23/12). הסוד נכנס אחרון ויוצא ראשון (MEH-4467) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | PostHog | Vercel | לא נבדק | ציבורי (נשלח לדפדפן) |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Microsoft Clarity | Vercel | לא נבדק | ציבורי |
 | `APPLE_CLIENT_ID`, `NEXT_PUBLIC_APPLE_CLIENT_ID` | Apple | Railway + Vercel | לא נבדק | |

@@ -180,7 +180,7 @@ test.describe("licence card", () => {
     await expect(body(page, "license").getByText(WARNING)).toHaveCount(0);
     await clickSaveAfterEdit(page, saveBtn(page, "license"));
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length, { message: "the PUT never left the browser" }).toBe(1);
-    expect(writes[0].body).toEqual({ producer_license_number: "1234567" });
+    expect(writes[0].body).toEqual({ producer_license_number: "1234567", seen: { producer_license_number: null } });
     await expect(page.getByTestId("license-save-success")).toHaveText("מספר הרישיון נשמר");
 
     // MEH-3153: openAt() is itself a full document load (page.goto), so it is
@@ -246,15 +246,15 @@ test.describe("licence card", () => {
 test.describe("kashrut card", () => {
   const select = (page: Page) => page.getByTestId("kashrut-badge-select");
   const submit = (page: Page) => body(page, "kashrut").getByRole("button", { name: "שליחת בקשה לאישור" });
-  const SUCCESS = "הבקשה נשלחה — נעדכן אחרי הבדיקה";
+  const SUCCESS = "הבקשה נשלחה. נעדכן אחרי הבדיקה";
   async function firstCode(page: Page): Promise<string> {
     const codes = await select(page).locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
     expect(codes.length, "control: the select must carry at least one badge code").toBeGreaterThan(0);
     return codes[0];
   }
 
-  // MT:MEH-1167:1 — drift D1: the form's three controls, submit disabled with nothing chosen.
-  test("the card shows the intro, a type select, an upload control, and a disabled submit", async ({ page }) => {
+  // MT:MEH-1167:1 — drift D1: the form's three controls, submit says to choose when nothing is chosen (MEH-4467).
+  test("the card shows the intro, a type select, an upload control, and a submit that asks for a type", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "kashrut");
     const b = body(page, "kashrut");
@@ -263,7 +263,9 @@ test.describe("kashrut card", () => {
     await expect(select(page).locator("option").first()).toHaveText("בחרו סוג כשרות");
     await expect(b.getByText("צילום התעודה (JPG/PNG, עד 4MB)")).toBeVisible();
     await expect(page.getByTestId("kashrut-cert-input")).toHaveAttribute("accept", "image/*");
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
+    await expect(b.getByRole("alert")).toHaveText("בחרו סוג כשרות");
+    await expect(select(page)).toBeFocused();
     await expect(b.getByText("עוד אין תג כשרות לעסק. אפשר לבקש אחד כאן.")).toBeVisible();
   });
 
@@ -369,17 +371,20 @@ test.describe("business-name card", () => {
     await expect(page.getByTestId("name-change-pending")).toHaveCount(0);
   });
 
-  // MT:MEH-1872b:3 — disabled when empty and when unchanged, with the hint.
-  test("submit is disabled when empty and when the requested name equals the current one", async ({ page }) => {
-    await stubEdit(page);
+  // MT:MEH-1872b:3 — empty and unchanged are both refused, each with its line (MEH-4467).
+  test("submit refuses an empty name and the current one, and says why", async ({ page }) => {
+    const writes: Rec[] = [];
+    await stubEdit(page, { writes });
     await openAt(page, "business-name");
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
+    await expect(cardRoot(page).getByText("כתבו שם של שני תווים לפחות")).toBeVisible();
+    await expect(input(page)).toBeFocused();
     await input(page).fill(BASE.name);
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
     await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toBeVisible();
     await input(page).fill("מאפיית שקד ובנות");
     await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toHaveCount(0);
-    await expect(submit(page)).toBeEnabled();
+    expect(writes.filter((w) => w.method === "POST"), "a refused name must not be sent").toHaveLength(0);
   });
 
   // MT:MEH-1872b:4 — the request goes out and the confirmation renders.

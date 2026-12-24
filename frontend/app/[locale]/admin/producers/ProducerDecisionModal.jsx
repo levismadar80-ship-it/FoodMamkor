@@ -128,7 +128,7 @@ function ConfirmStep({ onCancelConfirm, onSubmit, submitting }) {
           type="button"
           onClick={onCancelConfirm}
           disabled={submitting}
-          className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50 disabled:opacity-50"
+          className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50 disabled:opacity-50"
         >
           {t("common.cancel")}
         </Pressable>
@@ -180,7 +180,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
           {t("producers.reject.presets_error")}
         </InlineMessage>
         <div className="flex gap-2 justify-end">
-          <Pressable type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+          <Pressable type="button" onClick={onClose} className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
             {t("common.cancel")}
           </Pressable>
         </div>

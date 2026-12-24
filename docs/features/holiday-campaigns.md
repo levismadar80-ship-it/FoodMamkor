@@ -13,10 +13,11 @@
 * `backend/app/services/holiday_campaign_auto.py` — לוח החגים, הנוסח והתנאים של הקמפיין האוטומטי.
 * `backend/app/routers/marketing.py` — `NEWSLETTER_CONSENT_VERSION`, נרשם באישור ההרשמה.
 
-**Flags.** אין.
+**Flags.** `EMAIL_MARKETING_FROM_ADDRESS` (Refs MEH-4467): כתובת השולח של הקמפיינים, `news.mehamakor.co.il`, כדי שתלונות ספאם על מייל פרסומי לא יפגעו במיילים על הזמנות וסיסמאות. בלי ערך הקמפיינים יוצאים מהכתובת הרגילה. מגדירים רק אחרי שהדומיין מאומת ב-Resend: שליחה מדומיין לא מאומת נדחית. אם השליחה הראשונה נכשלת, כל הקמפיין יוצא מהכתובת הרגילה ונרשמת שגיאה בלוג. תשובה לקמפיין מגיעה ל-contact@. הצעדים: [`docs/audits/2026-08-email-dns-deliverability.md`](../audits/2026-08-email-dns-deliverability.md) «הצעדים».
 
 **טסטים**
 * `tests/test_meh4210_holiday_campaigns.py`
+* `tests/test_meh4467_campaign_sender.py` — הקמפיין יוצא מהכתובת הנפרדת, ושאר המיילים לא.
 * `tests/test_meh4406_holiday_campaign_auto.py` — התאריכים מול הלוח, החלון, הסף של 3 ו«ביטול = לא השנה».
 * `tests/test_meh4210_consent_wording_pinned.py` — נוסח ההסכמה לא משתנה בלי גרסה חדשה.
 * `tests/test_meh3300_newsletter_double_optin.py` — `TestConsentProof`.

@@ -80,6 +80,8 @@ EXEMPT: dict[str, str] = {
     "home_products.location_notes": "public listing text",
     "producer_reviews.body": "published review text (hidden/flagged ones are cleared by the SQL's WHERE)",
     "producer_posts.body": "MEH-4569 update a business publishes on its own page, public content",
+    "producer_faqs.question": "MEH-3506 a question a business publishes on its own page, public content",
+    "producer_faqs.answer": "MEH-3506 the answer the business publishes to it, public content",
     "home_product_ratings.comment": "published rating text",
     "rescue_reviews.comment": "published review text",
     "static_pages.body": "site content",
@@ -334,8 +336,98 @@ def test_survivors_fail_the_restore(restore, monkeypatch):
 
 
 def test_production_target_still_refused(restore):
-    assert restore.main(["x.dump", "postgresql://host/mehamakor_production"]) == restore.EXIT_CONFIG_ERROR
+    assert restore.main(["x.dump", "postgresql://localhost/mehamakor_production"]) == restore.EXIT_CONFIG_ERROR
     assert restore.calls == []
+
+
+# Railway's production address does not contain the word "production".
+RAILWAY = "postgresql://postgres:x@db.example.com:41234/railway"
+SAME_DB = "postgresql://admin:y@db.example.com:41234/railway?sslmode=require"
+
+
+@pytest.mark.parametrize(
+    ("target", "production", "extra"),
+    [
+        (RAILWAY, "", []),
+        (RAILWAY, "", ["--allow-host", "other.example.com"]),
+        (RAILWAY, SAME_DB, ["--allow-host", "db.example.com"]),
+        ("postgresql://localhost/dr?host=db.example.com", "", []),
+        ("postgresql://localhost,db.example.com/dr", "", []),
+        ("postgresql://localhost:5432,db.example.com:5432/dr", "", []),
+        ("postgresql:///dr", "", []),
+        ("host=db.example.com dbname=railway", "", []),
+        ("postgresql://localhost:port/dr", RAILWAY, []),
+        # Python reads localhost here, libpq connects to the other host.
+        ("postgresql://localhost?@db.example.com:41234/railway", RAILWAY, []),
+        ("postgresql://localhost#@db.example.com:41234/railway", RAILWAY, []),
+        ("postgresql://localhost/dr#?host=db.example.com", RAILWAY, []),
+        ("postgresql://localhost/dr?sslmode=a#&host=db.example.com", RAILWAY, []),
+        ("postgresql://localhost/dr?hostaddr=192.0.2.1", "", []),
+        ("postgresql://localhost/dr?service=prod", "", []),
+    ],
+)
+def test_a_target_that_may_be_production_is_refused(
+    restore, monkeypatch, target, production, extra
+):
+    monkeypatch.setenv("DATABASE_URL_PRODUCTION", production)
+    assert restore.main(["x.dump", target, *extra]) == restore.EXIT_CONFIG_ERROR
+    assert restore.calls == []
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "postgresql://db.example.com/railway?port=41234",
+        "postgresql://db.example.com/railway",
+        "postgresql://db.example.com:41234/x?dbname=railway",
+        "postgresql://db.example.com:41234/%72ailway",
+        "postgresql://db%2Eexample.com:41234/railway",
+        "postgresql://db.example.com.:41234/railway",
+        "postgresql://DB.example.com:041234/railway",
+        "postgresql://railway@db.example.com:41234",
+        "postgresql://railway@db.example.com:41234/",
+    ],
+)
+def test_production_written_another_way_is_refused(restore, monkeypatch, target):
+    monkeypatch.setenv("DATABASE_URL_PRODUCTION", RAILWAY)
+    for host in ("db.example.com", "db.example.com.", "db%2Eexample.com"):
+        args = ["x.dump", target, "--allow-host", host]
+        assert restore.main(args) == restore.EXIT_CONFIG_ERROR
+    assert restore.calls == []
+
+
+def test_an_unreadable_production_address_closes_other_hosts(restore, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL_PRODUCTION", "host=db.example.com")
+    args = ["x.dump", RAILWAY, "--allow-host", "db.example.com"]
+    assert restore.main(args) == restore.EXIT_CONFIG_ERROR
+    assert restore.main(["x.dump", "postgresql://localhost/dr"]) == restore.EXIT_OK
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "postgresql://localhost/mehamakor_dr_test",
+        "postgres://postgres:p%40ss:w@127.0.0.1:5432/dr?sslmode=disable",
+        "postgresql://postgres@[::1]:5432/dr",
+    ],
+)
+def test_a_local_address_is_allowed(restore, monkeypatch, target):
+    monkeypatch.setenv("DATABASE_URL_PRODUCTION", RAILWAY)
+    assert restore.main(["x.dump", target]) == restore.EXIT_OK
+
+
+@pytest.mark.parametrize("name", ["PGHOSTADDR", "PGSERVICE"])
+def test_a_libpq_override_is_refused(restore, monkeypatch, name):
+    monkeypatch.setenv(name, "somewhere")
+    args = ["x.dump", "postgresql://localhost/dr"]
+    assert restore.main(args) == restore.EXIT_CONFIG_ERROR
+    assert restore.calls == []
+
+
+def test_a_host_typed_twice_is_allowed(restore, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL_PRODUCTION", raising=False)
+    args = ["x.dump", RAILWAY, "--allow-host", "db.example.com"]
+    assert restore.main(args) == restore.EXIT_OK
 
 
 def test_verify_fails_closed_when_psql_is_missing(monkeypatch):

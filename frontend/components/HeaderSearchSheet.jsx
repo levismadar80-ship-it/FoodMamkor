@@ -19,6 +19,7 @@ import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -42,6 +43,7 @@ import useBackCloses from "@/lib/use-back-closes";
  */
 export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch }) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
   const businessMode = Boolean(scopedSearch && siteQuery === null);
   const ref = useRef(null);
@@ -73,7 +75,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
       ? (query) => scopedHomeSearchHref(query, homeScope)
       : undefined;
   const scopeLabel = scope?.city
-    ? (scope.intent === "nearby" ? scope.city : t("home.search.delivery_scope", { city: scope.city })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
+    ? (scope.intent === "nearby" ? cityLabel(scope.city) : t("home.search.delivery_scope", { city: cityLabel(scope.city) })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
     : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
 
   return createPortal(
@@ -92,6 +94,9 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         data-testid="header-search-sheet"
         className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
       >
+        {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
+            Above the field: the suggestions open with it and cover what is below. */}
+        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
         <div className="flex items-start gap-2">
           <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
@@ -123,8 +128,6 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
           {scopeSearchLabel ?? t("chat.business.find_label")}
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
-        {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
       </div>
     </div>,
     document.body

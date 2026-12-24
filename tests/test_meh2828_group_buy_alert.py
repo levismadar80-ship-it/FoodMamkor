@@ -143,7 +143,7 @@ class TestTrigger:
         assert call["producer_id"] == producer.id
         # rows A and B of the approved table, prices as the site writes them
         assert call["content"].title == "קבוצת רכישה חדשה: שק קמח כוסמין"
-        assert call["content"].body == "מאפיית הכפר — 980.5₪ במקום 1,250₪"
+        assert call["content"].body == "מאפיית הכפר: 980.5₪ במקום 1,250₪"
         assert call["content"].url == f"/group-buys/{gb_id}"
 
     def test_a_refused_create_fires_nothing(self, client, db, monkeypatch):
@@ -221,35 +221,16 @@ class TestFanOut:
         assert pushes == []
 
 
-class TestNullIsOn:
-    def test_a_null_row_still_gets_the_group_buy_alert(self, client, db, monkeypatch):
-        pushes = _mock_channels(monkeypatch)
-        producer, owner = _owner(db)
-        _follower(db, producer, pref=None)
-        resp = client.post("/group-buys", json=_payload(), headers=auth_header(owner))
-        assert resp.status_code == 201
-        assert len(pushes) == 1
+class TestNullIsGone:
+    def test_a_null_preference_cannot_be_stored(self, db):
+        # MEH-4443 C2: the flag is NOT NULL, so the old NULL-is-ON read is gone.
+        import pytest
+        from sqlalchemy.exc import IntegrityError
 
-    def test_the_older_columns_are_unchanged_null_stays_off(self, db, monkeypatch):
-        # Scope guard: only the new column reads NULL as ON.
-        from app.routers.alerts import AlertContent, fire_alerts
-
-        pushes = _mock_channels(monkeypatch)
         producer, _ = _owner(db)
-        _follower(db, producer, pref=True, recipe=None)
-        fire_alerts(
-            db, producer.id, "new_recipe", AlertContent(title="t", body="b", url="/x")
-        )
-        assert pushes == []
-
-    def test_prefs_get_reports_a_null_row_as_on(self, client, db):
-        producer, _ = _owner(db)
-        user = _follower(db, producer, pref=None)
-        r = client.get(
-            f"/users/me/favorites/{producer.id}/alerts", headers=auth_header(user)
-        )
-        assert r.status_code == 200
-        assert r.json()["notify_new_group_buy"] is True
+        with pytest.raises(IntegrityError):
+            _follower(db, producer, pref=None)
+        db.rollback()
 
 
 class TestPrefsApi:

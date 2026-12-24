@@ -13,15 +13,14 @@ import IconButton from "@/components/ui/IconButton";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
-// API contract from the backend (snake-cased in messages: `organic-kosher`
-// → `organic_kosher`). MEH-4352 removed `artisan-dairy`; a stored
-// unknown code is skipped by the filters below, never rendered.
+// API contract from the backend. MEH-4352 removed `artisan-dairy` and MEH-4159
+// `organic-kosher`; a stored unknown code is skipped by the filters below,
+// never rendered.
 export const CODE_TO_KEY = {
   rabanut: "rabanut",
   badatz: "badatz",
   chalak: "chalak",
   mehadrin: "mehadrin",
-  "organic-kosher": "organic_kosher",
   shmitta: "shmitta",
   kilayim: "kilayim",
 };
@@ -100,7 +99,7 @@ function CertModal({ src, expiryText, onClose, t }) {
           {/* MEH-4159: every other badge popover links to its group on
               /about/badges (BadgeRow); the certificate dialog did not. Reuses
               the footer's label, so no new copy. */}
-          <Link href="/about/badges#admin-verified" className="inline-block text-primary underline underline-offset-2">
+          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary underline underline-offset-2">
             {tNav("footer.badges")}
           </Link>
         </div>
@@ -209,7 +208,7 @@ export default function KashrutBadgeStrip({
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
                     data-testid={`kashrut-cert-trigger-${code}`}
-                    className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {label}
                     {/* MEH-4159: a phone has no hover, so the underline alone

@@ -166,9 +166,10 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `FRONTEND_URL` | `https://staging.mehamakor.co.il` — **override per environment. NEVER copy from production.** Used by backend to build email links (verify-email, reset-password, welcome, producer-dashboard, admin notifications). Misconfiguration sends staging users to production (MEH-332). **In production the backend refuses to boot when it is empty or contains `localhost`, `127.0.0.1` or `staging`** (MEH-3388; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`), so a wrong value fails the deploy instead of sending every email link to the wrong site. |
    | `RESEND_API_KEY` | **Required for any email to send.** Resend HTTP API key from an account where the sending domain is verified (SPF+DKIM) — `mehamakor.co.il` for production (the `email_from_address` default), not `mehamakor.online`, which can no longer send (its DKIM key is revoked and SPF is `-all`, measured 22/12/2026); staging's move to `staging.mehamakor.co.il` is MEH-3405. **The two domains were set up in two different Resend accounts** (`docs/ACCESS.md`); a key from the wrong account fails every send with 422 (MEH-2341, 24/10). **If unset, every verification / reset / welcome email is silently skipped** (fail-open at `backend/app/services/email.py`) — the user still sees a "check your email" ack but nothing sends. Boot fails loud when this is missing on staging/production (MEH-1164 guard in `backend/app/startup.py`), so set it before the next deploy. |
    | `EMAIL_FROM_ADDRESS` | Optional. Sender header; defaults to `מהמקור <noreply@mehamakor.co.il>` (`config.py:115`). Override only if staging should send from a different verified address — the domain must be verified in the same Resend account as `RESEND_API_KEY`. |
+   | `EMAIL_MARKETING_FROM_ADDRESS` | Optional, production. Sender of holiday campaigns only, on its own subdomain; unset = `EMAIL_FROM_ADDRESS`. Set it only after the domain is Verified in Resend: `docs/audits/2026-08-email-dns-deliverability.md`. |
    | `ENV` | `staging` |
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
-   | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted or deleted from `/admin/users`. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
+   | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted, blocked or deleted from `/admin/users`, and only it gives or removes admin rights: if the value matches no admin account, nobody can until it is corrected here. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
    | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading from Cloudinary (MEH-4190, `docs/SECRETS.md`). |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
@@ -202,6 +203,33 @@ Steps:
    - When prompted, choose **"Git Branch"** → `staging`.
    - Vercel will give you a CNAME record: `staging` → `cname.vercel-dns.com`.
      Add it at your DNS provider.
+   - `business.mehamakor.co.il` → **Production**, no branch and no Vercel redirect
+     (MEH-4467): a short address for business owners. The app itself answers it
+     (`frontend/lib/business-host.js`, called from `frontend/middleware.js`):
+     `/` → 307 to `/join`, any other page path → 307 to the same path on
+     `mehamakor.co.il`. Its CNAME goes in Cloudflare as «DNS only». Add both
+     only after the code is on production; before that the host would show a
+     second copy of the site. To undo: remove the DNS record.
+   - `admin.mehamakor.co.il` → **Production**, the same way (MEH-4467). It serves
+     `/admin`, the sign-in screens and the admin's previews; any other page goes to
+     the main domain (`frontend/lib/admin-host.js`). The order matters, because a
+     step skipped can lock the admin out:
+     1. The code is on production.
+     2. Cloudflare CNAME «DNS only» + the Vercel domain.
+     3. `https://admin.mehamakor.co.il` is added in the Google client («Authorized
+        JavaScript origins»), as a referrer of the Google Maps browser key (without
+        it the address field shows no suggestions there) and, if Apple sign-in is
+        on, in the Apple Services ID. `NEXT_PUBLIC_APPLE_REDIRECT_URI`, when set, is
+        one address, so Apple sign-in may work only on the main domain.
+     4. `WEBAUTHN_ORIGIN` on Railway production lists both origins, comma-separated.
+        `WEBAUTHN_RP_ID` stays `mehamakor.co.il`, so an existing passkey keeps working.
+     5. The Chrome extension is updated to 1.3.2 or later.
+     6. Sign in on the new address, passkey included, and open one waiting business.
+     7. Only then a PR sets `ADMIN_MOVED = true`, and `/admin` on the main domain
+        sends to the new address. Links in admin emails follow that redirect.
+
+     Until step 7 both addresses work. To undo step 7: set it back to `false` (or
+     roll the frontend back). The sign-in is separate per address.
 4. **Settings → Environment Variables** — add a `staging` (Preview) scope
    for variables that differ from production:
 
@@ -318,6 +346,8 @@ ruleset belong to the aggregators, the practical consequences invert:
   run. The lookup needs `actions: read`. A renamed heavy job must also be
   renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
   every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
+  A Mergify batch is the exception (MEH-4440, 23/12): `edited` there starts no
+  job, because the queue would wait for its new checks instead of the green ones.
 
 #### A third ruleset: only the merge queue writes to `staging`
 
@@ -2075,6 +2105,13 @@ python scripts/restore_from_backup.py --latest postgresql://localhost/mehamakor_
 python scripts/restore_from_backup.py mehamakor_production_20260507T230000Z.dump \
     postgresql://localhost/mehamakor_dr_test
 ```
+
+The script restores to this computer only, because it drops what is in the
+target. Another host has to be typed again in `--allow-host <host>`. With
+`DATABASE_URL_PRODUCTION` set, the production database is refused even then;
+without it, only an address that contains the word "production" is (MEH-4467).
+Write the address as `postgresql://user:password@host:port/name`; any other
+form is refused.
 
 Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 [docs/runbooks/dr-drill.md](./runbooks/dr-drill.md).

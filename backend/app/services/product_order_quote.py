@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.data.cities import canonical_city
-from app.models.models import Producer
+from app.models.models import Producer, User
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
@@ -46,11 +46,30 @@ def _conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
+def _quoted_delivery_fee(
+    db: Session, producer: Producer, delivery_city: str | None, subtotal: int
+) -> int:
+    """The fee to that city, or the refusal the order route gives."""
+    city = canonical_city(delivery_city) or ""
+    try:
+        return delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
+    except delivery.DeliveryRefused as refused:
+        # MEH-4231: a city the business does not serve carries a code, so
+        # the sheet can list the cities it does serve and offer pickup.
+        if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=CITY_NOT_SERVED_API,
+            ) from refused
+        raise _conflict(refused.detail) from refused
+
+
 def quote_order(
     db: Session,
     body: OrderQuoteIn,
     for_owner: bool = False,
     free_items: Sequence[FreeLineIn] = (),
+    buyer: User | None = None,
 ) -> OrderQuoteOut:
     """The same refusals as the order route, in the same Hebrew, for the
     parts a quote can know: a product gone, the minimum, the city.
@@ -63,7 +82,7 @@ def quote_order(
         .filter(ProducerOrderSettings.producer_id == body.producer_id)
         .first()
     )
-    if producer is None or row is None or not takes_orders(producer, row):
+    if producer is None or row is None or not takes_orders(producer, row, buyer):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
@@ -81,18 +100,7 @@ def quote_order(
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         fee = shipping.fee(row, subtotal)
     if body.fulfilment == "delivery":
-        city = canonical_city(body.delivery_city) or ""
-        try:
-            fee = delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
-        except delivery.DeliveryRefused as refused:
-            # MEH-4231: a city the business does not serve carries a code, so
-            # the sheet can list the cities it does serve and offer pickup.
-            if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=CITY_NOT_SERVED_API,
-                ) from refused
-            raise _conflict(refused.detail) from refused
+        fee = _quoted_delivery_fee(db, producer, body.delivery_city, subtotal)
     return OrderQuoteOut(
         subtotal_agorot=subtotal,
         delivery_fee_agorot=fee,

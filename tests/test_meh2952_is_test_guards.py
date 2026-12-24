@@ -41,7 +41,15 @@ REVISION = "b8cb5480552f"
 #: served with noindex) — since MEH-3559 its lookup lives in
 #: backend/app/services/producer_detail.py.
 #: Chunk 4 needed none (the admin screens read the ids, not the predicate).
-INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset({"backend/app/services/producer_detail.py"})
+#: MEH-4467 (Sapir's card, 23/12/2026): the order menu, for a signed-in admin
+#: only, so a real order can be tested on a hidden business. Everyone else is
+#: refused there; tests/test_meh4467_test_business_order.py holds both sides.
+INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset(
+    {
+        "backend/app/services/producer_detail.py",
+        "backend/app/services/product_order_menu.py",
+    }
+)
 
 _PREDICATES = {"is_business", "is_business_row"}
 
@@ -233,8 +241,14 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "licence-expiry list (moved from routers/admin.py, MEH-3562)",
     ),
-    "backend/app/routers/admin_decisions.py": (1, "admin screens and state transitions"),
-    "backend/app/routers/admin_kashrut.py": (1, "admin screens (set-ambassador deleted, MEH-3527)"),
+    "backend/app/routers/admin_decisions.py": (
+        1,
+        "admin screens and state transitions",
+    ),
+    "backend/app/routers/admin_kashrut.py": (
+        1,
+        "admin screens (set-ambassador deleted, MEH-3527)",
+    ),
     "backend/app/services/admin_user_writes.py": (
         1,
         "blocking the only owner hides a live business — a state transition, "
@@ -377,7 +391,7 @@ class TestInlineApprovedChecks:
 # ── guard 2 · no writer before chunk 4 ─────────────────────────────────────
 
 #: Repo-relative paths allowed to write is_test. Chunk 4 (MEH-2952): the
-#: admin toggle «עסק בדיקה — מוסתר מהאתר» and the seed script's opt-in flag
+#: admin toggle «עסק בדיקה, מוסתר מהאתר» and the seed script's opt-in flag
 #: (off by default — the staging demo businesses stay visible, MEH-2794).
 #: Nothing else; a new writer is a decision, not an allowlist line.
 WRITERS_ALLOWED: frozenset[str] = frozenset(

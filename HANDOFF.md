@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-23 — ניקיונות קוד (PR #7227, #7232, #7242, #7243)
+
+**שורה אחת:** ‏הרוב ב-staging דרך #7245; ארבעת ה-PRs שבכותרת מחזיקים רק את מה שבא אחרי הרכבת.
+
+**מה צריך לדעת לפני עבודה:** ‏דף שקורא את ה-API בזמן ה-build משאיר `export const instant = false`: ‏Next שומר רק תשובה מוצלחת, ובלי הסימון תקלה אחת בשרת מפילה את כל ה-build. לפני מחיקת עמודה מוציאים אותה מהמודל עם `exclude_properties` גרסה אחת קודם (`docs/MIGRATIONS.md`); ‏`deferred()` לא מספיק, כי INSERT עדיין כותב אותה.
+
+**הצעד הבא:** ‏בבוקר שאחרי הגרסה הבאה, לוודא שיש ב-`admin_settings` שורה `job_ok:production-db-backup` (#7230). אחרי ש-#7242 באוויר גרסה אחת, שתי מיגרציות המחיקה.
+
 ## 2026-12-22 — משקל דף הבית ו-/producers (PR #7145, #7146, #7154, #7212)
 
 **שורה אחת:** ‏שלושת הקיצוצים ב-staging דרך #7171; ‏#7212 מוריד את התקרות ב-`PAGE_BYTE_BUDGETS` (`scripts/checks/lighthouserc.cjs`).

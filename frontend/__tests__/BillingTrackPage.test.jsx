@@ -102,7 +102,7 @@ describe("a notice that asks for a choice", () => {
     const words = content.textContent;
     expect(words).toMatch(/55\s?₪ לחודש, ועמלה של 1\.5%/);
     expect(words).toMatch(/550\s?₪ לשנה, ועמלה של 1\.5%/);
-    expect(words).toContain("4.5% על הזמנה בתשלום, בלי דמי מנוי");
+    expect(words).toContain("בלי מנויעמלה של 4.5% על הזמנה בתשלום.");
     expect(words).toContain("ועל הזמנות מוצרים יש עמלה: 4.5%"); // page only is not commission-free
   });
 
@@ -148,7 +148,7 @@ describe("rescue bags", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
     const content = await show(NOTICE);
     expect(content).toHaveTextContent(/1\.5% על הזמנה בתשלום ו-1\s?₪ על סל הפתעה שנאסף/);
-    expect(content).toHaveTextContent(/4\.5% על הזמנה בתשלום ו-3\s?₪ על סל הפתעה שנאסף, בלי דמי מנוי/);
+    expect(content).toHaveTextContent(/עמלה של 4\.5% על הזמנה בתשלום ו-3\s?₪ על סל הפתעה שנאסף/);
     expect(content).toHaveTextContent("או לפרסם סל הפתעה חדש");
   });
 
@@ -175,7 +175,7 @@ it("a track that already runs is not shown as the choice for after this notice",
 describe("a launch joiner", () => {
   it("is on the reduced rate already and has nothing to do", async () => {
     const content = await show(JOINER);
-    expect(screen.getByRole("radio", { name: /^עמלה מופחתת/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^מנוי עמלה מופחתת במתנה/ })).toBeChecked();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים");
     expect(content).toHaveTextContent("אין צורך לבחור או לעשות דבר");
@@ -185,8 +185,8 @@ describe("a launch joiner", () => {
 
 describe("after the notice", () => {
   it.each([
-    [{ track: "commission", reduced_rate: true }, "עמלה מופחתת", "1.5%"],
-    [{ track: "commission", reduced_rate: false }, "עמלה על הזמנה", "4.5%"],
+    [{ track: "commission", reduced_rate: true }, "מנוי עמלה מופחתת במתנה", "1.5%"],
+    [{ track: "commission", reduced_rate: false }, "בלי מנוי", "4.5%"],
     [{ track: "page_only", reduced_rate: false, state: "page_only" }, "רק העמוד", "4.5%"],
   ])("shows the track that runs: %o", async (extra, name, percent) => {
     await show({ ...LAUNCH, state: "active", track_starts_on: "2027-03-01", ...extra });

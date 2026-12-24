@@ -46,11 +46,16 @@ const TRUTHY = {
     qty_left: 2,
   },
   // MEH-4237: the vegan / vegetarian gates also read the business-wide
-  // declaration, and verified / kosher read a timestamp.
+  // declaration, and verified reads the tier.
   vegan_scope: "all",
   vegetarian_scope: "all",
-  verified_at: "2026-11-25T10:00:00Z",
-  kashrut_verified_at: "2026-11-25T10:00:00Z",
+  verification_tier: "verified",
+  has_current_kashrut: true,
+  kashrut_verified_at: "2026-11-25T17:00:00Z",
+  // MEH-4074: «משלוח חינם» reads the delivery terms, not one flag.
+  delivery_fee: 0,
+  free_delivery_above: 300,
+  delivery_areas: [{ city: "חיפה", delivery_fee: 0 }],
 };
 
 /** The fields `predicate` reads from a producer. */
@@ -106,7 +111,7 @@ describe("MEH-3824 — every count gate reads fields the server sends and the pa
     const off = { ...ROW };
     for (const f of fields) {
       on[f] = TRUTHY[f] ?? true;
-      off[f] = typeof ROW[f] === "boolean" || TRUTHY[f] === undefined ? false : null;
+      off[f] = Array.isArray(TRUTHY[f]) ? [] : typeof ROW[f] === "boolean" || TRUTHY[f] === undefined ? false : null;
     }
     expect(predicate(parseRow(on))).toBe(true);
     expect(predicate(parseRow(off))).toBe(false);

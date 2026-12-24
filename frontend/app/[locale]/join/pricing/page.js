@@ -1,17 +1,10 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
-  BellRinging,
-  CalendarCheck,
-  ChatCircleDots,
+  CaretDown,
   Check,
-  CreditCard,
   Gift,
-  HandCoins,
-  ListChecks,
   Prohibit,
-  Timer,
-  WarningCircle,
 } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
@@ -24,22 +17,19 @@ import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
+import MoreDetails from "@/components/join/MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 /**
  * Module:   join/pricing/page
  * Purpose:  The public price list for businesses (MEH-3166, ADR-042 §2:
  *           prices are published from day one). Order: what the page is →
  *           the launch-period band (nothing is charged today) → what is free
- *           → the two ways to pay once there are results → three short
- *           answers (what counts, the notice, whose money) → what is never
- *           for sale → the join band.
+ *           → the two ways to pay once there are results, each with its price
+ *           and percent in view and its detail in a closed row → joining
+ *           during the launch → closed questions about being charged → what
+ *           is never for sale → the join band.
  * Touches:  nothing — a static server page, no fetch.
  * Does NOT: hold a single number. Every figure is an ICU value from
  *           lib/pricing.js; PricingCopyGuard.test.js fails on a number
@@ -71,19 +61,11 @@ const FEE_ITEMS = [
 // MEH-3219 (B16): while rescue bags are off (production's default) the price
 // list does not price a tool the business cannot see.
 const BAG_ONLY_ITEMS = ["fee_item_bag"];
-const NOTES = [
-  { key: "counted", Icon: ListChecks },
-  { key: "notice", Icon: BellRinging },
-  { key: "money", Icon: HandCoins },
-  // MEH-3197: what a business asks next — early joiners, a wrong count, a price change.
-  { key: "early", Icon: Gift },
-  { key: "dispute", Icon: ChatCircleDots },
-  { key: "change", Icon: CalendarCheck },
-  // After charging starts: a new business's trial, cancelling, an unpaid charge.
-  { key: "trial", Icon: Timer },
-  { key: "cancel", Icon: CreditCard },
-  { key: "unpaid", Icon: WarningCircle },
-];
+// The questions a business asks about being charged, each a closed row
+// (Sapir 23/12: keep the detail one tap away). What a business must know
+// before choosing (price, percent, the month's threshold) is never in a row.
+// Same order as NOTES in lib/pricing-md.js, which opens with "early".
+const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /** @param {{ children: import("react").ReactNode, onDark?: boolean }} props */
 function StepBadge({ children, onDark = false }) {
@@ -91,7 +73,7 @@ function StepBadge({ children, onDark = false }) {
   return (
     <span
       aria-hidden="true"
-      className={`numeric mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-base font-bold leading-none ${tone}`}
+      className={`numeric inline-flex shrink-0 h-9 w-9 items-center justify-center rounded-full text-base font-bold leading-none ${tone}`}
     >
       {children}
     </span>
@@ -162,8 +144,10 @@ export default async function PricingPage({ params }) {
           </h2>
           <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
-              <StepBadge onDark>1</StepBadge>
-              <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
+              <div className="flex items-center gap-3">
+                <StepBadge onDark>1</StepBadge>
+                <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
+              </div>
               <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
@@ -177,8 +161,10 @@ export default async function PricingPage({ params }) {
             </li>
             {["step2", "step3"].map((key, index) => (
               <li key={key} className={CARD}>
-                <StepBadge>{index + 2}</StepBadge>
-                <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                <div className="flex items-center gap-3">
+                  <StepBadge>{index + 2}</StepBadge>
+                  <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                </div>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
@@ -203,48 +189,71 @@ export default async function PricingPage({ params }) {
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
               <p className="leading-relaxed text-text/85">{t("sub_note", v)}</p>
               <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
-              <div className="mt-auto border-t border-border pt-3">
+              <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("sub_fit", v)}</p>
-                <p className="mt-1 text-sm leading-relaxed text-fg-muted" data-testid="pricing-subscription-example">
-                  {t("sub_example", v)}
-                </p>
+                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("sub_more")} testId="pricing-subscription-more">
+                  <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-subscription-example">
+                    {t("sub_example", v)}
+                  </p>
+                </MoreDetails>
               </div>
             </OptionCard>
             <p className="self-center text-center font-headline-md text-lg font-bold text-fg-muted" aria-hidden="true">
               {t("or")}
             </p>
-            <OptionCard label={t("fee_title")} price={t("fee_price")} testId="pricing-commission">
-              <CheckList items={feeItems.map((key) => t(key, v))} />
-              <p className="rounded bg-background-alt px-3 py-2 text-sm leading-relaxed text-text">{t("fee_example", v)}</p>
-              <div className="mt-auto border-t border-border pt-3">
+            <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
+              <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
+              <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
-                <p className="mt-1 text-sm leading-relaxed text-fg-muted">{t("fee_note", v)}</p>
+                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
+                  <CheckList items={feeItems.map((key) => t(key, v))} />
+                  <p className="rounded bg-background-alt px-3 py-2 text-sm leading-relaxed text-text">{t("fee_example", v)}</p>
+                </MoreDetails>
               </div>
             </OptionCard>
           </div>
           <div
-            className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
+            className="mt-3 flex flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
             data-testid="pricing-stay-free"
           >
             <p className="font-headline-md text-lg font-bold text-primary-dark">
               {t("stay_title")}: {t("stay_price")}
             </p>
-            <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
+            <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
+            <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
+              <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
+            </MoreDetails>
           </div>
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
           </p>
         </section>
 
-        {/* ── Short answers ── */}
-        <section className="mb-12 grid grid-cols-1 gap-4 sm:mb-16 sm:grid-cols-3" data-testid="pricing-notes">
-          {NOTES.map(({ key, Icon }) => (
-            <div key={key} className={CARD}>
-              <Icon size={24} className="mb-3 text-primary" aria-hidden="true" />
-              <h3 className="mb-2 font-headline-md text-lg font-bold text-primary-dark">{t(`${key}_title`)}</h3>
-              <p className="leading-relaxed text-text/85">{t(pricingCopyKey(`${key}_body`, bags), v)}</p>
-            </div>
-          ))}
+        {/* ── Joining during the launch: about every business reading this now, so it stays open ── */}
+        <section className={`${CARD} mb-12 sm:mb-16`} data-testid="pricing-early">
+          <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
+          <SectionHeading size="content" className="mb-2 text-primary-dark">{t("early_title")}</SectionHeading>
+          <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
+        </section>
+
+        {/* ── Questions about being charged ── */}
+        <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
+          <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
+          <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">
+            {NOTES.map((key) => (
+              <details key={key} className="group" data-testid="pricing-note">
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <h3 className="font-headline-md text-lg font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                  <CaretDown
+                    aria-hidden="true"
+                    size={20}
+                    className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
+                  />
+                </summary>
+                <p className="px-5 pb-5 leading-relaxed text-text/85">{t(pricingCopyKey(`${key}_body`, bags), v)}</p>
+              </details>
+            ))}
+          </div>
         </section>
 
         {/* ── Never for sale (ADR-042 §7) ── */}

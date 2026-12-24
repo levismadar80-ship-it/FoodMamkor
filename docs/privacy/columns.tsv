@@ -199,6 +199,18 @@ email_events.recipient_domain	messages	a delivery event Resend reported for an e
 email_events.resend_email_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.svix_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.user_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
+email_log.created_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.error	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.kind	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.outcome	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.producer_id	messages	the business the account ran when the email went out, compared before an email with a customer's details is sent again; purged after 30 days and with the account (MEH-3404)
+email_log.recipient_domain	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.recipient_hash	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.resend_email_id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.resent_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.updated_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_log.user_id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_outbox.attempts	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.body	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.created_at	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
@@ -282,6 +294,10 @@ favorite_alerts.push_subscription	technical	browser push endpoint
 favorite_alerts.updated_at	cookies	a user's alert settings for a business they saved
 favorite_alerts.user_id	cookies	a user's alert settings for a business they saved
 favorite_alerts.whatsapp_opt_in	cookies	a user's alert settings for a business they saved
+favorite_share_links.created_at	favorites_share	when a user started sharing the businesses they saved (MEH-4783)
+favorite_share_links.token	favorites_share	the link that shows a user's saved businesses, without their name, to whoever holds it (MEH-4783)
+favorite_share_links.updated_at	favorites_share	when that link last changed
+favorite_share_links.user_id	favorites_share	whose saved businesses the link shows
 favorites.created_at	cookies	a business a user saved
 favorites.producer_id	cookies	a business a user saved
 favorites.user_id	cookies	a business a user saved
@@ -466,6 +482,12 @@ producer_contact_clicks.ip_hash	technical	hashed IP address
 producer_contact_clicks.method	cookies	a click to contact a business
 producer_contact_clicks.producer_id	cookies	a click to contact a business
 producer_contact_clicks.user_id	cookies	a click to contact a business
+producer_faqs.answer	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.created_at	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.id	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.producer_id	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.question	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.updated_at	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
 producer_locations.address	business	a business's branch or pickup point
 producer_locations.city	business	a business's branch or pickup point
 producer_locations.created_at	business	a business's branch or pickup point
@@ -645,6 +667,7 @@ producers.established_year	business	a business page
 producers.external_order_form	business	a business page
 producers.reservation_url	business	a business page
 producers.facebook	business	a business page
+producers.tiktok	business	a business page
 producers.farmer_declaration_version	business	a business page
 producers.farmer_declared_at	business	a business page
 producers.free_delivery_above	business	a business page
@@ -1207,6 +1230,12 @@ producer_agent_daily.updated_at	not-personal	row update time for business-level 
 producer_agent_daily.kind	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.family	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.calls	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_unanswered_topics_monthly.producer_id	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.month	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
 producers.social_consent_at	business	when the owner agreed to a post on Mehamakor's Instagram/Facebook (MEH-3325; written by register, claim, the dashboard switch and the admin switch, MEH-3326; cleared on owner detach)
 producers.social_consent_source	business	where that consent was given: register, claim, dashboard or WhatsApp via admin (MEH-3325, MEH-3326)
 social_posts.id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)

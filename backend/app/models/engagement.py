@@ -122,20 +122,32 @@ class FavoriteAlert(Base):
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    notify_new_product = Column(Boolean, default=True, server_default="true")
-    notify_new_event = Column(Boolean, default=True, server_default="true")
-    notify_delivery_area = Column(Boolean, default=True, server_default="true")
+    notify_new_product = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    notify_new_event = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    notify_delivery_area = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-1361: 4th alert type — fires when a favorited producer's recipe
     # first becomes publicly visible (admin approve). server_default in the
     # migration opts existing rows in, matching the sibling columns' default.
-    notify_new_recipe = Column(Boolean, default=True, server_default="true")
+    notify_new_recipe = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-2828: 5th alert type — fires when a favorited producer opens a group
     # buy. Nullable + server_default true, exactly like MEH-1361; unlike the
     # siblings, the code reads NULL as ON (alerts.py, Sapir 08/11).
-    notify_new_group_buy = Column(Boolean, default=True, server_default="true")
+    notify_new_group_buy = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-3117: 6th alert type — fires when a favorited producer publishes
     # rescue bags for TODAY. Same shape as notify_new_group_buy (NULL = ON).
-    notify_new_rescue = Column(Boolean, default=True, server_default="true")
+    notify_new_rescue = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-4569: 7th alert type — fires when a favorited business posts an
     # update on its page. NOT NULL with server_default true (the MEH-4460
     # table rules forbid a new nullable Boolean), so there is no NULL to read.
@@ -143,7 +155,9 @@ class FavoriteAlert(Base):
         Boolean, nullable=False, default=True, server_default=text("true")
     )
     push_subscription = Column(JSON, nullable=True)
-    whatsapp_opt_in = Column(Boolean, default=False, server_default="false")
+    whatsapp_opt_in = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     created_at = Column(UtcDateTime, default=utc_now)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
@@ -468,7 +482,7 @@ class ProducerReview(Base):
     )
     stars = Column(Integer, nullable=False)  # 1-5
     body = Column(Text, nullable=True)
-    is_hidden = Column(Boolean, default=False, server_default="false")
+    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(UtcDateTime, default=utc_now)
     # MEH-1039: business-owner reply to a customer review — one per review,
     # set/edited only by the producer owner (review.producer_id ==
