@@ -1,15 +1,14 @@
 ---
 paths:
   - "HANDOFF.md"
-  - "docs/CONTEXT.md"
-  - "docs/STANDING_RULES.md"
-  - "docs/CONTRIBUTING.md"
+  - "docs/**"
+  - "frontend/**"
+  - "backend/**"
+  - "tests/**"
+  - "scripts/**"
   - ".github/**"
   - ".mergify.yml"
-  - "scripts/pr/**"
-  - "scripts/prepush.sh"
-  - "scripts/merge-staging.sh"
-  - ".claude/commands/**"
+  - ".claude/**"
 ---
 
 # Full workflow rules

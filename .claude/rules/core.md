@@ -5,7 +5,8 @@
 2. **Edit only what was asked.** Read the file first, change the exact lines, read
    `git diff`, and name everything you remove. Stage by path, never `git add -A`.
 3. **A deny is a decision.** Never reach a refused action another way; report it.
-   Guards, hooks and `settings.json` may only get stricter, on Sapir's word (rule 32).
+   A thread never removes or weakens a rule, check, guard or hook (rule 32). Hooks
+   and `settings.json` are changed only by Sapir, in either direction.
 4. **Merging:** never without green CI and the rule-5a review; never past a
    DO-NOT-MERGE marker; never while staging is red (the PR that fixes it is the
    exception: `ci-and-merge.md` rules 39, 41). Staging → main is Sapir's.

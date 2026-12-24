@@ -5,19 +5,11 @@ code (sign-in, ownership checks, limits, uploads, workflows) are in
 [security-code.md](./security-code.md): it loads when `backend/**` or
 `.github/**` is read; read it before editing either. Threat model:
 [docs/SECURITY.md](../../docs/SECURITY.md). Why: [notes](../../docs/rules-notes/security.md).
-
 ## Invariants
-
 → security-code.md
-
 ## When a PR touches `auth.py` / `upload.py` / permissions
-
 → security-code.md: a web-search CVE check and `/security-review`, before the review.
-
----
-
 ## Production safety — deny-list (MEH-408)
-
 Forbidden inside any Claude Code session; Smadar runs them herself in her own
 terminal. Blocked by `.claude/hooks/check-bash-safety.sh` (PreToolUse: Bash).
 
@@ -30,9 +22,7 @@ terminal. Blocked by `.claude/hooks/check-bash-safety.sh` (PreToolUse: Bash).
 | `railway down` / `railway service delete` | Tears down production infra. |
 | `vercel --prod` / `vercel rm` | Bypasses `feature/* → staging → main`. |
 | Any command containing `$DATABASE_URL_PRODUCTION` | Never touch the production DB from a session (`psql`, `railway run`, `vercel env`, …). |
-
 ### `git reset --hard` is denied at L2 — use `git checkout -B` (MEH-514)
-
 Denied by `permissions.deny`, not by the hook. To sync a branch, go straight to:
 
 ```bash
@@ -42,11 +32,7 @@ git checkout -B <branch> origin/<branch>
 Do not ask for the denied command to be run for you, or route around the block:
 a deny is a decision (rule 32). It stays broad on purpose (Sapir, MEH-514);
 don't re-open it.
-
----
-
 ## Runtime guardrails in threads (MEH-4377, Sapir 06/12/2026)
-
 **Project cloud threads do not reliably load this repo's hooks or permission
 rules.** Assume every hook and deny above is off until the probe below shows
 otherwise. The environment's setup script (`scripts/hooks/thread-setup.sh`)
@@ -103,8 +89,6 @@ nothing. Measurements and the documented ways to run hooks in a thread:
 - **State and audit log** live in `/mnt/project-files/agent-guardrails/`. The
   repo is public: never put opt-out names or approvals in it. Hand-editing the
   ledger is a rule-32 violation.
-
----
 
 If you genuinely need one of these, run it yourself in Git Bash: the hook only
 governs Claude Code tool calls. How to extend it: `.claude/hooks/README.md`.
