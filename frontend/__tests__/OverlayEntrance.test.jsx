@@ -40,7 +40,7 @@ describe("overlay entrances", () => {
     render(<Dialog onClose={() => {}} label="חלון" mobileSheet size="sm">תוכן</Dialog>);
     expect(screen.getByRole("dialog")).toHaveClass("max-w-md", "md:max-w-sm");
     expect(screen.getByRole("dialog")).not.toHaveClass("max-w-sm");
-    expect(screen.getByRole("presentation")).toHaveClass("m-0"); // a parent's space-y-* must not lift it off the edge
+    expect(screen.getByRole("presentation")).toHaveClass("!m-0"); // a parent's space-y-* must not lift it off the edge
   });
 
   it("a mobileSheet dialog rises on a phone and is a centred dialog from md", () => {
