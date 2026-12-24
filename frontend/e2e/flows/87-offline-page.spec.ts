@@ -6,6 +6,7 @@ import { test, expect } from "@playwright/test";
 
 test.use({ serviceWorkers: "allow" });
 // Playwright's serviceWorkers option is Chromium-only (playwright.dev/docs/service-workers).
+// eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move
 test.skip(({ browserName }) => browserName !== "chromium", "service workers are driven in Chromium only");
 
 for (const [locale, start, target, title, retry] of [
