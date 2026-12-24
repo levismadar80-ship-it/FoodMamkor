@@ -304,6 +304,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -516,6 +517,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -6833,6 +6835,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -7517,6 +7520,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
