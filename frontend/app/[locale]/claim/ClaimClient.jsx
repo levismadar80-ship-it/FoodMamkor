@@ -27,6 +27,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -78,7 +79,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, logout, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, logout, refreshUser } = useAuth();
 
   // MEH-4467: the token is read where it lives, not copied into state by an
   // effect. The tab's stored token: null when there is none, undefined on the
@@ -316,6 +317,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
       />
     );
   }
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // «open an account» version.
+  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
 
   const isAdmin = user?.role === "admin";
 

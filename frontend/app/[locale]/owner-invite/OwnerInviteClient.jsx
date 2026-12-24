@@ -33,6 +33,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -104,7 +105,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-3675: the Google credential from a sign-in on THIS page. The
   // existing-account form sends it instead of an email code; the server
   // takes it only while it is a few minutes old.
@@ -374,6 +375,10 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       />
     );
   }
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // new-account form.
+  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
 
   return (
     <Shell
