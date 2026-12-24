@@ -331,7 +331,7 @@ export default function Header() {
   };
   // Fetch the sheet's chunk once the browser is idle, so the first tap opens
   // it in the same task and iOS raises the keyboard on the focused field
-  // (focus() outside the tap's task does not open it). No network then: a tap asks again.
+  // (focus() outside the tap's task does not open it). No network then: a tap once online asks again.
   useEffect(() => {
     const load = () => void optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet preload")();
     if (typeof window.requestIdleCallback === "function") {
