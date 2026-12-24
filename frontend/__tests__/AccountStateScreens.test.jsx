@@ -74,7 +74,7 @@ describe("sign-in", () => {
   };
 
   it("a blocked account says so and links to the contact form", async () => {
-    expect(await signIn(refused(403, "המשתמש חסום"))).toHaveTextContent("המשתמש חסום");
+    expect(await signIn(refused(403, "המשתמש חסום"))).toHaveTextContent("החשבון חסום. לבירור צרו קשר.");
     expect(screen.getByTestId("login-blocked-contact")).toHaveAttribute("href", "/contact");
   });
 

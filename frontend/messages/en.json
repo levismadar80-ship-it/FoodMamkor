@@ -183,7 +183,7 @@
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms": "By continuing with Google or Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
-      "blocked_contact": "Contact us"
+      "blocked": "This account is blocked. To find out more, <contact>contact us</contact>."
     },
     "oauth": {
       "google_continue": "Continue with Google",
@@ -240,7 +240,7 @@
         "email_sent": {
           "title": "Check your inbox",
           "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
-          "hint": "Didn't get it? Check spam or try again in a minute.",
+          "hint": "Nothing arrived? Check the address for a typo.",
           "back_home": "Back to home"
         }
       },
@@ -12540,7 +12540,9 @@
     "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
     "home": "Back to home",
-    "error": "We couldn't add you. You can try again."
+    "error": "We couldn't add you. You can try again.",
+    "signed_in_as": "Signed in as <addr>{email}</addr>.",
+    "switch_account": "Switch account"
   },
   "prepay": {
     "cta": "Pay",

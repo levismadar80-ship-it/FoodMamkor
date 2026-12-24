@@ -89,7 +89,7 @@ export default function ForgotPasswordClient() {
                   copy ends «צרו קשר:» and needs what follows the colon. */}
               <Link
                 href="/contact"
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                className="inline-block text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />

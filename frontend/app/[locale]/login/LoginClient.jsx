@@ -493,15 +493,15 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {error}
-              {blocked && (
-                <>
-                  {" "}
-                  <Link href="/contact" className="underline underline-offset-[5px]" data-testid="login-blocked-contact">
-                    {t("blocked_contact")}
-                  </Link>
-                </>
-              )}
+              {blocked
+                ? t.rich("blocked", {
+                    contact: (chunks) => (
+                      <Link href="/contact" className="underline underline-offset-[5px]" data-testid="login-blocked-contact">
+                        {chunks}
+                      </Link>
+                    ),
+                  })
+                : error}
             </InlineMessage>
           )}
 

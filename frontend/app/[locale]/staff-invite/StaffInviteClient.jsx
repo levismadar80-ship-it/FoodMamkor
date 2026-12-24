@@ -91,7 +91,6 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("staff_invite");
   const tA11y = useTranslations("a11y");
   const tNav = useTranslations("nav");
-  const tClaim = useTranslations("claim.eligible");
   const locale = useLocale();
   const router = useRouter();
   const { user, loading, authUnreachable, refreshUser, logout } = useAuth();
@@ -170,11 +169,11 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       title={t("title")}
       body={intro}
       primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
-      secondary={{ label: tClaim("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" }}
+      secondary={{ label: t("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" }}
     >
       {user.email && (
         <p className="mt-4 text-sm text-fg-muted break-words" data-testid="staff-invite-account">
-          {tClaim.rich("signed_in_as", {
+          {t.rich("signed_in_as", {
             email: user.email,
             addr: (chunks) => <bdi dir="ltr" className="font-medium text-text">{chunks}</bdi>,
           })}
