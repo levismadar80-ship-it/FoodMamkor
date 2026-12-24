@@ -754,10 +754,11 @@ export const GUIDE_CLAIMS = {
   },
   "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
   "process.matrix.groupB_desc": {
-    sha: "cd98ac9bad68",
+    sha: "0d3e3ae375f2",
     claims: [
       { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "every owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
     ],
   },
   "process.matrix.catB.oils.doc": {

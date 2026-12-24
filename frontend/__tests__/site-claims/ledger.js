@@ -1023,10 +1023,11 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.badge.absence_body": {
-    sha: "cd6a1b19ab74",
+    sha: "17fbb8fb2661",
     claims: [
       { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
       { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "nor does a checked licence that is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
       { says: "each owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
     ],
   },

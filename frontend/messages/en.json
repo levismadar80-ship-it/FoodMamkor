@@ -9216,7 +9216,7 @@
           "lead_time_hours": "How long before pickup or delivery an order must be placed, so you have time to prepare. If your shop already says how many days ahead to order, changing it here updates that too. Picked less than 24 hours? That sentence comes off the shop.",
           "windows": "The days and hours when orders can be picked up or delivered.",
           "product_ids": "Which products customers can order from your shop.",
-          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires a remote seller to give the customer, before the order, their name, dealer or ID number and address, and to send them in the confirmation too. The order form shows the city only today. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear in the shop."
+          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires a remote seller to give the customer, before the order, their name, dealer or ID number and address, and to send them in the confirmation too. Of your address, the customer sees only the city today, and only before the order. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear in the shop."
         },
         "preview_link": "How customers see it",
         "ring_toggle": "Sound on a new order, while this page is open",
@@ -10300,7 +10300,7 @@
       "h2": "The \"Verified\" badge: what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted, <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge?",
-      "absence_body": "A business without a badge was approved like everyone else, but we did not check licensing documents for it. Every business is itself responsible for the licences and permits it needs.",
+      "absence_body": "A business without a badge was approved like everyone else, but we hold no valid licensing document of it that we checked. Every business is itself responsible for the licences and permits it needs.",
       "absence_kicker": "The badge marks an extra document, not extra trust."
     },
     "matrix": {
@@ -10312,7 +10312,7 @@
       "groupA_desc": "In these categories the law usually requires a production licence from the Ministry of Health, or another approval of it. A business that showed us a valid licence, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
       "groupB_title": "Other categories",
-      "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a licence, an exemption approval or a registration, which we checked, gets the \"Verified\" badge.",
+      "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a licence, an exemption approval or a registration, which we checked, gets the \"Verified\" badge. \"Declared\" means the business declared that it is responsible for meeting the legal requirements, and that we checked no document.",
       "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, talk to us, and we'll explain.",
       "catA": {
         "meat": "Meat",
@@ -13411,7 +13411,7 @@
       "p3_title": "Delivery days by area",
       "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see in your shop whether you reach them.",
       "q1_q": "How do customers know the business is licensed?",
-      "q1_a": "You send us your licence and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
+      "q1_a": "You send us the licence of your business and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your shop shows a «Tell me when it's back» button.",
       "list_heading": "Dairies and egg farms already on Mehamakor"
