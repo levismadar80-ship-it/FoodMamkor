@@ -261,7 +261,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         alt={ex.title}
         tone="accent"
         Icon={CatIcon}
-        actions={<SaveButton itemType="experience" itemId={ex.id} />}
+        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
         testIdPrefix="experience"
       />
 
