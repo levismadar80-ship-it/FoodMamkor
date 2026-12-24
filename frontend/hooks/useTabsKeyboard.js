@@ -7,8 +7,8 @@
  *           this only decides WHICH tab the keystroke means.
  * Related:  frontend/components/Lightbox.jsx:58 (the house RTL arrow mapping
  *           this follows), frontend/app/[locale]/events/EventsClient.jsx,
- *           frontend/components/ui/PillTabs.jsx (the two consumers; PillTabs
- *           serves /settings and the orders page, MEH-4375).
+ *           frontend/components/ui/PillTabs.jsx (/settings),
+ *           frontend/components/dashboard/orders/OrdersBoard.jsx (the consumers).
  * History:  MEH-2199 (chunk 2 shipped it inline in EventsClient; chunk 3 lifted
  *           it here when /settings needed the identical behaviour).
  *
@@ -20,9 +20,9 @@
  *
  * ARROW DIRECTION
  * ---------------
- * ArrowLeft = next, ArrowRight = prev. That is the VISUAL mapping for Hebrew
- * reading order and it matches Lightbox.jsx:58, so a keyboard user meets one
- * convention across the site. It is deliberately not the LTR mapping.
+ * The key moves to the tab the eye sees on that side: in Hebrew ArrowLeft is
+ * the next tab, on the English site ArrowRight is. The direction is read from
+ * the nearest `dir`, as ui/PillChoice.jsx does; with no `dir` it is Hebrew.
  *
  * ACTIVATION IS AUTOMATIC
  * -----------------------
@@ -33,12 +33,13 @@
  */
 import { useCallback } from "react";
 
-const TAB_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 };
+const TAB_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 }; // Hebrew; English is the mirror
 
 /**
  * @param {(value: string) => void} activate — called with the target tab's
  *   `data-tab-value` once focus has moved to it.
- * @returns {(e: React.KeyboardEvent) => void} handler for the tablist element.
+ * @returns {(e: React.KeyboardEvent) => void} handler for the tablist element,
+ *   or for each tab in it.
  */
 export default function useTabsKeyboard(activate) {
   return useCallback(
@@ -48,7 +49,9 @@ export default function useTabsKeyboard(activate) {
       // data-tab-value. A parallel array beside the JSX would be a second owner
       // of the same fact, and reordering the buttons would desync it silently
       // (.claude/rules/workflow.md — Smell #1).
-      const tabs = Array.from(e.currentTarget.querySelectorAll('[role="tab"]'));
+      const list = e.currentTarget.closest('[role="tablist"]');
+      if (!list) return;
+      const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
       const from = tabs.indexOf(e.target.closest?.('[role="tab"]'));
       if (from === -1) return;
 
@@ -63,7 +66,9 @@ export default function useTabsKeyboard(activate) {
       // test can tell them apart. hasOwn stays because it costs nothing and
       // does not rest on a React internal staying as it is.
       if (Object.hasOwn(TAB_ARROW_DELTA, e.key)) {
-        to = (from + TAB_ARROW_DELTA[e.key] + tabs.length) % tabs.length;
+        const ltr = list.closest("[dir]")?.getAttribute("dir") === "ltr";
+        const step = ltr ? -TAB_ARROW_DELTA[e.key] : TAB_ARROW_DELTA[e.key];
+        to = (from + step + tabs.length) % tabs.length;
       } else if (e.key === "Home") {
         to = 0;
       } else if (e.key === "End") {
