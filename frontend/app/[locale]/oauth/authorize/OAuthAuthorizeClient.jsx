@@ -241,7 +241,7 @@ function AuthorizeBody() {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
   // MEH-4467: a session the server could not confirm is not a guest.
-  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  if (!user && authUnreachable) return <AuthUnreachableState />;
   if (!user) return <SignInFirst check={check} />;
   // Only an owner connection needs a business; the server checks every
   // audience again (an admin connection: the role and a passkey).

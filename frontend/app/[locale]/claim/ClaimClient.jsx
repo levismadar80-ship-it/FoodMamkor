@@ -295,7 +295,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-4467: signed in, but the server could not confirm it: a retry, not the
   // guest's «sign in» or «open an account».
   if (isClaimSessionUnknown(user, authUnreachable, view)) {
-    return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+    return <AuthUnreachableState />;
   }
 
   if (view === VIEW.CLAIMED) {

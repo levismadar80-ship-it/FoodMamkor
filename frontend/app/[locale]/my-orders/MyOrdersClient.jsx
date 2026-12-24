@@ -120,7 +120,7 @@ export default function MyOrdersClient() {
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
-  if (!authLoading && !user && authUnreachable) return <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" />;
+  if (!authLoading && !user && authUnreachable) return <AuthUnreachableState />;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8" data-testid="my-orders">

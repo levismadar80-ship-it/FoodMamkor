@@ -385,7 +385,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-4467: signed in, but the server could not confirm it: a retry, not the
   // new-account form.
-  if (isSessionUnknown(user, authUnreachable)) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  if (isSessionUnknown(user, authUnreachable)) return <AuthUnreachableState />;
 
   return (
     <Shell

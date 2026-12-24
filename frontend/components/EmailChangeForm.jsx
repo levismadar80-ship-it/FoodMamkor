@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { invalidateApi } from "@/lib/use-api";
@@ -176,14 +177,14 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="submit" form={FORM_ID} size="sm" disabled={saving}>
           {t("save")}
         </Button>
         <Button variant="outlined" size="sm" disabled={saving} onClick={cancel}>
           {tCommon("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
