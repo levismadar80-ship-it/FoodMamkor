@@ -123,14 +123,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1852 (58%) · L1 1081 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1855 (58%) · L1 1083 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 122 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1732 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1081 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1733 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1083 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
@@ -207,6 +207,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`first-image-guard.sh`](../scripts/checks/first-image-guard.sh) | Hold MEH-3894: "which photo stands for this business" is picked ONLY by backend/app/services/producer_images.py first_image(), which skips blank entries. | Repo guards |
 | [`fix-proof-guard.sh`](../scripts/checks/fix-proof-guard.sh) | A bug-fix PR (title starts with "fix" or "hotfix") that changes product code says two things in its body: that its test fails without the fix, and what stops the same bug from coming back. | Repo guards |
 | [`gate-wiring-guard.sh`](../scripts/checks/gate-wiring-guard.sh) | fail when a required aggregator (ci-gate, deploy-gate, e2e-gate) drifts from the jobs it votes on: a needs: entry that is not a job, a needs.X read that is not in needs:, a needed job with no R_* vote, or an R_* the script never checks. docs/DEPLOYMENT.md… | Repo guards |
+| [`guardrail-shrink-guard.sh`](../scripts/checks/guardrail-shrink-guard.sh) | FAIL a pull request that removes or weakens one of our protections (a deny entry, a hook, a guard, a merge condition, a gate job, a lint rule, a blocking date, a test file) unless its body says so in a `Guardrail change:` line. | Repo guards |
 | [`handoff-retention-guard.sh`](../scripts/checks/handoff-retention-guard.sh) | HANDOFF.md keeps ~7 days (ADR-035, CONTEXT §3); warn when a dated section is older than 14 days or the file passes 1500 lines. | Repo guards |
 | [`heavy-media-guard.sh`](../scripts/checks/heavy-media-guard.sh) | Fail when the tree tracks an image or video outside the few folders that ship or test it, so screenshots and recordings stop piling up in git (MEH-3534). | Repo guards |
 | [`hebrew-copy-skills-guard.sh`](../scripts/checks/hebrew-copy-skills-guard.sh) | A pull request that adds or changes Hebrew text in frontend/messages/he.json must name both Hebrew-copy skills in its `Skills:` line: hebrew-content-writer and clarify (workflow rule 43). | Repo guards |
@@ -249,6 +250,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`raw-color-tokens.sh`](../scripts/checks/raw-color-tokens.sh) | Ratchet raw colours in the product UI. Every colour that bypasses the design tokens (ADR-019, frontend/tailwind.tokens.json) is frozen, occurrence by occurrence, in a committed baseline; a raw colour that is not in the baseline fails, and a baseline line that… | Repo guards |
 | [`real-clock-test-guard.sh`](../scripts/checks/real-clock-test-guard.sh) | A NEW unit-test file that reads the real clock (datetime.now, utcnow, utc_now(), date.today, time.time; Date.now, new Date()) must also freeze it (freezegun / time_machine / monkeypatch of the clock; vi.useFakeTimers / setSystemTime / a Date spy), or carry… | Repo guards |
 | [`real-data-guard.sh`](../scripts/checks/real-data-guard.sh) | A pull request that changes what a user gets (frontend/app, frontend/components, frontend/lib, backend/app/services or backend/app/routers, tests excluded) carries a «## Real data» section: the feature run on at least 3 real businesses or real texts from the… | Repo guards |
+| [`recurring-checks-row-guard.sh`](../scripts/checks/recurring-checks-row-guard.sh) | FAIL when a workflow runs on a schedule and has no row in docs/ops/recurring-checks.md (workflow rule 49: «a check that is not in the list does not exist»). | Repo guards |
 | [`render_smoke.mjs`](../scripts/checks/render_smoke.mjs) | After a release, open a few live business pages in a real browser at phone size, scroll through them, and fail when a section that was in view is still invisible (opacity below 1) or the page body is nearly empty. post-deploy-checks.yml rolls production back… | `post-deploy-checks.yml` |
 | [`required-skills-guard.sh`](../scripts/checks/required-skills-guard.sh) | A pull request whose changed files match a row of .claude/required-skills.json must name that row's skill on its `Skills:` line, and not as «<skill> not run» (workflow rule 43). | Repo guards |
 | [`retired-wording-guard.sh`](../scripts/checks/retired-wording-guard.sh) | A sentence the owner replaced must not stay in, or return to, any living file: the site, emails, prompts, writing skills, docs. | Repo guards |

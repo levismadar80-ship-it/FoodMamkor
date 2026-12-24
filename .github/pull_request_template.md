@@ -26,6 +26,15 @@ Example:
 Fix proof:
 Prevents:
 
+## Guardrail change
+
+<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, or deletes a test?
+"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date or message link>".
+scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
+Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12). -->
+
+Guardrail change:
+
 ## Reuse
 
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?
