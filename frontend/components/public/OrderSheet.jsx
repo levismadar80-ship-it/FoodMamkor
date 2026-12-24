@@ -42,6 +42,8 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import NoOpenTimes from "@/components/public/NoOpenTimes";
+import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
@@ -283,6 +285,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
     cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId, now).slots, menu, picks,
   ).slots.length > 0;
+  // MEH-4467: with no time to pick the order cannot be sent, so the sheet does
+  // not ask for a name and a phone it has no use for (a buyer's sheet only).
+  const timesOver = openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable);
+  const noTimes = !manual && !inert && !limiting && !short && timesOver;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   // A lone open time beside full ones is hers to tap: picking it for her
@@ -433,8 +439,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
-        ) : openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable) ? (
-          <InlineMessage tone="info"><span data-testid="order-sheet-no-slots">{t(fullMade.length ? "all_full" : "no_slots")}</span></InlineMessage>
+        ) : timesOver ? (
+          <>
+            <NoOpenTimes producer={producer} allFull={fullMade.length > 0} />
+            {!manual && !inert && <PrimaryContactButton producer={producer} />}
+          </>
         ) : cityRefused ? (
           // MEH-4231: said where she typed the city, in place of times that
           // cannot reach it, with the cities it does reach and pickup.
@@ -457,6 +466,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             )}
           </>
         )}
+        {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
@@ -475,23 +485,25 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             {t("age")}
           </Checkbox>
         )}
+        </>}
       </div>
       <OrderTotals quote={quote} delivery={delivery || shipping} />
-      <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />
+      {/* Refund, hand-over and seller lines are about an order that can be sent. */}
+      {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
       {quoteError && !cityRefused && <QuoteError text={quoteError.text} onRetry={retryQuote} />}
       <SendError text={error} />
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {confirmationKey && (confirmationKey === "auto_after_send"
+        {!noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
+          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : sendLabel(quote, t, manual)}
-          </Button>
+          </Button>}
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
         <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />

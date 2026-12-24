@@ -517,7 +517,7 @@ describe("a custom request (MEH-4389)", () => {
 
   it("while pending: says a price is coming, shows guests and the request, and no amount", () => {
     show(custom());
-    expect(screen.getByTestId("order-headline").textContent).toContain("ישלחו לכם מחיר");
+    expect(screen.getByTestId("order-headline").textContent).toContain("מחכה למחיר");
     expect(screen.getByTestId("order-custom").textContent).toContain("ל-40 מוזמנים");
     expect(screen.getByTestId("order-custom").textContent).toContain("עוגת שוקולד ליום הולדת");
     expect(document.body.textContent).not.toContain("₪");

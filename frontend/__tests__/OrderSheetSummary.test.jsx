@@ -89,7 +89,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
 
   it("no times at all: the «no times» message explains it, no hint under the button", () => {
     renderSheet({ menu: { ...MENU, slots: [] } });
-    expect(screen.getByText(t.no_slots)).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(t.no_slots);
     expect(hint()).toBeNull();
   });
 

@@ -9452,6 +9452,7 @@
           "show_all": "All waiting orders ({count})"
         },
         "bulk": {
+          "left_out": "{n, plural, one {One order is not listed here. Handle it on its own card.} other {# orders are not listed here. Handle each on its own card.}}",
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",
           "selected": "{n, plural, =0 {Tick orders to update them together} one {One order selected} other {# orders selected}}",
@@ -12699,6 +12700,7 @@
     "page_line_also": "The products are also sold through {stores}"
   },
   "restock": {
+    "needs_verified": "First verify your email with the link you got when you signed up. Then you can ask again.",
     "sold_out": "Sold out for now",
     "ask": "Notify me",
     "ask_wide": "Notify me when it's back",
