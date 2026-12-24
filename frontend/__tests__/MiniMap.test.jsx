@@ -122,13 +122,14 @@ vi.mock("react-leaflet", async () => {
     // `direction` was for the tooltip below — `String(draggable)` keeps the
     // undefined (nobody opted in) case assertable instead of dropping the
     // attribute, which is the state four of the five consumers are in.
-    Marker: ({ children, title, icon, eventHandlers, draggable }) => (
+    Marker: ({ children, title, icon, eventHandlers, draggable, keyboard }) => (
       <div
         data-testid="marker"
         data-title={title}
         data-icon-class={icon?.options?.className ?? ""}
         data-has-click={String(Boolean(eventHandlers?.click))}
         data-draggable={String(draggable)}
+        data-keyboard={String(keyboard)}
         data-has-dragend={String(Boolean(eventHandlers?.dragend))}
         onClick={eventHandlers?.click}
       >
@@ -1070,5 +1071,16 @@ describe("MEH-4194 — the map frames its points without an animation", () => {
     const frames = leafletStubs.maps.flatMap((m) => m.frameOpts);
     expect(frames.length).toBeGreaterThan(0);
     for (const opts of frames) expect(opts).toMatchObject({ animate: false });
+  });
+
+  // Two close points were two overlapping buttons (axe target-size, MEH-4467).
+  it("pins are buttons only in the opened map", () => {
+    render(<MiniMap lat={32.08} lng={34.8} name="השיקוי" locations={[point("a", 32.08, true), point("b", 32.081, false)]} />);
+    const inline = screen.getAllByTestId("marker").map((pin) => pin.dataset.keyboard);
+    expect(new Set(inline)).toEqual(new Set(["false"]));
+    fireEvent.click(screen.getByRole("button", { name: "הגדלת המפה למסך מלא" }));
+    const opened = within(screen.getByRole("dialog")).getAllByTestId("marker");
+    expect(opened).toHaveLength(inline.length);
+    expect(new Set(opened.map((pin) => pin.dataset.keyboard))).toEqual(new Set(["true"]));
   });
 });

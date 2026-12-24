@@ -231,7 +231,7 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
   // The daily list order (MEH-4467) put a business with this table in front of
   // e2e spec 57: «היום» came in only after the page was drawn.
   it("«היום» is in the server HTML, so it does not arrive after the first frame", () => {
-    const html = renderToString(
+    expect(occurrences(renderToString(
       <NextIntlClientProvider locale="he" messages={he}>
         <ProducerHoursSection
           producer={{
@@ -242,8 +242,7 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
           }}
         />
       </NextIntlClientProvider>,
-    );
-    expect(occurrences(html, 'data-testid="hours-table-today-chip"')).toBe(1);
+    ), 'data-testid="hours-table-today-chip"')).toBe(1);
   });
 
   it("a day only one set is open: «סגור» in the other column", () => {

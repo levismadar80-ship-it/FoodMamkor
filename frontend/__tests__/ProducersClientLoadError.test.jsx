@@ -203,7 +203,8 @@ describe("ProducersClient: a failed list request", () => {
     answer = () => page(rows(24), 48);
     recover();
     expect(await screen.findAllByTestId("card")).toHaveLength(24);
-    expect(watched.isConnected).toBe(true);
+    // The watcher is set in an effect, which can run after the cards are drawn.
+    await waitFor(() => expect(watched.isConnected).toBe(true));
     answer = () => page(rows(24, 24), 48);
     await act(async () => ioCallback([{ isIntersecting: true }]));
     expect(cards()).toBe(48);
