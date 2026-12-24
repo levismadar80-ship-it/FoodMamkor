@@ -65,7 +65,7 @@ Every spec under `e2e/flows/` imports `test`/`expect` from
 Cloudinary image delivery with a 1×1 PNG, both direct requests and
 `/_next/image?url=…` ones (which the Next.js server fetches, out of sight of a
 `res.cloudinary.com` route). It is a stub: do not assert on image bytes, `naturalWidth` or
-`toHaveScreenshot` in a flow spec unless the spec sets its own image. CI traffic once took the
+`toHaveScreenshot` in a flow spec (spec 75, which tests the stub, is the exception). CI traffic once took the
 plan to 506%. **`e2e/visual/**` keeps real images.**
 
 **Adding a spec to `flows/`:** one that imports `@playwright/test` directly still

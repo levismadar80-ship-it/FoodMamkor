@@ -293,7 +293,7 @@ These are the cross-cutting rules:
   account for "automation" on 22/11). Media goes in Drive folder
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
   subfolder per post. Reels need a cover frame (they open on an empty frame).
-- **Never open another ad account (24/11)**, even when Meta restricts one.
+- **Never open another ad account (24/11).**
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
