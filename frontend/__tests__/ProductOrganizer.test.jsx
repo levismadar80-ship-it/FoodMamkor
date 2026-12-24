@@ -170,6 +170,28 @@ describe("ProductOrganizer", () => {
     expect(next[0].group_id).toBeNull();
   });
 
+  it("a tap the moment the groups appear still sends the groups it saw (MEH-3625)", async () => {
+    const g1 = { id: "g1", name: "לחמים" };
+    api.get.mockResolvedValue({ data: [g1] });
+    api.put.mockResolvedValue({ data: [] });
+    mount(prods(2));
+    // The observer runs right after the DOM changes, before React's effects do:
+    // the gap that failed the delete test above on a slow runner (24/12).
+    const tapped = new Promise((resolve) => {
+      const seen = new MutationObserver(() => {
+        const del = screen.queryByTestId("product-group-delete");
+        if (!del) return;
+        seen.disconnect();
+        del.click();
+        resolve();
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    });
+    screen.getByTestId("product-organizer-open").click();
+    await tapped;
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [], seen: { groups: [g1] } }));
+  });
+
   it("two quick moves of a group: the second one starts from what the first one left (MEH-3625)", async () => {
     const [a, b, c] = ["א", "ב", "ג"].map((name, i) => ({ id: `g${i}`, name }));
     api.get.mockResolvedValue({ data: [a, b, c] });

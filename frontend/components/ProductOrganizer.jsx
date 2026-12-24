@@ -148,7 +148,9 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       .get(`${basePath}/product-groups`)
       .then((r) => {
         if (cancelled) return;
-        setGroups(Array.isArray(r.data) ? r.data : []);
+        const read = Array.isArray(r.data) ? r.data : [];
+        groupsRef.current = read; // with the state, not in an effect: a tap can come before it
+        setGroups(read);
         setGroupsRead("ok");
       })
       .catch(() => {
@@ -162,7 +164,6 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   // MEH-3477: a new group list (loaded, added, renamed, deleted) re-lays the
   // list out by group. Display only — positions are saved on the next move.
   useEffect(() => {
-    groupsRef.current = groups;
     if (!open) return;
     const regrouped = regroup(orderRef.current, groups);
     setOrder(regrouped);
