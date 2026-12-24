@@ -568,11 +568,14 @@ export function HomeProducersGrid({
         testId="home-map-link"
         floating
       />
+      {/* The whole bar waits with the list, not only the count: left empty, its
+          margin (and md:min-h-11) pushed the skeleton down. */}
       <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${holdResultCount ? "flex md:min-h-11" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
+        data-home-filter-hide
         data-testid="home-results-toolbar">
         <div>
           {holdResultCount && (
-            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
+            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-testid="producers-counter" aria-live="polite">
               {/* The same sentence as /producers: the count alone once all are shown. */}
               {visibleCount >= producersTotal
                 ? t("producers.discovery.result_count", { count: producersTotal })

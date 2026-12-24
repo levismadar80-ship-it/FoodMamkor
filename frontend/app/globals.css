@@ -588,8 +588,10 @@ html[data-home-filtered] #producers-grid ~ * {
   display: none;
 }
 html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
+  /* The chip row's own height. Its 8px margin is not counted: it collapses into
+     the category row's mt-2, so counting it moved that row up when the chip came. */
   display: block;
-  min-height: 3.25rem;
+  min-height: 2.75rem;
   visibility: hidden;
 }
 
