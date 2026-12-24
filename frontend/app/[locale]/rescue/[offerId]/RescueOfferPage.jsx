@@ -15,6 +15,7 @@ import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt
 import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { rangePair } from "@/lib/bidi";
 import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
@@ -161,7 +162,7 @@ export default function RescueOfferPage({ offerId }) {
               section starts below the fold. */}
           <PickupLine
             label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
-            text={`${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}`}
+            text={rangePair(israelTime(offer.pickup_start), israelTime(offer.pickup_end)).join("–")}
             testId="rescue-offer-pickup"
             className="mb-4"
           />

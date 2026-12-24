@@ -539,14 +539,15 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
           </div>
 
           {/* The clip is a phone screen, so it stays at a phone's width, beside
-              the panel once there is room for both. */}
-          <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start lg:gap-10">
-            <div className="mb-6 hidden max-w-[24rem] overflow-hidden rounded-md border border-border min-[700px]:block lg:order-2 lg:mb-0">
+              the panel once there is room for both. A float, not a grid order:
+              the clip is at its place from the first paint and never jumps. */}
+          <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0 lg:flow-root">
+            <div className="mb-6 hidden max-w-[24rem] overflow-hidden rounded-md border border-border min-[700px]:block lg:float-end lg:mb-0 lg:ms-10 lg:w-80">
               {mediaFor(selected, "stage")}
             </div>
             {/* scroll-mt: the sticky site header is ~96px; without it the panel
                 heading lands under the header when the panel scrolls into view. */}
-            <div ref={panelRef} className="scroll-mt-24">
+            <div ref={panelRef} className="scroll-mt-24 lg:flow-root">
               {/* One short ease-out fade on the whole panel when the group
                   changes — dims, never blanks, no slide, no per-row stagger
                   (MEH-2799: the old 30ms-per-row cascade from opacity 0 read

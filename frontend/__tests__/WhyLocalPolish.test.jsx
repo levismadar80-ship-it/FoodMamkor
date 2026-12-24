@@ -55,6 +55,10 @@ describe("/about/why-local — FinalWhyLocal", () => {
     const links = [...container.querySelectorAll("article a")].map((a) => a.getAttribute("href"));
     expect(links.every((href) => href.startsWith("http"))).toBe(true);
     expect(container.querySelectorAll("article figure figcaption")).toHaveLength(0);
+    // Every photo is one of the site's own: a business's upload lives in another folder.
+    const photos = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    expect(photos).toHaveLength(3);
+    for (const src of photos) expect(src).toMatch(/\/(home|about)\/[a-z-]+\.jpg$/);
   });
 
   it("«מה שמשתנה בדרך»: h2 + the three lines as a gold-dot list inside a card", async () => {
