@@ -1040,7 +1040,7 @@ export default function ProductsSection({
       )}
 
       {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
-          keeps the dialog open with the error shown. */}
+          is told in a toast. */}
       {confirmDelete && (
         <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
           <p id="product-delete-title" className="font-medium text-base text-text">
