@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
@@ -280,6 +280,9 @@ describe("OrderSheet", () => {
   });
 
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
+    // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T08:00:00Z"));
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -292,6 +295,7 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
     expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    vi.useRealTimers();
     unmount();
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));

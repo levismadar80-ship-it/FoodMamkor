@@ -51,9 +51,11 @@ import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
 import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
+import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -88,6 +90,7 @@ import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
+import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
@@ -233,6 +236,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // does not serve from the other refusals; `body` is the request it answers,
   // so a refusal of the city she just changed is not shown for the new one.
   const [quoteErrorAt, setQuoteError] = useState(/** @type {{ text: string | null, code: string | null, body: string } | null} */ (null));
+  const [attempt, setAttempt] = useState(0); // bumped by «נסו שוב» on a failed price
   const [busy, setBusy] = useState(false);
   // MEH-4518: the page is kept alive after the send; leave it empty and closed.
   const sentRef = useResetAfterSend(() => {
@@ -295,8 +299,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
   const quoteBodyForRequest = needsCity || inert ? null : body;
-  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual }, [quoteBodyForRequest, manual]);
+  const request = useMemo(() => quoteBodyForRequest === null ? null : { body: quoteBodyForRequest, manual, attempt }, [quoteBodyForRequest, manual, attempt]);
   useQuote(request, setAnswer, setQuoteError, onStale);
+  const retryQuote = () => { setQuoteError(null); setAttempt((n) => n + 1); };
   // A → B → A asks for a fresh quote, even when both A bodies are identical.
   const quote = answer?.request === request ? answer.quote : null;
   const confirmationKey = inert ? null : afterSendKey(menu, quote, manual);
@@ -375,7 +380,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      <OrderSheetFold count={Object.keys(picks).length} products={new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size} fold={!manual}>
+        <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
@@ -467,16 +474,17 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       </div>
       <OrderTotals quote={quote} delivery={delivery || shipping} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />
-      {quoteError?.text && !cityRefused && <InlineMessage tone="error" className="mt-3">{quoteError.text}</InlineMessage>}
-      {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
+      {quoteError && !cityRefused && <QuoteError text={quoteError.text} onRetry={retryQuote} />}
+      <SendError text={error} />
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
         {confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
-        <div className="flex gap-3">
-          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
+        {/* Wraps when the text is enlarged (MEH-4467). */}
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : sendLabel(quote, t, manual)}
           </Button>
@@ -488,7 +496,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   );
 }
 
-/** @typedef {{ body: string, manual: boolean }} QuoteRequest */
+/** @typedef {{ body: string, manual: boolean, attempt?: number }} QuoteRequest */
 
 /**
  * The quote for `body` (null: nothing to ask yet, e.g. a delivery with no
@@ -542,6 +550,8 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
   const terms = [payment, cancel].filter(Boolean).join(" ");
+  // The sign-up screens already own these words.
+  const tp = useTranslations("auth.register.consumer.terms");
   return (
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
@@ -552,6 +562,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {!manual && <p data-testid="order-sheet-refund">{t("refund_line")}</p>}
       {/* MEH-4232: whoever hands the order over may be someone else. */}
       {!manual && <p data-testid="order-sheet-handover-line">{t("handover_line")}</p>}
+      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches

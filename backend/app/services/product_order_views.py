@@ -332,6 +332,15 @@ class _BuyerFacts:
             return None
         return _note_of(self.closing.get(order.id))
 
+    def lapsed_proposal(self, order: ProductOrder) -> bool:
+        """Expired because the buyer did not answer the business's change."""
+        event = self.closing.get(order.id)
+        return bool(
+            order.status == "expired"
+            and event is not None
+            and event.from_status == "change_proposed"
+        )
+
     def view(self, order: ProductOrder) -> dict[str, Any]:
         producer = self.producers.get(order.producer_id)
         cutoff, seller_number = self.settings.get(order.producer_id, (0, None))
@@ -352,6 +361,7 @@ class _BuyerFacts:
             "pickup_code": order.pickup_code if usable else None,
             "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
             "business_note": self.business_note(order),
+            "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "prepay_link": link,  # MEH-4199
@@ -416,14 +426,15 @@ def _points(db: Session, orders: Sequence[ProductOrder]) -> dict[Any, ProducerLo
 def _closing_events(
     db: Session, orders: Sequence[ProductOrder]
 ) -> dict[Any, ProductOrderEvent]:
-    want = {o.id: o.status for o in orders if o.status in _NOTE_TO_BUYER_STATUSES}
+    closed = (*_NOTE_TO_BUYER_STATUSES, "expired")
+    want = {o.id: o.status for o in orders if o.status in closed}
     if not want:
         return {}
     rows = (
         db.query(ProductOrderEvent)
         .filter(
             ProductOrderEvent.order_id.in_(want),
-            ProductOrderEvent.to_status.in_(_NOTE_TO_BUYER_STATUSES),
+            ProductOrderEvent.to_status.in_(closed),
         )
         .order_by(ProductOrderEvent.created_at.desc())
     )

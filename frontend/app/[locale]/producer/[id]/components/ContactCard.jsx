@@ -399,12 +399,12 @@ export default function ContactCard({ producer, isVacation }) {
             leads with «להזמנה» (scrolls to «מוצרים»); its contact button
             becomes the round icon beside it, as on the order bar. */}
         {takesSiteOrdersFirst(producer) ? (
-          <div className="flex items-center gap-3 mb-2.5" data-testid="site-order-row">
+          <div className="flex flex-wrap items-center gap-3 mb-2.5" data-testid="site-order-row">
             <ContactCircle producer={producer} testId="site-order-contact" />
             <Button
               variant="primary"
               size="lg"
-              className="flex-1"
+              className="flex-1 min-w-[min(10rem,100%)]"
               onClick={scrollToProducts}
               data-testid="site-order-cta"
             >

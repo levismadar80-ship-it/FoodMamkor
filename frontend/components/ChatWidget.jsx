@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import useBackCloses from "@/lib/use-back-closes";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
@@ -143,6 +144,8 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const [openingMessage] = useState(() => ({ role: "assistant", content: t("opening") }));
 
   const [open, setOpen] = useState(false);
+  // MEH-4467: the phone's Back closes the panel, as every other overlay.
+  useBackCloses(open, () => setOpen(false));
   const [messages, setMessages] = useState([openingMessage]);
   // MEH-3489: the business the panel is scoped to (null = the site chat).
   // The opening line is kept in a ref so the API filter below drops it by
@@ -153,6 +156,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
+  const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const inputRef = useRef(null);
 
   // MEH-1617: reverse index (rendered question → id) for the CURRENT locale.
@@ -174,6 +178,18 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const desktopQuery = useMediaQuery("(min-width: 768px)");
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
+
+  // MEH-4467: on a phone the panel covers the page a chat link opens. One
+  // listener on the panel, so every link in it closes it (Enter clicks too).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || isDesktop || !panel) return undefined;
+    const onClick = (/** @type {MouseEvent} */ e) => {
+      if (/** @type {Element} */ (e.target).closest("a[href]")) setOpen(false);
+    };
+    panel.addEventListener("click", onClick);
+    return () => panel.removeEventListener("click", onClick);
+  }, [open, isDesktop]);
 
   // The mobile launcher used to step aside on scroll-down (MEH-2499). On a
   // phone that read as a button that "does not stay in place" (Sapir, 31/10),
@@ -502,6 +518,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           style={panelStyle}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
+          ref={panelRef}
           aria-modal="false"
           data-yield-to-modal=""
           aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}

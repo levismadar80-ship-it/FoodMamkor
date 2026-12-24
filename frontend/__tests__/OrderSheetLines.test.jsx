@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})) } }));
 // next/image as a plain <img> that forwards onError, so a failed load can be fired.
 vi.mock("next/image", () => ({
@@ -68,13 +68,11 @@ const jam = (variantId) => `${JAM}~${variantId}`;
 describe("OrderSheet lines (MEH-4002)", () => {
   beforeEach(() => forgetOrderDrafts());
 
-  it("1 line, no photo: the initial (decorative, the name beside it is read), the unit price, the stepper at its quantity", () => {
+  it("1 line, no photo: no letter square, the unit price, the stepper at its quantity", () => {
     renderSheet({ [BREAD]: 2 });
     expect(lines()).toHaveLength(1);
     const line = lines()[0];
-    const thumb = within(line).getByTestId("product-thumb");
-    expect(thumb).toHaveTextContent("ח");
-    expect(within(thumb).queryByRole("img")).toBeNull();
+    expect(within(line).queryByTestId("product-thumb")).toBeNull();
     expect(within(line).getByTestId("order-sheet-line-price")).toHaveTextContent("28 ₪");
     // «ליחידה» is printed on /cart only (`cartLook`); the order sheet stays as it was.
     expect(within(line).getByTestId("order-sheet-line-price")).not.toHaveTextContent(he.price_unit.unit);
