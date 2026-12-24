@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInfoRow } from "../_info-rows";
 import { openDetail, pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
 
 /**
@@ -161,6 +162,8 @@ test.describe("MiniMap — expand and close buttons paint above the tiles", () =
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     await openDetail(page, producer, pageErrors);
+    // On a phone the map waits in a closed row when the business has other rows (MEH-4467).
+    await openInfoRow(page, "location");
 
     const expand = page.getByRole("button", { name: "הגדלת המפה למסך מלא" });
     await expand.scrollIntoViewIfNeeded();
