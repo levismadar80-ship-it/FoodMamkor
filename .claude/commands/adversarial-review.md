@@ -14,6 +14,10 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+For a bug fix, repeat the search its `Similar places:` line names (rule 50) and
+one of your own, by the cause and not by the words of the report. A place it
+missed is a finding.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---

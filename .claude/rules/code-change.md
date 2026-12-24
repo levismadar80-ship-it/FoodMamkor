@@ -138,7 +138,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 50. **A bug fix is proven, and says what prevents the next one (Sapir
     23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן
     ותאמץ את מה שגוגל עושה»).** A PR whose title starts with `fix` or `hotfix`
-    and changes product code carries two lines:
+    and changes product code carries three lines:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
@@ -146,6 +146,11 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     - `Prevents:` the test, guard or default that stops this **kind** of bug,
       not only this case. A fix that only limits the damage says `mitigation
       only, <MEH-N or PR>` and links the real fix.
+    - `Similar places:` where else the same fault is (Sapir, 24/12: a fix often
+      covers what was reported and not the rest). List the places before
+      fixing the first one, then write `searched <what, where>; found N, fixed
+      N, left N (<MEH-N, PR or docs/checks row>)`. The numbers add up, and
+      `found 0` is an answer. This is step 2 of the Bug Protocol, written down.
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -163,5 +168,5 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     Action Items», research.google/pubs/pub45906; read through search excerpts
     on 23/12, not in full. The list of triggers above is ours.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12. It reads the lines; whether the cause is the real
+    and blocks from 30/12 (`Similar places:` from 07/01/2027). It reads the lines; whether the cause is the real
     one, the rule-5a reviewer reads.

@@ -7,12 +7,17 @@
 #           Sapir 23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר»,
 #           then «תאמץ את מה שגוגל עושה» (Google's post-mortem practice: a
 #           mitigation alone is not enough, name the preventive action).
+#           A third line, since 24/12: which other places have the same fault.
+#           Sapir (relayed that day): «הרבה פעמים אתה מתקן את מה שצריך אבל לא
+#           באמת מכסה הכל». The three numbers must add up, and a place left
+#           unfixed names its card, PR or row in docs/checks/rows/.
 # Touches:  nothing; reads the PR event and the changed-file list, writes stdout.
 # Does NOT: run the tests (scripts/pr/fix-proof.py does, and prints the line) or
 #           judge whether the named cause is the real one (rule-5a reviewer).
 # Related:  .claude/rules/code-change.md rule 50, docs/INCIDENTS/TEMPLATE.md,
 #           business-types-guard.sh (same reader).
 # History:  23/12/2026 (creation). Warns until BLOCK_FROM, then blocks.
+#           24/12/2026: «Similar places:», which blocks from SIMILAR_BLOCK_FROM.
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -21,10 +26,13 @@
 #   Fix proof: UNMEASURED ... ; by hand: e2e 46 red with the fix reverted
 #   Prevents: the size list is now closed, an unknown size does not compile
 #   Prevents: mitigation only, the real fix is MEH-1234
+#   Similar places: searched "backdrop-blur" in frontend/; found 5, fixed 3, left 2 (MEH-1234)
+#   Similar places: searched every caller of post_change(); found 0
 
 set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
+SIMILAR_BLOCK_FROM="2027-01-07"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -74,9 +82,30 @@ line_value() {
 }
 no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S))'; }
 
-# check: 0 clean, 1 finding, 2 no PR context.
+# similar_problem <value of the line>: what is wrong with it, or nothing.
+similar_problem() {
+  local v="$1" found fixed left
+  num() { printf '%s' "$v" | grep -oiE "\b$1 [0-9]+" | head -n 1 | grep -oE '[0-9]+$'; }
+  if [ -z "$v" ]; then
+    echo " No 'Similar places:' line: search for the same fault elsewhere and write 'searched <what, where>; found N, fixed N, left N (<MEH-N, PR or docs/checks row>)'."; return
+  fi
+  if ! printf '%s' "$v" | grep -qiE '\bsearched .{6,}'; then
+    echo " 'Similar places:' does not say what was searched ('searched <what, where>; …')."; return
+  fi
+  found="$(num found)"; fixed="$(num fixed)"; left="$(num left)"
+  if [ -z "$found" ]; then echo " 'Similar places:' has no 'found N' (0 is an answer)."; return; fi
+  [ "$found" -eq 0 ] && return
+  if [ -z "$fixed" ] || [ -z "$left" ] || [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
+    echo " 'Similar places:' found $found, so 'fixed N, left N' must add up to it."; return
+  fi
+  if [ "$left" -gt 0 ] && ! printf '%s' "$v" | grep -qE 'MEH-[0-9]+|#[0-9]+|docs/checks/'; then
+    echo " 'Similar places:' leaves $left with no card, PR or docs/checks row."
+  fi
+}
+
+# check: 0 clean, 1 finding, 2 no PR context, 3 only the similar-places line.
 check() {
-  local title body files f product="" proof prevents problems=""
+  local title body files f product="" proof prevents similar problems=""
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
   if ! printf '%s' "$title" | grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)'; then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
@@ -99,13 +128,17 @@ check() {
   elif printf '%s' "$prevents" | grep -qiE '^(mitigation|פלסטר)' && ! printf '%s' "$prevents" | grep -qE 'MEH-[0-9]+|#[0-9]+'; then
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
-  [ -z "$problems" ] && { echo "fix-proof-guard: OK, the fix is proven and says what prevents a repeat."; return 0; }
-  echo "$problems (.claude/rules/code-change.md rule 50)"
+  similar="$(similar_problem "$(printf '%s\n' "$body" | line_value 'similar places')")"
+  [ -z "$problems$similar" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat and where else it looked."; return 0; }
+  echo "$problems$similar (.claude/rules/code-change.md rule 50)"
+  [ -z "$problems" ] && return 3
   return 1
 }
 
 self_test() {
-  local status=0 cases=0 good=$'Fix proof: PROVEN at 1a2b3c4d5 - 1 test(s) fail without the fix: x\nPrevents: tests/test_x.py\n'
+  local status=0 cases=0 two=$'Fix proof: PROVEN at 1a2b3c4d5 - 1 test(s) fail without the fix: x\nPrevents: tests/test_x.py\n'
+  local same=$'Similar places: searched every caller of post_change(); found 0\n' good
+  good="$two$same"
   run_case() { # name, expected rc, title, changed, body
     local rc
     cases=$(( cases + 1 ))
@@ -115,22 +148,31 @@ self_test() {
   local code="backend/app/services/listing_cache.py"
   echo "fix-proof-guard --self-test"
   run_case "both lines"                      0 "fix(api): x" "$code" "$good"
-  run_case "bold bullets"                    0 "fix: x" "$code" $'- **Fix proof:** PROVEN at 1\n- **Prevents:** a closed list\n'
+  run_case "bold bullets"                    0 "fix: x" "$code" $'- **Fix proof:** PROVEN at 1\n- **Prevents:** a closed list\n'"$same"
   run_case "no lines"                        1 "fix: x" "$code" $'Skills: none\n'
   run_case "no Prevents"                     1 "fix: x" "$code" $'Fix proof: PROVEN at 1\n'
   run_case "no Fix proof"                    1 "fix: x" "$code" $'Prevents: a test\n'
   run_case "NOT PROVEN"                      1 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1 - passes\nPrevents: a test\n'
   run_case "UNMEASURED alone"                1 "fix: x" "$code" $'Fix proof: UNMEASURED at 1 - no unit test\nPrevents: a test\n'
-  run_case "UNMEASURED, checked by hand"     0 "fix: x" "$code" $'Fix proof: UNMEASURED; by hand: e2e 46 red with the fix reverted\nPrevents: a test\n'
+  run_case "UNMEASURED, checked by hand"     0 "fix: x" "$code" $'Fix proof: UNMEASURED; by hand: e2e 46 red with the fix reverted\nPrevents: a test\n'"$same"
   run_case "mitigation without a card"       1 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only\n'
-  run_case "mitigation with a card"          0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only, MEH-1234\n'
+  run_case "mitigation with a card"          0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only, MEH-1234\n'"$same"
   run_case "empty values"                    1 "fix: x" "$code" $'Fix proof:\nPrevents:\n'
   run_case "words inside a sentence"         1 "fix: x" "$code" $'This fix proof: PROVEN and prevents: all\n'
-  run_case "bold name, bold value"           0 "fix: x" "$code" $'**Fix proof**: **PROVEN** at 1\n**Prevents**: `a closed list`\n'
-  run_case "NOT PROVEN, e2e by hand"         0 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1; by hand: e2e 46 red with the fix reverted\nPrevents: spec 46\n'
-  run_case "a test named after mitigation"   0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: tests/test_mitigation.py covers it\n'
+  run_case "bold name, bold value"           0 "fix: x" "$code" $'**Fix proof**: **PROVEN** at 1\n**Prevents**: `a closed list`\n'"$same"
+  run_case "NOT PROVEN, e2e by hand"         0 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1; by hand: e2e 46 red with the fix reverted\nPrevents: spec 46\n'"$same"
+  run_case "a test named after mitigation"   0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: tests/test_mitigation.py covers it\n'"$same"
   run_case "Prevents: none"                  1 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: none\n'
   run_case "lines inside a comment"          1 "fix: x" "$code" $'<!--\nFix proof: PROVEN at 1\nPrevents: a test\n-->\n'
+  run_case "no Similar places"               3 "fix: x" "$code" "$two"
+  run_case "similar: a word, no search"      3 "fix: x" "$code" "$two"$'Similar places: none\n'
+  run_case "similar: no count"               3 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/\n'
+  run_case "similar: does not add up"        3 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5, fixed 3, left 1 (MEH-1)\n'
+  run_case "similar: found with no rest"     3 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5\n'
+  run_case "similar: left with no card"      3 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5, fixed 3, left 2\n'
+  run_case "similar: left with a card"       0 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5, fixed 3, left 2 (MEH-1)\n'
+  run_case "similar: nothing left"            0 "fix: x" "$code" "$two"$'**Similar places:** searched all of frontend/; found 08, fixed 8, left 0\n'
+  run_case "no lines beats similar only"     1 "fix: x" "$code" "$same"
   run_case "a [preview] prefix"              1 "[preview] fix: x" "$code" ''
   run_case "messages only"                   1 "fix: x" "frontend/messages/he.json" ''
   run_case "hotfix"                          1 "hotfix: x" "frontend/lib/a.js" ''
@@ -152,7 +194,8 @@ main() {
   log="$(self_test)" || { echo "$log"; echo "fix-proof-guard: SELF-TEST FAILED, the guard itself is broken."; exit 1; }
   if [ "${1:-}" = "--self-test" ]; then echo "$log"; exit 0; fi
   out="$(check)"; rc=$?
-  if [ "$rc" -ne 1 ]; then echo "$out"; exit 0; fi
+  if [ "$rc" -ne 1 ] && [ "$rc" -ne 3 ]; then echo "$out"; exit 0; fi
+  [ "$rc" -eq 3 ] && BLOCK_FROM="$SIMILAR_BLOCK_FROM"
   if [[ "${FIX_PROOF_TODAY:-$(date -u +%F)}" < "$BLOCK_FROM" ]]; then
     echo "::warning::fix-proof-guard: WARNING (blocks from $BLOCK_FROM):$out"; exit 0
   fi

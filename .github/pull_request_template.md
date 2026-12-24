@@ -21,10 +21,12 @@ Example:
 
 <!-- Title starts with fix or hotfix and product code changed? (.claude/rules/code-change.md rule 50)
 "Fix proof: <what python scripts/pr/fix-proof.py prints>"; an e2e-only fix adds "by hand: <what went red with the fix reverted>".
-"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>". -->
+"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
+"Similar places: searched <what, where>; found N, fixed N, left N (<MEH-N, PR or docs/checks row>)"; "found 0" is an answer. -->
 
 Fix proof:
 Prevents:
+Similar places:
 
 ## Reuse
 
