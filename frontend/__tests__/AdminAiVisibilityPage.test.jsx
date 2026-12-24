@@ -11,7 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/ai-visibility/page";
 
-const apiMock = vi.hoisted(() => ({ runs: [], down: false, post: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ runs: [], down: false, claude: {}, models: ["gemini", "claude"], post: vi.fn() }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/api", () => ({
   default: {
@@ -20,9 +20,9 @@ vi.mock("@/lib/api", () => ({
         data: {
           usage: {
             gemini: { day: 12, month: 40, day_limit: 400, month_limit: 4000 },
-            claude: { day: 120, month: 130, day_limit: 120, month_limit: 250 },
+            claude: { day: 120, month: 130, day_limit: 120, month_limit: 250, ...apiMock.claude },
           },
-          models: ["gemini", "claude"],
+          models: apiMock.models,
           runs: apiMock.runs,
         },
       }),
@@ -54,6 +54,8 @@ const renderPage = () =>
 beforeEach(() => {
   apiMock.runs = [];
   apiMock.down = false;
+  apiMock.claude = {};
+  apiMock.models = ["gemini", "claude"];
   apiMock.post.mockReset();
   Object.values(toastMock).forEach((f) => f.mockReset());
 });
@@ -94,6 +96,30 @@ describe("admin AI-visibility page", () => {
     expect(screen.getByTestId("ai-visibility-usage-month").textContent).toContain(
       "Gemini 40 מתוך 4000 המותרות",
     );
+  });
+
+  it("a model with no question left says so before anyone starts a test", async () => {
+    renderPage();
+    expect(await screen.findByTestId("ai-visibility-limit-claude")).toHaveTextContent("Claude הגיע למגבלה היומית");
+    expect(screen.queryByTestId("ai-visibility-limit-gemini")).toBeNull();
+  });
+
+  it.each([
+    ["both limits used up: the month's", { month: 250 }, "Claude הגיע למגבלה החודשית"],
+    ["one question left: nothing", { day: 119 }, null],
+  ])("%s", async (_name, claude, text) => {
+    apiMock.claude = claude;
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    const line = screen.queryByTestId("ai-visibility-limit-claude");
+    expect(line?.textContent.includes(text) ?? null).toBe(text ? true : null);
+  });
+
+  it("a model that is not connected has no limit line", async () => {
+    apiMock.models = ["gemini"];
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    expect(screen.queryByTestId("ai-visibility-limit-claude")).toBeNull();
   });
 
   it("a failed run says what happened and what to do next", async () => {

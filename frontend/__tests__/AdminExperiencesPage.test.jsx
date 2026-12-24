@@ -123,6 +123,19 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
+  // Both texts stay on the row after a later decision, so a row holds both.
+  it.each([
+    ["rejected", `${he.admin.experiences.modal.reject_label}: לא מתאים לאתר`],
+    ["changes_requested", `${he.admin.experiences.modal.changes_label}: חסרה כתובת`],
+    ["approved", null],
+  ])("an open %s row shows the text of its own decision", async (status, text) => {
+    await renderWith([{ ...PENDING, status, rejection_reason: "לא מתאים לאתר", admin_feedback: "חסרה כתובת" }]);
+    expect(screen.queryByTestId("admin-experience-decision-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PENDING.title }));
+    expect(screen.getByText(PENDING.description)).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-experience-decision-note")?.textContent ?? null).toBe(text);
+  });
+
   it("0 rows → the empty copy, and no table at all", async () => {
     await renderWith([]);
     expect(screen.getByText(X.empty)).toBeInTheDocument();

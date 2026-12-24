@@ -73,6 +73,24 @@ function modelLines(run) {
   });
 }
 
+/**
+ * The connected models with no question left, and which limit stopped them. The
+ * month wins when both are used up, as in the runner's limit_hit: a day's wait
+ * does not help.
+ * @param {z.infer<typeof Payload>} data
+ */
+function limitsReached({ models, usage }) {
+  const rows = [
+    { name: "gemini", model: MODEL_NAMES.gemini, use: usage.gemini },
+    { name: "claude", model: MODEL_NAMES.claude, use: usage.claude },
+  ];
+  return rows.flatMap(({ name, model, use }) => {
+    if (!models.includes(name)) return [];
+    if (use.month >= use.month_limit) return [{ name, model, limit: "month" }];
+    return use.day >= use.day_limit ? [{ name, model, limit: "day" }] : [];
+  });
+}
+
 /** @param {string | null} error */
 const errorKey = (error) =>
   error === null ? null : Object.hasOwn(KNOWN_ERRORS, error) ? KNOWN_ERRORS[error] : "other"; // eslint-disable-line security/detect-object-injection -- own keys only
@@ -193,6 +211,11 @@ export default function AdminAiVisibilityPage() {
           {data.models.length === 0 ? (
             <p className="text-sm text-danger">{t("no_keys")}</p>
           ) : null}
+          {limitsReached(data).map(({ name, model, limit }) => (
+            <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
+              {t("limit_reached", { model, limit })}
+            </p>
+          ))}
           <ul className="space-y-2">
             {data.runs.map((run) => (
               <li

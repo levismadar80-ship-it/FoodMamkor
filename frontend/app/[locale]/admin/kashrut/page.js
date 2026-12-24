@@ -294,7 +294,7 @@ export default function AdminKashrutPage() {
                           <ExternalLink
                             href={row.cert_url}
                             newTab
-                            className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
+                            className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
                           >
                             {t("kashrut.cert_view")}
                           </ExternalLink>

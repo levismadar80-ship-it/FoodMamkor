@@ -214,6 +214,11 @@ export default function AdminExperiencesPage() {
   );
 }
 
+function decisionNote(ex) {
+  if (ex.status === "rejected") return ex.rejection_reason;
+  return ex.status === "changes_requested" ? ex.admin_feedback : null;
+}
+
 // MEH-2426: the AI verdict rendered raw ("PENDING"). Labels are the ones the
 // column tooltip already defines (ממתין / דורש תיקון) plus the recipes queue's
 // approved/rejected; an unknown value still shows as-is rather than vanishing.
@@ -333,6 +338,16 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               {ex.requirements && (
                 <p>
                   <span className="font-medium">{t("experiences.requirements_label")}</span> {ex.requirements}
+                </p>
+              )}
+              {/* What the admin wrote to the host. Both texts stay on the row
+                  after a later decision, so each shows only in its own status. */}
+              {decisionNote(ex) && (
+                <p className="whitespace-pre-wrap" data-testid="admin-experience-decision-note">
+                  <span className="font-medium">
+                    {t(ex.status === "rejected" ? "experiences.modal.reject_label" : "experiences.modal.changes_label")}:
+                  </span>{" "}
+                  {decisionNote(ex)}
                 </p>
               )}
               {ex.moderation_reason && (

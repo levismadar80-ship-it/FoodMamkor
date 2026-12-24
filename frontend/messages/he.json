@@ -3927,6 +3927,30 @@
         "title": "הודעות שנחסמו בסביבת הבדיקות",
         "subtitle": "בסביבת הבדיקות וואטסאפ נשלח רק למספרים המאושרים. כאן רואים מה הייתה אמורה לומר כל הודעה אחרת.",
         "content": "תוכן ההודעה"
+      },
+      "kinds": {
+        "text": "הודעה חופשית",
+        "producer_welcome": "ברוכים הבאים למהמקור, לעסק",
+        "producer_approved": "בית העסק אושר, לעסק",
+        "producer_changes_requested": "בית העסק צריך תיקונים, לעסק",
+        "after_hours_response_he": "תשובה אוטומטית מחוץ לשעות הפעילות",
+        "vacation_response_he": "תשובה אוטומטית כשבית העסק בהפסקה, ללקוח",
+        "producer_otp": "קוד אימות",
+        "favorite_alert_he": "עדכון על בית עסק שמור, ללקוח",
+        "kashrut_expiry_reminder": "תעודת הכשרות עומדת לפוג, לעסק",
+        "rescue_codes_digest": "סלי ההפתעה לאיסוף היום, לעסק",
+        "admin_business_pending": "בית עסק מחכה לאישור, לאדמין",
+        "product_order_new": "הזמנה חדשה, לעסק",
+        "product_order_custom": "בקשה אישית חדשה, לעסק",
+        "product_order_waiting": "תזכורת על הזמנה, לעסק",
+        "product_order_confirmed": "ההזמנה אושרה, ללקוח",
+        "product_order_change": "בית העסק ביקש לשנות הזמנה, ללקוח",
+        "product_order_closed": "ההזמנה בוטלה, ללקוח",
+        "product_order_ready": "ההזמנה מוכנה, ללקוח",
+        "product_order_tomorrow": "תזכורת להזמנה של מחר, ללקוח",
+        "product_order_today": "תזכורת לאיסוף היום, ללקוח",
+        "owner_email_failing": "המיילים לעסק חוזרים, לעסק",
+        "other": "הודעה אחרת"
       }
     },
     "audit_log": {
@@ -4693,7 +4717,8 @@
         "other": "משהו השתבש באמצע הבדיקה. אם זה חוזר שוב ושוב, כדאי לבקש בדיקה טכנית."
       },
       "model_line": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, והזכיר את העסק ב-{pct}% מהתשובות שהחזיר",
-      "model_line_no_answers": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה"
+      "model_line_no_answers": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה",
+      "limit_reached": "{model} הגיע למגבלה {limit, select, day {היומית} other {החודשית}} של השאלות, ואפשר לבדוק בו כשהיא תתאפס."
     }
   },
   "events": {

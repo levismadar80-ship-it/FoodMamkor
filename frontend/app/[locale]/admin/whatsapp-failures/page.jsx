@@ -23,6 +23,7 @@ import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import { whatsappKindName } from "@/lib/whatsapp-kind";
 
 const STATUS_COLORS = {
   failed: "bg-danger-100 text-danger-800",
@@ -101,7 +102,7 @@ export default function AdminWhatsappFailuresPage() {
                   {shown.map((row) => (
                     <tr key={row.id} className="border-t border-border hover:bg-background/50">
                       <td className="px-5 py-3 font-mono text-xs"><span dir="ltr">{row.to_phone}</span></td>
-                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                         <span
                           className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${

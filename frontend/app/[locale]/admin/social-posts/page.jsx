@@ -280,7 +280,7 @@ export default function AdminSocialPostsPage() {
                         </td>
                         <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>
                           {row.producer_id ? (
-                            <Link className="text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
+                            <Link className="tap-area text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
                               {row.producer_name}
                             </Link>
                           ) : (
@@ -309,7 +309,7 @@ export default function AdminSocialPostsPage() {
                             {t(`social_posts.status.${row.status}`)}
                           </span>
                           {row.status === "published" && row.post_url && (
-                            <ExternalLink className="block text-xs text-primary underline" href={row.post_url} newTab>
+                            <ExternalLink className="tap-area block text-xs text-primary underline" href={row.post_url} newTab>
                               {t("social_posts.view_post")}
                             </ExternalLink>
                           )}

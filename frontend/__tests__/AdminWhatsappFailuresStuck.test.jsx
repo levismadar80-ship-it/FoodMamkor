@@ -68,6 +68,17 @@ describe("admin WhatsApp failures — stuck `accepted` rows (MEH-2122 Chunk E)",
     expect(screen.queryByTestId("whatsapp-stuck-hint")).toBeNull();
   });
 
+  it.each([
+    ["template[product_order_tomorrow_v4]", "תזכורת להזמנה של מחר, ללקוח"],
+    ["template[vacation_response_he_v2]", "תשובה אוטומטית כשבית העסק בהפסקה, ללקוח"],
+    ["text", "הודעה חופשית"],
+    ["template[added_next_year_v1]", "הודעה אחרת"],
+  ])("the kind %s is named in words", async (kind, name) => {
+    await renderWith([row({ status: "failed", kind })]);
+    expect(await screen.findByText(name)).toBeInTheDocument();
+    expect(screen.queryByText(kind)).toBeNull();
+  });
+
   it("no rows: the empty state and no hint", async () => {
     await renderWith([]);
     await screen.findByText(he.admin.whatsapp_failures.empty);
