@@ -33,7 +33,7 @@ const MUTED = "bg-surface text-fg-muted border-dashed border-border";
 // On a 375-390 phone five whole tiles show and a cut-off sixth says the row
 // scrolls sideways, as on Ontopo.
 const TILE =
-  "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
+  "shrink-0 min-w-12 px-1 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
 const STRIP = "flex gap-1.5 overflow-x-auto snap-x scroll-px-0.5 p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
 // Equal columns for a list of like options (the times of a day): every pill is
