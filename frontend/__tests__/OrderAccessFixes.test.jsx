@@ -6,9 +6,9 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ push: vi.fn() }),
-  Link: ({ href, children, prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: (await import("next/link")).default,
 }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})), get: vi.fn() } }));
 

@@ -156,6 +156,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
+  const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const inputRef = useRef(null);
 
   // MEH-1617: reverse index (rendered question → id) for the CURRENT locale.
@@ -177,6 +178,18 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const desktopQuery = useMediaQuery("(min-width: 768px)");
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
+
+  // MEH-4467: on a phone the panel covers the page a chat link opens. One
+  // listener on the panel, so every link in it closes it (Enter clicks too).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || isDesktop || !panel) return undefined;
+    const onClick = (/** @type {MouseEvent} */ e) => {
+      if (/** @type {Element} */ (e.target).closest("a[href]")) setOpen(false);
+    };
+    panel.addEventListener("click", onClick);
+    return () => panel.removeEventListener("click", onClick);
+  }, [open, isDesktop]);
 
   // The mobile launcher used to step aside on scroll-down (MEH-2499). On a
   // phone that read as a button that "does not stay in place" (Sapir, 31/10),
@@ -505,8 +518,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           style={panelStyle}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
-          // MEH-4467: on a phone the panel covers the page a chat link opens.
-          onClick={(e) => { if (!isDesktop && e.target.closest("a[href]")) setOpen(false); }}
+          ref={panelRef}
           aria-modal="false"
           data-yield-to-modal=""
           aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}

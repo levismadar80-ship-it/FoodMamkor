@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }) => <a href={href}>{children}</a>, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})) } }));
 // next/image as a plain <img> that forwards onError, so a failed load can be fired.
 vi.mock("next/image", () => ({

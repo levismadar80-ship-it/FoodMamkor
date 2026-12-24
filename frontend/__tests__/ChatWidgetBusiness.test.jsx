@@ -79,10 +79,9 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     post.mockResolvedValue({ data: { reply: "הכול כאן: /map" } });
     renderPage();
     fireEvent.click(screen.getByTestId("business-chat-open"));
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: B.prompts.delivery }));
-    });
-    fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("link")[0]);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: B.prompts.delivery }));
+    const [link] = await within(screen.getByRole("dialog")).findAllByRole("link");
+    fireEvent.click(link);
     expect(Boolean(screen.queryByRole("dialog"))).toBe(desktop);
   });
 
