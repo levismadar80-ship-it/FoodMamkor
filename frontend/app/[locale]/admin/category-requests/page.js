@@ -130,7 +130,7 @@ export default function AdminCategoryRequestsPage() {
                         </span>
                       </td>
                       <td
-                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:!w-auto max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
                         data-cell="actions"
                       >
                         <div className="flex flex-wrap gap-2">
