@@ -1689,8 +1689,7 @@
         "cart_reminder_hint": "Your consent covers every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
-        "privacy_line": "Your details go to the business for this order.",
-        "privacy_link": "Privacy policy"
+        "privacy_line": "Your details go to the business for this order."
       },
       "testimonials": {
         "heading": "What customers wrote to us",
