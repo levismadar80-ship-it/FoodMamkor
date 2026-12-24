@@ -1199,7 +1199,6 @@ export const SITE_CLAIMS = {
   "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
   "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
-  "join.demo.product_city": { sha: "f9deb3f8e7fb", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {
     sha: "2a66e6d191ec",
     claims: [

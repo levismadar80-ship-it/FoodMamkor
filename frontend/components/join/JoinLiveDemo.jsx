@@ -19,11 +19,12 @@ import SectionHeading from "@/components/ui/SectionHeading";
 // Sample cookies: a fixed price with no unit, so «הוספה» shows (can_add).
 // The photo is the demo bakery's, so the card is not a grey box.
 const SAMPLE_PRICE = 30;
-const SAMPLE_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-cookies.jpg";
+const SAMPLE_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235677/mehamakor/demo/ruach-hasadeh-cookies.jpg";
 const SAMPLE_ID = "join-demo";
 
 export default async function JoinLiveDemo() {
   const t = await getTranslations("join");
+  const cities = await getTranslations("modals.location.popular_cities");
   const card = {
     id: SAMPLE_ID,
     name: t("demo.product_name"),
@@ -31,7 +32,7 @@ export default async function JoinLiveDemo() {
     producer_id: SAMPLE_ID,
     producer_slug: null,
     producer_name: t("features.sample_label"),
-    producer_city: t("demo.product_city"),
+    producer_city: cities("haifa"),
     price_min: SAMPLE_PRICE,
     price_max: SAMPLE_PRICE,
     price_unit: null,
