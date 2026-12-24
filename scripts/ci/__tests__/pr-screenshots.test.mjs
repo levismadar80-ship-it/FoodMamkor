@@ -64,6 +64,7 @@ const browser = (name) => ({
               url = new URL(destination);
               if (url.origin !== ORIGIN) throw new Error("not a fixture URL");
               me = clicked = "";
+              if (routes.some(([m]) => typeof m === "function" && m(new URL(ORIGIN + "/api/new")))) log("open " + url.pathname + " answered");
               // STUB_ONCE: the page reads the user on its first opening only.
               const skip = env.STUB_NO_ME || (env.STUB_ONCE && opened++ > 0);
               // Another answer with the same field, which must reach the page as it is.
@@ -99,6 +100,7 @@ const browser = (name) => ({
             },
             url: () => url.href,
             viewportSize: () => viewport,
+            async setViewportSize(size) { viewport = size; },
             async screenshot({ path, fullPage }) {
               if (clicked || env.STEP_LOG) log("shot " + (fullPage ? "whole page" : "one screen"));
               writeFileSync(path, name + ":" + url.pathname + (env.STUB_ME ? me + other + clicked : "") + (env.STUB_TEXT ? ":" + text : ""));
@@ -167,7 +169,7 @@ function capture(t, body, extra = {}) {
     .map((m) => ({ ...m, shot: readFileSync(path.join(dir, m.file), "utf8") }));
   // One browser's steps, up to the shot of the state.
   const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("webkit ")).map((l) => l.slice(7));
-  return { shots, steps: lines.slice(0, lines.findIndex((l) => l.startsWith("shot ")) + 1) };
+  return { shots, steps: lines.slice(0, lines.findIndex((l) => l.startsWith("shot ")) + 1), lines };
 }
 const captureStates = (t, body, extra = {}) =>
   capture(t, body, { DEMO_CONSUMER_PASSWORD: "stub", STUB_ME: "1", ...extra }).shots;
@@ -220,6 +222,20 @@ test("an answer step fills in only for a route the server does not have", (t) =>
   assert.deepEqual(steps.slice(0, 3), ['server 404 -> {"center":{"lat":32.9,"lng":35}}', "server 200 -> its own answer", "click #go"]);
 });
 
+test("a pretended answer is in place before the page opens, replaces a real one, and ends with its shot", (t) => {
+  const line = 'pretend /api/new with {"open":true} click #go';
+  const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`, { STUB_ANSWER: "1" });
+  assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
+  assert.deepEqual(lines, [
+    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "shot whole page",
+  ]);
+});
+
+test("a pretended answer never says who is signed in", (t) => {
+  const { shots } = runState(t, '/map pretend /api/auth/me with {"role":"admin"} click #go');
+  assert.match(shots[0].error, /cannot read this part of the Screenshot state line: pretend \/api\/auth\/me/);
+});
+
 test("an answer step with broken JSON is reported", (t) => {
   const { shots } = runState(t, "/map answer /api/new with {nope} click #go");
   assert.ok(shots[0].error);
@@ -236,6 +252,17 @@ test("a `hold` state is shot while its request waits, and the page after it is l
   assert.deepEqual([clicked.state, clicked.error, clicked.shot], ["hold /list click #tab", null, "webkit:/food:loading"]);
   const [missed] = run("/food hold /other");
   assert.match(missed.error, /no request to \/other/);
+});
+
+test("`at` shoots the state once, at its own width, and the pages keep theirs", (t) => {
+  const shots = captureStates(t, "Screenshot pages: /food\nScreenshot state: /food at 320 show footer\nScreenshot state: /food at 1440 click #a");
+  assert.deepEqual(shots.map((s) => [s.browser, s.viewport.width, s.state, s.error]), [
+    ["webkit", 320, "at 320 show footer", null], ["webkit", 390, undefined, null],
+    ["chromium", 1440, "at 1440 click #a", null], ["chromium", 1280, undefined, null],
+  ]);
+  for (const s of captureStates(t, "Screenshot pages: /food\nScreenshot state: /food at 100 click #a").filter((x) => x.state)) {
+    assert.match(s.error, /cannot read this part of the Screenshot state line: at 100 click #a/);
+  }
 });
 
 const PAGE = "Screenshot pages: /my-orders\n";
