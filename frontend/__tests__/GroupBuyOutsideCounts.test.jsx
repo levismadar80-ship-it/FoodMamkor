@@ -92,10 +92,10 @@ describe("GroupBuyOutsideCounts", () => {
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { outside_units: 6 }));
   });
 
-  it("has no units field and no slash number in a group with no caps", () => {
+  it("has no units field and no «of N» in a group with no caps", () => {
     show({});
     expect(screen.queryByLabelText(UNITS)).toBeNull();
-    expect(screen.queryByText(/^\/ /)).toBeNull();
+    expect(screen.queryByText(/^מתוך/)).toBeNull();
   });
 
   it("shows the server's words when a save is refused", async () => {

@@ -89,15 +89,14 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
       setAsking(kind);
     });
 
-  /** @param {"outside_participants" | "outside_units"} field @param {number} n @returns {Promise<number>} */
+  /** @param {"outside_participants" | "outside_units"} field @param {number} n @returns {Promise<void>} */
   const save = async (field, n) => {
     const change = field === "outside_participants" ? goalChange(gb, n) : null;
     // The field puts the stored number back when this rejects.
     if (change && !(await ask(change))) throw new Error("not confirmed");
     try {
-      const { data } = await api.patch(`/group-buys/${gb.id}/settings`, { [field]: n });
-      await onSaved();
-      return data?.[field] ?? n;
+      await api.patch(`/group-buys/${gb.id}/settings`, { [field]: n });
+      await onSaved(); // reloads the row: the field shows the stored number
     } catch (error) {
       showToast.error(detailToMessage(/** @type {any} */ (error).response?.data?.detail) || t("failed"));
       throw error;
@@ -105,7 +104,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
   };
 
   const hint = `outside-hint-${gb.id}`;
-  const row = "flex-wrap justify-between sm:justify-start";
+  const row = "justify-between sm:justify-start";
   return (
     <div className="mt-4 pt-4 border-t border-border space-y-2" data-testid="group-buy-outside-counts">
       <SignupCountField
@@ -113,7 +112,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
         label={t("people_label")}
         value={gb.outside_participants ?? 0}
         max={gb.max_participants == null ? PEOPLE_MAX : freePlaces(gb.max_participants, gb.commits_count)}
-        cap={gb.max_participants}
+        cap={gb.max_participants ?? undefined}
         onSave={(n) => save("outside_participants", n)}
         describedBy={hint}
         className={row}
