@@ -2822,7 +2822,8 @@
         "nav_details": "Business details",
         "nav_delivery": "Delivery & payment",
         "nav_events": "Events & experiences",
-        "nav_orders": "Orders"
+        "nav_orders": "Orders",
+        "nav_tools": "Tools"
       },
       "form": {
         "errors": {

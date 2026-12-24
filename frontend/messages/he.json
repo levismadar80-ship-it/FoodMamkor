@@ -2822,7 +2822,8 @@
         "nav_details": "פרטי העסק",
         "nav_delivery": "משלוח ותשלום",
         "nav_events": "אירועים וחוויות",
-        "nav_orders": "הזמנות"
+        "nav_orders": "הזמנות",
+        "nav_tools": "כלים"
       },
       "form": {
         "errors": {
