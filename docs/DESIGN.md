@@ -1646,7 +1646,8 @@ Every question that opens to its answer is `components/FaqRow.jsx` inside its
 a green caret at the end, closed on load. Never a box per question.
 Any other row that opens is `ui/DisclosureRow`. `/join` and the tool guides under
 it still draw their own and move over once the open changes to those files land.
-`design-system/no-html-details` counts any new hand-written `<details>`.
+The one-line «how it works» on `/group-buys` is help beside the title, not a
+question list. `design-system/no-html-details` counts any new hand-written `<details>`.
 
 ## Struck prices (MEH-3465, 21/11/2026)
 
