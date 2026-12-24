@@ -132,6 +132,11 @@ run it locally: `npx playwright test <spec> --project=desktop
   rescued it, so only WebKit went red). Use the
   spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
   `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
+- **Open a business card by its name or photo, not by its middle.** A click on
+  the whole `producer-card` lands on its centre, and on desktop a wide badge
+  can sit there: the badge opens its explanation and no page opens, which reads
+  as a frozen click (24/12, run 51556655301). Click
+  `card.getByRole("heading", { level: 3 })` or `producer-card-media`.
 
 - **A seeded row's id is read at run time, never copied from the CI seed
   (MEH-4408).** CI's database is fresh, so its ids follow the seed's order;
