@@ -33,15 +33,21 @@ import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
 
 const THUMB_PX = 160;
+const SMALL_THUMB_PX = 64;
 
-/** The card's body: photo, name, business, price. */
-function CardBody({ card }) {
+/**
+ * The card's body: photo, name, business, price. `textRow` drops the big
+ * square: a product without a photo gets no letter tile (24/12/2026), and a
+ * row of mixed products shows the photos it has as small thumbnails.
+ */
+function CardBody({ card, textRow }) {
   const t = useTranslations("producers.product_results");
   const cityLabel = useCityLabel();
   return (
     <>
-      <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />
-      <span className="flex flex-1 flex-col gap-0.5 p-3">
+      {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
+      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 rounded-md ms-3 mt-3" decorative />}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 p-3">
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">{card.name}</span>
         <span className="text-xs text-fg-muted line-clamp-1" data-testid="search-product-business">
           {card.producer_city ? t("business_in_city", { business: card.producer_name, city: cityLabel(card.producer_city) }) : card.producer_name}
@@ -55,12 +61,15 @@ function CardBody({ card }) {
 }
 
 /**
- * @param {{ card: any, demo?: boolean }} props
+ * @param {{ card: any, demo?: boolean, textRow?: boolean }} props
  *   `demo`: no link and no cart; the counter moves on screen only.
+ *   `textRow`: forced by a row in which some product has no photo.
  */
-export default function SearchProductCard({ card, demo = false }) {
+export default function SearchProductCard({ card, demo = false, textRow = false }) {
   const t = useTranslations("producers.product_results");
   const tError = useTranslations("error");
+  const asText = textRow || !card.image_url;
+  const bodyClass = asText ? "flex flex-1 items-start" : "flex flex-1 flex-col";
   const producerId = String(card.producer_id);
   const key = String(card.id);
   const [demoQty, setDemoQty] = useState(0);
@@ -100,12 +109,12 @@ export default function SearchProductCard({ card, demo = false }) {
   return (
     <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       {demo ? (
-        <div className="flex flex-1 flex-col">
-          <CardBody card={card} />
+        <div className={bodyClass}>
+          <CardBody card={card} textRow={asText} />
         </div>
       ) : (
-        <Link href={href} className="flex flex-1 flex-col focus-ring rounded-t-lg">
-          <CardBody card={card} />
+        <Link href={href} className={`${bodyClass} focus-ring rounded-t-lg`}>
+          <CardBody card={card} textRow={asText} />
         </Link>
       )}
       {card.can_add && (

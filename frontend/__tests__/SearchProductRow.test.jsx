@@ -81,9 +81,15 @@ describe("SearchProductRow", () => {
     const flyRow = within(screen.getByTestId("search-product-card"));
     expect(screen.getByTestId("search-product-card").dataset.cartFly).toBe("");
     expect(flyRow.getByTestId("order-add")).toBeTruthy();
-    expect(flyRow.getByTestId("product-thumb")).toBeTruthy();
+    // No photo: a text card, never a square with the product's first letter.
+    expect(flyRow.queryByTestId("product-thumb")).toBeNull();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
+  });
+
+  it("a photo on every product keeps the photo cards", async () => {
+    renderRow([card({ image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" })]);
+    expect(within(await screen.findByTestId("search-product-card")).getByTestId("product-thumb")).toBeTruthy();
   });
 
   it("many products from several businesses: one card each", async () => {

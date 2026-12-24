@@ -1345,13 +1345,22 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* One mount of each action, below the pinned rows. MEH-3080
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
+      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
+      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
+      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
+
+      {/* One mount of each action, below the pinned rows and, on a search, below
+          the product and offer rows, so the count sits on the businesses it counts. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
-        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
             <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
@@ -1363,14 +1372,6 @@ export default function ProducersClient({
           </div>
         </div>
       )}
-
-      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
-          desktop instead of sitting beside the sort. */}
-      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
-      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
-      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
-      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
 
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
