@@ -30,6 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import ImageWithFallback from "@/components/ImageWithFallback";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import Dialog from "@/components/ui/Dialog";
@@ -148,10 +149,10 @@ function Proposal({ order, busy, onAccept, onCancel }) {
         <p>{t("to_pay", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) })}</p>
       )}
       {p.note && <p className="text-fg-muted">{p.note}</p>}
-      <div className="flex flex-wrap gap-2 pt-1">
+      <ActionRow className="pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -190,10 +191,10 @@ function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
         <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        <ActionRow>
           <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
-        </div>
+          <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        </ActionRow>
       </div>
     </Dialog>
   );
@@ -208,10 +209,10 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        <ActionRow>
           <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        </ActionRow>
       </div>
     </Dialog>
   );
@@ -377,14 +378,14 @@ export function OrderStatusView({ order, onChange, refOf }) {
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
-        <div className="flex flex-wrap gap-3" data-testid="order-actions">
+        <ActionRow data-testid="order-actions">
           {canChangeOrder(order) && (
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           )}
           {view.cancel === "cancel" && (
             <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
           )}
-        </div>
+        </ActionRow>
       )}
       {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       {/* MEH-3620: the business's verified-review link, sent only once handed. */}

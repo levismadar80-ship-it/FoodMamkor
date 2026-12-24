@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
@@ -103,7 +104,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
               producer: review.producer_name || t("reviews.default_producer"),
             })}
           </p>
-          <div className="flex gap-3 justify-start">
+          <ActionRow>
             <Button disabled={removing} onClick={remove} variant="danger" size="sm">
               {t("reviews.remove_reply")}
             </Button>
@@ -116,7 +117,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
             >
               {t("common.cancel")}
             </Button>
-          </div>
+          </ActionRow>
         </Dialog>
       )}
     </div>

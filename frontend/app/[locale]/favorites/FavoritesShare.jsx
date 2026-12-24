@@ -16,6 +16,7 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ShareNetwork, X } from "@phosphor-icons/react";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import Dialog from "@/components/ui/Dialog";
@@ -111,13 +112,13 @@ function StopShare({ busy, stop }) {
   return (
     <div className="space-y-2" role="group" aria-labelledby="favorites-share-stop-note">
       <p id="favorites-share-stop-note" className="text-sm text-text">{t("stop_note")}</p>
-      <div ref={focusButton} className="flex flex-wrap gap-2">
+      <ActionRow ref={focusButton}>
         {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
-        <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
+        <Button variant="outlined" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
         <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
           {t("stop")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

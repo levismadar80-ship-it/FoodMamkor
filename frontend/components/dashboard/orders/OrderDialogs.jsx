@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
@@ -67,10 +68,10 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
         <h2 id={id} className="font-bold text-lg text-text">{title}</h2>
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" type="button" onClick={onClose} data-autofocus>{t("back")}</Button>
+        <ActionRow>
           <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
-        </div>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{t("back")}</Button>
+        </ActionRow>
       </div>
     </Dialog>
   );

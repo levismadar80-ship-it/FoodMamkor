@@ -24,6 +24,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { validateIsraeliPhone } from "@/lib/validators";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -597,7 +598,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
 
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button
             type="submit"
             disabled={!canSave || saving}
@@ -605,10 +606,10 @@ function PasswordChangeCard({ isOAuth, provider }) {
           >
             {saving ? t("submit_saving") : t("submit_cta")}
           </Button>
-          <Button variant="ghost" size="lg" disabled={saving} onClick={() => toggle(false)}>
+          <Button variant="outlined" size="lg" disabled={saving} onClick={() => toggle(false)}>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </form>}
     </section>
   );

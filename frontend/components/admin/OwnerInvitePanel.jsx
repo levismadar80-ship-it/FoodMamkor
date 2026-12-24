@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerInviteCreatedSchema } from "@/lib/api-responses";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -419,19 +420,19 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
           >
             <span className="leading-relaxed text-text">{t("consent")}</span>
           </Checkbox>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <ActionRow>
             <Button type="submit" data-testid="owner-invite-submit" disabled={!canSubmit} variant="primary" size="sm">
               {busy ? t("sending") : t("send")}
             </Button>
-            <Button type="button" onClick={() => setOpen(false)} variant="secondary" size="sm">
+            <Button type="button" onClick={() => setOpen(false)} variant="outlined" size="sm">
               {t("cancel_form")}
             </Button>
-          </div>
+          </ActionRow>
         </form>
       )}
 
       {!owner && !open && (
-        <div className="flex flex-col sm:flex-row gap-2">
+        <ActionRow>
           {/* MEH-4273: ONE button. No invite yet → it opens the consent form
               (the server needs the name, the note and the tick). An invite is
               pending → it mints a fresh link for the same invite (resend), so
@@ -466,7 +467,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               {t("cancel_invite")}
             </Button>
           )}
-        </div>
+        </ActionRow>
       )}
     </section>
   );

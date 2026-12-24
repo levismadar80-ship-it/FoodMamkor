@@ -41,6 +41,7 @@ import {
   ScanForSignupRegisterProducerImportScanPostResponse as ScanOut,
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
 } from "@/lib/generated/api.zod";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
@@ -270,12 +271,12 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </form>
     );
   }
@@ -289,14 +290,14 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-pick"
             leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {t("file_cta")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </section>
     );
   }
@@ -310,14 +311,14 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-wolt-pick"
             leadingIcon={<Storefront size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </section>
     );
   }

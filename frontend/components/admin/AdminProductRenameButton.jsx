@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DraftProductSchema } from "@/lib/api-responses";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -88,14 +89,14 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
         required
       />
       {error && <InlineMessage data-testid="draft-product-rename-error">{error}</InlineMessage>}
-      <span className="flex gap-2">
+      <ActionRow>
         <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="draft-product-rename-save">
           {tCommon("save")}
         </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setOpen(false)}>
+        <Button type="button" variant="outlined" size="sm" disabled={saving} onClick={() => setOpen(false)}>
           {tCommon("cancel")}
         </Button>
-      </span>
+      </ActionRow>
     </form>
   );
 }

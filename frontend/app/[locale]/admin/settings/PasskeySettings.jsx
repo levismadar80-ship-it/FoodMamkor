@@ -24,6 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { copyText } from "@/lib/clipboard";
 import { createPasskey, getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -57,12 +58,12 @@ function CodesOnce({ codes, onDone }) {
           <li key={c}>{c}</li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button variant="outlined" onClick={() => copyText(codes.join("\n"))}>
           {t("codes_copy")}
         </Button>
         <Button onClick={onDone}>{t("codes_done")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
