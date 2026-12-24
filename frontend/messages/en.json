@@ -9264,7 +9264,6 @@
           "guide_link": "In the guide: three ways to share your orders",
           "open": "Add someone",
           "empty": "You haven't added anyone yet. Orders reach only you.",
-          "failed": "We couldn't load the list.",
           "status": {
             "live": "Orders go there",
             "waiting": "Not confirmed yet",

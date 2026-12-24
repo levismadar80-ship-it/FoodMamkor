@@ -94,7 +94,9 @@ export function MissingStepLine({ step, onRetry }) {
       <span>
         {tr(STEP_KEYS[step])}{" "}
         {failed && (
-          <Button type="button" variant="outlined" size="sm" onClick={onRetry} className="block mt-2" data-testid="order-preview-retry">{tError("retry")}</Button>
+          <span className="block mt-2">
+            <Button type="button" variant="outlined" size="sm" onClick={onRetry} data-testid="order-preview-retry">{tError("retry")}</Button>
+          </span>
         )}
         {!failed && (
           // MEH-4561: the address is set with her places, not on the orders tab.
