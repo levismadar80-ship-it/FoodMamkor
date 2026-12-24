@@ -178,13 +178,15 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
     producer = db.get(Producer, statement.producer_id)
     account = billing_month.account_for(db, producer, month)
     written = statement.sent_at or statement.created_at
-    # A booking cancelled before the summary was written is not in it.
+    # A booking cancelled before the summary was written is not in it, and
+    # neither is one of a day with no approved track.
     events = [
         e
         for e in billing_month.events_of(db, statement.producer_id, month).order_by(
             BillableEvent.occurred_at, BillableEvent.id
         )
-        if e.status == "counted" or as_utc(e.voided_at) >= as_utc(written)
+        if account.counts(billing_month.booking_of(e).day())
+        and (e.status == "counted" or as_utc(e.voided_at) >= as_utc(written))
     ]
     reports = {
         r.billable_event_id: r
@@ -235,12 +237,14 @@ def report_booking(
     locked by the caller, so it cannot close in the middle."""
     if not can_report(statement):
         raise ReportRefused("billing_report_closed")
+    month = billing_month.month_of(statement)
     event: Any = (
-        billing_month.events_of(db, producer.id, billing_month.month_of(statement))
+        billing_month.events_of(db, producer.id, month)
         .filter(BillableEvent.id == event_id, BillableEvent.status == "counted")
         .first()
     )
-    if event is None:
+    account = billing_month.account_for(db, producer, month)
+    if event is None or not account.counts(billing_month.booking_of(event).day()):
         raise ReportRefused("billing_report_no_booking")
     known = db.query(BillingAdjustment.id).filter(
         BillingAdjustment.billable_event_id == event_id,
@@ -261,7 +265,7 @@ def report_booking(
         db,
         admin_digest.APPROVE,
         f"{_sanitize_wa_param(str(producer.name))}: דיווח על הזמנה שלא התקיימה, "
-        f"מהסיכום של {billing_month.month_words(billing_month.month_of(statement))}. "
+        f"מהסיכום של {billing_month.month_words(month)}. "
         f"לתשובה: {settings.frontend_url.rstrip('/')}/admin/billing",
     )
     db.commit()

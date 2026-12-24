@@ -132,8 +132,15 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const written = (text) => text.replace(/=\d+ (?=\{)/g, "");
     const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
     for (const key of keys("he")) {
-      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]).replace(/(בסעיף|section) 11(?=\.)/, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
       expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
+    }
+  });
+
+  it("the approval names the section the payment terms are in", () => {
+    for (const [locale, words] of [["he", "בסעיף"], ["en", "section"]]) {
+      const number = MESSAGES[locale]["terms.sections.pricing.title"].match(/^\d+/)[0];
+      expect(MESSAGES[locale]["dashboard.producer.billing.approve"]).toContain(`${words} ${number}.`);
     }
   });
 
@@ -161,16 +168,16 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     // Four uses: the reminder window, the dispute deadline, our answer and
     // the settling after the answer.
     ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
-    ["terms.sections.pricing.early", ["earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
+    ["terms.sections.pricing.early", ["earlyMonths", "earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
     ["terms.sections.pricing.change", ["priceChangeDays"]],
     // MEH-3420: the launch joiner gets the subscription as a gift, so the
     // sentence names the fee it waives and the notice before it ends.
-    ["pricing.page.early_body", ["earlyMonths", "monthly", "noticeDays", "subBagFee", "subPercent"]],
+    ["pricing.page.early_body", ["earlyMonths", "monthly", "noticeDays", "noticeDays", "subBagFee", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
     ["pricing.page.change_body", ["priceChangeDays"]],
     ["pricing.page.trial_body", ["trialDays"]],
     ["terms.sections.pricing.trial", ["trialDays"]],
-    ["terms.sections.pricing.threshold", ["threshold"]],
+    ["terms.sections.pricing.threshold", ["threshold", "threshold"]],
     ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
     ["pricing.page.notice_body", ["noticeDays"]],
     ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],
@@ -192,7 +199,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(pick(/\| חודשי \| (\d+) ₪ לחודש/, "monthly")).toBe(list.subscription.monthly);
     expect(pick(/\| שנתי \| (\d+) ₪ לשנה/, "yearly")).toBe(list.subscription.yearly);
     expect(pick(/הרשמה לאירוע בתשלום \| ([\d.]+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
-    expect(pick(/קבוצת רכישה שנסגרה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/קבוצת רכישה שהושלמה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
     expect(pick(/שקית הצלה שנאספה \| (\d+) ₪ לשקית/, "bag fee")).toBe(list.commission.rescueBagFee);
     expect(pick(/מנוי משלם עמלה מופחתת: ([\d.]+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
     expect(pick(/ו-(\d+) ₪ לשקית במקום/, "subscriber bag fee")).toBe(list.subscriberCommission.rescueBagFee);

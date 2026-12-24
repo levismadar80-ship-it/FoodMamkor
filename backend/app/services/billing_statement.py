@@ -19,6 +19,8 @@ The rules, each held by tests/test_meh3180_monthly_statement.py:
   - A booking keeps the rates of the list it was recorded under.
   - No monthly cap.
   - Nothing is due for a day before `billed_from` (the end of the notice).
+  - A booking counted on a day with no approved track is in no sum: not in the
+    commission, not toward the threshold (§11 «nochoice»).
   - A launch joiner pays the subscriber's rates with no subscription fee for
     the first `launch_joiner_months` months in which it was charged.
   - A later joiner pays no commission in its first `trial_days` days.
@@ -105,6 +107,25 @@ class Account:
     # was then, not today's.
     joiner_months_used: int = 0
     subscriptions: Sequence[Subscription] = ()
+    # The days the owner approved a track for, as (first day, first day after;
+    # None = still running). Empty = never approved, so nothing is due.
+    approved: Sequence[tuple[date, date | None]] = ()
+
+    def counts(self, day: date) -> bool:
+        """Is a booking of this day in the month's sum?"""
+        if self.billed_from is None or day < self.billed_from:
+            return False
+        return any(
+            starts <= day and (ends is None or day < ends)
+            for starts, ends in self.approved
+        )
+
+    def has_counted_day(self, month: Month) -> bool:
+        first, after = month.start().date(), month.next().start().date()
+        return any(
+            starts < after and (ends is None or ends > max(first, starts))
+            for starts, ends in self.approved
+        )
 
     def is_launch_joiner(self) -> bool:
         return self.launch_over_from is None or self.joined_on < self.launch_over_from
@@ -172,7 +193,7 @@ def _refuse_double_payment(account: Account, month: Month) -> None:
 def booking_commission(account: Account, booking: Booking) -> int:
     """One booking's commission, in a month that passed the threshold."""
     day = booking.day()
-    if account.billed_from is None or day < account.billed_from:
+    if not account.counts(day):
         return 0
     if account.in_trial(day):
         return 0
@@ -196,14 +217,16 @@ def booking_commission(account: Account, booking: Booking) -> int:
 def monthly_statement(
     month: Month, bookings: Sequence[Booking], account: Account
 ) -> Statement:
-    """What `account` owes for `month`. Rows of other months and voided rows
-    are ignored, so a caller may pass more than the month."""
+    """What `account` owes for `month`. Rows of other months, voided rows and
+    rows of days with no approved track are ignored, so a caller may pass more
+    than the month."""
     _refuse_double_payment(account, month)
     rows = [
         b
         for b in bookings
         if b.status == "counted"
         and month.start() <= b.occurred_at < month.next().start()
+        and account.counts(b.day())
     ]
     pl = month.price_list()
     value = sum(b.base_amount_agorot for b in rows)

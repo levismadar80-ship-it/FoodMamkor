@@ -64,8 +64,9 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 logger = logging.getLogger(__name__)
 
 KIND_SUMMARY = "billing_month"
-# The states that are charged. `unpaid` still owes for what it receives.
-BILLED_STATES = ("active", "unpaid")
+# The states that may have a month to sum up. `unpaid` still owes for what it
+# receives, and `page_only` for the days before its approved track ended.
+BILLED_STATES = ("active", "unpaid", billing_track.STOPPED_STATE)
 CANCELLED_AFTER_SUMMARY = "הזמנות שבוטלו אחרי שהסיכום נשלח"
 
 
@@ -128,9 +129,10 @@ def account_for(db: Session, producer: Any, month: Month) -> Account:
         db.query(BillingTrack)
         .filter(
             BillingTrack.producer_id == producer.id,
-            BillingTrack.track.in_(("monthly", "yearly")),
+            BillingTrack.track.in_(billing_track.OFFERED_TRACKS),
         )
         .order_by(BillingTrack.starts_on)
+        .all()
     )
     return Account(
         joined_on=as_utc(producer.created_at).astimezone(ISRAEL_TZ).date(),
@@ -138,8 +140,11 @@ def account_for(db: Session, producer: Any, month: Month) -> Account:
         launch_over_from=pricing.LAUNCH_OVER_FROM,
         joiner_months_used=_joiner_months_used(db, producer, month),
         subscriptions=tuple(
-            Subscription(t.track, t.starts_on, t.ends_before) for t in tracks
+            Subscription(t.track, t.starts_on, t.ends_before)
+            for t in tracks
+            if t.track != "commission"
         ),
+        approved=tuple((t.starts_on, t.ends_before) for t in tracks),
     )
 
 
@@ -200,9 +205,11 @@ def _fill_statement(statement: Any, computed: Statement) -> None:
     statement.status = "nothing_due" if statement.total_agorot == 0 else "draft"
 
 
-def _missing_months(db: Session, producer_id: Any) -> list[Month]:
+def _missing_months(db: Session, producer: Any) -> list[Month]:
     """The finished months since charging began that have no statement, oldest
-    first: a month's reduced rate depends on the ones before it."""
+    first: a month's reduced rate depends on the ones before it. A month with
+    no approved day gets none: there is nothing to sum up."""
+    producer_id = producer.id
     first = billed_from(db, producer_id)
     if first is None:
         return []
@@ -218,8 +225,9 @@ def _missing_months(db: Session, producer_id: Any) -> list[Month]:
         Month(first.year, first.month),
         [],
     )
+    account = account_for(db, producer, month)
     while month.start() < now.start():
-        if month.start().date() not in known:
+        if month.start().date() not in known and account.has_counted_day(month):
             missing.append(month)
         month = month.next()
     return missing
@@ -238,7 +246,7 @@ def write_statements(db: Session) -> int:
     for producer in billed:
         try:
             with db.begin_nested():
-                for month in _missing_months(db, producer.id):
+                for month in _missing_months(db, producer):
                     row = BillingStatement(
                         producer_id=producer.id, month=month.start().date()
                     )

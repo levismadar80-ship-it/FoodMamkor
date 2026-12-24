@@ -31,18 +31,21 @@ from sqlalchemy.orm import Session
 from app.models.billing import BillableEvent
 from app.pricing import (
     AGOROT_PER_SHEKEL,
+    billing_is_on,
     booking_fee_agorot,
     current_price_list,
     rescue_bag_fee_agorot,
 )
+from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services import billing_track
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
     participant_unit_price,
 )
 from app.models.models import Registration
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +73,20 @@ class _Booking:
     quantity: int
     base_amount_agorot: int
     fee_agorot: int
+    # When the customer sent it. None = just now (a sign-up).
+    placed_at: datetime | None = None
+
+
+def _counted_at(db: Session, booking: _Booking) -> datetime:
+    """The moment the booking counts from: now. A booking the customer sent on
+    a day with no approved track is written to that day instead, so it stays
+    outside every charged day and every monthly sum (terms §11, «nochoice»)."""
+    now = _now()
+    if booking.placed_at is None or not billing_is_on():
+        return now
+    placed: Any = as_utc(booking.placed_at)
+    day = placed.astimezone(ISRAEL_TZ).date()
+    return now if billing_track.approved_on(db, booking.producer_id, day) else placed
 
 
 def _record(db: Session, booking: _Booking) -> None:
@@ -103,7 +120,7 @@ def _record(db: Session, booking: _Booking) -> None:
                     producer_ref=booking.producer_id,
                     kind=booking.kind,
                     source_id=booking.source_id,
-                    occurred_at=_now(),
+                    occurred_at=_counted_at(db, booking),
                     created_at=_now(),
                     quantity=max(booking.quantity, 1),
                     base_amount_agorot=booking.base_amount_agorot,
@@ -176,6 +193,7 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
                 quantity=max(commit.quantity or 1, 1),
                 base_amount_agorot=base,
                 fee_agorot=booking_fee_agorot(base),
+                placed_at=commit.created_at,
             ),
         )
 
@@ -202,6 +220,7 @@ def record_product_order_handed(db: Session, order: Any) -> None:
             quantity=1,
             base_amount_agorot=base,
             fee_agorot=booking_fee_agorot(base),
+            placed_at=order.created_at,
         ),
     )
 
@@ -224,6 +243,7 @@ def count_bag_and_commit(db: Session, order: Any) -> None:
             quantity=qty,
             base_amount_agorot=max((offer.price_agorot if offer else 0) or 0, 0) * qty,
             fee_agorot=rescue_bag_fee_agorot(qty),
+            placed_at=order.created_at,
         ),
     )
     db.commit()
