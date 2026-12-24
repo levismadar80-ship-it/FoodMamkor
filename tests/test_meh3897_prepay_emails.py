@@ -269,6 +269,33 @@ def test_the_owner_cancel_of_a_funded_group_lists_every_member(client, db, notes
     assert "₪" not in body  # a deposit's size is the business's
 
 
+REFUND_LINE = "אם כבר שילמתם, הכסף עבר ישירות לבית העסק. פנו אל"
+
+
+def test_a_member_of_a_cancelled_funded_group_is_told_whom_to_ask(
+    client, db, notes, monkeypatch
+):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.group_buy_notifications.send_email",
+        lambda to, _s, body, **_kw: sent.append((to, body)),
+    )
+    gb, owner, (a, _b) = _group(db, info=DEPOSIT)
+
+    def page():
+        return client.get(f"/group-buys/{gb.id}", headers=auth_header(a)).json()
+
+    assert page()["refund_note"] is False  # still on: nothing to return
+    client.patch(
+        f"/group-buys/{gb.id}/status",
+        json={"status": "cancelled", "expected_status": "funded"},
+        headers=auth_header(owner),
+    )
+    assert page()["refund_note"] is True
+    (body,) = [b for to, b in sent if to == a.email]
+    assert REFUND_LINE in body
+
+
 def test_the_daily_close_of_a_group_that_fell_back_tells_the_business(db, notes):
     gb, _owner, _users = _group(db)
     gb.status = "open"  # funded once, then someone left
@@ -619,6 +646,24 @@ def test_a_business_taken_off_the_site_lists_the_unmarked_reservations(
     assert "בית העסק כבר לא מופיע במהמקור, ולכן סל ההפתעה בוטל" in body
     assert f"• קוד {unmarked['pickup_code']}: 15 ₪" in body
     assert marked["pickup_code"] not in body  # it gets the certain email instead
+
+
+def test_a_buyer_who_may_have_prepaid_a_cancelled_bag_is_told_whom_to_ask(
+    client, db, shop, rescue_on, outbox
+):
+    _pay(db, shop["producer"].id, ADVANCE)
+    offer = _seed_offer(db, shop["location"])
+    own, order = _reserve(client, db, offer, "own-cancel@example.com")
+    _reserve(client, db, offer, "shop-cancel@example.com")
+    outbox.clear()
+    client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(own))
+    client.post(
+        f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"])
+    )
+    for email in ("own-cancel@example.com", "shop-cancel@example.com"):
+        (body,) = [b for to, _s, b in outbox if to == email]
+        assert f"{REFUND_LINE} {shop['producer'].name} לגבי ההחזר." in body
+        assert "אין מה לשלם" not in body
 
 
 def test_a_business_taken_off_the_site_without_a_link_gets_no_list(

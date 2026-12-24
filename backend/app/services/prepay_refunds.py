@@ -110,6 +110,22 @@ def _timing(row: Any, producer: Producer | None) -> str | None:
     return refund_timing(row.prepay_timing, producer.payment_info if producer else None)
 
 
+def bag_may_have_paid(order: RescueOrder, producer: Producer) -> bool:
+    """Could this buyer have paid for the bag ahead?"""
+    return order.paid_at is not None or _timing(order, producer) is not None
+
+
+def group_may_have_paid(gb: GroupBuy) -> bool:
+    """Could anyone in the group have paid ahead (for the one email to all)?"""
+    return any(member_may_have_paid(gb, c) for c in gb.commits)
+
+
+def member_may_have_paid(gb: GroupBuy, commit: GroupBuyCommit) -> bool:
+    """Could this member have paid ahead? The same two tests that decide
+    whether the business is told to return money (never that she did pay)."""
+    return _gb_could_be_paid(gb) and _timing(commit, gb.producer) is not None
+
+
 def _mails(db: Session, producer: Producer, subject: str, body: str) -> list[Mail]:
     test_cause = bool(producer.is_test)  # MEH-2952
     return [(to, subject, body, test_cause) for to in owner_emails(db, producer)]

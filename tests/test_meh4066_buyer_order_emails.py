@@ -187,6 +187,7 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     email="closed-4066@example.com",
     start=None,
     actor=None,
+    payment_info=None,
 ):
     # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
     wire = Wire(monkeypatch, wa_outcome=outbox.whatsapp.OUTCOME_OPTED_OUT)
@@ -194,7 +195,10 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     buyer = _buyer(db, email)
     # The business declines a pending order and cancels a confirmed one.
     start = start or ("confirmed" if status == "cancelled" else "pending")
-    order = due_order(db, shop, start, user_id=buyer.id)
+    shop.producer.payment_info = payment_info
+    # stored_order writes the status alone; the real move stamps the time.
+    agreed = {"confirmed_at": outbox.utc_now()} if start == "confirmed" else {}
+    order = due_order(db, shop, start, user_id=buyer.id, **agreed)
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
     db.commit()
@@ -223,6 +227,37 @@ def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
     assert subject == f"ההזמנה מ{name} בוטלה"
     assert body.startswith(f"{name} ביטלו את ההזמנה שלכם ליום ")
     assert "מה כתבו" not in body  # no note written, no empty line for one
+
+
+PREPAY = {
+    "methods": ["bit"],
+    "timing": "advance",
+    "note": None,
+    "link": "https://www.bitpay.co.il/app/me/ABCDEF",
+}
+
+
+def test_a_cancelled_order_paid_at_pickup_was_not_charged(db, monkeypatch):
+    _name, (_, _s, body, _) = _closed_mail(db, monkeypatch, "cancelled")
+    assert " לא חויבתם." in body and "לגבי ההחזר" not in body
+
+
+def test_a_cancelled_order_she_may_have_prepaid_says_whom_to_ask(db, monkeypatch):
+    name, (_, _s, body, _) = _closed_mail(
+        db, monkeypatch, "cancelled", payment_info=PREPAY
+    )
+    assert "לא חויבתם" not in body
+    assert (
+        f"\nאם כבר שילמתם, הכסף עבר ישירות לבית העסק. פנו אל {name} לגבי ההחזר.\n"
+        in body
+    )
+
+
+def test_a_declined_order_was_never_payable_even_with_a_pay_link(db, monkeypatch):
+    _name, (_, _s, body, _) = _closed_mail(
+        db, monkeypatch, "declined", payment_info=PREPAY
+    )
+    assert "לא חויבתם." in body and "לגבי ההחזר" not in body
 
 
 def test_the_expired_email_says_the_business_did_not_answer(db, monkeypatch):

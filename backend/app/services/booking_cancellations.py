@@ -285,15 +285,26 @@ def _cancel_live_bags(
     if not offers:
         return 0
     offer_ids = [o.id for o in offers]
-    emails = {
-        email
-        for (email,) in db.query(User.email)
+    # Imported here: prepay_refunds -> booking_cancellations.
+    from app.services.prepay_refunds import (
+        bag_business_cancel_mails,
+        bag_may_have_paid,
+        queue_mails,
+    )
+
+    # email -> could she have paid ahead (any of her reservations)
+    emails: dict[str, bool] = {}
+    for email, order in (
+        db.query(User.email, RescueOrder)
         .join(RescueOrder, RescueOrder.user_id == User.id)
         .filter(RescueOrder.offer_id.in_(offer_ids), RescueOrder.status == "reserved")
         # The business's own users are told by the owner email instead.
         .filter(_not_own(producer))
-        if email
-    }
+    ):
+        if email:
+            emails[email] = emails.get(email, False) or bag_may_have_paid(
+                order, producer
+            )
     # MEH-3897: reservations the business marked paid, read under the same
     # lock before the cancel — each one's owners get the refund email.
     paid: list[RescueOrder] = (
@@ -321,7 +332,6 @@ def _cancel_live_bags(
     )
     for offer in offers:
         offer.status = "cancelled"  # type: ignore[assignment]
-    from app.services.prepay_refunds import bag_business_cancel_mails, queue_mails
 
     for offer in offers:
         queue_mails(
@@ -342,6 +352,7 @@ def _cancel_live_bags(
             email,
             str(producer.name or ""),
             test_cause=bool(producer.is_test),  # MEH-2952
+            may_have_paid=emails[email],
         )
     return int(cancelled or 0)
 

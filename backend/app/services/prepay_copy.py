@@ -71,6 +71,15 @@ def buyer_pay_lines(p: Prepay, code: str, price: str) -> list[str]:
     ]
 
 
+def buyer_refund_line(business_name: str) -> str:
+    """What a buyer who may have paid ahead reads when the thing is cancelled.
+    The site holds no money and does not know who paid (terms 12.3), so the
+    line says whom to ask and promises nothing. Same words as he.json
+    «prepay.refund_note»."""
+    name = " ".join(business_name.split())
+    return f"אם כבר שילמתם, הכסף עבר ישירות לבית העסק. פנו אל {name} לגבי ההחזר."
+
+
 def business_pay_line(p: Prepay, code: str, price: str) -> str:
     """The business's reservation email, in place of «בקופה אומרים את הקוד
     ומשלמים X ₪» — a business that asks for money ahead checks it arrived."""

@@ -145,6 +145,16 @@ READY_BODY = {
         "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
     ),
 }
+# Cut from the opening, for buyer_refund_line, when she may have paid already.
+NOT_CHARGED = " לא חויבתם."
+# The buyer cancelled an order the business may hold money for: the words of
+# the bag and group refund emails (prepay_refunds, MEH-3897).
+BUSINESS_REFUND_MARKED = (
+    "\nסימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו באותה דרך שבה שולם."
+)
+BUSINESS_REFUND_MAYBE = (
+    "\nאם התשלום מראש כבר התקבל, צריך להחזיר אותו באותה דרך שבה שולם."
+)
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "פרטים: {link}"
 

@@ -634,6 +634,44 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     assert " בוטלה. פרטים: " in body
 
 
+@pytest.mark.parametrize(
+    ("over", "link", "line"),
+    [
+        ({}, True, None),  # never confirmed: the pay link was not shown
+        ({"confirmed_at": utc_now()}, False, None),  # pays at pickup
+        (
+            {"confirmed_at": utc_now()},
+            True,
+            "אם התשלום מראש כבר התקבל, צריך להחזיר אותו באותה דרך שבה שולם.",
+        ),
+        (
+            {"confirmed_at": utc_now(), "paid_at": utc_now()},
+            False,
+            "סימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו באותה דרך שבה שולם.",
+        ),
+    ],
+)
+def test_the_buyer_cancelled_email_says_what_to_return(
+    db, monkeypatch, over, link, line
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    if link:
+        shop.producer.payment_info = {
+            "methods": ["bit"],
+            "timing": "advance",
+            "note": None,
+            "link": "https://www.bitpay.co.il/app/me/ABCDEF",
+        }
+    owe_now(db, due_order(db, shop, "cancelled", **over), "buyer_cancelled", "email")
+    outbox.dispatch_due(db)
+    body = wire.mail[0][2]
+    if line is None:
+        assert "להחזיר" not in body
+    else:
+        assert body.endswith(f"\n{line}")
+
+
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():
     # Rosh Hashana 2028 runs Thursday-Friday into Shabbat.
     def utc(at):

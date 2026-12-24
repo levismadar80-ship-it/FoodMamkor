@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RefundNote from "@/components/ui/RefundNote";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverlays";
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
@@ -104,6 +105,8 @@ export default function RescueOfferAction({ offer, reservation }) {
   }
 
   const price = shekels(offer.price_agorot);
+  // She may have paid through the business's link before the cancel.
+  const refund = offer.producer?.prepay_link ? <RefundNote name={offer.producer.name} className="mt-1" testId="rescue-refund-note" /> : null;
   const until = israelTime(offer.pickup_end);
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
   const cutoffPassed = new Date(offer.cancel_until) <= now;
@@ -123,8 +126,8 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}</Notice>}
-      {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}</Notice>}
+      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}{refund}</Notice>}
+      {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}{refund}</Notice>}
 
       <PriceRow offer={offer} price={price} t={t} />
 

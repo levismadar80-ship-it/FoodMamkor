@@ -367,6 +367,15 @@ describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
     expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
   });
 
+  it("with a pay-ahead link it also says whom to ask about the money", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness()]);
+    const base = offer({ state: "cancelled" });
+    await renderPage({ ...base, producer: { ...base.producer, prepay_link: "https://pay.example/x" } });
+    const notice = await screen.findByTestId("rescue-business-cancelled");
+    expect(notice.textContent).toContain("אם כבר שילמתם, הכסף עבר ישירות לבית העסק.");
+    expect(screen.getByTestId("rescue-refund-note").textContent).toContain(base.producer.name);
+  });
+
   it("a code on screen gives way to the line when the tab is re-read", async () => {
     fetchMyOrders.mockResolvedValueOnce([order()]);
     await renderPage();

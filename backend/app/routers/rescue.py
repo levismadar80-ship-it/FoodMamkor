@@ -641,7 +641,7 @@ def cancel_order(
     # Committed. A failure preparing the email must not turn a done cancel
     # into a 500 the buyer would read as "still reserved".
     try:
-        queue_cancel_email(background_tasks, current_user, offer)
+        queue_cancel_email(background_tasks, current_user, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, as the reservation email
         capture_background_exception(exc, task="rescue_cancel_email")
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)

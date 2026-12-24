@@ -41,6 +41,7 @@ from datetime import datetime
 
 from app.config import settings
 from app.services.email import send_email
+from app.services.prepay_copy import buyer_refund_line
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
@@ -255,7 +256,11 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
 
 
 def notify_participant_cancelled(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """Fired when the business cancels or closes its group buy, once per participant.
 
@@ -267,7 +272,7 @@ def notify_participant_cancelled(
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה על ידי {producer_name}.\n'
-        f"לשאלות צרו קשר עם {producer_name}.\n\n"
+        f"{buyer_refund_line(producer_name) if may_have_paid else f'לשאלות צרו קשר עם {producer_name}.'}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -280,7 +285,11 @@ def notify_participant_cancelled(
 
 
 def notify_participant_cancelled_delisted(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-2498: the group was cancelled because the SITE took the business off.
 
@@ -295,7 +304,7 @@ def notify_participant_cancelled_delisted(
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {producer_name} '
         f"כבר לא מופיע במהמקור.\n"
-        f"אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.\n\n"
+        f"{buyer_refund_line(producer_name) if may_have_paid else 'אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.'}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -315,6 +324,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
     *,
     delisted: bool = False,
     test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """BackgroundTasks entry point for the cancel email — never raises.
 
@@ -333,7 +343,13 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
         if not participant_email:
             continue
         try:
-            notify(participant_email, title, producer_name, test_cause=test_cause)
+            notify(
+                participant_email,
+                title,
+                producer_name,
+                test_cause=test_cause,
+                may_have_paid=may_have_paid,
+            )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception(
                 "[group-buy] cancel notification to a participant failed "
@@ -346,7 +362,11 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
 
 
 def notify_participant_expired(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-3287: the deadline passed before the group reached its minimum.
 
@@ -360,8 +380,10 @@ def notify_participant_expired(
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}" של {producer_name}, לא הגיעה '
-        f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n\n"
-        f"בברכה,\nצוות מהמקור"
+        f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n"
+        + (f"{buyer_refund_line(producer_name)}\n" if may_have_paid else "")
+        + "\n"
+        "בברכה,\nצוות מהמקור"
     )
     _send_email(
         participant_email,
