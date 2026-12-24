@@ -797,7 +797,13 @@ notice, `notice_days` ahead.
   day; each change is confirmed by email.
 - The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
   festival) ends the notices whose last day passed and queues reminders 14 and
-  3 days before the end.
+  3 days before the end. It also emails every charged business, once per list,
+  about the price lists in `pricing.PRICE_CHANGES_TO_ANNOUNCE` (kind
+  `price_change`, `about` = the version, `services/billing_price_change.py`).
+- Which list a business pays by comes from its sent notices, not from today's
+  date alone (`billing_track.price_list_for`): the ledger, the statement and
+  `prices` above all read it, so a list the business was not told about never
+  applies to it.
 
 **Monthly summary and reports (MEH-3180 stage 4, `services/billing_month.py`,
 `services/billing_report.py`).** Terms §11 «dispute»: a summary before every
