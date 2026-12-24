@@ -159,14 +159,14 @@ def test_a_group_block_says_from_which_day_joining_is_open(monkeypatch):
     marks = [(now - timedelta(days=20),), (now - timedelta(days=3),)]
     monkeypatch.setattr(group_buy_no_show, "_counting_marks", lambda *a: marks)
     # Two block her; the older one leaves the window first.
-    day = group_buy_no_show.block_ends_on(None, "u")
+    day = group_buy_no_show.join_block_ends_on(None, "u")
     leaves = marks[0][0] + timedelta(days=group_buy_no_show.NO_SHOW_WINDOW_DAYS)
     aware = leaves if leaves.tzinfo else leaves.replace(tzinfo=timezone.utc)
     assert day == aware.astimezone(group_buy_no_show.ISRAEL_TZ).date() + timedelta(
         days=1
     )
     monkeypatch.setattr(group_buy_no_show, "_counting_marks", lambda *a: marks[:1])
-    assert group_buy_no_show.block_ends_on(None, "u") is None
+    assert group_buy_no_show.join_block_ends_on(None, "u") is None
 
 
 def test_a_bag_block_says_from_which_day_saving_is_open(monkeypatch):

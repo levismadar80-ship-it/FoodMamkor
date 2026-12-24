@@ -44,6 +44,16 @@ from app.utils.clock import utc_now
 logger = logging.getLogger(__name__)
 
 
+def member_emails(db: Session, gb: GroupBuy) -> list[str]:
+    """The address of everyone who joined, for an email sent after the commit."""
+    rows = (
+        db.query(User.email)
+        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+        .filter(GroupBuyCommit.group_buy_id == gb.id)
+    )
+    return [email for (email,) in rows if email]
+
+
 def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     """Cancel open groups past their deadline; mail participants; return count.
 
@@ -69,23 +79,17 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append(
-                    (
-                        email,
-                        gb.title,  # type: ignore[arg-type]
-                        name,
-                        test_cause,
-                        email in payers,
-                        str(gb.producer_id),
-                    )
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    gb.title,  # type: ignore[arg-type]
+                    name,
+                    test_cause,
+                    email in payers,
+                    str(gb.producer_id),
                 )
+            )
         gb.status = "cancelled"  # type: ignore[assignment]
     db.commit()
     for email, title, name, test_cause, paid, producer_id in outbox:

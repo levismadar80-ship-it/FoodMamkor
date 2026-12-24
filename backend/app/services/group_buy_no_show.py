@@ -250,7 +250,7 @@ def release_group_buy_block(db: Session, user_id: UUID) -> dict[str, Any]:
     }
 
 
-def block_ends_on(db: Session, user_id: Any) -> date | None:
+def join_block_ends_on(db: Session, user_id: Any) -> date | None:
     """MEH-4467: the first whole Israel day on which she may join again, or
     None when nothing blocks her: the day after the NO_SHOW_BLOCK_AT-th newest
     counting mark leaves the window."""
@@ -325,6 +325,6 @@ def queue_group_buy_no_show_email(
         str(business.name or "") if business else "",
         str(gb.title or ""),
         active=group_buy_active_no_shows_of(db, buyer.id),
-        open_again=day_he(block_ends_on(db, buyer.id)),
+        open_again=day_he(join_block_ends_on(db, buyer.id)),
         test_cause=bool((business and business.is_test) or buyer.is_test),
     )

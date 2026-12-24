@@ -21,7 +21,8 @@ from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.models.models import GroupBuy, Producer
+from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
 from app.services.group_buy_pickup_place import pickup_text
 from app.services.group_buy_pickup_text import is_delivery_only
@@ -74,23 +75,17 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
         reminded += 1
         producer = gb.producer
         pickup = pickup_text(gb)
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append(
-                    (
-                        email,
-                        str(gb.title),
-                        str(producer.name if producer else ""),
-                        str(gb.id),
-                        pickup,
-                        bool(producer and producer.is_test),  # MEH-2952
-                    )
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    str(gb.title),
+                    str(producer.name if producer else ""),
+                    str(gb.id),
+                    pickup,
+                    bool(producer and producer.is_test),  # MEH-2952
                 )
+            )
     db.commit()
     for email, title, name, gb_id, pickup, test_cause in outbox:
         try:

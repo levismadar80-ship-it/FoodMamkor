@@ -68,7 +68,7 @@ def _owner_group_buy_url(group_buy_id: str) -> str:
     return f"{settings.frontend_url}/producer/dashboard/group-buys?gb={group_buy_id}"
 
 
-def _page_link(name: str, producer_id: str) -> str:
+def _business_line(name: str, producer_id: str) -> str:
     """«לדף של {name}: …» under a line that sends her to the business: the
     page has its phone and WhatsApp, the body never does (PRIVACY CONTRACT)."""
     return f"לדף של {name}: {_producer_url(producer_id)}\n" if producer_id else ""
@@ -141,7 +141,7 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
         # MEH-2453: the business page shows its delivery areas and pickup
         # points. A link to the page, never its contact record.
         + f"\nלפרטי ההזמנה בקבוצה: {_group_buy_url(group_buy_id)}\n"
-        f"{_page_link(producer_name, producer_id)}\n"
+        f"{_business_line(producer_name, producer_id)}\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -287,7 +287,7 @@ def notify_participant_cancelled(  # noqa: PLR0913 — plain data for a Backgrou
         f"שלום,\n\n"
         f"הקבוצה שהצטרפתם אליה, «{title}», בוטלה על ידי {producer_name}.\n"
         f"{buyer_refund_line(producer_name) if may_have_paid else f'לשאלות צרו קשר עם {producer_name}.'}\n\n"
-        f"{_page_link(producer_name, producer_id)}"
+        f"{_business_line(producer_name, producer_id)}"
         f"{_other_groups()}"
         f"בברכה,\nצוות מהמקור"
     )
@@ -403,7 +403,7 @@ def notify_participant_expired(  # noqa: PLR0913 — plain data for a Background
         f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n"
         + (
             f"{buyer_refund_line(producer_name)}\n\n"
-            f"{_page_link(producer_name, producer_id)}"
+            f"{_business_line(producer_name, producer_id)}"
             if may_have_paid
             else "\n"
         )
