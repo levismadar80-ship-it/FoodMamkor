@@ -18,7 +18,8 @@ import type { Page } from "@playwright/test";
  * overlay ran every animation and showed nothing (23/12).
  *
  * NOT COVERED: how it looks (the PR's mid-movement screenshots); the map's
- * small card, which has no movement on purpose.
+ * small card, which has no movement on purpose; whether WebKit paints the
+ * photo, when its screenshot shows nothing of the overlay (that test then skips).
  */
 
 type Run = { photo: string[]; read: boolean };
@@ -107,8 +108,9 @@ test("the photo is painted while it moves", async ({ page }) => {
   const control = await page.addStyleTag({ content: "::view-transition { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; background: rgb(255, 0, 0) !important; }" });
   const overlayInPicture = !(await page.screenshot()).equals(moving);
   await control.evaluate((el) => (el as HTMLElement).remove());
+  await expect.poll(async () => (await page.screenshot()).equals(moving), { message: "control: without the colour the held picture is back" }).toBe(true);
   // eslint-disable-next-line playwright/no-skipped-test -- WebKit only, and only when the control shows the picture cannot answer
-  test.skip(test.info().project.name.startsWith("webkit") && !overlayInPicture, "this engine leaves the overlay out of screenshots, so the picture cannot tell");
+  test.skip(test.info().project.name.startsWith("webkit") && !overlayInPicture, "even a full-screen colour on the overlay is not in this engine's screenshot, so the picture cannot tell");
   expect(overlayInPicture, "control: the overlay is in the screenshot").toBe(true);
   await page.addStyleTag({ content: "::view-transition { visibility: hidden; }" });
   expect((await page.screenshot()).equals(moving), "the moving photo is on screen").toBe(false);
