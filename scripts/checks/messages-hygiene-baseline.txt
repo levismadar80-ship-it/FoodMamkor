@@ -238,7 +238,6 @@ duplicate	2	מומלץ
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
 duplicate	2	מוצר חדש
-duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן

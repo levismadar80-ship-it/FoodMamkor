@@ -172,7 +172,7 @@ const checklistRows = (page: Page) => checklist(page).getByRole("list", { name: 
 /** Rows whose screen-reader status reads «עדיין חסר» (checklist_todo). */
 const missingRows = (page: Page) => checklistRows(page).filter({ hasText: "עדיין חסר" });
 
-const DRAFT_LABELS = ["פרטי העסק", "תמונה של העסק או המוצרים", "מוצר ראשון", "אימות מספר הוואטסאפ"];
+const DRAFT_LABELS = ["פרטי העסק", "תמונה של העסק או המוצרים", "מוצר ראשון או סדנה", "אימות מספר הוואטסאפ"];
 
 // ── the draft card's state matrix (MEH-3659) ─────────────
 

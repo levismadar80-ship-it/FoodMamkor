@@ -7683,6 +7683,7 @@
         }
       },
       "holiday_catalog_cta": "Update the catalog →",
+      "holiday_workshop_cta": "Add a workshop →",
       "availability": {
         "heading": "Current status",
         "intro": "A temporary update that overrides the schedule, like a note on the door.",
@@ -8089,7 +8090,6 @@
         "steps": {
           "image": "Main photo",
           "location": "Categories & location",
-          "products": "First product in your catalog",
           "contact": "Contact details",
           "phone_verified": "WhatsApp verification",
           "hours": "Hours open to visitors",
@@ -8116,8 +8116,7 @@
         "license_note": "Without a licence number the shop goes live without the “Verified” badge",
         "draft_steps": {
           "details": "Business details",
-          "image": "A photo of the business or products",
-          "product": "First product"
+          "image": "A photo of the business or products"
         },
         "email_resend": "Send it again"
       },
@@ -8717,7 +8716,7 @@
         "heading": "My experiences",
         "create_cta": "New experience",
         "empty_title": "No experiences yet",
-        "empty_description": "A regular hosted session guests can book. An experience appears in your shop alongside your products.",
+        "empty_description": "A regular hosted session guests can book. An experience appears in your shop.",
         "empty_cta": "New experience",
         "loading": "Loading…",
         "back_to_tools": "Back to tools",
@@ -8777,7 +8776,7 @@
         "toast_error": "Something went wrong sending it. Please try again in a moment.",
         "missing": {
           "image": "One photo of the business or its products",
-          "product": "Your first catalog product",
+          "product": "First product or workshop",
           "category": "At least one category",
           "location": "A location or delivery areas",
           "phone_verified": "WhatsApp number verification",
@@ -9807,6 +9806,7 @@
         "title": "Add your first product",
         "description": "Add 3 popular products with a photo and price. It takes 5 minutes, and customers instantly see what you offer.",
         "cta": "+ Add first product",
+        "workshop_link": "Don't sell products? Add a workshop instead",
         "sample_label": "Example: how your product will look",
         "sample_name": "Spelt sourdough loaf",
         "sample_price": "₪32 per loaf"

@@ -76,6 +76,12 @@ export function hasWorkshops(producer) {
   return (Number(producer?.owner_experiences_count) || 0) > 0;
 }
 
+/** MEH-4467: a host who sells workshops and has no product to point at. */
+export function sellsOnlyWorkshops(producer) {
+  const products = producer?.products?.length ?? producer?.products_count;
+  return hasWorkshops(producer) && !(Number(products) > 0);
+}
+
 function organizerMissingItems(producer) {
   const missing = [];
   if ((producer.images || []).length === 0) missing.push(MISSING_IMAGE);

@@ -57,6 +57,7 @@ import {
   CaretLeft,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -966,6 +967,7 @@ function EditPageInner() {
             onDelivery={takeCatalogDelivery}
             onOpenDelivery={openDelivery}
             accountEmail={user.email}
+            hasWorkshops={hasWorkshops(profile)}
           />
         </EditAccordionCard>
 

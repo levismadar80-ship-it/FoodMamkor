@@ -39,7 +39,7 @@ import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
+import { hasWorkshops, sellsOnlyWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
 // MEH-1267: canonical public domain (MEH-1242 PR4) — mehamakor.online is the
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
@@ -860,10 +860,10 @@ export default function ProducerDashboardPage() {
                   sits on, so the CTA did nothing. The catalog is the products
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
-                href="/producer/dashboard/edit#products"
+                href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
                 className="text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t("holiday_catalog_cta")}
+                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
               </LocaleLink>
             </div>
           </div>
