@@ -47,7 +47,8 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const [asking, setAsking] = useState(false);
   if (!order) return null;
 
-  const price = shekels(order.price_agorot);
+  // The whole reservation, as the emails say it (an order may hold two bags).
+  const price = shekels(order.price_agorot * (order.qty ?? 1));
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
   const from = israelTime(order.pickup_start);
   const until = israelTime(order.pickup_end);
@@ -72,12 +73,12 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // MEH-3897: a marked order drives the price line by itself — handed, or
   // after the business removed its link — so a paid bag never falls back to
   // «לשלם בקופה». Only a deposit keeps the counter line.
-  // MEH-4467: once marked paid, the reservation's own terms decide, not what
-  // the business asks for today.
-  const timing = (paidConfirmed && order.prepay_timing) || prepay?.timing;
+  // MEH-4467: the reservation's own terms decide, not what the business asks
+  // for today.
+  const timing = order.prepay_timing || prepay?.timing;
   const deposit = timing === "deposit";
   const payDeposit = (hasPrepay || paidConfirmed) && deposit;
-  const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && prepay?.timing === "advance"));
+  const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && timing === "advance"));
   // MEH-4467: asked to pay ahead, and the business took its link away since.
   // She may have paid already, so the line never asks for the whole price.
   const payRest = order.status === "reserved" && !hasPrepay && !paidConfirmed && Boolean(order.prepay_timing);
@@ -140,7 +141,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       )}
       {showPrepay && (
         <div className="mt-4">
-          <PrepayButton link={prepay.link} timing={prepay.timing} code={order.pickup_code} testId="rescue-prepay" />
+          <PrepayButton link={prepay.link} timing={timing} code={order.pickup_code} testId="rescue-prepay" />
         </div>
       )}
 
@@ -162,7 +163,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
         <div className="mt-4">
           <ShareCodeButton
             text={shareCodeText(
-              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price) },
+              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price), pays: priceKey },
               t,
             )}
           />

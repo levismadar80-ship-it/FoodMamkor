@@ -11160,7 +11160,9 @@
       "line_code_at": "Pickup code for the bag at {business}: {code}",
       "line_code": "Bag pickup code: {code}",
       "line_say": "Say the code at pickup to collect the bag",
-      "line_say_pay": "Say the code at pickup and pay {price} ₪"
+      "line_say_pay": "Say the code at pickup and pay {price} ₪",
+      "line_say_rest": "Say the code at pickup and pay the balance",
+      "line_say_if_paid": "Say the code at pickup. The bag costs {price} ₪, and if it was already paid, pay only what is left"
     }
   },
   "holidays": {

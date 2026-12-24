@@ -85,6 +85,22 @@ def test_a_link_removed_since_never_asks_for_the_whole_price_again(db, bag, info
         assert "אם כבר שילמתם, משלמים רק מה שנשאר" in text
 
 
+def test_before_the_mark_the_reminder_asks_by_her_own_terms(db, bag):
+    # Reserved with a deposit; the business now takes the whole price ahead.
+    oid, _buyer = bag(DEPOSIT, then=ADVANCE)
+    for text in _reminder(db, oid):
+        assert "מבקש מקדמה" in text and "לשלם מראש" not in text
+
+
+def test_an_old_bag_without_terms_marked_paid_reads_the_business_timing(db, bag):
+    # Reserved before the column: no terms on the row, and the link is gone.
+    oid, _buyer = bag(DEPOSIT, paid=True, then={**DEPOSIT, "link": None})
+    db.get(RescueOrder, oid).prepay_timing = None
+    db.commit()
+    for text in _reminder(db, oid):
+        assert "המקדמה התקבלה" in text and REST in text
+
+
 def test_a_bag_paid_at_the_counter_is_unchanged(db, bag):
     oid, _buyer = bag(NO_LINK)
     body, _html = _reminder(db, oid)
