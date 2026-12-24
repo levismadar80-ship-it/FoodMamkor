@@ -76,6 +76,7 @@ import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { buttonLook } from "@/components/ui/Button";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -570,7 +571,7 @@ function WhatsOnCard({ entry, labels }) {
             <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
               {entry.title}
             </span>
-            {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
+            {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{keepNumbersWhole(meta)}</span>}
           </span>
           <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture

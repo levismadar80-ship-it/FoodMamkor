@@ -1,0 +1,33 @@
+import { render } from "@testing-library/react";
+import { createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import EventEntryRow from "@/components/EventEntryRow";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (/** @type {string} */ key) => key }));
+vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+
+// A clamped Hebrew line drew «ל-18:30» as «ל-8:30…» (24/12/2026). jsdom has no
+// line layout, so this holds that each number is one box in the DOM.
+const boxes = (container) =>
+  Array.from(container.querySelectorAll("span.inline-block"), (el) => el.textContent);
+
+describe("keepNumbersWhole", () => {
+  it("boxes times, ranges, dates, prices and phones, and keeps the words", () => {
+    const text = "בין 16:30-18:30, ב-24.12, ‏1,200 ₪, 20% הנחה, 052-123-4567";
+    const { container } = render(createElement("p", null, keepNumbersWhole(text)));
+    expect(container.textContent).toBe(text);
+    expect(boxes(container)).toEqual(["16:30-18:30", "24.12", "1,200", "20%", "052-123-4567"]);
+  });
+
+  it("returns text with no number as it is", () => {
+    expect(keepNumbersWhole("שוק בנחלים")).toBe("שוק בנחלים");
+    expect(keepNumbersWhole(null)).toBe(null);
+  });
+
+  it("the event row boxes the time in its shortened description", () => {
+    const entry = { kind: "event", id: "1", href: "/events/1", title: "שוק", date: "2026-12-24", description: "כל יום חמישי עד 18:30." };
+    const { container } = render(createElement(EventEntryRow, { entry, freeLabel: "חינם", t: (k) => k }));
+    expect(boxes(container)).toContain("18:30");
+  });
+});
