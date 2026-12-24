@@ -4,15 +4,18 @@ the buyer may have paid (Sapir 24/12/2026).
 """
 
 import pytest
+from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
 from _test_meh3263_order_route__common import Shop, stored_order
 from _test_meh3263_order_route__common import flag_on  # noqa: F401
+from _meh4467_alembic_ops import TestOps, load_revision
+from app.database import engine
 from app.models.product_orders import ProductOrder
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
 from app.services import product_order_outbox as outbox
-from app.services.product_order_state import Actor, apply_transition
+from app.services.product_order_state import Actor, apply_transition, reopen_no_show
 
 BUSINESS = Actor("business")
 CUSTOMER = Actor("customer")
@@ -99,6 +102,24 @@ def test_an_order_always_paid_at_pickup_says_nothing(db):
     assert outbox.refund_line(db, order, shop.producer) == ""
 
 
+def test_money_asked_for_since_counts_on_an_order_agreed_at_the_counter(db):
+    # Her page shows the live link, so she may have paid through it.
+    shop, order = _taken_on(db, COUNTER)
+    _pays(db, shop, _info("advance", LINK))
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    line = outbox.refund_line(db, order, shop.producer)
+    assert line == f"\n{outbox.CUSTOMER_CANCEL_MAYBE}"
+
+
+def test_an_undone_no_show_keeps_the_terms(db):
+    shop, order = _taken_on(db, _info("advance", LINK))
+    apply_transition(db, order, "no_show", BUSINESS)
+    db.flush()
+    _pays(db, shop, COUNTER)
+    reopen_no_show(db, order, BUSINESS)
+    assert order.prepay_timing == "advance"
+
+
 def test_an_order_from_before_the_column_reads_todays_settings(db):
     shop, order = _taken_on(db, COUNTER)
     order.prepay_timing = None
@@ -118,6 +139,41 @@ def test_a_changed_order_keeps_the_terms_of_the_day_it_was_agreed(db):
     _pays(db, shop, _info("deposit"))
     apply_transition(db, order, "confirmed", CUSTOMER)
     assert order.prepay_timing == "deposit"
+
+
+def test_the_revision_builds_the_column_the_model_names(monkeypatch):
+    revision = load_revision(
+        "20261224_2000_f3b6d9a2c8e5_meh4467_order_prepay_timing.py"
+    )
+
+    def built(conn):
+        found = inspect(conn)
+        (column,) = [
+            c
+            for c in found.get_columns("product_orders")
+            if c["name"] == "prepay_timing"
+        ] or [None]
+        checks = {
+            c["name"]: c["sqltext"]
+            for c in found.get_check_constraints("product_orders")
+        }
+        return (
+            column and (str(column["type"]), column["nullable"]),
+            checks.get("product_orders_prepay_timing_check"),
+        )
+
+    with engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            from_the_model = built(conn)
+            monkeypatch.setattr(revision, "op", TestOps(conn))
+            revision.downgrade()
+            assert built(conn) == (None, None)
+            revision.upgrade()
+            assert built(conn) == from_the_model
+            assert from_the_model[0] == ("VARCHAR(10)", True)
+        finally:
+            trans.rollback()
 
 
 def test_the_column_refuses_an_unknown_value(db):
