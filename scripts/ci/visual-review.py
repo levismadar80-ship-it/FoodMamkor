@@ -194,6 +194,18 @@ def brief(folder, body, out_path):
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
                          "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+        if s.get("business_state"):
+            area = s["business_state"].get("area") or {}
+            lines.append("  - part of the page: only the rows this PR changed, with some room around them, so a row cut "
+                         "at the top or bottom edge is not a finding. The status of the business was set by the "
+                         "capture on a demo account: judge how the screen looks, and take no fact from it")
+            if area:
+                lines.append(f"  - the change is {area['top'] - area['from']} to {area['bottom'] - area['from']} px from the "
+                             "top of this picture (CSS pixels). A problem outside it is older than the PR: "
+                             'caused_by_pr "no", and say so')
+            if not s["business_state"].get("compared"):
+                lines.append("  - before the PR this state did not open, so all of it is new")
+            continue
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -297,7 +309,7 @@ def reviewer_error(path=None):
 
 
 def verdict(folder, answer_path):
-    if not os.path.exists(os.path.join(folder, "pages.txt")):
+    if not os.path.exists(os.path.join(folder, "pages.txt")) and not load_manifest(folder):
         return "success", "no UI file in the diff, no visual review needed", ""
     try:
         with open(answer_path, encoding="utf-8") as f:
@@ -413,6 +425,17 @@ def self_test():
     case("a file list cut at the cap: nothing is old", "failure", shot, {"findings": [old], "read": read})
     changed_files = lambda path=listed: real_changed(path)  # noqa: E731
     case("UI diff but no shots fails", "failure", [], {"findings": []})
+    # 24/12: a changed state of a screen whose text lives outside frontend/app has
+    # no pages.txt, and its findings count all the same.
+    state = dict(shot[0], state="business state: rejected", file="s.jpg", problems=None,
+                 business_state={"area": {"from": 100, "to": 800, "top": 220, "bottom": 400}, "compared": True})
+    case("a changed state alone, with a finding, fails", "failure", [state], {"findings": [dict(bug, shot="s.jpg")], "read": ["s.jpg"]}, pages=False)
+    case("a state that opened only before the PR fails", "failure", [dict(state, file=None, error="timeout")], {"findings": [], "read": []}, pages=False)
+    d = tempfile.mkdtemp()
+    json.dump([state], open(os.path.join(d, "manifest.json"), "w"))
+    ok = "the change is 120 to 300 px" in brief(d, "x", "-")
+    status |= 0 if ok else 1
+    print(f"  [{'ok' if ok else 'XX'}] the brief says where on the picture the change is")
     # 23/12: the author's screen order reaches the reader even past the body cut.
     text = brief(tempfile.mkdtemp(), "x" * 7000 + "\nScreen order: 1 score; 2 why; 3 act", "-")
     ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text
