@@ -9,9 +9,9 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
 import { SITE_PICTURES } from "../e2e/marketing/_site-pictures-list.mjs";
 import { DASHBOARD_PLACES } from "../lib/guide-dashboard-links";
+import { webpSize } from "./_webp-size";
 
 const ROOT = path.resolve(__dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
@@ -31,11 +31,10 @@ describe("pictures of our own screens", () => {
     expect(shown.filter((p) => p.src.startsWith("/join/orders/")).length).toBeGreaterThan(5);
   });
 
-  it.each(shown.map((p) => [p.src, p]))("%s is taken by the script, at the size the page declares", async (src, picture) => {
+  it.each(shown.map((p) => [p.src, p]))("%s is taken by the script, at the size the page declares", (src, picture) => {
     const row = rows.get(src.slice(1));
     expect(row, `${src} has no row in _site-pictures-list.mjs`).toBeDefined();
-    const file = await sharp(path.join(PUBLIC, src)).metadata();
-    expect({ width: file.width, height: file.height }).toEqual({ width: picture.width, height: picture.height });
+    expect(webpSize(path.join(PUBLIC, src))).toEqual({ width: picture.width, height: picture.height });
     expect({ width: row.width, height: row.height }).toEqual({ width: picture.width, height: picture.height });
   });
 
