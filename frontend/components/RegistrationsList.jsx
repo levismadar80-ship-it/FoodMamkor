@@ -293,7 +293,7 @@ function Attendance({ row, onMarked }) {
           <Pressable
             key={value}
             type="button"
-            disabled={saving}
+            busy={saving}
             aria-pressed={on}
             onClick={() => mark(value)}
             className={`${CHIP} ${on ? "bg-primary text-white border-primary" : "bg-surface-card text-text border-border"}`}

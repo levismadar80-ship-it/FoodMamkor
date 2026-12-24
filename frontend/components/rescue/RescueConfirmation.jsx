@@ -184,7 +184,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
                 await onCancel();
                 setAsking(false);
               }}
-              disabled={cancelling}
+              busy={cancelling}
               data-testid="rescue-cancel-yes"
             >
               {t("confirm.cancel_yes")}

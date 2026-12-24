@@ -80,7 +80,7 @@ export default function VerifyBanner() {
         ) : !resendSent ? (
           <Pressable
             onClick={handleResend}
-            disabled={resendSending}
+            busy={resendSending}
             className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50"
           >
             {t("auth.verify.resend")}

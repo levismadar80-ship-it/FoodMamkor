@@ -219,7 +219,7 @@ export default function AdminKashrutPage() {
                   <Button
                     type="button"
                     onClick={() => runReminders(true)}
-                    disabled={remindersBusy}
+                    busy={remindersBusy}
                     variant="primary" size="sm" className="mt-3"
                   >
                     {t("kashrut.reminders.send_now")}
@@ -309,7 +309,7 @@ export default function AdminKashrutPage() {
                             </Button>
                             <Pressable
                               onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
-                              disabled={busy}
+                              busy={busy}
                               className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                             >
                               {t("kashrut.actions.reject")}
@@ -321,7 +321,7 @@ export default function AdminKashrutPage() {
                         <td className="px-4 py-3" data-cell="actions">
                           <Pressable
                             onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
-                            disabled={busy}
+                            busy={busy}
                             className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                           >
                             {t("kashrut.actions.revoke")}

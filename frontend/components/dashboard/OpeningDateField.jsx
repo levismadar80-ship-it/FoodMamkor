@@ -97,7 +97,7 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         {soon && (
           <IconButton
             onClick={() => save(null)}
-            disabled={busy}
+            busy={busy}
             className="text-fg-muted hover:text-danger-600 transition inline-flex"
             label={t("opening_date_remove")}
           >

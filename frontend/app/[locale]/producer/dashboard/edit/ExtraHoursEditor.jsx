@@ -143,10 +143,10 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
         {item.always_open ? t("always_open") : weekText(item.hours, tDays)}
       </p>
       <div className="mt-1.5 flex gap-4">
-        <Pressable type="button" onClick={onEdit} disabled={busy} className={LINK_CLASS} data-testid="extra-hours-edit">
+        <Pressable type="button" onClick={onEdit} busy={busy} className={LINK_CLASS} data-testid="extra-hours-edit">
           {tRow("action_edit")}
         </Pressable>
-        <Pressable type="button" onClick={onDelete} disabled={busy} className={LINK_CLASS} data-testid="extra-hours-delete">
+        <Pressable type="button" onClick={onDelete} busy={busy} className={LINK_CLASS} data-testid="extra-hours-delete">
           {tRow("action_delete")}
         </Pressable>
       </div>

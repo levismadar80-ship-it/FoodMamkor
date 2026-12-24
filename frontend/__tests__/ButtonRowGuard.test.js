@@ -11,7 +11,8 @@
  *  4. one filled button at a time (24/12, after a second review);
  *  5. no button says only «אישור» or «בסדר»: it names what happens;
  *  6. a button that greys while a request runs shows it (`busy` or `loading`,
- *     or its words change). With `busy`
+ *     or its words change), whether it is a Button, a Pressable, an IconButton
+ *     or a raw <button>. With `busy`
  *     next to it, `loading` on the same state would spin for its press: both
  *     take `busy`. Not checked here.
  *
@@ -19,9 +20,8 @@
  *
  * Blind spots: a row whose second action is a <Link>, an <a> or a raw <button>,
  * a row drawn by two components or by .map(), buttons wrapped one by one, a
- * a raw <button>, a <Pressable> or an <IconButton> that only greys, a busy
- * state under a name that BUSY does not know, a
- * label that is not a plain t("key") or whose t came in as a prop, and how it
+ * busy state under a name that BUSY does not know, a field, a switch or a
+ * component of its own that only greys, a label that is not a plain t("key") or whose t came in as a prop, and how it
  * looks (Playwright and the screenshots do that).
  */
 import { describe, it, expect } from "vitest";
@@ -206,35 +206,51 @@ export function bareWords(messages) {
   return out;
 }
 
-const BUSY = /\b(?:is)?(?:busy|submitting|saving|sending|deleting|loading|pending|working|posting|publishing|uploading|creating|confirming)\w*\b/i;
-/** Buttons that only grey while a request runs, the way out left aside. */
+const BUSY = /busy|submitting|saving|sending|deleting|removing|cancell?ing|loading|pending|working|posting|publishing|uploading|creating|updating|confirming|searching|validating/i;
+const WAY_OUT = /\(\s*["'](?:(?:[\w.]*\.)?close|[\w.]*(?:cancel|(?<!bring_)back|_no|_dismiss))["']/;
+const PRESSED_BY_HAND = ["Button", "Pressable", "IconButton", "ShowMore", "button"];
+/** Switches that flip under the finger, before the server answers: the flip is the sign. */
+const FLIPS_AT_ONCE = {
+  "components/ProducerUpdatesButton.jsx": "the bell fills at once",
+  "components/ProductsSection.jsx": "the star fills at once",
+  "components/SaveButton.jsx": "the heart fills at once",
+};
+/** Buttons that only grey while a request runs, the way out left aside: { line, flips }. */
 export function silentBusy(src) {
-  const lines = [];
+  const found = [];
   const walk = (n) => {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) { n.forEach(walk); return; }
-    if (isEl(n, "Button")) {
+    if (PRESSED_BY_HAND.some((name) => isEl(n, name))) {
       const attr = (name) => n.openingElement.attributes.find((a) => a.name?.name === name);
-      const off = attr("disabled");
+      const text = (a) => (a ? src.slice(a.start, a.end) : "");
       const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
-      const wayOut = /\(\s*["'][\w.]*(?:cancel|(?<!bring_)back|_no)["']/.test(body);
-      if (off && BUSY.test(src.slice(off.start, off.end)) && !attr("loading") && !attr("busy") && !BUSY.test(body) && !wayOut) lines.push(n.loc.start.line);
+      // t("pending") is a label, not a state that changes the words.
+      const changes = BUSY.test(body.replace(/\(\s*(["'])(?:(?!\1).)*\1/g, ""));
+      const wayOut = WAY_OUT.test(body) || WAY_OUT.test(text(attr("label")));
+      if (BUSY.test(text(attr("disabled"))) && !attr("loading") && !attr("busy") && !changes && !wayOut) {
+        found.push({ line: n.loc.start.line, flips: Boolean(attr("aria-pressed")) });
+      }
     }
     for (const k in n) if (k !== "loc") walk(n[k]);
   };
   walk(parse(src, { sourceType: "module", plugins: ["jsx"] }).program);
-  return lines;
+  return found;
 }
 
 describe("buttons in a row", () => {
   const usedLayout = {};
   const usedPurpose = new Set();
+  const usedFlip = new Set();
   const silent = [];
   let rows = 0;
   const hits = [];
   for (const file of sources()) {
     const src = fs.readFileSync(path.join(ROOT, file), "utf8");
-    silent.push(...silentBusy(src).map((line) => `${file}:${line}`));
+    for (const { line, flips } of silentBusy(src)) {
+      if (flips && FLIPS_AT_ONCE[file]) usedFlip.add(file);
+      else silent.push(`${file}:${line}`);
+    }
     for (const row of buttonRows(src)) {
       rows += 1;
       for (const p of rowProblems(row)) {
@@ -258,18 +274,27 @@ describe("buttons in a row", () => {
   });
 
   it("no button greys without showing that it works", () => {
-    expect(silent, "Pass busy={busy} to <Button>, not disabled={busy}: the pressed button shows a spinner").toEqual([]);
-    const btn = (props, body) => silentBusy(`const x = <Button ${props}>${body}</Button>;`).length;
+    expect(silent, "Pass busy={busy} to the button, not disabled={busy}: the pressed one shows a spinner").toEqual([]);
+    const btn = (props, body, tag = "Button") => silentBusy(`const x = <${tag} ${props}>${body}</${tag}>;`).length;
     expect(btn("disabled={busy}", '{t("save")}')).toBe(1);
     expect(btn("disabled={busy} loading={busy}", '{t("save")}')).toBe(0);
     expect(btn("busy={busy}", '{t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{busy ? t("saving") : t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{t("common.cancel")}')).toBe(0);
+    for (const tag of PRESSED_BY_HAND) expect(btn("disabled={busy}", '{t("save")}', tag), tag).toBe(1);
+    expect(btn("disabled={busy}", "{children}", "Switch")).toBe(0);
+    for (const state of ["actionLoading === row.id", "resendSending", "isBusy(`block:${id}`)", 'phase === "busy"', "cancelling"]) {
+      expect(btn(`disabled={${state}}`, '{t("save")}'), state).toBe(1);
+    }
+    expect(btn("disabled={busy}", '{t("pending")}')).toBe(1);
+    expect(btn('disabled={s === "sending"}', '{s === "sending" ? t("a") : t("b")}')).toBe(0);
+    expect(btn('label={t("close")} disabled={busy}', "<X />", "IconButton")).toBe(0);
   });
 
   it("has no exception that nothing needs any more", () => {
     const allowed = Object.fromEntries(Object.entries(OWN_LAYOUT).map(([f, why]) => [f, Array.isArray(why) ? why[1] : 1]));
     expect(usedLayout).toEqual(allowed);
+    expect([...usedFlip].sort()).toEqual(Object.keys(FLIPS_AT_ONCE));
     expect(Object.keys(ON_PURPOSE).filter((f) => !usedPurpose.has(f))).toEqual([]);
   });
 

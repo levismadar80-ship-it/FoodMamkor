@@ -39,7 +39,7 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
             </Button>
             {closed && (
               <Pressable
-                disabled={busy}
+                busy={busy}
                 onClick={() => actions.noShow(order)}
                 data-testid="rescue-order-noshow"
                 className="whitespace-nowrap inline-flex items-center min-h-touch border border-border px-3 rounded-full text-sm focus-ring disabled:opacity-50"

@@ -291,7 +291,7 @@ export default function OrderWindowEditor({
           <Pressable
             type="button"
             onClick={clearAll}
-            disabled={saving}
+            busy={saving}
             data-testid="order-window-clear"
             className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >

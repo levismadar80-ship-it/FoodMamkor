@@ -889,8 +889,10 @@ just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
 When one state holds several buttons (a row, a list), each takes `busy={busy}`,
 not `disabled={busy}`: they all stop taking presses and only the pressed one
 shows the seeds. A press that opens a question shows none: the question's own
-button does. `ButtonRowGuard` fails a `<Button>` that only greys while it works
-(it does not read `Pressable`, `IconButton` or a raw `<button>`).
+button does. `Pressable`, `IconButton`, `GoogleButton` and `ShowMore` do the
+same, over their own look. A switch that flips under the finger (the heart, the
+bell, the star) shows the press by itself. `ButtonRowGuard` fails any button,
+a raw `<button>` too, that only greys while it works.
 Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
 a card that still writes its own save button moves to it when it is next edited.
 

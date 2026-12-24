@@ -176,7 +176,7 @@ export default function AdminGroupBuysPage() {
                           key={opt}
                           data-testid={`gb-move-${opt}`}
                           onClick={() => askToMove(gb, opt)}
-                          disabled={updating === gb.id}
+                          busy={updating === gb.id}
                           // Design sweep 21/12: drawn as a button, not a status chip,
                           // so it reads as an action next to the status badge.
                           className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}

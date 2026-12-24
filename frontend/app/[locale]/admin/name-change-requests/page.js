@@ -161,7 +161,7 @@ export default function AdminNameChangeRequestsPage() {
                   <Button
                     type="button"
                     onClick={() => review(r.id, "approved")}
-                    disabled={actionLoading === r.id}
+                    busy={actionLoading === r.id}
                     variant="primary" size="sm"
                     data-testid="name-change-approve"
                   >
@@ -170,7 +170,7 @@ export default function AdminNameChangeRequestsPage() {
                   <Button
                     type="button"
                     onClick={() => review(r.id, "rejected")}
-                    disabled={actionLoading === r.id}
+                    busy={actionLoading === r.id}
                     variant="outlined" size="sm"
                     data-testid="name-change-reject"
                   >

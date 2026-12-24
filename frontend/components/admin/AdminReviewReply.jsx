@@ -105,7 +105,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
             })}
           </p>
           <ActionRow>
-            <Button disabled={removing} onClick={remove} variant="danger" size="sm">
+            <Button busy={removing} onClick={remove} variant="danger" size="sm">
               {t("reviews.remove_reply")}
             </Button>
             <Button

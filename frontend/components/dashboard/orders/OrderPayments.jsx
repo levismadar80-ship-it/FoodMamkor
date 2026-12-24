@@ -71,7 +71,7 @@ function PaymentRow({ payment, busy, onDelete }) {
       <span>{text}</span>
       <IconButton
         label={t("delete")}
-        disabled={busy}
+        busy={busy}
         onClick={() => ask({ title: tAsk("payment.title"), body: tAsk("payment.body", { payment: text }), confirm: t("delete"), run: onDelete })}
         className="w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"

@@ -180,7 +180,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       ) : retryableError ? (
         <div className="space-y-2">
           <p role="status" className="text-base text-fg-muted">{tError("generic")}</p>
-          <Button variant="text" size="sm" disabled={isValidating} onClick={() => void mutate()}>
+          <Button variant="text" size="sm" busy={isValidating} onClick={() => void mutate()}>
             {tError("retry")}
           </Button>
         </div>

@@ -284,7 +284,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         <IconButton
           label={t("photo.attach")}
           onClick={() => photoRef.current?.click()}
-          disabled={sending}
+          busy={sending}
           className="p-2 rounded-full text-primary hover:bg-primary/10 disabled:opacity-50 focus-ring"
           data-testid="owner-assistant-attach"
         >
@@ -308,7 +308,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         <IconButton
           type="submit"
           label={tContact("submit")}
-          disabled={sending || !input.trim()}
+          busy={sending} disabled={!input.trim()}
           className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark disabled:opacity-50 focus-ring"
         >
           <PaperPlaneTilt size={16} weight="fill" aria-hidden="true" className="-scale-x-100" />
