@@ -6,19 +6,20 @@
  *           may take the demo shop for a real one, so it is not optional.
  * Does NOT: hold the pictures (public/join/**) or the words.
  * Related:  components/join/ToolGuide.jsx · app/[locale]/join/for/[type]/page.js ·
- *           app/[locale]/about/for-businesses/page.js · components/StockFoodPhoto.jsx
+ *           app/[locale]/about/for-businesses/page.js
  * History:  MEH-4467 (creation, 24/12/2026).
  */
 import Image from "next/image";
 
-/** The demo shop's own page, cut where a section ends. */
+/** The top of a demo shop's own page, and one shop's product list. */
 export const SHOP_SCREENS = {
-  top: { src: "/join/shop/front.webp", width: 780, height: 936 },
-  products: { src: "/join/shop/product-list.webp", width: 780, height: 1242 },
+  bakery: { src: "/join/shop/bakery-front.webp", width: 800, height: 1027 },
+  spices: { src: "/join/shop/spices-front.webp", width: 800, height: 1027 },
+  spicesProducts: { src: "/join/shop/spices-products.webp", width: 800, height: 1335 },
 };
 
 /** «עסק לדוגמה», on the 20px the figure keeps free above its frame, so it hides nothing inside. @param {{ text: string }} props */
-export function SampleTag({ text }) {
+function SampleTag({ text }) {
   return (
     <figcaption className="absolute top-0 start-3 rounded-full border border-border bg-background px-3 py-0.5 text-xs font-medium text-text">
       {text}
@@ -37,12 +38,12 @@ export function SampleTag({ text }) {
  */
 export default function SampleScreen({ screen, alt, label, note, priority = false, className = "", testId, frameClassName = "" }) {
   return (
-    // Narrower than the text on a phone: a phone screen shown at full width
-    // reads as the page itself, and its buttons compete with the page's own.
-    <div className={`mx-auto w-full max-w-[18rem] md:mx-0 md:max-w-none ${className}`} data-testid={testId}>
+    // Narrower than the text on a phone, so it does not read as the page itself.
+    // The screens are taken at this width (320px), so their text keeps its size.
+    <div className={`mx-auto w-full max-w-[20rem] md:mx-0 md:max-w-none ${className}`} data-testid={testId}>
       <figure className="relative pt-5">
         <div className={`overflow-hidden rounded-lg border border-border bg-surface-card ${frameClassName}`}>
-          <Image src={screen.src} width={screen.width} height={screen.height} alt={alt} priority={priority} sizes="(max-width: 768px) 288px, 390px" className="block h-auto w-full" />
+          <Image src={screen.src} width={screen.width} height={screen.height} alt={alt} priority={priority} sizes="(max-width: 768px) 320px, 390px" className="block h-auto w-full" />
         </div>
         <SampleTag text={label} />
       </figure>

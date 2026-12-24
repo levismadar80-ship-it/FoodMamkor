@@ -16,10 +16,10 @@ import { getTranslations } from "next-intl/server";
 import SearchProductCard from "@/components/SearchProductCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-// A sample bottle: a fixed price with no unit, so «הוספה» shows (can_add).
-// The photo is the site's own (about page), so the card is not a grey box.
-const SAMPLE_PRICE = 85;
-const SAMPLE_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214483/about/olive-oil.jpg";
+// Sample cookies: a fixed price with no unit, so «הוספה» shows (can_add).
+// The photo is the demo bakery's, so the card is not a grey box.
+const SAMPLE_PRICE = 30;
+const SAMPLE_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-cookies.jpg";
 const SAMPLE_ID = "join-demo";
 
 export default async function JoinLiveDemo() {

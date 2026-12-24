@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "@phosphor-icons/react/ssr";
-import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { BusinessStrip } from "@/components/join/RecentBusinesses";
@@ -63,16 +62,13 @@ async function typeBusinesses(entry) {
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-/** What stands beside the title: food, or the screen that shows this type's shop. */
+/** What stands beside the title: the screen that shows this type's shop. */
 function HeroPicture({ entry, t, tJoin }) {
   const label = tJoin("features.sample_label");
-  if (entry.hero === "photo") {
-    return <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceBox} label={label} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="join-type-picture" />;
-  }
   const shop = entry.hero === "shop";
   return (
     <SampleScreen
-      screen={shop ? SHOP_SCREENS.top : entry.screen}
+      screen={shop ? SHOP_SCREENS.bakery : entry.screen}
       alt={shop ? tJoin("features.media_alt.bakery") : t("screen_alt")}
       note={entry.ownerScreen ? t("screen_note") : undefined}
       label={label}

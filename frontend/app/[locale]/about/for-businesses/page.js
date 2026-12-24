@@ -140,7 +140,7 @@ function Showcase({ t, tJoin }) {
           </ul>
           <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
         </div>
-        <SampleScreen screen={SHOP_SCREENS.products} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
+        <SampleScreen screen={SHOP_SCREENS.spicesProducts} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
       </div>
     </section>
   );
@@ -175,13 +175,13 @@ export default async function FaqForBusinessesPage({ params }) {
               (join.cta), so the two join links carry different labels on purpose.
               MEH-1489: auth-state-aware (producer -> dashboard, admin -> hidden). */}
           <p className="mt-6">
-            <BusinessCtaLink href="/register/producer" className={JOIN_CTA}>
+            <BusinessCtaLink href="/register/producer" className={`${JOIN_CTA} w-full md:w-auto`}>
               {t("cta")}
             </BusinessCtaLink>
           </p>
         </header>
         {/* MEH-4467: what the questions are about, a shop as customers see it. */}
-        <SampleScreen screen={SHOP_SCREENS.top} alt={tJoin("features.media_alt.bakery")} label={tJoin("features.sample_label")} priority testId="for-businesses-photo" frameClassName={PHONE_CUT} />
+        <SampleScreen screen={SHOP_SCREENS.spices} alt={t("showcase.shop_alt")} label={tJoin("features.sample_label")} priority testId="for-businesses-photo" frameClassName={PHONE_CUT} />
       </div>
 
       <div className={`${WRAP} pb-14 md:pb-24`}>

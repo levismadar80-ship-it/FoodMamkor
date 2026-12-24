@@ -92,7 +92,7 @@ function WhyHeader({ t }) {
         <PageTitle kind="hero">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] text-lg leading-[1.8] text-text/90 sm:text-xl">{t("intro")}</p>
       </div>
-      <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceBox} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-hero-photo" />
+      <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceCrates} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-hero-photo" />
     </header>
   );
 }
@@ -154,10 +154,10 @@ export default async function WhyLocalPage({ params }) {
           <Reason n={1} title={t("taste_h")} wide>{t("taste_body")}</Reason>
         </section>
 
-        {/* MEH-2597: the market photo stays inside the second reason. */}
+        {/* MEH-2597: the vegetable stall photo stays inside the second reason. */}
         <section className={`${WRAP} grid items-center gap-x-14 gap-y-8 pb-14 md:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] md:pb-24`}>
           <EditorialPhoto
-            src="https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg"
+            src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781214925/home/feature-produce.jpg"
             testId="why-local-photo"
           />
           <Reason n={2} title={t("money_h")}>{t.rich("money_body", { nef: studyLink })}</Reason>

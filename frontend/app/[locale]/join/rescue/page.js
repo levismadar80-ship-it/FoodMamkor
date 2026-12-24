@@ -22,11 +22,11 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /** Real screens of the demo bakery, phone width at 2x. */
 const SHOTS = {
-  hero: { src: "/join/rescue/hero-bag.webp", width: 780, height: 960 },
-  customer_1: { src: "/join/rescue/customer-1-list.webp", width: 732, height: 212 },
-  customer_2: { src: "/join/rescue/customer-2-bag.webp", width: 716, height: 448 },
-  customer_3: { src: "/join/rescue/customer-3-number.webp", width: 716, height: 790 },
-  owner: { src: "/join/rescue/owner-pickups.webp", width: 716, height: 588 },
+  hero: { src: "/join/rescue/hero-loaf.webp", width: 800, height: 1250 },
+  customer_1: { src: "/join/rescue/customer-1-bag.webp", width: 820, height: 265 },
+  customer_2: { src: "/join/rescue/customer-2-price.webp", width: 720, height: 565 },
+  customer_3: { src: "/join/rescue/customer-3-pickup.webp", width: 720, height: 795 },
+  owner: { src: "/join/rescue/owner-codes.webp", width: 720, height: 825 },
 };
 
 export async function generateMetadata({ params }) {

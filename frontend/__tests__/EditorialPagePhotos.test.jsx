@@ -51,7 +51,7 @@ const params = { params: Promise.resolve({ locale: "he" }) };
 
 describe.each([
   ["/join", JoinPage, "join-photo", "login/hero-produce-crate.jpg", "true"],
-  ["/about/why-local", WhyLocalPage, "why-local-photo", "events/hero-market.jpg", "false"],
+  ["/about/why-local", WhyLocalPage, "why-local-photo", "home/feature-produce.jpg", "false"],
 ])("MEH-2597 · %s photo", (_, Page, testId, asset, priority) => {
   it(`renders exactly one decorative 16:9 photo, priority=${priority}`, async () => {
     render(await Page(params));

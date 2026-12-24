@@ -6186,8 +6186,8 @@
     "demo": {
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your shop shows up in search on Mehamakor. If you turn on orders, customers can add it to the cart and send you an order.",
-      "product_name": "Extra virgin olive oil",
-      "product_city": "Pardes Hanna"
+      "product_name": "Chocolate chip cookies",
+      "product_city": "Haifa"
     },
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
@@ -6326,7 +6326,8 @@
       }
     },
     "showcase": {
-      "products_alt": "The product list in the shop: a photo, a name, a short description and a price range for each product",
+      "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it",
+      "products_alt": "The product list in the shop: a photo, a name, a short description and a price for each product",
       "heading": "What a complete shop on Mehamakor looks like",
       "intro": "A complete shop is the difference between a business card and a place people want to order from. These are the elements customers actually read:",
       "items": {
@@ -12207,7 +12208,7 @@
     "customer_1_alt": "A group buy card with the price and how many joined",
     "customer_2_alt": "Choosing a quantity and the join button",
     "customer_3_alt": "The confirmation with the pickup code",
-    "owner_alt": "A group buy that reached its goal, on the business screen"
+    "owner_alt": "A group buy on the business screen: 7 of 10 joined, and the last day"
   },
   "account_deleted": {
     "heading": "Account deleted",
@@ -13462,7 +13463,7 @@
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
       "list_heading": "Cooked-to-order businesses already on Mehamakor",
       "screen_alt": "Tomorrow's prep list: how many of each dish to make",
-      "screen_note": "The prep list in your own account"
+      "screen_note": "A prep sheet, in your own account"
     }
   },
   "order_handover": {

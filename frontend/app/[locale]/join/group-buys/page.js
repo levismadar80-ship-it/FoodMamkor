@@ -23,11 +23,11 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /** Real screens with sample contents, phone width at 2x. */
 const SHOTS = {
-  hero: { src: "/join/group-buys/hero-crate.webp", width: 780, height: 1608 },
-  customer_1: { src: "/join/group-buys/customer-1-offer.webp", width: 716, height: 530 },
-  customer_2: { src: "/join/group-buys/customer-2-amount.webp", width: 716, height: 1118 },
-  customer_3: { src: "/join/group-buys/customer-3-pickup.webp", width: 716, height: 590 },
-  owner: { src: "/join/group-buys/owner-group.webp", width: 716, height: 922 },
+  hero: { src: "/join/group-buys/hero-group.webp", width: 800, height: 1695 },
+  customer_1: { src: "/join/group-buys/customer-1-group.webp", width: 720, height: 663 },
+  customer_2: { src: "/join/group-buys/customer-2-choose.webp", width: 720, height: 1420 },
+  customer_3: { src: "/join/group-buys/customer-3-joined.webp", width: 720, height: 825 },
+  owner: { src: "/join/group-buys/owner-open.webp", width: 720, height: 635 },
 };
 
 export async function generateMetadata({ params }) {
