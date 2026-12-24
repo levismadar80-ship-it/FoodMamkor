@@ -55,8 +55,6 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "friday_mode_override",
-  "pwa_visits",
-  "pwa_dismiss_until",
   "favorite_hint_shown",
   "user_city", // a settlement, chosen signed in or not (MEH-1485: a sign-out leaves it)
   "user_location",
