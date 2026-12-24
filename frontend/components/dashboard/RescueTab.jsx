@@ -34,6 +34,7 @@ import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/err
 import { DAY_MS } from "@/lib/rescue";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { showToast } from "@/lib/toast";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
@@ -260,20 +261,22 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     if (more) load();
   }, [day.endedToday, lists.loaded, load]);
 
-  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders) {
+  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders, asked = false) {
     setBusyId(order.id);
     clearNotice();
     try {
       await call();
       await load();
     } catch (err) {
-      setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
+      // After a question in a dialog the card may be scrolled away: a toast.
+      if (asked) showToast.error(reason(err));
+      else setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
     } finally {
       setBusyId(null);
     }
   }
   const mark = (/** @type {any} */ order, /** @type {"handed" | "no-show"} */ what, at = AT.orders) =>
-    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at);
+    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at, what === "no-show");
   /** @type {import("./RescueOrderRow").OrderActions} */
   const actions = {
     busyId,
