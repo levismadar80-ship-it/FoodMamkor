@@ -154,6 +154,13 @@ load only then (code.claude.com/docs/en/memory). So:
   the changed part, including anything shown twice (the same action, words or
   component), by a reviewer who did not write the code. Precedent: the home
   page showed search twice and nobody caught it.
+- **One search per screen, the one that fits the page (23/12).** Two searches
+  make the reader stop and choose. A page with a search of its own is listed in
+  `frontend/lib/page-search.js` and the header leaves the site search out
+  (Airbnb's help center); a list or business page keeps the header's field and
+  scopes it. A filter over a list already on the page (a long menu, the
+  orders, the category picker) may stay next to the header's search, as in
+  Wolt. `Search shown twice` in `frontend/e2e/_screen-checks.mjs` measures it.
 - **Generic UI copy does not wait for her (09/12).** Labels, buttons, empty
   states, field names and errors in the wording big sites use for the same
   thing are approved without her, after the Hebrew skills and a cold read;
@@ -227,7 +234,8 @@ load only then (code.claude.com/docs/en/memory). So:
   dependent changes in a small integration PR and record its member PRs and
   heads. Before queueing, rule 38's self-check is complete (reviewer, evidence
   lines) and the PR's own required checks (`CI gate`, `Deploy gate`,
-  `Staging health`, `Repo guards`) are green on its head. Apply `merge-queue`
+  `Staging health`, `Repo guards`) are green on its head; `Full checks` follows
+  the label (MEH-4782). Apply `merge-queue`
   last. Mergify then tests up to 5 queued PRs together on one
   `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
   runs the full E2E (WebKit core included) once for that batch; it merges
@@ -360,7 +368,8 @@ These are the cross-cutting rules:
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
-  no badge copy that repeats what the badge says («נבדק ידנית»).
+  no badge copy that repeats what the badge says («נבדק ידנית»). What a
+  business gets is «חנות», never «אתר», «עמוד» or «מיני אתר»: BRAND §11.
 - **Baskets are not the main focus** (25/11): group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).

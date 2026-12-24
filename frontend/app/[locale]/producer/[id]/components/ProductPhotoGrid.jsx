@@ -25,6 +25,7 @@ import Pressable from "@/components/ui/Pressable";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
 import { priceLabelText } from "@/lib/utils";
@@ -97,9 +98,9 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
               {eyebrow}
             </p>
           )}
-          <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"}>{product.name}</p>
+          <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}>{product.name}</p>
           {lead && product.description && (
-            <p className="mt-0.5 text-sm text-fg-muted line-clamp-2">{product.description}</p>
+            <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
           )}
           <p className={lead ? "mt-1 font-bold text-gold-deep" : "mt-0.5 font-medium text-accent"}>
             {product.price_min != null

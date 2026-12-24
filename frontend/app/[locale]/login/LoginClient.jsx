@@ -25,6 +25,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import BrandLoader from "@/components/BrandLoader";
+import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 
 /**
  * Module:   LoginClient
@@ -58,11 +60,7 @@ export default function LoginClient() {
 
 function LoginPageFallback() {
   const t = useTranslations("auth.login");
-  return (
-    <div className="max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-      {t("loading")}
-    </div>
-  );
+  return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-180px)]" />;
 }
 
 // MEH-2233: useSearchParams on a static page renders everything inside its
@@ -241,6 +239,9 @@ function LoginPageBody() {
   // (lib/prehydration-flags-inline.js) until auth has decided.
   // The redirect target comes from ?redirect=, so the reader renders in both
   // branches: the URL must be read even when the form never shows.
+  // The mark a stored session saw during the sign-in check: the next one
+  // replaces it, so it does not wait again.
+  const markShown = usePlaceholderShown(authLoading);
   const queryReader = (
     <Suspense fallback={null}>
       <QueryReader onRead={onQuery} />
@@ -253,10 +254,8 @@ function LoginPageBody() {
     // 25/11), and the form screen's height, so the footer stays where it was.
     return (
       <div key="signed-in" className="min-h-[calc(100svh-180px)]">
-        <div className="max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-          {queryReader}
-          {t("loading")}
-        </div>
+        {queryReader}
+        <BrandLoader label={t("loading")} className={markShown ? "loader-instant" : ""} />
       </div>
     );
   }
@@ -271,9 +270,9 @@ function LoginPageBody() {
       {/* Shown only to a stored session while auth decides (the form above is
           hidden for her then): app/globals.css, html[data-has-token]. */}
       {authLoading && (
-        <p data-auth-pending-note className="hidden max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-          {t("loading")}
-        </p>
+        <div data-auth-pending-note className="hidden lg:col-span-2">
+          <BrandLoader label={t("loading")} />
+        </div>
       )}
       {queryReader}
 
@@ -398,7 +397,7 @@ function LoginPageBody() {
                     ? "border border-danger-400"
                     : emailValid
                       ? "border border-primary"
-                      : "border border-border focus:border-primary"
+                      : "border border-control focus:border-primary"
                 }`}
               />
             </div>
@@ -452,7 +451,7 @@ function LoginPageBody() {
                     ? "border border-danger-400"
                     : passwordValidLength
                       ? "border border-primary"
-                      : "border border-border focus:border-primary"
+                      : "border border-control focus:border-primary"
                 }`}
               />
               {/* rtl-ok: eye toggle pinned to the inline-end of a dir="ltr" field (logical end-, documented exception) */}

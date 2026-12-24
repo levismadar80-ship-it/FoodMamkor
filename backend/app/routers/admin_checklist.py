@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.services.edit_conflict import merge_with_newer, rows_of
 from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.database import get_db
@@ -127,8 +128,20 @@ def save_checklist_items(
     quietly resurrected under new ids.
     """
     existing: dict[Any, AdminChecklistItem] = {
-        item.id: item for item in db.query(AdminChecklistItem).all()
+        item.id: item
+        for item in db.query(AdminChecklistItem)
+        .order_by(AdminChecklistItem.id)
+        .with_for_update()
     }
+
+    if data.seen:  # MEH-3625: an item somebody added meanwhile is left alone
+        known = {str(row.get("id")) for row in rows_of(data.seen.get("items"))}
+        rows = sorted(existing.values(), key=lambda item: item.position)
+        now = [item for item in rows if str(item.id) in known]
+        current = [AdminChecklistItemOut.model_validate(i).model_dump() for i in now]
+        data = merge_with_newer(data, {"items": current})
+        if "items" not in data.model_fields_set:
+            return rows
 
     # MEH-2176: `index * _POSITION_STEP` is unique WITHIN one payload, which is
     # not the same as unique in the table. An item omitted from the payload is

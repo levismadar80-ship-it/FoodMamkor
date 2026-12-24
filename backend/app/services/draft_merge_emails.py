@@ -106,9 +106,9 @@ def send_owner_draft_merged(
     safe_draft = _sanitize_wa_param(draft_name) or "העסק"
     body = (
         f"{greeting}\n\n"
-        f"הכנו מראש עמוד ל{safe_draft} במהמקור, וחיברנו אותו לחשבון שלכם.\n"
-        f"המוצרים והפרטים שהוספתם עברו אליו, ואין יותר עמוד כפול.\n\n"
-        f"אפשר לבדוק את העמוד ולהשלים אותו בלוח הבקרה: "
+        f"הכנו מראש חנות ל{safe_draft} במהמקור, וחיברנו אותה לחשבון שלכם.\n"
+        f"המוצרים והפרטים שהוספתם עברו אליה, ואין יותר חנות כפולה.\n\n"
+        f"אפשר לבדוק את החנות ולהשלים אותה בלוח הבקרה: "
         f"{settings.frontend_url}/producer/dashboard\n\n"
         f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -116,9 +116,10 @@ def send_owner_draft_merged(
     try:
         send_email(
             email,
-            "מהמקור - העמוד שהכנו לכם חובר לחשבון",
+            "מהמקור - החנות שהכנו לכם חוברה לחשבון",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Draft-merged email FAILED: %s", e)
@@ -150,17 +151,17 @@ def send_other_owner_merged(
     safe_other = _sanitize_wa_param(other_name) or "העסק"
     account = f" (החשבון {keep_owner_masked})" if keep_owner_masked else ""
     moved = (
-        "מוצרים ופרטים שהוספתם ושלא היו בעמוד הקיים עברו אליו."
+        "מוצרים ופרטים שהוספתם ושלא היו בחנות הקיימת עברו אליה."
         if content_moved
-        else "העמוד הקיים כבר פורסם באתר, אז מה שהוספתם לא עבר אליו. "
+        else "החנות הקיימת כבר באוויר, אז מה שהוספתם לא עבר אליה. "
         "בעלי העסק יכולים להוסיף אותו מלוח הבקרה."
     )
     body = (
         f"{greeting}\n\n"
-        f"העמוד שפתחתם ל{safe_other} במהמקור היה עמוד שני לעסק שכבר יש לו עמוד אצלנו.\n"
-        f"איחדנו את שני העמודים לעמוד אחד, שמנוהל מהחשבון של בעלי העסק{account}.\n"
+        f"החנות שפתחתם ל{safe_other} במהמקור היא לעסק שכבר יש לו חנות אצלנו.\n"
+        f"איחדנו את שתי החנויות לחנות אחת, שמנוהלת מהחשבון של בעלי העסק{account}.\n"
         f"{moved}\n\n"
-        f"החשבון שלכם נשאר פעיל, אבל הוא כבר לא מחובר לעסק. כדי לעבוד על העמוד, "
+        f"החשבון שלכם נשאר פעיל, אבל הוא כבר לא מחובר לעסק. כדי לעבוד על החנות, "
         f"אפשר לבקש מבעלי העסק להוסיף אתכם לצוות.\n\n"
         f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -168,9 +169,10 @@ def send_other_owner_merged(
     try:
         send_email(
             email,
-            "מהמקור - העמוד שפתחתם אוחד עם העמוד הקיים של העסק",
+            "מהמקור - החנות שפתחתם אוחדה עם החנות הקיימת של העסק",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Other-owner merged email FAILED: %s", e)
@@ -190,27 +192,28 @@ def send_keep_owner_merged(
     safe_keep = _sanitize_wa_param(keep_name) or "העסק"
     account = f" מהחשבון {other_owner_masked}" if other_owner_masked else ""
     moved = (
-        "מה שכבר היה בעמוד שלכם נשאר כמו שהוא. מהעמוד השני עברו רק מוצרים "
+        "מה שכבר היה בחנות שלכם נשאר כמו שהוא. מהחנות השנייה עברו רק מוצרים "
         "ופרטים שלא היו אצלכם."
         if content_moved
-        else "העמוד שלכם נשאר בדיוק כמו שהוא, והעמוד השני הוסר."
+        else "החנות שלכם נשארת בדיוק כמו שהיא, והחנות השנייה הוסרה."
     )
     body = (
         f"{greeting}\n\n"
-        f"נפתח במהמקור עמוד נוסף ל{safe_keep}{account}. "
-        f"כדי שיהיה לעסק עמוד אחד, איחדנו אותו לעמוד שלכם.\n"
+        f"נפתחה במהמקור חנות נוספת ל{safe_keep}{account}. "
+        f"כדי שתהיה לעסק חנות אחת, איחדנו אותה עם החנות שלכם.\n"
         f"{moved}\n\n"
-        f"כדאי לעבור על העמוד בלוח הבקרה: {settings.frontend_url}/producer/dashboard\n"
-        f"אם מי שפתח את העמוד השני עובד אצלכם, אפשר להוסיף אותו לצוות מלוח הבקרה.\n\n"
+        f"כדאי לעבור על החנות שלכם בלוח הבקרה: {settings.frontend_url}/producer/dashboard\n"
+        f"אם מי שפתח את החנות השנייה עובד אצלכם, אפשר להוסיף אותו לצוות מלוח הבקרה.\n\n"
         f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     try:
         send_email(
             email,
-            "מהמקור - איחדנו עמוד כפול של העסק שלכם",
+            "מהמקור - איחדנו חנות כפולה של העסק שלכם",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Keep-owner merged email FAILED: %s", e)

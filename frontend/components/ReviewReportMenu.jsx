@@ -24,14 +24,18 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
-import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import SHARED from "@/lib/server-constants.json";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -41,6 +45,7 @@ const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 function ReviewReportDialog({ reviewId, producerId, onClose }) {
   const t = useTranslations("reviews.report");
   const tInfo = useTranslations("modals.report_info");
+  const tMissing = useTranslations("forms.missing");
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [email, setEmail] = useState("");
@@ -48,12 +53,20 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
   const [loading, setLoading] = useState(false);
 
   const needsDetails = reason === "other";
-  const canSubmit = reason !== "" && (!needsDetails || details.trim().length > 0);
+  const reasonId = `review-report-reason-${reviewId}`;
+  const detailsId = `review-report-details-${reviewId}`;
+  const emailId = `review-report-email-${reviewId}`;
+  const missing = useMissingFields([
+    { id: reasonId, problem: reason === "" && tMissing("reason") },
+    { id: detailsId, problem: needsDetails && !details.trim() && tMissing("details") },
+    { id: emailId, problem: email.trim() !== "" && !validateEmail(email) && tMissing("email_invalid") },
+  ]);
 
   /** @param {any} e */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSubmit || loading) return;
+    if (loading || missing.stop()) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/reports/review", {
@@ -62,11 +75,11 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         reason,
         details: details.trim() || null,
         reporter_email: email.trim() || null,
-      });
+      }, ...(await humanCheck("report", host)));
       showToast.success(t("success_toast"), { duration: 4000 });
       onClose();
-    } catch {
-      showToast.error(tInfo("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || tInfo("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -74,12 +87,12 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose} dismissible={!loading}>
+    <Dialog labelledBy={titleId} size="sm" onClose={onClose}>
       <h2 id={titleId} className="font-headline-md text-lg font-bold text-text mb-2">
         {t("dialog_title")}
       </h2>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (
@@ -88,8 +101,9 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
               className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
             >
               <input
+                id={i === 0 ? reasonId : undefined}
                 type="radio"
-                name={`review-report-reason-${reviewId}`}
+                name={reasonId}
                 value={r}
                 checked={reason === r}
                 onChange={() => setReason(r)}
@@ -99,10 +113,14 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
               {t(`reason_${r}`)}
             </label>
           ))}
+          {missing.of(reasonId) && (
+            <InlineMessage size="xs">{missing.of(reasonId)}</InlineMessage>
+          )}
         </fieldset>
 
         <Textarea
-          id={`review-report-details-${reviewId}`}
+          id={detailsId}
+          error={missing.of(detailsId)}
           label={needsDetails ? t("details_required") : t("details_label")}
           required={needsDetails}
           {...serverTextLimit(SHARED.field_max.ReviewReportCreate.details)}
@@ -114,7 +132,8 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
         <Input
           size="sm"
-          id={`review-report-email-${reviewId}`}
+          id={emailId}
+          error={missing.of(emailId)}
           type="email"
           label={tInfo("email_label")}
           autoComplete="email"
@@ -124,20 +143,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start"
         />
 
-        <div className="flex gap-3 pt-1">
-          <Button
-            type="submit"
-            disabled={loading || !canSubmit}
-            variant="primary"
-            size="sm"
-            className="flex-1"
-          >
-            {loading ? tInfo("submit_loading") : tInfo("submit")}
-          </Button>
-          <Button type="button" onClick={onClose} variant="outlined" size="sm" disabled={loading}>
-            {tInfo("close")}
-          </Button>
-        </div>
+        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} />
       </form>
     </Dialog>
   );

@@ -96,7 +96,8 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
       onClick={onToggle}
       // MEH-4317: the text variant is named by its visible word (WCAG 2.5.3
       // label-in-name — a voice user says «English»), so no aria-label there.
-      aria-label={text ? undefined : ariaLabel}
+      // The menu rows show their own words (`children`), so the same holds there.
+      aria-label={text || children ? undefined : ariaLabel}
       data-testid="language-toggle"
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
@@ -116,14 +117,14 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
 
 /**
  * The row label both account menus show beside the globe (MEH-4315): each
- * language named in its own script (MEH-1542). aria-hidden — the toggle's
- * aria-label already names the switch. One home, so the phone sheet and the
- * desktop menu cannot drift.
+ * language named in its own script (MEH-1542). These words are the button's
+ * name, so a voice user can say what they see (WCAG 2.5.3). One home, so the
+ * phone sheet and the desktop menu cannot drift.
  */
 export function LanguageNames() {
   return (
-    <span className="font-english" dir="ltr" aria-hidden="true">
-      עברית / English
+    <span className="font-english" dir="ltr">
+      <span lang="he">עברית</span> / <span lang="en">English</span>
     </span>
   );
 }

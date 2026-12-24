@@ -8,7 +8,8 @@
  * Does NOT: judge whether a sentence is well written (the cold read does, rule
  *           5a); cover answers still listed in unbacked.txt (a ratchet that
  *           only shrinks).
- * Related:  frontend/__tests__/SiteClaimsEnforced.test.js ·
+ * Related:  ./ledger-guides.js (the guides and /about/for-businesses) · ./helpers.js ·
+ *           frontend/__tests__/SiteClaimsEnforced.test.js ·
  *           frontend/__tests__/site-claims/unbacked.txt · .claude/rules/testing.md
  *           «An answer that says what the site does is backed by code».
  * History:  MEH-4406 (creation, the shopper FAQ on /about).
@@ -29,31 +30,21 @@ import { CONTACT_METHODS, contactHref } from "@/lib/contact-method";
 import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
-import { BUSINESS_FEATURES } from "@/lib/business-features";
-import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
-import { currentPriceList, pricingCopyValues, PRICING_PATH } from "@/lib/pricing";
-import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
+import { ORDER_STYLES } from "@/lib/order-style";
+import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
+import { sortValuesFor } from "@/lib/producers-sort";
 import { numberFormat } from "@/lib/intl-cache";
 import { QUESTIONS as PRESENCE_QUESTIONS, CATEGORY_MAX as PRESENCE_CATEGORY_MAX } from "@/lib/presence-check";
+import serverConstants from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-
-const FRONTEND = path.resolve(__dirname, "..", "..");
-const REPO = path.resolve(FRONTEND, "..");
-/** Every id is an entry of the business-features registry (each held by its codeRef guard). */
-const hasFeature = (...ids) => ids.every((id) => BUSINESS_FEATURES.some((f) => f.id === id));
-
-const SAMPLE = {
-  phone: "0521234567",
-  contact_email: "a@example.com",
-  instagram: "somefarm",
-  facebook: "https://facebook.com/somefarm",
-  website: "https://somefarm.example",
-};
-const slot = (fulfilment) => ({ fulfilment, start: "2026-12-20T09:00:00+02:00", alcohol_ok: true });
+import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { GUIDE_CLAIMS } from "./ledger-guides";
+import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 
 export const SITE_CLAIMS = {
+  ...ORDER_AND_PRICE_CLAIMS,
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [
@@ -83,8 +74,8 @@ export const SITE_CLAIMS = {
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
     claims: [
-      { says: "the page shows pickup only when the business set it", check: "vitest:__tests__/DeliveryBlock.test.jsx::shows the self-pickup line only when pickup_points is set" },
-      { says: "a pickup-only business shows no delivery line", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-2438: a pickup-only business gets no 'arranged delivery' line" },
+      { says: "the page shows pickup only when the business set it", check: "vitest:__tests__/BusinessInfo.test.jsx::delivery and pickup each have a row only when the business set them" },
+      { says: "a pickup-only business shows no delivery line", check: "vitest:__tests__/BusinessInfo.test.jsx::delivery and pickup each have a row only when the business set them" },
       {
         says: "an order offers only the ways the business offers",
         check: () =>
@@ -98,6 +89,18 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "a business is public only after approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "the «מאומת» badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+    ],
+  },
+  "shopper_faq.items.order.q": { sha: "966cbec17e62", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.order.a": {
+    sha: "a57b55f8a648",
+    claims: [
+      { says: "the order changes every day and every business is sometimes near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
+      { says: "within a day the order holds still, also across pages", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_same_order_all_day_and_across_pages" },
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
     ],
   },
   "shopper_faq.items.sold_out.a": {
@@ -155,6 +158,8 @@ export const SITE_CLAIMS = {
   },
 
   // /join, the questions
+  "join.compare.more_rows": { sha: "4504a00ad2c1", noClaim: "a button; its number is counted from the rows it opens" },
+  "business_features.more_tools": { sha: "34b67e077d40", noClaim: "a button; its number is counted from the rows it opens" },
   "join.faq.q_orders": { sha: "9efe435c7915", noClaim: "a question; its answer carries the claims" },
   "join.faq.a_orders": {
     sha: "5c03fa0af656",
@@ -191,7 +196,7 @@ export const SITE_CLAIMS = {
   },
   "join.closing.question": { sha: "e13fde6fc887", noClaim: "a heading that invites a question" },
   "join.draft.body": {
-    sha: "ca188adcb7f3",
+    sha: "4c6764ee9d3c",
     claims: [
       { says: "we build a draft of the page with the products", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "the business gets a personal link to the draft", check: "pytest:tests/test_meh3896_share_links.py::test_admin_claim_link_is_short_and_on_the_c_path" },
@@ -210,21 +215,21 @@ export const SITE_CLAIMS = {
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
   "join.how.step3_title": {
-    sha: "1160dd427f40",
+    sha: "4d6bfcc44450",
     claims: [
       { says: "a page waiting for review is not on the site", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "an admin approves it, and then it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
   "join.how.step4_text": {
-    sha: "e2301874c945",
+    sha: "c05092a4e665",
     claims: [
       { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
   "join.meta_line": {
-    sha: "b57007e58776",
+    sha: "7309bf23a276",
     claims: [
       // «כ־3 דקות» and «בדרך כלל» are estimates; no code holds them (reported).
       { says: "the page itself is free: it is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -233,7 +238,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.prepare.item_license": {
-    sha: "9361c3e0e0c3",
+    sha: "dfc0bc2f5e7b",
     claims: [
       { says: "without a licence the page goes up, without «מאומת»", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "with one it is checked and the badge is granted", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
@@ -241,113 +246,45 @@ export const SITE_CLAIMS = {
     ],
   },
 
-  // /about for businesses, the questions
-  "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
-  "about_business.faq.license.a": {
-    sha: "e04ec339bb35",
-    claims: [
-      { says: "a business without a licence is approved and appears as usual", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
-    ],
-  },
-  "about_business.faq.price.q": { sha: "a93d5b5cfbaa", noClaim: "a question; its answer carries the claims" },
-  "about_business.faq.price.a": {
-    sha: "64bcb775b461",
-    claims: [
-      { says: "the price is the one the business wrote: an order never takes a price from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
-      { says: "the owner sets and changes her prices", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
-    ],
-  },
-  "about_business.faq.updates.q": { sha: "615c2dc093ff", noClaim: "a question; its answer carries the claims" },
-  "about_business.faq.updates.a": {
-    sha: "227c9e3bcb30",
-    claims: [
-      { says: "«אזל כרגע» is one switch on the product", check: "vitest:__tests__/ProductOrderGaps.test.jsx::«אזל כרגע» on sends in_stock false" },
-      { says: "the label is the dashboard's own", check: () => he.dashboard.producer.orders.products.sold_out === "אזל כרגע" },
-      { says: "only for a business that takes orders on the site: a product off an open menu takes no restock request", check: "pytest:tests/test_meh4000_restock_requests.py::test_not_on_an_open_menu_is_404" },
-      { says: "customers who asked get an email when it is back, once", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
-    ],
-  },
-  "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
-  "about_business.faq.home.a": {
-    sha: "a578c4e82c2b",
-    claims: [
-      { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
-      { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
-        const f = he.settings.locations.form;
-        return hasFeature("map_precision") && f.precision_label === "דיוק" && f.precision_approximate === "משוער";
-      } },
-      { says: "an approximate point keeps its street and its exact pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
-      { says: "a buyer whose pickup was confirmed gets the full address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_confirmed_pickup_names_the_public_address" },
-      { says: "or only the town when the point is approximate", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_approximate_location_gives_the_city_only" },
-      { says: "and no address before confirmation", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
-      { says: "first of three exceptions: a surprise bag's page shows its address to everyone", check: "pytest:tests/test_meh3586_rescue_offer_detail.py::test_an_available_bag_answers_with_the_page_fields" },
-      { says: "second: an event page shows the address written in it", check: "vitest:__tests__/EventDetailRedesign.test.jsx::no map point → Waze + Google built from place and city" },
-      { says: "third: a group buy page shows an exact pickup point's address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_create_with_allergens_and_own_branch_shows_both" },
-    ],
-  },
-  "about_business.faq.branches.q": { sha: "c5b400b76411", noClaim: "a question; its answer carries the claims" },
-  "about_business.faq.branches.a": {
-    sha: "138bf36a3743",
-    claims: [
-      { says: "one page holds every branch, pickup point and market stand", check: () => hasFeature("multi_locations") },
-      { says: "the owner adds them from her dashboard", check: "pytest:tests/test_producer_locations_crud.py::test_create_first_location_is_forced_primary" },
-      { says: "the public page shows each point", check: "pytest:tests/test_admin_locations.py::test_admin_adds_a_pickup_point_and_the_public_page_shows_it" },
-      { says: "the map shows all of a business's points", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::many: adds all of its points, and only its" },
-    ],
-  },
-  "about_business.faq.cost.a": {
-    sha: "97ce59c944ff",
-    claims: [
-      { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-      { says: "the threshold and the notice are the price list's numbers", check: () => currentPriceList().thresholdPaidBookingsPerMonth > 0 && currentPriceList().noticeDays > 0 },
-      { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
-      { says: "«page only» is a billing state of its own, and it keeps the page", check: "pytest:tests/test_meh3180_billing_state.py::test_every_state_has_an_answer_and_closed_states_are_real_states" },
-      { says: "the amounts are on the price list page", check: () => PRICING_PATH === "/join/pricing" && existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
-    ],
-  },
-  // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
-  "about_business.faq.new_site.a": {
-    sha: "fdfd5f8f313e",
-    claims: [
-      { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
-      { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
-      { says: "the page is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
-      { says: "the dashboard shows views and contact clicks", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
-      { says: "we post about a business on Instagram and Facebook only with its consent", check: "pytest:tests/test_meh3326_social_consent.py::test_registration_stores_consent_only_when_ticked" },
-    ],
-  },
-  // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
-  "about_business.faq.time.a": {
-    sha: "b3f9fbcefb9a",
-    claims: [
-      { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
-      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
-      { says: "the page answers «יש משלוח אליי?» and «איך מזמינים?» by itself", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
-      { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
-      { says: "there is a vacation mode", check: "vitest:__tests__/ProducerCardOrderWindow.test.jsx::says the business is on vacation, with the return date when there is one" },
-    ],
-  },
-
+  // MEH-4785: a guest's saves stay in the browser, so only account saves are counted.
   // /about (shoppers)
   // Reported 15/12: «מקום הכנה נקי, אחסון נכון, ועמידה ברגולציה» is what we
   // ask of a business; no code checks a kitchen.
-  "about.consumer.values.safety.body": {
-    sha: "0e398e523e79",
+  "about.consumer.values.safety.body": { sha: "414b21346212", noClaim: "what we look for in a business; the badge rule is values.licence" },
+  "about.consumer.values.licence": {
+    sha: "5a5e3a9b4944",
     claims: [
       { says: "some categories need a production licence", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_with_license_succeeds" },
       { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
   },
+  "about.consumer.values.not_for_sale": {
+    sha: "f87bbadb8679",
+    claims: [
+      { says: "the list is ordered by date, not by badges", check: "pytest:tests/test_producer_listing_stable_order.py::TestVisibleOrderUnchanged::test_visible_order_unchanged" },
+      { says: "no badge has a price", check: () => !/badge|verified|recommend/i.test(JSON.stringify(currentPriceList())) },
+    ],
+  },
+  "about.consumer.values.intro": {
+    sha: "575e26fa547a",
+    claims: [
+      { says: "every business is approved by us before it shows", check: "pytest:tests/_test_api__p03.py::TestProducers::test_list_producers_returns_only_approved" },
+    ],
+  },
+  "about.consumer.values.proximity.body": { sha: "60299ad55dc6", noClaim: "what we prefer when choosing; the site promises no distance" },
+  "about.consumer.story.full": { sha: "f8d73c7a666f", noClaim: "the label of the closed row that holds the rest of the story" },
+  "about.consumer.logo.heading": { sha: "04ffa9768b62", noClaim: "a question; the row under it answers" },
+  "about.consumer.contact.heading": { sha: "83ddc3921328", noClaim: "a question; the links under it answer" },
 
+  "business_features.more_tools": { sha: "34b67e077d40", noClaim: "a button; its number is counted from the rows it opens" },
+  // /join, the questions
+  "join.compare.more_rows": { sha: "4504a00ad2c1", noClaim: "a button; its number is counted from the rows it opens" },
   // the business-features list
   "business_features.groups.page.lead": {
-    sha: "8340c8b419ae",
+    sha: "a9f3f77a0340",
     claims: [
-      { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "the page reads as an article: products, delivery, place, about, owner, reviews", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
@@ -369,205 +306,128 @@ export const SITE_CLAIMS = {
   },
 
   // the delivery-days guide
-  "guides.delivery_days.body.s25.i1": {
-    sha: "836725b8b5d6",
-    claims: [
-      { says: "the field is named as on the screen, in «הזמנות באתר» under «הגדרות מתקדמות»", check: () => {
-        const s = he.dashboard.producer.orders.settings;
-        return s.title === "הזמנות באתר" && s.advanced_cta === "הגדרות מתקדמות" && s.slot_cap.startsWith("כמה הזמנות לכל היותר בכל מועד");
-      } },
-      { says: "the cap counts per pickup point and per delivery zone", check: "pytest:tests/test_meh4196_cap_per_point.py::test_slot_load_rules" },
-      { says: "an order at one point leaves the same hour open at another", check: "pytest:tests/test_meh4196_cap_per_point.py::test_an_order_at_one_point_leaves_the_same_hour_open_at_the_other" },
-      { says: "the cap holds for orders approved by hand too", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_slot_cap_holds_for_orders_confirmed_by_hand_too" },
-    ],
-  },
-
-  // /join/orders
-  "orders_guide.styles_title": {
-    sha: "70453b76779f",
-    claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
-  },
-  "orders_guide.styles_lead": {
-    sha: "5d449f602669",
-    claims: [
-      { says: "the dashboard asks «איך מזמינים אצלכם?»", check: () => he.dashboard.producer.orders.style.title === "איך מזמינים אצלכם?" },
-      { says: "one answer fills the settings", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a tap fills the settings and every window (many windows); nothing is saved" },
-      { says: "each value can still be changed", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a second tap on the same answer puts back a value she changed" },
-    ],
-  },
-  "orders_guide.owner_auto": {
-    sha: "abb6c3a4bff1",
-    claims: [
-      { says: "at fixed hours the order is approved by itself", check: () => ORDER_STYLES.hours.auto_confirm === true },
-      { says: "up to the slot cap", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_auto_confirm_fills_a_slot_up_to_the_cap_and_no_further" },
-      { says: "and the business gets a message that there is something to prepare", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
-      { says: "by arrangement it waits for approval", check: () => ORDER_STYLES.coordinated.auto_confirm === false },
-      { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
-    ],
-  },
-  "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
-  "orders_guide.faq_mcp_a": {
-    sha: "7d485718519f",
-    claims: [
-      { says: "Claude and ChatGPT connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
-      { says: "it shows the new orders", check: "pytest:tests/test_owner_mcp_orders.py::test_list_orders_shows_her_open_orders_only" },
-      { says: "it approves only after the preview is confirmed", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },
-      { says: "it declines", check: "pytest:tests/test_owner_mcp_orders.py::test_decline_with_a_note" },
-      { says: "it proposes a new time, and the preview says what will change", check: "pytest:tests/test_owner_mcp_orders.py::test_the_preview_says_what_will_be_applied" },
-      { says: "the link goes to the page that explains connecting", check: "vitest:__tests__/OrdersGuidePage.test.jsx::the AI-assistant answer links to /mcp" },
-    ],
-  },
-  "orders_guide.after_intro": {
-    sha: "7e500cb7f950",
-    claims: [
-      { says: "approving sends the customer a message", check: "pytest:tests/test_meh3296_order_notifications.py::test_confirming_owes_the_buyer_a_message_and_a_day_before_reminder" },
-      { says: "each answer of the business sends the customer a message", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_business_answer_owes_the_buyer_a_message" },
-    ],
-  },
-  "orders_guide.after_steps.day_before.body": {
-    sha: "0a360abe8437",
-    claims: [
-      { says: "approved early enough: a WhatsApp reminder the day before", check: "pytest:tests/test_meh3296_order_notifications.py::test_confirming_owes_the_buyer_a_message_and_a_day_before_reminder" },
-      { says: "approved too close to the slot: no separate reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_order_confirmed_close_to_its_slot_gets_no_separate_reminder" },
-      { says: "{dayBeforeHours} is the backend's constant", check: () => ORDERS_GUIDE_NUMBERS.dayBeforeHours > 0 },
-    ],
-  },
-  "orders_guide.chip_approve": {
-    sha: "e8f36db0d3c6",
-    claims: [
-      { says: "approval is automatic or by hand, as the business chooses", check: () => ORDER_STYLES.hours.auto_confirm === true && ORDER_STYLES.coordinated.auto_confirm === false },
-      { says: "automatic approval needs a cap the business sets", check: "pytest:tests/test_meh3218_product_orders.py::test_auto_confirm_without_a_slot_cap_is_refused_in_hebrew" },
-    ],
-  },
-  "orders_guide.customer_title": { sha: "e9bb669c58ff", noClaim: "a heading over the customer's steps" },
-  "orders_guide.customer_1": {
-    sha: "edc9f7349bac",
-    claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" }],
-  },
-  "orders_guide.customer_2": {
-    sha: "339049b48665",
-    claims: [{ says: "the bar shows the total and reads «להזמנה»", check: () => he.producer.detail.order_cart.bar.startsWith("להזמנה") && he.producer.detail.order_cart.bar.includes("{total}") }],
-  },
-  "orders_guide.customer_3": {
-    sha: "eafb482c3f70",
-    claims: [
-      { says: "only a time the business opened is accepted", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
-      { says: "pickup or delivery, as the business offers", check: () => JSON.stringify(fulfilmentsOffered({ slots: [slot("delivery"), slot("pickup")] }, false)) === '["pickup","delivery"]' },
-    ],
-  },
-  "orders_guide.customer_3_after": {
-    sha: "e384a3b4b657",
-    claims: [
-      { says: "the phone is proven with a code before the order goes", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
-      { says: "a code works once and only for its phone", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_code_works_once_and_only_for_its_own_phone" },
-      { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
-    ],
-  },
-  "orders_guide.faq_missed_a": {
-    sha: "80f6a759770e",
-    claims: [
-      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
-      { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
-      { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
-      { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
-      { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
-    ],
-  },
-  "orders_guide.late_body": {
-    sha: "bbf4a11d217b",
-    claims: [
-      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
-      { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
-      { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
-      { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
-    ],
-  },
-  // «אין שליחים שלנו» states an absence; nothing to run (reported).
-  "orders_guide.faq_wolt_a": {
-    sha: "dae6ca012cce",
-    claims: [
-      { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
-      { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
-      { says: "the business chooses pickup, delivery or both", check: () => JSON.stringify(fulfilmentsOffered({ slots: [slot("pickup")] }, false)) === '["pickup"]' },
-      { says: "free in the launch period", check: () => currentPriceList().phase === "launch" },
-      { says: "the price list is public", check: () => existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
-    ],
-  },
-  "orders_guide.lead": {
-    sha: "51922f8a94bc",
-    claims: [
-      { says: "the customer orders from the page and picks a time the business opened", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
-      { says: "the business picks how: fixed hours, by arrangement, or delivery", check: () => ORDER_STYLE_IDS.join() === "hours,coordinated,delivery" },
-      { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
-    ],
-  },
-  "orders_guide.more_staff_body": {
-    sha: "d6ab979009f5",
-    claims: [
-      { says: "up to {maxStaff} people, and the number is the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::names three ways to share the orders, at #more" },
-      { says: "a member joins with an account of her own", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
-      { says: "she sees the orders and moves them", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
-      { says: "she marks an order paid", check: "pytest:tests/test_meh3962_order_paid.py::test_active_staff_may_mark_and_a_stale_closed_order_is_404" },
-      { says: "she cannot change the business's settings", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
-      { says: "for bags and group buys she sees today's codes, with «נמסר» only", check: "vitest:__tests__/StaffOrdersPageCodes.test.jsx::«היום» shows the group buy's and the bag's codes, open, with «נמסר» only" },
-      { says: "she cannot mark a bag no-show or paid", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestSurpriseBag::test_staff_cannot_mark_paid" },
-      { says: "she cannot mark a group-buy no-show", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestGroupBuy::test_staff_cannot_mark_a_no_show" },
-    ],
-  },
-  "orders_guide.owner_wa_label": {
-    sha: "6f54b1d98663",
-    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" }],
-  },
-
-  // the presence check
   "presence_check.result.cta_body": {
-    sha: "7cc9a3846957",
+    sha: "6ecf8849e60c",
     claims: [
       { says: "every business is approved by hand: until then it is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "before approval the dashboard has no tabs, so no ordering", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::not approved: no tabs at all, only the waiting line" },
     ],
   },
-
   // the price list
+  "join.faq.a_cost": {
+    sha: "52b6aeb485a1",
+    claims: [
+      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
+      { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
+    ],
+  },
+  "pricing.page.early_body": {
+    sha: "d53358748a91",
+    claims: [
+      { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
+      { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+    ],
+  },
+  "pricing.page.early_body_no_rescue": {
+    sha: "e36991966b3b",
+    claims: [
+      { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
+      { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+    ],
+  },
+  "pricing.page.fee_price": {
+    sha: "9913a1416bd1",
+    claims: [
+      { says: "{percent} is the price list's number", check: () => pricingCopyValues().percent === String(currentPriceList().commission.paidBookingPercent) },
+    ],
+  },
+  "pricing.page.results_lead": {
+    sha: "c3a3cb2afee3",
+    claims: [
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+    ],
+  },
+  "pricing.page.step3_body": {
+    sha: "23e51245ed34",
+    claims: [
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
+    ],
+  },
+  "pricing.page.sub_example": {
+    sha: "1c5de7c07936",
+    claims: [
+      { says: "from {breakEven} on, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const plain = (m) => (m * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + (m * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
+    ],
+  },
+  "pricing.page.sub_note": {
+    sha: "fc336f2a94cb",
+    claims: [
+      { says: "{yearly} is the price list's number", check: () => pricingCopyValues().yearly.replace(/,/g, "") === String(currentPriceList().subscription.yearly) },
+    ],
+  },
   "pricing.page.fee_note": {
-    sha: "5c3984c2eed8",
+    sha: "4a04bd479e27",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "the example: a month under the threshold, and one over it with its whole commission", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); return n(v.monthBelow) < l.thresholdPaidBookingsPerMonth && n(v.monthAbove) >= l.thresholdPaidBookingsPerMonth && n(v.monthAboveFee) === (n(v.monthAbove) * l.commission.paidBookingPercent) / 100; } },
     ],
   },
   "pricing.page.stay_body": {
-    sha: "ab235bbfc7d2",
+    sha: "547ef8bd3782",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
       { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
       { says: "customers keep reaching the business directly", check: () => Boolean(contactHref("whatsapp", SAMPLE)) },
     ],
   },
-
-  // the surprise-bag guide
-  "rescue_guide.customer_after": {
-    sha: "e746fea015db",
+  "pricing.page.stay_note": {
+    sha: "bd85e1505c6c",
     claims: [
-      { says: "a bag for today alerts the people who saved the business", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_bag_for_today_fires_once_with_the_approved_copy" },
-      { says: "a single item does too, by name", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_single_item_is_named_in_the_alert" },
-      { says: "at most one a week", check: "pytest:tests/test_tov_shenishar_alert_week_cap.py::test_a_rescue_alert_three_days_ago_blocks_the_next_one" },
-      {
-        // Source text on purpose: vitest does not run the Python, and no test
-        // holds this one; the routine's job must never reach the alert.
-        says: "a bag the weekly routine publishes sends no alert",
-        check: () => !/rescue_alert|fire_alerts/.test(readFileSync(path.join(REPO, "backend/app/services/rescue_schedule.py"), "utf8")),
-      },
-      { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
-      { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
+      { says: "product orders go on, with the commission of a business without a subscription", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
+      { says: "only a month that reaches the threshold is billed", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+      { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
     ],
   },
 
   // ── MEH-4406 follow-up: the strings the staging merge of 15/12 (evening) added or changed ──
 
+  // the surprise-bag guide
+  "rescue_guide.handover_leftover": {
+    sha: "011813c3ded5",
+    claims: [
+      { says: "what was not collected shows once a window is over", check: "vitest:__tests__/RescueSimplerScreens.test.jsx::the lists are read again, so what was not collected shows with no reload" },
+      { says: "it can be reported as given away for free", check: "vitest:__tests__/RescueDashboardTab.test.jsx::adds up the leftover across today's bags and reports each one as given" },
+    ],
+  },
   // the business-features list
+  // MEH-3506
+  "business_features.items.faq_answers.label": {
+    sha: "967b1bd37cc8",
+    claims: [
+      { says: "the business writes up to 10, and the eleventh is refused", check: () => serverConstants.max_faqs === 10 },
+      { says: "the cap is held by the server", check: "pytest:tests/test_meh3506_producer_faqs.py::test_over_the_cap_is_409_in_hebrew" },
+      { says: "they show on its page", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::sit after the automatic answers and before the WhatsApp questions" },
+    ],
+  },
+  "business_features.items.faq_answers.tip": {
+    sha: "d5c7d4a8b32e",
+    claims: [
+      { says: "delivery and payment are answered from the details", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
+      { says: "the owner writes the rest", check: "vitest:__tests__/DashboardFaqCard.test.jsx::saves the first question trimmed, lists it and closes the form" },
+      { says: "the chat assistant answers from them", check: "pytest:tests/test_meh3506_producer_faqs.py::test_chat_context_carries_question_and_answer" },
+    ],
+  },
   "business_features.items.partner_stores.label": {
     sha: "941d9bffdc60",
     claims: [{ says: "«שמות החנויות שמוכרות גם את המוצרים שלכם» is a live tool of the page", check: () => hasFeature("partner_stores") }],
@@ -589,7 +449,7 @@ export const SITE_CLAIMS = {
     claims: [{ says: "«הזמנה קבועה: לקוחות מזמינים את אותה הזמנה כל שבוע» is a live tool of the page", check: () => hasFeature("standing_orders") }],
   },
   "business_features.items.weekly_summary.label": {
-    sha: "197503a37fcd",
+    sha: "b0acdb7e1ea8",
     claims: [{ says: "«סיכום שבועי במייל עם הנתונים של העמוד» is a live tool of the page", check: () => hasFeature("weekly_summary") }],
   },
   "about.consumer.can_do.heading": {
@@ -597,46 +457,52 @@ export const SITE_CLAIMS = {
     noClaim: "a heading: it names the list below, which is checked item by item",
   },
   "about.consumer.can_do.items.alerts": {
-    sha: "732709c932ab",
+    sha: "16196488704d",
     claims: [
       { says: "saving a business sends its followers updates on new products, events and delivery areas", check: () => hasFeature("follower_updates", "save_share", "delivery_areas") },
       { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
       { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
     ],
   },
+  "about.consumer.can_do.items.route": {
+    sha: "3e591ae37d68",
+    claims: [
+      { says: "a route takes up to 4 businesses", check: () => /MAX_ROUTE_STOPS = 4;/.test(readFileSync(path.join(FRONTEND, "lib/visit-route.js"), "utf8")) },
+    ],
+  },
   "about.consumer.can_do.items.orders": {
-    sha: "c751b744ddf9",
+    sha: "ff1ae44b06f8",
     claims: [
       { says: "businesses that take orders on the site can be ordered from", check: () => hasFeature("product_orders") },
       { says: "an order can be repeated every week", check: () => hasFeature("standing_orders") },
     ],
   },
   "about.consumer.can_do.items.restock": {
-    sha: "8252bee27e0f",
+    sha: "2e8aeb45308e",
     claims: [
       { says: "a sold-out product has a notify-me control that emails", check: () => hasFeature("restock_alerts") },
     ],
   },
   "about.consumer.can_do.items.waitlist": {
-    sha: "21640f81afc0",
+    sha: "c53466115ffa",
     claims: [
       { says: "a city with no delivery takes an email and is told when the business starts", check: () => hasFeature("waitlist") },
     ],
   },
   "about.consumer.can_do.items.payment": {
-    sha: "2b7ccb3776a9",
+    sha: "8943a7d1d824",
     claims: [
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
   "about.consumer.can_do.items.app": {
-    sha: "5f14498c8fb6",
+    sha: "e4823733831c",
     claims: [
       { says: "the site can be added to the home screen and opens as an app", check: () => JSON.parse(readFileSync(path.join(FRONTEND, "public/manifest.json"), "utf8")).display === "standalone" },
     ],
   },
   "pricing.preview.launch": {
-    sha: "54ebdef49796",
+    sha: "4dc8403175f3",
     claims: [
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "{noticeDays} is the price list number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
@@ -645,7 +511,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "771ae97779e3",
+    sha: "e7162a2d9fcc",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -678,7 +544,7 @@ export const SITE_CLAIMS = {
   // «לא» (no other system needed) states an absence, and «נעזור להעביר» is our
   // practice; no code holds either (reported).
   "join.faq.a_integrations": {
-    sha: "026d29006fbd",
+    sha: "ff35996ee0ef",
     claims: [
       { says: "products come in from Google Sheets", check: "pytest:tests/test_catalog_sheet_door.py::test_a_share_link_becomes_the_csv_export_of_its_tab" },
       { says: "or from an Excel file", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
@@ -717,13 +583,13 @@ export const SITE_CLAIMS = {
   "presence_check.where.hint": {
     sha: "a2feab027c72",
     claims: [
-      { says: "several can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+      { says: "several can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::Instagram and WhatsApp, not on Google: only what is still open is asked" },
     ],
   },
   "presence_check.where.suggested": {
     sha: "15f947963e4a",
     claims: [
-      { says: "answers are marked from the opening question, and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+      { says: "answers are marked from the opening question, and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::Instagram and WhatsApp, not on Google: only what is still open is asked" },
     ],
   },
   "presence_check.where.a.site": { sha: "9754d96a3d9a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
@@ -732,35 +598,6 @@ export const SITE_CLAIMS = {
   "presence_check.where.a.maps": { sha: "3847c8eb594c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.ordering": { sha: "d395e474884f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.none": { sha: "4cf0bbcf7bab", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
-  "presence_check.shot.label": { sha: "be70df12abbc", noClaim: "a question about her own business; the hint carries the claim" },
-  "presence_check.shot.hint": {
-    sha: "52545846edd7",
-    claims: [
-      { says: "the image marks whether prices are shown", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.cta": { sha: "ef6b89747798", noClaim: "a button or progress label" },
-  "presence_check.shot.replace": { sha: "7eb41845481d", noClaim: "a button or progress label" },
-  "presence_check.shot.picked": { sha: "9db27500fb5c", noClaim: "a button or progress label" },
-  "presence_check.shot.reading": { sha: "9e6b948436aa", noClaim: "a button or progress label" },
-  "presence_check.shot.owner": {
-    sha: "0e20b0e85007",
-    claims: [
-      { says: "the image is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.suggested": {
-    sha: "45b463aa127b",
-    claims: [
-      { says: "the mark comes from the image and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.failed": {
-    sha: "a53060865558",
-    claims: [
-      { says: "a failed read marks nothing", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot that cannot be read says so and leaves the products open" },
-    ],
-  },
   "presence_check.maps_search.label": { sha: "27dae7508018", noClaim: "a field label" },
   "presence_check.maps_search.cta": {
     sha: "826d086eda5e",
@@ -787,16 +624,67 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.note": {
-    sha: "686f0f05f46c",
+    sha: "54b860e0b0b8",
     claims: [
-      { says: "only the score is kept, on this device, to compare", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
-      { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+      { says: "the result (the score and what was missing) is kept, on this device only", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
+      { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
+    ],
+  },
+  "presence_check.q.faq.title": { sha: "a2e954276053", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.faq.a.yes": { sha: "895f26d5aef7", noClaim: "an answer to the question" },
+  "presence_check.q.faq.a.partly": { sha: "a20fb4da6266", noClaim: "an answer to the question" },
+  "presence_check.q.faq.a.no": { sha: "795bc8ac7b3a", noClaim: "an answer to the question" },
+  "presence_check.result.gaps_heading_first": { sha: "2b996ebba23e", noClaim: "a heading over her own gaps; it says nothing about the site" },
+  "presence_check.result.gaps_more": { sha: "88559a004ddc", noClaim: "a button label" },
+  "presence_check.result.gaps_less": { sha: "066c839ccc7e", noClaim: "a button label" },
+  "presence_check.result.gap.maps.yes_no_reviews": { sha: "3344f773f7cc", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.maps.unsure": { sha: "adc4affd3994", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.maps.no": { sha: "f2f8b494dd7d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.website.social_only": { sha: "fb05e22e6cf7", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.website.no": { sha: "52378f2869db", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.details.unsure": { sha: "2862c85e3881", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.details.no": { sha: "f5f7abb860be", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.ai.unknown": { sha: "12df83b1315d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.ai.no": { sha: "38bd1aa5f747", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.products.no_prices": { sha: "198c85add30b", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.products.no": { sha: "d6070ded2675", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.ordering.whatsapp": { sha: "401174643097", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.ordering.phone": { sha: "3a1da5f90d20", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.ordering.none": { sha: "8bbf70c797a8", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.hours.partly": { sha: "79b5e1d0d3b8", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.hours.no": { sha: "56b988ccc051", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.faq.partly": { sha: "1ef150e9b9cc", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.faq.no": { sha: "8af13ec5659d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.photos.few": { sha: "96cb861d50b1", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.photos.none": { sha: "388e04f61aeb", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.reviews.few": { sha: "03def8f83dca", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.reviews.almost_none": { sha: "d3aa3739f5d3", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.replies.sometimes": { sha: "682a69e57a0c", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.replies.never": { sha: "93d83d828f21", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.mentions.once_twice": { sha: "d873bd32f192", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.gap.mentions.none": { sha: "c62aac9b172d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "presence_check.result.unchecked_label": { sha: "bd5628ee5422", noClaim: "a label for something she has not checked" },
+  "presence_check.q.ordering.a.whatsapp": { sha: "ac6837fa8e5b", noClaim: "an answer to the question" },
+  "presence_check.q.ai.title": { sha: "b330ed264fa7", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.result.works.faq": { sha: "543e45c9669a", noClaim: "her own answer, said back" },
+  "presence_check.result.fill.faq": {
+    sha: "ad83e2cde1ea",
+    claims: [
+      { says: "the business writes its own questions and answers", check: () => serverConstants.max_faqs === 10 },
+      { says: "the chat assistant answers from them", check: "pytest:tests/test_meh3506_producer_faqs.py::test_chat_context_carries_question_and_answer" },
+    ],
+  },
+  "presence_check.result.kept": {
+    sha: "a53998318475",
+    claims: [
+      { says: "the check keeps what was missing on this device", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps what was missing, and the result says where it will show" },
+      { says: "the dashboard marks it", check: "vitest:__tests__/PresenceGaps.test.jsx::the setup checklist says which missing rows the check found too" },
     ],
   },
   "presence_check.result.previous": {
     sha: "144a7150cab4",
     claims: [
-      { says: "the earlier score and the new one", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+      { says: "the earlier score and the new one", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
     ],
   },
   "presence_check.result.previous_same": { sha: "76296fa6ce62", noClaim: "the same line when the two scores are equal" },
@@ -808,9 +696,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.lead": {
-    sha: "ca99209f892f",
+    sha: "8362ad45766c",
     claims: [
-      { says: "up to twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "up to fourteen short questions", check: () => PRESENCE_QUESTIONS.length === 14 },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -833,7 +721,7 @@ export const SITE_CLAIMS = {
   // in presence_check.lead: neither page asks for an account.
   "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.video.real_pages_link": {
-    sha: "41f36cb0920b",
+    sha: "2428fa6b9bbc",
     claims: [
       { says: "it opens the list of businesses", check: "vitest:__tests__/JoinStepNumerals.test.jsx::under the video, one link opens the list of real business pages" },
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
@@ -842,9 +730,9 @@ export const SITE_CLAIMS = {
   "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
-    sha: "5a98454084c6",
+    sha: "98c285696fbd",
     claims: [
-      { says: "twelve questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "a short check", check: "vitest:__tests__/presence-flow.test.js::how many questions each kind of business is asked" },
       { says: "a score at the end", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -855,7 +743,23 @@ export const SITE_CLAIMS = {
     claims: [{ says: "ingredients, packaging, work time and profit give a unit price", check: "vitest:__tests__/PricingCalculator.test.jsx::the guide's jam jar: 9 + 4 + 15 min at 60/h = 28, +10% fixed +15% profit = 35" }],
   },
   "join.free_tools.calc_link": { sha: "ec6eb5d0eb0b", noClaim: "a link label" },
-  "presence_check.q.details.title": { sha: "8765b861e9bb", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.type.a.dairy": { sha: "563676d0bb01", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.type.a.shop": { sha: "efd2b8d9cf40", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.type.a.workshop": { sha: "651f3d38ab24", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.maps.a.no_place": { sha: "c7de7dd43ce4", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.details.a.one_place": { sha: "ef8934fe3382", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.ai.example.produce": { sha: "e1a1867d1d6e", noClaim: "an example question to ask ChatGPT; it says nothing about the site" },
+  "presence_check.q.ai.example.shop": { sha: "3a4412a80099", noClaim: "an example question to ask ChatGPT; it says nothing about the site" },
+  "presence_check.q.ai.example.workshop": { sha: "28530473a490", noClaim: "an example question to ask ChatGPT; it says nothing about the site" },
+  "presence_check.q.products.title": { sha: "bce1e4360bbe", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.products.a.with_prices": { sha: "22fc4057a6c5", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.ordering.title": { sha: "d27ec4c808fa", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.ordering.a.none": { sha: "f8bf9545d108", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.hours.title": { sha: "77ce9e3a8a3e", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.hours.a.partly": { sha: "a7911a8aff65", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.photos.a.few": { sha: "3d3f4e5840ec", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.result.band.strong_full": { sha: "c0fb698a57d3", noClaim: "a verdict on her own answers; it says nothing about the site" },
+  "presence_check.q.details.title": { sha: "9feb7590caf5", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.replies.title": { sha: "5340b71e674b", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.details.a.yes": { sha: "859ed8d7293d", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.details.a.unsure": { sha: "cdc1fddab42f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
@@ -880,12 +784,10 @@ export const SITE_CLAIMS = {
   "presence_check.result.part_verdict.trust.strong": { sha: "92bb85dca38b", noClaim: "a verdict on her own answers; it says nothing about the site" },
   "presence_check.result.part_verdict.trust.partial": { sha: "16fc56887f36", noClaim: "a verdict on her own answers; it says nothing about the site" },
   "presence_check.result.part_verdict.trust.weak": { sha: "8ba618402719", noClaim: "a verdict on her own answers; it says nothing about the site" },
-  "presence_check.result.gap.details": { sha: "f5f7abb860be", noClaim: "a gap named from her own answers; it says nothing about the site" },
-  "presence_check.result.gap.replies": { sha: "93d83d828f21", noClaim: "a gap named from her own answers; it says nothing about the site" },
   "presence_check.result.works.details": { sha: "d027472d2690", noClaim: "a strength named from her own answers; it says nothing about the site" },
   "presence_check.result.works.replies": { sha: "c0a7c8e54da4", noClaim: "a strength named from her own answers; it says nothing about the site" },
   "presence_check.result.fill.details": {
-    sha: "63d7b4dc43a8",
+    sha: "f1b9a6df2bad",
     claims: [
       { says: "the Google profile tool is in the dashboard", check: () => hasFeature("google_profile") },
       { says: "she connects her own profile", check: "pytest:tests/test_meh3641_owner_google_profile.py::test_link_by_matching_name" },
@@ -893,7 +795,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.fill.replies": {
-    sha: "00bda23f3877",
+    sha: "18805efe97ed",
     claims: [
       { says: "she replies to a review on her page", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
       { says: "with a suggested reply built from the review", check: "pytest:tests/test_meh3480_review_reply_suggest.py::test_owner_gets_a_draft_built_from_the_review" },
@@ -901,7 +803,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.fill.orders": {
-    sha: "31bf3cdf4255",
+    sha: "c6260df01f75",
     claims: [
       { says: "customers order on the page", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_guest_sends_an_order_priced_by_the_server" },
       { says: "the business picks manual or automatic approval", check: () => ORDER_STYLES.hours.auto_confirm === true && ORDER_STYLES.coordinated.auto_confirm === false },
@@ -912,20 +814,23 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "b9c4bc0bc1ff",
+    sha: "a644c4b63423",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
       { says: "a business that picks no plan keeps its page, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
     ],
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.
   "pricing.page.unpaid_body": {
-    sha: "61441f6ef2a3",
+    sha: "fdc9ac3ba830",
     claims: [
       { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
+      { says: "{unpaidDays} is a real number of days", check: () => Number(pricingCopyValues().unpaidDays) > 0 },
     ],
   },
 
@@ -943,10 +848,10 @@ export const SITE_CLAIMS = {
   "about.consumer.story.image_aria": { sha: "59fc6a091205", noClaim: "the accessible name of the founder's photo" },
   "about.consumer.values.quality.body": { sha: "a53f0d8556ef", noClaim: "what we prefer, and advice to ask the business; the site promises no check of ingredients" },
   "about.consumer.values.transparency.body": {
-    sha: "5b43db856e05",
+    sha: "ba3cf1520aa1",
     claims: [
       { says: "the business page has its story and photos, and a button to reach it", check: () => hasFeature("gallery_story", "primary_cta") },
-      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
     ],
   },
   "about.consumer.verification.body_1": {
@@ -968,15 +873,6 @@ export const SITE_CLAIMS = {
   "about.signature.name": { sha: "1628704a4dbd", noClaim: "the founder's name" },
   "about.signature.role": { sha: "03ea53d81853", noClaim: "the founder's title" },
   // «קוראת כל מייל אישית» and «בלי שאלות» are how we answer; no code holds them (reported).
-  "about_business.faq.difference.a": {
-    sha: "1637df92b785",
-    claims: [
-      { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
-      { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
-      { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
-    ],
-  },
-  "about_business.faq.revenue_model.q": { sha: "59af146e0c3c", noClaim: "a question; its answer carries the claims" },
   "about_why_local.fairness_body": {
     sha: "df2a760af7e1",
     claims: [
@@ -1005,7 +901,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "business_features.items.posts.tip": {
-    sha: "78843ee81d3c",
+    sha: "aa41c15884cd",
     claims: [
       { says: "a post from an approved business alerts its followers", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
       { says: "the post is on the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
@@ -1014,22 +910,6 @@ export const SITE_CLAIMS = {
     ],
   },
   // Not true for Sukkot: Rosh Hashana holds the slot until it ends (lib/holidays.js), reported.
-  "guides.seasonal_calendar.body.s4.i0": {
-    sha: "2685885f20e1",
-    claims: [
-      { says: "the dashboard reminder starts 28 days before a holiday", check: "vitest:__tests__/holidays.test.js::the owner's hint reaches Purim 28 days ahead, a week before the shelf" },
-      { says: "the dashboard draws that reminder", check: () => /getUpcomingHoliday\(\)/.test(readFileSync(path.join(FRONTEND, "app/[locale]/producer/dashboard/page.js"), "utf8")) },
-    ],
-  },
-  // Sukkot's shelf opens later than three weeks: Rosh Hashana holds the slot until it ends (reported).
-  "guides.seasonal_calendar.body.s4.i1": {
-    sha: "aac89719bf5d",
-    claims: [
-      { says: "the home shelf opens 21 days before a holiday", check: "vitest:__tests__/holidays.test.js::announces Tu BiShvat (23/01/27) on 02/01/27, 21 days ahead, and not on 01/01/27" },
-      { says: "each holiday lists its own category: oil on Chanuka, dairy on Shavuot", check: "vitest:__tests__/holidays.test.js::maps each holiday to its category, and pesach to none" },
-      { says: "a business outside the category gets in when its text names the holiday product", check: "vitest:__tests__/HomeHolidayShelf.test.jsx::2 in the category + the free text → fills with the business that names «שמן זית», never the one with the words apart" },
-    ],
-  },
   "home.cta.body_l1": {
     sha: "3a9e9ed1a0ee",
     claims: [
@@ -1039,13 +919,13 @@ export const SITE_CLAIMS = {
     ],
   },
   "home.cta.body_l2": {
-    sha: "18b548415785",
+    sha: "206f56534a32",
     claims: [
       { says: "products and prices, orders, reviews and workshops are tools of the page", check: () => hasFeature("product_details", "product_orders", "reviews_contacted", "experiences") },
     ],
   },
   "home.cta.body_l3": {
-    sha: "4180c6a41075",
+    sha: "a853ddcdef26",
     claims: [
       { says: "the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
@@ -1089,7 +969,7 @@ export const SITE_CLAIMS = {
   },
   // The line about Google is the reader's situation, not something the site does.
   "join.subhead": {
-    sha: "15aaa7798a8e",
+    sha: "0ab0185e7753",
     claims: [
       { says: "the page has products and prices, orders, workshops and group buys", check: () => hasFeature("gallery_story", "product_details", "product_orders", "experiences", "group_buys") },
       { says: "visitors search by area and by kind of food", check: "pytest:tests/test_producers_cities_filter.py::TestCitiesFilter::test_combines_with_category" },
@@ -1097,22 +977,13 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.trust_hint": {
-    sha: "bf181b712879",
+    sha: "be38f7cf82d0",
     claims: [
       { says: "the page itself is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
-  "orders_guide.faq_staff_a": {
-    sha: "92b3aca39357",
-    claims: [
-      { says: "{maxStaff} is the server's cap", check: () => ORDERS_GUIDE_NUMBERS.maxStaff === Number(/^MAX_STAFF = (\d+)/m.exec(readFileSync(path.join(REPO, "backend/app/limits.py"), "utf8"))?.[1]) },
-      { says: "an invite past the cap is refused", check: "pytest:tests/test_producer_staff.py::test_a_sixth_live_invite_is_refused" },
-      { says: "they are invited by email and accept", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
-      { says: "they handle the orders", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
-      { says: "and the hand-overs", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestSurpriseBag::test_staff_hand_a_bag_over" },
-      { says: "they are refused everything else, settings included", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
-    ],
-  },
+  "presence_check.result.works.hours": { sha: "2a5295b07134", noClaim: "her own answer, said back to her" },
+  "presence_check.result.cta_heading_full": { sha: "d47a7e8563d1", noClaim: "a question to the business; the line under it carries the claims" },
   "presence_check.result.cta_heading": {
     sha: "d53fbd88cfdc",
     claims: [
@@ -1128,16 +999,24 @@ export const SITE_CLAIMS = {
   },
   // The delivery apps' commission is about others; no code holds it (reported).
   "pricing.page.compare_body": {
-    sha: "e32ab94aa628",
+    sha: "dab3ccee972d",
     claims: [
       { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
       { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
-  "pricing.page.cta": { sha: "7b92e7cc34c0", noClaim: "a button label" },
+  "pricing.page.never_body": {
+    sha: "382a45513cd1",
+    claims: [
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
+    ],
+  },
   "pricing.page.free_item_page": {
-    sha: "d877a84b2e05",
+    sha: "0d6469633f5d",
     claims: [
       { says: "story, photos, products, prices, hours, reviews and contact are on the page", check: () => hasFeature("gallery_story", "product_details", "hours", "reviews_contacted", "primary_cta") },
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -1183,6 +1062,414 @@ export const SITE_CLAIMS = {
       { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  ...GUIDE_CLAIMS,
+  "business_features.groups.page.card_title": {
+    sha: "578ca3b78b29",
+    claims: [
+      { says: "each business has its own address on Mehamakor", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+    ],
+  },
+  "business_features.groups.page.label": {
+    sha: "160fbbdd5011",
+    noClaim: "a group label",
+  },
+  "join.compare.col_page": {
+    sha: "61b185ed4bef",
+    noClaim: "a column heading",
+  },
+  "join.compare.heading": {
+    sha: "e27f5c9a989b",
+    noClaim: "a heading; the rows under it carry the claims",
+  },
+  "join.compare.note": {
+    sha: "e6eda8be55af",
+    claims: [
+      { says: "each business has a short link to put in a bio", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "join.features.heading": {
+    sha: "ee804368001c",
+    noClaim: "a heading; the groups under it carry the claims",
+  },
+  "join.how.step2_title": {
+    sha: "2ecef08a2c51",
+    noClaim: "a step title; its text says what happens",
+  },
+  "join.video.aria": {
+    sha: "30a0ec9f2046",
+    noClaim: "names the video for a screen reader",
+  },
+  "join.video.heading": {
+    sha: "b9c5fef7508b",
+    noClaim: "a heading over the video",
+  },
+  "presence_check.result.cta": {
+    sha: "62a62caa7e0b",
+    claims: [
+      { says: "the site on Mehamakor is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "presence_check.result.fill.mentions": {
+    sha: "94b9c4de0f55",
+    claims: [
+      { says: "there is a short link to share", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "presence_check.result.fill.page": {
+    sha: "0dff03e4a48c",
+    claims: [
+      { says: "products, story and reviews sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+      { says: "each business has its own address", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+      { says: "there is a short link to share", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "presence_check.result.no_gaps": {
+    sha: "99fc287d2a60",
+    claims: [
+      { says: "a business has its own page people can open", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.benefits.found_text": {
+    sha: "99de08f9d7a5",
+    claims: [
+      { says: "an approved business is public, so the map and the search can list it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.compare.rows.hours.page": {
+    sha: "bc179e4756d5",
+    claims: [
+      { says: "location and delivery areas sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+    ],
+  },
+  "join.compare.rows.open.page": {
+    sha: "43ff0796e78e",
+    claims: [
+      { says: "anyone opens an approved business with no account", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.compare.rows.reviews.page": {
+    sha: "d8bb8ee263fe",
+    claims: [
+      { says: "reviews sit together on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+    ],
+  },
+  "presence_check.result.fill.ai": {
+    sha: "34053f646de0",
+    claims: [
+      { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+    ],
+  },
+  "presence_check.result.fill.maps": {
+    sha: "b1f002c490f9",
+    claims: [
+      { says: "the Google profile tool is in the dashboard", check: () => hasFeature("google_profile") },
+      { says: "it compares the profile with the page", check: "pytest:tests/test_meh3641_owner_google_profile.py::test_check_gives_a_verdict_per_row_and_hours_side_by_side" },
+    ],
+  },
+  "presence_check.result.fill.photos": {
+    sha: "1cc9f2f0c85d",
+    claims: [
+      { says: "the page has photos of the business and of its products", check: () => hasFeature("gallery_story", "product_details") },
+    ],
+  },
+  "join.draft.title": {
+    sha: "96a93cce86af",
+    claims: [
+      { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "each business has its own address on Mehamakor", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+    ],
+  },
+  // /about for businesses, the questions
+  "join.features.media_alt.page": { sha: "1875bc0633b4", noClaim: "names what a picture shows" },
+  "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
+  "join.demo.body": {
+    sha: "2a66e6d191ec",
+    claims: [
+      { says: "the business turns orders on, and customers order products", check: () => hasFeature("product_orders", "product_details") },
+      { says: "a business is found in search by its product", check: "pytest:tests/test_meh4095_natural_search.py::TestNumber::test_dropdown_finds_a_business_by_its_product" },
+    ],
+  },
+
+  "pricing.page.closing_heading": {
+    sha: "e22605871ddc",
+    noClaim: "a question over the signup button",
+  },
+  "pricing.page.stay_title": {
+    sha: "321178bfe97e",
+    noClaim: "the title of a choice; its text carries the claims",
+  },
+  "pricing.page.closing_line": {
+    sha: "25263740d484",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "pricing.page.h1": {
+    sha: "a2c94fae9aa7",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "join.benefits.direct_text": {
+    sha: "29edf294c3a8",
+    claims: [
+      { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
+    ],
+  },
+
+  "business_features.groups.page.card_line": {
+    sha: "ecdb9376bc65",
+    claims: [
+      { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+    ],
+  },
+  "business_features.items.draft_claim.label": {
+    sha: "1341dbf388ea",
+    claims: [
+      { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "the business approves it: nothing is public before", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
+    ],
+  },
+  "business_features.items.draft_claim.tile_title": {
+    sha: "822a0f906cf8",
+    claims: [
+      { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "the business approves it: nothing is public before", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
+    ],
+  },
+  "presence_check.ask_ai.label": { sha: "5ffe6ac545f5", noClaim: "a field label" },
+  "presence_check.ask_ai.cta": {
+    sha: "a203c8c3f092",
+    claims: [
+      { says: "opens ChatGPT with the question", check: "vitest:__tests__/PresenceCheckLink.test.jsx::the ChatGPT question opens there with her town in it, and sends us nothing" },
+    ],
+  },
+  // Ora's scan of 23/12: 87 of 100, A. No code here holds it: rescan at each release, and change the line if the grade drops.
+  "presence_check.result.extra.ai": {
+    sha: "2439949f8399",
+    claims: [
+      { says: "the rating is Ora's: the line opens our public score there", check: "vitest:__tests__/PresenceCheckLink.test.jsx::the ChatGPT gap opens our Ora score, the mentions gap offers a post, and no other card has a second line" },
+    ],
+  },
+  "presence_check.result.extra.mentions": {
+    sha: "9e630d61a241",
+    claims: [
+      { says: "we post about a business on Instagram and Facebook only with its consent", check: "pytest:tests/test_meh3326_social_consent.py::test_registration_stores_consent_only_when_ticked" },
+      { says: "the owner gets a ready post to share", check: "vitest:__tests__/ShareKitOwnerMode.test.jsx::renders NO upload button in owner mode, and still offers download + caption" },
+    ],
+  },
+  "presence_check.q.ai.example.bakery": { sha: "13dba6d9552a", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.dairy": { sha: "db74b94f7de9", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.cooking": { sha: "69da7cf72b69", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.other": { sha: "faa0d3529335", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.area.mine": { sha: "5751588b2094", noClaim: "part of an example question to ask ChatGPT" },
+  "presence_check.q.ai.area.city": { sha: "162153448ee2", noClaim: "part of an example question to ask ChatGPT" },
+  "presence_check.q.maps.a.yes_reviews": { sha: "7352b5ef3783", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.result.works.ordering": { sha: "664b4f441e70", noClaim: "a strength named from her own answers; it says nothing about the site" },
+  "presence_check.q.maps.a.yes_few_reviews": { sha: "610fa19137fb", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.website.a.yes": { sha: "90366fa5c94a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.website.a.yes_not_mobile": { sha: "8348719096ed", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.reviews.a.many": { sha: "4ff0c4aa7731", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.reviews.a.few": { sha: "bdaae35cdbb4", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.reviews.a.almost_none": { sha: "1f19c0ceace0", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.updates.a.list": { sha: "9826ce7d23f3", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.updates.a.posts_only": { sha: "db811cab0657", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.updates.a.no": { sha: "881e0f7badc9", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.reviews.title": { sha: "46b84e5931c8", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.updates.title": { sha: "ec76e697f5ae", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.result.works.updates": { sha: "530bf81c4290", noClaim: "a strength named from her own answers; it says nothing about the site" },
+  "presence_check.result.gap.updates.posts_only": { sha: "2285f14c6935", noClaim: "a gap named from her own answers; it says nothing about the site" },
+  "presence_check.result.gap.updates.no": { sha: "2285f14c6935", noClaim: "a gap named from her own answers; it says nothing about the site" },
+  "presence_check.result.gap.website.yes_not_mobile": { sha: "e85390ddb189", noClaim: "a gap named from her own answers; it says nothing about the site" },
+  "presence_check.result.fill.updates": {
+    sha: "7530849bc2f3",
+    claims: [
+      { says: "a short update shows on the business's page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
+      { says: "who saved the business gets a notification on the site", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
+    ],
+  },
+  "whats_this.primary_channel": {
+    sha: "7b76c45d7530",
+    claims: [
+      { says: "the chosen channel is the big button", check: "vitest:__tests__/ContactChannelsPreview.test.jsx::shows the saved primary channel as the big button" },
+      { says: "the channel can be changed", check: "pytest:tests/test_owner_mcp_profile.py::test_contact_details_change_after_confirm" },
+    ],
+  },
+  "whats_this.order_window": {
+    sha: "fb9fa4a2ca79",
+    claims: [
+      { says: "the page shows an order status", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::order window: after mount the line renders" },
+      { says: "and a strip of the week's days", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::renders the headed block with compressed weekly ranges" },
+      { says: "today is marked", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::marks exactly one row as today, and it is the right one" },
+      { says: "a branch keeps its own opening hours", check: "pytest:tests/test_owner_mcp_hours.py::test_list_shows_each_place_with_its_hours" },
+    ],
+  },
+  "business_features.groups.found.lead": {
+    sha: "e9080f362696",
+    claims: [
+      { says: "approved business pages are listed in the sitemap for search engines", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
+      { says: "they are listed in llms.txt for AI assistants", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::1 business → one line: name, slug URL, description on one line, city" },
+      { says: "the page carries schema.org business data for Google", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+    ],
+  },
+  "business_features.groups.insights.lead": {
+    sha: "fc9b9a89e7a2",
+    claims: [
+      { says: "the insights screen offers 7 days, 30 days and «הכל»", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::has three periods, 30 days pressed by default, and one 30-day number per card" },
+      { says: "switching the period changes the numbers", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::switching the period changes every card, and totals are full numbers (no K)" },
+      { says: "the server counts each window from real visits", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_window_counts" },
+    ],
+  },
+  "business_features.items.page_fill.label": {
+    sha: "ec57ee1e0cb4",
+    claims: [
+      { says: "the owner's own words become a draft of the page fields, nothing saved yet", check: "pytest:tests/test_meh3483_page_fill.py::test_owner_gets_a_draft_and_nothing_is_saved" },
+      { says: "only the rows she checked are written, after «שמירה»", check: "vitest:__tests__/PageFill.test.jsx::many rows: only the checked ones are written; nothing before «שמירה»" },
+    ],
+  },
+  "business_features.items.owner_assistant.label": {
+    sha: "cf5420038e8c",
+    claims: [
+      { says: "a chat in the dashboard answers questions", check: "vitest:__tests__/OwnerAssistant.test.jsx::sends the screen with the question and links the answer" },
+      { says: "a requested change is only a preview", check: "pytest:tests/test_meh2109_owner_assistant_tools.py::test_a_change_is_a_preview_and_saves_nothing" },
+      { says: "it is applied when she presses the approve button", check: "pytest:tests/test_meh2109_owner_assistant_tools.py::test_her_button_applies_the_change_once" },
+    ],
+  },
+  "business_features.items.top_product.label": {
+    sha: "d8b882e14799",
+    claims: [
+      { says: "the owner marks one product", check: "vitest:__tests__/ProductsSectionTopProduct.test.jsx::radio semantics: marking B replaces A rather than adding a second" },
+      { says: "it is featured at the head of the products, out of the grid", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::signature with a matching grid product: featured with its photo, deduped from the grid" },
+    ],
+  },
+  "business_features.items.multi_locations.label": {
+    sha: "a4e0817be377",
+    claims: [
+      { says: "one business holds several branches, pickup points and market stands", check: () => hasFeature("multi_locations") },
+      { says: "an added point shows on the one public page", check: "pytest:tests/test_admin_locations.py::test_admin_adds_a_pickup_point_and_the_public_page_shows_it" },
+      { says: "each location stores its own features, sent to the public page", check: "pytest:tests/test_meh4478_place_features.py::test_the_public_page_reads_the_features" },
+      { says: "the features include three accessibility marks", check: "pytest:tests/test_meh4478_place_features.py::test_the_list_is_eight_features_with_three_for_accessibility" },
+      { says: "seating and takeaway show on the page in words", check: "vitest:__tests__/PlaceFeatures.test.jsx::one line for the place, in the list's words" },
+    ],
+  },
+  "business_features.items.wa_approval.label": {
+    sha: "aee17192330e",
+    claims: [
+      { says: "approving the business sends it a WhatsApp message", check: "pytest:tests/test_meh_509_pr1_hooks.py::test_approve_fires_approval_template" },
+    ],
+  },
+  "business_features.items.onboarding_emails.label": {
+    sha: "e4245ba955a9",
+    claims: [
+      { says: "tip emails start two days after sign-up", check: "pytest:tests/test_onboarding_followup.py::test_step2_due_after_two_days" },
+      { says: "the day-30 email ends the month", check: "pytest:tests/test_onboarding_followup.py::test_step5_variant_a_for_licensed_approved" },
+      { says: "and carries the page's real numbers", check: "pytest:tests/test_onboarding_day30_numbers.py::TestNumbers::test_every_row_from_the_real_tables" },
+    ],
+  },
+  "business_features.items.vanity_link.label": {
+    sha: "94585e3266ca",
+    claims: [
+      { says: "the dashboard copies the short /p/ link", check: "vitest:__tests__/DashboardVanityCopy.test.jsx::copy succeeds → the label flips to «הועתק», the link is on the clipboard, no error" },
+      { says: "the short link redirects to the business page", check: "vitest:__tests__/VanityRedirectKeepsQuery.test.js::control: a bare vanity URL redirects to /<slug>" },
+    ],
+  },
+  "business_features.items.structured_data.label": {
+    sha: "65c8b42ef24a",
+    claims: [
+      { says: "the page carries schema.org business data Google reads", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+      { says: "its products are in that data", check: "vitest:__tests__/seo.test.js::is an OfferCatalog of Offers wrapping Products; a product with no price is a bare Product (MEH-3973)" },
+      { says: "AI assistants get a text twin of the page with products", check: "vitest:__tests__/AgentMarkdownNegotiation.test.js::/<slug>.md carries the page's products and prices, which the catalog row lacks (MEH-4735)" },
+    ],
+  },
+  "business_features.items.structured_data.tip": {
+    sha: "f01d8716549f",
+    claims: [
+      { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+      { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },
+      { says: "opening hours", check: "vitest:__tests__/seo.test.js::emits openingHoursSpecification parsed from opening_hours" },
+      { says: "products", check: "vitest:__tests__/seo.test.js::is an OfferCatalog of Offers wrapping Products; a product with no price is a bare Product (MEH-3973)" },
+      { says: "it happens with no action from the owner: built from the business record", check: "vitest:__tests__/seo.test.js::wraps the output in schema.org @graph (MEH-172 + MEH-452)" },
+    ],
+  },
+  "business_features.items.product_orders.label": {
+    sha: "f14dd3399502",
+    claims: [
+      { says: "customers add products from the business page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+      { says: "and pick a time the business opened in advance", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
+    ],
+  },
+  "business_features.items.save_share.label": {
+    sha: "21893d08604e",
+    claims: [
+      { says: "a signed-in customer saves the business", check: "vitest:__tests__/FavoriteButton.test.jsx::toggling on writes through to favorites-cache and notifies subscribers" },
+      { says: "and shares it", check: "vitest:__tests__/ShareButton.test.jsx::uses navigator.share as the primary path when available" },
+    ],
+  },
+  "business_features.items.offer.tip": {
+    sha: "d8e18e68b7c2",
+    claims: [
+      { says: "the offer is shown with her headline", check: "vitest:__tests__/OfferBadge.test.jsx::badge variant shows the headline beneath the typed sentence" },
+      { says: "she sets until when; save needs an expiry", check: "vitest:__tests__/OfferBadge.test.jsx::blocks save until an expiry is set, then sends the offer" },
+      { says: "after that date it is gone", check: "pytest:tests/test_producer_offers.py::test_expired_offer_never_leaves_the_api" },
+    ],
+  },
+  "business_features.items.posts.label": {
+    sha: "eb75ff1a8044",
+    claims: [
+      { says: "short updates reach the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
+      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no «עוד»" },
+    ],
+  },
+  "business_features.items.views.label": {
+    sha: "69661c4496cb",
+    claims: [
+      { says: "a page visit is recorded", check: "pytest:tests/test_analytics.py::TestViewBeaconEndpoint::test_anonymous_view_beacon_records_one_row" },
+      { says: "the owner sees the count per window", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_window_counts" },
+    ],
+  },
+  "business_features.items.search_impressions.label": {
+    sha: "8a238bfab961",
+    claims: [
+      { says: "each on-site search that shows the business is counted", check: "pytest:tests/test_meh4613_search_terms.py::test_a_search_counts_shown_then_a_card_click_and_a_contact" },
+      { says: "the owner sees the count per search term (under five is shown without a number)", check: "pytest:tests/test_meh4613_search_terms.py::test_the_owner_sees_terms_with_rare_ones_hidden" },
+      { says: "the card words it «הופעתם»", check: () => he.dashboard.producer.analytics.search_terms.funnel.startsWith("הופעתם") },
+    ],
+  },
+  "business_features.items.completeness.label": {
+    sha: "57bd9c8dde24",
+    claims: [
+      { says: "a list shows what is still missing", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::many missing → exactly ONE open row (the first), the rest are plain rows" },
+    ],
+  },
+  "business_features.items.testimonial_screenshots.label": {
+    sha: "9d86a1e2b822",
+    claims: [
+      { says: "screenshots show on the business page", check: "vitest:__tests__/TestimonialShots.test.jsx::many: one card each; a tap opens that screenshot, close returns" },
+      { says: "after the site approves them", check: "pytest:tests/test_meh4271_testimonials.py::test_many_public_shows_only_approved_in_upload_order" },
+    ],
+  },
+  "business_features.items.video.label": {
+    sha: "9f66994f7f1d",
+    claims: [
+      { says: "YouTube, Instagram and Facebook links are accepted", check: "pytest:tests/test_meh339_producer_video.py::test_parse_accepts" },
+      { says: "the video is public after approval", check: "pytest:tests/test_meh339_producer_video.py::test_admin_approve_makes_it_public" },
+      { says: "and plays on the page", check: "vitest:__tests__/VideoChipMeh339.test.jsx::YouTube: no iframe before the tap; the tap opens a youtube-nocookie player" },
+    ],
+  },
+  "presence_check.result.fill.reviews": {
+    sha: "1c005427ea77",
+    claims: [
+      { says: "reviews are a section of the business page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+      { says: "the owner copies a review-request link", check: "vitest:__tests__/RequestReviewCard.test.jsx::copies exactly the URL the server minted, then confirms" },
+      { says: "the link lets the customer write", check: "vitest:__tests__/ReviewsSection.test.jsx::?rt= on the page unlocks the form with no WhatsApp click, and the submit forwards it" },
+    ],
+  },
+  "business_features.items.map_precision.tip": {
+    sha: "42fc2ab762d0",
+    claims: [
+      { says: "an approximate location shows the area, not the address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
     ],
   },
 };

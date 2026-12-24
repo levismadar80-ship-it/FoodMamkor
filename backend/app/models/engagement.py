@@ -24,12 +24,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSON, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Favorite(Base):
+class Favorite(UpdatedAt, Base):
     __tablename__ = "favorites"
 
     user_id = Column(
@@ -53,7 +53,7 @@ class Favorite(Base):
 SAVED_ITEM_TYPES = ("recipe", "event", "experience")
 
 
-class SavedItem(Base):
+class SavedItem(UpdatedAt, Base):
     """MEH-2556 — a recipe, event or experience a user saved to «המועדפים שלי».
 
     Businesses keep their own `favorites` table: `FavoriteAlert` (the
@@ -122,20 +122,32 @@ class FavoriteAlert(Base):
         nullable=False,
         index=True,  # MEH-4443 step C: FK index
     )
-    notify_new_product = Column(Boolean, default=True, server_default="true")
-    notify_new_event = Column(Boolean, default=True, server_default="true")
-    notify_delivery_area = Column(Boolean, default=True, server_default="true")
+    notify_new_product = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    notify_new_event = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    notify_delivery_area = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-1361: 4th alert type — fires when a favorited producer's recipe
     # first becomes publicly visible (admin approve). server_default in the
     # migration opts existing rows in, matching the sibling columns' default.
-    notify_new_recipe = Column(Boolean, default=True, server_default="true")
+    notify_new_recipe = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-2828: 5th alert type — fires when a favorited producer opens a group
     # buy. Nullable + server_default true, exactly like MEH-1361; unlike the
     # siblings, the code reads NULL as ON (alerts.py, Sapir 08/11).
-    notify_new_group_buy = Column(Boolean, default=True, server_default="true")
+    notify_new_group_buy = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-3117: 6th alert type — fires when a favorited producer publishes
     # rescue bags for TODAY. Same shape as notify_new_group_buy (NULL = ON).
-    notify_new_rescue = Column(Boolean, default=True, server_default="true")
+    notify_new_rescue = Column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     # MEH-4569: 7th alert type — fires when a favorited business posts an
     # update on its page. NOT NULL with server_default true (the MEH-4460
     # table rules forbid a new nullable Boolean), so there is no NULL to read.
@@ -143,7 +155,9 @@ class FavoriteAlert(Base):
         Boolean, nullable=False, default=True, server_default=text("true")
     )
     push_subscription = Column(JSON, nullable=True)
-    whatsapp_opt_in = Column(Boolean, default=False, server_default="false")
+    whatsapp_opt_in = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     created_at = Column(UtcDateTime, default=utc_now)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
@@ -151,7 +165,7 @@ class FavoriteAlert(Base):
     producer = relationship("Producer")
 
 
-class DeliveryWaitlistEntry(Base):
+class DeliveryWaitlistEntry(UpdatedAt, Base):
     """MEH-2618: «תודיעו לי כשתגיעו ל{עיר}» — one row per (business, city, email).
 
     The Oddbox / Hungry Harvest pattern: a visitor whose city the business does
@@ -216,7 +230,7 @@ class DeliveryWaitlistEntry(Base):
     producer = relationship("Producer")
 
 
-class AlertLog(Base):
+class AlertLog(CreatedAt, UpdatedAt, Base):
     """MEH-1338: append-only ledger of delivered favorite-alerts, per channel —
     the frequency-cap backing store for `fire_alerts`.
 
@@ -275,7 +289,7 @@ REPORT_TARGETS = (
 REPORT_KINDS = ("business",) + tuple(k for k, _, _ in REPORT_TARGETS)
 
 
-class Report(Base):
+class Report(UpdatedAt, Base):
     __tablename__ = "reports"
     # MEH-773: one report per (reporter, producer) closes the check-then-act
     # race. MEH-4182 (revision e5b7c3d9a1f4): a report names what it is about
@@ -386,7 +400,7 @@ class Report(Base):
     producer = relationship("Producer", back_populates="reports")
 
 
-class NewsletterSubscriber(Base):
+class NewsletterSubscriber(UpdatedAt, Base):
     __tablename__ = "newsletter_subscribers"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -400,7 +414,7 @@ class NewsletterSubscriber(Base):
     consent_version = Column(String(40), nullable=True)
 
 
-class ContactMessage(Base):
+class ContactMessage(UpdatedAt, Base):
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).
     __table_args__ = (
@@ -416,7 +430,7 @@ class ContactMessage(Base):
     created_at = Column(UtcDateTime, default=utc_now)
 
 
-class ProducerReview(Base):
+class ProducerReview(UpdatedAt, Base):
     """Public reviews for producers (not for home-products — those have
     HomeProductRating). One review per user per producer (unique constraint).
     Aggregates maintained on producers.avg_rating + reviews_count.
@@ -452,6 +466,10 @@ class ProducerReview(Base):
         CheckConstraint(
             "char_length(reply) <= 1000", name="ck_producer_reviews_reply_len"
         ),
+        CheckConstraint(
+            "stars BETWEEN 1 AND 5",
+            name="ck_producer_reviews_amounts",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -468,7 +486,7 @@ class ProducerReview(Base):
     )
     stars = Column(Integer, nullable=False)  # 1-5
     body = Column(Text, nullable=True)
-    is_hidden = Column(Boolean, default=False, server_default="false")
+    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(UtcDateTime, default=utc_now)
     # MEH-1039: business-owner reply to a customer review — one per review,
     # set/edited only by the producer owner (review.producer_id ==
@@ -556,7 +574,7 @@ class ReviewPhoto(Base):
     )
 
 
-class SearchQuery(Base):
+class SearchQuery(CreatedAt, UpdatedAt, Base):
     """Search telemetry — one row per /producers?search=... query.
 
     Written from producer_listing._log_search (after a /producers?q= search).

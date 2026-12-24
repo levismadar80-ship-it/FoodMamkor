@@ -97,7 +97,7 @@ class TestSend:
         counters = pf.send_freshness_emails(db, now=NOW)
         assert counters["sent"] == 1
         assert sent[0]["to"] == owner.email
-        assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+        assert sent[0]["subject"] == "החנות של גבינות הגליל במהמקור: הכול עדיין נכון?"
         assert "/freshness/confirm?token=" in sent[0]["body"]
         assert "/producer/dashboard" in sent[0]["body"]
         assert sent[0]["kind"] == "page_freshness"  # MEH-3839
@@ -268,7 +268,7 @@ class TestConfirm:
         assert all(b == bodies[0] for b in bodies)
         assert (
             bodies[0]["detail"]
-            == "הקישור הזה כבר לא פעיל. אפשר לעדכן את העמוד מלוח הבקרה."
+            == "הקישור הזה כבר לא פעיל. אפשר לעדכן את החנות שלכם מלוח הבקרה."
         )
         db.refresh(producer)
         assert producer.last_confirmed_at is None

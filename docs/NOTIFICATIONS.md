@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-111 send sites · 108 on a single channel.
+113 send sites · 110 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -52,6 +52,7 @@
 | `services/auth_notifications.py` | `notify_producer_changes_requested` | וואטסאפ | בעלת העסק |
 | `services/auth_notifications.py` | `notify_producer_registered` | וואטסאפ | בעלת העסק |
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
+| `services/billing_notice.py` | `send_start_notice` | מייל | בלי שורת עסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
 | `services/business_push.py` | `push_new_order` | push | בית עסק / מנהלת |
@@ -74,6 +75,7 @@
 | `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
 | `services/email_failure_digest.py` | `tell_owner` | וואטסאפ | בעלת העסק |
+| `services/email_log.py` | `resend` | מייל | בלי שורת עסק |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |

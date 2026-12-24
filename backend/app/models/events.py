@@ -27,12 +27,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import backref, relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Event(Base):
+class Event(UpdatedAt, Base):
     __tablename__ = "events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -74,7 +74,7 @@ class Event(Base):
         server_default=text("'site_form'"),
         default="site_form",
     )
-    is_active = Column(Boolean, default=True, server_default="true")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     created_at = Column(UtcDateTime, default=utc_now)
 
     producer = relationship("Producer")
@@ -83,6 +83,10 @@ class Event(Base):
         CheckConstraint(
             "NOT price_on_request OR COALESCE(price, 0) = 0",
             name="events_price_on_request_check",
+        ),
+        CheckConstraint(
+            "price >= 0 AND max_participants >= 0",
+            name="ck_events_amounts",
         ),
     )
 
@@ -157,7 +161,9 @@ class Experience(Base):
     event_date = Column(Date, nullable=False)
     event_time = Column(Time, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
-    is_recurring = Column(Boolean, default=False, server_default="false")
+    is_recurring = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     recurring_schedule = Column(Text, nullable=True)  # "כל שישי 9:00-12:00"
     # MEH-4019: «בתיאום מראש» — no fixed date. event_date is then a
     # placeholder the API sets (the day it was saved) and is_recurring is
@@ -242,6 +248,12 @@ class Experience(Base):
             "NOT price_on_request OR COALESCE(price_per_person, 0) = 0",
             name="experiences_price_on_request_check",
         ),
+        CheckConstraint(
+            "price_per_person >= 0 AND duration_minutes >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND "
+            "participants_count >= 0",
+            name="ck_experiences_amounts",
+        ),
     )
 
 
@@ -254,7 +266,7 @@ REGISTRATION_METHODS = ("site_form", "whatsapp", "phone", "external_url")
 # revision c4e7a2f9b1d6).
 
 
-class Registration(Base):
+class Registration(UpdatedAt, Base):
     """MEH-2763 — one visitor's sign-up to an event OR an experience, taken
     through the on-site form (registration_method = "site_form").
 
@@ -352,7 +364,7 @@ class Registration(Base):
     experience = relationship("Experience")
 
 
-class GroupBuy(Base):
+class GroupBuy(UpdatedAt, Base):
     """MEH-52: group purchase with commit counter and price unlock."""
 
     __tablename__ = "group_buys"
@@ -456,6 +468,11 @@ class GroupBuy(Base):
             "AND bulk_price_per_unit < price_per_unit_group)",
             name="group_buys_bulk_price_check",
         ),
+        CheckConstraint(
+            "price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND max_units >= 0",
+            name="ck_group_buys_amounts",
+        ),
     )
 
     # MEH-2503: passive_deletes defers to the DB ON DELETE CASCADE. Without it
@@ -474,7 +491,7 @@ class GroupBuy(Base):
     )
 
 
-class GroupBuyCommit(Base):
+class GroupBuyCommit(UpdatedAt, Base):
     """MEH-52: a user's commitment to join a group buy."""
 
     __tablename__ = "group_buy_commits"
@@ -524,6 +541,10 @@ class GroupBuyCommit(Base):
             "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
             name="group_buy_commits_prepay_timing_check",
         ),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_commits_amounts",
+        ),
     )
 
     group_buy = relationship("GroupBuy", back_populates="commits")
@@ -534,7 +555,7 @@ class GroupBuyCommit(Base):
     )
 
 
-class GroupBuyWaitlist(Base):
+class GroupBuyWaitlist(UpdatedAt, Base):
     """MEH-3592: a signed-in visitor waiting for a place in a full group buy.
 
     When a place frees (a leave, a smaller quantity, a raised cap), the first
@@ -564,6 +585,10 @@ class GroupBuyWaitlist(Base):
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_waitlist_user"),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_waitlist_amounts",
+        ),
     )
 
     # Same as GroupBuyCommit: the DB cascades, so deleting a user or a group

@@ -14,9 +14,11 @@ import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
+import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   AccountSheet
@@ -109,10 +111,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    const items = () =>
-      panelRef.current
-        ? panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')
-        : [];
+    const items = () => tabStops(panelRef.current);
     items()[0]?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();
@@ -166,7 +165,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         type="button"
         aria-label={t("nav.menu_close")}
         onClick={onClose}
-        className="fixed inset-0 z-account-scrim bg-black/40"
+        className="fixed inset-0 z-account-scrim bg-black/40 enter-scrim"
       />
       <div
         ref={panelRef}
@@ -177,7 +176,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         // MEH-868: clear the floating pill AND the safe-area inset (the pill
         // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
         // so a flat 88px overlapped it on notched devices).
-        className="vv-pin fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
+        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet max-h-[calc(100dvh-104px-env(safe-area-inset-bottom))] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
@@ -253,9 +252,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* MEH-2982: signed-in only, like the desktop dropdown. A guest
-              tap used to bounce to /login with no explanation; the registry
-              now gives both rows audience "auth" (nav-registry.js). */}
+          {/* MEH-4785: guests too. Their saves live in the browser. */}
           {row("favorites") && (
             <li className={liCls}>
               <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>
@@ -302,8 +299,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               carrying rowCls — geometrically identical to the SignOut row (same
               min-h-[48px], gap-3, start line, muted tier) and a single
               full-row tap target (≥44px). "עב / EN" moves inside as the visible
-              affordance label (aria-hidden — the button's aria-label already
-              names the switch action). */}
+              label, which is also the button's name (WCAG 2.5.3). */}
           {row("language") && (
             <li className={liCls}>
               <LanguageToggle
@@ -326,6 +322,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               icon={<ThemeIcon />}
             />
           </li>
+          <InstallMenuAction className={rowBase + " text-fg-muted"} iconClass={iconCls} />
           {row("logout") && (
             <li className={liCls}>
               <Pressable

@@ -78,7 +78,7 @@ every new E2E assertion for these shapes (a fifth, MEH-3449, a sixth,
 MEH-3486 · MEH-3488, and a seventh, MEH-4408, added since):
 
 **A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
-of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
+of `e2e.yml` (once the PR has `merge-queue` or `run-e2e`, and on the batch, MEH-4782) runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
 desktop and mobile, retries 0. It does not block yet; a red burn-in is a flake
 found before it lands, and the flaky rules below (MEH-4365) apply to it. To
 run it locally: `npx playwright test <spec> --project=desktop
@@ -218,7 +218,8 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 Every string in the namespaces that explain the site (`CLAIM_NAMESPACES` in
 `frontend/__tests__/SiteClaimsEnforced.test.js`: /join, /about, the pricing
 page, the guides, the business-features list, the home page, …) and every FAQ
-answer anywhere is in `frontend/__tests__/site-claims/ledger.js`, split into
+answer anywhere is in `frontend/__tests__/site-claims/ledger.js` (the guides and
+/about/for-businesses in `ledger-guides.js` beside it), split into
 claims, each held by an inline check on a real module or by a named vitest /
 pytest that CI runs (a heading or question says why it has none, `noClaim`);
 or it is still in `site-claims/unbacked.txt`, a ratchet that only shrinks.

@@ -52,6 +52,7 @@ FILL_FROM_OTHER = (
     "instagram",
     "website",
     "facebook",
+    "tiktok",
     "whatsapp_group",
     "external_order_form",
     "reservation_url",

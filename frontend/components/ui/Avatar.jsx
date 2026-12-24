@@ -77,6 +77,7 @@ export default function Avatar({
   fallback = "?",
   fit = "cover", // MEH-3611: "contain" for a logo, which must not be cropped
   decorative = false,
+  loading,
   style,
   ...rest
 }) {
@@ -96,7 +97,7 @@ export default function Avatar({
         // MEH-4605: width/height = the circle, so the <img> carries its size
         // (public pages: the owner row, surprise bags).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={optimizeCloudinary(src, { width: size * 2 })} alt="" width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
+        <img src={optimizeCloudinary(src, { width: size * 2 })} alt="" loading={loading} width={size} height={size} className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`} />
       ) : decorative ? (
         <span
           data-initial={avatarInitial(name, fallback)}

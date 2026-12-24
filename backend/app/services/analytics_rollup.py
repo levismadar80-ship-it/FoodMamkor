@@ -297,6 +297,35 @@ def roll_up_day(db: Session, day: date) -> int | None:
         raise
 
 
+def _backfill_days(
+    db: Session, from_day: date, to_day: date, today: date
+) -> list[date]:
+    """The days of an explicit backfill, or ValueError when the range is unsafe."""
+    if from_day > to_day:
+        raise ValueError(f"--from {from_day} is after --to {to_day}")
+    if to_day >= today:
+        raise ValueError(f"--to {to_day} includes today ({today}) — never today")
+    if from_day < today - timedelta(days=RAW_RETENTION_DAYS):
+        raise ValueError(
+            f"--from {from_day} is older than the {RAW_RETENTION_DAYS}-day raw "
+            "retention window — the raw rows to count are not guaranteed to exist"
+        )
+    # The floor a backfill may start at: the day after the watermark, or —
+    # before any watermark exists — the earliest raw day. Both matter
+    # (reviewer on #3486): a FIRST backfill starting above the earliest raw
+    # day would set a watermark with unrolled days beneath it, and the
+    # automatic range (`watermark + 1 ..`) would never reach them again
+    # while the reader stopped counting them at once.
+    wm = rollup_watermark(db)
+    floor = wm + timedelta(days=1) if wm is not None else _earliest_raw_day(db)
+    if floor is not None and from_day > floor:
+        raise ValueError(
+            f"--from {from_day} would leave a hole below the watermark "
+            f"(unrolled raw days before it); start at or before {floor}"
+        )
+    return [from_day + timedelta(days=i) for i in range((to_day - from_day).days + 1)]
+
+
 def run_rollup(
     db: Session,
     *,
@@ -320,31 +349,7 @@ def run_rollup(
         days = pending_days(db, today=today)
     else:
         assert to_day is not None  # for the type checker; guarded above
-        if from_day > to_day:
-            raise ValueError(f"--from {from_day} is after --to {to_day}")
-        if to_day >= today:
-            raise ValueError(f"--to {to_day} includes today ({today}) — never today")
-        if from_day < today - timedelta(days=RAW_RETENTION_DAYS):
-            raise ValueError(
-                f"--from {from_day} is older than the {RAW_RETENTION_DAYS}-day raw "
-                "retention window — the raw rows to count are not guaranteed to exist"
-            )
-        # The floor a backfill may start at: the day after the watermark, or —
-        # before any watermark exists — the earliest raw day. Both matter
-        # (reviewer on #3486): a FIRST backfill starting above the earliest raw
-        # day would set a watermark with unrolled days beneath it, and the
-        # automatic range (`watermark + 1 ..`) would never reach them again
-        # while the reader stopped counting them at once.
-        wm = rollup_watermark(db)
-        floor = wm + timedelta(days=1) if wm is not None else _earliest_raw_day(db)
-        if floor is not None and from_day > floor:
-            raise ValueError(
-                f"--from {from_day} would leave a hole below the watermark "
-                f"(unrolled raw days before it); start at or before {floor}"
-            )
-        days = [
-            from_day + timedelta(days=i) for i in range((to_day - from_day).days + 1)
-        ]
+        days = _backfill_days(db, from_day, to_day, today)
 
     rolled = skipped = rows = 0
     for day in days:

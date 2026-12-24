@@ -26,7 +26,7 @@ def test_system_prompt_follows_the_revenue_model():
     assert "₪" not in chat.SYSTEM_PROMPT
     assert "ש\"ח" not in chat.SYSTEM_PROMPT
     assert "המחירון המלא מופיע באתר" in chat.SYSTEM_PROMPT
-    assert "ההרשמה והעמוד באתר חינם" in chat.SYSTEM_PROMPT
+    assert "ההרשמה והחנות שלכם במהמקור חינם" in chat.SYSTEM_PROMPT
 
 
 def test_system_prompt_does_not_name_raw_milk():

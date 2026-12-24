@@ -50,6 +50,8 @@ import { MARKET } from "@/lib/site-region";
 import DiscoverySort from "@/components/DiscoverySort";
 import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { useCityLabel } from "@/lib/place-names-context";
+import { SkeletonBlock } from "@/components/Skeleton";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -57,10 +59,10 @@ const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
 // no backend radius param, no extra fetch (staging is sparse — a handful of
 // producers, trivial to scan). Empty-near-me fallback view = the MEH-932
-// producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
+// producer-band default ([32.28, 35.02] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+// MEH-4443: the market table's /map default (Israel: [32.28, 35.02], zoom 8).
 const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
 const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
@@ -120,6 +122,7 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
 export default function MapPage({ initialChipGate = null }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   // Self-contained hook (zero cross-hook inputs after 11a).
   const hints = useFirstVisitHints();
 
@@ -131,7 +134,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [gpsLoading, setGpsLoading] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
-  // nearest when the visitor has a GPS fix, newest otherwise. GPS comes from
+  // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
   // useUserLocation (localStorage since MEH-2014) — the same source the cards
   // use for their distance labels, so "מרחק" orders by exactly what the user
   // sees.
@@ -163,7 +166,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [nearMeFlyHome, setNearMeFlyHome] = useState(0);
   // MEH-1864: the auto default is now read from two places (here and the
   // rating-data fallback below), so it is named once instead of spelled twice.
-  const autoSort = userLoc ? "nearest" : "newest";
+  const autoSort = userLoc ? "nearest" : "daily";
   // The requested axis, before the rating-data gate below (the gate needs
   // `feed`, which is established further down).
   const requestedSort = sortBy ?? autoSort;
@@ -359,7 +362,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-4467: the ref object itself, so the React Compiler can keep the
   // callbacks below memoized (a `sync.mapApiRef` dependency is a property
   // read it cannot prove stable). Also read by the sheet-pan effect below.
-  const { mapApiRef } = sync;
+  const { mapApiRef, withMap } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -381,7 +384,7 @@ export default function MapPage({ initialChipGate = null }) {
   // one into the search box — and that is already the stated reason the pick
   // becomes a sort origin (MEH-2014 PR 2, below). Panning is the same answer
   // to the same intent, so the two paths stop disagreeing.
-  // The MEH-932 producer-band default ([32.4, 34.95] zoom 8,
+  // The MEH-932 producer-band default ([32.28, 35.02] zoom 8,
   // MapComponent.jsx:297-305) still governs the INITIAL view; it is only
   // displaced once the visitor has said where she is.
   // A GPS origin is NOT touched here: handleGpsClick and goToMyLocation
@@ -538,7 +541,7 @@ export default function MapPage({ initialChipGate = null }) {
     // Drop an explicit "nearest" too. Leaving it would sort by a location that
     // no longer exists, which sortProducers renders as the unchanged input
     // order — a list that silently stops meaning what its label says. `null`
-    // returns the select to auto, which is "newest" once the fix is gone.
+    // returns the select to auto, which is "daily" once the fix is gone.
     setSortBy((prev) => (prev === "nearest" ? null : prev));
   }, []);
 
@@ -550,14 +553,14 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    mapApiRef.current?.goToMyLocation(
+    withMap((api) => api.goToMyLocation(
       () => setLocationModalOpen(true),
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
       ({ lat, lng }) => setPendingNearMe({ lat, lng })
-    );
-  }, [mapApiRef]);
+    ));
+  }, [withMap]);
 
   // MEH-4540: the empty-near-me check, run once the list is loaded. While a
   // load is in flight (the first one, or a chip reload) it waits. A failed
@@ -639,7 +642,7 @@ export default function MapPage({ initialChipGate = null }) {
   // One label for the chip and the MEH-2525 live region, so they cannot drift.
   const originLabel = userLoc
     ? userLoc.source === SOURCE_CITY
-      ? t("map.client.sort.origin_city", { city: userLoc.city })
+      ? t("map.client.sort.origin_city", { city: cityLabel(userLoc.city) })
       : t("map.client.sort.origin_gps")
     : "";
   const originChip = () =>
@@ -734,7 +737,7 @@ export default function MapPage({ initialChipGate = null }) {
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
-      label={t("home.search.delivery_scope", { city: filters.urlCity })}
+      label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
@@ -761,7 +764,7 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? filters.urlCity || null : undefined}
+      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
       savedCity={singleRow ? savedCityOffered : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
@@ -1008,6 +1011,7 @@ export default function MapPage({ initialChipGate = null }) {
       visibleProducers={sortedProducers}
       hoveredProducerId={filters.hoveredProducerId}
       activeProducerId={filters.activeProducerId}
+      selectedLocation={selectedLocation}
       cardRefs={sync.cardRefs}
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}
@@ -1067,9 +1071,9 @@ export default function MapPage({ initialChipGate = null }) {
                     MEH-1054. Without it the desktop list read
                     «אין בתי עסק מקומיים באזור» over its own skeleton cards. */}
                 {feed.loading ? (
-                  <span
+                  <SkeletonBlock
                     data-testid="map-list-count-skeleton"
-                    className="skeleton-box rounded-lg inline-block"
+                    className="rounded-lg inline-block"
                     style={{ width: "120px", height: "12px" }}
                     aria-hidden="true"
                   />
@@ -1084,7 +1088,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: mapRegion })}</p>
+                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none

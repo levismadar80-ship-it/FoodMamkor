@@ -20,8 +20,9 @@ import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
 
-/** @param {{ status: string, fulfilment?: string }} props */
-export default function OrderProgress({ status, fulfilment }) {
+/** @param {{ status: string, fulfilment?: string, dotRef?: import("react").Ref<HTMLSpanElement> }} props
+ *   dotRef: the current step's dot, where the page plays the flower of an order just sent. */
+export default function OrderProgress({ status, fulfilment, dotRef }) {
   const t = useTranslations("order_status.progress");
   // The three later steps read as «ההזמנות שלי» names the same statuses
   // (one string each, messages-hygiene); «נשלחה» is this bar's own.
@@ -51,16 +52,25 @@ export default function OrderProgress({ status, fulfilment }) {
             data-testid={`order-progress-${key}`}
             data-state={done ? "done" : current ? "current" : "todo"}
           >
-            {/* The line to the previous step, behind the dots. */}
+            {/* The line to the previous step, behind the dots. It fills from
+                that step to this one when the order moves on while the page
+                is open (lib/use-order-live.js); on load it is just there. */}
             {i > 0 && (
               <span
                 aria-hidden="true"
-                className={`absolute top-3 end-1/2 h-0.5 w-full -translate-y-1/2 ${i <= at ? "bg-primary" : "bg-border"}`}
-              />
+                className="absolute top-3 end-1/2 h-0.5 w-full -translate-y-1/2 bg-border"
+              >
+                <span
+                  className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+                  style={{ transform: `scaleX(${i <= at ? 1 : 0})` }}
+                  data-testid={`order-progress-line-${key}`}
+                />
+              </span>
             )}
             <span
+              ref={current ? dotRef : undefined}
               aria-hidden="true"
-              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
+              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-300 ${
                 done ? "border-primary bg-primary text-white" : current ? "border-primary bg-surface" : "border-border bg-surface"
               }`}
             >

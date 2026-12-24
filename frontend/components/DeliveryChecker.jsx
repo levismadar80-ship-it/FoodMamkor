@@ -8,6 +8,7 @@ import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { INERT_PRESENT } from "@/lib/inert-attr";
+import { daysText } from "@/lib/delivery-days";
 import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
@@ -22,6 +23,7 @@ import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-c
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryChecker
@@ -108,14 +110,11 @@ export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] 
   };
 }
 
-// MEH-3484: every day of the city, «שני וחמישי». The values are the Hebrew
-// day names the API stores, so the list is joined in Hebrew on every locale.
-const DAY_LIST = new Intl.ListFormat("he", { style: "long", type: "conjunction" });
-
+// MEH-3484: every day of the city as stored, «שני וחמישי»; the verdict line
+// names `days` in the page's language.
 function dayLine(area) {
-  const days = (area.delivery_days || []).filter(Boolean);
-  if (days.length > 1) return DAY_LIST.format(days);
-  return days[0] || area.delivery_day || null;
+  const days = daysOfRow(area);
+  return days.length ? daysText(days, "he") : null;
 }
 
 // status → i18n key, so the verdict line stays a flat lookup rather than a
@@ -136,6 +135,8 @@ export default function DeliveryChecker({
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
+  const locale = useNamesLocale();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -215,12 +216,12 @@ export default function DeliveryChecker({
   // as it does in the list row below (DeliveryBlock.jsx:41) — otherwise the
   // checker would claim "מינימום 0₪" for a row that renders nothing.
   const price = result?.minOrder ? formatPrice(result.minOrder) : null;
-  const day = result?.status === "yes" ? result.day : null;
+  const day = result?.status === "yes" ? daysText(result.days, locale) || null : null;
 
   return (
     // MEH-2592 C: a soft green band instead of a bordered card, a round field
     // (CitySearch's `pill`), and the label as the band's heading.
-    <div className="mb-6 rounded-lg bg-green-50 p-3.5" data-testid="delivery-checker">
+    <div className="mb-4 rounded-lg bg-green-50 p-3.5" data-testid="delivery-checker">
       <div
         data-testid="delivery-checker-input"
         className="[&_label]:text-base [&_label]:font-bold [&_label]:mb-2"
@@ -256,12 +257,12 @@ export default function DeliveryChecker({
               variant="text"
               size="sm"
               onClick={locateMe}
-              loading={locating}
+              loading={locating} loadingText={tGeo("geo_loading")}
               leadingIcon={<LocateMeIcon size={16} weight="bold" />}
               className="shrink-0 -ms-3"
               data-testid="delivery-checker-locate"
             >
-              {locating ? tGeo("geo_loading") : t("checker.my_location")}
+              {t("checker.my_location")}
             </Button>
           ) : (
             <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">
@@ -275,12 +276,12 @@ export default function DeliveryChecker({
               variant="outlined"
               size="sm"
               onClick={checkSavedCity}
-              aria-label={tGeo("use_saved_city", { city: savedCity })}
+              aria-label={tGeo("use_saved_city", { city: cityLabel(savedCity) })}
               className="min-w-0"
               data-testid="delivery-checker-saved-city"
             >
               <span className="flex min-w-0">
-                <span className="truncate">{savedCity}</span>
+                <span className="truncate">{cityLabel(savedCity)}</span>
                 <span className="shrink-0">?</span>
               </span>
             </Button>
@@ -312,7 +313,7 @@ export default function DeliveryChecker({
               ) : (
                 <XCircle size={18} className="text-fg-muted" aria-hidden="true" />
               )}
-              {t(VERDICT_KEY[result.status], { city: result.city })}
+              {t(VERDICT_KEY[result.status], { city: cityLabel(result.city) })}
             </p>
             {(day || price) && (
               <p className="mt-0.5 text-sm text-fg-muted ms-6">

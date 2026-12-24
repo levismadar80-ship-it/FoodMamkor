@@ -32,11 +32,12 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import Mapped, deferred, relationship, validates
+from sqlalchemy.orm import deferred, relationship, validates
+from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, false_flag
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
@@ -46,14 +47,13 @@ from app.services.producer_video import video_dict
 from app.database import Base
 from app.models.producer_notifications import ProducerNotificationColumns
 
-# MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
-# same tz basis as the vacation_until validator. clock.py imports only
-# app.config, so this adds no cycle.
+# MEH-1823: Producer.active_offer expires in Israel time, as vacation_until
+# does. clock.py imports only app.config, so this adds no cycle.
 from app.utils.clock import israel_today, utc_now
 from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
-class City(Base):
+class City(UpdatedAt, Base):
     """MEH-213: canonical Israeli city list seeded from data.gov.il.
     Used to validate delivery_cities on producers — free text is forbidden
     to prevent duplicates and broken search (e.g. "ת״א" vs "תל אביב-יפו").
@@ -126,9 +126,9 @@ class Producer(ProducerNotificationColumns, Base):
         Boolean, nullable=False, server_default=text("true"), default=True
     )
     contact_email = Column(String(200), nullable=True)
-    # MEH-296: extra contact channels. URLs validated at the API boundary
-    # (schemas.ProducerUpdate, http(s) only). Free-text columns, no enum.
+    # MEH-296: extra contact channels, checked in schemas.ProducerUpdate; no enum.
     facebook = Column(String(200), nullable=True)
+    tiktok = Column(String(200), nullable=True)  # MEH-4564: the page address
     external_order_form = Column(String(500), nullable=True)
     reservation_url = Column(String(500), nullable=True)  # MEH-4564: booking link
     # MEH-1612: free String(20) — no enum, no DB CHECK constraint. The
@@ -234,7 +234,7 @@ class Producer(ProducerNotificationColumns, Base):
     # is verification_tier/verified_at only (ADR-022). Do not re-add.
     # MEH-18: manual "מומלץ" (recommended) badge toggled by admins. Separate
     # from the "verified" trust badge — recommended ≈ editorial pick.
-    is_recommended = Column(Boolean, default=False, server_default="false")
+    is_recommended = false_flag()
     # MEH-1494 chunk A: the editor's pick gets a DATE and a REASON (TripAdvisor
     # Travelers' Choice = 12-month window; MICHELIN re-inspects every 12-18
     # months and withdraws stars). Both nullable, NO backfill — rows already
@@ -364,7 +364,7 @@ class Producer(ProducerNotificationColumns, Base):
     # this column by 97669fe803f5 (Phase 1) and dropped by 9849fab1637a.
     # price_range is the single price-label field; do not re-add an alias.
     price_range = Column(String(100), nullable=True)  # "מ-₪20" / "מ-₪65/ק״ג"
-    grass_fed = Column(Boolean, default=False, server_default="false")
+    grass_fed = false_flag()
     # «עסק של מילואימניקים»: the owner declares that one of the owners serves
     # in the IDF reserves. Self-declared (no document is collected or stored),
     # drives a badge only, never ranking (ADR-027/030). NOT NULL + server
@@ -372,7 +372,7 @@ class Producer(ProducerNotificationColumns, Base):
     reservist_owned = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    organic_certified = Column(Boolean, default=False, server_default="false")
+    organic_certified = false_flag()
     # MEH-1508 chunk 1 (schema only): business-level dietary scope — distinguishes
     # "one tagged product" (product-level flags, on Product in models/catalog.py) from "the whole catalog".
     # VARCHAR + app-level validation (no PG enum), like availability_state.
@@ -396,8 +396,8 @@ class Producer(ProducerNotificationColumns, Base):
     )  # unknown | shared | dedicated
     # MEH-293/MEH-479: dietary flags moved to products.is_X (canonical) and
     # ProducerListOut.has_X_products (aggregated, computed at attach time).
-    has_delivery = Column(Boolean, default=False, server_default="false")
-    pickup_points = Column(Boolean, default=False, server_default="false")
+    has_delivery = false_flag()
+    pickup_points = false_flag()
     # values: "כשר" / "לא כשר" / "כשר למהדרין"
     kosher = Column(String(50), nullable=True)
     # MEH-530: manufacturer license number (Ministry of Health). Nullable at the
@@ -490,15 +490,6 @@ class Producer(ProducerNotificationColumns, Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    # MEH-2273: deferred — no query loads the two old columns, so a server still
-    # running during the deploy that drops them keeps answering.
-    is_available_today = deferred(
-        Column(Boolean, default=False, server_default="false")
-    )  # producer self-marks daily
-    # MEH-12: durable availability status (vs. the per-day is_available_today above).
-    # Values: "available" (default) | "full" | "vacation". Rendered as a
-    # colored-dot badge on ProducerCard + ProducerDetail.
-    availability_status = deferred(Column(String(20), default="available"))
     # MEH-291 enum that replaced is_available_today + availability_status.
     # Values: accepting_orders | on_vacation (MEH-2782 removed available_today /
     # full_this_week). The two legacy columns above are dropped by MEH-2273.
@@ -598,10 +589,6 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
-    # MEH-903: the old list (store: delivery_areas); deferred as above, until its drop.
-    delivery_cities: Mapped[list[str]] = deferred(
-        Column(ARRAY(Text), nullable=False, default=[])
-    )
     # MEH-1255: nationwide exclusion list — "משלוחים לכל הארץ חוץ מ:".
     # Only meaningful when delivery_nationwide=true; CHECK constraint
     # delivery_excluded_requires_nationwide keeps it empty otherwise
@@ -662,8 +649,8 @@ class Producer(ProducerNotificationColumns, Base):
     search_embedding = deferred(Column(JSON, nullable=True))
     search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
-    phone_verified = Column(Boolean, default=False, server_default="false")
-    ambassador = Column(Boolean, default=False, server_default="false")
+    phone_verified = false_flag()
+    ambassador = false_flag()
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(UtcDateTime, nullable=True)
     kashrut_expires_at = Column(UtcDateTime, nullable=True)
@@ -989,7 +976,19 @@ class Producer(ProducerNotificationColumns, Base):
         return None
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
-    __table_args__ = (
+    # MEH-903 / MEH-2273: three old columns, in the table only until their drop, so a
+    # server still running in that deploy never names them. DO NOT map them again.
+    __mapper_args__ = {
+        "exclude_properties": [
+            "delivery_cities",
+            "is_available_today",
+            "availability_status",
+        ]
+    }
+    __table_args__: tuple[SchemaItem, ...] = (
+        Column("delivery_cities", ARRAY(Text), nullable=False, server_default="{}"),
+        Column("is_available_today", Boolean, nullable=False, server_default="false"),
+        Column("availability_status", String(20)),
         # MEH-1665: trigram index for spelling correction (services/spelling.py,
         # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
         Index(
@@ -1071,22 +1070,16 @@ class Producer(ProducerNotificationColumns, Base):
             name="delivery_nationwide_xor_cities",
         ),
         # MEH-1849: nationwide scope without the delivery switch is a
-        # contradiction — the strongest delivery configuration on a business
-        # that declares it does not deliver. Mirrors CHECK
-        # producer_nationwide_requires_delivery, added in d8c3f1a75e29.
-        # The write-path half of MEH-1848, which made producer_listing.py's
-        # two delivery predicates consult offers_delivery: that stops the row
-        # being SHOWN, this stops it EXISTING (seeds, imports, psql).
-        # NOTE: a CHECK cannot span tables, so the sibling contradiction
-        # "delivery_areas rows + offers_delivery=false" is enforced ONLY in
-        # the query layer.
+        # contradiction (CHECK added in d8c3f1a75e29). producer_listing.py stops
+        # the row being SHOWN (MEH-1848); this stops it EXISTING (seeds, imports).
+        # A CHECK cannot span tables, so "delivery_areas rows +
+        # offers_delivery=false" is enforced only in the query layer.
         CheckConstraint(
             "NOT (delivery_nationwide AND NOT offers_delivery)",
             name="producer_nationwide_requires_delivery",
         ),
-        # MEH-1255: an exclusion list without nationwide mode is contradictory.
-        # Column is NOT NULL so the equality form is NULL-free (no
-        # array_length three-valued-logic edge). Added in e7c4b1f95a2d.
+        # MEH-1255: an exclusion list needs nationwide mode (e7c4b1f95a2d). The
+        # column is NOT NULL, so the equality form is NULL-free.
         CheckConstraint(
             "delivery_nationwide OR delivery_excluded_cities = '{}'::text[]",
             name="delivery_excluded_requires_nationwide",
@@ -1098,10 +1091,16 @@ class Producer(ProducerNotificationColumns, Base):
             " ('register', 'claim', 'dashboard', 'whatsapp_admin'))",
             name="producers_social_consent_check",
         ),
+        CheckConstraint(
+            "delivery_min_order >= 0 AND delivery_fee >= 0 AND "
+            "free_delivery_above >= 0 AND delivery_days_min >= 0 AND "
+            "delivery_days_max >= 0",
+            name="ck_producers_amounts",
+        ),
     )
 
 
-class User(Base):
+class User(UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -1129,7 +1128,7 @@ class User(Base):
     )
     google_id = Column(String(200), unique=True, nullable=True)
     apple_id = Column(String(200), unique=True, nullable=True)
-    is_blocked = Column(Boolean, default=False, server_default="false")
+    is_blocked = false_flag()
     # MEH-2952 (MEH-2892 §C.3): a test identity for the post-release smoke.
     # Same rules as Producer.is_test: NOT NULL + server default false
     # (revision b8cb5480552f), written only by the seed script and an admin
@@ -1145,7 +1144,7 @@ class User(Base):
     last_active_at = Column(UtcDateTime, nullable=True, index=True)
     # MEH-143: one account / multiple roles. True once the user has ever
     # registered a producer, even if role is later changed by admin.
-    is_producer = Column(Boolean, default=False, server_default="false")
+    is_producer = false_flag()
     # MEH-138: profile photo. Populated from Google OAuth picture on first
     # login, or via manual upload through POST /upload/avatar.
     avatar_url = Column(String, nullable=True)
@@ -1201,7 +1200,7 @@ class User(Base):
     # (or pre-MEH-305 user) — fail-open, no token rejection.
     password_changed_at = Column(DateTime(timezone=True), nullable=True, default=None)
     # MEH-192: email verification. Token is cleared on successful verify.
-    email_verified = Column(Boolean, default=False, server_default="false")
+    email_verified = false_flag()
     # MEH-3301 (D14): WhatsApp alerts go only to a phone the user verified
     # with a code (user_phone_otp_tokens). `phone_verified_at` is when THIS
     # `phone` was verified — a phone change clears it. `whatsapp_consent_at`
@@ -1279,7 +1278,7 @@ class User(Base):
         return None
 
 
-class AdminSetting(Base):
+class AdminSetting(CreatedAt, Base):
     __tablename__ = "admin_settings"
 
     key = Column(String(100), primary_key=True)
@@ -1287,7 +1286,7 @@ class AdminSetting(Base):
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
-class StaticPage(Base):
+class StaticPage(CreatedAt, Base):
     __tablename__ = "static_pages"
 
     slug = Column(String(50), primary_key=True)  # 'about' | 'terms'
@@ -1296,7 +1295,7 @@ class StaticPage(Base):
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
-class Category(Base):
+class Category(CreatedAt, UpdatedAt, Base):
     __tablename__ = "categories"
 
     # MEH-2139: `slug` is the STABLE identity; `name` is display text and `id`
@@ -1375,7 +1374,7 @@ class Category(Base):
     )
 
 
-class ProducerCategory(Base):
+class ProducerCategory(CreatedAt, UpdatedAt, Base):
     __tablename__ = "producer_categories"
 
     producer_id = Column(

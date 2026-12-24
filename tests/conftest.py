@@ -266,7 +266,8 @@ def _listing_cache_off():
 @pytest.fixture(autouse=True)
 def _mcp_fields_documented(monkeypatch):
     """08/12 (MEH-2109): every field an MCP tool returns, in any test, has a
-    line in services/mcp_output_docs.py. An assistant read a field by its name
+    line in services/mcp_output_docs.py (owner tools:
+    mcp_output_docs_owner.py). An assistant read a field by its name
     alone (sells_on_site as "takes orders"); a new field without a
     description fails the test that first returns it."""
     from app.services import mcp_output_docs, mcp_sdk
@@ -291,7 +292,8 @@ def _mcp_fields_documented(monkeypatch):
     monkeypatch.setattr(mcp_sdk, "call_tool", checked)
     yield
     assert not missing, (
-        "MCP fields with no description in services/mcp_output_docs.py, "
+        "MCP fields with no description in services/mcp_output_docs.py "
+        "or mcp_output_docs_owner.py, "
         "or answers over MAX_RESULT_BYTES (services/mcp_protocol.py): "
         + ", ".join(sorted(set(missing)))
     )

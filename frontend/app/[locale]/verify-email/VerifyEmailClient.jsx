@@ -3,7 +3,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { EnvelopeSimple, CheckCircle, LinkBreak } from "@phosphor-icons/react";
+import { CheckCircle, LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 import StatusPage from "@/components/StatusPage";
 import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
+import BrandLoader from "@/components/BrandLoader";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -104,7 +105,7 @@ function VerifyEmailContent() {
       return;
     }
     api
-      .get("/auth/verify-email", { params: { token } })
+      .post("/auth/verify-email", { token })
       .then(async (res) => {
         const landing = await signInFromLink(res?.data?.access_token);
         setLinkLanding(landing);
@@ -119,15 +120,13 @@ function VerifyEmailContent() {
       });
   }, [token, t]);
 
-  // MEH-2567: all three states use the shared StatusPage layout (line icon,
+  // MEH-2567: both answers use the shared StatusPage layout (line icon,
   // no card); the red filled X and the amber envelope are gone. Copy unchanged.
   if (verifyState === "loading") {
     return (
-      <StatusPage
-        icon={EnvelopeSimple}
-        title={t("auth.verifyEmail.loading_title")}
-        body={t("auth.verifyEmail.loading_subtitle")}
-        bodyRole="status"
+      <BrandLoader
+        label={`${t("auth.verifyEmail.loading_title")} ${t("auth.verifyEmail.loading_subtitle")}`}
+        className="min-h-[calc(100svh-200px)]"
       />
     );
   }
@@ -183,9 +182,7 @@ export default function VerifyEmailClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100svh-200px)] flex items-center justify-center">
-          <p className="text-fg-muted">{t("auth.verifyEmail.fallback_loading")}</p>
-        </div>
+        <BrandLoader label={t("auth.verifyEmail.fallback_loading")} className="min-h-[calc(100svh-200px)]" />
       }
     >
       <VerifyEmailContent />

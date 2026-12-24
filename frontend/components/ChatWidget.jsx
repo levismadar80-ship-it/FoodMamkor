@@ -6,6 +6,7 @@ import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { INERT_PRESENT } from "@/lib/inert-attr";
@@ -375,14 +376,17 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
         .map(({ role, content }) => ({ role, content }));
       // MEH-3489: the page's business travels with the question.
       const payload = business ? { messages: apiMessages, producer_id: business.id } : { messages: apiMessages };
-      const res = await api.post("/chat", payload, { timeout: CHAT_TIMEOUT_MS });
+      const res = await api.post("/chat", payload, {
+        timeout: CHAT_TIMEOUT_MS,
+        ...(await humanCheck("chat", scrollRef.current))[0],
+      });
       const reply = res.data?.reply || t("fallback_reply");
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (e) {
       if (e.response?.status === 429) {
         setError(t("error_rate_limit"));
       } else {
-        setError(t("error_generic"));
+        setError(robotRefusal(e) || t("error_generic"));
       }
     } finally { setSending(false); }
   };
@@ -513,7 +517,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
             <Pressable
               type="button"
               onClick={() => setOpen(false)}
-              className="p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
+              className="tap-area p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
               aria-label={t("panel_close_label")}
             >
               <X size={18} weight="bold" />
@@ -563,7 +567,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                 ).map(({ id, label }) => (
                   <li key={id}>
                     <Pressable type="button" onClick={() => sendMessage(label, business ? undefined : id)}
-                      className="w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
+                      className="min-h-touch md:min-h-0 w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
                     >{label}</Pressable>
                   </li>
                 ))}
@@ -572,13 +576,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           </div>
 
           {/* Composer */}
-          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-2 flex items-center gap-2">
+          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
             <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
             <input
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
+              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"
             />

@@ -2,6 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -15,10 +16,13 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "" }) {
   const t = useTranslations("modals.location");
+  const cityLabel = useCityLabel();
   useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
@@ -40,6 +44,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
   // to it would be scoping to "the whole screen".
   const panelRef = useRef(null);
+  const dragHandle = useDragToClose({ panelRef, onClose });
   const closeRef = useRef(null);
 
   // Already present before MEH-2039 — NOT duplicated. The ticket's audit table
@@ -78,9 +83,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
       // the trap skips anything not rendered — otherwise a wrap would aim at
       // an element that cannot take focus and the Tab would leave the panel.
-      const focusables = [...(panelRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      ) ?? [])].filter((el) => window.getComputedStyle(el).display !== "none");
+      const focusables = tabStops(panelRef.current);
       if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
@@ -197,7 +200,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 sm:px-4"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -211,7 +214,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain animate-[slide-up_0.2s_ease-out] focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -242,9 +245,16 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           <circle cx="132" cy="112" r="6" />
         </svg>}
 
-        {/* MEH-1430: grab handle — visual affordance only (no gesture JS);
-            dismissal stays backdrop tap / Esc / «לא עכשיו». Mobile only. */}
-        <div className="flex justify-center pb-3 sm:hidden" aria-hidden="true">
+        {/* MEH-1430: grab handle, phone only. MEH-4467: it used to be a picture
+            of a handle; now the sheet follows the finger and closes on a pull
+            down. The negative margin with the same padding gives the finger the
+            whole top strip without moving the line. */}
+        <div
+          className="relative flex justify-center -mx-6 -mt-3 pt-3 pb-3 cursor-grab touch-none sm:hidden"
+          data-testid="location-modal-handle"
+          {...dragHandle}
+          aria-hidden="true"
+        >
           <div className="w-11 h-[5px] rounded-full bg-border" />
         </div>
 
@@ -304,7 +314,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
 
         {savedCity && (
           <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
-            {t("use_saved_city", { city: savedCity })}
+            {t("use_saved_city", { city: cityLabel(savedCity) })}
           </Button>
         )}
 

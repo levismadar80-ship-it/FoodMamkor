@@ -14,7 +14,7 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
 ## Invariants
 
 - **JWT secret from env.** `JWT_SECRET_KEY` (or `SECRET_KEY`) is
-  **required** in production — a missing secret raises `RuntimeError` at
+  **required** in production — a missing or blank secret raises `RuntimeError` at
   boot (`_load_settings` in `config.py`), it does not fall back. Ephemeral
   in dev only (same function, the branch after the `RuntimeError`). HS256 (`algorithm` in `config.py`).
   **TTL: 15-minute access token** (`access_token_expire_minutes`), 14-day refresh
@@ -33,6 +33,8 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
   `OWNED_TABLE_EXEMPT` reason. A rate limit is not a cap — 60/hour is 1,440
   a day. `tests/test_meh3022_resource_caps.py` walks the whole app and fails
   on a new route, list or table that has neither.
+- **Every open write says what stops a robot (MEH-4467):** `require_human`, or a reason in
+  the third column of `docs/route-access-public.tsv` (`tests/test_meh4454_route_access_map.py`).
 - **IDOR ownership checks with admin override.** Every resource mutation
   (PUT/DELETE/PATCH) must check `resource.owner_id == current_user.id`
   OR `current_user.role == "admin"`. No exceptions.

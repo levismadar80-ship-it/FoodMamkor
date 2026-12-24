@@ -97,10 +97,12 @@ const Z_INDEX = {
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "cart-fly": "1054", // lib/fly-to-cart.js product photo on its way to the bag: over the header it lands on, under every sheet
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
-  "account-scrim": "1056", // AccountSheet overlay — above the chat launcher
-  "account-sheet": "1057", // AccountSheet panel
-  "product-sheet": "1060", // public product sheet
   "cookie-banner": "1100", // cookie banner
+  // A sheet the visitor opened sits above the cookie banner, which otherwise
+  // covers its last button until she answers.
+  "account-scrim": "1110", // AccountSheet overlay
+  "account-sheet": "1111", // AccountSheet panel
+  "product-sheet": "1120", // public product sheet
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
   "minimap-fullscreen": "1150", // MiniMap fullscreen overlay
   "filter-sheet": "1200", // FilterSheet scrim + sheet
@@ -109,7 +111,6 @@ const Z_INDEX = {
   toast: "2000", // Toaster stack, below both modal tiers
   modal: "9000", // ordinary modals
   "modal-interrupt": "9500", // interrupt modals, above an ordinary modal
-  "install-prompt": "9997", // PWA install prompt
   tooltip: "9999", // tooltips
   chat: "9999", // ChatWidget panel + desktop launcher (inline style)
   "skip-link": "10000", // skip-to-content link, on focus

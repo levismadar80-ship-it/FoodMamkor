@@ -19,8 +19,8 @@ const current = () => screen.getByRole("img", { name: /תמונה/ }).getAttribu
 
 function swipe(dx) {
   const dialog = screen.getByRole("dialog");
-  fireEvent.touchStart(dialog, { touches: [{ clientX: 200 }] });
-  fireEvent.touchMove(dialog, { touches: [{ clientX: 200 + dx }] });
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 200, clientY: 0 }] });
+  fireEvent.touchMove(dialog, { touches: [{ clientX: 200 + dx, clientY: 0 }] });
   fireEvent.touchEnd(dialog);
 }
 

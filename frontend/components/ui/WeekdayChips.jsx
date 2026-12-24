@@ -7,7 +7,7 @@
  *           «כל הימים» chip stands for null.
  * Does NOT: label itself or say why a choice is refused — the host field does.
  * Related:  components/dashboard/ProductWeekdaysField.jsx (a product's days),
- *           components/dashboard/RescueScheduleForm.jsx (a bag routine's days)
+ *           components/dashboard/RescueRoutineEditor.jsx (a bag routine's days)
  * History:  MEH-3703 (moved out of ProductWeekdaysField, rule of two);
  *           follow-up: the seven chips alone share one row (they wrapped
  *           «ש׳» onto a second line at 375).
@@ -26,6 +26,14 @@ import { CHIP, CHIP_ON as ON, CHIP_OFF as OFF } from "@/components/ui/ToggleChip
 
 // In the 7-column row the column sets the width.
 const ROW_CHIP = CHIP.replace("min-w-11", "min-w-0").replace("px-3", "px-0");
+
+/**
+ * The chip shows «א׳» and is read «א׳, ראשון»: someone who asks for a button by
+ * the letters on it finds it only when its name holds them (WCAG 2.5.3). Not in
+ * brackets: axe drops bracketed text from a name before it compares.
+ * @param {string} long @param {string} short
+ */
+const dayName = (long, short) => `${short}, ${long}`;
 
 /**
  * @param {{ labelledBy: string, value: number | null | undefined, onChange: (mask: number | null) => void,
@@ -54,7 +62,7 @@ export default function WeekdayChips({ labelledBy, value, onChange, everyLabel =
         </button>
       )}
       {[...Array(DAYS_IN_WEEK).keys()].map((day) => (
-        <button key={day} type="button" aria-pressed={chosen.includes(day)} aria-label={long[day]} onClick={() => toggle(day)}
+        <button key={day} type="button" aria-pressed={chosen.includes(day)} aria-label={dayName(long[day], short[day])} onClick={() => toggle(day)}
           className={`${withEvery ? CHIP : ROW_CHIP} ${chosen.includes(day) ? ON : OFF}`} data-testid={`${testIdPrefix}-${day}`}>
           {short[day]}
         </button>

@@ -29,6 +29,7 @@ import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // The note's cap: backend ORDER_NOTE_MAX (schemas/product_order_buy.py), via lib/server-constants.json.
 export const NOTE_MAX = SHARED.order_note_max;
@@ -108,8 +109,9 @@ export function NoteField({ value, onChange, ask = 0 }) {
  */
 export function NoDeliveryHelp({ cities, canPickup, onPickup }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   if (cities.length === 0 && !canPickup) return null;
-  const shown = cities.slice(0, SERVED_CITIES_SHOWN).join(", ");
+  const shown = cities.slice(0, SERVED_CITIES_SHOWN).map(cityLabel).join(", ");
   const more = cities.length - SERVED_CITIES_SHOWN;
   return (
     <div className="mt-2 space-y-2" data-testid="order-sheet-no-delivery-help">

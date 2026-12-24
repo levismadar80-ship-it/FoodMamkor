@@ -7,6 +7,7 @@ import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
 import { serverFirstJson } from "@/lib/server-first-json";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -62,9 +63,11 @@ export default async function GroupBuysPage({ params }) {
     serverFirstJson("/group-buys/counts", (j) => !!j && typeof j === "object" && !Array.isArray(j)),
     rescueBagsEnabled() ? getHubCount("rescue") : Promise.resolve(0),
   ]);
+  // No groups → the businesses the empty page offers, in the first HTML too.
+  const initialBusinesses = initialItems?.length === 0 ? await emptyPageBusinesses("season") : null;
   return (
     <>
-      <GroupBuysClient initialItems={initialItems} initialCounts={initialCounts} serverSupply={{ rescue: rescueCount }} />
+      <GroupBuysClient initialItems={initialItems} initialCounts={initialCounts} initialBusinesses={initialBusinesses} serverSupply={{ rescue: rescueCount }} />
       {/* MEH-3737: common questions under the list, with FAQPage JSON-LD. */}
       <HubFaq faq={HUB_FAQ.groupBuys} locale={locale} />
     </>

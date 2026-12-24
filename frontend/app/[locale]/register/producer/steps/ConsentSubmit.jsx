@@ -5,8 +5,10 @@
  * MEH-3656: moved verbatim out of StoryStep.jsx so the LAST visible step can
  * submit. A business now submits from CategoryStep (the story step is gone
  * from its path, MEH-3653); an organizer still submits from StoryStep.
- * Holds no hooks: every value arrives as a prop from RegisterProducerClient.jsx.
+ * Every value arrives as a prop from RegisterProducerClient.jsx; only «was the
+ * button pressed here» lives in this file.
  */
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { CONTACT_EMAIL } from "@/lib/env.client";
@@ -18,19 +20,59 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+import MissingCount from "./MissingCount";
+
+/**
+ * One required consent row, with its message under it.
+ * @param {{ id: string, error: string, checked: boolean, onChange: (e: any) => void, children: any }} props
+ */
+function RequiredConsent({ id, error, children, ...box }) {
+  return (
+    <div>
+      <Checkbox
+        id={id}
+        data-testid={id}
+        className="flex items-start gap-2 text-sm"
+        boxClassName="mt-0.5"
+        required
+        invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...box}
+      >
+        {children}
+      </Checkbox>
+      {error && <p id={`${id}-error`} className="ps-7 text-xs text-error text-start">{error}</p>}
+    </div>
+  );
+}
 
 /**
  * @param {Record<string, any>} props
+ * `missingAbove` is how many items the step itself marked above this block;
  * `beforeSubmit` runs first and returns false to stop (the step's own gate,
  * e.g. the category + license checks); `onBack` is the step's back action.
  */
-export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
-  const submit = () => {
+export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, missingAbove = 0, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
+  // Pressed once: every box still empty is marked until it is ticked.
+  const [attempted, setAttempted] = useState(false);
+  const missing = [
+    !agreedToTerms && "terms",
+    !declarationConfirmed && "declaration",
+    farmerDeclarationRequired && !farmerConfirmed && "farmer",
+  ].filter(Boolean);
+  /** @param {string} box */
+  const errorOf = (box) => (attempted && missing.includes(box) ? t(`auth.register.producer.validation.${box}_required`) : "");
+  const termsError = errorOf("terms");
+  const declarationError = errorOf("declaration");
+  const farmerError = errorOf("farmer");
+  const marked = missingAbove + (attempted ? missing.length : 0);
+  const submit = (/** @type {React.MouseEvent<HTMLElement>} */ e) => {
     // Clear stale error first so the next failure renders a
     // visible reset (otherwise the same error text appears
     // to "stick" across submit attempts even after the user
     // fixes one field).
     setError("");
+    setAttempted(true);
     // MEH-1807: all CROSS_STEP_REQUIRED fields (four as of MEH-2015
     // chunk B) are still checked here — a restored draft can blank
     // one while the seller is already on STORY, so the per-step
@@ -53,19 +95,12 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
     // backend as NULL (the MEH-1471 upgrade path already accepts
     // that). Registration must not be blocked by an analytics
     // question.
-    if (!agreedToTerms) {
-      setError(t("auth.register.producer.validation.terms_required"));
+    if (missing.length > 0) {
+      document.getElementById(`register-consent-${missing[0]}`)?.focus();
       return;
     }
-    if (!declarationConfirmed) {
-      setError(t("auth.register.producer.validation.declaration_required"));
-      return;
-    }
-    if (farmerDeclarationRequired && !farmerConfirmed) {
-      setError(t("auth.register.producer.validation.farmer_required"));
-      return;
-    }
-    handleSubmit();
+    // MEH-4467: the step itself is where a robot-check tick box would appear.
+    handleSubmit(e.currentTarget.closest("[data-testid^='register-frame-']"));
   };
 
   return (
@@ -74,44 +109,41 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           consent (chrome, plural), the binding licensing declaration
           (first-person), and the conditional grower declaration. ADR-014
           voice separation; each locked string is its own verbatim key. */}
-      <Checkbox
-        className="flex items-start gap-2 text-sm"
-        boxClassName="mt-0.5"
+      <RequiredConsent
+        id="register-consent-terms"
+        error={termsError}
         checked={agreedToTerms}
         onChange={(e) => setAgreedToTerms(e.target.checked)}
-        required
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.intro")}{" "}
           <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>{" "}
           {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
-      </Checkbox>
+      </RequiredConsent>
 
-      <Checkbox
-        className="flex items-start gap-2 text-sm"
-        boxClassName="mt-0.5"
+      <RequiredConsent
+        id="register-consent-declaration"
+        error={declarationError}
         checked={declarationConfirmed}
         onChange={(e) => setDeclarationConfirmed(e.target.checked)}
-        required
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.declaration")}
         </span>
-      </Checkbox>
+      </RequiredConsent>
 
       {farmerDeclarationRequired && (
-        <Checkbox
-          className="flex items-start gap-2 text-sm"
-          boxClassName="mt-0.5"
+        <RequiredConsent
+          id="register-consent-farmer"
+          error={farmerError}
           checked={farmerConfirmed}
           onChange={(e) => setFarmerConfirmed(e.target.checked)}
-          required
         >
           <span className="leading-relaxed text-fg-muted">
             {t("auth.register.producer.terms.farmer_declaration")}
           </span>
-        </Checkbox>
+        </RequiredConsent>
       )}
 
       {/* MEH-3326: optional, unticked — consent to one post about the
@@ -121,7 +153,8 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       {/* MEH-328 Chunk D: emailExistsSubmitError render block removed.
           Non-upgrade collisions return identical 200 ack → step 3
           inbox-check UI. Upgrade-path 409 still surfaces via `error`. */}
-      {error && <InlineMessage>{error}</InlineMessage>}
+      <MissingCount count={marked} t={t} />
+      {error && marked === 0 && <InlineMessage>{error}</InlineMessage>}
 
       {/* MEH-2200 (Amendment 13, s.11 disclosure duty): the collection
           notice must be given AT collection, so it renders inline on the
@@ -177,7 +210,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <Pressable data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+        <Pressable data-testid={backTestId} onClick={onBack} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-muted">{t("auth.register.producer.actions.back")}</Pressable>
         <Button
           data-testid={submitTestId}
           onClick={submit}

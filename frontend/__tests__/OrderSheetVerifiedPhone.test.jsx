@@ -12,7 +12,8 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { forgetAllSavedDeliveryAddresses, readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { forgetPersonalStorage } from "@/lib/browser-storage";
+import { readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderBody, sameIlPhone } from "@/lib/order-sheet";
 
@@ -119,7 +120,7 @@ describe("OrderSheet for a signed-in buyer", () => {
     auth.value = user();
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
-      throw { response: { status: 422, data: { detail: "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש" } } };
+      throw { response: { status: 422, data: { detail: "צריך לאשר את הטלפון בקוד. אפשר לבקש אותו בכפתור ליד מספר הטלפון" } } };
     });
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
@@ -291,7 +292,7 @@ describe("OrderSheet saved delivery address", () => {
     saveDeliveryAddress(account, destination);
     saveDeliveryAddress("other-account", destination);
     localStorage.setItem("unrelated", "1");
-    forgetAllSavedDeliveryAddresses();
+    forgetPersonalStorage();
     expect(readSavedDeliveryAddress(account)).toBeNull();
     expect(readSavedDeliveryAddress("other-account")).toBeNull();
     expect(localStorage.getItem("unrelated")).toBe("1");

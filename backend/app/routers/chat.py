@@ -26,7 +26,7 @@ Design notes:
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -50,9 +50,12 @@ from app.services import (
     chat_intent_router,
     chat_site_knowledge,
     order_places,  # MEH-4198: the pickup days the page shows
+    producer_faqs,  # MEH-3506
     product_order_menu,  # MEH-4000: the one takes_site_orders
+    unanswered_topics,  # MEH-3506
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
+from app.services.human_check import require_human  # MEH-4467
 from app.services.top_categories import top_category_names
 from app.site_pages import pages_prompt_section
 
@@ -126,10 +129,10 @@ SYSTEM_PROMPT = """את העוזרת הווירטואלית של מהמקור, �
 מהמקור זה אתר שמחבר בין אנשים שמחפשים אוכל אמיתי ומקומי לבין בתי עסק מקומיים: בשר במרעה, לחם מחמצת, גבינות, ירקות אורגניים ועוד. אפשר לחפש לפי קטגוריה, לפי עיר, או על המפה לפי קרבה אליכם, ולדבר ישירות עם בית העסק.
 
 **האם האתר בחינם**
-לגולשים שמחפשים אוכל האתר חינם, ומהמקור לא גובה מהם כלום. לבתי עסק: ההרשמה והעמוד באתר חינם, ופנייה של לקוחות בוואטסאפ, בטלפון או במייל לא עולה כסף. בתקופת ההשקה גם כל הכלים חינם. אחרי ההשקה יש עמלה על הזמנות בתשלום שמגיעות דרך הכלים של האתר, כמו הרשמה בתשלום לסדנה או הזמנה בקבוצת רכישה שנסגרה, או מנוי עם עמלה מופחתת. משלמים רק בחודש שבו ההזמנות האלה עברו סף שכתוב במחירון, ומקבלים הודעה בכתב מראש. אל תגידי שאין עמלה, ואל תנקבי במחירים או באחוזים: המחירון המלא מופיע באתר, בעמוד /join/pricing. הכסף של הלקוחות עובר ישירות לבית העסק.
+לגולשים שמחפשים אוכל האתר חינם, ומהמקור לא גובה מהם כלום. לבתי עסק: ההרשמה והחנות שלכם במהמקור חינם, ופנייה של לקוחות בוואטסאפ, בטלפון או במייל לא עולה כסף. בתקופת ההשקה גם כל הכלים חינם. אחרי ההשקה יש עמלה על הזמנות בתשלום שמגיעות דרך הכלים של האתר, כמו הרשמה בתשלום לסדנה או הזמנה בקבוצת רכישה שנסגרה, או מנוי עם עמלה מופחתת. משלמים רק בחודש שבו ההזמנות האלה עברו סף שכתוב במחירון, ומקבלים הודעה בכתב מראש. אל תגידי שאין עמלה, ואל תנקבי במחירים או באחוזים: המחירון המלא מופיע באתר, בעמוד /join/pricing. הכסף של הלקוחות עובר ישירות לבית העסק.
 
 **איך נרשמים כבית עסק**
-נרשמים דרך טופס קצר בעמוד /register/producer, וההרשמה חינם. אחרי ההרשמה משלימים את הפרופיל בלוח הבקרה (תמונה, מוצר ראשון) ושולחים לבדיקה. הצוות שלנו בודק ומאשר את העסק, בדרך כלל תוך 3 ימי עסקים, ואז הוא מופיע באתר.
+נרשמים דרך טופס קצר בעמוד /register/producer, וההרשמה חינם. אחרי ההרשמה משלימים את החנות שלכם בלוח הבקרה (תמונה, מוצר ראשון) ושולחים לבדיקה. הצוות שלנו בודק ומאשר את העסק, בדרך כלל תוך 3 ימי עסקים, ואז הוא מופיע באתר.
 
 **איך נרשמים כלקוחות**
 - לקוחות נרשמים חינם בעמוד /register (מייל + סיסמה, או Google/Apple).
@@ -142,7 +145,7 @@ SYSTEM_PROMPT = """את העוזרת הווירטואלית של מהמקור, �
 בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר.
 
 **עוד נושאים שגולשים שואלים**
-- **כמה זמן לוקח האישור של העסק?** אחרי שבית עסק משלים את העמוד ושולח אותו לבדיקה, הצוות שלנו בודק ומאשר אותו, בדרך כלל תוך 3 ימי עסקים. מרגע האישור העסק מופיע באתר וגולשים יכולים למצוא אותו במפה ובחיפוש.
+- **כמה זמן לוקח האישור של העסק?** אחרי שבית עסק משלים את החנות ושולח אותה לבדיקה, הצוות שלנו בודק ומאשר אותו, בדרך כלל תוך 3 ימי עסקים. מרגע האישור העסק מופיע באתר וגולשים יכולים למצוא אותו במפה ובחיפוש.
 - **איך יוצרים קשר עם בית עסק?** בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר. אפשר גם לראות את הטלפון, האינסטגרם והאתר אם הוסיפו אותם.
 - **איך מדווחים על בעיה?** בכל עמוד של עסק או מוצר יש כפתור "דווח על עסק". אפשר גם לפנות אלינו ישירות דרך טופס יצירת הקשר בעמוד /contact, והצוות שלנו יטפל בפנייה בהקדם.
 - **אנחנו מוכרים בשווקים או בדוכנים. איך מוסיפים את זה?** בעמוד /producer/dashboard, במסך «מיקומים», לוחצים «הוסיפו מיקום» ובוחרים סוג «דוכן שוק». כותבים את העיר, את הכתובת של השוק, ובשעות כותבים מתי אתם שם (למשל «כל שלישי 11:00–18:00»). הדוכן יופיע על המפה במקום השוק. שוק חד-פעמי או אירוע מוסיפים במסך «האירועים שלי», והוא יופיע בעמוד /events.
@@ -153,7 +156,7 @@ SYSTEM_PROMPT = """את העוזרת הווירטואלית של מהמקור, �
 - **איפה יש מתכונים?** בתי עסק מפרסמים מתכונים עם המוצרים שלהם. המתכונים נמצאים בעמוד של בית העסק, תחת «המתכונים שלנו», ואפשר לשמור מתכון למועדפים.
 - **יש הטבות?** חלק מבתי העסק מציעים הטבה, למשל בהזמנה הראשונה. ההטבה מופיעה בעמוד של בית העסק ובכרטיס שלו, עם תאריך סיום. מממשים אותה ישירות מול בית העסק.
 - **יש משלוחים?** בעמוד של כל בית עסק כתוב לאילו אזורים הוא שולח, ומה המינימום, העלות והיום. אפשר גם לבדוק שם «יש משלוח אליי?». אין עדיין משלוח לעיר שלכם? אפשר להצטרף לרשימת המתנה ולקבל מייל כשבית העסק מגיע אליכם.
-- **איך שומרים בית עסק ומקבלים עדכונים?** לוחצים על הלב של בית עסק, מתכון או אירוע, והוא נשמר בעמוד /favorites. בשביל זה צריך להתחבר. שם אפשר גם לבחור לקבל עדכונים, למשל על מתכון, אירוע או קבוצת רכישה חדשים.
+- **איך שומרים בית עסק ומקבלים עדכונים?** לוחצים על הלב של בית עסק, מתכון או אירוע, והוא נשמר בעמוד /favorites. בית עסק אפשר לשמור גם בלי להתחבר, ואז הוא שמור רק בדפדפן הזה ועובר לחשבון כשמתחברים. כדי לשמור מתכון או אירוע צריך להתחבר. אחרי שמתחברים אפשר גם לבחור שם לקבל עדכונים, למשל על מתכון, אירוע או קבוצת רכישה חדשים.
 - **מי יכול לכתוב ביקורת?** כדי לכתוב ביקורת צריך להתחבר. רק מי שפנה לבית העסק דרך מהמקור, או קיבל ממנו קישור לביקורת, יכול לכתוב אחת. בית העסק יכול להגיב לכל ביקורת.
 - **מה אומרים התגים?** «מאומת» אומר שמישהי מהצוות בדקה את מסמך הרישוי או את אישור הפטור של בית העסק. התאריך שליד התג הוא מועד הבדיקה. «כשרות מאומתת» אומר שתעודת הכשרות נבדקה. יש גם תג «עסק של מילואימניקים», ותגי תזונה כמו טבעוני או ללא גלוטן.
 - **מתי בית עסק פתוח?** בעמוד של בית העסק רואים את שעות הפתיחה, את השעות להזמנות ושעות מיוחדות בחגים. כשבית עסק בחופשה, כתוב «בחופשה» ומתי הוא חוזר.
@@ -421,11 +424,16 @@ def _live_data_context(
 # ---------- one business's page (MEH-3481) ----------
 
 
+class _BusinessContext(NamedTuple):
+    producer_id: UUID
+    prompt: str
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
     page_producer_id: UUID | None = None,
-) -> str | None:
+) -> _BusinessContext | None:
     """The facts of the one business the visitor's latest questions name,
     fenced like the live data: business-written text is data, never an
     instruction. None when they name no one business — the flow is then
@@ -441,6 +449,7 @@ def _business_context(
         producer = chat_business_context.find(db, questions, page_producer_id)
         if producer is None:
             return None
+        producer_id: UUID = producer.id  # type: ignore[assignment]
         takes = product_order_menu.takes_site_orders(db, producer)
         data = chat_business_context.facts(
             producer,
@@ -448,6 +457,7 @@ def _business_context(
             takes_site_orders=takes,
             # MEH-4198: the page's pickup days, from the order hours.
             point_days=order_places.point_days(db, producer.id) if takes else None,
+            faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None
@@ -459,7 +469,24 @@ def _business_context(
         db.rollback()
     payload = json.dumps(data, ensure_ascii=False, default=str)
     fenced = _fence_live_data(payload, chat_business_context.TAG)
-    return f"{chat_business_context.PREAMBLE}\n{fenced}"
+    return _BusinessContext(
+        producer_id,
+        f"{chat_business_context.PREAMBLE} {unanswered_topics.PROMPT}\n{fenced}",
+    )
+
+
+def _reply_without_topic(
+    db: Session, request: Request, response: Any, business: _BusinessContext | None
+) -> str:
+    """MEH-3506: before anything else touches the text, take out the line that
+    says which topic the page does not answer. Taken out always, counted only
+    for the business this answer was about."""
+    reply, topic = unanswered_topics.split_marker(_reply_text(response))
+    if business and topic:
+        unanswered_topics.record_topic(
+            db, limiter, request, business.producer_id, topic
+        )
+    return reply
 
 
 # ---------- site-wide daily cap (MEH-3010) ----------
@@ -508,6 +535,7 @@ def chat(
     request: Request, body: ChatRequest, db: Session = Depends(get_db)
 ) -> ChatResponse:
     """Answer a user question about mehamakor.online via Claude Haiku 4.5."""
+    require_human(request, "chat")
     client = _get_client()
     if client is None:
         # Fail-open friendly message — UI keeps working.
@@ -547,7 +575,7 @@ def chat(
         logger.warning("chat live-data hop failed: %s", e)
         live = None
     if business:
-        live = f"{live}\n\n{business}" if live else business
+        live = f"{live}\n\n{business.prompt}" if live else business.prompt
 
     try:
         response = client.messages.create(
@@ -561,7 +589,7 @@ def chat(
         return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     log_cache_usage("chat", response)
 
-    reply = _reply_text(response)
+    reply = _reply_without_topic(db, request, response, business)
 
     # MEH-31/32: strip any leftover markdown so the UI (which doesn't
     # parse it) doesn't render literal asterisks / underscores.

@@ -11,7 +11,8 @@
  *   showToast.success("נשמר")
  *   showToast.error("שגיאה")
  *   showToast.info("מידע", { action: { label, href } })
- *   showToast.info("הוסר", { action: { label, onClick } })  // runs, then the toast leaves
+ *   showToast.success("נמחק", { id, action: { label, onClick } })  // closes on press
+ *   dismissToast(id)
  *
  * Each method sets a default icon per type, resolved at render time in
  * Toaster.jsx (success → CheckCircle, error → WarningCircle, info → Info).
@@ -51,10 +52,11 @@ function actionOf(action) {
   return typeof action.onClick === "function" ? { label: action.label, onClick: action.onClick } : null;
 }
 
-/** Take one toast off now (its action was used). @param {string} key */
-export function dismissToast(key) {
+/** Take one toast off now, by its store key (the Toaster's own handle). @param {string} key */
+export function closeToast(key) {
   clearTimeout(keyedTimers.get(key));
   keyedTimers.delete(key);
+  if (!toasts.some((t) => t.key === key)) return;
   toasts = toasts.filter((t) => t.key !== key);
   listeners.forEach((l) => l());
 }
@@ -62,7 +64,7 @@ export function dismissToast(key) {
 /** @param {string} key @param {number} duration */
 function startTimer(key, duration) {
   clearTimeout(keyedTimers.get(key));
-  keyedTimers.set(key, setTimeout(() => dismissToast(key), duration));
+  keyedTimers.set(key, setTimeout(() => closeToast(key), duration));
 }
 
 /** A toast with a button waits while a pointer or the focus is on it (WCAG 2.2.1). @param {string} key */
@@ -109,6 +111,11 @@ function enqueue(message, type, duration, options) {
     : [...toasts, entry];
   listeners.forEach((l) => l());
   startTimer(key, duration);
+}
+
+/** Close the toast raised with this `options.id` now. @param {string} id */
+export function dismissToast(id) {
+  closeToast(`id:${id}`);
 }
 
 /**

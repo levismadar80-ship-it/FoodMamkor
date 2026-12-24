@@ -7,7 +7,7 @@ Touches:  one read: the business's pickup location (MEH-4337). No send. Builds a
           is never added to a session.
 Does NOT: send anything (services/product_order_outbox.py), or hold any copy of
           its own: the text comes from whatsapp_template_bodies.META_BODIES and
-          product_order_outbox.REVIEW_REQUEST_BODY, so a change there shows here.
+          product_order_copy.REVIEW_REQUEST_BODY, so a change there shows here.
 Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
 History:  MEH-4034 (creation; Shopify «customer notifications» preview);
@@ -25,12 +25,12 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services import product_order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today
-from app.utils.money import shekels_text
 
 # The order every preview is filled with: pickup tomorrow 10:00–12:00, 120 ₪.
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
@@ -118,19 +118,13 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # (MEH-4034). The page part of the link is the same; the token is dropped.
     page = review_invite_url(producer).split("?", 1)[0]
     # The email subject (REVIEW_REQUEST_SUBJECT) is not shown: the row is the body only.
-    review = outbox.REVIEW_REQUEST_BODY.format(business_name=name, link=page)
-    rows.append({"kind": "review_request", "channel": "email", "text": review})
-    # MEH-4066: the «נשלחה» email a buyer with an account gets, filled the
-    # same way the sender fills it.
-    received = outbox.RECEIVED_BODY.format(
-        business_name=name,
-        fulfilment=outbox._FULFILMENT[str(order.fulfilment)],  # noqa: SLF001
-        day=outbox._day(order.slot_start),  # noqa: SLF001
-        hours=outbox._hours_text(order),  # noqa: SLF001
-        total=shekels_text(SAMPLE_TOTAL_AGOROT),
-        items="",
-        link=link,
+    review = product_order_copy.REVIEW_REQUEST_BODY.format(
+        business_name=name, link=page
     )
+    rows.append({"kind": "review_request", "channel": "email", "text": review})
+    # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
+    # sender's own builder.
+    received = outbox.received_body(order, name, link)
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails

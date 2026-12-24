@@ -34,8 +34,10 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.types import Date
 
 from app.database import Base
+from app.models.utc_datetime import UpdatedAt
 
 BILLABLE_KINDS = (
     "event_registration",
@@ -59,8 +61,8 @@ class BusinessBilling(Base):
     Its own table, not columns on `producers`: the page of a business and its
     billing account are different things with different readers, the way a
     payments system keeps a customer / subscription apart from the user row.
-    No payment details and no personal data. A change of state will also be
-    written to a history table when the billing stage builds the transitions.
+    No payment details and no personal data. The history of `state` is
+    `billing_state_changes` (models/billing_accounts.py).
     DO NOT read this table in a route — ask app/services/capabilities.py.
     """
 
@@ -102,7 +104,7 @@ class BusinessBilling(Base):
     )
 
 
-class BillableEvent(Base):
+class BillableEvent(UpdatedAt, Base):
     __tablename__ = "billable_events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -141,6 +143,10 @@ class BillableEvent(Base):
     price_list_version = Column(Integer, nullable=False)
     status = Column(String(10), nullable=False, default="counted")
     voided_at = Column(DateTime(timezone=True), nullable=True)
+    # The date of the event / workshop when the booking was counted (NULL =
+    # none, or a row from before MEH-3180 stage 2). An owner can move a past
+    # item's date forward; what already took place stays billable by this one.
+    item_date = Column(Date, nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,

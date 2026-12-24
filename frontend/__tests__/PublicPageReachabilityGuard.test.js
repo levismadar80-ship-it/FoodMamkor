@@ -70,6 +70,7 @@ const ROUTES = {
   "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/producers/[category]/page.js", "href: CATEGORIES_PAGE_PATH"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
+  "/help": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
   "/about/for-businesses": { kind: "indexed" },
   "/about/for-businesses/guides": { kind: "indexed" },
@@ -157,7 +158,7 @@ const ROUTES = {
   "/freshness/confirm": { kind: "noindex" },
   "/holiday-hours/confirm": { kind: "noindex" },
   "/login": { kind: "noindex" },
-  "/messages": { kind: "noindex" },
+  "/messages": { kind: "redirect" }, // → /about#faq (23/12)
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
   "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
@@ -166,6 +167,7 @@ const ROUTES = {
   "/order/[id]": { kind: "noindex" },
   "/order/handover": { kind: "noindex" }, // MEH-4232: opened only by the link the owner sends
   "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
+  "/favorites/shared/[token]": { kind: "noindex" },
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526

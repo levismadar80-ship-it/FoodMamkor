@@ -54,6 +54,7 @@ import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -236,11 +237,11 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <PageTitle kind="page" className="mt-1">
+          <PageTitle kind="page" className="mt-1" lang={hebrewLang(recipe.title)}>
             {recipe.title}
           </PageTitle>
           {recipe.description && (
-            <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line">
+            <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(recipe.description)}>
               {recipe.description}
             </p>
           )}

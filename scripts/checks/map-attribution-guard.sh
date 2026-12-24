@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a map turns off the control that shows the OpenStreetMap
+#           credit (MEH-1633).
+#
 # map-attribution-guard.sh — grep-level guard against the OSM-attribution
 # deletion fixed in MEH-1633 (producer-page mini map, 27/07/2026).
 #

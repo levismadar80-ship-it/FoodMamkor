@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
-import { dismissToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
+import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 
@@ -100,10 +100,10 @@ export default function Toaster() {
           {t.action?.onClick && (
             <Pressable
               onClick={() => {
-                dismissToast(t.key);
+                closeToast(t.key);
                 t.action.onClick();
               }}
-              className="-my-3 -me-3 min-h-11 px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              className="-my-3 -me-3 min-h-touch px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}

@@ -52,7 +52,8 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
   const total = shekelsText(totalAgorot);
   return (
     <div
-      className="vv-pin fixed bottom-0 inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
+      // From md the cookie banner sits on the same edge, so the bar stands on it.
+      className="vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       data-testid="order-bar"
       data-chat-hide=""

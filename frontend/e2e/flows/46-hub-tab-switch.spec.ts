@@ -136,8 +136,10 @@ for (const locale of ["he", "en"] as const) {
 
   test(`${locale}: Back restores the filters the URL carries`, async ({ page }) => {
     const city = "חיפה";
+    // The URL keeps the stored name; /en shows the town in English (PR #7381).
+    const shown = { he: city, en: "Haifa" }[locale];
     const hub = await openHub(page, `${prefix}/events?city=${encodeURIComponent(city)}`);
-    await expectCity(page, city);
+    await expectCity(page, shown);
 
     await hub.locator('[data-tab-value="experiences"]').click();
     await expect(page).toHaveURL(new RegExp(`${prefix}/experiences$`));
@@ -149,7 +151,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(new RegExp(`${prefix}/events\\?city=`));
     await expect(hub.locator('[data-tab-value="events"]')).toHaveAttribute("aria-selected", "true");
     // The address bar and the list agree: the city filter is back in state.
-    await expectCity(page, city);
+    await expectCity(page, shown);
   });
 
   test(`${locale}: leaving the hub and coming Back lands on the tab the URL names`, async ({ page }) => {

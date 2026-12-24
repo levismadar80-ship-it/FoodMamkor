@@ -27,6 +27,7 @@ from app.models.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
 from app.services import approved_edit_moderation  # MEH-4242
+from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 router = APIRouter(tags=["product-variants"])
@@ -112,6 +113,16 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     that named a deleted variant keep their copied name (SET NULL)."""
     _check_new_names(db, user, product_id, body, background_tasks)
     product = _writable_product(db, user, product_id)
+    if body.seen:  # MEH-3625: `_writable_product` holds the row
+        db.refresh(product)
+        body = merge_with_newer(
+            body,
+            ProductVariantsOut.model_validate(
+                product, from_attributes=True
+            ).model_dump(),
+        )
+        if "variants" not in body.model_fields_set:
+            return {"variants": product.variants}
     # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
     # max_length is the looser bound on the request body.
     if body.variants:

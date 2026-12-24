@@ -1,0 +1,162 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467 size split)
+"""
+Module:   product_order_copy
+Purpose:  The words of the messages an order sends by email and in the site
+          inbox: subjects, bodies and the line that names one ordered item.
+Touches:  nothing.
+Does NOT: decide when a message is owed or send it (product_order_outbox),
+          or hold the WhatsApp templates' approved text
+          (whatsapp_template_bodies.py). A change of words here needs Sapir's
+          approval, word for word (workflow rule 22).
+Related:  product_order_outbox.py, product_order_customer_messages.py (shows
+          these texts in the admin).
+History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
+          product_order_outbox.py, which had reached the 1,500-line cap).
+"""
+
+from app.market import MARKET  # MEH-4443
+
+ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+# Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so
+# the email frame draws them as a details card (email_layout.text_to_html),
+# like the business's new-order email. The labels are that email's.
+DAY_LINE = "תאריך: {day}\n"
+HOURS_LINE = "שעה: {hours}\n"
+FULFILMENT_LINE = "אופן קבלה: {fulfilment}\n"
+TOTAL_LINE = "לתשלום: {total} " + MARKET.currency_symbol + "\n"
+# After the «שעה:» label, while a day order's hour is still open.
+HOURS_COORDINATED = "בתיאום"
+
+NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
+WAITING_SUBJECT = "הזמנה מחכה לתשובה"
+NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
+BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# Sapir 16/12 00:57 «מאשרת»: the buyer tapped «לא מסתדר לי» (v4).
+BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
+BUYER_CANT_COME_BODY = (
+    "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
+    "כדאי לחזור לתיאום: {link}"
+)
+# Email-structure doc 13/12: the inbox line says the sum and the day, and the
+# first line says what is needed (Postmark / Litmus order-email practice).
+NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
+NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
+NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
+BUSINESS_ITEMS_HEADING = "מה הוזמן:"
+# MEH-3691 (04/12): every email to the business opens with its own name.
+BUSINESS_SUBJECT = "{business_name}: {subject}"
+# MEH-3624: a service message about one order — no offer, no other business.
+REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
+REVIEW_REQUEST_BODY = (
+    "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
+    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
+    "לכתיבת ביקורת: {link}"
+)
+
+# MEH-4008: the written record after the order (Consumer Protection Law
+# §14ג): who sold it and her number. The WhatsApp template's approved text
+# cannot carry it, so the email does, and the order page its link opens.
+CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
+CONFIRMED_BODY = (
+    "{business_name} אישרו את ההזמנה.\n{facts}פרטי ההזמנה: {link}\n\n{seller}"
+)
+SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
+SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
+
+# MEH-4066: what the big sites send a buyer with an account. Copy drafted
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
+# own line, so the email frame (email_layout.text_to_html) draws a button.
+RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
+RECEIVED_BODY = (
+    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
+    # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nפרטי ההזמנה: {link}"
+)
+# MEH-4390: a custom request has no lines and no price yet, so the order
+# wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:
+# there is no approved WhatsApp template for it (Fable, 07/12). Sapir approved
+# the wording of this work 07/12 07:59Z («מאשרת מה שתחליט»).
+CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
+CUSTOM_NEW_BODY = (
+    "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
+    "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
+    "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
+)
+CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
+CUSTOM_WAITING_BODY = (
+    "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
+)
+CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
+CUSTOM_RECEIVED_BODY = (
+    "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
+    "ואז תוכלו לאשר אותו או לוותר.\n"
+    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
+)
+ITEMS_HEADING = "מה הזמנתם:"
+ITEM_LINE = "{qty} × {name}"
+# MEH-3962 (persona day, 15/12): a product priced by weight is ordered in
+# kilos or in 100 g steps, so «3 × עגבניות שרי» would read as three boxes.
+# The line names the weight, as grocery sites print a weighed line.
+ITEM_WEIGHT_KG = "{kg} ק״ג {name}"
+ITEM_WEIGHT_G = "{grams} גרם {name}"
+GRAMS_PER_STEP = 100
+GRAMS_PER_KG = 1000
+
+# Email-structure doc 13/12: each line's price, last, as the big shops' order
+# emails show it; «כ-» when the business marked the price as an estimate.
+ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
+ITEM_VARIANT = " · {variant}"
+# MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
+ITEM_OPTIONS = " · {options}"
+ITEM_OPTION_QTY = "{qty} × {name}"
+
+# Subject and opening line per way an order closes without a hand-over.
+CLOSED_EMAIL = {
+    "declined": (
+        "{business_name} לא יכולים למלא את ההזמנה",
+        "{business_name} לא יכולים למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "cancelled": (
+        "ההזמנה מ{business_name} בוטלה",
+        "{business_name} ביטלו את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "expired": (
+        "ההזמנה מ{business_name} לא אושרה בזמן",
+        "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+    ),
+    # Neither the business's decline nor its silence: the site took the
+    # business off (a system cancel), or the buyer did not answer the change
+    # the business proposed. The same words as the «closed» WhatsApp.
+    "neutral": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
+    ),
+}
+# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
+# notification is the model: one email, when to come, the order link.
+READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
+READY_BODY = {
+    "pickup": (
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. מחכים לכם.\n"
+        "{facts}פרטי ההזמנה: {link}"
+    ),
+    "delivery": (
+        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
+    ),
+}
+CLOSED_NOTE_LINE = "מה כתבו: {note}"
+CLOSED_LINK_LINE = "פרטים: {link}"
+
+
+def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
+    """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
+    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
+    if price_unit == "kg":
+        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
+    if price_unit == "100g":
+        grams = qty * GRAMS_PER_STEP
+        if grams < GRAMS_PER_KG:
+            return ITEM_WEIGHT_G.format(grams=grams, name=name)
+        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
+    return ITEM_LINE.format(qty=qty, name=name)

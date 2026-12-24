@@ -27,6 +27,7 @@ import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-45
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
 import { pickedOf } from "@/lib/product-variants";
+import { tabStops } from "@/lib/tab-stops";
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
@@ -85,14 +87,11 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  * `position: fixed` + backdrop + scroll-lock — so it is structurally immune to
  * the popover-travel class rather than depending on the clamp being right.
  *
- * z-[1060]: above the sticky mobile CTA bar (StickyContactBar z-[598]), the
- * BottomNav pill (z-[1000]) and the global header (z-[1050]); below the cookie
- * banner (z-[1100]) and the chat FAB (9999). Per the token ledger in
- * .claude/rules/rtl.md.
+ * z-product-sheet: above the sticky mobile CTA bar, the BottomNav pill, the
+ * global header and the cookie banner (which covered the order button); below
+ * the chat panel. Values: the token ledger in .claude/rules/rtl.md.
  */
 
-const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 import useBackCloses from "@/lib/use-back-closes";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -236,7 +235,7 @@ export default function ProductSheet({
         return;
       }
       if (e.key !== "Tab") return;
-      const els = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE) ?? []);
+      const els = tabStops(dialogRef.current);
       if (!els.length) return;
       const first = els[0];
       const last = els[els.length - 1];
@@ -427,7 +426,7 @@ export default function ProductSheet({
 
   return (
     <div
-      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
+      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 enter-scrim md:items-center"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
@@ -443,7 +442,7 @@ export default function ProductSheet({
         // sits on the bottom edge on a phone, so every height change used to
         // move its top, and the photo with it. A single product keeps the
         // content-sized sheet.
-        className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+        className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
           canPage ? "h-[85vh]" : ""
         }`}
       >
@@ -598,7 +597,7 @@ export default function ProductSheet({
           </div>
 
           <div className="flex flex-col gap-3 p-4">
-            <h2 className="font-headline-md text-xl font-bold text-text">
+            <h2 className="font-headline-md text-xl font-bold text-text" lang={hebrewLang(product.name)}>
               {product.name}
             </h2>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
@@ -639,6 +638,7 @@ export default function ProductSheet({
               <p
                 className="whitespace-pre-line text-sm leading-relaxed text-text"
                 data-testid="product-sheet-description"
+                lang={hebrewLang(product.description)}
               >
                 {product.description}
               </p>

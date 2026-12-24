@@ -3,10 +3,8 @@
 **To add a guard: drop an executable `*.sh` here that exits non-zero on violation
 and prints `file:line`. No workflow edit required.**
 
-That sentence is the whole point of this directory. `.github/workflows/**` is
-**CC-deny (MEH-671)**, so before this existed every new guard cost Sapir a
-workflow edit and guards were bottlenecked on one person. Now a single generic
-job runs [`run-all.sh`](./run-all.sh), which discovers and runs everything in
+That sentence is the whole point of this directory. Before it existed, every
+new guard needed its own workflow edit (MEH-671). Now a single generic job runs [`run-all.sh`](./run-all.sh), which discovers and runs everything in
 here — thin YAML, fat script.
 
 Checks that depend on a **date or a folder's age** do not belong here (they
@@ -42,6 +40,9 @@ strict mode and cannot affect its siblings.
   reports `PASS`. `shellcheck` flags this as SC2164.
 - **Stay fast.** The whole dispatcher run should stay ~1s. These are grep-level
   shape checks; no `npm install`, no full-history checkout, no network.
+- **Start with a `Purpose:` header line** (within the first 40 lines). Its first
+  sentence is the guard's row in the full list; `ci-catalog-guard.sh` fails
+  without it.
 - **Carry a file header** per the exec §14 contract
   (`.claude/rules/code-execution.md`) — `Purpose` / `Does NOT` / `History` earn
   their keep most on a guard, where the *scope* of a rule is the thing future
@@ -96,7 +97,19 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 
 ---
 
+**History on a PR runner.** `run-all.sh` fetches the base, the PR head and
+staging once. A guard that needs more deepens only when
+`git merge-base "origin/$GITHUB_BASE_REF" HEAD` still fails. Never run a fetch
+with `--deepen` and no such test: it names no branch and downloads every
+branch's history.
+
 ## Current guards
+
+**The full list is [`docs/CI_CATALOG.md`](../../docs/CI_CATALOG.md) «כל שומרי
+הקוד»**, generated from each script's own `Purpose:` header. The table below is
+longer notes on some of the guards, not a list of all of them. A new guard needs
+the header and `python scripts/ci/ci_catalog.py` (`scripts/merge-staging.sh` runs it
+too), not a row here.
 
 | Guard | Guards against | Ticket |
 |---|---|---|
@@ -118,7 +131,7 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 | [`always-loaded-rules-cap-guard.sh`](./always-loaded-rules-cap-guard.sh) | The lines every session loads: `CLAUDE.md` plus every `.claude/rules/**/*.md` without a `paths:` frontmatter, over a ratchet cap (1,330 on 20/12/2026, when 2,000 lines became 1,317). Lower the cap when you move more into scoped files; raising it is Sapir's call (rule 32). `--self-test` runs as a preflight. | Sapir 20/12/2026 |
 | [`claude-md-line-cap-guard.sh`](./claude-md-line-cap-guard.sh) | `CLAUDE.md` exceeding its own documented **80-line cap** — the file sets the cap, names `wc -l` as the instrument, warns *"never from memory"*, and then relied on memory to enforce it (architectural smell #2). Uses `wc -l` **on purpose**, because that is the command CLAUDE.md tells you to run and a guard reporting a different number would be a second owner for one fact; the one-line blind spot that creates — a final line with no trailing newline — is detected and reported rather than left to surface at 81. Warns at ≥78. `AGENTS.md` is a **symlink** (MEH-490) so it is counted once, but a real file there is warned about rather than skipped: the mirror having become two files that can disagree is exactly the MEH-1801 misreading. `--self-test` pins the boundary in **both** directions (79/80/81 — an off-by-one in `over_cap` reds exactly one case), both directions of the mirror predicate, the wc-undercount, and fail-loud on an unreadable file; it runs as a **preflight on every invocation** (builder-model-guard precedent), so CI gates the guard's own correctness. | MEH-1929 |
 | [`claude-tool-path-rule-guard.sh`](./claude-tool-path-rule-guard.sh) | A workflow that lets Claude Code write a file with a `Write(<path>)` rule, which Claude Code ignores: only `Edit(<path>)` lets the Write tool write there. The visual reviewer was refused its answer file on every PR until 22/12 (MEH-3816). | MEH-3816 |
-| [`visual-review-selftest.sh`](./visual-review-selftest.sh) | The verdict rules of the required `Visual review` status (`scripts/ci/visual-review.py`): what fails, what an answer settles, and that only an explained problem older than the PR does not block. | MEH-3816 |
+| [`visual-review-selftest.sh`](./visual-review-selftest.sh) | The verdict rules of the required `Visual review` status (`scripts/ci/visual-review.py`): what fails, what an answer settles, and that only an explained problem older than the PR does not block. Also runs the tests of the capture (`scripts/ci/__tests__/pr-screenshots.test.mjs`). | MEH-3816 |
 | [`rules-inventory-guard.sh`](./rules-inventory-guard.sh) | A heading or numbered rule present in a frozen archive under `docs/rules-history/` but **missing** from its live `.claude/rules/` file — the condensing of the always-loaded rules silently dropping a rule. Inventory = every non-indented heading, every `29b`-style sub-rule heading, and every `N. **Title` keyed by its H2 + number + first four title words. Bodies are not compared (they were shortened on purpose); additions are not policed (rule 32). Intentional retirement goes through `docs/rules-history/RETIRED.txt`. `--self-test` is anchored on the real archive: an untouched copy passes, a dropped rule and a dropped heading each report exactly one miss, and an empty parse yields zero items (which the real run treats as a failure); it runs as a preflight on every invocation. | MEH-2338 |
 | [`handoff-retention-guard.sh`](./handoff-retention-guard.sh) | **WARN-ONLY.** `HANDOFF.md` holding a `## YYYY-MM-DD` section older than 14 days, or passing 1,500 lines. The file is defined as "rolling 7-day" (CONTEXT §3) and reached 13,716 lines with nothing noticing. Undated sections are never guessed at. Prints the fix command (`python3 scripts/docs/knowledge_freshness.py archive-handoff`, in a docs-only PR). A file with zero dated headers is warned about, not passed, because "nothing stale" would be the reassuring answer to a broken parser too. | MEH-2346 |
 | [`link-check-budget-guard.sh`](./link-check-budget-guard.sh) | The post-deploy link crawl drifting back to a full crawl on staging — the main suspect for the 09/11 Vercel suspension (MEH-2864). Runs `node scripts/link-check.mjs --self-test` and requires three case families to have run and passed: the budget resolver (8), the hosts in the real `post-deploy-checks.yml` (3), and an **end-to-end** crawl of a local 91-page fixture server through the real CLI (5) — staging must fetch exactly 40, one page per pathname, with unparseable hrefs not counted; the full-run control must fetch all 91. The e2e family exists because a resolver-only version stayed green with `MAX_PAGES = FULL_PAGES` (fresh review). Since «ייעול הבדיקות» also the per-run Vercel count (4: localhost 0, staging/preview/unparseable counted) the `--smoke` cap (3: ≤10 URLs, all five page kinds, no business page when none is listed), and `--smoke` end to end through the real CLI against local fixture servers (7: a listed business fetched, `[]` → SKIP, an object or a slug-less row → FAIL, a cross-origin redirect never carries the bypass secret and its hop is counted, a target with no 404 → FAIL). No network. | MEH-2864 |
@@ -158,6 +171,7 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 | [`backend-error-copy-guard.sh`](./backend-error-copy-guard.sh) | API error copy lives in `frontend/messages/*.json` `error.api.<code>`, not in a backend sentence (logic in `lib/backend_error_copy.py`). **E1** a raw Hebrew `HTTPException` detail in `backend/app` (literal, f-string, or a module constant of either) does not quote a UI label, carry an English word that is not a brand or format, or interpolate a collection / exception; `guard-ok: <reason>` ±1. **E2** every `api_error_detail(code, message)` has `error.api.<code>` in he.json equal to `message` word for word and a key in en.json, and every `error.api` key is emitted. **E3** per-file count of raw Hebrew details may not rise above [`backend-error-copy-baseline.txt`](./backend-error-copy-baseline.txt) (lower a line when it falls). `--self-test` runs first, anchored on `owner_products.py` and `routers/auth.py`. | MEH-1943 |
 | [`prose-rules-guard.sh`](./prose-rules-guard.sh) | Rules that were only prose, now checked (logic in `lib/prose_rules.py`): **R1** every literal `detail=` of an `HTTPException` in `backend/app/routers/**` contains Hebrew (`routers/CLAUDE.md`); exceptions in [`hebrew-detail-allowlist.tsv`](./hebrew-detail-allowlist.tsv) with a reason, and a row that matches nothing fails, so the list only shrinks. A `detail=` built from a variable is not checked. **R2** `get_current_user_lenient` only in the three beacon handlers of `routers/producers.py` (MEH-1627). **R3** `.create_all(` only in `backend/app/startup.py`, no `_migrate_columns` (db.md, MEH-267). **R4** no `smtplib` / `geoalchemy2` import in `backend/app`, no postgis `CREATE EXTENSION` in a string in `backend/`, no postgis/geoalchemy in `backend/pyproject.toml` / `uv.lock` (backend.md). **R5** every `networkidle` in code under `frontend/e2e/{flows,visual}` has a `timeout` in its statement (testing.md, MEH-215). `guard-ok: <reason>` ±1 line for R2–R5. `--self-test` runs first and voids the run if it fails; it is anchored on `producers.py` (must find the 3 beacons), `startup.py`, `whatsapp_webhook.py` and `parity.spec.ts`. | MEH-3601 |
 | [`fee-promise-guard.sh`](./fee-promise-guard.sh) | An absolute «בלי עמלות / no commissions» promise in `.agents/**` or `docs/outreach/**`, the texts agents and outreach draft from. The phrases are the `fee-` rows of [`outreach-banned-phrases.txt`](./outreach-banned-phrases.txt), which the outbound send gate (`.claude/hooks/agent_guardrails.py lint`) reads too; a missing, empty or uncompilable list fails. ADR-042 allows commissions on paid events, workshops, group buys and rescue bags; the site copy is owned by `PricingCopyGuard.test.js`. `guard-ok: <reason>` on the line for a history quote. `--self-test` covers 6 cases. Shown red on the pre-fix `.agents/product-marketing-context.md` (5 lines). | MEH-3389 |
+| [`owner-word-guard.sh`](./owner-word-guard.sh) | «עמוד», «דף» or «אתר» for what a business has here, in a text its owner reads (ADR-049): the owner keys of `he.json` and the emails listed in `owner-word.json`. Every exception carries its reason, and an unused one is red. `owner_word.py prepare` / `apply` swap the word when it changes. Self-test: `--self-test` |
 | [`retired-wording-guard.sh`](./retired-wording-guard.sh) | A sentence the owner replaced that is still in, or returns to, any living file: site, emails, prompts, writing skills, docs. The sentences, what to say instead and who decided are rows of [`retired-wording.tsv`](./retired-wording.tsv); a decision that changes a sentence adds a row ([decisions/README.md](../../docs/decisions/README.md) «When a decision changes»). History folders are skipped; `retired-ok: <reason>` on the line for a quote. `--self-test` runs each row's own example and the marker. Shown red on its first run: 10 lines that the 22/12 rewrite had missed. | MEH-4780 |
 | [`outreach-wording-guard.sh`](./outreach-wording-guard.sh) | In the message lines (`>` quotes, `|` table rows) of `.agents/skills/mehamakor-*` and `hebrew-human-comments`: the non-`fee-` rows of [`outreach-banned-phrases.txt`](./outreach-banned-phrases.txt), shared with the outbound send gate: «בתקופת ההשקה», «לא צריך לעשות כלום», «לא מחייב», «פרסומת», «אם לא מתאים», «מחקתי / אמחק», and «וכך יישאר» (dropped 07/12; until MEH-4438 the guard required it after «בחינם»). A missing, empty or uncompilable list fails. Businesses read these as a coming charge or a scam (02/12). `guard-ok: <reason>` for a row quoting a business. `--self-test` covers 10 lines (6 that must fail, 4 that must pass). Shown red on the pre-fix outreach skill (12 findings). | MEH-4136 |
 | [`rtl-logical-props-guard.sh`](./rtl-logical-props-guard.sh) | A physical directional Tailwind class (`left-`, `right-`, `ml-`, `mr-`, `pl-`, `pr-`) in `frontend/{app,components,lib,hooks}`. **It owns no rule.** The pattern and both exception routes (`rtl-ok` in a ±1 window, PATH EXCEPTIONS) are copied from `.claude/hooks/check-rtl.sh`, and the allowlist is read from the hook's own file, so the two cannot disagree; widening the pattern is a change to the hook, which is Sapir's. What it adds is reach: the hook is `PreToolUse`, sees one edit at a time, only through Claude Code's Edit/Write, and fails open three ways — so a class from a commit made outside Claude Code, hooks off, a merge or a `git apply` landed with nothing red. Hard fail with an EMPTY baseline: measured 0 unexempted occurrences across 597 files, the `ms-`/`me-`/`ps-`/`pe-` migration being finished. Comments are stripped across lines, because the pattern matches the English words "left-to-right" and "right-aligned". `--self-test` covers 7 cases incl. a parsed-0 control that must itself go red, and runs before the gate. | MEH-3351 |
@@ -211,8 +225,7 @@ patterns above rather than a considered decision. **Decide them the first time
 one actually blocks a PR** — don't pre-emptively widen the taxonomy:
 
 - **`.github/**/*.md`** (PR / issue templates) — currently **code**. Arguably
-  documentation, but `.github/**` is CC-deny territory anyway, so a PR touching
-  it is unusual and rarely also a docs backfill.
+  documentation, but a PR touching it is unusual and rarely also a docs backfill.
 - **A root-level doc with no `.md` extension** (`LICENSE`, `CODEOWNERS`) —
   currently **code**. No such PR has needed a CHANGELOG entry yet.
 - **`qa-artifacts/**`** (screenshots) — currently **code**, which is deliberate
@@ -263,7 +276,7 @@ spent; this directory is for guards that would otherwise need a new one.
 ## `eslint-ratchet.mjs` — ESLint findings that only go down (MEH-3160)
 
 Not a `.sh`, so the dispatcher does not run it: it needs `node_modules` and runs
-in the frontend lint job through `npm run lint:ratchet`. It gates only the rule
+in the Frontend Knip job through `npm run lint:ratchet`. It gates only the rule
 ids or `prefix/`es in its `GATED` list (the repo's `no-restricted-syntax`
 selectors, React hooks, Next, dead code, unsafe regex; since MEH-3829 also
 `design-system/` and `jsx-a11y/`). Each rule's total in
@@ -271,6 +284,14 @@ selectors, React hooks, Next, dead code, unsafe regex; since MEH-3829 also
 rows and refuses a higher total unless `--allow-increase` is given, for a new
 rule born at today's count. Every run first requires ESLint to report one known
 baseline finding (the control), so a dead ESLint cannot pass as zero.
+
+One rule is counted in points: `sonarjs/cognitive-complexity` (MEH-4467). Its rows
+hold how far each file's functions are over the limit of 15, summed, so making a
+tangled function worse raises the number and splitting it lowers it. Until
+30/12/2026 a rise only warns. Only points the change itself adds count: when the
+total is over the baseline, the files the change touches are linted again as they
+were before it. To fix a red: move the branch you added into a
+small function, hook or component.
 
 ## Not every file here is a guard — `console-sweep.mjs` (MEH-1966)
 

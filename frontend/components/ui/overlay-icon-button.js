@@ -56,4 +56,6 @@ export const ACTION_TILE =
   "group/act flex-1 min-w-0 flex flex-col items-center gap-1 rounded-xl py-1 text-xs font-medium text-text transition disabled:opacity-50 focus-ring";
 export const ACTION_TILE_FACE =
   "w-11 h-11 grid place-items-center rounded-full bg-green-50 text-primary transition group-hover/act:bg-green-100";
-export const ACTION_TILE_LABEL = "max-w-full truncate";
+// Two lines, not a cut word: with five columns (MEH-4784) «מפות Google» is
+// wider than its column on a phone.
+export const ACTION_TILE_LABEL = "max-w-full line-clamp-2 break-words text-center leading-tight";

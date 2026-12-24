@@ -659,6 +659,15 @@
       "notes": "Authored internally. Prose only: house rules for /steward and /ship, taken from CLAUDE.md, .claude/rules/ and docs/STANDING_RULES.md. No scripts, no shell, no network, no env reads.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
+    },
+    "emil-design-eng": {
+      "source": "emilkowalski/skills",
+      "author_verified": false,
+      "last_audit_date": "2026-12-23",
+      "audit_verdict": "approved",
+      "notes": "MEH-4467, asked by Sapir 23/12. Pinned emilkowalski/skills @82d613b20ae1ef6e8c1951232d8f8edabf784f95, MIT, one Markdown file read in full: no scripts, no network, no data access. It points to ../choreograph/SKILL.md, which is not installed; ignore the pointer. docs/DESIGN.md wins where the two differ.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
     }
   }
 }

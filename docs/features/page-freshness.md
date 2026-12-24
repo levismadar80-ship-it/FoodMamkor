@@ -10,6 +10,7 @@
 **קבצים מרכזיים**
 * `backend/app/services/page_freshness.py` — מי מקבלת מייל, הטוקן, השליחה והאישור.
 * `backend/app/services/customer_questions.py` — שורה אחת במייל: «שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: …», רק כשיש כזו, בלי שאלת הכשרות (עליה אפשר לענות «לא רלוונטי» רק בלוח הבקרה), ובלי שאלה שהבעלים סימנו «לא רלוונטי לעסק שלנו» (`producers.dismissed_hints`, MEH-4463). זו הראשונה שחסרה לפי הסדר בשירות; מ-15/12 האלרגנים לפני המחיר, כך שמאפייה בלי שתיהן מקבלת את שאלת האלרגנים (שאלת סינון, כמו בכרטיס). מ-20/12 גם «יש משהו טבעוני או צמחוני?» יכולה להיות השאלה במייל, אחרי האלרגנים. מ-22/12 גם ימי משלוח וימי איסוף, אחריה ולפני המחיר.
+* `backend/app/services/producer_faqs.py` (`stale_query`, `FAQ_STALE_AFTER`) — תשובה אחת של העסק שלא נגעו בה 180 יום, הישנה ביותר, מצוטטת במייל עם «עדיין נכונה?», והאישור בדף מעדכן גם את התאריך שלה (MEH-3506).
 * `backend/app/services/freshness_month_numbers.py` — המספרים של החודש הקודם בראש המייל והנושא שלו (MEH-3194), וההשוואה לחודש שלפניו (MEH-4404).
 * `backend/app/services/page_freshness_digest.py` — הרשימה השבועית של עמודים שלא נבדקו (יום ראשון, לפי שעון ישראל): נשלחת ל-Sentry עם התגית `ops_alert` ובדיקת הבוקר של Claude קוראת אותה; מייל לאדמין רק כש-Sentry כבוי (MEH-3705).
 * `backend/app/startup.py` — רץ במתזמן היומי, אחרי התזכורות.
@@ -18,7 +19,7 @@
 **Flags.** `PAGE_FRESHNESS_ENABLED`, כבוי כברירת מחדל. ספיר מוסיפה את השדה ל-`backend/app/config.py`, ועד אז השליחה לא רצה. האישור והסינון באדמין עובדים בלעדיו.
 
 **טסטים**
-* `tests/test_page_freshness.py` · `tests/test_meh3194_freshness_month_numbers.py`
+* `tests/test_page_freshness.py` · `tests/test_meh3506_stale_faqs.py` · `tests/test_meh3194_freshness_month_numbers.py`
 * `frontend/__tests__/PageFreshnessConfirm.test.jsx` · `frontend/__tests__/AdminFreshnessStaleFilter.test.jsx` · `frontend/__tests__/AdminLastConfirmed.test.jsx`
 
 **מזהי רישום שזה מכסה.** אין, זה כלי פנימי (Launch tier ג׳).

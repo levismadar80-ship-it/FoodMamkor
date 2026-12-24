@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   Popover
@@ -67,8 +68,10 @@ const useIsomorphicLayoutEffect =
 
 // Placement is logical (start-anchored) so it flips correctly in RTL.
 const PLACEMENT_CLASSES = {
-  bottom: "top-full mt-2 start-0",
-  top: "bottom-full mb-2 start-0",
+  // MEH-4467: `origin-*` is physical in CSS, so the start corner is named per
+  // direction: the panel grows out of the trigger's side.
+  bottom: "top-full mt-2 start-0 ltr:origin-top-left rtl:origin-top-right",
+  top: "bottom-full mb-2 start-0 ltr:origin-bottom-left rtl:origin-bottom-right",
 };
 
 /**
@@ -155,7 +158,8 @@ export default function Popover({
     // bottom edge, so "above" is open photo space and everything that could
     // collide is below). Fall back to below it when there is no room.
     let top = boundary.top - OVERLAY_GAP - panelRect.height;
-    if (top < OVERLAY_PAD) top = boundary.bottom + OVERLAY_GAP;
+    const above = top >= OVERLAY_PAD;
+    if (!above) top = boundary.bottom + OVERLAY_GAP;
     top = clamp(OVERLAY_PAD, top, vh - panelRect.height - OVERLAY_PAD);
 
     // SHIFT — align the panel's inline-start edge to the trigger's, then clamp
@@ -177,7 +181,12 @@ export default function Popover({
       vw - panelRect.width - OVERLAY_PAD,
     );
 
-    setPos({ top, start });
+    // MEH-4467: the point it grows from — the trigger's middle, on the edge
+    // that faces the trigger. transform-origin is physical, hence the flip.
+    const panelLeft = rtl ? vw - start - panelRect.width : start;
+    const originX = clamp(0, t.left + t.width / 2 - panelLeft, panelRect.width);
+
+    setPos({ top, start, origin: `${originX}px ${above ? "100%" : "0%"}` });
   }, [avoidRef]);
 
   // Measure AFTER the panel is in the DOM but BEFORE paint.
@@ -261,11 +270,8 @@ export default function Popover({
       // anchored popover stays a non-modal disclosure). Same Tab-loop idiom
       // as LoginPromptModal.
       if (!sheetActive || e.key !== "Tab") return;
-      // MEH-3271: a disabled control cannot take focus, so it is not a stop.
-      const focusables = panelRef.current?.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusables?.length) {
+      const focusables = tabStops(panelRef.current);
+      if (!focusables.length) {
         e.preventDefault();
         return;
       }
@@ -360,6 +366,7 @@ export default function Popover({
               top: pos ? `${pos.top}px` : 0,
               insetInlineStart: pos ? `${pos.start}px` : 0,
               visibility: pos ? "visible" : "hidden",
+              transformOrigin: pos?.origin,
             }
           : undefined
       }
@@ -368,14 +375,16 @@ export default function Popover({
           ? // MEH-2622: select-none + no touch-callout — on iOS a long press
             // on the sheet selected it and the page behind it, painting the
             // whole screen in the blue selection tint (Sapir's screenshots).
-            `vv-pin fixed inset-x-0 bottom-0 z-popover-sheet block select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
+            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
           : overlayActive
             ? // Same visual as the anchored panel; `fixed` + measured offsets
               // replace `absolute` + the placement classes. z unchanged at 800
               // (rtl.md ledger) — portalling to <body> already lifts it out of
               // the card's overflow-hidden and its stacking context.
-              `fixed z-popover block bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
-            : `absolute ${PLACEMENT_CLASSES[placement] ?? PLACEMENT_CLASSES.bottom} z-popover bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
+              // enter-popover only once measured: its first frame is scaled
+              // down, and a scaled panel would be measured too small.
+              `${pos ? "enter-popover " : ""}fixed z-popover block bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
+            : `enter-popover absolute ${PLACEMENT_CLASSES[placement] ?? PLACEMENT_CLASSES.bottom} z-popover bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
       }
     >
       {sheetActive && closeLabel ? (
@@ -417,7 +426,7 @@ export default function Popover({
         // used to leave focus on a node that is gone.
         triggerRef.current?.focus();
       }}
-      className="fixed inset-0 z-popover-sheet-scrim bg-black/40 select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]"
+      className="fixed inset-0 z-popover-sheet-scrim bg-black/40 enter-scrim select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]"
     />
   );
 

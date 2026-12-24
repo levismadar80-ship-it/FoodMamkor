@@ -11,6 +11,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 
@@ -90,11 +91,9 @@ export default function AdminReportsPage() {
             {t("reports.no_reports")}
           </p>
         ) : (
-          <div className="space-y-3">
-            {reports
-              .slice()
-              .sort((a, b) => b.report_count - a.report_count)
-              .map((r) => (
+          <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
+            {(shown) =>
+              shown.map((r) => (
                 <div
                   key={r.producer_id}
                   className={`bg-surface rounded-md p-5 border ${
@@ -124,14 +123,14 @@ export default function AdminReportsPage() {
                       <Pressable
                         onClick={() => suspendProducer(r)}
                         disabled={isBusy(`suspend:${r.producer_id}`)}
-                        className="bg-warning-500 text-text px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-warning-200 text-warning-900 min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
                       </Pressable>
                       )}
                       <Pressable
                         onClick={() => setDismissTarget(r)}
-                        className="bg-surface border border-border px-3 py-1.5 rounded-md text-xs"
+                        className="bg-surface border border-border min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-xs"
                       >
                         {t("reports.actions.ignore")}
                       </Pressable>
@@ -165,8 +164,9 @@ export default function AdminReportsPage() {
                     ))}
                   </ul>
                 </div>
-              ))}
-          </div>
+              ))
+            }
+          </AdminPagedList>
         )}
       </section>
 
@@ -195,7 +195,7 @@ export default function AdminReportsPage() {
               <Pressable data-autofocus
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={() => setDismissTarget(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
               </Pressable>
