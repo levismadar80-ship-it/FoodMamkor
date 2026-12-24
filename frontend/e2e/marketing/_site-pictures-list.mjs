@@ -42,7 +42,7 @@ export const SITE_PICTURES = [
   // The guides.
   { file: `${GUIDES}/my-link.webp`, route: "/producer/dashboard/share", target: card("dashboard.producer.vanity_link.label"), width: 748, height: 476 },
   { file: `${GUIDES}/qr-card.webp`, route: "/producer/dashboard/share", target: card("dashboard.producer.qr.title"), width: 748, height: 940 },
-  { file: `${GUIDES}/google-profile.webp`, route: "/producer/dashboard/google-profile", target: (page) => page.getByRole("heading", { level: 1 }), width: 748, height: 210 },
+  { file: `${GUIDES}/google-profile.webp`, route: "/producer/dashboard/google-profile", target: card("google_profile.link_title"), width: 748, height: 560 },
   { file: `${GUIDES}/insights.webp`, route: "/producer/dashboard/insights", target: (page) => page.getByRole("button", { name: "30 ימים" }).locator("xpath=.."), width: 748, height: 960 },
   { file: `${GUIDES}/request-review.webp`, route: "/producer/dashboard/reviews", target: byId("request-review-card"), width: 748, height: 620 },
   { file: `${GUIDES}/edit-products.webp`, route: `${EDIT}#products`, target: bySelector("#products"), width: 748, height: 1272 },
@@ -64,10 +64,10 @@ export const SITE_PICTURES = [
   { file: `${ORDERS}/customer-3-form.webp`, route: "/ruach-hasadeh", customer: true, target: (page) => page.getByRole("dialog"), prepare: openOrderForm, viewport: "top", width: 780, height: 1688 },
   { file: `${ORDERS}/owner-nav.webp`, route: OWNER_ORDERS, target: (page) => page.getByRole("link", { name: text("dashboard.producer.nav.insights") }), viewport: "element", pad: 4, width: 780, height: 180 },
   { file: `${ORDERS}/owner-order.webp`, route: OWNER_ORDERS, target: byId("order-card"), width: 716, height: 820, pad: 0 },
-  { file: `${ORDERS}/setup-1-business-id.webp`, route: `${OWNER_ORDERS}?tab=settings`, target: (page) => page.getByLabel(/מספר עוסק/).first(), prepare: openCards, width: 716, height: 250, pad: 26 },
+  { file: `${ORDERS}/setup-1-business-id.webp`, route: `${OWNER_ORDERS}?tab=settings`, target: (page) => page.getByRole("textbox", { name: /מספר עוסק/ }), prepare: openCards, width: 716, height: 256, pad: 30 },
   { file: `${ORDERS}/setup-2-windows.webp`, route: `${OWNER_ORDERS}?tab=settings`, target: byId("order-windows"), prepare: openCards, width: 716, height: 860, pad: 0 },
   { file: `${ORDERS}/setup-3-products.webp`, route: `${OWNER_ORDERS}?tab=products`, target: byId("order-product"), prepare: openCards, width: 716, height: 680 },
-  { file: `${ORDERS}/setup-4-enable.webp`, route: `${OWNER_ORDERS}?tab=settings`, target: byId("orders-enabled"), prepare: openCards, width: 716, height: 130, pad: 8 },
+  { file: `${ORDERS}/setup-4-enable.webp`, route: `${OWNER_ORDERS}?tab=settings`, target: byId("orders-enabled"), prepare: openCards, width: 716, height: 120, pad: 8 },
   { file: `${ORDERS}/setup-5-preview.webp`, route: `${OWNER_ORDERS}/preview`, target: byId("order-preview-banner"), prepare: (page) => page.locator("#section-products").waitFor({ timeout: 20_000 }), viewport: "top", width: 780, height: 720 },
 ];
 

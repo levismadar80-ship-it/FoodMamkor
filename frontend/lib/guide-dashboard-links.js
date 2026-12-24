@@ -27,13 +27,13 @@ export const DASHBOARD_PLACES = Object.freeze({
   my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 476 },
   qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 940 },
   google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 560 },
-  insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 996 },
+  insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 960 },
   request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review.webp`, width: 748, height: 620 },
   products: { href: "/producer/dashboard/edit#products", labelKey: "settings.products.section_heading", image: `${SHOTS}/edit-products.webp`, width: 748, height: 1272 },
   description: { href: "/producer/dashboard/edit#bio", labelKey: "dashboard.producer.description_card.heading", image: `${SHOTS}/edit-bio.webp`, width: 748, height: 1272 },
   images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },
   contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact.webp`, width: 748, height: 1272 },
-  events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 792 },
+  events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 640 },
   // Retaken 24/12/2026 on staging as the demo owner, for the «החנות שלכם» wording
   // (ADR-049): bio, contact, locations, payment info, my link, QR, Google, insights.
   // MEH-4203: the delivery days guide. Shot 3/12/2026 on staging as the demo
@@ -41,13 +41,13 @@ export const DASHBOARD_PLACES = Object.freeze({
   // preview menu) and «מה להכין» from the MEH-4201 preview with staged orders.
   locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations.webp`, width: 716, height: 1120 },
   order_windows: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.title", image: `${SHOTS}/order-windows.webp`, width: 716, height: 1120 },
-  order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 840 },
-  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 660 },
-  orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
+  order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 720 },
+  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 632 },
+  orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 724 },
   // MEH-4423: the getting-paid guide. Shot 8/12/2026 on staging as the demo
   // owner, with «מראש» picked (not saved) so the pay-ahead link field shows.
   payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-info.webp`, width: 780, height: 1602 },
-  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 440 },
+  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 316 },
 });
 
 /**

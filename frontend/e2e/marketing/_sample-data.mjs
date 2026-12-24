@@ -100,6 +100,7 @@ export const PATCHES = [
   [/\/producers\/me\/product-orders\/customers$/, () => ({ customers: [] })],
   [/\/producers\/me\/orders\/prep$/, () => ({ days: [PREP_DAY] })],
   [/\/producers\/me\/order-menu\/preview$/, menu],
+  [/\/events\/mine$/, (b) => b.slice(0, 1).map((e) => ({ ...e, title: "סדנת מחמצת לתחילת הדרך", event_date: "2027-01-07", city: "זכרון יעקב", is_active: true, registered_count: 4 }))],
   [/\/producers\/me\/analytics$/, (b) => ({
     ...b,
     profile_views: both(148, 595, 2140), search_appearances: both(41, 164, 610), whatsapp_clicks: both(9, 32, 118), contact_clicks: both(6, 21, 74),
