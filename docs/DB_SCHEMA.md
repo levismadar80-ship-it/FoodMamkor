@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-103 tables, 1264 columns.
+107 tables, 1293 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -46,10 +46,12 @@
 | `delivery_areas` | 13 | producers |
 | `delivery_waitlist` | 11 | producers, users |
 | `email_events` | 9 | users |
+| `email_log` | 12 | users |
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
 | `favorite_alerts` | 14 | producers, users |
+| `favorite_share_links` | 4 | users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
@@ -72,6 +74,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
+| `producer_faqs` | 6 | producers |
 | `producer_item_clicks_daily` | 7 | producers |
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
@@ -88,8 +91,9 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
+| `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 152 | products, users |
+| `producers` | 153 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -201,7 +205,7 @@
 |---|---|---|---|---|---|
 | `key` | `VARCHAR(100)` | NOT NULL |  | PK | not-personal |
 | `value` | `TEXT` | yes |  |  | not-personal |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `agent_usage_daily`
 
@@ -251,7 +255,7 @@
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
 | `channel` | `VARCHAR(16)` | NOT NULL |  |  | technical |
 | `alert_type` | `VARCHAR(32)` | NOT NULL |  |  | technical |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 
 **Indexes**
 
@@ -586,8 +590,8 @@
 | `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `reviewed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `reviewed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 
 **Indexes**
 
@@ -602,7 +606,7 @@
 | `name_he` | `VARCHAR(100)` | NOT NULL |  | UNIQUE | not-personal |
 | `lat` | `FLOAT` | yes |  |  | not-personal |
 | `lng` | `FLOAT` | yes |  |  | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | not-personal |
 
 **UNIQUE**
 
@@ -616,7 +620,7 @@
 | `name` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 
 **CHECK**
 
@@ -654,11 +658,11 @@
 | `city_key` | `VARCHAR(60)` | NOT NULL |  |  | identity |
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | identity |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | identity |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
-| `notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
+| `notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `wants_to_host` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
-| `host_confirm_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
-| `host_confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+| `host_confirm_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
+| `host_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 
 **UNIQUE**
 
@@ -682,7 +686,7 @@
 | `recipient_domain` | `VARCHAR(255)` | yes |  |  | messages |
 | `resend_email_id` | `VARCHAR(64)` | yes |  |  | messages |
 | `detail` | `VARCHAR(80)` | yes |  |  | messages |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 
 **UNIQUE**
 
@@ -693,6 +697,33 @@
 - `ix_email_events_created_at` (created_at)
 - `ix_email_events_kind_created_at` (kind, created_at)
 - `ix_email_events_user_id` (user_id)
+
+### `email_log`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `outcome` | `VARCHAR(12)` | NOT NULL |  |  | messages |
+| `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | messages |
+| `producer_id` | `UUID` | yes |  |  | messages |
+| `recipient_hash` | `VARCHAR(64)` | NOT NULL |  |  | messages |
+| `recipient_domain` | `VARCHAR(255)` | yes |  |  | messages |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | messages |
+| `error` | `VARCHAR(80)` | yes |  |  | messages |
+| `resent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | messages |
+
+**CHECK**
+
+- `ck_email_log_outcome`: `outcome IN ('sent', 'redirected', 'failed')`
+
+**Indexes**
+
+- `ix_email_log_created_at_id` (created_at, id)
+- `ix_email_log_recipient_hash` (recipient_hash)
+- `ix_email_log_user_id` (user_id)
 
 ### `email_outbox`
 
@@ -706,11 +737,11 @@
 | `html` | `TEXT` | yes |  |  | messages |
 | `reply_to` | `VARCHAR(320)` | yes |  |  | messages |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | messages |
-| `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | messages |
 | `last_error` | `VARCHAR(20)` | yes |  |  | messages |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | messages |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 
 **CHECK**
 
@@ -743,8 +774,8 @@
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
-| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
+| `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -767,7 +798,7 @@
 | `event_date` | `DATE` | NOT NULL |  |  | business |
 | `event_time` | `TIME WITHOUT TIME ZONE` | yes |  |  | business |
 | `duration_minutes` | `INTEGER` | yes |  |  | business |
-| `is_recurring` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `is_recurring` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `recurring_schedule` | `TEXT` | yes |  |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sessions` | `JSONB` | yes |  |  | business |
@@ -792,8 +823,8 @@
 | `admin_feedback` | `TEXT` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -810,17 +841,17 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
-| `notify_new_product` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_event` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_delivery_area` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_recipe` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_group_buy` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_rescue` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_product` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_event` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_delivery_area` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_recipe` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_group_buy` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_rescue` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `notify_new_post` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `push_subscription` | `JSON` | yes |  |  | technical |
-| `whatsapp_opt_in` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
+| `whatsapp_opt_in` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 **UNIQUE**
 
@@ -830,13 +861,26 @@
 
 - `ix_favorite_alerts_producer_id` (producer_id)
 
+### `favorite_share_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | favorites_share |
+| `token` | `VARCHAR(32)` | NOT NULL |  | UNIQUE | favorites_share |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | favorites_share |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | favorites_share |
+
+**UNIQUE**
+
+- `uq_favorite_share_links_token`: (token)
+
 ### `favorites`
 
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | cookies |
 
 **Indexes**
 
@@ -851,10 +895,10 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | orders |
 | `quantity` | `INTEGER` | NOT NULL | app: `1` |  | orders |
 | `phone` | `VARCHAR(30)` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `pickup_code` | `VARCHAR(4)` | yes |  |  | orders |
-| `handed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `no_show_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `no_show_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
 
 **CHECK**
@@ -881,8 +925,8 @@
 | `group_buy_id` | `UUID` | NOT NULL |  | FK → `group_buys.id` ON DELETE CASCADE | orders |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | orders |
 | `quantity` | `INTEGER` | NOT NULL | app: `1` |  | orders |
-| `offered_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **UNIQUE**
 
@@ -908,26 +952,26 @@
 | `min_participants` | `INTEGER` | NOT NULL |  |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `max_units` | `INTEGER` | yes |  |  | business |
-| `joins_closed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `pickup_starts_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `pickup_ends_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `joins_closed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `pickup_starts_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `pickup_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `allergens` | `TEXT[]` | yes |  |  | business |
 | `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | business |
-| `pickup_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `deadline` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `pickup_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `deadline` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `city` | `VARCHAR(100)` | yes |  |  | business |
 | `fulfillment_note` | `TEXT` | yes |  |  | business |
 | `pickup_note` | `TEXT` | yes |  |  | business |
 | `delivery_note` | `TEXT` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'open'` |  | business |
-| `funded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `below_goal_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `refunded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `funded_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `below_goal_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `refunded_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `price_tiers` | `JSONB` | yes |  |  | business |
 | `final_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `bulk_min_units` | `INTEGER` | yes |  |  | business |
 | `bulk_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -949,13 +993,13 @@
 | `subject` | `VARCHAR(120)` | NOT NULL |  |  | not-personal |
 | `body` | `TEXT` | NOT NULL |  |  | not-personal |
 | `cta_path` | `VARCHAR(200)` | NOT NULL |  |  | not-personal |
-| `send_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | not-personal |
+| `send_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | not-personal |
 | `status` | `VARCHAR(12)` | NOT NULL | server: `draft`<br>app: `'draft'` |  | not-personal |
-| `approved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | not-personal |
+| `approved_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `approved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | not-personal |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | not-personal |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `recipients_count` | `INTEGER` | yes |  |  | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
 
 **CHECK**
 
@@ -971,10 +1015,10 @@
 |---|---|---|---|---|---|
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
 | `season` | `VARCHAR(20)` | yes |  |  | business |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `opted_out_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `opted_out_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 ### `home_product_ratings`
 
@@ -986,7 +1030,7 @@
 | `home_product_id` | `UUID` | NOT NULL |  | FK → `home_products.id` ON DELETE CASCADE | ugc |
 | `stars` | `INTEGER` | NOT NULL |  |  | ugc |
 | `comment` | `VARCHAR(100)` | yes |  |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 
 **UNIQUE**
 
@@ -1004,9 +1048,9 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `home_product_id` | `UUID` | NOT NULL |  | FK → `home_products.id` ON DELETE CASCADE | cookies |
-| `clicked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
-| `rating_sent` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
-| `rated` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
+| `clicked_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | cookies |
+| `rating_sent` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
+| `rated` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
 | `rating_token` | `VARCHAR(100)` | yes |  | UNIQUE | cookies |
 
 **UNIQUE**
@@ -1034,16 +1078,16 @@
 | `street` | `VARCHAR(200)` | yes |  |  | identity |
 | `zip_code` | `VARCHAR(20)` | yes |  |  | identity |
 | `phone` | `VARCHAR(20)` | yes |  |  | identity |
-| `available_until` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
-| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
+| `available_until` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | ugc |
+| `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `category` | `VARCHAR(50)` | yes |  |  | ugc |
 | `prep_date` | `DATE` | yes |  |  | ugc |
 | `expiry_date` | `DATE` | yes |  |  | ugc |
 | `storage_type` | `VARCHAR(30)` | yes |  |  | ugc |
 | `allergens` | `TEXT` | yes |  |  | ugc |
 | `kosher` | `VARCHAR(30)` | yes |  |  | ugc |
-| `is_organic` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
+| `is_organic` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `unit` | `VARCHAR(30)` | yes |  |  | ugc |
 | `delivery_method` | `VARCHAR(30)` | yes |  |  | ugc |
 | `location_notes` | `TEXT` | yes |  |  | identity |
@@ -1051,7 +1095,7 @@
 | `moderation_status` | `VARCHAR(20)` | yes | app: `'APPROVED'` |  | ugc |
 | `moderation_reason` | `TEXT` | yes |  |  | ugc |
 | `moderation_suggestion` | `TEXT` | yes |  |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 
 **Indexes**
 
@@ -1064,10 +1108,10 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | messages |
 | `from_phone` | `VARCHAR(20)` | NOT NULL |  |  | messages |
 | `body` | `TEXT` | NOT NULL |  |  | messages |
-| `received_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
+| `received_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
 | `meta_message_id` | `VARCHAR(100)` | yes |  | UNIQUE | messages |
 | `bot_replied` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | messages |
-| `bot_replied_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | messages |
+| `bot_replied_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
 | `bot_template_sent` | `VARCHAR(50)` | yes |  |  | messages |
 | `human_replied` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | messages |
 
@@ -1092,7 +1136,7 @@
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `reviewed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | business |
 | `notes` | `TEXT` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `expires_on` | `DATE` | yes |  |  | business |
 
 **Indexes**
@@ -1106,8 +1150,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | identity |
 | `email` | `VARCHAR(200)` | NOT NULL |  | UNIQUE | identity |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | identity |
-| `consented_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | identity |
+| `consented_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `consent_version` | `VARCHAR(40)` | yes |  |  | identity |
 
 **UNIQUE**
@@ -1126,19 +1170,19 @@
 | `client_name` | `VARCHAR(200)` | NOT NULL |  |  | technical |
 | `scope` | `VARCHAR(200)` | NOT NULL |  |  | technical |
 | `token_version` | `INTEGER` | NOT NULL | app: `0` |  | technical |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
-| `last_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `last_used_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `code_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
-| `code_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
-| `code_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
+| `code_used_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `code_challenge` | `VARCHAR(128)` | yes |  |  | technical |
 | `redirect_uri` | `VARCHAR(512)` | NOT NULL |  |  | technical |
 | `access_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
-| `access_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `access_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `refresh_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
-| `refresh_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `refresh_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `previous_refresh_hash` | `VARCHAR(64)` | yes |  |  | technical |
-| `refreshed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `refreshed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 
 **CHECK**
 
@@ -1168,9 +1212,9 @@
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
 | `place_label` | `VARCHAR(255)` | NOT NULL |  |  | business |
 | `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1196,8 +1240,8 @@
 | `status` | `VARCHAR(20)` | NOT NULL | server: `'accepted'`<br>app: `'accepted'` |  | messages |
 | `error_code` | `INTEGER` | yes |  |  | messages |
 | `error_message` | `TEXT` | yes |  |  | messages |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
 
 **UNIQUE**
 
@@ -1223,15 +1267,15 @@
 | `source` | `VARCHAR(50)` | yes | app: `'manual'` |  | outreach |
 | `status` | `VARCHAR(20)` | yes | app: `'new'` |  | outreach |
 | `prefill_token` | `VARCHAR(64)` | yes |  | UNIQUE | outreach |
-| `prefill_token_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
+| `prefill_token_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | outreach |
 | `suggested_by_name` | `VARCHAR(100)` | yes |  |  | identity |
 | `suggested_by_email` | `VARCHAR(254)` | yes |  |  | identity |
 | `suggester_wants_update` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | outreach |
 | `suggestion_reason` | `TEXT` | yes |  |  | identity |
-| `suggester_thanked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
-| `status_changed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | outreach |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | outreach |
+| `suggester_thanked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | outreach |
+| `status_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | outreach |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | outreach |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | outreach |
 
 **Indexes**
 
@@ -1247,9 +1291,9 @@
 | `code` | `VARCHAR(6)` | yes |  |  | technical |
 | `code_hash` | `VARCHAR(64)` | yes |  |  | technical |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | technical |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | technical |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | technical |
 | `used` | `BOOLEAN` | NOT NULL | app: `False` |  | technical |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 
 **Indexes**
 
@@ -1264,8 +1308,8 @@
 | `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
 | `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
 | `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_analytics_daily`
 
@@ -1308,7 +1352,7 @@
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | cookies |
 | `method` | `VARCHAR(20)` | NOT NULL |  |  | cookies |
 | `ip_hash` | `VARCHAR(64)` | yes |  |  | technical |
-| `clicked_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `clicked_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 
 **Indexes**
 
@@ -1325,11 +1369,31 @@
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
 | `phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `note` | `VARCHAR(500)` | NOT NULL |  |  | orders |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **UNIQUE**
 
 - `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
+
+### `producer_faqs`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `question` | `TEXT` | NOT NULL |  |  | business |
+| `answer` | `TEXT` | NOT NULL |  |  | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+
+**CHECK**
+
+- `producer_faqs_answer_length_check`: `char_length(answer) BETWEEN 1 AND 500`
+- `producer_faqs_question_length_check`: `char_length(question) BETWEEN 1 AND 120`
+
+**Indexes**
+
+- `ix_producer_faqs_producer_id` (producer_id)
 
 ### `producer_item_clicks_daily`
 
@@ -1340,8 +1404,8 @@
 | `kind` | `VARCHAR(8)` | NOT NULL |  | PK | cookies |
 | `item` | `VARCHAR(36)` | NOT NULL |  | PK | cookies |
 | `clicks` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 ### `producer_locations`
 
@@ -1365,8 +1429,8 @@
 | `rescue_schedule` | `JSONB` | yes |  |  | business |
 | `is_primary` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `location_precision` | `VARCHAR(20)` | NOT NULL | server: `'exact'`<br>app: `'exact'` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1390,8 +1454,8 @@
 | `reason` | `TEXT` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'pending'` |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `reviewed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `reviewed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 
 **Indexes**
 
@@ -1411,8 +1475,8 @@
 | `starts_at` | `DATE` | yes |  |  | business |
 | `expires_at` | `DATE` | NOT NULL |  |  | business |
 | `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1439,15 +1503,15 @@
 | `step` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | orders |
 | `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | orders |
 | `staff_id` | `UUID` | yes |  | FK → `producer_staff.id` ON DELETE CASCADE | orders |
-| `verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `verify_hash` | `VARCHAR(64)` | yes |  |  | orders |
-| `verify_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `verify_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `failures` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
-| `paused_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `paused_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `pause_reason` | `VARCHAR(20)` | yes |  |  | orders |
-| `removed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `removed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -1469,8 +1533,8 @@
 |---|---|---|---|---|---|
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
 | `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **UNIQUE**
 
@@ -1499,8 +1563,8 @@
 | `shipping_fee_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_free_above_agorot` | `INTEGER` | yes |  |  | business |
 | `shipping_transit_days` | `SMALLINT` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1528,7 +1592,7 @@
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
 | `location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | business |
 | `zone_name` | `VARCHAR(40)` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1551,7 +1615,7 @@
 | `viewer_ip_hash` | `VARCHAR(64)` | yes |  |  | technical |
 | `city` | `VARCHAR(100)` | yes |  |  | cookies |
 | `referrer` | `VARCHAR(30)` | yes |  |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 
 **Indexes**
 
@@ -1566,9 +1630,9 @@
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
 | `body` | `TEXT` | NOT NULL |  |  | business |
 | `image_url` | `TEXT` | yes |  |  | business |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1607,8 +1671,8 @@
 | `moderation_status` | `TEXT` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | business |
 | `moderation_notes` | `TEXT` | yes |  |  | business |
 | `published` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
@@ -1649,14 +1713,14 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `stars` | `INTEGER` | NOT NULL |  |  | ugc |
 | `body` | `TEXT` | yes |  |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `reply` | `TEXT` | yes |  |  | ugc |
-| `reply_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
+| `reply_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | ugc |
 | `source` | `VARCHAR(20)` | NOT NULL | server: `click` |  | ugc |
 | `ai_moderation_status` | `VARCHAR(16)` | yes |  |  | ugc |
 | `reply_ai_moderation_status` | `VARCHAR(16)` | yes |  |  | ugc |
-| `edited_after_hidden_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
+| `edited_after_hidden_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | ugc |
 
 **CHECK**
 
@@ -1684,8 +1748,8 @@
 | `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_staff`
 
@@ -1718,6 +1782,17 @@
 - `uq_producer_staff_live_email` UNIQUE (producer_id, lower(invited_email)) WHERE `status IN ('pending', 'active')`
 - `uq_producer_staff_token_hash` UNIQUE (token_hash) WHERE `token_hash IS NOT NULL`
 
+### `producer_unanswered_topics_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `month` | `DATE` | NOT NULL |  | PK | not-personal |
+| `topic` | `VARCHAR(30)` | NOT NULL |  | PK | not-personal |
+| `asked` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
 ### `producer_whatsapp_clicks`
 
 | column | type | null | default | key | privacy |
@@ -1725,7 +1800,7 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | cookies |
-| `clicked_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `clicked_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 | `city` | `VARCHAR(60)` | yes |  |  | cookies |
 
 **Indexes**
@@ -1759,6 +1834,7 @@
 | `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
+| `tiktok` | `VARCHAR(200)` | yes |  |  | business |
 | `external_order_form` | `VARCHAR(500)` | yes |  |  | business |
 | `reservation_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | yes | app: `'draft'` |  | business |
@@ -1766,7 +1842,7 @@
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `submitted_for_review_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `images` | `TEXT[]` | yes | app: `[]` |  | business |
-| `is_recommended` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `is_recommended` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `recommended_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `recommended_note` | `TEXT` | yes |  |  | business |
 | `in_season_until` | `DATE` | yes |  |  | business |
@@ -1790,15 +1866,15 @@
 | `top_product_name` | `VARCHAR(200)` | yes |  |  | business |
 | `top_product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
 | `price_range` | `VARCHAR(100)` | yes |  |  | business |
-| `grass_fed` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `grass_fed` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `reservist_owned` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
-| `organic_certified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `organic_certified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `vegan_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `vegetarian_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `gluten_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `lactose_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
-| `has_delivery` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `pickup_points` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `has_delivery` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `pickup_points` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `kosher` | `VARCHAR(50)` | yes |  |  | business |
 | `producer_license_number` | `VARCHAR(20)` | yes |  |  | business |
 | `license_expires_at` | `DATE` | yes |  |  | business |
@@ -1815,8 +1891,6 @@
 | `admin_notes` | `TEXT` | yes |  |  | business |
 | `risk_score` | `INTEGER` | yes |  |  | business |
 | `risk_reasoning` | `TEXT` | yes |  |  | business |
-| `is_available_today` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
 | `opening_date` | `DATE` | yes |  |  | business |
@@ -1837,7 +1911,6 @@
 | `offers_delivery` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `delivery_nationwide` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
-| `delivery_cities` | `TEXT[]` | NOT NULL | app: `[]` |  | business |
 | `delivery_excluded_cities` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `partner_stores` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `sells_at_markets` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1845,18 +1918,18 @@
 | `free_delivery_above` | `INTEGER` | yes |  |  | business |
 | `avg_rating` | `FLOAT` | yes | app: `0` |  | business |
 | `reviews_count` | `INTEGER` | yes | app: `0` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
-| `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | business |
+| `last_active_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | on update: `now()` |  | business |
 | `search_embedding` | `JSON` | yes |  |  | not-personal |
 | `search_embedding_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
-| `phone_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `ambassador` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `phone_verified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `ambassador` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |
-| `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
-| `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `kashrut_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `kashrut_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
-| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `kashrut_none_declared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `dismissed_hints` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
@@ -1889,7 +1962,10 @@
 | `weekly_summary_opt_out` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
-| `kashrut_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `kashrut_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `delivery_cities` | `TEXT[]` | NOT NULL | server: `{}` |  | business |
+| `is_available_today` | `BOOLEAN` | NOT NULL | server: `false` |  | business |
+| `availability_status` | `VARCHAR(20)` | yes |  |  | business |
 
 **CHECK**
 
@@ -1965,13 +2041,13 @@
 | `destination_id` | `UUID` | NOT NULL |  | FK → `producer_order_destinations.id` ON DELETE CASCADE | orders |
 | `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
 | `kind` | `VARCHAR(20)` | NOT NULL |  |  | orders |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | orders |
-| `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `last_error` | `VARCHAR(20)` | yes |  |  | orders |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -1995,7 +2071,7 @@
 | `actor` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `actor_user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
 | `note` | `TEXT` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -2051,11 +2127,11 @@
 | `kind` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `channel` | `VARCHAR(10)` | NOT NULL |  |  | orders |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | orders |
-| `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `last_error` | `VARCHAR(20)` | yes |  |  | orders |
-| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -2077,8 +2153,8 @@
 | `amount_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `method` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `paid_on` | `DATE` | NOT NULL |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `created_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
 
 **CHECK**
@@ -2098,10 +2174,10 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `code_hash` | `CHAR(64)` | NOT NULL |  |  | orders |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
-| `used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `used_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **Indexes**
 
@@ -2116,12 +2192,12 @@
 | `delivery_address` | `TEXT` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
 | `items` | `JSONB` | NOT NULL |  |  | orders |
-| `last_slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `last_slot_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `skipped_in_row` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `state` | `VARCHAR(10)` | NOT NULL | server: `'active'`<br>app: `'active'` |  | orders |
 | `stopped_by` | `VARCHAR(10)` | yes |  |  | orders |
-| `stopped_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `stopped_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
@@ -2153,13 +2229,13 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
-| `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
-| `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | cookies |
+| `slot_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | cookies |
+| `slot_end` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | cookies |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | cookies |
 | `location_key` | `VARCHAR(36)` | NOT NULL | app: `''` |  | cookies |
 | `zone_name` | `VARCHAR(40)` | NOT NULL | app: `''` |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 **UNIQUE**
 
@@ -2175,11 +2251,11 @@
 |---|---|---|---|---|---|
 | `delivery_address` | `TEXT` | yes |  |  | orders |
 | `place_label` | `VARCHAR(255)` | yes |  |  | orders |
-| `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
-| `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `slot_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
+| `slot_end` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `time_coordinated` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
-| `handover_start` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `handover_end` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `handover_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `handover_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
 | `estimated_total_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `final_total_agorot` | `INTEGER` | yes |  |  | orders |
@@ -2188,31 +2264,31 @@
 | `payment_status` | `VARCHAR(30)` | NOT NULL | server: `'direct_to_business'`<br>app: `'direct_to_business'` |  | orders |
 | `pickup_code` | `CHAR(4)` | yes |  |  | orders |
 | `age_declared` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `handed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `closed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `closed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `status_token_hash` | `CHAR(64)` | yes |  |  | orders |
 | `idempotency_key` | `VARCHAR(64)` | yes |  |  | orders |
 | `delivery_city` | `VARCHAR(100)` | yes |  |  | orders |
-| `proposed_slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `proposed_slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `proposed_slot_start` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `proposed_slot_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `proposed_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `proposal_note` | `TEXT` | yes |  |  | orders |
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
-| `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `arrival_confirmed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `arrival_asked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `arrival_cant_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `paid_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `arrival_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `arrival_asked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `arrival_cant_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
 | `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `guests` | `SMALLINT` | yes |  |  | orders |
 | `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
@@ -2258,7 +2334,7 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 
 **UNIQUE**
 
@@ -2397,11 +2473,11 @@
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | registrations |
 | `cancel_token` | `VARCHAR(64)` | NOT NULL |  | UNIQUE | registrations |
 | `status` | `VARCHAR(20)` | NOT NULL | server: `'registered'`<br>app: `'registered'` |  | registrations |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | registrations |
-| `cancelled_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
-| `waitlist_offered_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
-| `reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
-| `interest_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | registrations |
+| `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `waitlist_offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
+| `interest_notified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
@@ -2440,9 +2516,9 @@
 | `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
 | `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `status` | `VARCHAR` | NOT NULL | server: `'open'`<br>app: `'open'` |  | ugc |
-| `resolved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
+| `resolved_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | ugc |
 | `resolved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | ugc |
 
 **CHECK**
@@ -2468,8 +2544,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `email_hash` | `VARCHAR(64)` | NOT NULL |  |  | orders |
-| `pickup_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `pickup_end` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **Indexes**
 
@@ -2488,11 +2564,11 @@
 | `price_agorot` | `INTEGER` | NOT NULL |  |  | business |
 | `value_min_agorot` | `INTEGER` | yes |  |  | business |
 | `value_max_agorot` | `INTEGER` | yes |  |  | business |
-| `pickup_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
-| `pickup_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
-| `cancel_until` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `pickup_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `pickup_end` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `cancel_until` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'active'` |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `qty_donated` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `codes_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
@@ -2527,12 +2603,12 @@
 | `qty` | `INTEGER` | NOT NULL |  |  | orders |
 | `pickup_code` | `CHAR(4)` | NOT NULL |  |  | orders |
 | `status` | `VARCHAR(20)` | NOT NULL | app: `'reserved'` |  | orders |
-| `handed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `handed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `handed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
-| `cancelled_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `cancelled_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `paid_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -2561,7 +2637,7 @@
 | `highlight_tags` | `JSONB` | yes |  |  | ugc |
 | `photo_url` | `VARCHAR(500)` | yes |  |  | ugc |
 | `comment` | `TEXT` | yes |  |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | ugc |
 
 **CHECK**
 
@@ -2580,8 +2656,8 @@
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE<br>UNIQUE | business |
 | `items` | `JSONB` | NOT NULL | app: `list()` |  | business |
 | `allergens` | `TEXT[]` | yes |  |  | business |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **UNIQUE**
 
@@ -2594,7 +2670,7 @@
 | `slug` | `VARCHAR(100)` | NOT NULL |  | PK | business |
 | `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `reason` | `VARCHAR(20)` | NOT NULL |  |  | business |
-| `retired_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `retired_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **Indexes**
 
@@ -2609,8 +2685,8 @@
 | `url` | `VARCHAR(500)` | NOT NULL |  |  | ugc |
 | `position` | `INTEGER` | NOT NULL |  |  | ugc |
 | `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 
 **CHECK**
 
@@ -2653,7 +2729,7 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `item_type` | `VARCHAR(20)` | NOT NULL |  |  | cookies |
 | `item_id` | `UUID` | NOT NULL |  |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 
 **CHECK**
 
@@ -2670,7 +2746,7 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `query` | `TEXT` | NOT NULL |  |  | cookies |
 | `results_count` | `INTEGER` | NOT NULL | app: `0` |  | cookies |
-| `searched_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `searched_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 
 ### `share_links`
 
@@ -2680,8 +2756,8 @@
 | `code_hash` | `VARCHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
 | `scope` | `VARCHAR(20)` | NOT NULL |  |  | not-personal |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | not-personal |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
 | `created_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | not-personal |
 
 **CHECK**
@@ -2740,7 +2816,7 @@
 | `slug` | `VARCHAR(50)` | NOT NULL |  | PK | not-personal |
 | `title` | `VARCHAR(200)` | NOT NULL |  |  | not-personal |
 | `body` | `TEXT` | NOT NULL | app: `''` |  | not-personal |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `user_phone_otp_tokens`
 
@@ -2751,10 +2827,10 @@
 | `phone` | `VARCHAR(30)` | NOT NULL |  |  | technical |
 | `code` | `VARCHAR(6)` | yes |  |  | technical |
 | `code_hash` | `VARCHAR(64)` | yes |  |  | technical |
-| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | technical |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | technical |
 | `used` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | technical |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | technical |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 
 **Indexes**
 
@@ -2774,26 +2850,26 @@
 | `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | identity |
 | `google_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
 | `apple_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
-| `is_blocked` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `is_blocked` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | identity |
-| `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
-| `is_producer` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | identity |
+| `last_active_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
+| `is_producer` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `avatar_url` | `VARCHAR` | yes |  |  | identity |
 | `reset_token` | `VARCHAR(64)` | yes |  |  | technical |
-| `reset_token_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `reset_token_expires_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `terms_accepted_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `terms_version` | `VARCHAR(10)` | yes |  |  | identity |
 | `token_version` | `INTEGER` | NOT NULL | server: `1`<br>app: `1` |  | technical |
 | `password_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
-| `email_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `email_verified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `phone_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `whatsapp_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `email_verify_token` | `VARCHAR(64)` | yes |  |  | technical |
-| `email_verify_expires` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `email_verify_expires` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
 | `rescue_no_show_count` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
-| `rescue_block_cleared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `group_buy_block_cleared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `rescue_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `group_buy_block_cleared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 
 **UNIQUE**
 
