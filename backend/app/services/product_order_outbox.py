@@ -1029,7 +1029,7 @@ def _ready_email(
     return _Message(_mail(address, subject, body, test, "order_ready"))
 
 
-def _change_email(
+def _change_proposal_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
     """MEH-4467: the change (or, for a custom request, the price) the business
@@ -1253,7 +1253,7 @@ def _compose(
             "received": _received_email,
             "closed_email": _closed_email,
             "ready_email": _ready_email,
-            "change_email": _change_email,
+            "change_email": _change_proposal_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:

@@ -5,7 +5,7 @@ Purpose:  The business hears, by email, about a move it did not make: the buyer
           answer, or the buyer's). The buyer with an account hears of a
           proposed change by email when the WhatsApp cannot reach her.
 Related:  backend/app/services/product_order_outbox.py (_business_news,
-          _change_email, _EMAIL_FALLBACK), order_destination_outbox.owe_news,
+          _change_proposal_email, _EMAIL_FALLBACK), order_destination_outbox.owe_news,
           product_order_copy (ORDER_NEWS, CHANGE_EMAIL)
 History:  MEH-4467 (creation; the skills sweep found that the business learned
           of these only by opening its orders screen)
