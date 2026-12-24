@@ -53,7 +53,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
-import { useSeen } from "@/lib/use-seen";
+import { useSeen, withSeen } from "@/lib/use-seen";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -307,10 +307,11 @@ export default function ProductsSection({
 
   const uploadOptions = {
     words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
-    onError: (/** @type {string | null} */ m) => setError(m ?? ""),
+    // The form was left meanwhile: a toast, so the line of another product's form stays clean.
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
   };
-  const { uploading, pick } = useImageUpload(uploadOptions);
-  const { uploading: editUploading, pick: pickEdit } = useImageUpload(uploadOptions);
+  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
@@ -399,6 +400,7 @@ export default function ProductsSection({
     seen.open(product);
     setEditingId(product.id);
     setEditForm({
+      id: product.id, // whose values these are
       name: product.name,
       description: product.description || "",
       image_url: product.image_url || "",
@@ -427,6 +429,10 @@ export default function ProductsSection({
     setEditFormErrors({});
   };
 
+  // A row's late answer (its stamp photo still going up) changes only its own form.
+  const setFormOf = (/** @type {any} */ id) => (/** @type {(f: any) => any} */ next) =>
+    setEditForm((f) => (f.id === id ? next(f) : f));
+
   const cancelEdit = () => {
     setEditingId(null);
     setError("");
@@ -434,8 +440,10 @@ export default function ProductsSection({
   };
 
   const handleEditImageUpload = (e) =>
-    pickEdit(e, async (image_url) => {
-      setEditForm((f) => ({ ...f, image_url }));
+    pickEdit(e, async (image_url, stillOpen) => {
+      // The photo is saved on the product that was open when it was picked. The
+      // form, its opening values and its error line may belong to another one by now.
+      setFormOf(editingId)((f) => ({ ...f, image_url }));
       // MEH-1261 F3: kill the upload≠save trap on the edit form — the image
       // used to persist only on the explicit Save, so closing via X orphaned
       // the upload and the change looked lost. Auto-persist the image alone
@@ -444,13 +452,15 @@ export default function ProductsSection({
       // REUSES: edit/cards.jsx ImagesCard uploadFiles (MEH-1236, PR #1787).
       try {
         const image = { image_url };
-        const saved = await api.put(`/producers/me/products/${editingId}`, seen.add(image));
-        seen.saved(image, saved);
+        const body = stillOpen() ? seen.add(image) : withSeen(image, products.find((x) => x.id === editingId));
+        const saved = await api.put(`/producers/me/products/${editingId}`, body);
+        if (stillOpen()) seen.saved(image, saved);
         setProducts((p) => p.map((x) => (x.id === editingId ? saved.data : x)));
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        setError(tErr("image_autosave_failed"));
+        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
     });
 
@@ -776,7 +786,7 @@ export default function ProductsSection({
                 />
               </div>
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} tErr={tErr} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />

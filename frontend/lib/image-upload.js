@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 /** What the «wrong type» messages name. HEIC is refused here on purpose: most browsers can't show it back. */
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -90,34 +91,43 @@ export function uploadErrorMessage(err, words) {
  *   to?: UploadTarget,
  *   arg?: any,
  *   words: { failed: string, type?: string, size?: string },
- *   onError: (message: string | null) => void,
+ *   onError: (message: string | null, stillOpen: () => boolean) => void,
+ *   form?: unknown,
  * }} options
  *   words.type / words.size: given, the photo is checked before it is sent.
  *   onError: the message when it failed, and null when a new photo starts.
+ *   form: which form the field belongs to now (a product's id), for a screen
+ *   where the person can move to another form during an upload. The photo of
+ *   the form that was left shows no wait in the new one, and onError's
+ *   `stillOpen()` is false, so its error can be shown elsewhere.
  */
-export default function useImageUpload({ to = "image", arg, words, onError }) {
-  const [uploading, setUploading] = useState(false);
+export default function useImageUpload({ to = "image", arg, words, onError, form }) {
+  const [upload, setUpload] = useState(/** @type {{ form: unknown } | null} */ (null));
+  const formNow = useLatestRef(form);
 
   /**
    * The input's onChange. `onUrl` gets the URL; the input stays busy until it
    * ends, so a form that saves at once shows one wait. A save that can fail
-   * catches its own error, or it reads as a failed upload.
-   * @param {{ target: any }} e @param {(url: string) => unknown} onUrl
+   * catches its own error, or it reads as a failed upload. `stillOpen()` says
+   * if the form that sent the photo is the one on screen.
+   * @param {{ target: any }} e @param {(url: string, stillOpen: () => boolean) => unknown} onUrl
    */
   const pick = async (e, onUrl) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // the same photo can be picked again
     if (!file) return;
-    onError(null);
-    setUploading(true);
+    const mine = { form };
+    const stillOpen = () => Object.is(formNow.current, form);
+    onError(null, stillOpen);
+    setUpload(mine);
     try {
-      await onUrl(await (words.type ? sendCheckedImage : sendImage)(file, to, ...(arg === undefined ? [] : [arg])));
+      await onUrl(await (words.type ? sendCheckedImage : sendImage)(file, to, ...(arg === undefined ? [] : [arg])), stillOpen);
     } catch (err) {
-      onError(uploadErrorMessage(err, words));
+      onError(uploadErrorMessage(err, words), stillOpen);
     } finally {
-      setUploading(false);
+      setUpload((now) => (now === mine ? null : now)); // a newer upload keeps its own wait
     }
   };
 
-  return { uploading, pick };
+  return { uploading: upload !== null && Object.is(upload.form, form), pick };
 }
