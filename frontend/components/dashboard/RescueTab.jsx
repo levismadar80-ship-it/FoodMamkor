@@ -101,7 +101,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const typicalSeen = useSeen(null); // MEH-3625: the contents as the server sent them
   // What the server holds. null = not read: the two fields are hidden then,
   // or a save would write an empty list over what is stored.
-  const [savedContents, setSavedContents] = useState(/** @type {string | null} */ (contentsKey("", [])));
+  const [savedContents, setSavedContents] = useState(/** @type {string | null} */ (null));
   const [contentsFailed, setContentsFailed] = useState(false);
 
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
