@@ -25,7 +25,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           to NULL, the lead kept; a second suggester's reason in `notes`
           is cut to the bare «המלצה נוספת» line.
           MEH-4467: also `product_order_phone_codes`, one day after
-          `expires_at`, and the seven tables of retention_messages.py.
+          `expires_at` (a spent code when its 30-day device proof ends),
+          and the seven tables of retention_messages.py.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -90,6 +91,7 @@ from app.models.models import (
     Registration,
     RescueNoShowTombstone,
 )
+from app.services.product_order_device import REMEMBER_FOR
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
 from app.services.retention_messages import (
     BATCH_SIZE,
@@ -439,12 +441,17 @@ def run_purge(
     )
 
     # MEH-4467: codes for an order's phone, same rule: the site-wide ceiling
-    # counts the last 24 h of rows (product_order_phone._count_since).
-    otps += _delete_in_batches(
+    # counts the last 24 h of rows (product_order_phone._count_since). A spent
+    # code is also the guest's device proof (product_order_device.proves reads
+    # the row), so it stays until that proof has ended.
+    otps += delete_where_in_batches(
         db,
         ProductOrderPhoneCode,
-        ProductOrderPhoneCode.expires_at,
-        now - OTP_RETENTION_AFTER_EXPIRY,
+        (ProductOrderPhoneCode.expires_at < now - OTP_RETENTION_AFTER_EXPIRY)
+        & (
+            ProductOrderPhoneCode.used_at.is_(None)
+            | (ProductOrderPhoneCode.used_at <= now - REMEMBER_FOR)
+        ),
     )
 
     # MEH-3225: a deleted account's no-show stops counting after the window,

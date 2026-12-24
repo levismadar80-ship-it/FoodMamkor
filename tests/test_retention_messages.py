@@ -17,9 +17,12 @@ from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQuery
 from app.models.events import GroupBuy, GroupBuyWaitlist
 from app.models.product_orders import ProductOrderPhoneCode
+from app.services import product_order_device as device
+from app.services.email_link_token import sign_link
 from app.services.retention_messages import MessagesPurge
 from app.services.retention_purge import run_purge
 from app.services.user_phone_verify import is_opted_out
+from app.utils.clock import utc_now
 
 NOW = datetime(2026, 9, 6, 10, 0, tzinfo=timezone.utc)
 OPTED_OUT = "972501111111"
@@ -191,3 +194,30 @@ def test_an_order_phone_code_goes_a_day_after_it_expires(db):
 
     assert result.otps_deleted == 1
     assert db.query(ProductOrderPhoneCode.code_hash).scalar() == f"{23:064d}"
+
+
+def test_a_spent_code_stays_while_it_proves_the_guests_device(db):
+    # The row IS the 30-day proof behind the guest's cookie (MEH-3684): gone
+    # early, a remembered guest is asked for a new WhatsApp code.
+    now = utc_now()
+    rows = {}
+    for days in (2, 29, 31):
+        spent = now - timedelta(days=days)
+        rows[days] = ProductOrderPhoneCode(
+            phone=CHATTY,
+            code_hash=f"{days:064d}",
+            expires_at=spent + timedelta(minutes=10),
+            created_at=spent,
+            used_at=spent,
+        )
+        db.add(rows[days])
+    db.commit()
+    cookies = {d: sign_link(device._SCOPE, str(row.id)) for d, row in rows.items()}
+
+    result = run_purge(db, now=now)
+
+    assert result.otps_deleted == 1
+    db.expire_all()
+    proven = {d: device.proves(db, cookie, CHATTY) for d, cookie in cookies.items()}
+    assert proven == {2: True, 29: True, 31: False}
+    assert db.query(ProductOrderPhoneCode).count() == 2
