@@ -125,7 +125,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
     // The message is written for mid-sentence («opens tomorrow»); on its own tile
     // it starts with a capital like the «Today» beside it. Hebrew is unchanged.
     const word = rel ? tDay(rel) : weekday;
-    return { top: word.charAt(0).toLocaleUpperCase(locale) + word.slice(1), label: date, ariaLabel: name(slot) };
+    return { top: word.replace(/^./u, (c) => c.toLocaleUpperCase(locale)), label: date, ariaLabel: name(slot) };
   };
   const one = days.length === 1 && !dayOnly;
   const timesShown = !dayOnly || day.slots.length > 1;
