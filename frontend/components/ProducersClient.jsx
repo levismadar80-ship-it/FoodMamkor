@@ -2,6 +2,7 @@
 "use client";
 
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { MagnifyingGlass, Faders } from "@phosphor-icons/react";
 import { useNoteChosenWay } from "@/lib/chosen-way";
@@ -46,7 +47,7 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
+import { optionalChunk } from "@/lib/optional-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
@@ -91,6 +92,9 @@ import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
+
+// MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
+const PersonalMatchSheet = dynamic(optionalChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
