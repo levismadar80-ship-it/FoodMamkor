@@ -263,13 +263,17 @@ test.describe("my events", () => {
     expect((put?.body as Record<string, unknown>).title).toBe("יום פתוח במאפייה — מהדורת חורף");
   });
 
-  // MT:MEH-1405:3 — cancel flips tag + button at once; reactivate flips back. Each is one PUT of is_active.
+  // MT:MEH-1405:3 — cancel asks, then flips tag + button at once; reactivate flips back. Each is one PUT of is_active.
   test("cancelling flips the tag to «מבוטל» and the button to «הפעלה», and reactivating flips both back", async ({ page }) => {
     const writes: Rec[] = [];
     await stubManage(page, [A()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "יום פתוח במאפייה");
     await pick(page, r, "יום פתוח במאפייה", "ביטול");
+    // MEH-4467: a cancel mails everyone who signed up, so it asks first.
+    await expect(page.getByTestId("ask-first")).toContainText("יום פתוח במאפייה");
+    expect(writes, "nothing is sent before the answer").toHaveLength(0);
+    await page.getByTestId("ask-first-confirm").click();
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
     expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
     await pick(page, r, "יום פתוח במאפייה", "הפעלה");
