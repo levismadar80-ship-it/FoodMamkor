@@ -14,6 +14,10 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+For a diff that adds a screen state only the browser knows (an empty list, an
+error, a closed sheet), ask if it has a row in `docs/checks/rows/`: no guard
+can see it (`docs/checks/README.md`).
+
 Output: numbered list of real issues only, with file + line number.
 
 ---

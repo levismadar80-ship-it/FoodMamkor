@@ -9,7 +9,7 @@ page	/newsletter/unsubscribe	look	2	unchecked					נראה רק עם קישור 
 page	/oauth/authorize	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
 page	/register	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/reset-password	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/settings	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/settings	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/unsubscribe/cart-reminders	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
 page	/unsubscribe/order-copies	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
 page	/unsubscribe/owner	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי

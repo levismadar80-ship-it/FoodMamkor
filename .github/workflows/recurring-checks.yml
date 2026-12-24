@@ -152,7 +152,7 @@ jobs:
           code=0
           python3 scripts/ops/check_tracker.py report --runs --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/tracker.md" || code=$?
           cat "$RUNNER_TEMP/tracker.md"
-          # 4 = GitHub's runs could not be read; the report says so and is
+          # 4 = at least one automated check could not be read; the report says so and is
           # still posted. Anything else is a broken report: fail the job.
           [ "$code" = "0" ] || [ "$code" = "4" ]
       - name: Update the issue
@@ -165,7 +165,7 @@ jobs:
             const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/tracker.md', 'utf8').slice(0, 60000),
               'איך מסמנים שבדקנו: `docs/checks/README.md`. הטקסט כאן מתחלף לבד פעם בשבוע.'].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
 

@@ -19,7 +19,7 @@ in every PR. Automated checks have no result here either: `report --runs`
 reads the date and the result from the runs themselves.
 
 Exit: 0, 1 when validate finds a fault, 2 bad arguments, 3 a refused mark or
-add, 4 when --runs could not read GitHub.
+add, 4 when --runs could not read a workflow.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,8 @@ FIELDS = [
 KINDS = {"page", "state", "site"}
 RESULTS = {"unchecked", "passed", "found", "na"}
 EVIDENCE = re.compile(r"^(https://\S+|project-files:\S+|docs/\S+)$")
+# The repo is public: these rows say that the check was done, never what it found.
+NAME_ONLY = {"security", "legal"}
 # Until this date a page with no row warns; from it on, the guard blocks.
 BLOCK_FROM = "2027-01-03"
 
@@ -57,7 +60,9 @@ BLOCK_FROM = "2027-01-03"
 def read_tsv(path: Path) -> tuple[list[str], list[dict]]:
     with path.open(encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
-        rows = [{**row, "_line": n} for n, row in enumerate(reader, start=2)]
+        # line_num, not a counter: the reader drops blank lines, and mark() would
+        # then write over the row of another page.
+        rows = [{**row, "_line": reader.line_num} for row in reader]
     return list(reader.fieldnames or []), rows
 
 
@@ -119,6 +124,10 @@ def row_faults(row: dict, checks: set[str], today: str) -> list[str]:
             bad.append(
                 "a checked row needs evidence: https://…, project-files:… or docs/…"
             )
+        if row["result"] == "found" and row["check"] in NAME_ONLY:
+            bad.append(
+                f"a {row['check']} row is public: write «passed» for «was done»; what was found stays in the report"
+            )
     elif row["date"] or row["commit"] or row["evidence"]:
         bad.append(f"«{row['result']}» carries no date, commit or evidence")
     if row["result"] == "na" and len(row["note"].strip()) < 10:
@@ -144,6 +153,9 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
             faults.append(
                 f"{path.relative_to(base)}:1: the header must be: {' '.join(FIELDS)}"
             )
+        for n, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if not text.strip():
+                faults.append(f"{path.relative_to(base)}:{n}: blank line")
     if faults:
         return faults, pages
     rows = load(base)
@@ -177,25 +189,67 @@ def state_of(row: dict, days: dict[str, int], today: str) -> str:
     return "expired" if age > days[row["check"]] else row["result"]
 
 
-def last_runs(base: Path, repo: str, today: str) -> list[tuple[str, str]]:
-    """(problem or "", line) per automated check, read from GitHub."""
+def gh_json(path: str) -> dict:
+    got = subprocess.run(
+        ["gh", "api", path], capture_output=True, text=True, timeout=60
+    )
+    if got.returncode:
+        raise RuntimeError(got.stderr.strip()[:200])
+    return json.loads(got.stdout)
+
+
+def last_real_run(wf: dict, repo: str, get: Callable[[str], dict]) -> dict | None:
+    """The newest run that did the work. A run can end green with its suite
+    skipped (the nightly on an unchanged commit), so where automated.tsv names
+    a job, that job has to have executed."""
+    api = f"repos/{repo}/actions"
+    runs = get(
+        f"{api}/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=10"
+    )["workflow_runs"]
+    for run in runs:
+        if run["conclusion"] in {"skipped", "cancelled"}:
+            continue
+        if not wf["job"]:
+            return run
+        jobs = get(f"{api}/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        if any(
+            j["name"].startswith(wf["job"])
+            and j["conclusion"] not in {"skipped", "cancelled"}
+            for j in jobs
+        ):
+            return run
+    return None
+
+
+def last_runs(
+    base: Path, repo: str, today: str, get: Callable[[str], dict] = gh_json
+) -> list[tuple[str, str]]:
+    """(problem or "", line) per automated check, read from GitHub. One that
+    cannot be read is a line of its own; the others are still reported."""
     out = []
     for wf in read_tsv(base / "docs/checks/automated.tsv")[1]:
-        url = f"repos/{repo}/actions/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=1"
-        got = subprocess.run(
-            ["gh", "api", url], capture_output=True, text=True, timeout=60
-        )
-        if got.returncode:
-            raise RuntimeError(f"{wf['workflow']}: {got.stderr.strip()[:200]}")
-        runs = json.loads(got.stdout)["workflow_runs"]
-        out.append(run_line(wf, runs[0] if runs else None, today))
+        try:
+            out.append(run_line(wf, last_real_run(wf, repo, get), today))
+        except (
+            RuntimeError,
+            OSError,
+            subprocess.TimeoutExpired,
+            ValueError,
+            KeyError,
+        ) as exc:
+            out.append(
+                (
+                    "unread",
+                    f"{wf['what_it_checks']} (`{wf['workflow']}`): לא הצלחתי לקרוא מ-GitHub ({exc})",
+                )
+            )
     return out
 
 
 def run_line(wf: dict, run: dict | None, today: str) -> tuple[str, str]:
     name = f"{wf['what_it_checks']} (`{wf['workflow']}`)"
     if run is None:
-        return "never", f"{name}: עוד לא רצה"
+        return "never", f"{name}: לא רצה באף אחת מ-10 הריצות האחרונות"
     day = run["created_at"][:10]
     age = (dt.date.fromisoformat(today) - dt.date.fromisoformat(day)).days
     if run["conclusion"] != "success":
@@ -283,14 +337,11 @@ def write_row(path: Path, line_no: int | None, row: dict) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def head_commit(base: Path) -> str:
-    return subprocess.run(
-        ["git", "rev-parse", "--short=9", "HEAD"],
-        cwd=base,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+def commit_exists(base: Path, sha: str) -> bool:
+    got = subprocess.run(
+        ["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=base, capture_output=True
+    )
+    return got.returncode == 0
 
 
 def mark(base: Path, a: argparse.Namespace, today: str) -> int:
@@ -302,15 +353,21 @@ def mark(base: Path, a: argparse.Namespace, today: str) -> int:
         **hits[0],
         "result": a.result,
         "date": a.date or today,
-        "commit": a.commit or head_commit(base),
+        "commit": a.commit,
     }
     row["evidence"] = a.evidence
     row["note"] = a.note if a.note is not None else ""
     bad = row_faults(row, set(valid_days(base)), today)
+    if not commit_exists(base, a.commit):
+        bad.append(f"commit {a.commit} is not in this clone (git fetch origin?)")
+    if a.evidence.startswith("docs/") and not (base / a.evidence).exists():
+        bad.append(f"{a.evidence} does not exist")
     if bad:
         print("\n".join(bad), file=sys.stderr)
         return 3
     write_row(row["_path"], row["_line"], row)
+    if hits[0]["note"] and a.note is None:
+        print(f"the old note was dropped: {hits[0]['note']}")
     print(
         f"{row['_path'].relative_to(base)}:{row['_line']}: {a.item} {a.check} = {a.result}"
     )
@@ -432,6 +489,17 @@ def self_test() -> int:
         "tab-separated fields",
     )
 
+    expect("blank line", [base_rows[0], "", *base_rows[1:]], "blank line")
+    gap = load(tree([base_rows[0], "", *base_rows[1:]]))
+    if [r["_line"] for r in gap] != [2, 4, 5]:
+        fails.append(f"a blank line shifts the rows: {[r['_line'] for r in gap]}")
+    secret = dict.fromkeys(FIELDS, "") | ok
+    secret |= {"kind": "site", "item": "x", "check": "security", "prio": "1"}
+    for result, wrong in (("found", 1), ("passed", 0)):
+        got = row_faults(secret | {"result": result}, {"security"}, today)
+        if len(got) != wrong:
+            fails.append(f"security {result}: {got}")
+
     rows = load(
         tree(
             [
@@ -466,6 +534,30 @@ def self_test() -> int:
     ]
     if got != ["", "failed", "late", "never"]:
         fails.append(f"runs: {got}")
+
+    # The newest run skipped its suite, so the older failure is the answer; a
+    # workflow that cannot be read does not hide the others.
+    def fake(path: str) -> dict:
+        if "/broken.yml/" in path:
+            raise RuntimeError("503")
+        if "/jobs" in path:
+            done = "failure" if "/runs/1/" in path else "skipped"
+            return {"jobs": [{"name": "Suite 1/2", "conclusion": done}]}
+        return {
+            "workflow_runs": [
+                run | {"id": 2},
+                run | {"id": 1, "conclusion": "failure"},
+            ]
+        }
+
+    base = tree([line("/")])
+    (base / "docs/checks/automated.tsv").write_text(
+        "workflow\tevent\tjob\tmax_age_days\twhat_it_checks\n"
+        "w.yml\tschedule\tSuite\t8\tx\nbroken.yml\tschedule\t\t8\ty\nw.yml\tschedule\t\t8\tz\n"
+    )
+    got = [p for p, _ in last_runs(base, "o/r", today, fake)]
+    if got != ["failed", "unread", ""]:
+        fails.append(f"last_runs: {got}")
     print("\n".join(fails) or "check_tracker self-test: PASS")
     return 1 if fails else 0
 
@@ -478,7 +570,9 @@ def main(argv: list[str]) -> int:
     )
     ap.add_argument("--base", type=Path, default=ROOT, help=argparse.SUPPRESS)
     ap.add_argument(
-        "--today", default=dt.date.today().isoformat(), help=argparse.SUPPRESS
+        "--today",
+        default=dt.datetime.now(dt.timezone.utc).date().isoformat(),
+        help=argparse.SUPPRESS,
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("validate")
@@ -494,7 +588,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("result", choices=["passed", "found"])
     p.add_argument("--evidence", required=True)
     p.add_argument("--note")
-    p.add_argument("--commit", help="the commit that was looked at; default HEAD")
+    p.add_argument(
+        "--commit", required=True, help="the commit the site ran when you looked"
+    )
     p.add_argument("--date")
     p = sub.add_parser("add")
     p.add_argument("area")
@@ -525,26 +621,18 @@ def main(argv: list[str]) -> int:
         return 1
     rows, days = load(a.base), valid_days(a.base)
     if a.cmd == "view":
+        areas = sorted({r["area"] for r in rows})
+        if a.area and a.area not in areas:
+            print(f"no area «{a.area}»; the areas are {areas}", file=sys.stderr)
+            return 3
         print(
             view([r for r in rows if a.area in (None, r["area"])], days, a.today),
             end="",
         )
         return 0
-    runs, code = None, 0
-    if a.runs:
-        try:
-            runs = last_runs(a.base, a.repo, a.today)
-        except (
-            RuntimeError,
-            OSError,
-            subprocess.TimeoutExpired,
-            ValueError,
-            KeyError,
-        ) as exc:
-            print(f"לא הצלחתי לקרוא את הריצות מ-GitHub: {exc}\n")
-            code = 4
+    runs = last_runs(a.base, a.repo, a.today) if a.runs else None
     print(report(rows, days, a.today, runs, a.next), end="")
-    return code
+    return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 
 
 if __name__ == "__main__":
