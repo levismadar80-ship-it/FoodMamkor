@@ -56,8 +56,6 @@ function MonthFacts({ data }) {
   );
 }
 
-const PERCENT = 100;
-
 /** MEH-3180: orders the business accepted and then cancelled. None → no line;
  * the server sends no numbers while the line is switched off.
  * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
@@ -66,10 +64,9 @@ function CancelledLine({ data }) {
   const cancelled = data.cancelled_by_business ?? 0;
   const accepted = data.accepted_orders ?? 0;
   if (cancelled === 0 || accepted === 0) return null;
-  const percent = Math.round((cancelled / accepted) * PERCENT);
   return (
     <p className="text-sm text-text" data-testid="orders-month-cancelled">
-      {t("cancelled", { cancelled, accepted, percent })}
+      {t("cancelled", { cancelled, accepted })}
     </p>
   );
 }
