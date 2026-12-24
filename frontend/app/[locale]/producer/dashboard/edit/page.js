@@ -471,7 +471,7 @@ function EditPageInner() {
         ? "categories"
         : !(profile.description || "").trim() || isDefaultDescription(profile.description)
           ? "bio"
-          : !isOrganizer && productsForMarker < 3
+          : !isOrganizer && productsForMarker < 3 && !hasWorkshops(profile)
             ? "products"
             : !(profile.phone || "").trim()
               ? "contact"
@@ -946,6 +946,7 @@ function EditPageInner() {
           })}
           preview={previews.products}
           marker={nextStepKey === "products" ? nextStepDot : undefined}
+          metElsewhere={hasWorkshops(profile)}
           open={openKey === "products"}
           onToggle={() => toggleKey("products")}
         >

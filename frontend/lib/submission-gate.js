@@ -78,8 +78,8 @@ export function hasWorkshops(producer) {
 
 /** MEH-4467: a host who sells workshops and has no product to point at. */
 export function sellsOnlyWorkshops(producer) {
-  const products = producer?.products?.length ?? producer?.products_count;
-  return hasWorkshops(producer) && !(Number(products) > 0);
+  const products = Number(producer?.products?.length ?? producer?.products_count) || 0;
+  return hasWorkshops(producer) && products === 0;
 }
 
 function organizerMissingItems(producer) {
