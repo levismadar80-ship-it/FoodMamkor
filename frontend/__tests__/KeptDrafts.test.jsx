@@ -112,18 +112,19 @@ describe("a text that must not come back", () => {
   });
 
   it("a photo from the first opening, after the second one was sent or typed in", () => {
-    const old = open("a", { title: "", photo: "" });
-    act(() => old.result.current[1]((v) => ({ ...v, title: "ישן" })));
-    old.unmount();
-    const again = open("a", { title: "", photo: "" });
-    act(() => again.result.current[1]((v) => ({ ...v, title: "חדש" })));
-    act(() => old.result.current[1]((v) => ({ ...v, photo: "url" })));
-    again.unmount();
-    const third = open("a", { title: "", photo: "" });
-    expect(third.result.current[0].title).toBe("חדש");
-    act(() => third.result.current[2]());
-    act(() => old.result.current[1]((v) => ({ ...v, photo: "url" })));
-    third.unmount();
+    let view = open("a", { title: "", photo: "" });
+    act(() => view.result.current[1]((v) => ({ ...v, title: "ישן" })));
+    const photoArrives = view.result.current[1];
+    view.unmount();
+    view = open("a", { title: "", photo: "" });
+    act(() => view.result.current[1]((v) => ({ ...v, title: "חדש" })));
+    act(() => photoArrives((v) => ({ ...v, photo: "url" })));
+    view.unmount();
+    view = open("a", { title: "", photo: "" });
+    expect(view.result.current[0].title).toBe("חדש");
+    act(() => view.result.current[2]());
+    act(() => photoArrives((v) => ({ ...v, photo: "url" })));
+    view.unmount();
     expect(open("a", { title: "", photo: "" }).result.current[0].title).toBe("");
   });
 
@@ -158,9 +159,9 @@ describe("a text that must not come back", () => {
     act(() => view.result.current[1]("x"));
     view.unmount();
     session.user = { id: "u1" };
-    const hers = open("a", "");
-    expect(hers.result.current[0]).toBe("x");
-    hers.unmount();
+    const utils = open("a", "");
+    expect(utils.result.current[0]).toBe("x");
+    utils.unmount();
     session.user = { id: "u2" };
     expect(open("a", "").result.current[0]).toBe("");
   });
