@@ -1,9 +1,12 @@
 // @ts-check
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import CartClient from "./CartClient";
+import { emptyPageBusinesses } from "@/lib/empty-page-businesses-ssr";
 import { buildAlternates } from "@/lib/i18n-seo";
 
-// The carts live in this browser only: nothing to prerender per visitor.
+// The carts live in this browser only: nothing to prerender per visitor. The
+// businesses an empty cart offers are the same for everyone, so the server
+// reads them: without them the heading was drawn and then removed.
 // MEH-4069 follow-up (14/12/2026): server wrapper for metadata (the
 // my-orders pattern). A personal page: not indexed.
 export async function generateMetadata({ params }) {
@@ -16,6 +19,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function CartPage() {
-  return <CartClient />;
+export default async function CartPage({ params }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  return <CartClient initialBusinesses={await emptyPageBusinesses("order")} />;
 }
