@@ -1,7 +1,8 @@
 """Every WhatsApp template has a name in words on the admin's failures page.
 
 The page (frontend/lib/whatsapp-kind.js) drops the version and looks the rest
-up in admin.whatsapp_failures.kinds; a template with no name there would read
+up in admin.whatsapp_failures.kinds, or in admin.emails.kinds for a message the
+email log names too (frontend/lib/whatsapp-kind-emails.json); a template with no name there would read
 «הודעה אחרת». Adding a template class fails here until it has a name.
 """
 
@@ -16,7 +17,8 @@ import pytest
 from app.services import whatsapp_templates
 from app.services.whatsapp_templates import WhatsAppTemplate
 
-MESSAGES = Path(__file__).resolve().parents[1] / "frontend" / "messages"
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+MESSAGES = FRONTEND / "messages"
 
 
 def _template_names() -> set[str]:
@@ -32,7 +34,9 @@ def _template_names() -> set[str]:
 @pytest.mark.parametrize("locale", ["he", "en"])
 def test_every_template_has_a_name(locale):
     data = json.loads((MESSAGES / f"{locale}.json").read_text(encoding="utf-8"))
-    kinds = data["admin"]["whatsapp_failures"]["kinds"]
+    kinds = set(data["admin"]["whatsapp_failures"]["kinds"])
+    same = json.loads((FRONTEND / "lib/whatsapp-kind-emails.json").read_text("utf-8"))
+    assert set(same.values()) <= set(data["admin"]["emails"]["kinds"])
     names = {re.sub(r"_v\d+$", "", n) for n in _template_names()}
     assert len(names) > 15  # the walk found the classes
-    assert names | {"text", "other"} == set(kinds)
+    assert names | {"text", "other"} == kinds | set(same)
