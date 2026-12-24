@@ -136,7 +136,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           ) : (
             // A town is one name: «הוד השרון» never splits across the two lines; a
             // town longer than the column ends in «…» instead of overflowing.
-            <span className="inline-block max-w-full truncate align-bottom">{where}</span>
+            <span className="inline-block max-w-full truncate align-bottom">{keepNumbersWhole(where)}</span>
           )}
         </p>
         <div className="flex items-baseline gap-2 mt-2 flex-wrap">

@@ -13,15 +13,14 @@
 import { createElement } from "react";
 
 // A time, date, price, range or phone, with a sign written against it.
-const NUMBER = /(\+?\d+(?:[.,:/\-–]\d+)*[%₪+]?)/g;
+// A token is what sits between plain spaces, so «50 shekels» joined by a no-break
+// space stays one. Latin words next to a number join its box, or «Cabernet 2021»
+// would be drawn «2021 Cabernet» in a right-to-left line.
+const NUMBER = /((?:[A-Za-z][^ \n\t]*[ \n\t]+)*[^ \n\t]*\d[^ \n\t]*(?:[ \n\t]+[A-Za-z][^ \n\t]*)*)/g;
+const HEBREW = /[\u0590-\u05FF]/;
 
-/**
- * @param {string | null | undefined} text
- * @returns {import("react").ReactNode}
- */
 export function keepNumbersWhole(text) {
-  if (!text) return text;
-  // split() with one group puts the numbers at the odd places.
+  if (!text || !HEBREW.test(text)) return text;
   const parts = text.split(NUMBER);
   if (parts.length === 1) return text;
   return parts.map((part, i) => (i % 2 ? createElement("span", { key: i, className: "inline-block" }, part) : part));

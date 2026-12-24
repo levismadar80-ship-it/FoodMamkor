@@ -17,7 +17,18 @@ describe("keepNumbersWhole", () => {
     const text = "בין 16:30-18:30, ב-24.12, ‏1,200 ₪, 20% הנחה, 052-123-4567";
     const { container } = render(createElement("p", null, keepNumbersWhole(text)));
     expect(container.textContent).toBe(text);
-    expect(boxes(container)).toEqual(["16:30-18:30", "24.12", "1,200", "20%", "052-123-4567"]);
+    expect(boxes(container)).toEqual(["16:30-18:30,", "ב-24.12,", "‏1,200", "20%", "052-123-4567"]);
+  });
+
+  it("keeps a sign and Latin words in the same box as their number", () => {
+    const text = "מ-₪50 ויין Cabernet 2021 יבש, ויטמין B12";
+    const { container } = render(createElement("p", null, keepNumbersWhole(text)));
+    expect(container.textContent).toBe(text);
+    expect(boxes(container)).toEqual(["מ-₪50", "Cabernet 2021", "B12"]);
+  });
+
+  it("leaves text with no Hebrew alone", () => {
+    expect(keepNumbersWhole("Open until 18:30")).toBe("Open until 18:30");
   });
 
   it("returns text with no number as it is", () => {
@@ -28,6 +39,6 @@ describe("keepNumbersWhole", () => {
   it("the event row boxes the time in its shortened description", () => {
     const entry = { kind: "event", id: "1", href: "/events/1", title: "שוק", date: "2026-12-24", description: "כל יום חמישי עד 18:30." };
     const { container } = render(createElement(EventEntryRow, { entry, freeLabel: "חינם", t: (k) => k }));
-    expect(boxes(container)).toContain("18:30");
+    expect(boxes(container)).toContain("18:30.");
   });
 });
