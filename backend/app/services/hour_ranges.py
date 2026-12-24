@@ -23,7 +23,8 @@ import re
 LRM = "\u200e"
 _NUMBER = r"\d+(?:[:.,]\d+)*"
 # Not a piece of a longer token: a word, an id, or a day name before the dash.
-_RANGE = re.compile(rf"(?<![\w:.,–-])({_NUMBER})–({_NUMBER})(?![\w–-])")
+# A Hebrew letter with its hyphen is a prefix, not a token: «ב-10:00–11:00».
+_RANGE = re.compile(rf"(?:(?<![\w:.,–-])|(?<=[א-ת]-))({_NUMBER})–({_NUMBER})(?![\w–-])")
 _TAG = re.compile(r"(<[^>]*>)")
 
 

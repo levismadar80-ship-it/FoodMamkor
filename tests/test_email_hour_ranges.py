@@ -13,7 +13,7 @@ import re
 import pytest
 
 from app.services import email as email_service
-from app.services.email_layout import INLINE_URL_LABEL, frame, text_to_html
+from app.services.email_layout import INLINE_URL_LABEL, _inline, frame, text_to_html
 from app.services.hour_ranges import LRM, html_ranges_ltr, plain_range, text_ranges_ltr
 
 SPAN = '<span dir="ltr" style="white-space:nowrap;">10:00–11:00</span>'
@@ -51,6 +51,17 @@ def test_links_attributes_dates_and_words_are_left_alone():
     assert text_ranges_ltr("יום ראשון–חמישי, 050-000-1001") == (
         "יום ראשון–חמישי, 050-000-1001"
     )
+
+
+def test_an_id_with_the_same_dash_is_left_alone_and_a_prefixed_hour_is_not():
+    assert text_ranges_ltr("A10–11 ו-10–11א") == "A10–11 ו-10–11א"
+    assert text_ranges_ltr("ב-10:00–11:00") == f"ב-10:00{LRM}–{LRM}11:00"
+
+
+def test_a_link_never_carries_another_sites_address_as_its_words():
+    html = _inline("בדקו כאן mehamakor.co.il/login: https://other.example/x")
+    assert ">לקישור</a>" in html
+    assert ">mehamakor" not in html and "mehamakor.co.il/login:" in html
 
 
 def test_the_text_part_that_leaves_is_marked(monkeypatch):

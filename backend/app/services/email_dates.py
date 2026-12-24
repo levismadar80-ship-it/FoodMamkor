@@ -7,7 +7,8 @@ Purpose:  The one way a customer email writes a day: «יום שישי, 08.01.20
 Touches:  nothing (pure string building).
 Does NOT: convert time zones; the caller passes an Israel day.
 Related:  services/hour_ranges.py (the hours beside it), registration_emails.py,
-          group_buy_pickup_text.py, rescue_no_show.py
+          group_buy_pickup_text.py, rescue_no_show.py. An order email
+          names a near day, without the year: product_order_outbox._day.
 History:  MEH-4467 (creation)
 """
 
