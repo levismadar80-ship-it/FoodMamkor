@@ -33,6 +33,10 @@ from app.schemas.product_options import (
     ProductOptionGroupIn,
     ProductOptionIn,
 )
+from app.services.edit_conflict import (  # MEH-3625
+    OPTION_GROUP_LINKED,
+    merge_with_newer,
+)
 
 # Hebrew for the buyer and the owner (routers/CLAUDE.md: detail= in Hebrew).
 OPTION_REQUIRED_DETAIL = "צריך לבחור בתוספות של המנה"
@@ -271,13 +275,15 @@ def create_group(
 
 
 def update_group(group: ProductOptionGroup, body: ProductOptionGroupIn) -> None:
-    """Replace the whole group. Order lines already sent keep their own copy
+    """Replace the whole group, but for what another window changed and this
+    form left alone (MEH-3625). Order lines already sent keep their own copy
     of the names and prices (product_order_items.options)."""
-    group.name = body.name  # type: ignore[assignment]
-    group.min_select = body.min_select  # type: ignore[assignment]
-    group.max_select = body.max_select  # type: ignore[assignment]
-    group.max_per_option = body.max_per_option  # type: ignore[assignment]
-    group.options = stored_options(body.options, _options(group))  # type: ignore[assignment]
+    merged = merge_with_newer(body, group_dict(group), linked=OPTION_GROUP_LINKED)
+    newer = body.model_fields_set - merged.model_fields_set
+    for field in {"name", "min_select", "max_select", "max_per_option"} - newer:
+        setattr(group, field, getattr(merged, field))
+    if "options" not in newer:
+        group.options = stored_options(merged.options, _options(group))  # type: ignore[assignment]
 
 
 def set_option_stock(

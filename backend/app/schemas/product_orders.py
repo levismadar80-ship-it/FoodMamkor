@@ -30,6 +30,7 @@ from app.models.product_orders import (
     CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     CUSTOM_REQUEST_MAX_LEAD_DAYS,
 )
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 # Upper bounds that exist only so a typo cannot store nonsense: 500 orders in
 # one pickup window, or a 100,000 ₪ minimum order.
@@ -78,7 +79,7 @@ def normalize_business_id(value: str | None) -> str | None:
     return digits.zfill(BUSINESS_ID_DIGITS)
 
 
-class ProducerOrderSettingsIn(BaseModel):
+class ProducerOrderSettingsIn(SeenMixin):
     """What the owner may change. Every field is required: the settings screen
     saves the whole form, so a missing field is a client bug, not "leave it"."""
 

@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 # Sunday = 1 … Saturday = 64, the products.available_weekdays convention
 # (MEH-3618), so one mask means the same days everywhere.
@@ -115,6 +116,10 @@ class RescueScheduleIn(BaseModel):
         return DayPlan(
             pickup_start=src.pickup_start, pickup_end=src.pickup_end, qty=src.qty
         )
+
+
+class RescueScheduleEditIn(SeenMixin, RescueScheduleIn):
+    """A save also says what the form was opened with (MEH-3625)."""
 
 
 class RescueScheduleStored(RescueScheduleIn):
