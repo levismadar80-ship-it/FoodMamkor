@@ -131,7 +131,7 @@ export default async function OrdersGuidePage({ params }) {
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
-          <SeedMark size={48} className="mb-4 sm:mx-auto" />
+          <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
           <p className="mb-3 text-sm font-medium text-accent">{tBusiness("eyebrow")}</p>
           <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
