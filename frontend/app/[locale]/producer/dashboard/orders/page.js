@@ -195,6 +195,9 @@ export default function OrdersPage() {
   // start open; after, closed (isSetUp). Decided at load only (loadAll), so
   // saving never snaps a card shut under her hand.
   const setUp = Boolean(data?.setUp);
+  // MEH-4467: the board holds closed orders too, so empty is «no order yet»:
+  // nothing to sort or search, and before setup no month to sum up.
+  const noOrders = data?.orders?.length === 0;
   // MEH-4464: «הזמנות» holds group buys and bags too, so a business that
   // sells through those opens on its list, not on the site-ordering setup.
   const raw = data?.tools;
@@ -329,9 +332,9 @@ export default function OrdersPage() {
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
               <OrderPrepList orders={data.orders} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
-              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
+              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} />
               {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
-              {!staffOf && <OrderMonthCard />}
+              {!staffOf && (setUp || !noOrders) && <OrderMonthCard />}
             </OrdersWaiting>
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>

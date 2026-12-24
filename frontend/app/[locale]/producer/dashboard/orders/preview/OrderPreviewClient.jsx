@@ -73,9 +73,25 @@ const STEP_KEYS = {
   no_slots: "preview_no_slots",
 };
 
+/** What is missing, and the link that fixes it (none when the read failed).
+ * @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
+function MissingStepText({ step }) {
+  const tr = useTranslations("dashboard.producer.orders");
+  return (
+    <>
+      {tr(STEP_KEYS[step])}{" "}
+      {step !== "failed" && (
+        // MEH-4561: the address is set with her places, not on the orders tab.
+        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+          {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
+        </Link>
+      )}
+    </>
+  );
+}
+
 /** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
 export function MissingStepLine({ step }) {
-  const tr = useTranslations("dashboard.producer.orders");
   const failed = step === "failed";
   const Icon = failed ? Warning : Info;
   // REUSES: components/ui/InlineMessage.jsx — the one in-page message look.
@@ -88,15 +104,7 @@ export function MissingStepLine({ step }) {
       className="flex items-start gap-2 rounded-md px-4 py-3 mx-4 mt-2 text-start"
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
-      <span>
-        {tr(STEP_KEYS[step])}{" "}
-        {!failed && (
-          // MEH-4561: the address is set with her places, not on the orders tab.
-          <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
-            {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
-          </Link>
-        )}
-      </span>
+      <span><MissingStepText step={step} /></span>
     </InlineMessage>
   );
 }
@@ -117,8 +125,15 @@ export default function OrderPreviewClient() {
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
         {t("preview_banner")}
+        {/* MEH-4467: one band above the shop. A failed read stays an alert of
+            its own; a missing step is the band's second line. */}
+        {step && step !== "loading" && step !== "failed" && (
+          <span className="block mt-1" data-testid="order-preview-missing" data-step={step}>
+            <MissingStepText step={step} />
+          </span>
+        )}
       </PreviewBanner>
-      {step && step !== "loading" && <MissingStepLine step={step} />}
+      {step === "failed" && <MissingStepLine step={step} />}
       <PreviewModeProvider ownerOrderMenu>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         <ProducerDetail fetchPath={`/producers/${producerId}`} />

@@ -316,3 +316,29 @@ export function businessSections(p, locale, now) {
     ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
   ];
 }
+
+/** How many products the monthly check lists; the rest are a count and a link. */
+export const PRODUCTS_TO_CONFIRM = 8;
+
+/**
+ * The same facts for the owner's monthly «הכול נכון?» page (MEH-4467): only
+ * what goes stale (hours, delivery and pickup, prices, phone), no descriptions.
+ * @param {any} p the business's detail payload
+ * @param {"he" | "en"} locale
+ * @param {Date} now
+ * @returns {{ title: string, lines: string[], more: number }[]}
+ */
+export function factsToConfirm(p, locale, now) {
+  const t = translator(locale);
+  const products = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
+  const prices = products
+    .slice(0, PRODUCTS_TO_CONFIRM)
+    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
+  const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
+  return [
+    { title: t(`${HOURS}.heading`), lines: bare(twinHoursLines(p, t, now)), more: 0 },
+    { title: t(`${DELIVERY}.heading`), lines: bare(deliveryLines(p, t)), more: 0 },
+    { title: t(`${PRODUCTS}.heading`), lines: prices, more: products.length - prices.length },
+    { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean), more: 0 },
+  ].filter((group) => group.lines.length > 0);
+}

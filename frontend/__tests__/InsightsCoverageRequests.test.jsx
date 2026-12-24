@@ -66,20 +66,21 @@ beforeEach(() => {
 });
 
 describe("Insights coverage-requests card (MEH-1676)", () => {
-  it("0 requests: title + empty line, no rows", async () => {
+  it("0 requests: no card, a line in «not yet» at the foot (MEH-4467)", async () => {
     mockApi({ ...baseAnalytics, coverage_requests: [] });
     renderPage();
-    const card = await screen.findByTestId("coverage-requests-card");
-    expect(card).toHaveTextContent(T.title);
-    expect(card).toHaveTextContent(T.empty);
+    const line = await screen.findByTestId("insights-not-yet-coverage_requests");
+    expect(line).toHaveTextContent(T.title);
+    expect(line).toHaveTextContent(T.empty);
+    expect(screen.queryByTestId("coverage-requests-card")).toBeNull();
     expect(screen.queryAllByTestId("coverage-request-row")).toHaveLength(0);
   });
 
   it("key missing (older payload): same as 0, page does not crash", async () => {
     mockApi({ ...baseAnalytics });
     renderPage();
-    const card = await screen.findByTestId("coverage-requests-card");
-    expect(card).toHaveTextContent(T.empty);
+    const line = await screen.findByTestId("insights-not-yet-coverage_requests");
+    expect(line).toHaveTextContent(T.empty);
   });
 
   it("1 request: one row with the city and the singular count", async () => {

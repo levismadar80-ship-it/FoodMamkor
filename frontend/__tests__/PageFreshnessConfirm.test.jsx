@@ -40,6 +40,20 @@ describe("page freshness confirm page", () => {
     expect(screen.getByRole("link", { name: t.cta_update }).getAttribute("href")).toBe("/producer/dashboard");
   });
 
+  it("with her shop's facts: they stand above the buttons and still nothing is posted (MEH-4467)", async () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <ConfirmClient token="tok"><p>יום א׳ 9:00–13:00</p></ConfirmClient>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(t.ask_shown)).toBeTruthy();
+    expect(screen.queryByText(t.ask_body)).toBeNull();
+    const facts = screen.getByText("יום א׳ 9:00–13:00");
+    expect(facts.compareDocumentPosition(screen.getByRole("button", { name: t.cta_yes })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("pressing «כן, הכול נכון» posts the token once and thanks her", async () => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-2");

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
+import AiAppearancesCard, { noAiAppearances } from "@/components/producer/AiAppearancesCard";
 
 // MEH-4610 — «עוזרי AI הציגו אתכם». States: no key (older payload, hidden),
 // nothing counted (empty line), one assistant, many assistants with the
@@ -31,10 +31,14 @@ describe("AiAppearancesCard", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("shows the empty line when no assistant showed the business", () => {
-    render(<AiAppearancesCard appearances={{ last_7d: empty, last_30d: empty }} period="last_7d" />);
-    expect(screen.getByTestId("insights-ai-appearances-empty")).toBeTruthy();
-    expect(screen.queryByTestId("insights-ai-appearances-shown")).toBeNull();
+  it("no assistant showed the business: no card, and the page is told so (MEH-4467)", () => {
+    const none = { last_7d: empty, last_30d: payload.last_30d };
+    const { container } = render(<AiAppearancesCard appearances={none} period="last_7d" />);
+    expect(container.innerHTML).toBe("");
+    expect(noAiAppearances(none, "last_7d")).toBe(true);
+    // Per period: the 30 days have rows. An older payload is not «empty».
+    expect(noAiAppearances(none, "last_30d")).toBe(false);
+    expect(noAiAppearances(undefined, "last_7d")).toBe(false);
   });
 
   it("one assistant: its row and the 7-day totals", () => {

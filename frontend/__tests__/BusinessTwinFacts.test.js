@@ -10,6 +10,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { buildBusinessMd } from "@/lib/agent-twins";
+import { factsToConfirm, PRODUCTS_TO_CONFIRM } from "@/lib/business-twin-facts";
 
 const NOW = new Date("2026-12-22T10:00:00Z");
 const BASE = { slug: "farm", name: "משק", city: "אומץ", categories: [], availability_state: "accepting_orders" };
@@ -207,4 +208,30 @@ it("the English twin has English labels", () => {
   const body = md({ products: [product({ price_min: "60" })], opening_hours: "Sun 08:00-16:00", offers_delivery: true }, "en");
   expect(body).toContain("https://mehamakor.co.il/en/farm");
   expect(body.split("\n").filter((l) => l.startsWith("## ")).join()).not.toMatch(/[א-ת]/);
+});
+
+describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
+  const facts = (/** @type {any} */ extra) => factsToConfirm({ ...BASE, ...extra }, "he", NOW);
+
+  it("0 facts: no group at all, so the page asks its question alone", () => {
+    expect(facts({ products: [], delivery_areas: [], locations: [] })).toEqual([]);
+  });
+
+  it("1 of each: hours, delivery, a price without the description, the phone", () => {
+    const groups = facts({
+      opening_hours: "Mon 08:00-16:00", phone: "0546670415", offers_delivery: true, delivery_areas: [area("חדרה", { delivery_fee: 20 })],
+      products: [product({ price_min: 55, price_max: 55, description: "כתית מעולה" })],
+    });
+    expect(groups.map((g) => g.lines[0]?.replace(/\u00a0/g, " "))).toEqual([
+      "פתוח למבקרים: שני 08:00–16:00", expect.stringContaining("20"), expect.stringMatching(/^שמן זית: .*55/), "0546670415",
+    ]);
+    expect(groups.flatMap((g) => g.lines).join()).not.toMatch(/^- |כתית/);
+  });
+
+  it("many products: the first ones and how many are left", () => {
+    const products = Array.from({ length: PRODUCTS_TO_CONFIRM + 3 }, (_, i) => product({ name: `מוצר ${i}` }));
+    const [group] = facts({ products });
+    expect(group.lines).toHaveLength(PRODUCTS_TO_CONFIRM);
+    expect(group.more).toBe(3);
+  });
 });

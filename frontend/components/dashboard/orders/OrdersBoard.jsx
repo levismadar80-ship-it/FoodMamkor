@@ -196,9 +196,9 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean }} props
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -232,7 +232,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const shownKind = kinds.includes(/** @type {any} */ (kind)) ? kind : "all";
   return (
     <section className="space-y-3" data-testid="orders-board">
-      <OrderSearchField search={search} />
+      {searchable && <OrderSearchField search={search} />}
       {search.active ? (
         <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
