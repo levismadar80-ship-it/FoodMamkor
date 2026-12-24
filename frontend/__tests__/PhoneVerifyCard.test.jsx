@@ -534,3 +534,11 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     expect(screen.queryByTestId("phone-verify-number")).toBeNull();
   });
 });
+
+describe("PhoneVerifyCard — after a send (MEH-4467)", () => {
+  it("the focus moves to the code box", async () => {
+    render(<PhoneVerifyCard />);
+    await click(sendBtn());
+    expect(document.activeElement).toBe(codeInput());
+  });
+});

@@ -45,7 +45,7 @@ existing classes — do not regenerate equivalents.
 | `.action-ghost` / `.action-ghost-on-dark` | Ghost-button primitives |
 | `.nav-pill-glass` | Floating-nav surface. **Solid since MEH-4161** (03/12): no `backdrop-filter`, which glitches inside fixed/sticky chrome on iOS Safari (WebKit bug 298709). The name is kept; `NoBackdropBlurGuard.test.js` bans blur app-wide |
 | S14 texture / scrim primitives | Photography+Texture Hybrid — hero scrim, alpha overlays (see `globals.css` MEH-788 block) |
-| `.btn-whatsapp` / `.btn-whatsapp-outline` / `.bg-whatsapp` | Single source for `#25D366`. Don't hard-code the hex |
+| `.btn-whatsapp` / `.bg-whatsapp` | Single source for `#25D366`. Don't hard-code the hex |
 | `.font-english` | **Cormorant Garamond** — explicitly NOT tokenized (`DESIGN.md:206`). Latin/numeric accents only |
 
 ---

@@ -127,6 +127,14 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     return () => clearTimeout(id);
   }, [cooldown]);
 
+  // After a send she should be in the code box, not on a greyed-out button.
+  const focusCodeRef = useRef(false);
+  useEffect(() => {
+    if (!codeSent || sending || !focusCodeRef.current) return;
+    focusCodeRef.current = false;
+    document.getElementById("otp-code")?.focus();
+  }, [codeSent, sending]);
+
   const handleSend = async () => {
     if (sending || cooldown > 0) return;
     setSending(true);
@@ -134,6 +142,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     try {
       await api.post(base);
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
+      focusCodeRef.current = true;
       setCodeSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
       rememberOtpSent(sentKey);
@@ -286,14 +295,14 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
         </div>
       )}
 
-      {/* One node in one slot, so a keyboard user keeps her place after sending. */}
-      {sendButton}
-
       {error && (
         <InlineMessage size="xs" className="font-medium mt-3">
           {error}
         </InlineMessage>
       )}
+
+      {/* One node in one slot, so a keyboard user keeps her place after sending. */}
+      {sendButton}
     </div>
   );
 }
