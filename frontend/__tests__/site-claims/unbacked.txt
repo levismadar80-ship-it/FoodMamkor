@@ -821,8 +821,6 @@ join.compare.rows.seen.social 8d3cc403d579
 join.compare.rows.seen.topic d565b876628e
 join.cta 2ed155bea5b8
 join.demo.heading ce805654aac3
-join.demo.product_city f611a1b498ff
-join.demo.product_name 71c541d17ae7
 join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
 join.eyebrow 8e6a2a76d2ad
