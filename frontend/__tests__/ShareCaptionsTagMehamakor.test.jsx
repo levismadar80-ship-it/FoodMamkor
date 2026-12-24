@@ -77,7 +77,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
   });
 
   it("feed post: the copied text and the share-sheet text end with the tag, after the link", async () => {
-    apiMock.get.mockResolvedValue({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] });
+    // A site with no ordering: only her product list answers.
+    apiMock.get.mockImplementation((url) => url === "/producers/me/products"
+      ? Promise.resolve({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] })
+      : Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } })));
     render(<FeedPostCanvas producer={producer} />);
     const shareBtn = await screen.findByTestId("feed-post-share");
     await waitFor(() => expect(shareBtn).not.toBeDisabled());
