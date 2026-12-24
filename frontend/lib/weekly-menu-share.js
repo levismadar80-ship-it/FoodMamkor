@@ -80,6 +80,21 @@ function weekOffers(menu, now) {
 }
 
 /**
+ * The products on the menu that cannot be ordered for any of the seven days,
+ * for the ready post «מה יש השבוע». A menu with no open day at all says
+ * nothing about a product (she may sell only at the counter), so it rules
+ * out none.
+ * @param {any} menu
+ * @param {Date} [now]
+ * @returns {string[]}
+ */
+export function notThisWeek(menu, now = new Date()) {
+  if (weekDays(menu, now).length === 0) return [];
+  const offered = new Set(weekOffers(menu, now).map((o) => o.product.id));
+  return (menu.products ?? []).filter((/** @type {any} */ p) => !offered.has(p.id)).map((/** @type {any} */ p) => String(p.id));
+}
+
+/**
  * The message, or null when there is nothing to offer this week (no product
  * in stock, or no day any of them can be ordered for).
  * @param {{

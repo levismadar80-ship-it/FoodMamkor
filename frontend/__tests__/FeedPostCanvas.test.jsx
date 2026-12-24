@@ -58,6 +58,10 @@ describe("lib/share-post", () => {
   });
 });
 
+const off = () => Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } }));
+/** Her products, at a site with no ordering (its routes answer 404). @param {any[]} data */
+const site = (data) => (/** @type {string} */ url) => (url === "/producers/me/products" ? Promise.resolve({ data }) : off());
+
 describe("FeedPostCanvas", () => {
   beforeEach(() => {
     apiMock.get.mockReset();
@@ -65,7 +69,7 @@ describe("FeedPostCanvas", () => {
   });
 
   it("0 products: empty state with a link to the price list, no canvas", async () => {
-    apiMock.get.mockResolvedValue({ data: [] });
+    apiMock.get.mockImplementation(site([]));
     render(<FeedPostCanvas producer={producer} />);
     const empty = await screen.findByTestId("feed-post-empty");
     expect(empty.querySelector("a").getAttribute("href")).toBe("/producer/dashboard/edit#products");
@@ -74,7 +78,7 @@ describe("FeedPostCanvas", () => {
   });
 
   it("a failed load says so and offers a retry that fetches again", async () => {
-    apiMock.get.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce({ data: [product("a", "לחם", 28)] });
+    apiMock.get.mockImplementation(site([product("a", "לחם", 28)])).mockRejectedValueOnce(new Error("x"));
     render(<FeedPostCanvas producer={producer} />);
     fireEvent.click(await screen.findByRole("button", { name: /retry/ }));
     expect(await screen.findByTestId("feed-post-canvas")).toBeTruthy();
@@ -82,7 +86,7 @@ describe("FeedPostCanvas", () => {
   });
 
   it("1 product: week caption lists it; «מוצר חדש» shows no picker", async () => {
-    apiMock.get.mockResolvedValue({ data: [product("a", "לחם", 28)] });
+    apiMock.get.mockImplementation(site([product("a", "לחם", 28)]));
     render(<FeedPostCanvas producer={producer} />);
     const caption = await screen.findByTestId("feed-post-caption");
     expect(caption.textContent).toContain("caption_week");
@@ -94,14 +98,14 @@ describe("FeedPostCanvas", () => {
   });
 
   it("the caption ends with the tag of Mehamakor's Instagram (Sapir 22/12)", async () => {
-    apiMock.get.mockResolvedValue({ data: [product("a", "לחם", 28)] });
+    apiMock.get.mockImplementation(site([product("a", "לחם", 28)]));
     render(<FeedPostCanvas producer={producer} />);
     const caption = await screen.findByTestId("feed-post-caption");
     expect(caption.textContent.trim().endsWith('story.canvas.owner.tag_line{"handle":"@mehamakor"}')).toBe(true);
   });
 
   it("many products: the week caption carries only the first three; the picker opens on «מוצר חדש»", async () => {
-    apiMock.get.mockResolvedValue({ data: [1, 2, 3, 4].map((n) => product(`id${n}`, `מוצר${n}`, n)) });
+    apiMock.get.mockImplementation(site([1, 2, 3, 4].map((n) => product(`id${n}`, `מוצר${n}`, n))));
     render(<FeedPostCanvas producer={producer} />);
     const caption = await screen.findByTestId("feed-post-caption");
     expect(caption.textContent).toContain("מוצר3");
@@ -119,10 +123,23 @@ describe("FeedPostCanvas", () => {
   })) } });
   const A = "11111111-1111-4111-8111-111111111111";
   const B = "22222222-2222-4222-8222-222222222222";
-  /** @param {any} stock the answer of the ordering route, or an Error */
-  const answer = (stock) => (url) => url.endsWith("/ordering")
-    ? (stock instanceof Error ? Promise.reject(stock) : Promise.resolve(stock))
-    : Promise.resolve({ data: [product(A, "לחם", 28), product(B, "עוגה", 90)] });
+  // The order menu as the preview route answers it: one open day, three days off.
+  const DAY = 86400000;
+  const at = (/** @type {number} */ days) => new Date(Date.now() + days * DAY).toISOString();
+  const row = (/** @type {string} */ id, over = {}) => ({
+    id, name: id, image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false,
+    in_stock: true, contains_alcohol: false, available_weekdays: null, lead_days: null, serve_hours: null,
+    variants: [], option_groups: [], ships: false, ...over,
+  });
+  const menuOf = (/** @type {any[]} */ products, slots = [{ start: at(3), end: at(3), fulfilment: "pickup", alcohol_ok: true, location_id: null, zone_name: null }]) => ({
+    data: { producer_id: A, min_order_agorot: null, cancel_cutoff_hours: 24, lead_time_hours: 24, business_id_number: "1", products, slots },
+  });
+  /** @param {any} stock the answer of the ordering route, or an Error @param {any} [menu] the menu route's */
+  const answer = (stock, menu = null) => (/** @type {string} */ url) => {
+    if (url.endsWith("/ordering")) return stock instanceof Error ? Promise.reject(stock) : Promise.resolve(stock);
+    if (url.endsWith("/order-menu/preview")) return menu ? Promise.resolve(menu) : off();
+    return Promise.resolve({ data: [product(A, "לחם", 28), product(B, "עוגה", 90)] });
+  };
 
   it("a product marked sold out is not in the week post", async () => {
     apiMock.get.mockImplementation(answer(ordering([A, false], [B, true])));
@@ -140,14 +157,39 @@ describe("FeedPostCanvas", () => {
     expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
   });
 
-  it("a business with no ordering on the site (the stock read fails) gets every product", async () => {
-    apiMock.get.mockImplementation(answer(new Error("404")));
+  it("a product whose notice leaves no day this week is not in the week post", async () => {
+    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A), row(B, { lead_days: 5 })])));
+    render(<FeedPostCanvas producer={producer} />);
+    const caption = await screen.findByTestId("feed-post-caption");
+    expect(caption.textContent).toContain("לחם");
+    expect(caption.textContent).not.toContain("עוגה");
+  });
+
+  it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {
+    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)])));
+    const { unmount } = render(<FeedPostCanvas producer={producer} />);
+    expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("עוגה");
+    unmount();
+    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)], [])));
     render(<FeedPostCanvas producer={producer} />);
     expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("לחם");
   });
 
+  it("a business with no ordering on the site (404) gets every product", async () => {
+    apiMock.get.mockImplementation(site([product(A, "לחם", 28)]));
+    render(<FeedPostCanvas producer={producer} />);
+    expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("לחם");
+  });
+
+  it("a failed stock read offers a retry, never a post that may list what is gone", async () => {
+    apiMock.get.mockImplementation(answer(new Error("500")));
+    render(<FeedPostCanvas producer={producer} />);
+    expect(await screen.findByRole("button", { name: /retry/ })).toBeTruthy();
+    expect(screen.queryByTestId("feed-post-caption")).toBeNull();
+  });
+
   it("the holiday moment exists only while a holiday is near", async () => {
-    apiMock.get.mockResolvedValue({ data: [product("a", "לחם", 28)] });
+    apiMock.get.mockImplementation(site([product("a", "לחם", 28)]));
     const { unmount } = render(<FeedPostCanvas producer={producer} />);
     await screen.findByTestId("feed-post-caption");
     expect(screen.queryByTestId("feed-post-moment-holiday")).toBeNull();

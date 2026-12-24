@@ -9,7 +9,8 @@
  *           through the phone's share sheet, downloads it, or copies a caption
  *           with a tracked link.
  * Touches:  GET /producers/me/products and /producers/me/products/ordering
- *           (what she marked sold out), read only.
+ *           (what she marked sold out), and GET /producers/me/order-menu/preview
+ *           (what still has a day this week), read only.
  * Does NOT: draw (feed-post-draw.js), pick products or build links
  *           (lib/share-post.js), or own navigator.share (lib/share-link.js,
  *           shareFile).
@@ -26,10 +27,12 @@ import { copyText } from "@/lib/clipboard";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
+import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
 import { shareFile } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import { notThisWeek } from "@/lib/weekly-menu-share";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -43,18 +46,26 @@ const HOLIDAY_AHEAD_DAYS = 21;
 const COPIED_MS = 2500;
 
 /**
- * The ids she marked sold out in «הזמנות». A business without ordering on the
- * site has no such answer: nothing is known to be sold out, and the post is
- * offered as before.
+ * The ids that cannot be sold this week: marked sold out in «הזמנות», or on
+ * the order menu with no day left (sizes out, notice, the days it is made).
+ * A 404 is a site without ordering: nothing is known to be sold out, and the
+ * post is offered as before. Any other failure is the card's own, with its
+ * «נסו שוב», never a post that may offer what is gone.
  * @returns {Promise<Set<string>>}
  */
 async function loadSoldOut() {
+  let rows;
   try {
-    const rows = await loadProductsOrdering();
-    return new Set(rows.filter((r) => !r.in_stock).map((r) => String(r.id)));
-  } catch {
-    return new Set();
+    rows = await loadProductsOrdering();
+  } catch (/** @type {any} */ err) {
+    if (err?.response?.status === 404) return new Set();
+    throw err;
   }
+  const menu = await loadOwnerMenuPreview();
+  return new Set([
+    ...rows.filter((r) => !r.in_stock).map((r) => String(r.id)),
+    ...(menu ? notThisWeek(menu) : []),
+  ]);
 }
 
 /** The owner's products in her own order, each with `soldOut`; null while loading. */
@@ -84,7 +95,7 @@ function useOwnerProducts() {
 }
 
 /**
- * The moments on offer: the week one only while something is in stock, the
+ * The moments on offer: the week one only while something can be sold this week, the
  * holiday one only while a holiday is near.
  * @param {(k: string, v?: object) => string} t
  * @param {(k: string) => string} tHoliday
