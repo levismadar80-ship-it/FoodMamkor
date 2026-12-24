@@ -21,3 +21,12 @@ export function useCityLabel() {
   const names = useContext(PlaceNamesContext);
   return useCallback((city) => cityLabel(names, city), [names]);
 }
+
+/**
+ * The language towns and delivery days are named in: "en" where the English
+ * list was handed down, else "he".
+ * @returns {"en" | "he"}
+ */
+export function useNamesLocale() {
+  return useContext(PlaceNamesContext) ? "en" : "he";
+}

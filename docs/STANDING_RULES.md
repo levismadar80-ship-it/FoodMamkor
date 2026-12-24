@@ -234,7 +234,8 @@ load only then (code.claude.com/docs/en/memory). So:
   dependent changes in a small integration PR and record its member PRs and
   heads. Before queueing, rule 38's self-check is complete (reviewer, evidence
   lines) and the PR's own required checks (`CI gate`, `Deploy gate`,
-  `Staging health`, `Repo guards`) are green on its head. Apply `merge-queue`
+  `Staging health`, `Repo guards`) are green on its head; `Full checks` follows
+  the label (MEH-4782). Apply `merge-queue`
   last. Mergify then tests up to 5 queued PRs together on one
   `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
   runs the full E2E (WebKit core included) once for that batch; it merges
@@ -367,7 +368,8 @@ These are the cross-cutting rules:
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
-  no badge copy that repeats what the badge says («נבדק ידנית»).
+  no badge copy that repeats what the badge says («נבדק ידנית»). What a
+  business gets is «חנות», never «אתר», «עמוד» or «מיני אתר»: BRAND §11.
 - **Baskets are not the main focus** (25/11): group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).

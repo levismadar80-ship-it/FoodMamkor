@@ -146,7 +146,8 @@ A PR that adds or changes Hebrew in `frontend/messages/he.json` gets a reader th
 did not write the copy: a fresh subagent, given only the strings of each screen the
 diff touches (every string on that screen, the old ones next to the new, never the
 code). As a business owner or a customer, it says in its own words what each string
-asks or tells. A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
+asks or tells, and which words can go without losing anything (COPY_STYLE.md §9, four
+questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
 points at nothing on the screen, is rewritten and read again. The PR body records it:
 `Cold read: <who read, which screens, N strings, M fixed>`
 (`hebrew-copy-skills-guard.sh`, blocking from 17/12). Why a second reader: the
@@ -183,7 +184,7 @@ never dropped.
 ## Rule 20 — Review order: CI before adversarial (mandatory)
 
 `npm run build → pytest tests/test_api.py → rule-5a reviewer → merge`.
-Never review before CI passes.
+Never review before CI passes. A push without `merge-queue` gets only CI's light legs (MEH-4782): run `npm run build` and `scripts/prepush.sh` first.
 
 ### Exception — central components
 

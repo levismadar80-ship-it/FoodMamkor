@@ -45,6 +45,39 @@ export function getToasts() {
   return toasts;
 }
 
+/** A link action, a button action, or null when the pair is incomplete. */
+function actionOf(action) {
+  if (!action?.label) return null;
+  if (action.href) return { label: action.label, href: action.href };
+  return typeof action.onClick === "function" ? { label: action.label, onClick: action.onClick } : null;
+}
+
+/** Take one toast off now, by its store key (the Toaster's own handle). @param {string} key */
+export function closeToast(key) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.delete(key);
+  if (!toasts.some((t) => t.key === key)) return;
+  toasts = toasts.filter((t) => t.key !== key);
+  listeners.forEach((l) => l());
+}
+
+/** @param {string} key @param {number} duration */
+function startTimer(key, duration) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.set(key, setTimeout(() => closeToast(key), duration));
+}
+
+/** A toast with a button waits while a pointer or the focus is on it (WCAG 2.2.1). @param {string} key */
+export function holdToast(key) {
+  clearTimeout(keyedTimers.get(key));
+}
+
+/** …and gets its whole time again when they leave. @param {string} key */
+export function releaseToast(key) {
+  const entry = toasts.find((t) => t.key === key);
+  if (entry) startTimer(key, entry.duration);
+}
+
 /**
  * enqueue — shared core for the semantic methods. Safe on the server (no-op).
  *
@@ -66,36 +99,23 @@ function enqueue(message, type, duration, options) {
     options && options.id != null ? `id:${options.id}` : `msg:${type}:${message}`;
   const id = `${key}#${nextId++}`;
   const existing = toasts.find((t) => t.key === key);
-  const action =
-    options && options.action && options.action.label && (options.action.href || options.action.onClick)
-      ? { label: options.action.label, href: options.action.href, onClick: options.action.onClick }
-      : null;
+  const action = actionOf(options?.action);
   // `icon` is opaque to the store. null → Toaster falls back to the
   // default icon for `type`. A truthy node overrides that default.
   const icon = options && options.icon != null ? options.icon : null;
   // Keep the existing entry's React key so the Toaster updates it in place
   // (no exit/enter flicker) rather than remounting it.
-  const entry = { id: existing ? existing.id : id, key, message, type, icon, action };
+  const entry = { id: existing ? existing.id : id, key, message, type, icon, action, duration };
   toasts = existing
     ? toasts.map((t) => (t.key === key ? entry : t))
     : [...toasts, entry];
   listeners.forEach((l) => l());
-  clearTimeout(keyedTimers.get(key));
-  keyedTimers.set(key, setTimeout(() => closeKey(key), duration));
-}
-
-/** @param {string} key */
-function closeKey(key) {
-  clearTimeout(keyedTimers.get(key));
-  keyedTimers.delete(key);
-  if (!toasts.some((t) => t.key === key)) return;
-  toasts = toasts.filter((t) => t.key !== key);
-  listeners.forEach((l) => l());
+  startTimer(key, duration);
 }
 
 /** Close the toast raised with this `options.id` now. @param {string} id */
 export function dismissToast(id) {
-  closeKey(`id:${id}`);
+  closeToast(`id:${id}`);
 }
 
 /**

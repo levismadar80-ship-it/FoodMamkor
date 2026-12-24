@@ -148,7 +148,7 @@ def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
         # Product orders stay open on this track and keep their commission
         # (docs/PRICING.md, Sapir 15/12), so «free» is said of the page alone.
         return (
-            "רק העמוד: העמוד עצמו בחינם, ואפשר להמשיך לקבל הזמנות מוצרים. "
+            "רק החנות: החנות עצמה בחינם, ואפשר להמשיך לקבל הזמנות מוצרים. "
             "אי אפשר לפתוח הרשמות בתשלום או קבוצות רכישה חדשות"
             f"{', או לפרסם סל הפתעה חדש' if _bags_on() else ''}. "
             "הרשמות וקבוצות שכבר פתוחות ממשיכות כרגיל, ועליהן ועל הזמנות מוצרים "
@@ -175,7 +175,7 @@ def _threshold_words(pl: PriceList) -> str:
 
 def _no_choice_words(ends_on: date, pl: PriceList) -> str:
     return (
-        f"אם לא תבחרו עד {_notice_day(ends_on)}, תעברו למסלול «רק העמוד», "
+        f"אם לא תבחרו עד {_notice_day(ends_on)}, תעברו למסלול «רק החנות», "
         f"עם עמלה של {_percent(pl.paid_booking_percent)} על הזמנות בתשלום, "
         "ולא תוכלו לפתוח הרשמות בתשלום או קבוצות רכישה חדשות."
     )
@@ -205,7 +205,7 @@ def build_notice_email(
             f"{track_words('commission', pl, joiner=True)}.\n\n"
             f"{limits}"
             f"אין צורך לבחור או לעשות דבר. {kept}"
-            "אפשר גם להישאר רק עם העמוד: באותה עמלה מופחתת, ובלי לפתוח "
+            "אפשר גם להישאר רק עם החנות: באותה עמלה מופחתת, ובלי לפתוח "
             "הרשמות בתשלום וקבוצות רכישה חדשות. "
             f"בוחרים בזה עד {_notice_day(ends_on)}: {_choose_link()}"
         )

@@ -27,6 +27,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
+from app.services.human_check import require_human  # MEH-4467
 from app.services.image_ownership import owner_key  # MEH-3247
 from app.services.image_mirror import schedule_mirror  # MEH-4190
 from app.utils.db_worker import run_db_worker_for_session
@@ -613,6 +614,7 @@ async def upload_request_photo(request: Request, file: UploadFile) -> dict[str, 
     """
     from app.services import request_photos, review_photos
 
+    await asyncio.to_thread(require_human, request, "request_photo")
     contents = await read_validated_image(file)
     kind = _sniff_image_type(contents[:32]) or ""
     try:

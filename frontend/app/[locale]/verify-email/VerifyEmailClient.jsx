@@ -105,7 +105,7 @@ function VerifyEmailContent() {
       return;
     }
     api
-      .get("/auth/verify-email", { params: { token } })
+      .post("/auth/verify-email", { token })
       .then(async (res) => {
         const landing = await signInFromLink(res?.data?.access_token);
         setLinkLanding(landing);

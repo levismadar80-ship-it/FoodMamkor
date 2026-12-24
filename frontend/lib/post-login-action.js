@@ -1,14 +1,15 @@
 // @ts-check
 /**
  * Post-login action queue. Stores one pending action in sessionStorage
- * so a guest tap on "save" can be replayed after authentication.
+ * so a guest tap on "save" that the browser list refused (full, or storage
+ * blocked) can be replayed after authentication.
  *
  * Format: a single string key `post_login_action` holding
  *   "{verb}:{payload}" — currently only "favorite:{producer_id}".
  *
  * Kept in sessionStorage (not localStorage) so a closed tab clears the
  * intent — stale replay is worse than a missed one. The consumer is
- * AuthContext; the producer is ProducerCard's heart button.
+ * guest-favorites.js getIdsToMove; the producer is use-guest-heart.js (MEH-4785).
  */
 
 const KEY = "post_login_action";

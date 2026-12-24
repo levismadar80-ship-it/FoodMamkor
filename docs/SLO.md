@@ -41,18 +41,27 @@ read through search results), for three quarters of real visits over 28 days:
 So the site meets all three, and Safari on iPhone misses the third. That row is
 only about 40 recorded taps from 26 visits. Among them, three taps on /producers
 that read 11 to 15 seconds, all on 09/12 and on one release, unexplained and not
-seen since. On the home page nearly all the slow taps read 430 to 530 ms, in
-several releases, and look like opening a business page from its card. In the
-ones that say where the time went, nearly all of it (440 to 500 ms) is after our
-code answered the tap, while the browser draws the new page.
+seen since. The others mostly read 430 to 530 ms, in several releases, all on
+Safari 26. Safari 27 has few readings so far: 16 to 48 ms, and one of 224.
 
-**The part of that wait we found (23/12, Chromium slowed 6 times, not an
-iPhone):** a value written on `<html>` makes the browser work out every element
-again. `--home-dock`, `--bottom-nav-clearance` and `--section-nav-h` were each
-written or removed there just after the new page was added, so the page was worked
-out up to three times. A value on `<html>` goes in the same step as the page it
-belongs to (a layout effect), or comes from globals.css and is not written at all.
-How much an iPhone gains is read here again after the release that carries the fix.
+**Where those taps are (read tap by tap on 23/12):** on the business page itself,
+on blank space, on text and on gallery photos, not on the card that opens it.
+Sentry files a tap under the page the visit began on, so they look like taps on
+the home page. Our code answers in 1 to 15 ms; the other 440 to 500 ms are before
+the browser's next picture. Of five we followed in full, two came in the same
+quarter of a second as a move to another page. The cause is not proven: part of
+it can be Safari itself, which has had bugs in this measure (WebKit 305251, read
+through search results only). Next time, read Safari 26 and 27 apart
+(`browser.version`) before looking for a cause in our code.
+
+**A rule we learned on the way (Chromium slowed down, not an iPhone):** a value
+written on `<html>` makes the browser work out every element again.
+`--home-dock`, `--bottom-nav-clearance` and `--section-nav-h` were each written or
+removed there just after a new page was added, so the page was worked out up to
+three times. Remove such a value in the same step as the page it belongs to (a
+layout effect), write it after the paint, or put the usual value in globals.css
+and write nothing. This makes opening a business page lighter; it is not known to
+change the iPhone row above.
 
 - Each number is judged by its own readings, at least 200 by Sentry's estimate
   (about 20 recorded). A browser that does not report one, or hardly does (Safari
@@ -98,7 +107,23 @@ A release in the last day → run the check below. No release → `docs/MONITORI
 
 ## After a release
 
-30 to 60 minutes after production runs the new commit:
+`.github/workflows/release-check.yml` does this every hour for the first day of
+a release (`scripts/release/release_check.py`, Sapir's choice of 23/12/2026). It
+reads the counts from Sentry with a read-only token, compares them with the
+last release that met both targets, and:
+
+- ROLL BACK opens one GitHub issue assigned to the owner, so her phone gets it.
+- WATCH opens it only when it still holds two hours after the release.
+- KEEP within the targets closes the issue, also after the first day, or once a
+  roll-back put the earlier release back.
+- Each verdict is reported once for a release. The verdict of every run is in
+  the run's log.
+- No answer (token refused, nothing in Sentry) opens its own issue and turns the
+  run red. It never counts as KEEP.
+
+It never rolls back by itself. The baseline needs 500 requests.
+
+By hand, when the workflow is off or for an older release:
 
 1. `python scripts/release/reliability.py queries --new <new sha> --old <old sha>`
    prints the Sentry searches. The thread runs them through the Sentry connector.

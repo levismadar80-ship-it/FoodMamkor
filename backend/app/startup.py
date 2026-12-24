@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 import asyncio
 import os
 from typing import Any
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -956,23 +956,26 @@ def _run_product_order_jobs() -> None:
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_order_sweeper import expire_due
+    from app.services.product_order_unreached_alert import alert_unreached
 
     # Each step on its own session and its own guard: an expiry that keeps
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
     # MEH-3216 follow-up: after expiry (which can free a full slot), the
     # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
-    for step in (expire_due, notify_freed, dispatch_due, dispatch_destinations):
+    # MEH-4467: last, an order nobody at the business heard about (admin email).
+    # MEH-4146: the named steps are the cron's own doing, not a request's, so
+    # outside production they run where nothing is queued or sent.
+    own = {
+        expire_due: "product-orders-expiry",
+        notify_freed: "product-orders-slot-alerts",
+        alert_unreached: "product-orders-unreached",
+    }
+    lanes = (dispatch_due, dispatch_destinations)
+    for step in (expire_due, notify_freed, *lanes, alert_unreached):
         db = SessionLocal()
         try:
-            if step is expire_due:
-                # MEH-4146: an expiry is the cron's own doing, not a request's.
-                with scheduled_job("product-orders-expiry"):
-                    step(db)
-            elif step is notify_freed:
-                with scheduled_job("product-orders-slot-alerts"):
-                    step(db)
-            else:
+            with scheduled_job(own[step]) if step in own else nullcontext():
                 step(db)
         except Exception as exc:
             capture_background_exception(exc, task="product_orders")

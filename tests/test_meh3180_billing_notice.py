@@ -25,6 +25,8 @@ SENT_AT = datetime(2027, 3, 2, 10, tzinfo=timezone.utc)
 SENT_ON = date(2027, 3, 2)
 LAST_DAY = date(2027, 5, 1)
 FIRST_DAY = date(2027, 5, 2)
+# The list in force on the first charged day: the one a notice names.
+VERSION = pricing.price_list_on(FIRST_DAY).version
 
 
 @pytest.fixture
@@ -84,7 +86,7 @@ def send(client, admin, owner):
     )
 
 
-def choose(client, owner, track, version=1):
+def choose(client, owner, track, version=VERSION):
     return client.post(
         "/producers/me/billing/track",
         json={"track": track, "price_list_version": version},
@@ -280,7 +282,7 @@ def test_page_only_does_not_promise_orders_free_of_commission():
     _, reminder = billing_notice.build_reminder_email(
         "א", LAST_DAY, None, pl, joiner=False
     )
-    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in reminder
+    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in reminder
     assert "- מנוי חודשי: 49 ₪ לחודש" in reminder  # the options, not only the ask
     assert "נמוך מ-1,000 ₪, אין עמלה" in reminder
 
@@ -293,9 +295,9 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "2% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
+    assert "3% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
     assert "אין צורך לבחור או לעשות דבר" in body
-    assert "אפשר גם להישאר רק עם העמוד" in body  # §11 «launch»
+    assert "אפשר גם להישאר רק עם החנות" in body  # §11 «launch»
     assert "5%" not in body
     view = account(client, owner)
     assert view["must_choose"] is False
@@ -324,7 +326,7 @@ def test_no_answer_by_the_last_day_leaves_the_page_only(
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in body
+    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in body
     assert "אין צורך לעשות דבר" not in body
 
     clock(LAST_DAY)  # the last day is still inside the notice
@@ -358,7 +360,7 @@ def test_a_choice_starts_the_day_after_the_notice(
     assert (view["track"], view["track_starts_on"]) == (track, "2027-05-02")
     assert state(db, owner) == "notice"  # nothing changes before the notice ends
     row = db.query(BillingTrack).one()
-    assert (row.chosen_by_user_id, row.price_list_version) == (owner.id, 1)
+    assert (row.chosen_by_user_id, row.price_list_version) == (owner.id, VERSION)
 
     clock(FIRST_DAY)
     billing_notice.end_due_notices(db)
@@ -392,7 +394,7 @@ def test_a_choice_on_other_prices_is_refused(
     client, db, admin, owner, notices_open, later_joiner
 ):
     send(client, admin, owner)
-    answer = choose(client, owner, "commission", version=2)
+    answer = choose(client, owner, "commission", version=VERSION + 1)
     assert answer.json()["detail"]["code"] == "billing_prices_changed"
     assert tracks(db) == []
 

@@ -9,6 +9,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import { ORDER_AGAIN_HINT_KEY } from "../lib/order-again-hint.js";
+import { getGuestFavoriteIds } from "../lib/guest-favorites.js";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
@@ -33,10 +34,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   setFavoritedLocal: vi.fn(),
 }));
 
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 vi.mock("../lib/toast.js", () => {
   const showToast = vi.fn();
@@ -211,9 +208,12 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
   it("flag true → logout(): flag cleared, token removed", async () => {
     await bootUnreachable();
     localStorage.setItem(ORDER_AGAIN_HINT_KEY, "1");
+    localStorage.setItem("guest_favorites", '["left-behind"]');
     const removeItem = vi.spyOn(Storage.prototype, "removeItem");
     try {
       fireEvent.click(screen.getByText("logout"));
+      // MEH-4785: a save that never reached this account must not reach the next.
+      expect(getGuestFavoriteIds()).toEqual([]);
       expect(screen.getByTestId("state").textContent).toBe("null|false");
       expect(localStorage.getItem("token")).toBeNull();
       const removedLocalHint = removeItem.mock.calls.some(
@@ -227,7 +227,9 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
 
   it("flag true → auth:expired event: flag cleared", async () => {
     await bootUnreachable();
+    localStorage.setItem("guest_favorites", '["still-hers"]');
     act(() => { window.dispatchEvent(new Event("auth:expired")); });
     expect(screen.getByTestId("state").textContent).toBe("null|false");
+    expect(getGuestFavoriteIds()).toEqual(["still-hers"]);
   });
 });

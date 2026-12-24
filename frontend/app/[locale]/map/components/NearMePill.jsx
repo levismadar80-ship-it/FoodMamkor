@@ -42,6 +42,7 @@ export default function NearMePill({ onClick }) {
     <IconButton
       onClick={onClick}
       data-testid="map-near-me-pill"
+      data-replay-tap="" // a tap before React runs is kept (MEH-4467)
       label={t("map.near_me_pill.aria")}
       // MEH-970 R2: `bottom` rides the sheet edge (--map-sheet-h) and animates in
       // lockstep with the sheet via --map-sheet-anim (0ms drag / 300ms snap,

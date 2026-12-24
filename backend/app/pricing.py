@@ -73,6 +73,27 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         price_change_notice_days=60,
         trial_days=90,
     ),
+    # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
+    # §11 «change» asks for price_change_notice_days of written notice. Nobody
+    # is charged yet, and the notice before billing starts (notice_days, §11
+    # «launch») names the prices of the list charged, so 3% is told in writing
+    # before anyone pays it. A change after billing starts has no such notice.
+    2: PriceList(
+        version=2,
+        effective_from="2027-01-01",
+        subscription_monthly_agorot=49 * AGOROT_PER_SHEKEL,
+        subscription_yearly_agorot=490 * AGOROT_PER_SHEKEL,
+        paid_booking_percent=5,
+        rescue_bag_fee_agorot=2 * AGOROT_PER_SHEKEL,
+        subscriber_booking_percent=3,
+        subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
+        threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        notice_days=60,
+        launch_joiner_months=12,
+        dispute_days=14,
+        price_change_notice_days=60,
+        trial_days=90,
+    ),
 }
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is

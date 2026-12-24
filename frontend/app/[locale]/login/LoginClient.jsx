@@ -397,7 +397,7 @@ function LoginPageBody() {
                     ? "border border-danger-400"
                     : emailValid
                       ? "border border-primary"
-                      : "border border-border focus:border-primary"
+                      : "border border-control focus:border-primary"
                 }`}
               />
             </div>
@@ -451,7 +451,7 @@ function LoginPageBody() {
                     ? "border border-danger-400"
                     : passwordValidLength
                       ? "border border-primary"
-                      : "border border-border focus:border-primary"
+                      : "border border-control focus:border-primary"
                 }`}
               />
               {/* rtl-ok: eye toggle pinned to the inline-end of a dir="ltr" field (logical end-, documented exception) */}

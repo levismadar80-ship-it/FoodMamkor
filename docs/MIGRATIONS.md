@@ -297,7 +297,11 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 
 PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדשות, אחת אחת, על עותק טרי של ה-DB של staging (אותו תפקיד קריאה בלבד ואותן בדיקות כמו ב-Restore drill, MEH-1517). סיכום ה-job מראה לכל revision: כמה שניות לקחה, אילו טבלאות קיימות נכתבו מחדש (rewrite, למשל `ALTER TYPE`), והאם נכשלה על הנתונים האמיתיים (`NOT NULL` על שורות ריקות, `CHECK` על ערכים ישנים).
 
-* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה שני מקרים ירוקים וארבעה אדומים).
+* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה מקרים ירוקים ואדומים, ורץ ב-CI לפני כל בדיקה).
+* **הלוך, חזור ושוב הלוך (MEH-4467).** אחרי ה-`upgrade` הסקריפט מריץ `downgrade` וחוזר ל-`upgrade`, ומשווה את הסכמה בכל שלב: אחרי החזרה היא זהה למה שהייתה, ואחרי הריצה השנייה זהה לראשונה. `downgrade()` ריק שלא מחזיר כלום נכשל גם אם הפקודה עברה. כך עושה GitLab. מה שלא נבדק: שהנתונים עצמם חוזרים (רק הסכמה מושווית). כל revision רצה לבד, גם כשיש כמה heads.
+* **כשעותק staging שונה ממה שה-revisions בונות**, החזרה תקינה גם אם היא מגיעה למה שהן בונות, וההבדל מודפס כ-notice. כך CHECK ש-Postgres מנסח אחרת אחרי שחזור לא נכשל, ושינוי שנעשה ב-staging ביד לא נזקף לחובת ה-PR.
+* revision שבאמת אי אפשר להחזיר כותב בקובץ `# no-way-back: <למה, ומה עושים במקום>`; בלי סיבה זה לא נספר, והסיבה מודפסת בסיכום.
+* **חוסם מיזוג:** התור (`.mergify.yml`) לא מקבל PR שנוגע ב-`backend/alembic/versions/` בלי הבדיקה הזאת ובלי squawk ירוקות.
 * נכשל על שגיאה, ועל revision שלוקחת יותר מ-180 שניות (ההנחיה של GitLab למיגרציה רגילה, docs.gitlab.com/development/migration_style_guide). ב-staging יש פחות שורות מבייצור, אז הזמן כאן הוא גבול תחתון.
 * טבלה שנכתבה מחדש היא אזהרה, לא כישלון: בייצור היא נעולה כל זמן השכתוב. אם היא גדולה, עדיף Expand-Contract.
 * בפריסה כל ה-revisions רצות בטרנזקציה אחת, אז נעילה של הראשונה מוחזקת עד סוף האחרונה. הזמן לכל revision כאן לא מראה את זה.
@@ -373,7 +377,9 @@ def upgrade() -> None:
 
 **שני runners בבת אחת (MEH-4443).** `env.py` מחכה לנעילת ה-advisory בלולאה של `pg_try_advisory_lock` שסוגרת את הטרנזקציה בין ניסיון לניסיון. `pg_advisory_lock` חוסם החזיק snapshot בזמן ההמתנה, ה-build של ה-runner הראשון חיכה לו, ו-Postgres הרג אחד מהם כ-deadlock (`test_5` ב-`tests/test_meh4275_migration_lock_timeout.py`).
 
-**squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow לא חוסם merge**: הוא לא חלק מ-`CI gate`. מי שממזג PR עם revision חדש קורא את התוצאה שלו קודם.
+**squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow חוסם merge** ל-PR עם revision, דרך תנאי התור ב-`.mergify.yml` (MEH-4467).
+
+**revision שמוחק נתונים אומר איך הם חוזרים (MEH-4467).** מחיקת טבלה (`ban-drop-table`), מחיקת עמודה (`ban-drop-column`) ומחיקת שורות (`deletes-rows`, כלל שלנו: `DELETE FROM`, `TRUNCATE` או `MERGE … THEN DELETE` ב-SQL, `scripts/ci/sql_removes_rows.py`) ו-revision שאי אפשר להפיק לה SQL (`not-renderable`) עוברות רק עם ויתור שיש בו `way back:`, למשל `# squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup`. «none» או «n/a» לא נחשבים דרך חזרה. הכלל לא רואה `UPDATE` שדורס ערכים; את זה קורא ה-reviewer של כלל 5a, ששורת ה-`Reviewer:` שלו חובה בכל PR עם revision (`pr-evidence-guard.sh`).
 
 ## כללי בסיס לכל טבלה חדשה (MEH-4460)
 
@@ -390,6 +396,12 @@ def upgrade() -> None:
 **כלל שמות לאילוצים (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12).** ‏`NAMING_CONVENTION` ב-`backend/app/database.py`: ‏`pk_<טבלה>`, ‏`fk_<טבלה>_<עמודות>_<טבלת יעד>`, ‏`uq_<טבלה>_<עמודות>`, ‏`ix_` כמו קודם. אילוצי CHECK נקראים ביד ונשארו כמו שהם. ה-revision שינה את שמות 229 האילוצים הקיימים, כל אחד לפי מה שהוא (טבלה, סוג, עמודות, טבלת יעד) ולא לפי שמו הישן, ובודק את כולם לפני השינוי הראשון.
 
 **CHECK על אורך טקסט (MEH-4443, revision `87f92b7a76b5`, 21/12).** ה-CHECK נוסף `NOT VALID`, ואחר כך כל אחד עובר `VALIDATE` רק אם אין שורה שמורה מעל הגבול. שורה ישנה ארוכה מדי לא מפילה את ה-deploy: ה-CHECK שלה נשאר `NOT VALID` (בודק שורות חדשות ומעודכנות בלבד) וה-log של ה-migration כותב «left NOT VALID». אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_len'`; שורה שחזרה מקצרים ביד ומריצים `VALIDATE CONSTRAINT`. גבול חדש שווה תמיד לגבול הגדול ביותר ש-API מקבל לאותה עמודה (`tests/test_meh4443_text_length_checks.py`).
+
+**CHECK על מחירים וכמויות (MEH-4467, revision `f4d8b1e6a3c9`, 23/12).** אותה דרך בדיוק: `NOT VALID`, ואז `VALIDATE` רק כשאין שורה שמורה שעוברת את הכלל. אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_amounts'`. שורה שחזרה מתקנים ביד ומריצים `VALIDATE CONSTRAINT`: עד אז כל עדכון שלה נדחה, גם של שדה אחר, והשרת מחזיר 500. עמודת מחיר, עמלה או כמות חדשה מקבלת CHECK באותו revision (`tests/test_meh4467_amount_checks.py`).
+
+**מסד שנולד לפני Alembic (MEH-4467, revision `e5a9c3d7f1b4`, 24/12).** ה-staging נבנה ב-`create_all` ורק אחר כך סומן ב-baseline, ולכן נשארו בו ארבעה אינדקסים חסרים, שלושה מיותרים, תשעה ערכי ברירת מחדל וסוג עמודה אחד שהקוד לא מכיר. ה-revision מביא כל מסד לצורה שה-migrations בונות, ועל מסד שכבר בצורה הזאת הוא לא עושה דבר. ה-CI בודק מסד חדש, ולכן הוא לא רואה הבדל כזה במסד חי.
+
+**תאריך לטבלה שכבר יש בה שורות (MEH-4467, revision `a6d2f8b4c1e7`, 24/12).** קודם `ADD COLUMN` בלי default, ואחריו `SET DEFAULT now()`. כך שורה ישנה נשארת NULL ורק שורה חדשה מקבלת תאריך. `ADD COLUMN … DEFAULT now()` היה כותב בכל שורה ישנה את יום ה-deploy. במודל משתמשים ב-`CreatedAt` / `UpdatedAt` (`backend/app/models/utc_datetime.py`), ו-upsert של Core קובע את `updated_at` בעצמו, כי הוא לא מריץ `onupdate`.
 
 * ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
 * ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.

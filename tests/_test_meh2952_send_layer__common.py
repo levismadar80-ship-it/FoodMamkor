@@ -578,22 +578,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "OwnerToTell.test_cause (note_failure; always False today, since note_failure returns None for a test business or owner first)",
     ),
-    # MEH-3180: the billing notice, its reminders and the track confirmation.
-    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
-        1,
-        OWN,
-        "owner.is_test or producer.is_test (always False: a test one is refused first)",
-    ),
-    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
-        1,
-        OWN,
-        "owner.is_test or producer.is_test (test)",
-    ),
-    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
-        1,
-        OWN,
-        "owner.is_test or producer.is_test (test)",
-    ),
     # MEH-3962: the owner's «tomorrow's orders» email, queued per business.
     ("services/owner_tomorrow_email.py", "send_tomorrow_emails", "enqueue_email"): (
         1,
@@ -700,6 +684,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
+    ),
+    # --- Refs MEH-4467 (23/12): a new order nobody at the business heard about ---
+    ("services/product_order_unreached_alert.py", "_alert_one", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
     ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
@@ -972,6 +962,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
+    ),
+    # --- MEH-3180: the notice before a business is charged, and its reminders ---
+    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (always False: a test owner is refused before it, NoOwnerEmail)",
+    ),
+    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
     ),
     # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
     # about storage, not about any business or user, so no test cause.

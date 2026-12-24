@@ -7,7 +7,7 @@ import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { mergeGuestFavorites } from "@/lib/guest-favorites-merge";
 import { FavoriteWithProducerSchema } from "@/lib/api-responses";
 import {
   ensureFavoritesLoaded,
@@ -24,6 +24,8 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import RecipeCard from "@/components/public/RecipeCard";
 import SaveButton from "@/components/SaveButton";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
+import GuestFavorites from "./GuestFavorites";
 import FavoritesShare from "./FavoritesShare";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
@@ -175,7 +177,7 @@ export default function FavoritesClient() {
   const today = useIsraelToday();
   // MEH-996: shared generic error copy for the failed-fetch state.
   const tError = useTranslations("error");
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, authUnreachable } = useAuth();
   const router = useRouter();
   const [favorites, setFavorites] = useState([]);
   // MEH-1359: one panel open at a time (EditAccordionCard precedent) — keeps two
@@ -199,14 +201,11 @@ export default function FavoritesClient() {
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      // MEH-2982: come back to /favorites after signing in, not to "/".
-      router.push(loginHrefBackHere());
-      return;
-    }
     if (user) {
-      api
-        .get("/users/me/favorites")
+      // MEH-4785: after what a guest saved here has reached the account, so
+      // the list read below includes it. Resolves at once with nothing to move.
+      mergeGuestFavorites(user)
+        .then(() => api.get("/users/me/favorites"))
         .then((r) => {
           // MEH-1713: Rule-19 gap — this response went straight to render
           // with no Zod parse at all, so a structurally broken payload
@@ -240,7 +239,7 @@ export default function FavoritesClient() {
         .catch(() => setLoadError(true))
         .finally(() => setLoading(false));
     }
-  }, [user, authLoading, router, attempt]);
+  }, [user, attempt]);
 
   useEffect(() => {
     if (!user) return;
@@ -497,7 +496,12 @@ export default function FavoritesClient() {
     );
   }
 
-  if (authLoading || !user) return null;
+  // MEH-4785: signed out is a list of its own, kept in this browser. A session
+  // the server could not confirm is not «signed out»: her saves are in the
+  // account, so she gets a retry and not an empty guest list.
+  if (!authLoading && !user) {
+    return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : <GuestFavorites />;
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -511,7 +515,7 @@ export default function FavoritesClient() {
         {!loading && <FavoritesShare count={visibleFavorites.length} />}
       </div>
 
-      {loading || savedLoading ? (
+      {authLoading || loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
       ) : loadError ? (
         // MEH-1479: quiet error state (no red wash) + retry button under the

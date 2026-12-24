@@ -30,11 +30,11 @@ import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } fr
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { useKeyedRead } from "@/lib/use-keyed-read";
-import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import { SkeletonRows } from "@/components/Skeleton";
+import ListLoadError from "@/components/ui/ListLoadError";
+import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Link from "@/components/ui/Link";
-import ListLoadError from "@/components/ui/ListLoadError";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -136,13 +136,9 @@ export default function ProducerDashboardBillingPage() {
       title={t("billing.title")}
     >
       {read.error ? (
-        <ListLoadError
-          testId="billing-error"
-          message={t("billing.load_error")}
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
+        <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="py-5" />
       ) : null}
-      {read.loading && <SkeletonRows count={4} lines={2} label={t("loading_data")} testId="billing-loading" />}
+      {read.loading && <SkeletonRows lines={2} label={t("loading_data")} testId="billing-loading" />}
       {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
     </DashboardPage>
   );

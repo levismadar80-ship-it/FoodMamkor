@@ -10,12 +10,14 @@
  *           1,500-line cap).
  */
 
-// MEH-1483: the backend-driven sort axis (?sort=). "newest" is the default —
-// omitted from the request so the default listing stays byte-identical to
-// today's created_at-DESC order; "rating" maps to the backend's avg_rating
-// nulls-last ordering. Two options only (over-engineering guard).
-export const SORT_DEFAULT = "newest";
-const SORT_VALUES = ["newest", "rating"];
+// MEH-1483: the backend-driven sort axis (?sort=). "daily" is the default —
+// omitted from the request: the backend's own default is an order that changes
+// each Israel day, so no business stays last (Sapir 23/12/2026; it used to be
+// newest first). "newest" is created_at DESC; "rating" maps to the backend's
+// avg_rating nulls-last ordering.
+export const SORT_DEFAULT = "daily";
+const SORT_NEWEST = "newest";
+const SORT_VALUES = [SORT_DEFAULT, SORT_NEWEST, "rating"];
 // MEH-1864: "rating" is only a legal axis once the catalog actually has
 // reviewed businesses (RATING_SORT_THRESHOLD, lib/rating-gate.js). Below the
 // threshold the option is not rendered, and a hand-typed ?sort=rating degrades
@@ -27,7 +29,7 @@ const SORT_VALUES = ["newest", "rating"];
 // radius is ever sent: sorting reorders, it never hides a row.
 export const SORT_DISTANCE = "distance";
 export function sortValuesFor(ratingSortEnabled, hasLocation = false) {
-  const values = ratingSortEnabled ? [...SORT_VALUES] : [SORT_DEFAULT];
+  const values = ratingSortEnabled ? [...SORT_VALUES] : [SORT_DEFAULT, SORT_NEWEST];
   if (hasLocation) values.push(SORT_DISTANCE);
   return values;
 }

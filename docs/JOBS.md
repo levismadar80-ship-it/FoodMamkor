@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-31 server jobs · 18 GitHub Actions schedules.
+31 server jobs · 19 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -90,6 +90,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 22 3 * *` | monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
+| `release-check.yml` | Release check | `37 * * * *` | — |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | `23 * * * *` | — |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |
 | `uptime.yml` | Uptime probe | `*/30 * * * *` | — |

@@ -102,7 +102,7 @@ describe("the order sheet", () => {
   it("open with a slot: the day and time", () => {
     wrap(<OrderSheetRepeat signedIn slot={FRIDAY_9} checked onChange={() => {}} />);
     expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe(
-      "כל יום שישי בשעה 09:00 נשלח לבית העסק את אותה הזמנה, ובית העסק יאשר אותה כמו כל הזמנה. אפשר לעצור בכל רגע מעמוד ההזמנה.",
+      "כל יום שישי בשעה 09:00 נשלח לבית העסק את אותה הזמנה לאישור. אפשר לעצור בכל רגע מעמוד ההזמנה.",
     );
   });
 

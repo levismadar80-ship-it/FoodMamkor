@@ -36,12 +36,13 @@ export default function DiscoverySort({ value, onChange, testId, distanceValue, 
   // MEH-2014 / MEH-2616: «מרחק» is never disabled; picking it without a known
   // place asks for one. MEH-1864: rating only once enough businesses carry a review.
   const options = [
+    { value: "daily", label: t("daily") },
     { value: "newest", label: t("newest") },
     ...(ratingEnabled ? [{ value: "rating", label: t("top_rated") }] : []),
     { value: distanceValue, label: t("distance") },
   ];
   // In the sheet the orders stand in the open (22/12): there are at most
-  // three, and a list hidden behind a small caret was the panel's weakest line
+  // four, and a list hidden behind a small caret was the panel's weakest line
   // (Baymard: fewer than five options are shown, not dropped down).
   if (inSheet) return (
     <FilterSheetSection title={t("short_label")}>

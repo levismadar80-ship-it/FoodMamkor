@@ -42,7 +42,6 @@ const ALLOWED = {
   "components/ReviewCardCanvas.jsx": 1,
   "components/UnverifiedEmailNotice.jsx": 1,
   "components/admin/AdminLoadError.jsx": 1,
-  "components/dashboard/RescueTab.jsx": 1,
   "components/producer/RequestReviewCard.jsx": 1,
 };
 
@@ -76,8 +75,8 @@ describe("InlineMessageGuard (MEH-3072)", () => {
     expect(countAlerts('<p role={err ? "alert" : "status"}>x</p>')).toBe(1);
     expect(countAlerts('<p role="status">x</p>')).toBe(0);
     expect(countAlerts('{/* MEH-1165: role="alert" so it is announced */}')).toBe(0);
-    // anchored to a real file: the tone-driven notice in RescueTab
-    expect(countAlerts(files.find((f) => f.rel === "components/dashboard/RescueTab.jsx").src)).toBe(1);
+    // anchored to a real file: the email notice, whose role depends on `live`
+    expect(countAlerts(files.find((f) => f.rel === "components/UnverifiedEmailNotice.jsx").src)).toBe(1);
     expect(countAlerts(files.find((f) => f.rel === OWNER).src)).toBe(0);
   });
 

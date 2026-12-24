@@ -253,7 +253,7 @@ export default function AddressSearch({
           {label}
         </label>
       )}
-      <div className="group flex items-center gap-2 bg-surface border border-border rounded-sm px-3 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
+      <div className="group flex items-center gap-2 bg-surface border border-control rounded-sm px-3 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
         <svg
           className="w-4 h-4 text-fg-muted shrink-0"
           fill="none"

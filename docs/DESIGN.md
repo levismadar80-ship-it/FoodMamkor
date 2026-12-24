@@ -21,6 +21,7 @@ colors:
   honey: "#C8821E"
   gold-on-dark: "#E7C88A"
   border: "#E5DFD3"
+  control: "#867F70"
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
   green-300: "#6FA284"
@@ -68,6 +69,7 @@ colorsDark:
   muted: "#A39C90"
   fg-muted: "#B3AC9F"
   border: "#3D3831"
+  control: "#857D70"
   green-50: "#1F2E26"
   green-100: "#21322A"
   green-500: "#367A61"
@@ -290,6 +292,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
+  Decoration only: at 1.2–1.3:1 it does not show where a field is.
+- **Control (`#867F70`):** the edge of anything a person types into or picks from
+  (`border-control`: Input, Select, Textarea, city and address search). 3:1 or
+  more on every ground, light and dark (WCAG 1.4.11, MEH-4467).
   Low-contrast by design; structure should be felt, not drawn.
 - **Green scale (`green-50` … `green-900`):** A 6-stop tint scale of the one
   brand green for systematic reference — `green-50 #EAF3DE` (badge / light
@@ -767,7 +773,9 @@ wrapper; never plain `focus:`), **solid** `primary` on cream/white — the old 4
 ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
-a destructive action. `.focus-ring` is the same look as a class. Files other
+a destructive action. `.focus-ring` is the same look as a class. In Windows
+high contrast the system drops the ring (a shadow), so `globals.css`
+`@media (forced-colors: active)` draws an outline instead. Files other
 open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
@@ -976,7 +984,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     heart, the recipe page's share/save), the seed takes the opposite
     (start-top) corner; a seed never sits under or against a control. The same plate + seed replaces every leaf placeholder for a missing
     recipe/product/event image; image-only slots (no name) get the seed alone.
-- **Inputs:** white `surface`, `text` foreground, `border` hairline, 8px
+- **Inputs:** white `surface`, `text` foreground, `control` edge, 8px
   radius. Dividers use the `border` token.
 - **Price tags / premium accents:** `accent` gold, used sparingly with
   `label-md`. The save/like ("heart") affordance is **green or gold, never a red
@@ -1755,6 +1763,33 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
   and the text a screen reader reads never changes. Guards:
   `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
+- **An order that was sent opens the flower once** (Sapir 23/12/2026). The logo's
+  flower (`playSaveBloom`, variant `flower`) opens over «נשלחה» when the order
+  page opens right after sending, never on a later visit
+  (`frontend/lib/order-sent-mark.js`). While the order is open the page reads
+  its status every 30 s and on return to the tab
+  (`frontend/lib/use-order-live.js`): the line fills to the new step (500 ms),
+  and a screen reader hears the new headline. Nothing moves under reduced
+  motion. Guard: `__tests__/OrderPageLive.test.jsx`.
+- **Photos appear softly** (Sapir 23/12/2026). A photo still loading when it
+  reaches the page fades in over 240 ms (`frontend/lib/soft-photo.js`): product
+  photos (`ui/ProductThumb.jsx`) and every `ImageWithFallback.jsx` photo
+  (gallery, recipes, reviews, portraits) that is not `priority` or eager. A photo
+  from the cache, one that is already partly drawn, and every photo under reduced
+  motion just show; the server's HTML hides nothing. Business cards keep their
+  blurred preview. Guard: `__tests__/SoftPhoto.test.jsx`.
+- **How close the cart is to the minimum order** (Sapir 23/12/2026). A business
+  with a minimum gets a thin bar over the order bar and in its card on `/cart`,
+  with the missing sum in words; the bar fills with every product. On the
+  business page it says the minimum was reached and leaves after 2.5 s; in the
+  cart it stays, so nothing moves. No minimum, or a cart already at it: no bar.
+  `frontend/components/public/MinOrderProgress.jsx`. Guard:
+  `__tests__/CartMinimumUndo.test.jsx`.
+- **A product that left the cart can come back** (Sapir 23/12/2026). Taking a
+  line out of `/cart` acts at once, folds the list up (240 ms, `useListFold`,
+  none under reduced motion) and shows a toast with an undo for 8 s, instead
+  of asking first. The undo reads the saved cart again, so a change made in
+  another tab stays. Emptying a whole cart still asks first. Guard: the same test.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under

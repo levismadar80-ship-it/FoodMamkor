@@ -148,7 +148,7 @@ export default async function PricingPage({ params }) {
                 <StepBadge onDark>1</StepBadge>
                 <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
               </div>
-              <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
+              <p className="mt-1 leading-relaxed text-background">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
@@ -256,7 +256,7 @@ export default async function PricingPage({ params }) {
           </div>
         </section>
 
-        {/* ── Never for sale (ADR-042 §7) ── */}
+        {/* ── Not for sale: never, and not today (ADR-030 Amendment) ── */}
         <section
           className="mb-10 flex items-start gap-4 rounded-lg border border-primary/20 bg-background-alt px-5 py-5 sm:px-7"
           data-testid="pricing-never"

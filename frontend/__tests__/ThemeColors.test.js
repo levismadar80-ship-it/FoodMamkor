@@ -287,6 +287,14 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
   });
 });
 
+describe("field edges (WCAG 1.4.11, MEH-4467)", () => {
+  it.each(["light", "dark"])("`control` is 3:1 or more on every ground, %s mode", (mode) => {
+    const { fill, ink } = themeColors.themeColorValues(mode);
+    for (const ground of ["background", "background-alt", "surface", "surface-card", "surface-floating"])
+      expect(contrast(ink.control, fill[ground]), ground).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("MEH-4358: the picker previews carry a whole mode of their own", () => {
   it("the light and dark preview scopes set every variable, so a page in the other mode cannot leak in", () => {
     const out = pluginOutput();
