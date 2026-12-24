@@ -66,6 +66,9 @@ const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, rou
   }
 
   if (res.status === 404 || res.status === 422) return null;
+  // «/events/mine» is the owner's own list: signed out it answers 401, and no
+  // public entity does, so the word names nothing here.
+  if (res.status === 401 && !UUID.test(id)) return null;
 
   if (!res.ok) {
     Sentry.captureMessage("SSR fetch failed", {

@@ -137,6 +137,13 @@ describe("MEH-2101 — a missing entity is a 404, an unavailable backend is not"
       }
     );
 
+    it("a signed-in list under the same address («/events/mine», 401) → notFound()", async () => {
+      serverFetch.mockResolvedValue(response(401, {}));
+      await expect(
+        generateMetadata({ params: Promise.resolve({ id: "mine", locale: "he" }) })
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+    });
+
     it("a real id whose payload lost its id still draws the page", async () => {
       const { id: _id, ...rest } = entity;
       serverFetch.mockResolvedValue(response(200, rest));
