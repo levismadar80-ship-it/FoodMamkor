@@ -558,14 +558,8 @@ function EditPageInner() {
     ) : (
       <PreviewEmpty />
     ),
-    pricing:
-      profile.top_product_name || profile.price_range ? (
-        <PreviewChips
-          items={[profile.top_product_name, profile.price_range].filter(Boolean)}
-        />
-      ) : (
-        <PreviewEmpty />
-      ),
+    // No `pricing` peek: the card's summary line already is the product and the
+    // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says "רישיון ✓" instead of a masked fragment.
@@ -982,7 +976,6 @@ function EditPageInner() {
               .filter(Boolean)
               .join(" · ") || tAcc("pricing_summary_empty")
           }
-          preview={previews.pricing}
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >

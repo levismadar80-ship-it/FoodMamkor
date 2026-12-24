@@ -1910,7 +1910,6 @@
       "related_products_heading": "Our products in this recipe",
       "producer_cta_heading": "Everything in this recipe, from {name}",
       "producer_cta_link": "Visit {name}'s page",
-      "back_to_producer": "Back to business page",
       "meta_title_not_found": "Recipe not found",
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
