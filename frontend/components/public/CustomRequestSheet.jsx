@@ -38,7 +38,8 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
-import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
+import { sameIlPhone } from "@/lib/order-sheet";
+import { answerLost, forgetSendKey, withSendKey } from "@/lib/send-once";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
@@ -96,7 +97,6 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   const auth = /** @type {any} */ (useOptionalAuth());
   const me = auth?.user ?? null;
   const [form, setForm] = useState(() => blankForm(me, ways, draft));
-  const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
@@ -120,15 +120,16 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
     setBusy(true);
     setError(null);
     try {
-      const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
-      const href = await sendCustomRequest(body);
+      const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code });
+      const href = await sendCustomRequest(withSendKey("custom", body));
+      forgetSendKey("custom", producer.id);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
       markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
-      setError(detailToMessage(res?.data?.detail) || ts("failed"));
+      setError(detailToMessage(res?.data?.detail) || ts(answerLost(res) ? "no_answer" : "failed"));
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
       setBusy(false);
     }

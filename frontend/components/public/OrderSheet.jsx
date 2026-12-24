@@ -62,6 +62,7 @@ import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliver
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
+import { answerLost, forgetSendKey, withSendKey } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
@@ -70,7 +71,6 @@ import {
   addOwnerOrder,
   cancelDeadline,
   fulfilmentsOffered,
-  newOrderKey,
   onlyPickupPlace,
   orderBody,
   pickupPlaces,
@@ -205,7 +205,6 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));
   }, [producer.id, form]);
-  const [key] = useState(newOrderKey);
   const [noteAsk, setNoteAsk] = useState(0); // MEH-4010: «צריכים שעה אחרת?» opens the note
   // MEH-3680 review: the server refused the codeless send (her phone changed
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
@@ -307,6 +306,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Not for the business adding an order: she knows where she delivers.
   const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
+  const sendKind = manual ? "manual" : "order";
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     if (inert || !slot || !quote || submitting.current) return;
@@ -316,12 +316,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     try {
       const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
       const href = await send(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, key, free }), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        withSendKey(sendKind, orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free })), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
         saveDeliveryAddress(addressAccount, currentAddress);
       }
       drafts.delete(producer.id);
+      forgetSendKey(sendKind, producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
       sentRef.current = true;
@@ -332,7 +333,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
-      setError(detailToMessage(res?.data?.detail) || t("failed"));
+      setError(detailToMessage(res?.data?.detail) || t(answerLost(res) ? "no_answer" : "failed"));
       const slotGone = res?.data?.detail?.code === "order_slot_gone" || res?.data?.detail === SLOT_GONE_DETAIL;
       if (res?.status === CONFLICT && slotGone) {
         const rejected = JSON.stringify([fulfilment, slot, place]);

@@ -230,7 +230,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
- *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
+ *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  * }} f
  */
@@ -254,7 +254,6 @@ export function orderBody(f) {
     age_declared: f.ageDeclared,
     // MEH-3933: «להזמין את זה שוב כל שבוע».
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
-    idempotency_key: f.key,
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
   };
@@ -317,9 +316,4 @@ export async function sendOrder(body) {
   const sent = SentOrder.parse(data);
   clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;
-}
-
-/** A fresh idempotency key (one per opened sheet). */
-export function newOrderKey() {
-  return crypto.randomUUID();
 }

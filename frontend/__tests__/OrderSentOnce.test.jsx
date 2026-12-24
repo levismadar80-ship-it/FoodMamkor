@@ -1,0 +1,153 @@
+/**
+ * MEH-4467: the connection drops after the order reached the server. The buyer
+ * reads that no answer came, tries again, and it stays one order: the second
+ * try carries the first one's key, also after she closed the sheet or
+ * reloaded. An edited cart is a different order and gets its own key.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+const { push, auth } = vi.hoisted(() => ({
+  push: vi.fn(),
+  auth: { user: { id: "u1", name: "דנה לוי", phone: "+972501234567", phone_verified: true } },
+}));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
+
+import api from "@/lib/api";
+import CustomRequestSheet from "@/components/public/CustomRequestSheet";
+import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { SEND_KEY_MAX_AGE_MS, withSendKey } from "@/lib/send-once";
+import { addDays } from "@/lib/order-date";
+import { israelToday } from "@/lib/israel-date";
+
+const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
+const BREAD = "0a000000-0000-4000-8000-00000000000a";
+const SENT = { data: { id: "0c000000-0000-4000-8000-00000000000c", status_token: "t".repeat(43) } };
+const MENU = {
+  producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678",
+  products: [{
+    id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800,
+    price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false,
+  }],
+  slots: [{ start: "2026-11-20T08:00:00Z", end: "2026-11-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }],
+};
+const QUOTE = { subtotal_agorot: 2800, delivery_fee_agorot: 0, total_agorot: 2800, has_estimate: false };
+const words = he.producer.detail.order_sheet;
+
+/** What each send answers, in order; a quote always answers. */
+let answers = [];
+const sends = (url = "/product-orders") => vi.mocked(api.post).mock.calls.filter(([to]) => to === url).map(([, body]) => body);
+
+const show = (sheet) =>
+  render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{sheet}</NextIntlClientProvider>);
+const openSheet = (qty = 1) => show(<OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: qty }} onClose={() => {}} />);
+
+async function send() {
+  await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+  fireEvent.submit(screen.getByTestId("order-sheet"));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  forgetOrderDrafts();
+  push.mockReset();
+  vi.mocked(api.post).mockReset();
+  vi.mocked(api.post).mockImplementation(async (url) => {
+    if (url === "/product-orders/quote") return { data: QUOTE };
+    const answer = answers.shift();
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+});
+
+const dropped = () => new Error("Network Error");
+const refused = () => Object.assign(new Error("409"), { response: { status: 409, data: {} } });
+
+describe("an order whose answer got lost", () => {
+  it("is sent again with the same key after the sheet was closed and opened", async () => {
+    answers = [dropped(), SENT];
+    const first = openSheet();
+    await send();
+    expect(await screen.findByText(words.no_answer)).toBeTruthy();
+    first.unmount();
+    openSheet();
+    await send();
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [one, two] = sends();
+    expect(two.idempotency_key).toBe(one.idempotency_key);
+  });
+
+  it("gets a new key when she changed the cart, so the old order never comes back for it", async () => {
+    answers = [dropped(), SENT];
+    const first = openSheet(1);
+    await send();
+    await screen.findByText(words.no_answer);
+    first.unmount();
+    openSheet(2);
+    await send();
+    await waitFor(() => expect(sends()).toHaveLength(2));
+    const [one, two] = sends();
+    expect(two.idempotency_key).not.toBe(one.idempotency_key);
+  });
+
+  it("starts a new order after one that went through, even an equal one", async () => {
+    answers = [SENT, SENT];
+    const first = openSheet();
+    await send();
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    first.unmount();
+    openSheet();
+    await send();
+    await waitFor(() => expect(sends()).toHaveLength(2));
+    const [one, two] = sends();
+    expect(two.idempotency_key).not.toBe(one.idempotency_key);
+  });
+
+  it("says «לא נשלחה» only when the server refused it", async () => {
+    answers = [refused()];
+    openSheet();
+    await send();
+    expect(await screen.findByText(words.failed)).toBeTruthy();
+    expect(screen.queryByText(words.no_answer)).toBeNull();
+  });
+
+  it("holds for a custom request too", async () => {
+    answers = [dropped(), SENT];
+    // eslint-disable-next-line no-restricted-syntax -- a test body, never painted by the server
+    const draft = { day: addDays(israelToday(), 5), guests: "10", text: "עוגה ליום הולדת", fulfilment: "pickup" };
+    const sheet = () => <CustomRequestSheet producer={{ id: PRODUCER, name: "מאפייה" }} leadDays={2} ways={["pickup"]} draft={draft} onClose={() => {}} />;
+    const first = show(sheet());
+    fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    expect(await screen.findByText(words.no_answer)).toBeTruthy();
+    first.unmount();
+    show(sheet());
+    fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    await waitFor(() => expect(sends("/product-orders/custom")).toHaveLength(2));
+    const [one, two] = sends("/product-orders/custom");
+    expect(two.idempotency_key).toBe(one.idempotency_key);
+  });
+});
+
+describe("withSendKey", () => {
+  const body = { producer_id: PRODUCER, phone: "0501234567", customer_name: "דנה", code: "111111" };
+
+  it("matches the same order with a fresh WhatsApp code", () => {
+    expect(withSendKey("order", { ...body, code: "222222" }).idempotency_key).toBe(withSendKey("order", body).idempotency_key);
+  });
+
+  it("drops a key the server would no longer match", () => {
+    const now = Date.now();
+    const old = withSendKey("order", body, now).idempotency_key;
+    expect(withSendKey("order", body, now + SEND_KEY_MAX_AGE_MS).idempotency_key).not.toBe(old);
+  });
+
+  it("keeps nothing personal in the browser", () => {
+    withSendKey("order", body);
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/0501234567|דנה|111111/);
+  });
+});

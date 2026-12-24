@@ -11,7 +11,8 @@
  *           (lib/order-cart-saved.js) and restored on the first menu load,
  *           checked against the menu read then; never inside the preview.
  *           Only her own changes (and «להזמין שוב») write it, so a product
- *           sold out for today stays saved. Two tabs: last write wins.
+ *           sold out for today stays saved. A second tab on the same
+ *           business follows this one (`storage` event, MEH-4467).
  * Does NOT: hold anything but product keys and quantities. The other
  *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
  *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
@@ -31,7 +32,7 @@ import { useTranslations } from "next-intl";
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { takeCartLink } from "@/lib/order-link";
 import { rememberChannel } from "@/lib/order-channel";
-import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { isSavedCartChange, readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
@@ -201,6 +202,18 @@ export function useOrderCart(producer) {
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
+
+  // MEH-4467: the same business open in two tabs is one cart. Without this the
+  // second tab kept the cart after the first one sent it, and could send it again.
+  useEffect(() => {
+    if (!producerId || preview || !menu) return undefined;
+    const follow = (/** @type {StorageEvent} */ event) => {
+      if (!isSavedCartChange(event, producerId)) return;
+      setPicks(keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
+    };
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
+  }, [producerId, preview, menu]);
 
   const open = takesOrders ? menu : null;
   const shown = open ? picks : NO_PICKS;

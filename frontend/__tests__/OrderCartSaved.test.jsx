@@ -244,4 +244,20 @@ describe("pending — the menu read has not ended yet", () => {
     expect(cart.result.current.pending).toBe(false);
     expect(menuRead).not.toHaveBeenCalled();
   });
+
+  it("follows the other tab: the cart it sent is empty here too (MEH-4467)", async () => {
+    saveCart(SHOP, { [BREAD]: 2 });
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    const view = open();
+    await waitFor(() => expect(view.result.current.count).toBe(2));
+    const otherTab = (key) => act(() => window.dispatchEvent(new StorageEvent("storage", { key })));
+    clearSavedCart(SHOP);
+    otherTab(`meh_cart_${OTHER}`);
+    expect(view.result.current.count).toBe(2);
+    otherTab(`meh_cart_${SHOP}`);
+    expect(view.result.current.count).toBe(0);
+    saveCart(SHOP, { [CHEESE]: 3 });
+    otherTab(`meh_cart_${SHOP}`);
+    expect(view.result.current.picks).toEqual({ [CHEESE]: 3 });
+  });
 });
