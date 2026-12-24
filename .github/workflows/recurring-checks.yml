@@ -152,9 +152,9 @@ jobs:
           code=0
           python3 scripts/ops/check_tracker.py report --runs --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/tracker.md" || code=$?
           cat "$RUNNER_TEMP/tracker.md"
-          # 3 = GitHub's runs could not be read; the report says so and is
+          # 4 = GitHub's runs could not be read; the report says so and is
           # still posted. Anything else is a broken report: fail the job.
-          [ "$code" = "0" ] || [ "$code" = "3" ]
+          [ "$code" = "0" ] || [ "$code" = "4" ]
       - name: Update the issue
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:

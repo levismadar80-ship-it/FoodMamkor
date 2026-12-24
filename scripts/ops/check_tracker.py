@@ -18,8 +18,8 @@ The full picture is printed, never committed: a generated file would conflict
 in every PR. Automated checks have no result here either: `report --runs`
 reads the date and the result from the runs themselves.
 
-Exit: 0, 1 when validate finds a fault, 3 when --runs could not read GitHub,
-2 usage error (argparse).
+Exit: 0, 1 when validate finds a fault, 2 bad arguments, 3 a refused mark or
+add, 4 when --runs could not read GitHub.
 """
 
 from __future__ import annotations
@@ -542,7 +542,7 @@ def main(argv: list[str]) -> int:
             KeyError,
         ) as exc:
             print(f"לא הצלחתי לקרוא את הריצות מ-GitHub: {exc}\n")
-            code = 3
+            code = 4
     print(report(rows, days, a.today, runs, a.next), end="")
     return code
 
