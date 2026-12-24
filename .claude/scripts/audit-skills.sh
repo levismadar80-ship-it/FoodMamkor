@@ -104,6 +104,72 @@ pass2b_check() {
   done <<< "$names"
 }
 
+# desc_text FILE — the `description:` value of FILE's frontmatter, on one line.
+# Handles `description: text` (plain or quoted, also going on over indented
+# lines) AND YAML block scalars (`|` / `>`): indented lines are joined with spaces, which is
+# exact enough for a length. Escaped quotes count one extra character each.
+desc_text() {
+  local desc
+  desc=$(awk '
+    /^---[[:space:]]*$/ { fm++; if (fm >= 2) exit; next }
+    fm == 1 {
+      if (block == 1) {
+        if ($0 ~ /^[[:space:]]/ || $0 ~ /^[[:space:]]*$/) {
+          line = $0; sub(/^[[:space:]]+/, "", line)
+          desc = (desc == "" ? line : desc " " line)
+          next
+        }
+        exit                      # dedent → block scalar ended
+      }
+      if ($0 ~ /^description:/) {
+        val = $0; sub(/^description:[[:space:]]*/, "", val)
+        if (val ~ /^[|>][+-]?[[:space:]]*$/) { block = 1; next }
+        desc = val; block = 1     # a plain or quoted value may go on, indented
+      }
+    }
+    END { print desc }
+  ' "$1")
+  # Strip one wrapping double-quote (YAML quoted scalar).
+  case "$desc" in
+    '"'*'"') desc=${desc#\"}; desc=${desc%\"} ;;
+  esac
+  printf '%s' "$desc"
+}
+
+# desc_check ROOT — the hard limits on skill descriptions, one `[TAG]` line per
+# finding, nothing when clean (24/12/2026). Why: the skill listing cuts a long
+# description at about 500 characters, and what is lost is its end, where
+# "for X, see Y" sat, so near-identical skills could not be told apart. Run by
+# scripts/checks/skills-layout-guard.sh, a required check, like pass2b_check.
+#   [DESC-LONG]   one description over DESC_HARD characters
+#   [DESC-TOTAL]  all descriptions together over DESC_TOTAL_MAX. A new skill
+#                 that does not fit: shorten others, or propose a removal.
+#                 Do not raise the number (workflow rule 32).
+DESC_HARD=350
+DESC_TOTAL_MAX=20800
+desc_check() {
+  local md name len total=0
+  for md in "$1"/.agents/skills/*/SKILL.md; do
+    [ -f "$md" ] || continue
+    name=$(basename "$(dirname "$md")")
+    len=$(desc_text "$md" | LC_ALL=C.UTF-8 wc -m | tr -d '[:space:]')
+    total=$((total + len))
+    if [ "$len" -gt "$DESC_HARD" ]; then
+      printf '[DESC-LONG] %s — description is %d characters, the limit is %d: what it does and when to use it first, then the nearest similar skill (skills.md Pass 6)\n' "$name" "$len" "$DESC_HARD"
+    fi
+  done
+  if [ "$total" -gt "$DESC_TOTAL_MAX" ]; then
+    printf '[DESC-TOTAL] all skills — descriptions add up to %d characters, the limit is %d: shorten some, or propose removing a skill\n' "$total" "$DESC_TOTAL_MAX"
+  fi
+}
+
+if [ "${1:-}" = "--desc-only" ]; then
+  out=$(desc_check "${2:-$ROOT}")
+  [ -n "$out" ] && printf '%s\n' "$out"
+  [ -z "$out" ]
+  exit $?
+fi
+
 if [ "${1:-}" = "--pass2b-only" ]; then
   # Used by scripts/checks/skills-layout-guard.sh. ROOT and the clock are
   # arguments so fixtures can be checked without touching the real tree.
@@ -413,36 +479,8 @@ for skill_dir in "$TARGET"/*/; do
   md="${skill_dir}SKILL.md"
   [ -f "$md" ] || continue
 
-  # Extract the `description:` value from the first --- frontmatter block.
-  # Handles single-line (`description: text` / quoted) AND YAML block scalars
-  # (`description: |` literal / `description: >` folded): collected indented
-  # lines are joined with spaces for a length estimate, which is what matters
-  # against the 1024 threshold.
-  desc=$(awk '
-    /^---[[:space:]]*$/ { fm++; if (fm >= 2) exit; next }
-    fm == 1 {
-      if (block == 1) {
-        if ($0 ~ /^[[:space:]]/ || $0 ~ /^[[:space:]]*$/) {
-          line = $0; sub(/^[[:space:]]+/, "", line)
-          desc = (desc == "" ? line : desc " " line)
-          next
-        }
-        exit                      # dedent → block scalar ended
-      }
-      if ($0 ~ /^description:/) {
-        val = $0; sub(/^description:[[:space:]]*/, "", val)
-        if (val ~ /^[|>][+-]?[[:space:]]*$/) { block = 1; next }
-        desc = val; exit
-      }
-    }
-    END { print desc }
-  ' "$md")
+  desc=$(desc_text "$md")
   [ -n "$desc" ] || continue
-
-  # Strip one wrapping double-quote (YAML quoted scalar).
-  case "$desc" in
-    '"'*'"') desc=${desc#\"}; desc=${desc%\"} ;;
-  esac
 
   # wc -m = locale-aware char count (UTF-8 on CI). printf avoids a trailing
   # newline so the count is exactly the description value.

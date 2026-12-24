@@ -1,6 +1,6 @@
 ---
 name: israeli-privacy-shield
-description: Israeli Privacy Protection Law compliance guidance including Amendment 13 (effective August 14, 2025), database registration, consent requirements, data security, cross-border transfers, breach notification, privacy protection officer appointment, and AI governance. Use when user asks about Israeli privacy law, "haganat pratiut", "tikun 13", data protection in Israel, GDPR compliance for Israeli companies, privacy policy requirements, or database registration. Covers the Privacy Protection Law 1981, Amendment 13, and 2017 Security Regulations. Do NOT use for EU GDPR-only questions without Israeli context.
+description: "Israeli privacy law (haganat pratiut) with Amendment 13 (tikun 13): consent, database registration, security, transfers abroad, breach notice, privacy policy. Use for anything that collects, keeps, sends or shows personal data. For AI model governance, see israeli-ai-compliance-kit."
 license: MIT
 compatibility: No network required. Works with Claude Code, Claude.ai, Cursor.
 ---

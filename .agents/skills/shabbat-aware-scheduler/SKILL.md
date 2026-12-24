@@ -1,6 +1,6 @@
 ---
 name: shabbat-aware-scheduler
-description: Schedule meetings, deployments, and events respecting Shabbat, Israeli holidays (chagim), and Hebrew calendar constraints. Use when user asks to schedule around Shabbat, "zmanim", check Israeli holidays, plan around chagim, set Israeli business hours, or needs Hebrew calendar-aware scheduling logic. Includes halachic times (zmanim) via HebCal API, full Israeli holiday calendar, and Israeli business hour conventions. Do NOT use for religious halachic rulings (consult a rabbi) or diaspora 2-day holiday scheduling.
+description: "Schedule meetings, deployments, sends or business hours around Shabbat, Israeli holidays (chagim) and the Hebrew calendar, with halachic times (zmanim) from HebCal. Use for \"is this a holiday\", \"plan around chagim\", order or delivery days. Not for halachic rulings."
 license: MIT
 allowed-tools: Bash(python:*) Bash(pip:*) Bash(curl:*)
 compatibility: Network required for HebCal API calls. Works offline with pre-cached holiday data. Python recommended.

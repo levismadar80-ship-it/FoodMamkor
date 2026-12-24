@@ -1,6 +1,6 @@
 ---
 name: "mehamakor-business-page"
-description: "בניית עמוד מוכן לבית עסק במהמקור, מאיסוף המידע מהרשת ועד טיוטה, קישור בעלות ופרסום בהסכמה. להשתמש כשספיר אומרת «תכין עמוד», «עמוד מוכן», «תבנה טיוטה», «מה קורה עם הטיוטה של», «תפרסם», «הם אמרו כן», שולחת קישור לחנות או לאינסטגרם של בית עסק, או שואלת מה חסר בעמוד של בית עסק. Use whenever a Mehamakor business page or admin draft is created, filled or published. לא בשביל: הפנייה הראשונה לבית העסק (mehamakor-daily-outreach), קופי לדפי האתר עצמו (copywriting)."
+description: "בניית עמוד לבית עסק במהמקור: איסוף מידע מהרשת, טיוטה, קישור בעלות, פרסום בהסכמה. להשתמש ב«תכין עמוד», «תבנה טיוטה», «מה קורה עם הטיוטה של», «תפרסם», «הם אמרו כן», או קישור לחנות או לאינסטגרם של עסק. Use whenever a business page or admin draft is created, filled or published. לפנייה הראשונה: mehamakor-daily-outreach."
 ---
 
 # עמוד מוכן לבית עסק (מהמקור)
