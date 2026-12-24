@@ -7,7 +7,9 @@
  *           component, narrower only on a screen this wide or wider.
  * Related:  components/rescue/BagRow.jsx
  */
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
+import { buildHasFlagOn } from "./_owner-sweep";
 
 const HOUR = 3_600_000;
 const WIDTHS = [320, 390, 768, 1280];
@@ -38,12 +40,20 @@ const bag = (n: number, name: string) => ({
   },
 });
 
-test("the pickup time of a bag stays between the green rule and the name", async ({ page }) => {
+/** Where an element is on the screen. Throws when it is not there. */
+const box = (el: Locator) =>
+  el.evaluate((node) => {
+    const { x, width } = node.getBoundingClientRect();
+    return { x, width };
+  });
+
+test("the pickup time of a bag stays between the green rule and the name", async ({ page, request }) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which the row cannot move; staging has it on
+  test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (route) =>
     route.fulfill({ json: [bag(1, "מאפיית הכרמל"), bag(2, "מאפיית הבוקר הטוב של חיפה והקריות")] }));
-  const answer = await page.goto("/rescue");
-  test.skip(answer?.status() === 404, "surprise bags are off in this build");
 
+  await page.goto("/rescue");
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 844 });
     const rows = page.getByTestId("rescue-bag-row");
@@ -51,11 +61,11 @@ test("the pickup time of a bag stays between the green rule and the name", async
     for (const row of await rows.all()) {
       await expect(row.getByTestId("rescue-row-from")).toHaveText(/^2\d:00$/);
       const [line, rail, time] = await Promise.all([
-        row.boundingBox(),
-        row.getByTestId("rescue-row-pickup").boundingBox(),
-        row.getByTestId("rescue-row-from").boundingBox(),
+        box(row),
+        box(row.getByTestId("rescue-row-pickup")),
+        box(row.getByTestId("rescue-row-from")),
       ]);
-      if (!line || !rail || !time) throw new Error("the row is not laid out");
+      expect(time.width).toBeGreaterThan(0);
       expect(time.x, `${width}px: the time ends before the name`).toBeGreaterThanOrEqual(rail.x);
       expect(time.x + time.width, `${width}px: the time starts after the green rule`)
         .toBeLessThanOrEqual(line.x + line.width - TICK);
