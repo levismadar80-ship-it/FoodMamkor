@@ -40,7 +40,7 @@ export default function AdminExperiencesPage() {
   // later read fails, with the error above them.
   const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
-    ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
+    ? detailToMessage(list.error.response?.data?.detail) || t("business_experiences.load_error")
     : "";
 
   // Modal state for request-changes / reject

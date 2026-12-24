@@ -2563,7 +2563,7 @@
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
-      "error_loading": "Error loading data",
+      "error_loading": "We couldn't load the information.",
       "error_generic": "Something went wrong. Try again in a moment.",
       "no_data": "No data yet",
       "no_results": "No data yet",
@@ -2756,7 +2756,9 @@
           "tag_on_owner": "A draft is ready",
           "tag_on_draft": "The business signed up",
           "merge": "Move the draft to the owner",
-          "confirm": "Move the draft “{draft}” to the account of “{own}”? Their name, contact details, photos, products and pickup points replace the draft's, and their duplicate page is deleted. This can't be undone.",
+          "question": "Move the draft to the account of “{own}”?",
+          "question_named": "Move the draft “{draft}” to the account of “{own}”?",
+          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. That page is then deleted, and this can't be undone.",
           "confirm_yes": "Move",
           "done": "The draft was moved to the owner",
           "error": "The move failed",
@@ -3381,7 +3383,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading recipes",
+      "error_loading": "We couldn't load the recipes.",
       "empty": "No recipes in this status",
       "columns": {
         "title": "Title",
@@ -3433,7 +3435,6 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading experiences",
       "empty": "No experiences in this status",
       "columns": {
         "title": "Title",
@@ -3589,7 +3590,7 @@
         "rejected": "Rejected",
         "revoked": "Revoked"
       },
-      "load_error": "Error loading requests",
+      "load_error": "We couldn't load the requests.",
       "no_requests": "No requests",
       "approved_toast": "Badge approved",
       "rejected_toast": "Request rejected",
@@ -3829,7 +3830,7 @@
         "item_label": "Item",
         "hint_label": "Explanation (optional)",
         "active": "In use",
-        "inactive": "No longer in use",
+        "inactive": "Not in use",
         "add": "Add item",
         "saving": "Saving…",
         "save": "Save checklist",
@@ -3878,7 +3879,6 @@
     "category_requests": {
       "title": "Category requests",
       "subtitle": "Categories businesses asked to add, grouped by name. {count, plural, =0 {Nothing waiting} one {One group waiting} other {{count} groups waiting}}",
-      "load_error": "Error loading",
       "status_updated": "Status updated",
       "update_error": "Update error",
       "empty": "No category requests yet",
@@ -3902,13 +3902,14 @@
         "merge": "Merge",
         "reset": "Reset"
       },
-      "decided": "Handled requests ({count})"
+      "decided": "Handled requests ({count})",
+      "waiting": "{count} waiting"
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
       "subtitle": "Last 7 days: customers who didn't receive the message",
       "empty": "No undelivered messages in the last 7 days, great",
-      "load_error": "Error loading messages",
+      "load_error": "We couldn't load the messages.",
       "columns": {
         "phone": "Recipient",
         "kind": "Message type",
@@ -3952,7 +3953,7 @@
       "title": "Admin audit log",
       "subtitle": "Every change made from an admin account: when, who, what and on what. Rows cannot be edited or deleted.",
       "empty": "No actions recorded yet.",
-      "load_error": "Could not load the log",
+      "load_error": "We couldn't load the log.",
       "load_more": "Show earlier actions",
       "deleted_actor": "Deleted account",
       "columns": {
@@ -4132,7 +4133,7 @@
       },
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
-      "load_error": "Could not load the posts",
+      "load_error": "We couldn't load the posts.",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",
@@ -4177,7 +4178,7 @@
         "cancelled": "Cancelled",
         "fulfilled": "Fulfilled"
       },
-      "load_error": "Error loading data",
+      "load_error": "We couldn't load the data.",
       "update_error": "Status update error",
       "all": "All",
       "empty": "No group buys",
@@ -5114,7 +5115,6 @@
       "heading": "Something went wrong. Please try again",
       "message": "The page didn't load this time. It usually works on the second try.",
       "retry": "Try again",
-      "home": "Back to home",
       "contact_prefix": "If this continues,",
       "contact_link": "contact us"
     },
@@ -5126,9 +5126,7 @@
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
-      "message": "The link may be old, or the business is no longer active. Find other businesses near you.",
-      "discover": "Find businesses on the map",
-      "home": "Back to home"
+      "message": "The link may be old, or the business is no longer active. Find other businesses near you."
     },
     "producer_gone": {
       "heading": "This business is no longer on Mehamakor",
@@ -5138,13 +5136,11 @@
       "producer": {
         "heading": "You don't have access to the dashboard",
         "message": "The dashboard is open to business owners only. The account you signed in with isn't linked to a business.",
-        "cta": "Register a business",
-        "home": "Back to home"
+        "cta": "Register a business"
       },
       "admin": {
         "heading": "You don't have access to the admin area",
-        "message": "This area is open to the admin team only. The account you signed in with isn't part of it.",
-        "home": "Back to home"
+        "message": "This area is open to the admin team only. The account you signed in with isn't part of it."
       }
     }
   },

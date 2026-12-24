@@ -80,7 +80,7 @@ export default function AdminReviewChecklist({
             ? "(…)"
             : ticksKnown
               ? `(${doneCount}/${list.length})`
-              : `(?/${list.length})`}
+              : `(${list.length})`}
         </span>
         {saving && <span className="text-2xs text-muted">{t("saving")}</span>}
       </Pressable>

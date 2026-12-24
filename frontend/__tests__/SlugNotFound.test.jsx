@@ -21,7 +21,7 @@ describe("/[slug] not-found (MEH-2602)", () => {
     );
     expect(screen.getByRole("heading")).toHaveTextContent(he.errors.producer_not_found.heading);
     expect(screen.queryByText(he.errors.not_found.heading)).toBeNull();
-    expect(screen.getByText(he.errors.producer_not_found.discover).closest("a")).toHaveAttribute("href", "/map");
+    expect(screen.getByText(he.errors.not_found.discover).closest("a")).toHaveAttribute("href", "/map");
     expect(document.body.textContent).not.toMatch(/מושה|הושע/);
   });
 });

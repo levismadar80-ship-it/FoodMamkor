@@ -70,10 +70,12 @@ export default function GlobalError({ error, reset }) {
           </p>
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
+              // One column, one width: side by side the two labels drew two
+              // widths, and on a phone they wrapped (Sapir's button rules).
+              display: "grid",
               gap: "0.75rem",
-              justifyContent: "center",
+              maxWidth: "16rem",
+              margin: "0 auto",
             }}
           >
             <Pressable
@@ -114,7 +116,7 @@ export default function GlobalError({ error, reset }) {
                 textDecoration: "none",
               }}
             >
-              חזרו לדף הבית
+              חזרה לדף הבית
             </a>
           </div>
         </div>

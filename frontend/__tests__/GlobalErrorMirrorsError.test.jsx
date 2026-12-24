@@ -12,7 +12,8 @@ vi.mock("@/lib/sentry-capture", () => ({ captureException: vi.fn() }));
 
 import GlobalError from "@/app/global-error";
 
-const { heading, message, retry, home } = he.errors.boundary;
+const { heading, message, retry } = he.errors.boundary;
+const { home } = he.errors.not_found;
 
 describe("global-error says the same as error.js", () => {
   it.each([heading, message, retry, home])("«%s»", (text) => {

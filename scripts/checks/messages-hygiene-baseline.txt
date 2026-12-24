@@ -73,7 +73,6 @@ duplicate	2	בקשת השלמה
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
-duplicate	2	גלו בתי עסק במפה
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דברו איתנו ←
 duplicate	2	דיווח על עסק
@@ -504,7 +503,6 @@ duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
-duplicate	4	חזרו לדף הבית
 duplicate	4	חינם
 duplicate	4	טבעוני
 duplicate	4	טוען…

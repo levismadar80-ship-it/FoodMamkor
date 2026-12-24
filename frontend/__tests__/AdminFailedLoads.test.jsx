@@ -28,7 +28,7 @@ const SCREENS = [
   ["WhatsApp failures", WhatsappFailures, "whatsapp-failures-load-error", A.whatsapp_failures.load_error, A.whatsapp_failures.empty, []],
   ["audit log", AuditLog, "audit-log-load-error", A.audit_log.load_error, A.audit_log.empty, { items: [] }],
   ["name requests", NameChange, "name-change-load-error", A.name_change_requests.load_error, A.name_change_requests.empty, []],
-  ["category requests", CategoryRequests, "category-requests-load-error", A.category_requests.load_error, A.category_requests.empty, []],
+  ["category requests", CategoryRequests, "category-requests-load-error", A.kashrut.load_error, A.category_requests.empty, []],
   ["social posts", SocialPosts, "social-posts-load-error", A.social_posts.load_error, A.social_posts.empty_open, []],
 ];
 

@@ -31,7 +31,7 @@ describe("category requests badge", () => {
         <Categories />
       </NextIntlClientProvider>,
     );
-    const badge = await screen.findByText(`1 ${he.admin.category_requests.request_one}`);
+    const badge = await screen.findByText("1 ממתינה");
     expect(badge).toBeInTheDocument();
   });
 

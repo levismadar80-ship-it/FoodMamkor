@@ -75,6 +75,5 @@ describe("the Leaf is retired as the brand mark", () => {
 describe("copy rows 1–2", () => {
   it("«גלו בתי עסק במפה» on both not-found pages", () => {
     expect(he.errors.not_found.discover).toBe("גלו בתי עסק במפה");
-    expect(he.errors.producer_not_found.discover).toBe("גלו בתי עסק במפה");
   });
 });

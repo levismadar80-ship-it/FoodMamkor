@@ -24,6 +24,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DraftMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 
@@ -97,19 +98,22 @@ export function DraftTwinNotice({ producer, onMerged }) {
         className="space-y-4"
       >
         <div className="space-y-2">
-          <p id={titleId} className="font-medium text-base">{t("merge")}</p>
-          <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">
-            {t("confirm", { draft: twin.draft_name, own: twin.target_name })}
+          <p id={titleId} className="font-medium text-base [overflow-wrap:anywhere]">
+            {/* One name when both rows carry it; both when they differ. */}
+            {twin.draft_name === twin.target_name
+              ? t("question", { own: twin.target_name })
+              : t("question_named", { draft: twin.draft_name, own: twin.target_name })}
           </p>
+          <p className="text-sm text-fg-muted">{t("confirm")}</p>
         </div>
-        <div className="flex gap-3 justify-start">
-          <Button variant="danger" loading={busy} disabled={busy} onClick={merge}>
+        <ActionRow>
+          <Button variant="primary" loading={busy} disabled={busy} onClick={merge}>
             {t("confirm_yes")}
           </Button>
-          <Button variant="ghost" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>
+          <Button variant="outlined" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </Dialog>
     </div>
   );

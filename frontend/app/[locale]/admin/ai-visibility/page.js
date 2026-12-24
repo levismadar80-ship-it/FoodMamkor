@@ -175,6 +175,12 @@ export default function AdminAiVisibilityPage() {
             </option>
           ))}
         </Select>
+        {/* Above the button: a check that cannot run is said before the press. */}
+        {(data ? limitsReached(data) : []).map(({ name, model, limit }) => (
+          <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
+            {t("limit_reached", { model, limit })}
+          </p>
+        ))}
         <Button
           type="button"
           variant="primary"
@@ -211,11 +217,6 @@ export default function AdminAiVisibilityPage() {
           {data.models.length === 0 ? (
             <p className="text-sm text-danger">{t("no_keys")}</p>
           ) : null}
-          {limitsReached(data).map(({ name, model, limit }) => (
-            <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
-              {t("limit_reached", { model, limit })}
-            </p>
-          ))}
           <ul className="space-y-2">
             {data.runs.map((run) => (
               <li

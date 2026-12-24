@@ -77,7 +77,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
           // «הסירי תגובה» is not part of «הסירי את התגובה של…»); whose reply it is
           // moves to the description.
           aria-describedby={`reply-remove-desc-${review.id}`}
-          className="ms-auto -my-2.5 md:-my-1 shrink-0 inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
+          className="ms-auto -my-2.5 md:-my-1 shrink-0 inline-flex items-center gap-1 text-xs font-normal px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
         >
           <Trash size={14} aria-hidden="true" />
           {t("reviews.remove_reply")}
