@@ -132,7 +132,7 @@ export default function ConnectedAiAppsCard() {
 
   return (
     <section className="bg-surface border border-border rounded-lg p-6" data-testid="connected-apps-card">
-      <Heading level={2} size={4} variant="sans" className="mb-1">
+      <Heading level={2} size={3} variant="sans" className="mb-1">
         {t("heading")}
       </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("body")}</p>

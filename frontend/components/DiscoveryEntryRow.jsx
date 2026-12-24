@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import SavedCityPlace, { savedCityOffer } from "@/components/SavedCityOffer";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {{ city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string,
@@ -52,10 +53,12 @@ const CHIP_CLASS = `focus-ring ${FILTER_TRIGGER_CLASS} max-w-full min-w-0 text-s
 
 export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location", showFulfillment = true, chip = false, savedCity }) {
   const tr = useTranslations("home.location");
+  const cityLabel = useCityLabel();
   const tSaved = useTranslations("modals.location");
   const key = placeKey({ loading, city, near });
-  const place = key ? tr(key) : city;
+  const place = key ? tr(key) : cityLabel(city);
   const { offered, pending } = savedCityOffer(savedCity, loading || city || near);
+  const offeredName = offered ? cityLabel(offered) : null;
   // «משלוח או איסוף» is the default and says nothing the page does not
   // already say (home's subtitle, the delivery chips): only a chosen mode is
   // shown (MEH-3080 review 15/12: the default read as a second delivery control).
@@ -68,12 +71,12 @@ export default function DiscoveryEntryRow({ city = null, near = false, loading =
   const label = [action, place === action ? null : place, showHow ? how : null].filter(Boolean).join(" · ");
   return (
     <Pressable type="button" data-testid={testId} aria-haspopup={offered ? undefined : "dialog"}
-      aria-label={offered ? tSaved("use_saved_city", { city: offered }) : label}
+      aria-label={offered ? tSaved("use_saved_city", { city: offeredName }) : label}
       onClick={() => (offered ? savedCity?.onPick(offered) : onPick())}
       className={`${chip ? CHIP_CLASS : ROW_CLASS} ${className}`}>
       <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 items-center gap-1.5">
-        <SavedCityPlace place={place || ""} offered={offered} pending={pending} />
+        <SavedCityPlace place={place || ""} offered={offeredName} pending={pending} />
         {!offered && <span className="shrink-0" data-saved-city-off={pending ? "" : undefined}><CaretDown size={12} aria-hidden="true" className="text-primary" /></span>}
       </span>
       {showHow && <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-fg-muted">

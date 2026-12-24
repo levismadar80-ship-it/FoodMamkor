@@ -85,16 +85,9 @@
     {
       "id": "map-tiles",
       "what": "the map tile source",
-      "owner": "frontend/components/MapComponent.jsx",
-      "signal": "tile\\.openstreetmap\\.org|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "owner": "frontend/lib/basemap.js",
+      "signal": "tile\\.openstreetmap\\.org|tiles\\.openfreemap|mehamakor\\.co\\.il/tiles|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
+      "known": []
     },
     {
       "id": "distance",
@@ -302,6 +295,26 @@
         },
         {
           "file": "frontend/components/ReviewPhotoPicker.jsx"
+        }
+      ]
+    },
+    {
+      "id": "channel-icons",
+      "what": "the icon of a contact channel (Instagram, Facebook, TikTok) of a business",
+      "owner": "frontend/lib/channel-icons.js",
+      "signal": "\\b(Instagram|Facebook|Tiktok)Logo\\b",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/admin/AdminLayoutClient.jsx",
+          "note": "the admin menu's «social posts» entry, not a business's channel."
+        },
+        {
+          "file": "frontend/components/ContactCtaVariants.jsx",
+          "note": "the main contact button draws its own filled, brand-coloured glyphs."
+        },
+        {
+          "file": "frontend/components/Footer.jsx",
+          "note": "Mehamakor's own profiles, YouTube included."
         }
       ]
     }

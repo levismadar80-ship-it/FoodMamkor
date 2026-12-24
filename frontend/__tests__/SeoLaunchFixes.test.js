@@ -46,7 +46,6 @@ describe("noindex on signed-in surfaces", () => {
     "app/[locale]/admin/layout.js",
     "app/[locale]/producer/dashboard/layout.js",
     "app/[locale]/settings/layout.js",
-    "app/[locale]/messages/page.js",
   ]) {
     it(f, () => expect(read(f)).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/));
   }

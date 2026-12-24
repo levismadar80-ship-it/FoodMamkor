@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (k) => k }));
 
 const zoom = vi.hoisted(() => ({ setPosition: null }));
 // The stub map's own panBy, and the handlers MapComponent registers with on().

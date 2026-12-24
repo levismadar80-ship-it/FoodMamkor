@@ -8,13 +8,15 @@ import { CaretDown, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /** A single entrance; neither a saved city nor the home page requests GPS.
  * @param {{ geoLoading?: boolean, geoActive?: boolean, cityActive?: string | null | false, userCity?: string | null, onPickCity: () => void, combined?: boolean, expanded?: boolean, detailLabel?: string, daysLabel?: string, deliveryActive?: boolean, scopeLabel?: string }} props
  */
 export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onPickCity, combined = false, expanded = undefined, detailLabel = undefined, daysLabel = undefined, deliveryActive = false, scopeLabel = undefined }) {
   const t = useTranslations("home.location");
-  const city = cityActive || userCity;
+  const cityLabel = useCityLabel();
+  const city = cityLabel(cityActive || userCity);
   const value = geoLoading ? t("searching") : geoActive && !cityActive ? t("near_me") :
     city ? t("city_set", { city }) : t("city");
   const combinedTitle = t("delivery_panel_title");

@@ -9,6 +9,7 @@ import BagRow from "@/components/rescue/BagRow";
 import { bagDay, fetchOffers, rescueBagsEnabled } from "@/lib/rescue";
 import useIsraelToday from "@/lib/use-israel-today";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   RescueHomeModule
@@ -30,6 +31,7 @@ const HOME_ROWS = 3;
 export default function RescueHomeModule({ city = "" }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const enabled = rescueBagsEnabled();
   // The answer is stored WITH the town it answers, and only shown while that
   // is still the town — so a town change hides the old rows at once and an
@@ -63,7 +65,7 @@ export default function RescueHomeModule({ city = "" }) {
     <section className="max-w-7xl mx-auto px-4 pb-16" data-testid="rescue-home-module">
       <div className="flex items-baseline justify-between gap-3">
         <SectionHeading>
-          {t("home.title_city", { city })}
+          {t("home.title_city", { city: cityLabel(city) })}
         </SectionHeading>
         <Link
           href="/rescue"

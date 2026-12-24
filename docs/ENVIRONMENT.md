@@ -125,6 +125,7 @@
 | `DB_POOL_SIZE` | `database.py` |
 | `DB_POOL_TIMEOUT` | `database.py` |
 | `EDGE_PROXY_SECRET` | `rate_limit.py` |
+| `EMAIL_MARKETING_FROM_ADDRESS` | `services/holiday_campaigns.py` |
 | `ENV` | `logging_config.py`, `sentry.py`, `services/job_heartbeat.py` |
 | `GIT_BRANCH` | `routers/health.py` |
 | `GIT_SHA` | `routers/health.py` |
@@ -141,6 +142,7 @@
 | `REVALIDATE_SECRET` | `services/page_revalidate.py` |
 | `SECRET_KEY` | `config.py`, `startup.py` |
 | `TRUSTED_PROXY` | `rate_limit.py` |
+| `TURNSTILE_SECRET_KEY` | `services/human_check.py` |
 | `UVICORN_WORKERS` | `startup.py` |
 | `WEB_CONCURRENCY` | `startup.py` |
 
@@ -167,6 +169,7 @@
 | `NEXT_PUBLIC_SENTRY_ENV` | `lib/sentry-browser.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
 | `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |
@@ -182,7 +185,7 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
+| `CI` | `e2e/flows/82-random-taps.spec.ts`, `playwright.config.ts`, `scripts/icon-weights-build-check.mjs` +2 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
@@ -191,7 +194,9 @@
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
+| `GITHUB_EVENT_NAME` | `e2e/flows/82-random-taps.spec.ts` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
+| `GITHUB_RUN_ID` | `e2e/flows/82-random-taps.spec.ts` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
 | `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `__tests__/MEH3117RescueAlert.test.jsx` |
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |

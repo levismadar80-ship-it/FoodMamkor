@@ -12,7 +12,7 @@
 * `backend/app/services/cart_reminder_job.py` — המשימה השעתית (20 אחרי כל שעה, 09:20–19:20).
 * `frontend/lib/saved-cart-server.js` — העתקת הסל לשרת, מ-`frontend/lib/order-cart-saved.js`.
 * `frontend/components/public/OrderSheetCartReminder.jsx` — תיבת הסימון בגיליון ההזמנה.
-* `frontend/components/CartReminderSetting.jsx` — המתג ב-/settings.
+* `frontend/components/CartReminderSetting.jsx` — המתג ב-/settings. קריאה שנכשלה מציגה «נסו שוב» במקום טעינה בלי סוף (MEH-3625).
 
 **Flags.** אין דגל משלו. המייל יוצא רק לבית עסק שמקבל הזמנות באתר, והמשימה השעתית לא נרשמת בכלל כל עוד `product_orders_enabled` כבוי (כמו ההזמנות הקבועות).
 

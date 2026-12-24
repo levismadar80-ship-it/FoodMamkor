@@ -1,7 +1,7 @@
 """meh4467_ended_sessions
 
 Revision ID: d4a7e1c9b6f3
-Revises: e8d4b2a6f0c3
+Revises: b3f7d2a9c6e1
 Create Date: 2026-12-23 20:00:00.000000+00:00
 
 MEH-4467 (OWASP ASVS 5.0 V7.4.1): signing out ends the session on the server.
@@ -24,7 +24,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "d4a7e1c9b6f3"
-down_revision: Union[str, None] = "e8d4b2a6f0c3"
+down_revision: Union[str, None] = "b3f7d2a9c6e1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -33,9 +33,9 @@ def upgrade() -> None:
     op.create_table(
         "ended_sessions",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("expires_at", sa.DateTime(), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(), nullable=False),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id", name="pk_ended_sessions"),
     )
     op.create_index("ix_ended_sessions_expires_at", "ended_sessions", ["expires_at"])

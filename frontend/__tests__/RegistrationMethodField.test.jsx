@@ -75,7 +75,8 @@ describe("RegistrationMethodField", () => {
     field();
     expect(screen.getByText(R.legend)).toBeInTheDocument();
     for (const k of ["site_form", "whatsapp", "phone", "external_url"]) {
-      expect(screen.getByText(R[k])).toBeInTheDocument();
+      // The option's own label; the closed row repeats the picked one (MEH-4467).
+      expect(document.querySelector(`label[for="registration_method_${k}"], label:has(#registration_method_${k})`)).toHaveTextContent(R[k]);
     }
     expect(screen.getByText(R.site_form_hint)).toBeInTheDocument();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me"));

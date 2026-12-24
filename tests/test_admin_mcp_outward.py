@@ -21,6 +21,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy import inspect as sa_inspect
 
 from app.models import Producer
 from app.models.admin_ops import AdminAuditLog, OutreachLead
@@ -73,7 +74,7 @@ def _row(db, producer):
     p = db.get(Producer, producer.id)
     return {
         column.name: getattr(p, column.name)
-        for column in Producer.__table__.columns
+        for column in sa_inspect(Producer).columns
         if column.name != "updated_at"
     }
 

@@ -42,7 +42,7 @@ test.describe("Map", () => {
     );
 
     if (center) {
-      // MEH-932: default center is the Israel producer band [32.4, 34.95] zoom 8
+      // MEH-932: default center is the Israel producer band [32.28, 35.02] zoom 8
       // (was Jerusalem [31.7683, 35.2137]). Pin lat to the producer band so a
       // regression back to the southern Jerusalem center (lat ~31.77) fails here,
       // and assert lon stays within Israel (34–36).
@@ -154,7 +154,7 @@ test.describe("Map", () => {
     expect(typeof saved.lng).toBe("number");
     expect(typeof saved.zoom).toBe("number");
     // The drag moved the camera off the default; both coordinates must differ.
-    expect(Math.abs(saved.lat - 32.4) + Math.abs(saved.lng - 34.95)).toBeGreaterThan(0.01);
+    expect(Math.abs(saved.lat - 32.28) + Math.abs(saved.lng - 35.02)).toBeGreaterThan(0.01);
   });
 
   test.describe("«חזרה למפה»", () => {

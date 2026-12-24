@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
@@ -52,12 +51,15 @@ import { presentCategories, visibleCategoryChips } from "@/lib/event-category-ga
 // it reads as a plausible line either way.
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import HubShell from "@/components/HubShell";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import { FEW_ROWS } from "@/lib/empty-page-businesses";
 import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -101,9 +103,10 @@ const categoriesFor = (tab, values) => {
 // MEH-3626: useLayoutEffect in the browser, useEffect on the server (no warning).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null } }} props */
-export default function EventsPage({ initialTab = "events", initialRows = undefined }) {
+/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null }} props */
+export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null }) {
   const t = useTranslations("events.list");
+  const cityLabel = useCityLabel();
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
@@ -372,6 +375,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
   const filteredToZero = isZero && filtersActive;
+  // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
+  // heart and its link, so it steps aside while rows (or their skeletons) are
+  // on screen. A screen with nothing in it keeps the chat: help is useful there.
+  const feedHasRows = busy || !(loadError || isZero);
+  // Sapir 23/12/2026: one or two rows leave most of the page blank, so places
+  // to visit follow them. The whole tab only: a filter is a narrower question.
+  const fewRows = !busy && !loadError && !filtersActive && view === "list" && rows.length > 0 && rows.length <= FEW_ROWS;
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
   // With nothing picked, the last set for this tab stands in while a new city
@@ -431,8 +441,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
+    scopeLabel: cityLabel(city) || undefined,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
     count: categories.length + Number(Boolean(when)),
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city
@@ -513,7 +523,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
+                className={DISCOVERY_SWITCH}
                 onKeyDown={onViewTabsKeyDown}
               >
                 <Pressable
@@ -526,7 +536,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   // accessible name on every viewport (MEH-134 — a11y + E2E locator).
                   aria-label={t("view_list")}
                   onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
@@ -540,7 +550,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   tabIndex={view === "calendar" ? 0 : -1}
                   aria-label={t("view_calendar")}
                   onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
@@ -588,7 +598,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             testId="events-active-search" /></div>}
           {(city || appliedChips.length > 0) && (
             <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
-              {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
+              {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
                   // From md the category row is on screen with the picked ones pressed.
@@ -619,9 +629,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16">
+      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
-          <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
+          <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
@@ -629,7 +639,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : filteredToZero ? (
           <NoResults t={t} onReset={resetFilters} />
         ) : datasetEmpty ? (
-          <EmptyState tab={tab} t={t} />
+          <EmptyState tab={tab} t={t} businesses={initialBusinesses} />
         ) : view === "calendar" ? (
           <CalendarView
             items={events}
@@ -661,6 +671,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               </section>
             ))}
           </div>
+        )}
+        {fewRows && (
+          <EmptyPageBusinesses
+            kind="visit"
+            more
+            cols={3}
+            initial={initialBusinesses}
+            exclude={rows.map((row) => row.producer_id ?? row.host?.producer_id)}
+            className="mt-10"
+          />
         )}
       </section>
 
@@ -704,45 +724,40 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 // one state whose whole point is that there is nothing to filter. The heading
 // and body are untouched. What replaces it is the one forward action that is
 // real on BOTH tabs when the shelf is bare: go look at the businesses.
-function EmptyState({ tab, t }) {
+function EmptyState({ tab, t, businesses }) {
   const isExp = tab === "experiences";
   const Icon = isExp ? ExperienceIcon : CalendarX; // 15/12: the experiences glyph, as in lib/chip-icons.js
   return (
-    <div data-testid="events-empty-dataset" className="flex flex-col items-center text-center px-6 py-16">
-      {/* MEH-3466: the shared ui/EmptyState disc (green-50, w-20, size md) —
-          the three «מה קורה» tabs show one empty look, not two. */}
-      <div className="grid place-items-center w-20 h-20 rounded-full bg-green-50 text-primary" aria-hidden="true">
-        <Icon size={32} />
-      </div>
-      {/* MEH-858 F4: empty-state title is h2 (was h4) — only heading under the
-          page h1 when the feed is empty, so h1 → h2 with no skip. */}
-      <SectionHeading size="content" className="mt-5 max-w-[22ch] leading-snug">
-        {isExp ? t("empty_experiences_title") : t("empty_events_title")}
-      </SectionHeading>
-      <p className="text-sm text-fg-muted mt-2.5 max-w-[30ch] leading-relaxed">
-        {isExp ? t("empty_experiences_body") : t("empty_events_body")}
-      </p>
-      <div className="mt-6 flex flex-col items-center gap-4 w-full">
+    <div className="pt-10 pb-4">
+      <div data-testid="events-empty-dataset" className="flex flex-col items-center text-center px-6">
+        {/* MEH-3466: the shared ui/EmptyState disc (green-50, w-20, size md) —
+            the three «מה קורה» tabs show one empty look, not two. */}
+        <div className="grid place-items-center w-20 h-20 rounded-full bg-green-50 text-primary" aria-hidden="true">
+          <Icon size={32} />
+        </div>
+        {/* MEH-858 F4: empty-state title is h2 (was h4) — only heading under the
+            page h1 when the feed is empty, so h1 → h2 with no skip. */}
+        <SectionHeading size="content" className="mt-5 max-w-[22ch] leading-snug">
+          {isExp ? t("empty_experiences_title") : t("empty_events_title")}
+        </SectionHeading>
+        <p className="text-sm text-fg-muted mt-2.5 max-w-[30ch] leading-relaxed">
+          {isExp ? t("empty_experiences_body") : t("empty_events_body")}
+        </p>
         {isExp && (
           <HostAddCta
             href="/producer/dashboard/experiences/new"
             kind="experiences"
             testId="events-empty-add-cta"
-            className="w-full max-w-[260px]"
+            className="mt-6 w-full max-w-[260px]"
             leadingIcon={<Plus size={18} weight="bold" aria-hidden="true" />}
           >
             {t("empty_experiences_cta")}
           </HostAddCta>
         )}
-        <Link
-          href="/producers"
-          data-testid="events-browse-producers"
-          className="min-h-touch inline-flex items-center text-sm font-semibold text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-        >
-          {t("empty_browse_producers")}
-        </Link>
       </div>
-      <span aria-hidden="true" className="mt-6 w-9 h-0.5 bg-accent/50 rounded-full" />
+      {/* Sapir 23/12/2026: shops to walk into today, then the way to the list.
+          One filled button on the page: on experiences it is the owner's. */}
+      <EmptyPageBusinesses kind="visit" initial={businesses} button={isExp ? "outlined" : "primary"} className="mt-9" />
     </div>
   );
 }
@@ -796,13 +811,13 @@ function NoResults({ t, onReset }) {
 
 // Loading skeleton — mirrors the rail geometry so the layout doesn't jump
 // on hydrate. Cream-toned (opacity-on-cream per ADR-019), not gray blocks.
-function SkeletonRows({ srLabel }) {
+function EventListSkeleton({ srLabel }) {
   return (
     // MEH-1957: role="status" is what makes aria-label permitted here. Without
     // a role this is a generic div, and aria-label on one is `aria-prohibited-attr`
     // (serious) — only reachable while the skeleton is on screen, so warm loads
     // never showed it. Mirrors app/[locale]/loading.js:8-12.
-    <div role="status" aria-busy="true" aria-label={srLabel}>
+    <div role="status" aria-busy="true" aria-label={srLabel} className="skeleton-reveal">
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="grid grid-cols-[64px_1fr] md:grid-cols-[104px_1fr] border-b border-border">
           <div className="py-5 grid justify-items-center content-start gap-2">

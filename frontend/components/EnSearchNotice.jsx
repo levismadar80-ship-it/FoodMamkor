@@ -6,20 +6,19 @@ import LanguageToggle from "@/components/LanguageToggle";
 
 /**
  * Module:   EnSearchNotice
- * Purpose:  Tells an /en visitor, BEFORE they type, that business listings are
- *           Hebrew-only and English queries return nothing — and gives them a
- *           one-click way back to /he on the same page.
- * Does NOT: change search behaviour. The backend has no locale parameter
- *           (`search.py` filters Hebrew columns with `ilike`), and this ticket
- *           deliberately does not add transliteration — see MEH-1812 §2ג for why
- *           (zero of 12 business names, zero of 11 cities and zero of 18
- *           categories carry a Latin character, and no engine is installed).
- *           This component states the gap; it does not close it.
+ * Purpose:  Tells an /en visitor, BEFORE they type, that business and product
+ *           names are Hebrew-only and what English does find (a town, common
+ *           food words), with a one-click way back to /he on the same page.
+ * Does NOT: change search behaviour. The words English finds are read by
+ *           backend/app/services/natural_search.py (ENGLISH_WORDS, and town
+ *           names from app/data/english_places.py, MEH-3637). A business name
+ *           is not transliterated.
  * Related:  components/LanguageToggle.jsx (the CTA's mechanism),
  *           components/HeroSearch.jsx + components/ProducersClient.jsx
  *           (the two consumer surfaces that mount it; /search is gone, MEH-819).
  * History:  MEH-1812 (creation; copy locked by Sapir 02/08, recorded in
- *           docs/COPY_BANK.md Section 13 before this component existed).
+ *           docs/COPY_BANK.md Section 13 before this component existed) ·
+ *           MEH-3637 (English towns are found, so the sentence changed).
  */
 export default function EnSearchNotice({ className = "" }) {
   // Hooks first, unconditionally — the locale gate below is a render decision,
@@ -70,7 +69,7 @@ export default function EnSearchNotice({ className = "" }) {
           /he twin rather than the homepage — which is the acceptance criterion. */}
       <LanguageToggle
         variant="bare"
-        className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 hover:text-primary-dark"
+        className="inline-flex min-h-11 items-center gap-1 font-medium text-primary underline underline-offset-2 hover:text-primary-dark"
       >
         {t("cta")}
       </LanguageToggle>

@@ -1094,6 +1094,7 @@ def _claim_and_create(
             _producer_approved_body(p_name, p_slug),  # type: ignore[arg-type]
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
+            kind="producer_approved",
         )
 
     # The same session login issues, so she lands in the dashboard signed in

@@ -38,12 +38,12 @@ from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services.email_outbox import enqueue_email
+from app.services.product_order_copy import item_line_text
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
     _no_links,  # noqa: PLC2701
     _to_pay,  # noqa: PLC2701
-    item_line_text,
 )
 from app.services.product_order_paid import is_owed
 from app.services.weekly_owner_summary import (

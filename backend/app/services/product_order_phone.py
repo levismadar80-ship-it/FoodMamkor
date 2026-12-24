@@ -46,6 +46,12 @@ TOO_MANY_CODES_DETAIL = "נשלחו כבר כמה קודים למספר הזה. 
 CODES_UNAVAILABLE_DETAIL = "אי אפשר לשלוח קוד כרגע. נסו שוב מאוחר יותר"
 CODE_WRONG_DETAIL = "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
 
+# DO NOT purge a used code row before 30 days: a guest's remembered device
+# points at it (MEH-3684, product_order_device.py).
+
+# No code came with the order: a form that expected none, and was refused.
+CODE_NEEDED_DETAIL = "צריך לאשר את הטלפון בקוד. אפשר לבקש אותו בכפתור ליד מספר הטלפון"
+
 
 def canonical_phone(raw: str | None) -> str:
     """The one form a buyer's phone is stored, counted and locked in."""

@@ -12,12 +12,14 @@ import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
+import { useCityLabel } from "@/lib/place-names-context";
 
 function ProducerMiniCard({ producer }) {
   // Strings live under group_buys.friday_delivery (today/title/title_alt) —
   // the prior producer.friday_delivery namespace never existed in the JSONs,
   // so the strip rendered raw key-path fallbacks (bug found in PR #1061).
   const t = useTranslations("group_buys.friday_delivery");
+  const cityLabel = useCityLabel();
   // MEH-1229: the 2nd arg is an options object, not a transform string — the
   // old string arg was silently ignored (only f_auto,q_auto shipped, no crop).
   const img = producer.images?.[0]
@@ -53,7 +55,7 @@ function ProducerMiniCard({ producer }) {
       <div className="px-2 py-1.5">
         <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
-        <p className="text-2xs text-fg-muted truncate">{producer.city || "\u00a0"}</p>
+        <p className="text-2xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
     </Link>
   );
@@ -75,11 +77,11 @@ export function FridayStripSkeleton() {
         </div>
         <div className="flex gap-3 overflow-hidden pb-2">
           {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-            <div key={i} className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
+            <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
-                <div className="h-4 w-24 rounded bg-border/60" />
-                <div className="h-3 w-16 rounded bg-border/40" />
+                <SkeletonBlock as="div" className="h-4 w-24 rounded" />
+                <SkeletonBlock as="div" className="h-3 w-16 rounded" />
               </div>
             </div>
           ))}
@@ -103,6 +105,7 @@ const STRIP_MAX = 12;
 export default function FridayDeliveryStrip({ city, onVisibilityChange, initialProducers = null }) {
   // Same namespace note as ProducerMiniCard above.
   const t = useTranslations("group_buys.friday_delivery");
+  const cityLabel = useCityLabel();
   const hasInitial = Array.isArray(initialProducers) && initialProducers.length > 0;
   // MEH-3860: the server rendered with none, so no skeleton (it would collapse).
   const quiet = Array.isArray(initialProducers) && initialProducers.length === 0;
@@ -177,7 +180,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
           </h2>
           {shownCity && (
             <span className="text-xs text-fg-muted border border-border rounded-full px-2 py-0.5">
-              {shownCity}
+              {cityLabel(shownCity)}
             </span>
           )}
         </div>

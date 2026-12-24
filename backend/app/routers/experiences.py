@@ -60,6 +60,7 @@ from app.services.booking_cancellations import (  # MEH-3227
     is_test_item,
     item_state,
 )
+from app.services.edit_conflict import EXPERIENCE_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.experience_moderation import validate_experience
@@ -838,6 +839,63 @@ def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     )
 
 
+def _refuse_inverted_range(ex: Experience, payload: dict[str, Any]) -> None:
+    # Only an edit that touches min or max is checked, so a stored pair that
+    # is somehow already inverted never blocks an unrelated edit.
+    touches_range = "min_participants" in payload or "max_participants" in payload
+    new_min = payload.get("min_participants", ex.min_participants)
+    new_max = payload.get("max_participants", ex.max_participants)
+    if touches_range and _min_above_max(new_min, new_max):
+        raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
+
+
+def _clamp_tally(ex: Experience, payload: dict[str, Any]) -> None:
+    # MEH-2663: the sign-up tally is a counter, never NULL, and never above
+    # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
+    if "participants_count" not in payload and "max_participants" not in payload:
+        return
+    if ex.participants_count is None:
+        ex.participants_count = 0
+    if ex.max_participants is not None and ex.participants_count > ex.max_participants:
+        ex.participants_count = ex.max_participants
+
+
+def _moderate_again(ex: Experience) -> bool:
+    """Send an edited experience back to moderation. True: the model approved
+    the new content of a page that was up, so it goes straight back up."""
+    # MEH-4150: only a page that was already up may go straight back up.
+    # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
+    # the model says about the new text.
+    was_approved = bool(ex.status == "approved")
+    ex.status = "pending"  # type: ignore[assignment]
+    ex.admin_feedback = None  # type: ignore[assignment]
+    ex.rejection_reason = None  # type: ignore[assignment]
+    verdict = validate_experience(
+        {
+            "title": ex.title,
+            "description": ex.description,
+            "category": ex.category,
+            "city": ex.city,
+            "location_type": ex.location_type,
+            "price_per_person": (
+                str(ex.price_per_person) if ex.price_per_person else None
+            ),
+            "price_on_request": bool(ex.price_on_request),  # MEH-4423
+            "max_participants": ex.max_participants,
+            "registration_url": ex.registration_url,
+            # MEH-4150: free text the page shows, now that a verdict
+            # can publish without the admin reading it.
+            "requirements": ex.requirements,
+            "recurring_schedule": ex.recurring_schedule,
+            "address": ex.address,
+        }
+    )
+    ex.moderation_status = verdict["status"]
+    ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
+    ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
+    return was_approved and auto_publishable(verdict)  # MEH-4150
+
+
 def update_experience_row(
     db: Session,
     ex: Experience,
@@ -854,6 +912,14 @@ def update_experience_row(
     # MEH-2852: read BEFORE the edit — a content edit resets an approved
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
+    data = merge_row_edit(  # MEH-3625
+        db,
+        ex,
+        data,
+        ExperienceDetailOut,
+        linked=EXPERIENCE_LINKED,
+        read=_serialize_detail,
+    )
     payload = data.model_dump(exclude_unset=True)
     price_on_request.reconcile(payload, "price_per_person", None)  # MEH-4423
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
@@ -861,13 +927,7 @@ def update_experience_row(
     # MEH-3224 (D6): same rule as events.update_event.
     refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
     assert_own_new_images(actor, payload.get("image_url"), ex.image_url)  # MEH-3247
-    # Only an edit that touches min or max is checked, so a stored pair that
-    # is somehow already inverted never blocks an unrelated edit.
-    touches_range = "min_participants" in payload or "max_participants" in payload
-    new_min = payload.get("min_participants", ex.min_participants)
-    new_max = payload.get("max_participants", ex.max_participants)
-    if touches_range and _min_above_max(new_min, new_max):
-        raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
+    _refuse_inverted_range(ex, payload)
     refuse_too_few_places(  # MEH-2871
         db,
         payload,
@@ -911,16 +971,7 @@ def update_experience_row(
             is_test_item(ex),
         )
 
-    # MEH-2663: the sign-up tally is a counter, never NULL, and never above
-    # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
-    if "participants_count" in payload or "max_participants" in payload:
-        if ex.participants_count is None:
-            ex.participants_count = 0
-        if (
-            ex.max_participants is not None
-            and ex.participants_count > ex.max_participants
-        ):
-            ex.participants_count = ex.max_participants
+    _clamp_tally(ex, payload)
 
     # MEH-1419: a pure cancel/reactivate toggle (is_active only) must NOT
     # re-trigger moderation or reset the experience to `pending` —
@@ -938,43 +989,14 @@ def update_experience_row(
         field not in _NON_CONTENT_FIELDS and field not in scheduling
         for field in payload
     )
-    publish_now = False  # MEH-4150: the model approved the new content
-
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
     # the admin queue shows a fresh card. Claude re-runs on the new content.
-    if content_changed and ex.status in ("changes_requested", "rejected", "approved"):
-        # MEH-4150: only a page that was already up may go straight back up.
-        # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
-        # the model says about the new text.
-        was_approved = bool(ex.status == "approved")
-        ex.status = "pending"  # type: ignore[assignment]
-        ex.admin_feedback = None  # type: ignore[assignment]
-        ex.rejection_reason = None  # type: ignore[assignment]
-        verdict = validate_experience(
-            {
-                "title": ex.title,
-                "description": ex.description,
-                "category": ex.category,
-                "city": ex.city,
-                "location_type": ex.location_type,
-                "price_per_person": (
-                    str(ex.price_per_person) if ex.price_per_person else None
-                ),
-                "price_on_request": bool(ex.price_on_request),  # MEH-4423
-                "max_participants": ex.max_participants,
-                "registration_url": ex.registration_url,
-                # MEH-4150: free text the page shows, now that a verdict
-                # can publish without the admin reading it.
-                "requirements": ex.requirements,
-                "recurring_schedule": ex.recurring_schedule,
-                "address": ex.address,
-            }
-        )
-        ex.moderation_status = verdict["status"]
-        ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
-        ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
-        publish_now = was_approved and auto_publishable(verdict)  # MEH-4150
+    publish_now = (  # MEH-4150: the model approved the new content
+        content_changed
+        and ex.status in ("changes_requested", "rejected", "approved")
+        and _moderate_again(ex)
+    )
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)

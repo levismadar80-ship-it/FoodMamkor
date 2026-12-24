@@ -13,6 +13,7 @@
  *           payment, pickup, cutoffs, fees and workshops were text-only).
  */
 import { resolveStoreHours } from "@/lib/hours";
+import { hasLiveKashrutBadge } from "@/lib/kashrut-lapsed"; // MEH-2572
 
 /** @param {any} p */
 const areas = (p) => (Array.isArray(p?.delivery_areas) ? p.delivery_areas : []);
@@ -45,7 +46,7 @@ const RULES = [
     // so «הכשרה מקצועית» (training) does not.
     code: "kashrut",
     says: /^(?![\s\S]*(?:לא|אינו|אינה|אינם|בלי|ללא) כשר)[\s\S]*(?:(?<![א-ת])[ו]?(?:כשר|כשרה|כשרים|כשרות)(?![א-ת])|בהשגחת)/,
-    missing: (p) => !(p.kashrut_badges || []).length,
+    missing: (p) => !hasLiveKashrutBadge(p),
   },
   {
     code: "hours_24_7",

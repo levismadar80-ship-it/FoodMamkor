@@ -14,6 +14,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           bag's pickup_end (the no-show rule's own window).
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
+          MEH-3404: also `email_log`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
           MEH-4569: also `producer_posts`, 90 days after expires_at.
           MEH-4232: also `order_handover_links`, once expires_at passed.
@@ -65,7 +66,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import ColumnElement, CursorResult, delete, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.models.email_events import EmailEvent  # MEH-3839
+from app.models.email_events import EmailEvent, EmailLog  # MEH-3839, MEH-3404
 from app.models.oauth import EndedSession  # MEH-4467
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
@@ -96,6 +97,7 @@ logger = logging.getLogger(__name__)
 ALERT_LOG_RETENTION_DAYS = 30
 EMAIL_OUTBOX_RETENTION_DAYS = 30  # MEH-3535
 EMAIL_EVENTS_RETENTION_DAYS = 30  # MEH-3839
+EMAIL_LOG_RETENTION_DAYS = 30  # MEH-3404: the window /privacy promises
 # Refs MEH-4069: a signed-in buyer's server cart, 14 days after her last
 # change. The reminder reads 3-48 h and the browser forgets after 7 days.
 SAVED_CART_RETENTION_DAYS = 14
@@ -137,6 +139,7 @@ class PurgeResult:
     tombstones_deleted: int = 0
     email_outbox_deleted: int = 0
     email_events_deleted: int = 0
+    email_log_deleted: int = 0
     share_links_deleted: int = 0
     oauth_grants_deleted: int = 0
     suggesters_erased: int = 0
@@ -472,6 +475,14 @@ def run_purge(
         now - timedelta(days=EMAIL_EVENTS_RETENTION_DAYS),
     )
 
+    # MEH-3404: the row per sent email the admin screen lists, same window.
+    sent_log = _delete_in_batches(
+        db,
+        EmailLog,
+        EmailLog.created_at,
+        now - timedelta(days=EMAIL_LOG_RETENTION_DAYS),
+    )
+
     # MEH-3896: short preview / claim links, once even the renew window is over.
     share_links = _delete_in_batches(
         db,
@@ -519,6 +530,7 @@ def run_purge(
         tombstones,
         outbox,
         events,
+        sent_log,
         share_links,
         grants,
         suggesters,

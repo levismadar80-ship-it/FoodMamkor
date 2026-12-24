@@ -33,6 +33,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { withSeen } from "@/lib/use-seen";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
@@ -49,6 +50,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { SkeletonRows } from "@/components/Skeleton";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -166,7 +168,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       };
       const res =
         mode === "edit" && initial?.id
-          ? await api.patch(`/producers/me/recipes/${initial.id}`, payload)
+          ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
           : await api.post("/producers/me/recipes", payload);
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =
@@ -360,7 +362,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel label={t("related_products_label")} help={help("product_ids")} testId="recipe-help-product_ids" />
         <p className="mb-1 text-xs text-fg-muted">{t("related_products_hint")}</p>
         {productsLoading ? (
-          <p className="text-sm text-fg-muted">{t("products_loading")}</p>
+          <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2 bg-green-50" label={t("products_loading")} />
         ) : productsFailed ? (
           <ListLoadError
             message={tProducts("load_failed")}
@@ -411,7 +413,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           <Pressable
             type="button"
             onClick={onCancel}
-            className="text-fg-muted hover:text-text"
+            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text"
           >
             {t("cancel")}
           </Pressable>

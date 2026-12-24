@@ -52,6 +52,7 @@ export default function HolidayHoursRow() {
 
   useEffect(() => {
     let alive = true;
+    // guard-ok: a failed read hides the row, and an answer sends one choice
     api
       .get("/producers/me/holiday-hours")
       .then((res) => {

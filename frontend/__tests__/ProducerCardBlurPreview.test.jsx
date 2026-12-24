@@ -185,6 +185,13 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
   });
 
+  it("a mouse resting anywhere on the card, not only on its links, fetches the whole page", async () => {
+    prefetch.mockClear();
+    render(<ProducerCard producer={producer([RAW])} />);
+    fireEvent.pointerEnter(screen.getByTestId("producer-card"), { pointerType: "mouse" });
+    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "full" }));
+  });
+
   it("on the English site the prefetched page is the /en page the link opens", () => {
     prefetch.mockClear();
     intl.locale = "en";
