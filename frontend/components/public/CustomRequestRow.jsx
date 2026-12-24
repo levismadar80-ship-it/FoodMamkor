@@ -51,7 +51,6 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
     if (!intent) return;
     // sessionStorage is outside React and is read only after sign-in is known,
     // so the form opens from here, once (the read is one-shot).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
     keepDraft(customRequestKey(producerId), intent.data);
     setOpen(true);
     window.scrollTo({ top: intent.scrollY });

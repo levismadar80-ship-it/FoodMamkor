@@ -29,7 +29,7 @@ export function forgetKeptDrafts() {
 onSignOut(forgetKeptDrafts);
 
 /** Two starts that read the same. A list row's React `key` differs each time. @param {any} start */
-const sameText = (start) => JSON.stringify(start, (name, v) => (name === "key" ? undefined : v));
+const fingerprint = (start) => JSON.stringify(start, (name, v) => (name === "key" ? undefined : v));
 
 /** Keep a text that came from elsewhere (a guest back from signing in). @param {string} key @param {any} value */
 export function keepDraft(key, value) {
@@ -46,7 +46,7 @@ export function keepDraft(key, value) {
  *   the value, its setter, and `forget`: call it once sent, or on «ביטול».
  */
 export function useKeptDraft(key, start) {
-  const [from] = useState(() => (typeof start === "function" ? BY_FORM : sameText(start)));
+  const [from] = useState(() => (typeof start === "function" ? BY_FORM : fingerprint(start)));
   const [value, setValue] = useState(() => {
     const kept = drafts.get(key);
     if (typeof start === "function") return /** @type {(kept: any) => T} */ (start)(kept?.value);
