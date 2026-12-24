@@ -1,0 +1,30 @@
+/**
+ * MEH-4793: a page opened with no network shows our page, not the browser's
+ * error, and «נסו שוב» loads the address she asked for once the network is back.
+ */
+import { test, expect } from "@playwright/test";
+
+test.use({ serviceWorkers: "allow" });
+// Playwright's serviceWorkers option is Chromium-only (playwright.dev/docs/service-workers).
+test.skip(({ browserName }) => browserName !== "chromium", "service workers are driven in Chromium only");
+
+for (const [locale, start, target, title, retry] of [
+  ["he", "/about", "/map", "אין חיבור לאינטרנט", "נסו שוב"],
+  ["en", "/en/about", "/en/map", "No internet connection", "Try again"],
+] as const) {
+  test(`no network: the offline page, then the page itself (${locale})`, async ({ page, context }) => {
+    await page.goto(start);
+    // Ready = active: the worker answers page loads from the next one on.
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+
+    await context.setOffline(true);
+    await page.goto(target);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.getByRole("link", { name: retry }).click();
+    await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${target}(\\?|$)`));
+    await expect(page.locator("#main-content")).toBeVisible();
+  });
+}
