@@ -130,7 +130,7 @@ const pv = (id, name, price, in_stock = true) => ({ id, name, price_agorot: pric
 function Page({ page, menu }) {
   const [picks, setPicks] = useState({});
   const orderCart = {
-    menu: { products: [menu] },
+    menu: { products: [menu], slots: [] },
     byId: new Map([[menu.id, menu]]),
     picks,
     change: (id, qty) => setPicks((cur) => setQty(cur, { id, qty })),
