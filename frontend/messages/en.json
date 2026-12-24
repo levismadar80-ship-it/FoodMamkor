@@ -1293,6 +1293,10 @@
       "cooked": {
         "title": "An online shop for cooked food and catering trays",
         "description": "A Mehamakor shop for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
+      },
+      "workshops": {
+        "title": "A sign-up page for food workshops",
+        "description": "A Mehamakor page for hosts of food workshops, tastings and tours: dates and places, sign-up on the site, a waitlist and email reminders."
       }
     },
     "help": {
@@ -13464,6 +13468,30 @@
       "list_heading": "Cooked-to-order businesses already on Mehamakor",
       "screen_alt": "Tomorrow's prep list: how many of each dish to make",
       "screen_note": "A prep sheet, in your own account"
+    },
+    "workshops": {
+      "nav_label": "Food workshops",
+      "h1": "A sign-up page for your food workshops",
+      "hero_alt": "A sample sourdough workshop: Thursday 14 January at 18:30, three hours, Haifa, 180 shekels, 3 places left, and a sign-up button",
+      "screen_note": "The sign-up list in your own account",
+      "screen_alt": "A sample list of sign-ups by date: two sign-ups for Thursday 7 January, and a waitlist with one name under them",
+      "intro": "A bread workshop, a tasting evening or a farm tour: photos, dates, a price and sign-up, all on one page on Mehamakor. People nearby who are looking for a workshop can find you there.",
+      "points_heading": "What your page gives you",
+      "trust_hint": "The page is free",
+      "meta_line": "The page is free · about 3 minutes to sign up · usually live within 3 business days of sending it for review",
+      "p1_title": "A number of places for each date",
+      "p1_body": "You set how many places each date has. People also signed up on WhatsApp? Update how many, and the free places on the site go down. When a date is full a waitlist opens, and if someone cancels, the first person on it gets an email that a place is free, and signs up.",
+      "p2_title": "See who signed up, and for which date",
+      "p2_body": "Everyone who signs up on the site gets a confirmation email, and a reminder the evening before. Their names and phone numbers are in your dashboard.",
+      "p3_title": "Courses, and workshops with no date yet",
+      "p3_body": "For a course with several meetings people sign up once. No date yet? People who are interested leave their details and get an email when a date is set.",
+      "q1_q": "We only run workshops and sell no products. Can we join?",
+      "q1_a": "Yes. You add a workshop instead of a product. As with every business, we review the page before it goes live.",
+      "q2_q": "The workshop is at our home. Will the address be on the site?",
+      "q2_a": "The workshop page shows only the town. The full address is emailed after sign-up.",
+      "q3_q": "What does it cost, and how do participants pay?",
+      "q3_a": "Participants pay you directly. Joining and the page are free, and for now sign-up on the site is free too. Later there will be a commission of up to {percent}% on site sign-ups for paid workshops, and only in a month when paid sign-ups, together with product orders if you have any, add up to ₪{threshold} or more. We'll tell you {noticeDays} days before the commission starts.",
+      "list_heading": "Businesses with workshops already on Mehamakor"
     }
   },
   "order_handover": {
