@@ -485,7 +485,7 @@ function RegisterPageBody() {
             </span>
           </Checkbox>
           {termsInvalid && (
-            <p id="register-terms-error" className="text-xs text-error">
+            <p id="register-terms-error" className="-mt-2 text-xs text-error">
               {termsMessage}
             </p>
           )}
