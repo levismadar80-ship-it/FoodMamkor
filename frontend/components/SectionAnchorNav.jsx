@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // MEH-2836: the same overflow signal ChipScrollRow uses for its edge fades.
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useLocale } from "next-intl";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-2836: ChipScrollRow's mask depths (MEH-1572), same approach — a CSS
 // mask (.chip-scroll-fade-mask in globals.css) whose edge is transparent only
@@ -127,7 +128,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     let delta = 0;
     if (p.left < r.left) delta = p.left - r.left;
     else if (p.right > r.right) delta = p.right - r.right;
-    if (delta !== 0) row.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (delta !== 0) row.scrollBy({ left: delta, behavior: scrollBehavior() });
   }, [effectiveActive, rowRef]);
 
   if (visible.length === 0) return null;
@@ -137,7 +138,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     if (!target) return; // let the native anchor do whatever it can
     event.preventDefault();
     target.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      behavior: scrollBehavior(),
       block: "start",
     });
     setActiveId(id);
@@ -224,12 +225,4 @@ function inUntabbedGap(targets) {
   const above = rects.filter((r) => r.top < bandTop);
   if (above.length === 0) return false;
   return above[above.length - 1].bottom < bandTop;
-}
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    !!window.matchMedia("(prefers-reduced-motion: reduce)")?.matches
-  );
 }

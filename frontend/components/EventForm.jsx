@@ -57,6 +57,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const DEFAULTS = {
   title: "",
@@ -281,7 +282,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       setFieldErrors(errors);
       const el = document.getElementById(pickPlace ? EVENT_PLACE_ID : firstInvalid);
       el?.focus();
-      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
       return;
     }
     setFieldErrors({});
