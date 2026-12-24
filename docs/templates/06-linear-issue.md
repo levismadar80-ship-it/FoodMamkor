@@ -334,7 +334,7 @@ Tests NEW: backend/tests/test_reviews.py
 </file_locations>
 
 <scope>
-Touch only files above. DB schema requires explicit approval (show SQL).
+Touch only files above. DB schema: Alembic revision, held by its two CI checks (show SQL in the PR).
 </scope>
 
 <constraints>

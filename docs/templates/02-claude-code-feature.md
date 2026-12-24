@@ -167,7 +167,7 @@ Tests NEW: backend/tests/test_reviews.py
 
 <scope>
 Touch only files above.
-DB schema changes require explicit approval before applying. Show exact SQL.
+DB schema changes: Alembic revision, held by its two CI checks (`.claude/rules/db.md`). Show exact SQL in the PR.
 </scope>
 
 <constraints>

@@ -56,7 +56,8 @@ revision files under `backend/alembic/versions/**`; apply is automatic on boot.
 A revision does not wait for Sapir (23/12/2026: she no longer reviews them, and
 approved these checks in her place). It merges when both checks above are green
 and the rule-5a reviewer has read what no check compares: rows, and an UPDATE
-that overwrites values.
+that overwrites values. ADR-032 §3 still stops a `DROP` and deleting or
+rewriting rows for her word: a written waiver can pass the checks.
 
 חריג merge-revision ריק — ראו ADR-025 Amendment 18/07/2026.
 

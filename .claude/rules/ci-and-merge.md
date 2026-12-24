@@ -191,7 +191,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
     as UI. **Still gated:** staging → main only on Sapir's «go merge» via
     [RELEASE_CHECKLIST](../../docs/RELEASE_CHECKLIST.md); an Alembic revision
-    waits for her OK; a `do-not-merge` label, a card or batch that says Sapir
+    waits for its two CI checks instead (db.md); a `do-not-merge` label, a card or batch that says Sapir
     merges, or new copy not in an approved table still stops CC (rules 22, 30;
     ADR-016 amendment). This adds to rule 23 (phone + desktop screenshots linked from the PR, not committed) and
     replaces none of it. `scripts/checks/pr-evidence-guard.sh` checks the
