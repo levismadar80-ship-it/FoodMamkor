@@ -213,7 +213,7 @@ export default async function PricingPage({ params }) {
             </OptionCard>
           </div>
           <div
-            className="mt-3 flex w-fit flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
+            className="mt-3 flex w-fit flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4 sm:px-6"
             data-testid="pricing-stay-free"
           >
             <p className="font-headline-md text-lg font-bold text-primary-dark">
