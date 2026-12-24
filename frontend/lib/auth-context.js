@@ -127,8 +127,8 @@ export function AuthProvider({ children }) {
   // Mount only, as before: a re-run on every render would refetch /auth/me.
   useEffect(() => loadSession(), []);
 
-  // MEH-4467: the counting code marks an owner's or an admin's own visits.
-  useEffect(() => setViewer(loading ? undefined : user), [user, loading]);
+  // MEH-4467: the counting code leaves out an owner's or an admin's own visits.
+  useEffect(() => setViewer(loading || authUnreachable ? undefined : user), [user, loading, authUnreachable]);
 
   // MEH-3172: the retry button of that state. Back to loading, ask again.
   const retrySession = () => {

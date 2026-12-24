@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -47,11 +47,19 @@ describe("the source", () => {
         seen += 1;
         const open = src.lastIndexOf("<", m.index);
         const tag = src.slice(open, src.indexOf(">", m.index + m[0].length));
-        if (!/\b(?:placement|trackPlacement|ctaPlacement)=/.test(tag)) bare.push(`${f}: ${m[0]}`);
+        if (/^<(?:Link|a)\b/.test(tag) || !/\b(?:placement|trackPlacement|ctaPlacement)=/.test(tag)) bare.push(`${f}: ${m[0]}`);
       }
     }
     expect(seen).toBeGreaterThan(10);
     expect(bare).toEqual([]);
+  });
+
+  it("the account sheet's row, whose address comes from the nav list, is counted too", () => {
+    const named = fs.readdirSync(path.join(ROOT, "lib")).filter((f) => /\.js$/.test(f) && /href: "\/register\/producer/.test(read(`lib/${f}`)));
+    expect(named).toEqual(["nav-registry.js"]);
+    const users = files.filter((f) => /row\("registerProducer"\)\.item\.href/.test(read(f)));
+    expect(users).toEqual(["components/AccountSheet.jsx"]);
+    expect(read(users[0])).toMatch(/<JoinLink href=\{row\("registerProducer"\)\.item\.href\} placement="/);
   });
 
   // file → why its phone or WhatsApp link is not a customer contacting a business
@@ -105,26 +113,40 @@ describe("the clicks", () => {
   );
 });
 
-describe("an owner and an admin are marked", () => {
+describe("an owner and an admin are not visitors", () => {
+  const view = { from: "home", entry: expect.any(String) };
+
   it.each([
-    [{ role: "producer", producer_id: "p1" }, { internal: true }],
-    [{ role: "admin" }, { internal: true }],
-    [{ role: "producer", producer_id: "p2" }, {}],
-    [null, {}],
-  ])("%o", (who, mark) => {
+    [{ role: "producer", producer_id: "p1" }, 0],
+    [{ role: "admin" }, 0],
+    [{ role: "producer", producer_id: "p2" }, 1],
+    [{ role: "consumer" }, 1],
+    [null, 1],
+  ])("%o is counted %i time(s)", (who, times) => {
     setViewer(who);
     trackProducerView("p1", "home");
     trackContactClick("p1", "phone");
-    expect(sent("business_page_viewed")).toEqual([{ from: "home", entry: expect.any(String), ...mark }]);
-    expect(sent("contact_clicked")).toEqual([{ channel: "phone", ...mark }]);
+    expect(sent("business_page_viewed")).toEqual(Array(times).fill(view));
+    expect(sent("contact_clicked")).toEqual(Array(times).fill({ channel: "phone" }));
   });
 
-  it("a view counted before the session is known waits for it, once", () => {
+  it("a guest is counted at once, before the session check ends", () => {
     setViewer(undefined);
     trackProducerView("p1", "home");
-    expect(sent("business_page_viewed")).toEqual([]);
-    act(() => setViewer({ role: "admin" }));
-    setViewer({ role: "admin" });
-    expect(sent("business_page_viewed")).toEqual([{ from: "home", entry: expect.any(String), internal: true }]);
+    expect(sent("business_page_viewed")).toEqual([view]);
   });
+
+  it.each([[{ role: "admin" }, 0], [{ role: "consumer" }, 1]])(
+    "with a session, a view and a tap wait until it is read: %o, %i",
+    (who, times) => {
+      localStorage.setItem("token", "t");
+      setViewer(undefined);
+      trackProducerView("p1", "home");
+      trackContactClick("p1", "phone");
+      expect(trackEvent).not.toHaveBeenCalled();
+      setViewer(who);
+      setViewer(who);
+      expect(trackEvent.mock.calls.map((c) => c[0])).toEqual(times ? ["business_page_viewed", "contact_clicked"] : []);
+    },
+  );
 });

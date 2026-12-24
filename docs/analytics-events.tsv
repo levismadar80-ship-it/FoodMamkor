@@ -4,9 +4,9 @@
 # event missing here, or a row names an event no code sends. Renaming an event
 # breaks every PostHog insight that uses the old name: update them too.
 back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
-business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business; `internal: true` for the owner of the page or an admin: leave those out of a rate)
+business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business; not sent for the owner of the page or an admin)
 consumer_signup_submitted	a customer submitted the sign-up form
-contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user; `internal: true` as in business_page_viewed)
+contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user; not sent for the owner of the page or an admin)
 customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
 delivery_days_filter	the delivery-days filter was used, on the home page or the business list
 home_category_filter	a category was picked on the home page

@@ -3,10 +3,10 @@
  * Module:   viewer
  * Purpose:  Who is looking, for the counting code only: an owner on her own
  *           page and an admin are not visitors. The server already leaves them
- *           out of a business's numbers; the PostHog events mark them
- *           `internal: true`, so the view-to-contact rate can leave them out
- *           too (MEH-4467).
- * Touches:  memory only. Nothing is stored and no id is sent anywhere.
+ *           out of a business's numbers; the PostHog events are not sent for
+ *           them at all (MEH-4467). Not a mark on the event: an address plus
+ *           "this is its owner" would tell PostHog whose browser it is.
+ * Touches:  reads whether localStorage holds a session token. Stores nothing.
  * Set by:   lib/auth-context.js, once the session is known and on each change.
  * Does NOT: decide what anyone may see or do (auth.py, lib/own-business.js).
  */
@@ -29,23 +29,25 @@ export function setViewer(next) {
 }
 
 /**
- * Now, or once the session is known: a page view is counted as the page
- * loads, before /auth/me has answered.
+ * Runs `fn` for a visitor of this business; never for its owner or an admin.
+ * A guest (no session token) is a visitor at once, so nothing is lost if she
+ * leaves early. With a token it waits for /auth/me, and while the server
+ * cannot be reached nothing is counted: who she is is not known.
+ * @param {string} producerId
  * @param {() => void} fn
  */
-export function whenViewerKnown(fn) {
-  if (viewer === undefined) waiting.push(fn);
-  else fn();
+export function ifVisitor(producerId, fn) {
+  if (viewer === undefined && hasToken()) waiting.push(() => ifVisitor(producerId, fn));
+  else if (viewer?.role !== "admin" && !ownsBusiness(viewer ?? null, producerId)) fn();
 }
 
-/**
- * `{ internal: true }` for an admin, or an owner on her own page; `{}` for
- * anyone else.
- * @param {string} producerId
- * @returns {{ internal?: true }}
- */
-export function internalMark(producerId) {
-  return viewer?.role === "admin" || ownsBusiness(viewer, producerId) ? { internal: true } : {};
+function hasToken() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
+    return Boolean(localStorage.getItem("token"));
+  } catch {
+    return false;
+  }
 }
 
 /** An owner or an admin: not someone who may join as a business. */
