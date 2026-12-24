@@ -16,6 +16,7 @@ import pytest
 
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
+from app.services.product_order_customer_messages import customer_messages
 from app.services.cart_reminder import render_reminder
 from app.services.email_layout import INLINE_URL_LABEL, text_to_html
 from app.utils.clock import utc_now
@@ -126,3 +127,9 @@ def test_the_basket_reminder_keeps_a_quantity_with_its_product():
     )
     assert "2 × חלה מחמצת, עוגיות" in plain
     assert "2\u00a0×\u00a0חלה מחמצת, עוגיות" in html
+
+
+def test_the_owner_page_that_shows_the_email_reads_the_hours_in_order(db):
+    first = customer_messages(db, Shop(db).producer)[0]
+    assert first["kind"] == "received"
+    assert "10:00\u200e–\u200e12:00" in first["text"]
