@@ -3,16 +3,20 @@
 
 /**
  * Module:   BillingTrackChoice
- * Purpose:  How the business goes on once billing starts: the tracks its
- *           written notice offers, what happens with no choice, and saving
- *           one (terms §11 «nochoice»). MEH-3180 stage 3.
+ * Purpose:  How the business approves the payment terms: the tracks it can
+ *           pick, the empty tick on the updated terms, and saving both (terms
+ *           §11 «nochoice»). Without the tick nothing is saved or charged.
+ *           A launch joiner has one track and only ticks (§11 «early»).
+ *           MEH-3180 stage 3.
  * Touches:  POST /producers/me/billing/track.
- * Does NOT: show to a launch joiner, who has nothing to choose; read the account (dashboard/billing/page.js does), take payment,
+ * Does NOT: read the account or say what happens without an approval
+ *           (dashboard/billing/page.js does both), take payment,
  *           or hold a price: every number is in `account.prices`, the list the
  *           business will be charged by.
  * Related:  backend/app/services/billing_notice.py `track_words` (the same
  *           options in the emails), app/[locale]/producer/dashboard/billing/page.js.
- * History:  MEH-3180 (creation, 2026-12-23; «page only» dropped, 24/12).
+ * History:  MEH-3180 (creation, 2026-12-23; «page only» dropped, and the
+ *           approval added, 24/12).
  */
 
 import { useState } from "react";
@@ -25,7 +29,9 @@ import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Link from "@/components/ui/Link";
 import RadioCard from "@/components/ui/RadioCard";
 
 /** @typedef {import("zod").infer<typeof AccountOut>} BillingAccount */
@@ -65,9 +71,11 @@ export function TrackHint({ account, track }) {
 }
 
 /**
+ * `startsOn` is the day after the notice, or null once paid orders stopped:
+ * an approval then starts the same day.
  * @param {{
  *   account: BillingAccount,
- *   startsOn: string,
+ *   startsOn: string | null,
  *   onSaved: (account: BillingAccount) => void,
  * }} props
  */
@@ -75,9 +83,13 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   // Her choice for the day after the notice. A track that already runs is not one.
-  const chosen = account.track_starts_on === startsOn ? account.track : null;
+  const chosen = account.approved ? account.track : null;
+  const only = account.offered.length === 1 ? account.offered[0] : null;
   // Nothing is preselected: a choice about money is made, not left in place.
-  const [picked, setPicked] = useState(chosen);
+  const [picked, setPicked] = useState(only ?? chosen);
+  // Empty every time, also after an earlier approval: each save is a new one.
+  const [approved, setApproved] = useState(false);
+  const [unticked, setUnticked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -91,9 +103,15 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
 
   const save = async (/** @type {import("react").FormEvent} */ event) => {
     event.preventDefault();
+    const form = /** @type {HTMLFormElement} */ (event.currentTarget);
     if (!picked) {
       setError(t("pick_first"));
-      /** @type {HTMLFormElement} */ (event.currentTarget).querySelector("input")?.focus();
+      form.querySelector("input")?.focus();
+      return;
+    }
+    if (!approved) {
+      setUnticked(true);
+      /** @type {HTMLElement | null} */ (form.querySelector("#billing-approve"))?.focus();
       return;
     }
     setSaving(true);
@@ -102,9 +120,11 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
       const answer = await api.post("/producers/me/billing/track", {
         track: picked,
         price_list_version: account.prices.version,
+        terms_accepted: true,
       });
       onSaved(AccountOut.parse(answer.data)); // rule 19
       setSaved(true);
+      setApproved(false);
     } catch (/** @type {any} */ err) {
       setError(detailToMessage(err?.response?.data?.detail) ?? t("save_error"));
     } finally {
@@ -114,7 +134,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
 
   return (
     <form onSubmit={save} noValidate data-testid="billing-track-form">
-      <fieldset>
+      {!only && <fieldset aria-describedby={error && !picked ? "billing-track-error" : undefined}>
         <legend className="mb-3 font-semibold text-text">{t("legend")}</legend>
         <div className="space-y-3">
           {account.offered.map((track) => (
@@ -132,19 +152,51 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
             />
           ))}
         </div>
-      </fieldset>
-      {chosen === null && (
-        <p className="mt-4 text-sm text-text" data-testid="billing-no-choice">
-          {t("no_choice", { until, percent: account.prices.paid_booking_percent })}
+      </fieldset>}
+      {chosen === null && startsOn && (
+        <p className="mt-4 text-text" data-testid="billing-no-choice">
+          {t("no_choice", { until, start: formatDate(startsOn, locale) })}
         </p>
+      )}
+      <p className="mt-4 text-text" data-testid="billing-threshold">
+        {t("threshold_first", { amount: formatAgorot(account.prices.threshold_paid_bookings_agorot) })}
+      </p>
+      <Checkbox
+        id="billing-approve"
+        data-testid="billing-approve"
+        className="mt-3 flex items-start gap-2 text-text"
+        boxClassName="mt-0.5"
+        required
+        checked={approved}
+        disabled={saving}
+        invalid={unticked}
+        aria-describedby={unticked ? "billing-approve-error" : undefined}
+        onChange={(/** @type {any} */ e) => {
+          setApproved(e.target.checked);
+          setUnticked(false);
+          setSaved(false);
+        }}
+      >
+        <span>
+          {t.rich("approve", {
+            terms: (chunks) => (
+              <Link href="/terms#pricing" target="_blank" className="text-primary underline">{chunks}</Link>
+            ),
+          })}
+        </span>
+      </Checkbox>
+      {unticked && (
+        <InlineMessage id="billing-approve-error" className="ps-7 text-start">
+          {t("approve_first")}
+        </InlineMessage>
       )}
       <div className="mt-5">
         <Button type="submit" loading={saving}>
           {t("save")}
         </Button>
       </div>
-      {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
-      {saved && (
+      {error && <InlineMessage id="billing-track-error" className="mt-3">{error}</InlineMessage>}
+      {saved && startsOn && (
         <InlineMessage tone="success" className="mt-3" data-testid="billing-track-saved">
           {t("saved", { start: formatDate(startsOn, locale), until })}
         </InlineMessage>

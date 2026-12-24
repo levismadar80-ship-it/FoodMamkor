@@ -76,7 +76,8 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
     rows.push({ key: "rescue", text: ["rescue", { count: bags }], cta: "rescue_cta", href: "/producer/dashboard/rescue" });
   }
   // MEH-3180: the written notice runs. It has a last day, so it comes before
-  // the rows that can wait; it stays after a choice, which can still change.
+  // the rows that can wait; it stays after an approval, which can still change.
+  // Once the day passed with none, paid orders are stopped until there is one.
   const notice = attention.billing_notice;
   if (notice?.choose_until) {
     rows.push({
@@ -88,6 +89,9 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
       cta: notice.waiting ? "billing_cta" : "group_buys_cta",
       href: "/producer/dashboard/billing",
     });
+  }
+  if (notice?.stopped) {
+    rows.push({ key: "billing", text: ["billing_stopped", {}], cta: "billing_cta", href: "/producer/dashboard/billing" });
   }
   const reviews = Number(attention.unreplied_reviews) || 0;
   if (reviews > 0) {

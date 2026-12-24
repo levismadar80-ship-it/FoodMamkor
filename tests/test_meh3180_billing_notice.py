@@ -525,7 +525,7 @@ def test_the_stopped_email_does_not_say_never_charged_after_the_reduced_months()
     assert "לא קיבלנו מכם אישור" not in before
     assert "לא חייבנו אתכם" not in before and "בלי עמלה" not in before
     assert "עד 01/05/2027 עוד חלה העמלה המופחתת" in before
-    assert "מ-02/05/2027 אין חיוב חדש" in before
+    assert "על הזמנות מ-02/05/2027 ואילך לא תחויבו" in before
 
 
 @pytest.mark.parametrize("track", ["monthly", "yearly", "commission"])

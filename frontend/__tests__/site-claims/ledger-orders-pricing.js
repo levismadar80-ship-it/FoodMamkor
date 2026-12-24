@@ -43,7 +43,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body": {
-    sha: "18967e45851c",
+    sha: "007395526be6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -51,7 +51,7 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body_no_rescue": {
-    sha: "9da27b425367",
+    sha: "7424dcd6eee6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },

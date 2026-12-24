@@ -1,6 +1,7 @@
 // MEH-3180 stage 3: «המסלול שלכם». Rendered with the REAL messages, so what is
 // checked is what the owner reads about her money.
-// States: error · no notice · must choose · launch joiner · chosen · running.
+// States: error · no notice · a notice · launch joiner · approved · running ·
+// stopped with no approval · opened again.
 import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -44,8 +45,10 @@ const PRICES = {
 const LAUNCH = {
   state: "launch",
   choose_until: null,
+  stopped_since: null,
+  reduced_ended: false,
   offered: [],
-  must_choose: false,
+  approved: false,
   reduced_rate: true,
   track: null,
   track_starts_on: null,
@@ -56,10 +59,10 @@ const NOTICE = {
   state: "notice",
   choose_until: "2027-02-28",
   offered: ["monthly", "yearly", "commission"],
-  must_choose: true,
   reduced_rate: false,
 };
-const JOINER = { ...NOTICE, offered: [], must_choose: false, reduced_rate: true };
+const JOINER = { ...NOTICE, offered: ["commission"], reduced_rate: true };
+const STOPPED = { ...NOTICE, state: "page_only", choose_until: null, stopped_since: "2027-03-01" };
 
 const show = async (account, { locale = "he", messages = he } = {}) => {
   server.account = account;
@@ -70,6 +73,7 @@ const show = async (account, { locale = "he", messages = he } = {}) => {
   );
   return screen.findByTestId(account ? "billing-content" : "billing-error");
 };
+const tick = () => fireEvent.click(screen.getByRole("checkbox"));
 const save = () => fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.billing.save }));
 
 beforeEach(() => {
@@ -93,7 +97,7 @@ describe("before a notice", () => {
   });
 });
 
-describe("a notice that asks for a choice", () => {
+describe("a notice with several tracks", () => {
   it("names the last free day, the day after it, and every price from the answer", async () => {
     const content = await show(NOTICE);
     expect(screen.getByTestId("billing-notice-lead")).toHaveTextContent("מ-01.03.2027 מתחילה עמלה");
@@ -106,24 +110,48 @@ describe("a notice that asks for a choice", () => {
     expect(words).toContain("בלי מנויעמלה של 4.5% על הזמנה בתשלום, ובלי דמי מנוי.");
   });
 
-  it("picks nothing for her, and says what happens without a choice", async () => {
+  it("picks and ticks nothing for her, and says what happens without an approval", async () => {
     await show(NOTICE);
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
-    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("תמשיכו בלי מנוי, עם עמלה של 4.5%");
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("אם לא תאשרו עד 28.02.2027, לא נחייב אתכם");
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("ייעצרו ב-01.03.2027");
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("צריך לבחור אחת מהאפשרויות");
     expect(server.posts).toEqual([]);
     expect(screen.getAllByRole("radio")[0]).toHaveFocus();
   });
 
-  it("sends the choice with the price list on the screen, and confirms it", async () => {
-    server.answer = () => Promise.resolve({ data: { ...NOTICE, track: "yearly", track_starts_on: "2027-03-01" } });
+  it("a track without the tick is not sent; the tick is asked for by name", async () => {
+    await show(NOTICE);
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("צריך לסמן שאתם מאשרים");
+    expect(server.posts).toEqual([]);
+    expect(screen.getByRole("checkbox")).toHaveFocus();
+    expect(screen.getByRole("checkbox")).toBeInvalid();
+    tick();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("the tick links to the payment section, and the 1,000 rule stands right above it", async () => {
+    await show(NOTICE);
+    expect(screen.getByRole("link", { name: "תנאי השימוש המעודכנים" })).toHaveAttribute("href", "/terms#pricing");
+    expect(screen.getByRole("checkbox").closest("label").previousElementSibling).toHaveTextContent(
+      /הגיעו ל-1,?200\s?₪, ואז על כל הסכום של אותו חודש/,
+    );
+  });
+
+  it("sends the approval with the price list on the screen, and confirms it", async () => {
+    server.answer = () => Promise.resolve({ data: { ...NOTICE, approved: true, track: "yearly", track_starts_on: "2027-03-01" } });
     await show(NOTICE);
     fireEvent.click(screen.getByRole("radio", { name: /^מנוי שנתי/ }));
+    tick();
     save();
-    expect(await screen.findByTestId("billing-track-saved")).toHaveTextContent("תתחיל ב-01.03.2027");
-    expect(server.posts).toEqual([["/producers/me/billing/track", { track: "yearly", price_list_version: 3 }]]);
+    expect(await screen.findByTestId("billing-track-saved")).toHaveTextContent("המסלול מתחיל ב-01.03.2027");
+    expect(server.posts).toEqual([["/producers/me/billing/track", { track: "yearly", price_list_version: 3, terms_accepted: true }]]);
     expect(screen.queryByTestId("billing-no-choice")).toBeNull();
+    expect(screen.getByRole("checkbox")).not.toBeChecked(); // a change is approved again
     fireEvent.click(screen.getByRole("radio", { name: /^מנוי חודשי/ }));
     expect(screen.queryByTestId("billing-track-saved")).toBeNull(); // «saved» is about the other one
   });
@@ -132,13 +160,14 @@ describe("a notice that asks for a choice", () => {
     server.answer = () => Promise.reject({ response: { data: { detail: "המחירים השתנו" } } });
     await show(NOTICE);
     fireEvent.click(screen.getByRole("radio", { name: /^בלי מנוי/ }));
+    tick();
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("המחירים השתנו");
     expect(screen.queryByTestId("billing-track-saved")).toBeNull();
   });
 
   it("opens on the track she already chose", async () => {
-    await show({ ...NOTICE, track: "monthly", track_starts_on: "2027-03-01" });
+    await show({ ...NOTICE, approved: true, track: "monthly", track_starts_on: "2027-03-01" });
     expect(screen.getByRole("radio", { name: /^מנוי חודשי/ })).toBeChecked();
   });
 });
@@ -162,6 +191,7 @@ it("nothing can be picked while the choice is being saved", async () => {
   await show(NOTICE);
   server.answer = () => new Promise(() => {});
   fireEvent.click(screen.getAllByRole("radio")[0]);
+  tick();
   fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.billing.save }));
   for (const radio of screen.getAllByRole("radio")) expect(radio).toBeDisabled();
 });
@@ -173,22 +203,83 @@ it("a track that already runs is not shown as the choice for after this notice",
 });
 
 describe("a launch joiner", () => {
-  it("is on the reduced rate already and has nothing to do", async () => {
+  const card = () => screen.getByTestId("billing-running");
+
+  it("picks no track and is asked only to approve", async () => {
     const content = await show(JOINER);
-    expect(screen.getByTestId("billing-running")).toHaveTextContent("מנוי עמלה מופחתת במתנה");
+    expect(card()).toHaveTextContent("עמלה מופחתת, בלי דמי מנוי");
     expect(screen.getByTestId("billing-counted")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.queryByRole("button", { name: he.dashboard.producer.billing.save })).toBeNull();
-    expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים");
-    expect(content).toHaveTextContent("אין צורך לעשות דבר");
+    expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, ב-12 החודשים הראשונים");
+    expect(content).toHaveTextContent("אין צורך לבחור מסלול, רק לאשר את תנאי התשלום");
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("לא נחייב אתכם");
     expect(content).not.toHaveTextContent("איך ממשיכים?");
+    expect(content).not.toHaveTextContent("המסלול שלכם מ-"); // nothing is hers before the tick
     expect(content).not.toHaveTextContent("4.5%");
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("צריך לסמן");
+    expect(server.posts).toEqual([]);
+  });
+
+  it("once approved reads that it is saved, with nothing left to press", async () => {
+    server.answer = () =>
+      Promise.resolve({ data: { ...JOINER, approved: true, track: "commission", track_starts_on: "2027-03-01" } });
+    await show(JOINER);
+    tick();
+    save();
+    expect(await screen.findByTestId("billing-track-saved")).toHaveTextContent("האישור נשמר. המסלול מתחיל ב-01.03.2027");
+    expect(server.posts[0][1]).toEqual({ track: "commission", price_list_version: 3, terms_accepted: true });
+    expect(card()).toHaveTextContent("המסלול שלכם מ-01.03.2027");
+    expect(screen.getByTestId("billing-track-saved")).toHaveFocus(); // the form is gone
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("the last day passed with no approval", () => {
+  it("says since when paid orders are stopped, that nothing was charged, and how to open them", async () => {
+    const content = await show(STOPPED);
+    expect(screen.getByTestId("billing-stopped")).toHaveTextContent("ההזמנות בתשלום נעצרו ב-01.03.2027");
+    expect(screen.getByTestId("billing-stopped")).toHaveTextContent("לא חייבנו אתכם");
+    expect(content).toHaveTextContent("ברגע שתאשרו, ההזמנות בתשלום ייפתחו שוב");
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.queryByTestId("billing-no-choice")).toBeNull(); // that day is behind her
+  });
+
+  it("after the reduced months never says «לא חייבנו»", async () => {
+    await show({ ...STOPPED, reduced_ended: true });
+    const words = screen.getByTestId("billing-stopped");
+    expect(words).toHaveTextContent("על הזמנות שנספרו עד 28.02.2027 עוד חלה העמלה המופחתת");
+    expect(words).toHaveTextContent("על הזמנות מ-01.03.2027 ואילך לא תחויבו");
+    expect(words).not.toHaveTextContent("לא חייבנו");
+  });
+
+  it("a launch joiner who never approved still gets the reduced rate, and only ticks", async () => {
+    const content = await show({ ...STOPPED, offered: ["commission"], reduced_rate: true });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(content).toHaveTextContent("עמלה מופחתת, בלי דמי מנוי");
+    expect(content).not.toHaveTextContent("המסלול שלכם מ-");
+  });
+
+  it("a late approval says paid orders are open again, beside the track that runs", async () => {
+    server.answer = () =>
+      Promise.resolve({
+        data: { ...LAUNCH, state: "active", approved: false, reduced_rate: false, track: "commission", track_starts_on: "2027-04-10" },
+      });
+    await show(STOPPED);
+    fireEvent.click(screen.getByRole("radio", { name: /^בלי מנוי/ }));
+    tick();
+    save();
+    expect(await screen.findByTestId("billing-reopened")).toHaveTextContent("ההזמנות בתשלום פתוחות שוב");
+    expect(screen.getByTestId("billing-reopened")).toHaveFocus();
+    expect(screen.getByTestId("billing-running")).toHaveTextContent("מ-10.04.2027");
+    expect(screen.queryByTestId("billing-stopped")).toBeNull();
   });
 });
 
 describe("after the notice", () => {
   it.each([
-    [{ track: "commission", reduced_rate: true }, "מנוי עמלה מופחתת במתנה", "1.5%"],
+    [{ track: "commission", reduced_rate: true }, "עמלה מופחתת, בלי דמי מנוי", "1.5%"],
     [{ track: "commission", reduced_rate: false }, "בלי מנוי", "4.5%"],
   ])("shows the track that runs: %o", async (extra, name, percent) => {
     await show({ ...LAUNCH, state: "active", track_starts_on: "2027-03-01", ...extra });
