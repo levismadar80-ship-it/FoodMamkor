@@ -28,7 +28,6 @@ import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
-import StepNumber from "@/components/ui/StepNumber";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
@@ -67,18 +66,15 @@ function blankForm(me, ways, draft = null) {
 }
 
 /**
- * One numbered part of the form (MEH-4389). A real fieldset, so a screen
+ * One titled part of the form (MEH-4389). A real fieldset, so a screen
  * reader names the group before its fields.
- * @param {{ n: number, title: string, testId: string, children: import("react").ReactNode }} props
+ * @param {{ title: string, testId: string, children: import("react").ReactNode }} props
  */
-function FormPart({ n, title, testId, children }) {
+function FormPart({ title, testId, children }) {
   return (
     <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
-        <legend className="flex items-center gap-2 text-base font-semibold text-text">
-          <StepNumber n={n} size="sm" />
-          {title}
-        </legend>
+        <legend className="text-base font-semibold text-text">{title}</legend>
         {children}
       </fieldset>
     </div>
@@ -146,12 +142,12 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
       {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three numbered parts in the
           order she thinks of them: what, when and how, then who. */}
       <div className="space-y-6">
-        <FormPart n={1} title={t("section_what")} testId="custom-request-section-what">
+        <FormPart title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
           <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
           <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
-        <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
+        <FormPart title={t("section_when")} testId="custom-request-section-when">
           <DateField size="md" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(v) => set({ day: v })}
             helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} testId="custom-request-day" />
           <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
@@ -162,7 +158,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
             </>
           )}
         </FormPart>
-        <FormPart n={3} title={t("section_contact")} testId="custom-request-section-contact">
+        <FormPart title={t("section_contact")} testId="custom-request-section-contact">
           <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
           <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
           {/* MEH-4232: whoever hands the order over may be someone else. */}

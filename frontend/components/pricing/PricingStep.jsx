@@ -1,26 +1,25 @@
 // @ts-check
 /**
  * Module:   PricingStep
- * Purpose:  One numbered step of the pricing calculator (MEH-4124 v2): a
- *           native <details> card whose closed row shows the step's values in
- *           one line, so five steps fit on a phone screen.
+ * Purpose:  One part of the pricing calculator (MEH-4124 v2): a
+ *           native <details> card whose closed row shows the part's values in
+ *           one line, so five parts fit on a phone screen. No number: the parts can be
+ *           filled in any order.
  * Does NOT: hold values or math (components/PricingCalculator.jsx,
  *           lib/pricing-calculator.js).
  * Related:  components/FaqRow.jsx — the same <details>/<summary> pattern.
  */
 import { CaretDown } from "@phosphor-icons/react";
-import StepNumber from "@/components/ui/StepNumber";
 
 /**
- * @param {{ n: number, title: string, summary: string, open?: boolean,
+ * @param {{ title: string, summary: string, open?: boolean,
  *   testId: string, children: import("react").ReactNode }} props
  */
-export default function PricingStep({ n, title, summary, open = false, testId, children }) {
+export default function PricingStep({ title, summary, open = false, testId, children }) {
   return (
     <details open={open} data-testid={testId} className="group rounded-lg border border-border bg-surface">
       {/* REUSES: components/FaqRow.jsx — summary row look + focus ring */}
       <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-        <StepNumber n={n} size="sm" />
         <span className="shrink-0 font-semibold text-text">{title}</span>
         <span className="ms-auto min-w-0 truncate text-sm text-primary" data-testid={`${testId}-summary`}>{summary}</span>
         <CaretDown aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" />
