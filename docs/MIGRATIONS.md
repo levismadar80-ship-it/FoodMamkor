@@ -393,5 +393,7 @@ def upgrade() -> None:
 
 **CHECK על מחירים וכמויות (MEH-4467, revision `f4d8b1e6a3c9`, 23/12).** אותה דרך בדיוק: `NOT VALID`, ואז `VALIDATE` רק כשאין שורה שמורה שעוברת את הכלל. אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_amounts'`. עמודת מחיר, עמלה או כמות חדשה מקבלת CHECK באותו revision (`tests/test_meh4467_amount_checks.py`).
 
+**מסד שנולד לפני Alembic (MEH-4467, revision `e5a9c3d7f1b4`, 24/12).** ה-staging נבנה ב-`create_all` ורק אחר כך סומן ב-baseline, ולכן נשארו בו ארבעה אינדקסים חסרים, שלושה מיותרים, תשעה ערכי ברירת מחדל וסוג עמודה אחד שהקוד לא מכיר. ה-revision מביא כל מסד לצורה שה-migrations בונות, ועל מסד שכבר בצורה הזאת הוא לא עושה דבר. ה-CI בודק מסד חדש, ולכן הוא לא רואה הבדל כזה במסד חי.
+
 * ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
 * ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.
