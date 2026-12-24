@@ -33,7 +33,7 @@ const INVALID_LINK_STATUSES = new Set([400, 422]);
  * @param {{
  *   token: string,
  *   endpoint: string,
- *   copy: { title: string, body?: string, button: string, successTitle: string,
+ *   copy: { title: string, body?: import("react").ReactNode, button: string, successTitle: string,
  *     successBody: string, errorTitle: string, errorBody: string, home: string },
  *   testid: string,
  *   parse?: (data: unknown) => unknown,

@@ -5570,6 +5570,7 @@
     "meta_title": "Confirm order emails",
     "title": "Get orders at this email?",
     "body": "The business named in the email asked for its new orders to reach this address too. Orders start arriving only after you tap «Confirm».",
+    "privacy": "Mehamakor keeps this address and a record of the orders sent to it. <link>Privacy policy</link>",
     "button": "Confirm",
     "success_title": "Confirmed",
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."

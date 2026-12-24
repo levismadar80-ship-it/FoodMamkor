@@ -44,15 +44,21 @@ _CODE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 
 # Copy: pending Sapir's word-for-word OK (rule 22), listed in the PR body.
 CODE_TEXT = "קוד אישור לקבלת הזמנות ממהמקור: {code}"
+# The person who confirms is often not the owner who typed the address, so they
+# are told what is kept about them (Privacy Protection Law s.11; MEH-4467).
+PRIVACY_LINE = (
+    "מהמקור שומרת את הכתובת הזאת ורישום של ההזמנות שנשלחו אליה. "
+    "מדיניות הפרטיות: https://mehamakor.co.il/privacy"
+)
 CONFIRMED_TEXT = (
     "האישור התקבל. מעכשיו הזמנות של {business_name} יגיעו גם לכאן. "
-    "כדי להפסיק לקבל אותן, כתבו הסר."
+    "כדי להפסיק לקבל אותן, כתבו הסר.\n\n" + PRIVACY_LINE
 )
 EMAIL_SUBJECT = "אישור קבלת הזמנות של {business_name}"
 EMAIL_BODY = (
     "{business_name} ביקשו שהזמנות חדשות מהאתר מהמקור יגיעו גם לכתובת הזאת.\n\n"
     "כדי לאשר, היכנסו לקישור ולחצו «מאשרים»:\n{url}\n\n"
-    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות."
+    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות.\n\n" + PRIVACY_LINE
 )
 
 

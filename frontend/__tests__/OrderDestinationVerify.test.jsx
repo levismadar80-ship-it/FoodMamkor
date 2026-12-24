@@ -38,6 +38,12 @@ describe("order destination verify page (MEH-4432)", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("says what is kept, with the privacy policy, before the click (MEH-4467)", () => {
+    renderPage("abc");
+    expect(screen.getByText(/שומרת את הכתובת הזאת/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "מדיניות הפרטיות" }).getAttribute("href")).toBe("/privacy");
+  });
+
   it("a click posts the token once and shows the success state", async () => {
     post.mockResolvedValue({ data: {} });
     renderPage("abc");
