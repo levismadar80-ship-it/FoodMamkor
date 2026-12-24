@@ -183,9 +183,7 @@ never dropped.
 ## Rule 20 — Review order: CI before adversarial (mandatory)
 
 `npm run build → pytest tests/test_api.py → rule-5a reviewer → merge`.
-Never review before CI passes. Since MEH-4782 a push without `merge-queue`
-gets CI's light legs only: run `npm run build` and `scripts/prepush.sh` first
-([ci-and-merge.md](./ci-and-merge.md) «Required status checks»).
+Never review before CI passes. A push without `merge-queue` gets only CI's light legs (MEH-4782): run `npm run build` and `scripts/prepush.sh` first.
 
 ### Exception — central components
 

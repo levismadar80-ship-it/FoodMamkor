@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import event
 
 import app.services.agent_usage as agent_usage_module
 from app.models import ProducerAgentDaily
@@ -125,6 +126,28 @@ def test_a_business_deleted_before_the_flush_is_dropped_and_the_rest_written(
     db.commit()
     assert _rows(db) == {(keep.id, "shown", "Claude"): 1}
     assert not agent_usage_module._pending_producers
+
+
+def test_a_full_page_of_results_is_one_write_and_a_second_flush_adds(client, db):
+    """MEH-3625: one INSERT per business was 20 round trips on one MCP call."""
+    ids = [make_producer(db, name=f"מחלבה {n}").id for n in range(5)]
+    writes = []
+
+    def seen(_conn, _cursor, statement, *_rest):
+        if "INSERT INTO producer_agent_daily" in statement:
+            writes.append(statement)
+
+    engine = agent_usage_module._writer_engine()
+    event.listen(engine, "before_cursor_execute", seen)
+    try:
+        for calls in (1, 3):
+            batch = {(i, "shown", "Claude"): calls for i in ids}
+            agent_usage_module._pending_producers.update(batch)
+            rows = _rows(db)
+    finally:
+        event.remove(engine, "before_cursor_execute", seen)
+    assert len(writes) == 2
+    assert rows == {(i, "shown", "Claude"): 4 for i in ids}
 
 
 def test_a_broken_writer_keeps_the_business_counts_for_the_next_flush(

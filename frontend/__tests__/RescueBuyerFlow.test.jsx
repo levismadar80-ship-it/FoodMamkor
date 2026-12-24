@@ -204,7 +204,8 @@ describe("the list — 0 / 1 / many", () => {
     fetchOffers.mockResolvedValue([]);
     render(<RescueList initialCity="חיפה" />);
     const empty = await screen.findByTestId("rescue-list-empty");
-    const heading = within(empty).getByRole("heading", { level: 2 });
+    // The first heading; the places to visit under it have their own.
+    const [heading] = within(empty).getAllByRole("heading", { level: 2 });
     expect(heading.textContent).toBe(lookup("rescue.list.empty_title_city").replace("{city}", "חיפה"));
     expect(within(empty).getByText(lookup("rescue.list.empty_subtitle"))).toBeTruthy();
     expect(within(empty).getByTestId("hub-alert-hint-rescue")).toBeTruthy();
@@ -214,7 +215,7 @@ describe("the list — 0 / 1 / many", () => {
     fetchOffers.mockResolvedValue([]);
     render(<RescueList />);
     const empty = await screen.findByTestId("rescue-list-empty");
-    expect(within(empty).getByRole("heading", { level: 2 }).textContent).toBe(lookup("rescue.list.empty_title"));
+    expect(within(empty).getAllByRole("heading", { level: 2 })[0].textContent).toBe(lookup("rescue.list.empty_title"));
   });
 
   it("while loading: a skeleton with a status label, and no empty state yet", async () => {

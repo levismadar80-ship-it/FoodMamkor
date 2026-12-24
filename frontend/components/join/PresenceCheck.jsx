@@ -4,11 +4,11 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           up to twelve tap questions one per screen (lib/presence-flow.js
+ *           up to thirteen tap questions one per screen (lib/presence-flow.js
  *           skips those already answered), then the result (PresenceResult).
  *           The answers stay on this device; only a website link or a
  *           screenshot she chose to give is sent, to be read (PresenceOpening).
- * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
+ * Touches:  PostHog only (`presence_check_answered`, `presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent); localStorage through
  *           lib/presence-saved.js (an unfinished check, the last score).
  * Does NOT: score (lib/presence-check.js does). The intro is
@@ -178,11 +178,11 @@ export default function PresenceCheck() {
 
   /** @param {Record<string, string>} all */
   const finish = (all) => {
-    const { score, band } = scorePresence(all);
+    const { score, band, gaps } = scorePresence(all);
     setFinished(all);
     if (!scored.current) setPrevious(readScore());
     scored.current = true;
-    saveScore(score);
+    saveScore(score, gaps.map((g) => g.question));
     clearProgress();
     trackEvent("presence_check_completed", { score, band, prefilled: Object.keys(suggested).length });
   };
@@ -193,6 +193,8 @@ export default function PresenceCheck() {
     // and send the completion event twice.
     if (answeredStep.current === step) return;
     answeredStep.current = step;
+    // Which question, never the answer: shows where owners stop (MEH-4407).
+    trackEvent("presence_check_answered", { question: questionId });
     const next = { ...answers, [questionId]: answerId };
     setAnswers(next);
     const known = settledAnswers({ places, suggested }, next);

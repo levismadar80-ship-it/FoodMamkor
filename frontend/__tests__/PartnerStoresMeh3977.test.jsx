@@ -95,18 +95,16 @@ describe("PartnerStoresLine", () => {
   const stores = ["פארמרים", "הענתיות", "עלה הביתה"];
 
   it("0 stores renders nothing", () => {
-    const { container } = wrap(<PartnerStoresLine producer={{ partner_stores: [] }} standalone />);
+    const { container } = wrap(<PartnerStoresLine producer={{ partner_stores: [] }} />);
     expect(container.textContent).toBe("");
   });
 
-  it("partner-only: own section, no «גם»", () => {
+  it("partner-only: no «גם»", () => {
     wrap(
       <PartnerStoresLine
         producer={{ partner_stores: stores, has_physical_location: false, offers_delivery: false }}
-        standalone
       />,
     );
-    expect(screen.getByRole("heading", { name: P.page_heading })).toBeInTheDocument();
     expect(screen.getByTestId("partner-stores-line")).toHaveTextContent(
       "המוצרים נמכרים דרך פארמרים, הענתיות ועלה הביתה",
     );
@@ -121,14 +119,15 @@ describe("PartnerStoresLine", () => {
 
 describe("section nav", () => {
   const t = createTranslator({ locale: "he", messages: he });
-  const pill = (producer) => getSectionNavItems(producer, t).find((i) => i.id === "section-delivery");
+  const tab = (producer) =>
+    getSectionNavItems(producer, t, { today: "2026-12-23", locale: "he" }).find((i) => i.id === "section-info");
 
-  it("partner-only shows «איפה קונים»; none hides; delivery keeps its label", () => {
+  it("partner-only shows «איפה קונים»; none hides; beside delivery the tab stays delivery's", () => {
     expect(hasPartnerStores({ partner_stores: ["א"] })).toBe(true);
-    expect(pill({ partner_stores: ["פארמרים"], has_physical_location: false }).show).toBe(true);
-    expect(pill({ partner_stores: ["פארמרים"], has_physical_location: false }).label).toBe(P.page_heading);
-    expect(pill({ partner_stores: [], has_physical_location: true }).show).toBe(false);
-    expect(pill({ offers_delivery: true, partner_stores: ["פארמרים"] }).label).toBe(
+    expect(tab({ partner_stores: ["פארמרים"], has_physical_location: false }).show).toBe(true);
+    expect(tab({ partner_stores: ["פארמרים"], has_physical_location: false }).label).toBe(P.page_heading);
+    expect(tab({ partner_stores: [], has_physical_location: false }).show).toBe(false);
+    expect(tab({ offers_delivery: true, partner_stores: ["פארמרים"], has_physical_location: false }).label).toBe(
       he.producer.detail.tabs.delivery,
     );
   });

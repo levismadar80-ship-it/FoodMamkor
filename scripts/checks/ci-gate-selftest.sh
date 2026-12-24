@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Prove that the CI gate still sorts failed, skipped and passed jobs
+#           as the MEH-1582 fix says, against the text of the real workflow
+#           file.
+#
 # ci-gate-selftest.sh — MEH-1582
 #
 # Proves that the `CI gate (required)` aggregation predicate in the PR-checks
@@ -54,7 +59,7 @@ if [ "$(grep -c '^      - check-success=Full checks$' "$MQ")" != "2" ]; then
   echo "  MISSING   — .mergify.yml must require 'Full checks' in queue_conditions AND merge_conditions (MEH-4782)."
   APPLIED=0
 fi
-if ! grep -q "needs.changes.outputs.full != 'false'" "$WF" || ! grep -q "needs.ci-gate.outputs.stale != 'true'" "$WF" || ! grep -q '^    name: Full checks$' "$WF"; then
+if ! grep -q "needs.changes.outputs.full != 'false'" "$WF" || ! grep -q "needs.ci-gate.outputs.stale != 'true'" "$WF" || ! grep -q '^    name: Full checks' "$WF"; then
   echo "  MISSING   — the Full checks job or its light-run / stale-run skip is gone from the workflow (MEH-4782)."
   APPLIED=0
 fi

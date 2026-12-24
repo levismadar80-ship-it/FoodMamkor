@@ -230,7 +230,7 @@ def sent(monkeypatch):
     monkeypatch.setattr(
         billing_start_signal,
         "send_email",
-        lambda to, subject, body: outbox.append((to, subject, body)),
+        lambda to, subject, body, kind=None: outbox.append((to, subject, body)),
     )
     monkeypatch.setattr(
         billing_start_signal.settings, "admin_email", "admin@example.com"

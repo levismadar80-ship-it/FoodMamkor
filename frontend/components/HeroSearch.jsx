@@ -2,8 +2,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-// MEH-1975: the LOCALE-AWARE Link, not plain next/link.
+// MEH-1975: the LOCALE-AWARE Link and router, not plain next/link + next/navigation.
 // routing.js sets localePrefix "as-needed" with defaultLocale "he", so Hebrew
 // lives at /producers and English at /en/producers. A hardcoded "/producers"
 // href therefore works in Hebrew and silently drops an English visitor onto
@@ -11,7 +10,7 @@ import { useRouter } from "next/navigation";
 // MEH-1721. Caught by the CI reviewer on #2758; my first version used plain
 // next/link on the strength of a sibling file doing the same, which is
 // precedent, not verification.
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
@@ -30,6 +29,8 @@ import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { useCityLabel } from "@/lib/place-names-context";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -158,6 +159,7 @@ export default function HeroSearch({
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
+  const cityLabel = useCityLabel();
   const router = useRouter();
   // MEH-1078: per-instance ids (useId is SSR-stable) so a transient double-
   // mount of HeroSearch can't collide id="hero-search-input" (duplicate-id-
@@ -376,7 +378,9 @@ export default function HeroSearch({
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
-      submitRaw(row.data, true);
+      // On /en the search page is asked for the town by the name on the row;
+      // the server reads it as the stored one (MEH-3637).
+      submitRaw(cityLabel(row.data), true);
     }
   };
 
@@ -473,7 +477,7 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
+        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
         autoComplete="off"
         name="q"
         enterKeyHint="search"
@@ -527,7 +531,8 @@ export default function HeroSearch({
             />
           )}
           {(loading || !resultsAreCurrent) && !hasAutoResults && (
-            <p className="px-3 py-3 text-xs text-fg-muted">{t("loading")}</p>
+            // The rows below: the same thumbnail, two lines and padding.
+            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
           )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
               report absence (NN/g: explain, then give one clear next action).
@@ -671,7 +676,12 @@ export default function HeroSearch({
                   >
                     {/* MEH-3080: one span, or the flex-col Row put each part
                         of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
-                    <span>{highlightMatch(city, trimmed, { inverted: true })}</span>
+                    <span>
+                      {cityLabel(city) === city ? null : `${cityLabel(city)} · `}
+                      {cityLabel(city) === city
+                        ? highlightMatch(city, trimmed, { inverted: true })
+                        : <bdi lang="he">{highlightMatch(city, trimmed, { inverted: true })}</bdi>}
+                    </span>
                   </Row>
                 );
               })}
@@ -817,13 +827,14 @@ function CategoryLine({ category, children }) {
 
 /** @param {{ name: string, label: import("react").ReactNode, image?: string | null, city?: string | null }} props */
 function BusinessLine({ name, label, image, city }) {
+  const cityLabel = useCityLabel();
   return (
     // MEH-1685: thumbnail on the start side (right in RTL).
     <div className="flex items-center gap-3 min-w-0">
       <ProducerThumb name={name} image={image} />
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
-        {city && <div className="text-xs text-fg-muted mt-0.5">{city}</div>}
+        {city && <div className="text-xs text-fg-muted mt-0.5">{cityLabel(city)}</div>}
       </div>
     </div>
   );

@@ -41,7 +41,6 @@ export default function DeliveryBulkDay({ cities, onApply }) {
   return (
     <fieldset className="mb-3 rounded-sm border border-border p-3" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
-      <p className="text-xs text-fg-muted mb-2">{t("bulk_hint")}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         {cities.map((c) => (
           <li key={c}>

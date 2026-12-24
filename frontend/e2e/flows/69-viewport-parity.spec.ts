@@ -1,6 +1,7 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { openAllInfoRows } from "../_info-rows";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -198,6 +199,20 @@ const KNOWN: readonly Known[] = [
     reason: "The breadcrumb trail is desktop only (components/Breadcrumb.jsx, MEH-3080 15/12): on a phone it repeats the logo, the bottom nav and the h1, and the phone's own Back is the way back.",
     card: "MEH-3080",
   },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button (משלוח|איסוף עצמי|שעות|הגעה ומיקום)( |$)/,
+    reason: "The taps that open the practical rows; from lg the same rows are open (BusinessInfo.jsx). What is inside them is compared: openAllInfoRows opens them first.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button קראו עוד$/,
+    reason: "An «אודות» of 4+ phone lines that fits in three from 640px is cut only on the phone (AboutSection.jsx); desktop shows it whole.",
+    card: "MEH-4467",
+  },
 ];
 
 type Side = "phone" | "desktop";
@@ -260,6 +275,9 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    // The phone's closed rows on a business page hold what desktop shows open
+    // (MEH-4467): open them, then compare.
+    await openAllInfoRows(page);
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page
@@ -314,7 +332,9 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
           } else if (tag === "select") {
             key = `select ${norm(el.getAttribute("aria-label"))}`;
           } else {
-            key = `button ${norm(el.getAttribute("aria-label") || el.innerText)}`;
+            const named = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
+              .map((ref) => (ref && document.getElementById(ref)?.innerText) || "").join(" ").trim();
+            key = `button ${norm(named || el.getAttribute("aria-label") || el.innerText)}`;
           }
           keys.add(key);
           emitted.set(el, key);

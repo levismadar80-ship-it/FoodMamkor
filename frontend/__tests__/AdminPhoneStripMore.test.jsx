@@ -21,6 +21,7 @@ const MORE_HREFS = [
   "/admin/ai-visibility", // PR #6544
   "/admin/billing",
   "/admin/audit-log",
+  "/admin/emails", // MEH-3404
   "/admin/social-posts", // MEH-3327
   "/admin/settings",
   "/admin/help",

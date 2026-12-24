@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { getToasts, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON_SIZE = 18;
 
@@ -92,7 +93,17 @@ export default function Toaster() {
             </span>
           )}
           <span className="min-w-0 flex-1">{t.message}</span>
-          {t.action && (
+          {t.action?.onClick && (
+            <Pressable
+              type="button"
+              onClick={t.action.onClick}
+              className="-my-3 -me-3 min-h-touch px-3 underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
+              data-testid="toast-action"
+            >
+              {t.action.label}
+            </Pressable>
+          )}
+          {t.action?.href && (
             <Link
               href={t.action.href}
               className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"

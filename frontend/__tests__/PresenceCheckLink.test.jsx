@@ -170,10 +170,10 @@ it("no website, no Google: the website is marked, and the photos on Google are n
   while (screen.queryByTestId("presence-question")) {
     asked.push(question().dataset.question);
     marked[question().dataset.question] = pressed();
-    expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 11");
+    expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 12");
     fireEvent.click(within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")));
   }
-  expect(asked).toEqual(["details", "ai", "products", "ordering", "hours", "reviews", "replies", "mentions"]);
+  expect(asked).toEqual(["details", "ai", "products", "ordering", "hours", "faq", "reviews", "replies", "mentions"]);
   expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
   expect(screen.getByTestId("presence-result")).toBeInTheDocument();
 });
@@ -186,7 +186,7 @@ it("not online yet: the website is not asked and the rest is marked", () => {
   expect(pressed()).toEqual(["presence-answer-no"]);
   fireEvent.click(screen.getByTestId("presence-next"));
   expect(question().dataset.question).toBe("details");
-  expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 10");
+  expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 11");
 });
 
 it("leaving during a read and coming back finds the opening screen usable", async () => {

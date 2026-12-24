@@ -90,7 +90,7 @@ class TestMine:
             ).status_code
             == 200
         )
-        _reserve(client, today, stranger)
+        strangers = _reserve(client, today, stranger)
         kept = _reserve(client, today, buyer)
 
         # An order on yesterday's offer, written directly (the API refuses to
@@ -104,10 +104,14 @@ class TestMine:
         later = _seed_offer(
             db, shop["location"], date=israel_today() + timedelta(days=2)
         )
+        # The API draws codes at random and a code is unique per bag, so the row
+        # written by hand on today's bag takes one that was not drawn.
+        drawn = {o["pickup_code"] for o in (cancelled, strangers, kept)}
+        free = next(c for c in ("7777", "6666", "5555", "4444") if c not in drawn)
         for offer_id, code, status in (
             (yesterday.id, "9999", "reserved"),
             (later.id, "8888", "reserved"),
-            (today.id, "7777", "no_show"),
+            (today.id, free, "no_show"),
         ):
             db.add(
                 RescueOrder(

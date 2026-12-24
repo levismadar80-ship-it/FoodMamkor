@@ -17,6 +17,7 @@ import MapComponent from "@/components/MapComponent";
 import { useFirstVisitHints } from "@/app/[locale]/map/state/useFirstVisitHints";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (k) => k,
 }));
 vi.mock("@/lib/marker-glyph", () => ({ categoryGlyphSvg: () => "<svg></svg>" }));

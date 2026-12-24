@@ -154,7 +154,9 @@ def _delivery_place(
     return city, body.delivery_address
 
 
-def custom_request_lead_days(db: Session, producer: Producer) -> int | None:
+def custom_request_lead_days(
+    db: Session, producer: Producer, viewer: User | None = None
+) -> int | None:
     """The business page's answer (MEH-4390): the days ahead a custom request
     needs, or None when the business takes none. The same gate as the route
     (takes_orders and the switch), so the row never opens a form that 404s."""
@@ -165,13 +167,18 @@ def custom_request_lead_days(db: Session, producer: Producer) -> int | None:
         .filter(ProducerOrderSettings.producer_id == producer.id)
         .first()
     )
-    if row is None or not row.custom_requests or not takes_orders(producer, row):
+    if row is None or not row.custom_requests:
+        return None
+    if not takes_orders(producer, row, viewer):
         return None
     return int(row.custom_lead_days)
 
 
 def create_custom_request(
-    db: Session, body: CustomRequestIn, user: User | None
+    db: Session,
+    body: CustomRequestIn,
+    user: User | None,
+    device: str | None = None,  # MEH-3684, as in create_order
 ) -> Created:
     """Write the request and return it with the buyer's status token. Every
     check an order makes of the buyer runs here too: her own business,
@@ -190,9 +197,9 @@ def create_custom_request(
     # The site-wide ownership check too (MEH-3247), which every route that
     # stores an image calls; _check_image's is_own_upload is the stricter one.
     image_ownership.assert_own_new_images(user, body.image_url)
-    code_row = _check_buyer(db, body, user, phone, None)  # type: ignore[arg-type]
+    code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
 
-    producer, row = _locked_business(db, body.producer_id)
+    producer, row = _locked_business(db, body.producer_id, user)
     _check_gate(row)
     now = utc_now()
     if row.shabbat_observant and rest_end_if_inside(now) is not None:
@@ -234,6 +241,6 @@ def create_custom_request(
         db.rollback()
         raise _conflict(KEY_REUSED_DETAIL) from clash
     record_created(db, order, _creator(user, None))
-    spend_code(db, code_row, user, phone)
+    proof_id = spend_code(db, code_row, user, phone)
     db.commit()
-    return Created(order, token)
+    return Created(order, token, guest_proof_id=proof_id)

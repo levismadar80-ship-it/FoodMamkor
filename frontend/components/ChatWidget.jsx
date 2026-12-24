@@ -513,7 +513,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
             <Pressable
               type="button"
               onClick={() => setOpen(false)}
-              className="p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
+              className="tap-area p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
               aria-label={t("panel_close_label")}
             >
               <X size={18} weight="bold" />
@@ -563,7 +563,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                 ).map(({ id, label }) => (
                   <li key={id}>
                     <Pressable type="button" onClick={() => sendMessage(label, business ? undefined : id)}
-                      className="w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
+                      className="min-h-touch md:min-h-0 w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
                     >{label}</Pressable>
                   </li>
                 ))}
@@ -572,13 +572,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           </div>
 
           {/* Composer */}
-          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-2 flex items-center gap-2">
+          <form onSubmit={handleSubmit} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
             <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
             <input
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
+              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"
             />

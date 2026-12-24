@@ -41,6 +41,7 @@ export const HELP_TOPICS = [
   { id: "content", group: "more", href: "/admin/content", list: "ol" },
   { id: "outreach", group: "more", href: "/admin/outreach", list: "ol" },
   { id: "audit_log", group: "more", href: "/admin/audit-log", list: "ul" },
+  { id: "emails", group: "more", href: "/admin/emails", list: "ol" },
   { id: "social_posts", group: "more", href: "/admin/social-posts", list: "ul" },
   { id: "copy", group: "more", href: "/admin/copy", list: "ul" },
   { id: "settings", group: "more", href: "/admin/settings", list: "ul" },
