@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import { EMPTY_MARKET_STAND } from "../registerProducerShared";
+import { typedDir } from "@/lib/typed-dir";
 
 const MAX_STANDS = SHARED.max_market_stands;
 
@@ -30,15 +31,14 @@ const MAX_STANDS = SHARED.max_market_stands;
  *   stand: { label: string, city: string, city_known?: boolean, opening_hours: string },
  *   onEdit: (patch: Record<string, string | boolean>) => void,
  *   onRemove: (() => void) | null,
- *   invalidField: "label" | "city" | null,
+ *   invalidFields: Array<"label" | "city">,
  *   errorId: string | undefined,
  *   t: (key: string, values?: Record<string, any>) => string,
  * }} props
  */
-function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) {
-  /** @param {"label" | "city"} field */
-  const errorProps = (field) =>
-    invalidField === field ? { "aria-invalid": true, "aria-describedby": errorId } : {};
+function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t }) {
+  const labelBad = invalidFields.includes("label");
+  const cityBad = invalidFields.includes("city");
   return (
     <div
       role="group"
@@ -53,11 +53,12 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
             label={t("market_stands.label")}
             placeholder={t("market_stands.label_placeholder")}
             value={stand.label}
+            dir={typedDir(stand.label)}
             onChange={(event) => onEdit({ label: event.target.value })}
             {...serverTextLimit(SHARED.field_max.MarketStandIn.label)}
             required
-            dir="rtl"
-            {...errorProps("label")}
+            invalid={labelBad}
+            aria-describedby={labelBad ? errorId : undefined}
           />
         </div>
         {onRemove && (
@@ -86,7 +87,8 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
         onKnownChange={(known) => {
           if (known !== stand.city_known) onEdit({ city_known: known });
         }}
-        {...errorProps("city")}
+        aria-invalid={cityBad || undefined}
+        aria-describedby={cityBad ? errorId : undefined}
       />
       </div>
       <Input
@@ -95,9 +97,9 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
         label={t("market_stands.hours")}
         placeholder={t("market_stands.hours_placeholder")}
         value={stand.opening_hours}
+        dir={typedDir(stand.opening_hours)}
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
         {...serverTextLimit(SHARED.field_max.MarketStandIn.opening_hours)}
-        dir="rtl"
       />
     </div>
   );
@@ -107,7 +109,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
  * @param {{
  *   stands: Array<{ label: string, city: string, city_known?: boolean, opening_hours: string }>,
  *   onChange: (next: Array<{ label: string, city: string, city_known?: boolean, opening_hours: string }>) => void,
- *   problem?: { badRows: number[], badField: "label" | "city" } | null,
+ *   problem?: { bad: Array<{ row: number, field: "label" | "city" }> } | null,
  *   errorId?: string,
  *   t: (key: string, values?: Record<string, any>) => string,
  * }} props
@@ -125,7 +127,7 @@ export default function MarketStandsField({ stands, onChange, problem = null, er
           stand={stand}
           onEdit={(patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))}
           onRemove={rows.length > 1 ? () => onChange(rows.filter((_, at) => at !== index)) : null}
-          invalidField={problem?.badRows.includes(index) ? problem.badField : null}
+          invalidFields={(problem?.bad ?? []).filter(({ row }) => row === index).map(({ field }) => field)}
           errorId={errorId}
           t={t}
         />

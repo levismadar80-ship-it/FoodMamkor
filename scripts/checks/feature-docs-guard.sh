@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Fail when a file under docs/features/ names a path that does not
+#           exist, or is missing from docs/features/README.md (MEH-3357).
+#
 # MEH-3357 — docs/features/ must stay true to the repo.
 #
 # Two checks, both over the committed tree:

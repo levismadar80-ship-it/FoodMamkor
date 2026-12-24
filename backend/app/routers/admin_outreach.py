@@ -381,6 +381,7 @@ def thank_suggester(
         f"{safe_name} כבר במהמקור, בזכותכם",
         f"המלצתם לנו על {safe_name}. פנינו אליהם, והם הצטרפו. "
         f"תודה שעזרתם לנו למצוא עוד מקום טוב. {settings.frontend_url}",
+        kind="suggester_thanks",
     )
 
     lead.suggester_thanked_at = utc_now()

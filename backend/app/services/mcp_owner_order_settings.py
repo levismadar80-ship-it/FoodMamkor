@@ -245,6 +245,34 @@ def _lock_row(db: Session, producer_id: Any) -> None:
 _CLEARABLE = ("business_id_number", "auto_confirm_slot_cap", "min_order_ils")
 
 
+def _settings_action(changed: list[str], enabled: Any) -> str:
+    """What the owner is asked to approve, in one sentence."""
+    if enabled is True:
+        others = ", ".join(c for c in changed if c != "enabled")
+        return "Switch ordering on" + (f" and change {others}" if others else "")
+    if enabled is False:
+        return "Switch ordering off (customers can no longer order on the site)"
+    return "Change the ordering settings: " + ", ".join(changed)
+
+
+def _add_consequences(
+    ctx: Any, preview: dict[str, Any], after: dict[str, Any], *, switches_on: bool
+) -> None:
+    """What the change does beyond the settings themselves."""
+    if "lead_time_hours" in after:
+        stated = ctx.session.producer.order_lead_days
+        shown = product_lead_days.page_days_after(stated, after["lead_time_hours"])
+        if shown != stated:  # MEH-4145: she approves the page's change too
+            preview["page_change"] = {
+                "order_days_ahead": {"before": stated, "after": shown}
+            }
+    if switches_on and not _windows(ctx.db, ctx.session.producer.id):
+        preview["warning"] = (
+            "There are no hand-over times yet, so customers will not be "
+            "able to pick a time until she sets them in the dashboard."
+        )
+
+
 def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(SETTING_ARGS) | {"clear"})
     _require_write(ctx)
@@ -260,15 +288,7 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
     db: Session = ctx.db
     producer_id = ctx.session.producer.id
     tool = "update_order_settings"
-    action = "Change the ordering settings: " + ", ".join(changed)
-    if arguments.get("enabled") is True:
-        action = "Switch ordering on" + (
-            f" and change {', '.join(c for c in changed if c != 'enabled')}"
-            if len(changed) > 1
-            else ""
-        )
-    elif arguments.get("enabled") is False:
-        action = "Switch ordering off (customers can no longer order on the site)"
+    action = _settings_action(changed, arguments.get("enabled"))
 
     def check(stored: dict[str, Any]) -> tuple[ProducerOrderSettingsIn, dict[str, Any]]:
         # Validate now, so the owner never approves what the save would refuse.
@@ -286,18 +306,8 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         preview = _page_preview(
             ctx, tool, action, args, before, after, bound=_settings_view(stored)
         )
-        if "lead_time_hours" in changed:
-            stated = ctx.session.producer.order_lead_days
-            shown = product_lead_days.page_days_after(stated, after["lead_time_hours"])
-            if shown != stated:  # MEH-4145: she approves the page's change too
-                preview["page_change"] = {
-                    "order_days_ahead": {"before": stated, "after": shown}
-                }
-        if arguments.get("enabled") is True and not _windows(db, producer_id):
-            preview["warning"] = (
-                "There are no hand-over times yet, so customers will not be "
-                "able to pick a time until she sets them in the dashboard."
-            )
+        switches_on = arguments.get("enabled") is True
+        _add_consequences(ctx, preview, after, switches_on=switches_on)
         return preview
     _lock_row(db, producer_id)
     stored = _stored_settings(db, producer_id)

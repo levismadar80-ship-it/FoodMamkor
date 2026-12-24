@@ -27,11 +27,12 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import { buttonLook } from "@/components/ui/button-look";
 
 const LOGO_MARK_PX = 56;
 
 const CTA_CLASS =
-  "inline-flex items-center gap-2 min-h-[52px] px-8 py-3.5 bg-background text-primary rounded-lg font-semibold text-base hover:bg-background-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
+  `${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`;
 
 const BODY_CLASS = "text-base leading-relaxed text-background/90 max-w-[46ch] mx-auto";
 

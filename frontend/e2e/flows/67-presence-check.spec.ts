@@ -16,12 +16,13 @@ import { hydrated } from "./_hydrated";
  *           part, the /join draft card's request link, the share page
  *           and its preview image. 21/12: the photos question, and with
  *           #6988 the mentions question (twelve, train 19). 23/12: the opening
- *           question; without a Google profile the photos are not asked.
+ *           question; without a Google profile the photos are not asked. The
+ *           repeat-questions question (thirteen).
  */
 
-const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"];
-const GAP_COUNT_ALL = 11;
-const STRENGTH_COUNT_ALL = 11;
+const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "faq", "photos", "reviews", "replies", "mentions"];
+const GAP_COUNT_ALL = 12;
+const STRENGTH_COUNT_ALL = 12;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
@@ -46,13 +47,19 @@ test.describe("presence check (/join/check)", () => {
   test("worst answers: score 3, every gap with its free fill, signup CTA", async ({ page }) => {
     await page.goto("/he/join/check");
     // «unsure» on the map keeps the photos question (a «no» there skips it).
-    // «never» / «none», not the last answers: «no reviews yet» and «no Google
-    // profile» are neither a gap nor a strength.
-    await answerAll(page, "last", { maps: "unsure", replies: "never", photos: "none" });
+    // «no» / «never» / «none», not the last answers: «only in one place», «no
+    // reviews yet» and «no Google profile» are neither a gap nor a strength.
+    await answerAll(page, "last", { maps: "unsure", details: "no", replies: "never", photos: "none" });
     await expect(page.getByTestId("presence-score-value")).toHaveText("3");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
+    // The three that cost most, then the rest on request (Sapir 23/12).
+    await expect(page.getByTestId("presence-gap")).toHaveCount(3);
+    await page.getByTestId("presence-gaps-more").click();
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);
     await expect(page.getByTestId("presence-gap").first()).toHaveAttribute("data-fill", "orders");
+    // «not sure» about the map is «not checked», after everything that is missing.
+    await expect(page.getByTestId("presence-gap").last()).toHaveAttribute("data-fill", "maps");
+    await expect(page.getByTestId("presence-gap").last()).toHaveText(/^לא נבדק: עוד לא בדקתם/);
     for (const part of PARTS) {
       await expect(page.getByTestId(`presence-verdict-${part}`)).not.toBeEmpty();
     }
@@ -60,7 +67,6 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-help-request")).toHaveAttribute("href", /\/recommend\?mine=1$/);
     await expect(page.getByTestId("presence-strengths")).toHaveCount(0);
     await expect(page.getByTestId("presence-cta")).toHaveAttribute("href", /\/register\/producer$/);
-    await expect(page.getByTestId("presence-cta-top")).toHaveAttribute("href", /\/register\/producer$/);
   });
 
   test("one gap: only WhatsApp ordering is missing", async ({ page }) => {
@@ -77,7 +83,11 @@ test.describe("presence check (/join/check)", () => {
     await answerAll(page, "first");
     await expect(page.getByTestId("presence-score-value")).toHaveText("100");
     await expect(page.getByTestId("presence-gap")).toHaveCount(0);
+    // Nothing is missing, so the title does not say that something is left.
+    await expect(page.locator("#presence-q-title")).toHaveText("הנוכחות שלכם חזקה מאוד.");
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
+    await expect(page.getByTestId("presence-cta-band").getByRole("heading", { level: 2 })).toHaveText("רוצים עמוד גם במהמקור?");
+    await expect(page.getByTestId("presence-result")).not.toContainText("חסר");
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL);
 
     // Share sends the score link, without the /he prefix (the final URL, no redirect).
@@ -111,7 +121,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-answer-social_only")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("presence-next").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
-    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 11");
+    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 12");
     await page.goto("/he/join/check");
     const go = page.getByTestId("presence-resume-go");
     await hydrated(go, "the continue button");

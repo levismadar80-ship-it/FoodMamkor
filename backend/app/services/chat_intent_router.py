@@ -129,6 +129,10 @@ def _classifier_prompt(categories: list[dict[str, str]]) -> str:
     )
 
 
+def _stripped_or_none(value: Any) -> str | None:
+    return value.strip() or None if isinstance(value, str) else None
+
+
 def decision_from_parsed(
     parsed: dict[str, Any], known_slugs: set[str] | None = None
 ) -> RouteDecision:
@@ -140,10 +144,8 @@ def decision_from_parsed(
     tool = parsed.get("tool")
     if tool not in TOOL_NAMES:
         return FREEFORM
-    city = parsed.get("city")
-    city = city.strip() if isinstance(city, str) and city.strip() else None
-    slug = parsed.get("category_slug")
-    slug = slug.strip() if isinstance(slug, str) and slug.strip() else None
+    city = _stripped_or_none(parsed.get("city"))
+    slug = _stripped_or_none(parsed.get("category_slug"))
     limit = parsed.get("limit") if isinstance(parsed.get("limit"), int) else None
 
     if tool == "count_producers_in_city" and not city:

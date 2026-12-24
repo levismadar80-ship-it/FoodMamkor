@@ -44,8 +44,8 @@ class TestYearToDate:
     def test_no_income_is_zero_with_no_warning(self, db):
         y = billing_summary.year_to_date(db, Month(2026, 11))
         assert (y["income_agorot"], y["percent"], y["alert_percent"]) == (0, 0, 0)
-        assert y["ceiling_agorot"] == pricing.EXEMPT_DEALER_CEILING_AGOROT
-        assert y["ceiling_year"] == pricing.EXEMPT_DEALER_CEILING_YEAR
+        assert y["ceiling_agorot"] == pricing.EXEMPT_DEALER_CEILINGS_AGOROT[2026]
+        assert y["ceiling_year"] == 2026
         assert y["year"] == 2026
 
     def test_counts_only_months_over_threshold_this_year_up_to_month(self, db):
@@ -63,22 +63,41 @@ class TestYearToDate:
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
         _row(db, p, _at(2026, 2), threshold, 75)
-        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILING_AGOROT", 100)
+        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100})
         y = billing_summary.year_to_date(db, Month(2026, 2))
         assert (y["percent"], y["alert_percent"]) == (75, 70)
         _row(db, p, _at(2026, 2), threshold, 20)
         y = billing_summary.year_to_date(db, Month(2026, 2))
         assert (y["percent"], y["alert_percent"]) == (95, 90)
-        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILING_AGOROT", 1000)
+        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 1000})
         y = billing_summary.year_to_date(db, Month(2026, 2))
         assert (y["percent"], y["alert_percent"]) == (9, 0)
+
+    def test_each_year_is_measured_against_its_own_ceiling(self, db, monkeypatch):
+        """MEH-3739: adding the 2027 amount must not re-measure December 2026.
+        A year with no amount yet uses the last one before it (the screen says
+        it is stale); a year before the table uses the first."""
+        monkeypatch.setattr(
+            pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100, 2027: 200}
+        )
+        got = {
+            year: (y["ceiling_year"], y["ceiling_agorot"])
+            for year in (2025, 2026, 2027, 2028)
+            for y in [billing_summary.year_to_date(db, Month(year, 1))]
+        }
+        assert got == {
+            2025: (2026, 100),
+            2026: (2026, 100),
+            2027: (2027, 200),
+            2028: (2027, 200),
+        }
 
     def test_warning_edges_69_70_89_90(self, db, monkeypatch):
         """Exactly at a level warns; one agora short does not (floor %).
         Each case is its own year, so the incomes do not add up."""
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
-        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILING_AGOROT", 10000)
+        monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 10000})
         cases = {2026: 6999, 2027: 7000, 2028: 8999, 2029: 9000}
         for year, income in cases.items():
             _row(db, p, _at(year, 1), threshold, income)
@@ -112,6 +131,7 @@ class TestYearToDate:
         assert r.status_code == 200, r.text
         year = r.json()["year"]
         assert (year["year"], year["income_agorot"]) == (2026, 5000)
-        assert year["ceiling_year"] == pricing.EXEMPT_DEALER_CEILING_YEAR
-        assert year["percent"] == 5000 * 100 // pricing.EXEMPT_DEALER_CEILING_AGOROT
+        ceiling = pricing.EXEMPT_DEALER_CEILINGS_AGOROT[2026]
+        assert (year["ceiling_year"], year["ceiling_agorot"]) == (2026, ceiling)
+        assert year["percent"] == 5000 * 100 // ceiling
         assert year["alert_percent"] == 0

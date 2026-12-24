@@ -92,7 +92,7 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
                 disabled={uploading}
                 data-testid="admin-owner-photo-input"
               />
-              <span className="cursor-pointer rounded-full border border-border px-4 py-2 text-sm">
+              <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer rounded-full border border-border px-4 py-2 text-sm">
                 {uploading ? tOwner("uploading") : photoUrl ? tOwner("photo_replace_cta") : tOwner("photo_cta")}
               </span>
             </label>

@@ -28,6 +28,11 @@ const isUsableCoord = (value) => typeof value === "number" && !isNaN(value);
 // toggle. `branch` is primary.
 const isSecondary = (kind) => kind === "pickup" || kind === "market_stand";
 
+/** The pickup points and market stands a customer collects from. @param {any} producer */
+export function pickupPointsOf(producer) {
+  return (producer?.locations || []).filter((/** @type {any} */ l) => l && isSecondary(l.kind));
+}
+
 /**
  * The points a producer contributes to the map.
  *

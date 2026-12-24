@@ -3,8 +3,9 @@
 
 /**
  * Module:   producer/dashboard/whats-new/page
- * Purpose:  «מה חדש במהמקור» — every release that had news for businesses,
- *           newest first, month + year per release (MEH-3200). Opening it
+ * Purpose:  «מה חדש במהמקור» — every line that had news for businesses, newest
+ *           first (MEH-3200): the newest three open with a title and a link to
+ *           the tool, the rest folded per month, by area. Opening it
  *           marks the newest release as seen, so the home card and the row's
  *           dot go away.
  * Does NOT: hold the text (messages/*.json dashboard.producer.whats_new) or
@@ -12,22 +13,25 @@
  * Related:  components/producer/WhatsNewCard.jsx, WhatsNewRow.jsx (the two
  *           ways in, both on the dashboard home); lib/business-features.js
  *           DASHBOARD_SUBPAGES (its placement entry).
- * History:  MEH-3200 (creation).
+ *           components/producer/WhatsNewUpdates.jsx (the parts).
+ * History:  MEH-3200 (creation); 23/12/2026 (top three + closed months).
  */
 
 import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ReleaseLines } from "@/components/producer/WhatsNewCard";
+import { MonthUpdates, UpdateBody, UpdateLinks } from "@/components/producer/WhatsNewUpdates";
 import { markAllSeen } from "@/hooks/useWhatsNew";
 import { formatDate } from "@/lib/format-date";
-import { visibleReleases } from "@/lib/whats-new";
+import { TOP_UPDATES, groupByMonth, updatesOf, visibleReleases } from "@/lib/whats-new";
+import Heading from "@/components/ui/Heading";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function ProducerDashboardWhatsNewPage() {
   const t = useTranslations("dashboard.producer.whats_new");
   const tQr = useTranslations("qr_card");
   const locale = useLocale();
-  const releases = visibleReleases();
+  const updates = updatesOf(visibleReleases());
+  const months = groupByMonth(updates.slice(TOP_UPDATES));
 
   useEffect(() => {
     markAllSeen();
@@ -41,18 +45,14 @@ export default function ProducerDashboardWhatsNewPage() {
       title={t("page_title")}
       description={t("page_subtitle")}
     >
-      {releases.length === 0 ? (
+      {updates.length === 0 ? (
         <p data-testid="whats-new-empty" className="text-sm text-fg-muted">{t("empty")}</p>
       ) : (
-        <ol className="space-y-4" role="list">
-          {releases.map((r, i) => (
-            <li
-              key={r.version}
-              data-testid="whats-new-release"
-              className="bg-surface border border-border rounded-lg p-4"
-            >
-              <p className="text-xs text-fg-muted mb-2">
-                {formatDate(r.date, locale, "monthYear")}
+        <ol role="list" className="bg-surface border border-border rounded-lg px-4 divide-y divide-border list-none">
+          {updates.slice(0, TOP_UPDATES).map((u, i) => (
+            <li key={u.id} data-testid="whats-new-update" className="pt-4 pb-1.5">
+              <p className="text-xs text-fg-muted mb-1">
+                {formatDate(u.date, locale, "monthYear")}
                 {i === 0 && (
                   <>
                     {" · "}
@@ -60,10 +60,19 @@ export default function ProducerDashboardWhatsNewPage() {
                   </>
                 )}
               </p>
-              <ReleaseLines releaseKey={r.key} count={r.items} />
+              <UpdateBody id={u.id} level={2} />
+              <UpdateLinks links={u.links} />
             </li>
           ))}
         </ol>
+      )}
+      {months.length > 0 && (
+        <section data-testid="whats-new-earlier" className="mt-8">
+          <Heading level={2} size={3} className="mb-2">{t("earlier_heading")}</Heading>
+          <div className="bg-surface border border-border rounded-lg px-4">
+            {months.map((m) => <MonthUpdates key={m.month} group={m} />)}
+          </div>
+        </section>
       )}
     </DashboardPage>
   );

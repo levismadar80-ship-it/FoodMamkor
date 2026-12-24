@@ -19,10 +19,12 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerVideoSchema } from "@/lib/api-responses";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
 function parseVideo(data) {
@@ -59,6 +61,8 @@ export function VideoCard() {
   // MEH-4251: removing takes an approved video off the page and a new one
   // needs review again, so it asks once more before it acts.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const tMissing = useTranslations("forms.missing");
+  const missing = useMissingFields([{ id: "video-link", problem: !url.trim() && tMissing("video_link") }]);
 
   /** @param {() => Promise<any>} call @param {string} okText */
   const run = async (call, okText) => {
@@ -80,7 +84,7 @@ export function VideoCard() {
 
   const submit = (e) => {
     e.preventDefault();
-    if (!url.trim()) return;
+    if (missing.stop()) return;
     run(() => api.put("/producers/me/video", { url: url.trim() }), t("sent"));
   };
   const remove = () => run(() => api.delete("/producers/me/video"), t("removed"));
@@ -117,9 +121,16 @@ export function VideoCard() {
         </InlineMessage>
       )}
 
-      <form onSubmit={submit} className="space-y-2">
-        <Input
+      <form noValidate onSubmit={submit} className="space-y-2">
+        <FieldHelpLabel
+          htmlFor="video-link"
           label={live || pending ? t("replace_label") : t("input_label")}
+          help={t("help")}
+          testId="video-help"
+        />
+        <Input
+          id="video-link"
+          error={missing.of("video-link")}
           type="url"
           inputMode="url"
           dir="ltr"
@@ -132,7 +143,7 @@ export function VideoCard() {
         />
         {/* MEH-4606: one width for every action; the remove confirm is its own row under the line that asks. */}
         <ActionRow>
-          <Button type="submit" size="sm" loading={busy} disabled={!url.trim()} data-testid="video-submit">
+          <Button type="submit" size="sm" loading={busy} data-testid="video-submit">
             {t("submit")}
           </Button>
           {(live || pending) && !confirmRemove && (

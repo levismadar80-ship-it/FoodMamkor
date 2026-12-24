@@ -35,6 +35,7 @@ from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
 from app.services.producer_recipe_moderation import validate_producer_recipe
+from app.services.edit_conflict import merge_row_edit  # MEH-3625
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
@@ -380,6 +381,14 @@ def update_recipe_for(
     """The edit route's work on a recipe the caller owns, shared with the
     owner MCP tool: re-moderation of changed text, publish or admin ping,
     IndexNow. Returns the serialized recipe."""
+    data = merge_row_edit(  # MEH-3625
+        db,
+        recipe,
+        data,
+        ProducerRecipeOut,
+        unordered=("product_ids",),
+        read=_serialize,
+    )
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
     # MEH-1000: remember where the recipe stood BEFORE this edit — a

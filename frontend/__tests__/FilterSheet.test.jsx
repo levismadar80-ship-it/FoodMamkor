@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -28,7 +29,8 @@ vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy
 vi.mock("@/lib/use-badge-copy", async () => (await import("./helpers/he-badge-copy")).badgeCopyMock);
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values) =>
-    values && values.count !== undefined ? `${key}#${values.count}` : key,
+    values?.label ? `${key} ${values.label}`
+      : values && values.count !== undefined ? `${key}#${values.count}` : key,
 }));
 
 const ALL_OFF = {
@@ -166,31 +168,48 @@ describe("FilterSheet (MEH-1075)", () => {
       }
       // ...and no diet pill grew an ⓘ of its own (the group line is the disclosure).
       for (const key of ["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar"]) {
-        expect(screen.queryByTestId(`chip-info-${key}`)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-${key}-info`)).not.toBeInTheDocument();
       }
     });
 
-    // MEH-4237 (Sapir 3/12): the ⓘ is gone; the same strings are printed
-    // under each row's label, open by default, and described by the switch.
-    it("prints each non-diet explanation under its row, not behind an ⓘ", () => {
-      renderSheet();
-      // The pairs are [row key, the exact string MEH-1507 resolved for it].
+    // Sapir 23/12: each explanation is behind an ⓘ, closed by default. The
+    // switch is described by it either way, and the ⓘ never filters.
+    it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
+      const { props } = renderSheet();
       const DISCLOSURES = [
+        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד העסק"],
+        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק"],
         ["grass_fed", "לפי הצהרת בית העסק"],
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
         ["kosher", "המוצרים תחת השגחת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
-      expect(screen.queryByTestId("chip-subtext-pickup_points")).not.toBeInTheDocument();
       for (const [key, text] of DISCLOSURES) {
         const line = screen.getByTestId(`chip-subtext-${key}`);
-        expect(line.textContent, key).toBe(text);
-        // Inside its own row, and read as that switch's description.
+        const info = screen.getByTestId(`chip-${key}-info`);
         const row = screen.getByTestId(`chip-${key}`);
-        expect(row.contains(line), key).toBe(true);
+        expect(line.textContent, key).toBe(text);
+        expect(line, key).not.toBeVisible();
         expect(row, key).toHaveAccessibleDescription(text);
-        expect(screen.queryByTestId(`chip-info-${key}`), key).not.toBeInTheDocument();
+        expect(row.contains(info), key).toBe(false);
+        // The ⓘ names what it explains, so a list of them can be told apart.
+        expect(info, key).toHaveAccessibleName(`filters.sheet.info_aria ${row.textContent}`);
+        fireEvent.click(info);
+        expect(line, key).toBeVisible();
+        expect(info, key).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(info);
+        expect(line, key).not.toBeVisible();
+      }
+      expect(props.onToggleChip).not.toHaveBeenCalled();
+    });
+
+    it("gives no ⓘ to a choice whose label says it all", () => {
+      renderSheet();
+      for (const key of ["pickup_points", "has_delivery", "open_saturday", "vegan"]) {
+        expect(screen.getByTestId(`chip-${key}`), key).toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-${key}-info`), key).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-subtext-${key}`), key).not.toBeInTheDocument();
       }
     });
 
@@ -201,7 +220,7 @@ describe("FilterSheet (MEH-1075)", () => {
       renderSheet();
       for (const key of ["vegan_all", "vegetarian_all"]) {
         expect(screen.queryByTestId(`chip-${key}`), key).not.toBeInTheDocument();
-        expect(screen.queryByTestId(`chip-info-${key}`), key).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-${key}-info`), key).not.toBeInTheDocument();
       }
       for (const key of ["vegan", "vegetarian"]) {
         expect(screen.getByTestId(`chip-${key}`), key).toBeInTheDocument();
@@ -209,9 +228,9 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.queryByRole("button", { name: "לפי הצהרת בית העסק" })).not.toBeInTheDocument();
     });
 
-    // MEH-4237: a business-scope diet pill (none ships today, MEH-2677) prints
-    // its evidence under the pill and is described by it.
-    it("describes a business-scope diet pill by the line printed under it", () => {
+    // MEH-4237: a business-scope diet pill (none ships today, MEH-2677) carries
+    // its evidence behind its ⓘ and is described by it.
+    it("describes a business-scope diet pill by the line behind its ⓘ", () => {
       renderSheet({
         chips: [{ key: "vegan_all", group: "diet", scope: "business", label: "טבעוני", subtext: "לפי הצהרת בית העסק" }],
       });
@@ -486,6 +505,26 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     expect(screen.getByTestId("chip-kosher")).toBeTruthy();
     expect(screen.queryByTestId("chip-children-kosher")).toBeNull();
     for (const key of REFINEMENTS) expect(screen.queryByTestId(`chip-${key}`)).toBeNull();
+  });
+
+  it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
+    renderSheet();
+    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-2");
+    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
+  });
+
+  // Alone, in a pair, and around the full-row «כשרות»: no row has an empty half.
+  it.each([
+    [["kosher"], ["kosher"]],
+    [["verified", "kosher"], ["verified", "kosher"]],
+    [["verified", "kosher", "grass_fed"], ["verified", "kosher", "grass_fed"]],
+    [["site_orders"], ["site_orders"]],
+    [["has_delivery", "pickup_points"], []],
+    [["has_delivery", "pickup_points", "site_orders"], ["site_orders"]],
+  ])("with %j on the panel, the full rows are %j", (keys, wide) => {
+    const refinements = TOGGLE_CHIPS.filter((c) => keys.includes(FILTER_AXES[c.key]?.parent));
+    renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
+    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-2"))).toEqual(wide);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {

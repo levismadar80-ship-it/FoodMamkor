@@ -4,6 +4,7 @@ without a code; everyone else still proves the phone with one."""
 from datetime import timezone, datetime
 
 from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
+from app.services.product_order_phone import CODE_NEEDED_DETAIL
 from _test_meh3263_order_route__common import (  # noqa: F401
     PHONE,
     OTHER_PHONE,
@@ -66,7 +67,7 @@ def test_a_guest_without_a_code_is_refused_and_no_try_is_counted(
     )
     res = _post(client, shop, phone=PHONE)
     assert res.status_code == 422, res.text
-    assert detail_text(res.json()["detail"]) == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+    assert detail_text(res.json()["detail"]) == CODE_NEEDED_DETAIL
     assert db.query(ProductOrder).count() == 0
     row = db.query(ProductOrderPhoneCode).one()
     assert (row.used_at, row.attempts) == (None, 0)
@@ -108,5 +109,5 @@ def test_from_the_fourth_order_in_an_hour_a_code_is_asked_again(client, db, flag
         db.commit()
     res = _post(client, shop, headers, phone=PHONE)
     assert res.status_code == 422, res.text
-    assert detail_text(res.json()["detail"]) == "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש"
+    assert detail_text(res.json()["detail"]) == CODE_NEEDED_DETAIL
     assert db.query(ProductOrder).count() == 3

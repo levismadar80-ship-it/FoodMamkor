@@ -30,6 +30,7 @@ import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-constants.json";
 
 /** @param {any} data */
@@ -162,13 +163,17 @@ export default function AdminVideosPage() {
           {t("empty")}
         </div>
       )}
-      {rows.map((row) => (
-        <VideoRow
-          key={row.producer_id}
-          row={row}
-          onDone={(id) => mutate(rows.filter((r) => r.producer_id !== id), { revalidate: false })}
-        />
-      ))}
+      <AdminPagedList rows={rows} className="space-y-6">
+        {(shown) =>
+          shown.map((row) => (
+            <VideoRow
+              key={row.producer_id}
+              row={row}
+              onDone={(id) => mutate(rows.filter((r) => r.producer_id !== id), { revalidate: false })}
+            />
+          ))
+        }
+      </AdminPagedList>
     </div>
   );
 }
