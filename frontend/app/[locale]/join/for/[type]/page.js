@@ -133,7 +133,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
           <div key={key} className={key === "q3" ? "md:col-start-2 md:row-span-2 md:row-start-1" : undefined} data-testid="join-type-faq-item">
             <dt className="text-lg font-semibold leading-snug">{t(`${key}_q`)}</dt>
             <dd className="mt-2 max-w-[31em] leading-relaxed text-text/85">
-              {t(`${key}_a`, values)}
+              {key === "q3" ? tPricing("workshop_cost", values) : t(`${key}_a`)}
               {key === "q3" && (
                 <span className="block">
                   <Link href={PRICING_PATH} className={LINK_CLASS} data-testid="join-type-pricing">{tPricing("link_full")}</Link>

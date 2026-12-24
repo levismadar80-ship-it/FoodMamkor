@@ -31,8 +31,8 @@ const WORKSHOPS = Object.freeze({
   categories: [],
   query: "experience=true",
   page: true,
-  hero: { src: "/join/for/workshops-date.webp", width: 800, height: 1320 },
-  screen: { src: "/join/for/workshops-list.webp", width: 713, height: 590 },
+  hero: { src: "/join/for/workshops-front.webp", width: 800, height: 1320 },
+  screen: { src: "/join/for/workshops-guests.webp", width: 713, height: 590 },
   ownerScreen: true,
 });
 

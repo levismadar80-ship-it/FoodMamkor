@@ -11909,6 +11909,7 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "workshop_cost": "Participants pay you directly. Joining and the page are free, and for now sign-up on the site is free too. Later there will be a commission of up to {percent}% on site sign-ups for paid workshops, and only in a month when paid sign-ups, together with product orders if you have any, add up to ₪{threshold} or more. We'll tell you {noticeDays} days before the commission starts.",
     "preview": {
       "launch": "The shop is free. There are also extra tools, like orders through Mehamakor. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
       "billing": "The shop is free, with no time limit. You pay only for paid orders that come through Mehamakor, and only for a month in which they add up to ₪{threshold} or more."
@@ -13490,7 +13491,6 @@
       "q2_q": "The workshop is at our home. Will the address be on the site?",
       "q2_a": "The workshop page shows only the town. The full address is emailed after sign-up.",
       "q3_q": "What does it cost, and how do participants pay?",
-      "q3_a": "Participants pay you directly. Joining and the page are free, and for now sign-up on the site is free too. Later there will be a commission of up to {percent}% on site sign-ups for paid workshops, and only in a month when paid sign-ups, together with product orders if you have any, add up to ₪{threshold} or more. We'll tell you {noticeDays} days before the commission starts.",
       "list_heading": "Businesses with workshops already on Mehamakor"
     }
   },

@@ -109,6 +109,7 @@ describe("/join/for/<type> page", () => {
     expect(screen.getAllByText("join.features.sample_label")).toHaveLength(2);
     expect(screen.getByText("join_types.workshops.screen_note")).toBeTruthy();
     expect(screen.getAllByTestId("join-type-faq-item")).toHaveLength(3);
+    expect(screen.getByText(/pricing\.workshop_cost/)).toBeTruthy();
     expect(screen.getByTestId("join-type-hero").textContent).toContain("join_types.workshops.trust_hint");
     for (const k of ["hero_alt", "screen_note"]) for (const m of [he, en]) expect(m.join_types.workshops[k]).toBeTruthy();
   });
