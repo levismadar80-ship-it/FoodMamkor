@@ -88,8 +88,10 @@ def frame(
     heading, rows_html, button_html, footer_html = map(
         html_ranges_ltr, (heading, rows_html, button_html, footer_html)
     )
+    # Nothing under the text (no button): it keeps its distance from the card's edge.
+    below = 6 if button_html else 22
     body_row = (
-        f'<tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
+        f'<tr><td style="padding:18px 22px {below}px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
         if rows_html
         else ""
     )

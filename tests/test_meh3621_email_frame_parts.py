@@ -7,11 +7,15 @@ from app.services.email_layout import button, frame, note_row
 
 
 def test_empty_rows_leave_no_empty_body_cell() -> None:
-    with_rows = frame("כותרת", "גוף")
+    with_rows = frame("כותרת", "גוף", button("https://x.example", "לחצו"))
     without = frame("כותרת", "", "<tr><td>קוד</td></tr>")
     assert "padding:18px 22px 6px" in with_rows
     assert "padding:18px 22px 6px" not in without
     assert "<tr><td>קוד</td></tr>" in without
+
+
+def test_text_with_no_button_under_it_keeps_its_distance_from_the_edge() -> None:
+    assert "padding:18px 22px 22px" in frame("כותרת", "גוף")
 
 
 def test_footer_html_sits_above_the_signature() -> None:
