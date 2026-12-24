@@ -11446,8 +11446,8 @@
       "done_waitlist": "You've left the waitlist.",
       "confirm_interest": "Remove my details",
       "done_interest": "Your details were removed. We won't email you when a date opens.",
-      "past_event": "This event has already taken place.",
-      "past_experience": "This workshop has already taken place."
+      "past_event": "This event has already taken place, so there is nothing to cancel.",
+      "past_experience": "This workshop has already taken place, so there is nothing to cancel."
     }
   },
   "filter_axes": {
