@@ -375,7 +375,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
           {event.description && (
-            <div data-testid="event-description" className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
+            <div data-testid="event-description" className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
               <div className="max-w-read">{event.description}</div>
             </div>
           )}

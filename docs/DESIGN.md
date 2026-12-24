@@ -739,12 +739,13 @@ feel comes from letting content breathe.
 **Line length (24/12/2026).** Running text stays under 75 characters a line on
 a computer (GOV.UK and Cedar, REI's design system, both name 75). The class is
 `max-w-read` (31em, `tailwind.config.js`), measured on every page in Hebrew and
-English. Never `ch` or `max-w-prose` for text: `ch` is the width of a zero, and
+English. Never `ch` or `max-w-prose` to keep to the 75: `ch` is the width of a zero, and
 `max-w-[56ch]` gave Hebrew lines of 83 characters. A page that is all text
 (guide, story, terms, badges) also narrows its column with `max-w-read-page`,
 so headings and cards share the text's edge; a page with cards or tables keeps
 its width and puts `read-lines` (`globals.css`) on the column. Inside a box the text fills the
-box, or the box shrinks to it (`w-fit`), never an empty end. Check:
+box, or the box shrinks to it (`w-fit`), never an empty end; stacked boxes that open and
+close keep one width. Check:
 `node scripts/qa/line-length.mjs --routes <file>`.
 
 **Centred text (24/12/2026).** Text of three lines or more is aligned to the
