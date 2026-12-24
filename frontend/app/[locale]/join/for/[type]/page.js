@@ -125,12 +125,14 @@ function TypePoints({ entry, t, tShared, sampleLabel }) {
 }
 
 function TypeFaq({ t, tShared, tPricing, keys, values }) {
+  // Three questions: the long third one opens the second column, in DOM order.
+  const three = keys.includes("q3");
   return (
     <section className="py-14 md:py-24" data-testid="join-type-faq">
       <SectionHeading>{tShared("faq_heading")}</SectionHeading>
-      <dl className="mt-6 grid gap-x-14 gap-y-8 md:mt-8 md:grid-cols-2">
+      <dl className={`mt-6 md:mt-8 ${three ? "gap-x-14 md:columns-2" : "grid gap-x-14 gap-y-8 md:grid-cols-2"}`}>
         {keys.map((key) => (
-          <div key={key} className={key === "q3" ? "md:col-start-2 md:row-span-2 md:row-start-1" : undefined} data-testid="join-type-faq-item">
+          <div key={key} className={!three ? undefined : key === "q3" ? "md:break-before-column" : "mb-8 break-inside-avoid"} data-testid="join-type-faq-item">
             <dt className="text-lg font-semibold leading-snug">{t(`${key}_q`)}</dt>
             <dd className="mt-2 max-w-[31em] leading-relaxed text-text/85">
               {key === "q3" ? tPricing("workshop_cost", values) : t(`${key}_a`)}
