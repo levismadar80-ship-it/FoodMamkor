@@ -17,6 +17,7 @@ History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -77,7 +78,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
     # §11 «change» asks for price_change_notice_days of written notice. Nobody
     # is charged yet, and the notice before billing starts (notice_days, §11
     # «launch») names the prices of the list charged, so 3% is told in writing
-    # before anyone pays it. A change after billing starts has no such notice.
+    # before anyone pays it. It needs no line in PRICE_CHANGES_TO_ANNOUNCE.
     2: PriceList(
         version=2,
         effective_from="2027-01-01",
@@ -95,6 +96,12 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
 }
+
+# The versions whose written notice of a change (terms §11 «change») may go out.
+# The daily run emails every business that pays, or is about to, so a version
+# is added here only after Sapir approved the numbers and read the email. Until
+# a business was told, it stays on the prices it was told (price_list_told).
+PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
 # open to every business, whatever its billing state. "billing" = a business
@@ -158,15 +165,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-notice-reaches-every-business",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
-    # §11 «change»: a new price list takes effect price_change_notice_days
-    # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
-    # and neither is showing the coming list on the price page, which §11 also
-    # promises: the page shows only the list in force.
-    "terms11-price-change-notice",
-    # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
-    # No subscription records its purchase price.
-    "terms11-yearly-price-kept",
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
@@ -221,6 +219,15 @@ def price_list_on(day: date) -> PriceList:
     ordered = [PRICE_LISTS[v] for v in sorted(PRICE_LISTS)]
     in_force = [pl for pl in ordered if pl.effective_from <= day.isoformat()]
     return in_force[-1] if in_force else ordered[0]
+
+
+def price_list_told(told: Sequence[tuple[int, date]], day: date) -> PriceList:
+    """The list one business pays by on `day`. `told` holds a (version, first
+    day it applies) pair for every written notice the business got: a list it
+    was not told about does not apply to it (§11 «change»). Before the first of
+    those days nothing is charged, and the published list is shown."""
+    versions = [version for version, first in told if first <= day]
+    return PRICE_LISTS[max(versions)] if versions else price_list_on(day)
 
 
 def current_price_list() -> PriceList:

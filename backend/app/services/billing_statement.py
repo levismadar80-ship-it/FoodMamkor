@@ -15,7 +15,9 @@ History:  MEH-3180 (creation, 2026-12-23).
 
 The rules, each held by tests/test_meh3180_monthly_statement.py:
   - A month under the threshold carries no commission. The threshold is judged
-    by the whole Israel calendar month and by the list in force on the 1st.
+    by the whole Israel calendar month and by the business's list on the 1st.
+  - A business's list is the newest one it was told about in writing
+    (pricing.price_list_told), so a list it was not told about never applies.
   - A booking keeps the rates of the list it was recorded under.
   - No monthly cap.
   - Nothing is due for a day before `billed_from` (the end of the notice).
@@ -24,7 +26,7 @@ The rules, each held by tests/test_meh3180_monthly_statement.py:
   - A later joiner pays no commission in its first `trial_days` days.
   - A subscription's fee is due when a paid period begins; the reduced rates
     apply to bookings made while it runs. A yearly plan keeps the price and
-    the rates it was bought at.
+    the rates it was bought at, the threshold included.
 """
 
 from __future__ import annotations
@@ -68,6 +70,13 @@ class Subscription:
     plan: Literal["monthly", "yearly"]
     starts_on: date
     ends_before: date | None = None
+    # The list shown when it was bought. None = the one published that day.
+    price_list_version: int | None = None
+
+    def bought_at(self) -> PriceList:
+        if self.price_list_version is None:
+            return pricing.price_list_on(self.starts_on)
+        return pricing.PRICE_LISTS[self.price_list_version]
 
     def end(self) -> date | None:
         if self.plan == "monthly":
@@ -79,17 +88,16 @@ class Subscription:
         end = self.end()
         return self.starts_on <= day and (end is None or day < end)
 
-    def fee_agorot(self, month: Month) -> int:
+    def fee_agorot(self, month: Month, told: Sequence[tuple[int, date]] = ()) -> int:
         """The fee of the paid period that begins in `month`, if one does. A
         yearly plan cancelled later was still paid for; see cancel_yearly()."""
         begins = _day_in(month, self.starts_on.day)
         if self.plan == "yearly":
             bought = begins == self.starts_on
-            pl = pricing.price_list_on(self.starts_on)
-            return pl.subscription_yearly_agorot if bought else 0
+            return self.bought_at().subscription_yearly_agorot if bought else 0
         if not self.covers(begins):
             return 0
-        return pricing.price_list_on(begins).subscription_monthly_agorot
+        return pricing.price_list_told(told, begins).subscription_monthly_agorot
 
 
 @dataclass(frozen=True)
@@ -105,6 +113,17 @@ class Account:
     # was then, not today's.
     joiner_months_used: int = 0
     subscriptions: Sequence[Subscription] = ()
+    # The price lists it was told about in writing, each with the first day it
+    # applies (billing_track.lists_told).
+    told: Sequence[tuple[int, date]] = ()
+
+    def price_list(self, month: Month) -> PriceList:
+        """The list that sets the month's threshold: the one on the 1st."""
+        first = month.start().date()
+        for sub in self.subscriptions:
+            if sub.plan == "yearly" and sub.covers(first):
+                return sub.bought_at()
+        return pricing.price_list_told(self.told, first)
 
     def is_launch_joiner(self) -> bool:
         return self.launch_over_from is None or self.joined_on < self.launch_over_from
@@ -123,7 +142,7 @@ class Account:
 @dataclass(frozen=True)
 class Statement:
     month: str
-    # The list in force on the 1st: the threshold's owner.
+    # The business's list on the 1st: the threshold's owner.
     price_list_version: int
     bookings: int
     value_agorot: int
@@ -182,7 +201,7 @@ def booking_commission(account: Account, booking: Booking) -> int:
     for sub in account.subscriptions:
         if sub.covers(day):
             rates = (
-                pricing.price_list_on(sub.starts_on)
+                sub.bought_at()
                 if sub.plan == "yearly"
                 else pricing.PRICE_LISTS[booking.price_list_version]
             )
@@ -205,11 +224,13 @@ def monthly_statement(
         if b.status == "counted"
         and month.start() <= b.occurred_at < month.next().start()
     ]
-    pl = month.price_list()
+    pl = account.price_list(month)
     value = sum(b.base_amount_agorot for b in rows)
     over = value >= pl.threshold_paid_bookings_agorot
     commission = sum(booking_commission(account, b) for b in rows) if over else 0
-    subscription_fee = sum(s.fee_agorot(month) for s in account.subscriptions)
+    subscription_fee = sum(
+        s.fee_agorot(month, account.told) for s in account.subscriptions
+    )
     return Statement(
         month=month.label(),
         price_list_version=pl.version,

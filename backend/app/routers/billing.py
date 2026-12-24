@@ -104,7 +104,7 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
     track, starts_on = billing_track.current_track(db, producer) or (None, None)
-    prices = pricing.price_list_on(israel_today())
+    prices = billing_track.price_list_for(db, producer.id, israel_today())
     if notice:
         prices = pricing.PRICE_LISTS[notice.price_list_version]
     elif row and row.track == "yearly":  # keeps its price until it renews

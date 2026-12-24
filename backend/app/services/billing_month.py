@@ -138,8 +138,10 @@ def account_for(db: Session, producer: Any, month: Month) -> Account:
         launch_over_from=pricing.LAUNCH_OVER_FROM,
         joiner_months_used=_joiner_months_used(db, producer, month),
         subscriptions=tuple(
-            Subscription(t.track, t.starts_on, t.ends_before) for t in tracks
+            Subscription(t.track, t.starts_on, t.ends_before, t.price_list_version)
+            for t in tracks
         ),
+        told=billing_track.lists_told(db, producer.id),
     )
 
 
@@ -309,7 +311,9 @@ def _send_statement(db: Session, statement_id: Any) -> bool:
         return False
     now = utc_now()
     today = as_utc(now).astimezone(ISRAEL_TZ).date()
-    until = today + timedelta(days=pricing.price_list_on(today).dispute_days)
+    month = month_of(statement)
+    prices = account_for(db, producer, month).price_list(month)
+    until = today + timedelta(days=prices.dispute_days)
     subject, body = build_summary_email(str(producer.name), statement, until)
     outcome = send_email_result(
         str(owner.email),

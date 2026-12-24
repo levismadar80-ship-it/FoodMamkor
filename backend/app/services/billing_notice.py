@@ -335,18 +335,28 @@ def build_track_email(  # noqa: PLR0913 — the facts one confirmation states
 # ---------- sending the notice ----------
 
 
-def _claim_notice(
-    db: Session, producer_id: UUID, kind: str, version: int, now: datetime
-) -> Any:
+class _Letter(NamedTuple):
+    kind: str
+    subject: str
+    body: str
+    ends_on: date
+    version: int
+    now: datetime
+    # What tells two notices of one kind apart (BillingNotice.about).
+    about: str = ""
+
+
+def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
     """Take the one row of this notice, or refuse. Committed before the send,
     so two clicks cannot both send."""
+    kind, about, version, now = letter.kind, letter.about, letter.version, letter.now
     db.execute(
         insert(BillingNotice)
         .values(
             producer_id=producer_id,
             producer_ref=producer_id,
             kind=kind,
-            about="",
+            about=about,
             price_list_version=version,
             created_at=now,
             updated_at=now - timedelta(minutes=CLAIM_MINUTES),
@@ -358,7 +368,7 @@ def _claim_notice(
         .filter(
             BillingNotice.producer_id == producer_id,
             BillingNotice.kind == kind,
-            BillingNotice.about == "",
+            BillingNotice.about == about,
         )
         .with_for_update()
         .populate_existing()
@@ -374,15 +384,6 @@ def _claim_notice(
     return row
 
 
-class _Letter(NamedTuple):
-    kind: str
-    subject: str
-    body: str
-    ends_on: date
-    version: int
-    now: datetime
-
-
 def _send_letter(
     db: Session, producer: Any, owner: Any, letter: _Letter
 ) -> BillingNotice:
@@ -390,7 +391,7 @@ def _send_letter(
     address = str(owner.email)
     # Always False here (the callers checked); the send layer asks every caller.
     test = bool(owner.is_test or producer.is_test)
-    notice = _claim_notice(db, producer.id, letter.kind, letter.version, letter.now)
+    notice = _claim_notice(db, producer.id, letter)
     outcome = send_email_result(
         address, letter.subject, letter.body, kind=KIND_NOTICE, test_cause=test
     )
@@ -665,9 +666,11 @@ def send_notice_reminders(db: Session) -> int:
 )
 def run_billing_notice_job() -> None:
     """End the notices whose last day passed, remind the others, and tell the
-    launch joiners whose reduced months are over. Nothing on
+    launch joiners whose reduced months are over, and everyone about a price
+    change (services/billing_price_change.py). Nothing on
     Shabbat or a festival; the next day covers it."""
     from app.database import SessionLocal
+    from app.services.billing_price_change import send_price_change_notices
 
     if is_rest_day(israel_today()):
         return
@@ -676,8 +679,13 @@ def run_billing_notice_job() -> None:
         ended = end_due_notices(db)
         reminded = send_notice_reminders(db)
         told = send_joiner_end_notices(db)
+        changed = send_price_change_notices(db)
         logger.info(
-            "[BILLING-NOTICE] ended=%s reminded=%s joiner_end=%s", ended, reminded, told
+            "[BILLING-NOTICE] ended=%s reminded=%s joiner_end=%s price_change=%s",
+            ended,
+            reminded,
+            told,
+            changed,
         )
     except Exception as exc:
         db.rollback()

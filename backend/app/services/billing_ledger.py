@@ -31,11 +31,12 @@ from sqlalchemy.orm import Session
 from app.models.billing import BillableEvent
 from app.pricing import (
     AGOROT_PER_SHEKEL,
+    PriceList,
     booking_fee_agorot,
-    current_price_list,
     rescue_bag_fee_agorot,
 )
 from app.sentry import capture_background_exception
+from app.services.billing_track import price_list_for
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
@@ -69,7 +70,11 @@ class _Booking:
     source_id: UUID
     quantity: int
     base_amount_agorot: int
-    fee_agorot: int
+
+    def fee(self, prices: PriceList) -> int:
+        if self.kind == "rescue_bag":
+            return rescue_bag_fee_agorot(self.quantity, prices)
+        return booking_fee_agorot(self.base_amount_agorot, prices)
 
 
 def _record(db: Session, booking: _Booking) -> None:
@@ -97,6 +102,8 @@ def _record(db: Session, booking: _Booking) -> None:
             )
             if exists:
                 return
+            # The list this business was told about, not simply today's (§11).
+            prices = price_list_for(db, booking.producer_id, israel_today())
             db.add(
                 BillableEvent(
                     producer_id=booking.producer_id,
@@ -107,8 +114,8 @@ def _record(db: Session, booking: _Booking) -> None:
                     created_at=_now(),
                     quantity=max(booking.quantity, 1),
                     base_amount_agorot=booking.base_amount_agorot,
-                    fee_agorot=booking.fee_agorot,
-                    price_list_version=current_price_list().version,
+                    fee_agorot=booking.fee(prices),
+                    price_list_version=prices.version,
                     status="counted",
                 )
             )
@@ -130,7 +137,6 @@ def record_event_registration(db: Session, registration: Any, event: Any) -> Non
             source_id=registration.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
         ),
     )
 
@@ -147,7 +153,6 @@ def record_experience_registration(
             source_id=registration.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
         ),
     )
 
@@ -175,7 +180,6 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
                 source_id=commit.id,
                 quantity=max(commit.quantity or 1, 1),
                 base_amount_agorot=base,
-                fee_agorot=booking_fee_agorot(base),
             ),
         )
 
@@ -201,7 +205,6 @@ def record_product_order_handed(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
         ),
     )
 
@@ -223,7 +226,6 @@ def count_bag_and_commit(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=qty,
             base_amount_agorot=max((offer.price_agorot if offer else 0) or 0, 0) * qty,
-            fee_agorot=rescue_bag_fee_agorot(qty),
         ),
     )
     db.commit()

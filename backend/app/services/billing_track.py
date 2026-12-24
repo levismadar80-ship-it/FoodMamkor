@@ -102,6 +102,22 @@ def open_notice(
     return (query.with_for_update() if lock else query).first()
 
 
+def lists_told(db: Session, producer_id: Any) -> list[tuple[int, date]]:
+    """Every price list the business was told about in writing, and the first
+    day it applies to it (pricing.price_list_told)."""
+    rows: Any = db.query(BillingNotice).filter(
+        BillingNotice.producer_id == producer_id,
+        BillingNotice.kind.in_((*TRACK_NOTICES, "price_change")),
+        BillingNotice.ends_on.isnot(None),
+    )
+    return [(row.price_list_version, first_day(row)) for row in rows]
+
+
+def price_list_for(db: Session, producer_id: Any, day: date) -> pricing.PriceList:
+    """The prices of one business on a day."""
+    return pricing.price_list_told(lists_told(db, producer_id), day)
+
+
 def running_track(db: Session, producer_id: Any) -> BillingTrack | None:
     """The one open row: the track that runs, or the one about to start."""
     return (
@@ -266,9 +282,11 @@ __all__ = [
     "end_notice",
     "first_day",
     "is_launch_joiner",
+    "lists_told",
     "move_state",
     "must_choose",
     "offered_tracks",
     "open_notice",
+    "price_list_for",
     "running_track",
 ]
