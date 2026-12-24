@@ -67,7 +67,8 @@ describe("public price", () => {
     const unit = screen.getByTestId("product-price-unit");
     expect(unit.textContent.trim()).toBe("לבקבוק");
     expect(screen.getByText("80 ₪").contains(unit)).toBe(false);
-    expect(screen.getByTestId("price").querySelector("[dir]")).toBeNull();
+    const price = screen.getByTestId("price");
+    expect(price.querySelector("[dir]")).toBeNull();
   });
 
   it("per pack (MEH-3474) adds «למארז»", () => {
