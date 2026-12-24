@@ -15,18 +15,25 @@ the shape built here, so the live databases are brought to it.
 Every step checks first: on a database built from the migrations it does
 nothing, and on one that differs in part it repairs that part.
 
-- Defaults: the ORM writes these nine values itself, and an INSERT that leaves
-  one out already fails in CI. The tenth, `delivery_cities`, is not touched:
+- Defaults: the ORM writes eight of these nine itself, and an INSERT that leaves
+  one out already fails in CI. The ninth, `availability_status`, is retired: no
+  code reads or writes it, so it goes back to the baseline's plain nullable
+  column. The tenth, `delivery_cities`, is not touched:
   the model no longer names it, and 3e34086fbb85 gave it its default on purpose.
 - `ix_producers_slug` repeats the UNIQUE on `producers.slug`. The other two
   serve no query: `category_requests` has a handful of rows, and distances are
   read from `producer_locations` (MEH-1938).
 - `text` to `varchar` with no length is the same bytes: no rewrite. The SQL
   rendered offline stops before this step, so squawk does not see it.
+- The index steps wait without a limit, the CONCURRENTLY recipe of
+  docs/MIGRATIONS.md: with 5 seconds, any long transaction would fail the
+  deploy. The waiting blocks no reads or writes. The ALTERs keep the 5 seconds.
 
 Downgrade does nothing: the shape after this revision is the one every earlier
 revision already describes.
 """
+
+# squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»
 
 from typing import Sequence, Union
 
@@ -93,7 +100,7 @@ def _drop_broken(bind: sa.engine.Connection, name: str, table: str) -> None:
 def upgrade() -> None:
     offline = op.get_context().as_sql
     with op.get_context().autocommit_block():
-        op.execute("SET lock_timeout = '5s'")
+        op.execute("SET lock_timeout = 0")
         for name, table, column in MISSING_INDEXES:
             if not offline:
                 _drop_broken(op.get_bind(), name, table)
@@ -108,13 +115,16 @@ def upgrade() -> None:
             op.drop_index(
                 name, table_name=table, if_exists=True, postgresql_concurrently=True
             )
+        op.execute("RESET lock_timeout")  # back to env.py's 5 seconds
         if offline:
             return  # the rest depends on what the database holds
         for table, columns in EXTRA_DEFAULTS.items():
             held = _columns(op.get_bind(), table)
             for column in columns:
-                if held[column][1]:
+                if column in held and held[column][1]:
                     op.alter_column(table, column, server_default=None)
+                    if column == "availability_status":
+                        op.alter_column(table, column, nullable=True)
         if _columns(op.get_bind(), "producers")["opening_hours"][0] == "text":
             op.alter_column("producers", "opening_hours", type_=sa.String())
 
