@@ -4234,6 +4234,7 @@
       }
     },
     "analytics": {
+      "load_error": "We could not load the analytics data.",
       "title": "Analytics",
       "subtitle": "Platform insights",
       "monthly_growth": "Monthly growth",
