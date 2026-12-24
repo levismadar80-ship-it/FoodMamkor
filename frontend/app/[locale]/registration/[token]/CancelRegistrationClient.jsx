@@ -20,6 +20,8 @@ import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import StatusPage from "@/components/StatusPage";
 import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
+import { eventWhen } from "@/lib/event-when";
+import useIsraelToday from "@/lib/use-israel-today";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -38,6 +40,26 @@ export default function CancelRegistrationClient({ token }) {
   // MEH-4020: an «interested» row (a by-arrangement workshop) has no date —
   // event_date is the API's placeholder — and its link removes the details.
   const [leftInterest, setLeftInterest] = useState(false);
+
+  const today = useIsraelToday();
+  // A recurring workshop's row may carry its first date, so only the workshop
+  // itself can say it is over.
+  const [recurring, setRecurring] = useState(null);
+  const dated = info && info.status !== "cancelled" && info.status !== "interested";
+  const behind = dated && eventWhen(info.event_date, today) === "past";
+  const needsItem = behind && info.kind === "experience";
+  useEffect(() => {
+    if (!needsItem) return;
+    let alive = true;
+    api
+      .get(`/experiences/${info.item_id}`)
+      .then((r) => alive && setRecurring(Boolean(r.data?.is_recurring || r.data?.course_meetings?.length)))
+      .catch(() => {}); // unknown: keep the cancel button, as before
+    return () => {
+      alive = false;
+    };
+  }, [needsItem, info?.item_id]);
+  const over = behind && (info.kind === "event" || recurring === false);
 
   useEffect(() => {
     let alive = true;
@@ -116,6 +138,10 @@ export default function CancelRegistrationClient({ token }) {
           {info.status === "cancelled" ? (
             <p role="status" className="font-semibold text-text" data-testid="registration-cancel-done">
               {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
+            </p>
+          ) : over ? (
+            <p className="text-text" data-testid="registration-cancel-past">
+              {info.kind === "event" ? t("past_event") : t("past_experience")}
             </p>
           ) : (
             <>

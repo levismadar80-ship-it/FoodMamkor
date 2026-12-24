@@ -4776,7 +4776,8 @@
       "when_tomorrow": "Tomorrow",
       "when_this_week": "This week",
       "past_notice": "This event has already taken place.",
-      "past_next": "{name}'s next event:"
+      "past_next": "{name}'s next event:",
+      "cancelled_notice": "This event was cancelled."
     },
     "calendar": {
       "previous_month": "Previous month",
@@ -4866,7 +4867,9 @@
       "course_meeting": "Meeting {n}",
       "course_starts": "The course starts {date}",
       "by_arrangement": "Date by arrangement",
-      "usual_days": "Usually: {schedule}"
+      "usual_days": "Usually: {schedule}",
+      "past_notice": "This workshop has already taken place.",
+      "cancelled_notice": "This workshop was cancelled."
     },
     "new": {
       "title": "Submit a new experience",
@@ -11440,7 +11443,9 @@
       "confirm_waitlist": "Leave the waitlist",
       "done_waitlist": "You've left the waitlist.",
       "confirm_interest": "Remove my details",
-      "done_interest": "Your details were removed. We won't email you when a date opens."
+      "done_interest": "Your details were removed. We won't email you when a date opens.",
+      "past_event": "This event has already taken place.",
+      "past_experience": "This workshop has already taken place."
     }
   },
   "filter_axes": {
