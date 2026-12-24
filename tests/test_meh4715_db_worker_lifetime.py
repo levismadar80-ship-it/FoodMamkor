@@ -276,7 +276,6 @@ def test_owner_invite_checkout_does_not_starve_a_connection_holder(
         async def call(holder):
             with Session(engine) as session:
                 return await endpoint(
-                    # The sign-out of the session it replaces reads the cookies.
                     SimpleNamespace(cookies={}),
                     None,
                     SimpleNamespace(holder=holder, password="example-placeholder"),
