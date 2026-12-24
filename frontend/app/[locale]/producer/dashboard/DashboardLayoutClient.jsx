@@ -303,7 +303,7 @@ export default function ProducerDashboardLayout({ children }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
-                className={`inline-flex flex-auto sm:flex-none min-w-0 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 text-xs max-[359px]:text-2xs max-[359px]:px-0.5 sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
+                className={`inline-flex flex-auto sm:flex-none min-w-0 min-[380px]:min-w-touch flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 text-xs max-[359px]:text-2xs max-[359px]:px-0.5 sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-text"

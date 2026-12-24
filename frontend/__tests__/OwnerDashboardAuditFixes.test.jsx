@@ -114,6 +114,9 @@ describe("dashboard tab bar at phone width (MEH-2429 §10)", () => {
     const tabs = ["overview", "edit", "insights", "tools"].map((k) => screen.getByTestId(`dashboard-tab-${k}`));
     // MEH-4467: shares follow label length; equal shares ran two words together at 320.
     for (const tab of tabs) expect(tab.className).toMatch(/\bflex-auto\b/);
+    // A short label («כלים») gets a full 44px target from 380px up; six such
+    // targets do not fit in 360 or 320 (measured 17 and 48px too wide).
+    for (const tab of tabs) expect(tab.className).toContain("min-[380px]:min-w-touch");
     // The row itself no longer scrolls horizontally on phones.
     expect(tabs[0].parentElement.className).not.toMatch(/overflow-x-auto/);
     const view = screen.getByTestId("dashboard-view-page");
