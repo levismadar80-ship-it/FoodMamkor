@@ -154,7 +154,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                   >
                     {strip ? (
                       <>
-                        <span className={`text-xs leading-none ${on ? "text-white/85" : "text-fg-muted"}`}>{option.top}</span>
+                        <span className={`text-xs leading-none ${on ? "text-white" : "text-fg-muted"}`}>{option.top}</span>
                         <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>
                       </>
                     ) : (
