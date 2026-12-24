@@ -92,7 +92,7 @@ function StepNumeral({ children }) {
 function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
   return (
     <div
-      className="relative mx-auto aspect-[4/5] w-full max-w-[240px] sm:max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
+      className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
       data-testid={testId}
     >
       <video
