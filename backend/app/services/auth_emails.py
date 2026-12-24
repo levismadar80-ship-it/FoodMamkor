@@ -39,7 +39,7 @@ def send_reset_email(
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
         f"לאיפוס הסיסמה לחצו על הקישור. הוא תקף לשעה אחת.\n"
         f"{reset_link}\n\n"
-        f"אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה. החשבון בטוח.\n\n"
+        f"אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
@@ -51,7 +51,7 @@ def send_reset_email(
         button(reset_link, "איפוס סיסמה")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה. החשבון בטוח.</p>
+            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
@@ -324,7 +324,7 @@ def send_duplicate_attempt_email(
 def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
     body = (
         f"שלום {name},\n\n"
-        f"החשבון במהמקור נמחק בהצלחה.\n"
+        f"החשבון במהמקור נמחק.\n"
         f"כל הנתונים, כולל מועדפים, מוצרים ודירוגים, נמחקו לצמיתות.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
@@ -374,7 +374,7 @@ def send_email_changed_notice(
         f"שלום,\n\n"
         f"כתובת המייל בחשבון במהמקור שונתה ל-{_hint(new_email)}.\n"
         f"מעכשיו ההודעות מהאתר יישלחו לכתובת החדשה.\n\n"
-        f"אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        f"אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
         f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון.\n\n"
         f"ליצירת קשר: {contact_url}\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -401,7 +401,7 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
         "שלום,\n\n"
         "הסיסמה בחשבון במהמקור שונתה עכשיו, "
         "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"
-        "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        "אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
         "אם לא, כדאי לבחור סיסמה חדשה מיד ולספר לנו.\n\n"
         f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
         f"ליצירת קשר: {base}/contact\n\n"

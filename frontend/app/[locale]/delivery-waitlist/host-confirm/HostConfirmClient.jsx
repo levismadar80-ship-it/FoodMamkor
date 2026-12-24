@@ -6,6 +6,7 @@ import { EnvelopeSimple, LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import StatusPage from "@/components/StatusPage";
+import DeadEmailLink from "@/components/DeadEmailLink";
 import api from "@/lib/api";
 import BrandLoader from "@/components/BrandLoader";
 
@@ -118,12 +119,5 @@ export default function HostConfirmClient({ token }) {
       />
     );
   }
-  return (
-    <StatusPage
-      icon={LinkBreak}
-      title={t("error_title")}
-      primary={{ href: "/", label: t("cta_home") }}
-      testid="host-confirm-error"
-    />
-  );
+  return <DeadEmailLink title={t("error_title")} home={t("cta_home")} testid="host-confirm-error" />;
 }

@@ -72,7 +72,7 @@ describe("dashboard row", () => {
     fireEvent.click(screen.getByRole("button", { name: t.closed_cta }));
     await waitFor(() => expect(screen.queryByTestId("holiday-hours-row")).toBeNull());
     expect(post).toHaveBeenCalledWith("/producers/me/holiday-hours", { choice: "closed" });
-    expect(toast.success).toHaveBeenCalledWith(`עודכן. ${t.done_closed}`);
+    expect(toast.success).toHaveBeenCalledWith(`שעות החג עודכנו. ${t.done_closed}`);
   });
 });
 
@@ -84,7 +84,7 @@ describe("email landing page", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    expect(await screen.findByRole("heading", { name: "עודכן" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "שעות החג עודכנו" })).toBeTruthy();
     expect(screen.getByText(t.done_as_usual)).toBeTruthy();
     expect(screen.getByRole("link", { name: t.home }).getAttribute("href")).toBe("/");
     expect(post).toHaveBeenCalledWith("/holiday-hours/confirm", { token: "tok", choice: "as_usual" });

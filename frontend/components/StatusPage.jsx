@@ -81,7 +81,7 @@ export default function StatusPage({
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
         {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
         {body && (
-          <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
+          <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
             {body}
           </p>
         )}

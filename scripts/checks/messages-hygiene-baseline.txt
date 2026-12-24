@@ -15,10 +15,12 @@ duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
+duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
 duplicate	14	שמירה
 duplicate	15	בטעינה…
 duplicate	15	טלפון
+duplicate	16	חזרה לדף הבית
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
@@ -86,6 +88,7 @@ duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
+duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנת מקום (קישור)
@@ -126,7 +129,6 @@ duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
-duplicate	2	הקישור לרשימה כבר לא פעיל
 duplicate	2	הקלידו שם עיר…
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
@@ -141,6 +143,7 @@ duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
 duplicate	2	חוויה חדשה
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
+duplicate	2	חזרה לאתר
 duplicate	2	חזרה להתחברות
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
@@ -169,7 +172,6 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
-duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקית. נסו שוב מהמייל, או פנו אלינו.
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
@@ -492,7 +494,6 @@ duplicate	4	החנות שלכם
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
-duplicate	4	חזרו לדף הבית
 duplicate	4	חינם
 duplicate	4	טבעוני
 duplicate	4	טוען…
@@ -564,9 +565,7 @@ duplicate	8	סגור
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
-duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
-duplicate	9	חזרה לדף הבית
 duplicate	9	סגירה
 duplicate	9	פעולות
 duplicate	9	קבוצות רכישה

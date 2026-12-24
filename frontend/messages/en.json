@@ -551,6 +551,7 @@
     "try_again": "Error, please try again",
     "generic": "Something went wrong, try again",
     "retry": "Try again",
+    "dead_link_body": "The link may be incomplete. Open it again from the email, or write to us.",
     "mapper": {
       "offline": "No internet connection. Check your network and try again.",
       "timeout": "The server is taking longer than usual. Try again in a moment.",
@@ -1858,7 +1859,7 @@
       "already_set": "The holiday days are already set",
       "dead_body": "You can update your holiday hours from your dashboard.",
       "edit_hours": "Update holiday hours",
-      "done_title": "Updated",
+      "done_title": "Holiday hours updated",
       "already_set_body": "You can change them under «Other hours».",
       "refused_title": "We couldn't save the holiday hours",
       "refused_body": "You can update them under «Other hours».",
@@ -5574,7 +5575,6 @@
     "success_title": "You've been unsubscribed",
     "success_body": "We won't send you Mehamakor updates anymore. You can sign up again any time.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
   "order_destination_verify": {
@@ -5610,7 +5610,6 @@
     "success_title": "The weekly summary is off",
     "success_body": "We won't send this business's weekly summary any more. The numbers stay on your dashboard, under Insights, and you can turn the summary on again there.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
   },
@@ -5637,7 +5636,6 @@
     "success_title": "You've been removed from the waitlist",
     "success_body": "You won't get an update about these deliveries. You can always ask again from the business page.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
   "contact": {

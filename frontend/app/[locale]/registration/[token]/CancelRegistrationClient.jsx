@@ -16,7 +16,8 @@ import { formatEventDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import StatusPage from "@/components/StatusPage";
-import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
+import DeadEmailLink from "@/components/DeadEmailLink";
+import { WarningCircle } from "@phosphor-icons/react";
 
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
@@ -70,27 +71,25 @@ export default function CancelRegistrationClient({ token }) {
   // at the top of an empty page (design pass 3, 10/12).
   if (state === "missing" || state === "error") {
     const missing = state === "missing";
+    const title = (
+      <span role="alert" data-testid="registration-cancel-missing">
+        {missing ? t("not_found") : t("generic")}
+      </span>
+    );
+    if (missing) return <DeadEmailLink testid="registration-cancel" title={title} home={t("home")} />;
     return (
       <StatusPage
         testid="registration-cancel"
-        icon={missing ? LinkBreak : WarningCircle}
-        title={
-          <span role="alert" data-testid="registration-cancel-missing">
-            {missing ? t("not_found") : t("generic")}
-          </span>
-        }
-        primary={
-          missing
-            ? { href: "/", label: t("home") }
-            : {
-                label: tErr("retry"),
-                testid: "registration-cancel-retry",
-                onClick: () => {
-                  setState("loading");
-                  setAttempt((n) => n + 1);
-                },
-              }
-        }
+        icon={WarningCircle}
+        title={title}
+        primary={{
+          label: tErr("retry"),
+          testid: "registration-cancel-retry",
+          onClick: () => {
+            setState("loading");
+            setAttempt((n) => n + 1);
+          },
+        }}
       />
     );
   }

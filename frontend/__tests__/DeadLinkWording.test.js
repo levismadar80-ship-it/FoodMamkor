@@ -19,6 +19,8 @@ const TITLES = [
   "owner_invite.invalid.title",
   "order_handover.dead_title",
   "registration.cancel.not_found",
+  "staff_invite.invalid_title",
+  "draft_preview.invalid.title",
   "auth.passwordRecovery.reset.invalid_link",
 ];
 

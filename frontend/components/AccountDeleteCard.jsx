@@ -270,13 +270,9 @@ export default function AccountDeleteCard() {
             {business.failed && (
               <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
             )}
-            <Pressable
-              type="button"
-              onClick={close}
-              className="min-h-touch md:min-h-0 px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
-            >
+            <Button variant="outlined" size="sm" onClick={close}>
               {tCommon("cancel")}
-            </Pressable>
+            </Button>
           </ActionRow>
         </form>
       )}
