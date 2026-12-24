@@ -312,6 +312,13 @@ self_test() {
   check "same caps as the base commit" pass "$(compare_with_base "$r" HEAD > /dev/null && echo pass || echo fail)"
   sed -i.bak 's/^10\(.*plain\)/11\1/' "$r/$CAPS"
   check "a cap raised against the base commit" fail "$(compare_with_base "$r" HEAD > /dev/null && echo pass || echo fail)"
+  # a branch name must not skip the comparison (the caller's `any-name`)
+  git -C "$r" checkout -q -- . && n="$(git -C "$r" rev-parse HEAD)"
+  git -C "$r" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false update-ref HEAD \
+    "$(git -C "$r" -c user.name=t -c user.email=t@example.com commit-tree 'HEAD^{tree}' -p "$n" -p "$(git -C "$r" -c user.name=t -c user.email=t@example.com commit-tree 'HEAD^{tree}' -p "$n" -m side)" -m merge)"
+  for f in feature/x feature/rules-train feature/x-backmerge-1; do
+    check "caps are compared on $f" "$n" "$(cd "$r" && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$f" pr_base any-name)"
+  done
   n="$(list_rule_files "$REPO_ROOT")"
   for f in CLAUDE.md "$RULES_DIR/workflow.md" docs/STANDING_RULES.md frontend/e2e/CLAUDE.md; do
     check "repo: $f is listed" yes "$(grep -qxF "$f" <<<"$n" && echo yes || echo no)"
@@ -358,7 +365,7 @@ fi
 
 bad=0
 check_caps "$REPO_ROOT" || bad=1
-if base="$(pr_base)"; then
+if base="$(pr_base any-name)"; then
   if [ "$base" = "unresolved" ]; then
     echo "  FAIL $CAPS:1"; echo "      this PR's base commit is not in the checkout, so a raised cap cannot be seen."; exit 1
   fi
