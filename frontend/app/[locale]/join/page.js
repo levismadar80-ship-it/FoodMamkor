@@ -56,7 +56,9 @@ export const instant = false;
  *           MEH-4619 23/12 (a link to the real pages under the sample video) ·
  *           MEH-4024 23/12 (Sapir chose the shorter pages from a mockup: the
  *           comparison, the draft offer and «what to prepare» open with a tap;
- *           no sentence was removed).
+ *           no sentence was removed) · MEH-4467 24/12 (a new page video,
+ *           screens only: the old one promised «בלי עמלות על הזמנות», and no
+ *           test reads the words inside a video).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -240,7 +242,7 @@ export default async function JoinPage({ params }) {
           <SectionHeading className="mb-6">
             {t("video.heading")}
           </SectionHeading>
-          <JoinVideo name="video-page" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
+          <JoinVideo name="video-shop" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
           {/* MEH-4619: the video is a sample business; the list holds the real
               ones. The list and not one business: a fixed link goes stale. */}
           <p className="mt-6">
