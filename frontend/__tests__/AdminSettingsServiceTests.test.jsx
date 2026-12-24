@@ -12,7 +12,7 @@ import AdminSettingsPage from "@/app/[locale]/admin/settings/page";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
 }));
 
 const { test_btn: PRESS, connected: CONNECTED } = he.admin.settings.tests;

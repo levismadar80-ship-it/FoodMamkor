@@ -2,12 +2,13 @@
  * Module:   _every-page
  * Purpose:  Open any page of ../axe-routes.ts as the role that uses it, for a
  *           spec that checks the same thing on every page (12: accessibility,
- *           94: large text). The pages, their addresses and the signed-in
+ *           94: large text, 96: double press). The pages, their addresses and the signed-in
  *           sessions are here once, so such a spec holds only its own check.
  * Does NOT: check the page; the spec does. Name the pages; ../axe-routes.ts
  *           does, and AxeRouteCoverage.test.js fails a new page that is not
  *           in it, so a new page reaches every spec that uses this file.
  * Related:  12-axe-a11y.spec.ts · 94-every-page-big-text.spec.ts ·
+ *           96-every-page-press-twice.spec.ts ·
  *           ../global-setup.ts (writes the sessions)
  * History:  MEH-4467 (moved out of spec 12 when a second spec needed it).
  */

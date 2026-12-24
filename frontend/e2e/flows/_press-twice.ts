@@ -12,6 +12,8 @@ import { expect, type Page, type Route } from "@playwright/test";
  *           send buttons of flows/69).
  * Blind to: two DIFFERENT writes from one switch («on», then «off»), and a
  *           form whose required field `fillFields` left wrong: it sends nothing.
+ *           A write that leaves late (a debounce, a delete that waits for its
+ *           «ביטול» toast to close) is gone from view by then.
  *           Of buttons alike in place, look and first word (the 61 towns' «הסר …»,
  *           a month's days) the first `ALIKE` are pressed.
  *           `writes` says what did leave, so a silent page can be told apart,
@@ -21,18 +23,25 @@ import { expect, type Page, type Route } from "@playwright/test";
  */
 
 /** Counters and beacons: they are sent per press on purpose, and change nothing the visitor owns. */
-const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh)$/;
+const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error)$/;
 const GAP_MS = 25;
 const DEPTH = 2;
 const ALIKE = 3;
 /** The same on every page, so pressed on the page that asks for it (`chrome: true`) and not 138 times. */
-const CHROME = "footer, [data-testid^='owner-assistant']";
+const CHROME = "footer, header:not(main header), nav:not(main nav), [data-testid^='owner-assistant']";
 
 export type PressReport = { pressed: string[]; writes: string[]; doubled: string[]; missed: string[] };
 
 type Answer = { status: number; contentType?: string; body: Buffer };
 
-/** Holds every write for good and lists it; answers a repeated read from the first answer (the 120-a-minute limit). */
+/** What a second press sends under a name of its own: the edge of an uploaded file's parts, an id made per press. */
+const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
+
+/**
+ * Holds every write for good and lists it; answers a repeated read from the
+ * first good answer (the 120-a-minute limit). Only the session's own refresh
+ * goes through: a page whose token ran out would be pressed signed out.
+ */
 async function holdEveryWrite(page: Page): Promise<string[]> {
   const sent: string[] = [];
   const reads = new Map<string, Answer>();
@@ -40,20 +49,22 @@ async function holdEveryWrite(page: Page): Promise<string[]> {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() !== "GET") {
+      if (url.pathname.endsWith("/auth/refresh")) return route.continue();
       if (COUNTERS.test(url.pathname)) return route.fulfill({ status: 204, body: "" });
-      sent.push(`${request.method()} ${url.pathname}${url.search} ${(request.postData() ?? "").slice(0, 200)}`.trim());
+      sent.push(`${request.method()} ${url.pathname}${url.search} ${(request.postData() ?? "").replace(PER_PRESS, "#").slice(0, 200)}`.trim());
       return; // never answered: the moment that matters is while the first one is out
     }
     const key = url.pathname + url.search;
-    if (!reads.has(key)) {
-      const answer = await route
+    let answer = reads.get(key) ?? null;
+    if (!answer) {
+      answer = await route
         .fetch()
         .then(async (res) => ({ status: res.status(), contentType: res.headers()["content-type"], body: await res.body() }))
         .catch(() => null);
       if (!answer) return route.abort().catch(() => {}); // the page left before the answer
-      reads.set(key, answer);
+      if (answer.status < 300) reads.set(key, answer);
     }
-    return route.fulfill(reads.get(key)!).catch(() => {});
+    return route.fulfill(answer).catch(() => {});
   });
   return sent;
 }
@@ -97,8 +108,8 @@ const buttons = async ([press, times, gap, skip, alike]: readonly [string | null
   };
   const open = [...document.querySelectorAll<HTMLElement>("[role=dialog], dialog[open]")].filter((d) => d.checkVisibility());
   const top = open.at(-1);
-  const kinds = ["button", "[role=switch]", "[role=menuitem]", "input[type=checkbox]"].map((k) => `${k}:not(:disabled)`).concat("summary");
-  const inside = top ? kinds : ["main", "footer", "[role=menu]"].flatMap((place) => kinds.map((k) => `${place} ${k}`));
+  const kinds = ["button", "[role=switch]", "[role=menuitem]", "[role=tab]", "[role=button]", "input[type=checkbox]"].map((k) => `${k}:not(:disabled)`).concat("summary");
+  const inside = top ? kinds : ["main", "footer", "header", "nav", "[role=menu]"].flatMap((place) => kinds.map((k) => `${place} ${k}`));
   const found = new Map<string, HTMLElement>();
   const perKind = new Map<string, number>();
   for (const el of (top ?? document).querySelectorAll<HTMLElement>(inside.join())) {
@@ -143,6 +154,7 @@ class Presser {
   readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [] };
   private address = "";
   private asked = false;
+  private kept: Record<string, string> | null = null;
 
   constructor(private readonly page: Page, private readonly path: string, private readonly sent: string[], private readonly skip: string) {
     // A native confirm() covers the page, so a finger's second tap never reaches
@@ -155,24 +167,45 @@ class Presser {
     });
   }
 
+  /**
+   * What the browser keeps, as it was on the first visit: a picked town changes
+   * the button that opens the picker, and «התנתקות» forgets the token. The token
+   * itself stays the newest one, since a refresh ends the one before.
+   */
+  async restoreStorage(): Promise<void> {
+    this.kept = await this.page.evaluate((kept) => {
+      const now = { ...localStorage } as Record<string, string>;
+      if (!kept) return now;
+      const token = now.token ?? kept.token;
+      const next = token ? { ...kept, token } : kept;
+      localStorage.clear();
+      sessionStorage.clear();
+      for (const [key, value] of Object.entries(next)) localStorage.setItem(key, value);
+      return next;
+    }, this.kept);
+  }
+
   /** A fresh page with the buttons of `trail` pressed once each. */
   async open(trail: string[]): Promise<string[]> {
     // A press can still be leaving the page: then the page it went to is let in first.
     await expect(async () => {
       await this.page.waitForLoadState();
+      if (this.kept) await this.restoreStorage();
       await this.page.goto(this.path);
     }).toPass({ timeout: 30_000 });
     let names = await settledNames(this.page, 15, this.skip);
     this.address = this.page.url();
+    if (!this.path.includes("/login")) expect(this.address, "control: the page itself, not the sign-in page").not.toContain("/login");
+    if (!this.kept) await this.restoreStorage();
     await this.page.evaluate(fillFields);
     for (const step of trail) names = (await this.press(step, 1)) ?? names;
-    this.sent.length = 0;
     return names;
   }
 
   /** The buttons after the press; null when it sent a write or left the page. */
   async press(name: string, times: number): Promise<string[] | null> {
     this.asked = false;
+    this.sent.length = 0; // what an earlier press sent is not this one's
     try {
       const { pressed } = await this.page.evaluate(buttons, [name, times, GAP_MS, this.skip, ALIKE] as const);
       if (times > 1 && pressed) this.report.pressed.push(name);
@@ -188,7 +221,6 @@ class Presser {
 
   /** Press `name` twice, note what left, and return the buttons on screen after it. */
   async twice(name: string, isNew: (name: string) => boolean): Promise<string[] | null> {
-    this.sent.length = 0;
     const now = await this.press(name, 2);
     this.note(name);
     // Two presses close what one opens (a row, a menu): once more, to see inside.
@@ -234,5 +266,7 @@ export async function pressEveryButtonTwice(page: Page, path: string, { chrome =
     // What it opened goes first, while it is open.
     if (trail.length < DEPTH) todo.unshift(...news(now, [...trail, name]));
   }
+  // The last press may still be leaving the page.
+  await expect(() => presser.restoreStorage()).toPass({ timeout: 30_000 });
   return presser.report;
 }
