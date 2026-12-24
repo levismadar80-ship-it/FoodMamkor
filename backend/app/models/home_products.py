@@ -22,7 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -36,7 +36,7 @@ from app.utils.clock import utc_now
 # --- New models for MVP v1 ---
 
 
-class HomeProduct(Base):
+class HomeProduct(UpdatedAt, Base):
     __tablename__ = "home_products"
     __table_args__ = (
         CheckConstraint(
@@ -103,7 +103,7 @@ class HomeProduct(Base):
     )
 
 
-class HomeProductWhatsAppClick(Base):
+class HomeProductWhatsAppClick(CreatedAt, UpdatedAt, Base):
     __tablename__ = "home_product_whatsapp_clicks"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -129,7 +129,7 @@ class HomeProductWhatsAppClick(Base):
     rating = relationship("HomeProductRating", back_populates="click", uselist=False)
 
 
-class HomeProductRating(Base):
+class HomeProductRating(UpdatedAt, Base):
     __tablename__ = "home_product_ratings"
     __table_args__ = (
         UniqueConstraint("click_id", name="uq_one_rating_per_click"),

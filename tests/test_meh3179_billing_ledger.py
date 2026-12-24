@@ -383,6 +383,7 @@ def test_the_ledger_holds_no_personal_data():
         "status",
         "voided_at",
         "created_at",
+        "updated_at",
     }
 
 

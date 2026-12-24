@@ -37,7 +37,7 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
-from app.models.utc_datetime import UtcDateTime, false_flag
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, false_flag
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
@@ -47,14 +47,13 @@ from app.services.producer_video import video_dict
 from app.database import Base
 from app.models.producer_notifications import ProducerNotificationColumns
 
-# MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
-# same tz basis as the vacation_until validator. clock.py imports only
-# app.config, so this adds no cycle.
+# MEH-1823: Producer.active_offer expires in Israel time, as vacation_until
+# does. clock.py imports only app.config, so this adds no cycle.
 from app.utils.clock import israel_today, utc_now
 from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
-class City(Base):
+class City(UpdatedAt, Base):
     """MEH-213: canonical Israeli city list seeded from data.gov.il.
     Used to validate delivery_cities on producers — free text is forbidden
     to prevent duplicates and broken search (e.g. "ת״א" vs "תל אביב-יפו").
@@ -1101,7 +1100,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(Base):
+class User(UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -1279,7 +1278,7 @@ class User(Base):
         return None
 
 
-class AdminSetting(Base):
+class AdminSetting(CreatedAt, Base):
     __tablename__ = "admin_settings"
 
     key = Column(String(100), primary_key=True)
@@ -1287,7 +1286,7 @@ class AdminSetting(Base):
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
-class StaticPage(Base):
+class StaticPage(CreatedAt, Base):
     __tablename__ = "static_pages"
 
     slug = Column(String(50), primary_key=True)  # 'about' | 'terms'
@@ -1296,7 +1295,7 @@ class StaticPage(Base):
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
-class Category(Base):
+class Category(CreatedAt, UpdatedAt, Base):
     __tablename__ = "categories"
 
     # MEH-2139: `slug` is the STABLE identity; `name` is display text and `id`
@@ -1375,7 +1374,7 @@ class Category(Base):
     )
 
 
-class ProducerCategory(Base):
+class ProducerCategory(CreatedAt, UpdatedAt, Base):
     __tablename__ = "producer_categories"
 
     producer_id = Column(

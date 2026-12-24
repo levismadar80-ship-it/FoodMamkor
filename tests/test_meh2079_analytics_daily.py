@@ -47,6 +47,9 @@ def test_the_table_carries_three_counts_and_a_day():
         "views_unique",
         "views_search_unique",
         "whatsapp_clicks",
+        # When the row was written and last changed (MEH-4467): not a person's.
+        "created_at",
+        "updated_at",
     }
     # A DATE, not a timestamp: the grain is an Israel calendar day, and a
     # timestamp here re-creates the MEH-1883 class of bug.

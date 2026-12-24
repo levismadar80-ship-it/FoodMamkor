@@ -24,12 +24,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSON, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Favorite(Base):
+class Favorite(UpdatedAt, Base):
     __tablename__ = "favorites"
 
     user_id = Column(
@@ -53,7 +53,7 @@ class Favorite(Base):
 SAVED_ITEM_TYPES = ("recipe", "event", "experience")
 
 
-class SavedItem(Base):
+class SavedItem(UpdatedAt, Base):
     """MEH-2556 — a recipe, event or experience a user saved to «המועדפים שלי».
 
     Businesses keep their own `favorites` table: `FavoriteAlert` (the
@@ -165,7 +165,7 @@ class FavoriteAlert(Base):
     producer = relationship("Producer")
 
 
-class DeliveryWaitlistEntry(Base):
+class DeliveryWaitlistEntry(UpdatedAt, Base):
     """MEH-2618: «תודיעו לי כשתגיעו ל{עיר}» — one row per (business, city, email).
 
     The Oddbox / Hungry Harvest pattern: a visitor whose city the business does
@@ -230,7 +230,7 @@ class DeliveryWaitlistEntry(Base):
     producer = relationship("Producer")
 
 
-class AlertLog(Base):
+class AlertLog(CreatedAt, UpdatedAt, Base):
     """MEH-1338: append-only ledger of delivered favorite-alerts, per channel —
     the frequency-cap backing store for `fire_alerts`.
 
@@ -289,7 +289,7 @@ REPORT_TARGETS = (
 REPORT_KINDS = ("business",) + tuple(k for k, _, _ in REPORT_TARGETS)
 
 
-class Report(Base):
+class Report(UpdatedAt, Base):
     __tablename__ = "reports"
     # MEH-773: one report per (reporter, producer) closes the check-then-act
     # race. MEH-4182 (revision e5b7c3d9a1f4): a report names what it is about
@@ -400,7 +400,7 @@ class Report(Base):
     producer = relationship("Producer", back_populates="reports")
 
 
-class NewsletterSubscriber(Base):
+class NewsletterSubscriber(UpdatedAt, Base):
     __tablename__ = "newsletter_subscribers"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -414,7 +414,7 @@ class NewsletterSubscriber(Base):
     consent_version = Column(String(40), nullable=True)
 
 
-class ContactMessage(Base):
+class ContactMessage(UpdatedAt, Base):
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).
     __table_args__ = (
@@ -430,7 +430,7 @@ class ContactMessage(Base):
     created_at = Column(UtcDateTime, default=utc_now)
 
 
-class ProducerReview(Base):
+class ProducerReview(UpdatedAt, Base):
     """Public reviews for producers (not for home-products — those have
     HomeProductRating). One review per user per producer (unique constraint).
     Aggregates maintained on producers.avg_rating + reviews_count.
@@ -574,7 +574,7 @@ class ReviewPhoto(Base):
     )
 
 
-class SearchQuery(Base):
+class SearchQuery(CreatedAt, UpdatedAt, Base):
     """Search telemetry — one row per /producers?search=... query.
 
     Written from producer_listing._log_search (after a /producers?q= search).

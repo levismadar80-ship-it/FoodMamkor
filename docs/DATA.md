@@ -305,6 +305,10 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
 > (producers) with 422. NOT NULL follows in a later revision.
 
+> **Dates on every table (MEH-4467, revision `a6d2f8b4c1e7`, 24/12/2026).** The 66 older tables
+> that lacked `created_at`, `updated_at` or both now have them (`timestamptz`, nullable, default
+> `now()`). NULL means the row is older than the column. The DDL below does not repeat them.
+
 > **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
 > foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
 > `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now

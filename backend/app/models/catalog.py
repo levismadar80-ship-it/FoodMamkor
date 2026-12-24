@@ -32,13 +32,13 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.data.cities import canonical_city
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Product(Base):
+class Product(CreatedAt, UpdatedAt, Base):
     __tablename__ = "products"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -372,7 +372,7 @@ class Product(Base):
 VARIANT_NAME_MAX = 40
 
 
-class ProductVariant(Base):
+class ProductVariant(CreatedAt, UpdatedAt, Base):
     """One size or flavour of a product («קטנה», «שוקולד»).
 
     `price_agorot` NULL = the product's own price. `in_stock` false = shown
@@ -514,7 +514,7 @@ class ProductOptionLink(Base):
     group = relationship("ProductOptionGroup", back_populates="links", lazy="selectin")
 
 
-class ProductTag(Base):
+class ProductTag(UpdatedAt, Base):
     """MEH-4237 §6: a diet tag on a product, and who set it.
 
     `code` is one of app/diet_tags.py DIET_TAGS. No CHECK on it, so a new tag
@@ -555,7 +555,7 @@ class ProductTag(Base):
     )
 
 
-class DeliveryArea(Base):
+class DeliveryArea(CreatedAt, UpdatedAt, Base):
     __tablename__ = "delivery_areas"
     __table_args__ = (
         CheckConstraint(

@@ -43,12 +43,12 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class OAuthGrant(Base):
+class OAuthGrant(UpdatedAt, Base):
     __tablename__ = "oauth_grants"
     __table_args__ = (
         Index("ix_oauth_grants_producer_id", "producer_id"),

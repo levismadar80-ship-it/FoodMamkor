@@ -45,7 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -331,7 +331,7 @@ class ProducerOrderSettings(Base):
     producer = relationship("Producer")
 
 
-class ProducerOrderWindow(Base):
+class ProducerOrderWindow(UpdatedAt, Base):
     """One weekly window in which a business hands orders over.
 
     `producers.opening_hours` is free text and cannot yield a time slot, so
@@ -663,7 +663,7 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
 
 
-class ProductOrderItem(Base):
+class ProductOrderItem(CreatedAt, UpdatedAt, Base):
     """One line of an order, with the product's name and price COPIED at order
     time.
 
@@ -751,7 +751,7 @@ class ProductOrderItem(Base):
     product = relationship("Product")
 
 
-class ProductOrderEvent(Base):
+class ProductOrderEvent(UpdatedAt, Base):
     """The append-only log of an order's status changes.
 
     One row per transition: from what, to what, who did it and when. It is what
@@ -796,7 +796,7 @@ class ProductOrderEvent(Base):
     order = relationship("ProductOrder", back_populates="events")
 
 
-class ProductOrderPhoneCode(Base):
+class ProductOrderPhoneCode(UpdatedAt, Base):
     """A one-time code sent to a buyer's phone before she can order.
 
     Six digits, ten minutes, five wrong tries, single use. Only an HMAC of the
@@ -842,7 +842,7 @@ class OutboxRowColumns:
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
 
-class ProductOrderNotification(OutboxRowColumns, Base):
+class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
     """One message an order owes someone, written in the same transaction as
     the status move that caused it (services/product_order_outbox.py).
 

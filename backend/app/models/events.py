@@ -27,12 +27,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import backref, relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Event(Base):
+class Event(UpdatedAt, Base):
     __tablename__ = "events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -266,7 +266,7 @@ REGISTRATION_METHODS = ("site_form", "whatsapp", "phone", "external_url")
 # revision c4e7a2f9b1d6).
 
 
-class Registration(Base):
+class Registration(UpdatedAt, Base):
     """MEH-2763 — one visitor's sign-up to an event OR an experience, taken
     through the on-site form (registration_method = "site_form").
 
@@ -364,7 +364,7 @@ class Registration(Base):
     experience = relationship("Experience")
 
 
-class GroupBuy(Base):
+class GroupBuy(UpdatedAt, Base):
     """MEH-52: group purchase with commit counter and price unlock."""
 
     __tablename__ = "group_buys"
@@ -491,7 +491,7 @@ class GroupBuy(Base):
     )
 
 
-class GroupBuyCommit(Base):
+class GroupBuyCommit(UpdatedAt, Base):
     """MEH-52: a user's commitment to join a group buy."""
 
     __tablename__ = "group_buy_commits"
@@ -555,7 +555,7 @@ class GroupBuyCommit(Base):
     )
 
 
-class GroupBuyWaitlist(Base):
+class GroupBuyWaitlist(UpdatedAt, Base):
     """MEH-3592: a signed-in visitor waiting for a place in a full group buy.
 
     When a place frees (a leave, a smaller quantity, a raised cap), the first
