@@ -23,13 +23,15 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { loadSettings } from "@/lib/product-orders";
+import { isolate } from "@/lib/bidi";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { inviteStaff, listStaff, removeStaff } from "@/lib/staff";
 
 /** The server's Hebrew reason, or our own fallback. */
 const reason = (/** @type {any} */ err, /** @type {string} */ fallback) =>
   detailToMessage(err?.response?.data?.detail) || fallback;
 
-/** @param {{ row: any, onRemove: (id: string) => void, onResend: (email: string) => void, busy: boolean }} props */
+/** @param {{ row: any, onRemove: () => void, onResend: (email: string) => void, busy: boolean }} props */
 function StaffRow({ row, onRemove, onResend, busy }) {
   const t = useTranslations("dashboard.producer.staff");
   const statusKey = row.status === "active" ? "status_active" : row.expired ? "status_expired" : "status_pending";
@@ -49,7 +51,7 @@ function StaffRow({ row, onRemove, onResend, busy }) {
           variant="outlined"
           size="sm"
           disabled={busy}
-          onClick={() => onRemove(row.id)}
+          onClick={onRemove}
           aria-label={t("remove_aria", { email: row.email })}
           data-testid="staff-remove"
         >
@@ -127,6 +129,8 @@ export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
   const tErr = useTranslations("dashboard.producer.section_errors");
   const tGroups = useTranslations("dashboard.producer.quick_links.groups");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const { state, reload } = useStaff();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
@@ -182,7 +186,12 @@ export default function StaffCard() {
             ) : (
               <ul className="divide-y divide-border" data-testid="staff-list">
                 {state.staff.map((row) => (
-                  <StaffRow key={row.id} row={row} busy={busy} onRemove={(id) => run(() => removeStaff(id), null)} onResend={send} />
+                  <StaffRow key={row.id} row={row} busy={busy} onRemove={() => ask({
+                    title: tAsk("staff.title", { email: isolate(row.email) }),
+                    body: tAsk(row.status === "active" ? "staff.body" : "staff.body_invite"),
+                    confirm: tAsk("staff.confirm"),
+                    run: () => run(() => removeStaff(row.id), null),
+                  })} onResend={send} />
                 ))}
               </ul>
             )}
@@ -190,6 +199,7 @@ export default function StaffCard() {
           </>
         )}
         {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
+        {question}
       </div>
     </section>
   );

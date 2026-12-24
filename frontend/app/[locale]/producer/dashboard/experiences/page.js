@@ -38,6 +38,7 @@ import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
+import { useAskFirst } from "@/lib/use-ask-first";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -134,6 +135,8 @@ function SignupCountField({ ex, t, onSaved, label, max }) {
 
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const reveal = useRevealRow();
@@ -164,7 +167,6 @@ export default function ManageExperiencesPage() {
   };
 
   const remove = async (ex) => {
-    if (!window.confirm(t("delete_confirm", { title: ex.title }))) return;
     setBusyId(ex.id);
     try {
       await api.delete(`/experiences/${ex.id}`);
@@ -238,7 +240,7 @@ export default function ManageExperiencesPage() {
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
           toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
-          onDelete={() => remove(ex)}
+          onDelete={() => ask({ title: tAsk("experience.title", { title: ex.title }), body: tAsk("experience.body"), confirm: tAsk("experience.confirm"), run: () => remove(ex) })}
           busy={busyId === ex.id}
         />
       </div>
@@ -308,6 +310,7 @@ export default function ManageExperiencesPage() {
           <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
         </>
       )}
+      {question}
     </DashboardPage>
   );
 }

@@ -27,6 +27,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import { isolate } from "@/lib/bidi";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { localPhone } from "@/lib/product-orders";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
@@ -46,6 +48,8 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sample, setSample] = useState(/** @type {"" | "sent" | "failed"} */ (""));
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const status = destinationStatus(dest);
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
   const who = dest.label || shown;
@@ -55,7 +59,7 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
     setBusy(true);
     setError("");
     setSample("");
-    action()
+    return action()
       .catch((err) => {
         // Gone already (another tab): show the list as it is now.
         if (err?.response?.status === 404) onChanged();
@@ -90,10 +94,11 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
             {t("sample")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
+        <Button variant="ghost" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
       </div>
+      {question}
       {started && status === "waiting" && <NextStep started={started} />}
       {sample === "sent" && <InlineMessage tone="success" data-testid="destinations-sample-sent">{t("sample_sent")}</InlineMessage>}
       {sample === "failed" && <InlineMessage data-testid="destinations-sample-failed">{t("sample_failed")}</InlineMessage>}

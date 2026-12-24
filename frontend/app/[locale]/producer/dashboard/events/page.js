@@ -33,6 +33,7 @@ import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
+import { useAskFirst } from "@/lib/use-ask-first";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -44,6 +45,8 @@ const NOT_LIVE_NOTE_KEY = {
 
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
@@ -71,7 +74,6 @@ export default function ManageEventsPage() {
   };
 
   const remove = async (ev) => {
-    if (!window.confirm(t("delete_confirm", { title: ev.title }))) return;
     setBusyId(ev.id);
     try {
       await api.delete(`/events/${ev.id}`);
@@ -127,7 +129,7 @@ export default function ManageEventsPage() {
           duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
           duplicateTestId={`duplicate-${ev.id}`}
           toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
-          onDelete={() => remove(ev)}
+          onDelete={() => ask({ title: tAsk("event.title", { title: ev.title }), body: tAsk("event.body"), confirm: tAsk("event.confirm"), run: () => remove(ev) })}
           busy={busyId === ev.id}
         />
       </div>
@@ -187,6 +189,7 @@ export default function ManageEventsPage() {
       ) : (
         <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
       )}
+      {question}
     </DashboardPage>
   );
 }

@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
 
 // Why the buttons are not shown, per the server's mark_state ("open" shows them).
@@ -37,6 +38,8 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   const tSettings = useTranslations("group_buys.dashboard.settings");
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState("");
@@ -137,7 +140,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                           {tStatus("handed")}
                         </Button>
                         {allowNoShow && (
-                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
+                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_group"), confirm: tAsk("no_show.confirm"), run: () => markAs(p.id, "no-show") })} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
                             {tStatus("no_show")}
                           </Button>
                         )}
@@ -150,6 +153,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
           )}
         </div>
       )}
+      {question}
     </div>
   );
 }

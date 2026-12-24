@@ -24,6 +24,7 @@ import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { createHandoverLink, deleteHandoverLink, loadHandoverLink } from "@/lib/order-handover";
 import { dayLabel, hhmm } from "@/lib/product-orders";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 import { getWhatsAppHref } from "@/lib/utils";
 
@@ -65,6 +66,8 @@ export default function HandoverLinkCard({ list }) {
   // «יצירת קישור חדש» / «הפסקת הקישור» live once, under the calendar link.
   const tFeed = useTranslations("dashboard.producer.orders.feed");
   const tError = useTranslations("error");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
   const [until, setUntil] = useState(/** @type {string | null} */ (null));
   const [url, setUrl] = useState(/** @type {string | null} */ (null));
@@ -89,7 +92,7 @@ export default function HandoverLinkCard({ list }) {
   const settle = (work) => {
     setBusy(true);
     // The pressed button is gone once it worked: focus goes to the card, not to the page's top.
-    work.then(() => card.current?.focus()).catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
+    return work.then(() => card.current?.focus()).catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
   };
   const make = () => settle(createHandoverLink(list).then((made) => { setUrl(made.url); setUntil(made.expires_at); }));
   const stop = () => settle(deleteHandoverLink(list).then(() => { setUrl(null); setUntil(null); }));
@@ -104,14 +107,15 @@ export default function HandoverLinkCard({ list }) {
         <div className="space-y-2" data-testid="handover-link-active">
           <p className="text-sm text-text">{t("active", { day: dayLabel(until, locale), time: hhmm(until) })}</p>
           <div className="flex flex-wrap gap-2">
-            {!url && <Button variant="outlined" size="sm" onClick={make} disabled={busy} data-testid="handover-link-remake">{tFeed("remake")}</Button>}
-            <Button variant="outlined" size="sm" onClick={stop} disabled={busy} data-testid="handover-link-stop">{tFeed("stop")}</Button>
+            {!url && <Button variant="outlined" size="sm" onClick={() => ask({ title: tAsk("link.remake_title"), body: tAsk("link.list_body"), confirm: tFeed("remake"), danger: false, run: make })} disabled={busy} data-testid="handover-link-remake">{tFeed("remake")}</Button>}
+            <Button variant="outlined" size="sm" onClick={() => ask({ title: tAsk("link.stop_title"), body: tAsk("link.list_body"), confirm: tFeed("stop"), run: stop })} disabled={busy} data-testid="handover-link-stop">{tFeed("stop")}</Button>
           </div>
           {!url && <p className="text-xs text-fg-muted">{t("replace_note")}</p>}
         </div>
       ) : (
         <Button size="sm" onClick={make} disabled={busy} data-testid="handover-link-make">{t("make")}</Button>
       )}
+      {question}
     </section>
   );
 }

@@ -293,15 +293,14 @@ test.describe("my events", () => {
     await openEnded(page);
     await expect(r).toBeVisible();
 
-    const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
     await pick(page, r, "סדנת מחמצת", "מחיקה");
-    expect(await dismissed).toContain("סדנת מחמצת");
+    await expect(page.getByTestId("ask-first")).toContainText("סדנת מחמצת");
+    await page.getByTestId("ask-first-cancel").click();
     await expect(r).toBeVisible();
-    expect(writes, "dismissing the confirm must send nothing").toHaveLength(0);
+    expect(writes, "cancelling must send nothing").toHaveLength(0);
 
-    const accepted = page.waitForEvent("dialog").then((d) => d.accept());
     await pick(page, r, "סדנת מחמצת", "מחיקה");
-    await accepted;
+    await page.getByTestId("ask-first-confirm").click();
     await expect(r).toHaveCount(0);
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
     expect(writes.map((w) => [w.method, w.url])).toEqual([["DELETE", `/events/${EV_B}`]]);

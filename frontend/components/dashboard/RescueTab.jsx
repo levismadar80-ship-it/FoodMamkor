@@ -34,6 +34,7 @@ import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/err
 import { DAY_MS } from "@/lib/rescue";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
@@ -66,6 +67,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const tError = useTranslations("error");
   const tSection = useTranslations("dashboard.producer.section_errors");
   const tLocations = useTranslations("settings.locations");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
 
@@ -275,7 +278,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const actions = {
     busyId,
     handOver: (o) => mark(o, "handed"),
-    noShow: (o) => mark(o, "no-show"),
+    noShow: (o) => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_bag"), confirm: tAsk("no_show.confirm"), run: () => mark(o, "no-show") }),
     // MEH-3897: its own literal path, so the route's caller is greppable.
     markPaid: (o, paid) => act(o, () => api.post(`/rescue/orders/${o.id}/paid`, { paid })),
   };
@@ -508,6 +511,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
 
   return (
     <div data-testid="rescue-tab" className="space-y-6">
+      {question}
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (

@@ -25,6 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { createFeed, deleteFeed, googleHref, loadFeedState, webcalHref } from "@/lib/order-feed";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 
 /** @param {{ url: string }} props */
@@ -54,8 +55,8 @@ function FreshLink({ url }) {
   );
 }
 
-/** @param {{ active: boolean, url: string | null, busy: boolean, make: () => void, stop: () => void }} props */
-function FeedBody({ active, url, busy, make, stop }) {
+/** @param {{ active: boolean, url: string | null, busy: boolean, make: () => void, remake: () => void, stop: () => void }} props */
+function FeedBody({ active, url, busy, make, remake, stop }) {
   const t = useTranslations("dashboard.producer.orders.feed");
   if (url) return <FreshLink url={url} />;
   if (!active) {
@@ -67,7 +68,7 @@ function FeedBody({ active, url, busy, make, stop }) {
     <div className="space-y-2" data-testid="orders-feed-active">
       <p className="text-sm text-text">{t("active")}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outlined" size="sm" onClick={make} disabled={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
+        <Button variant="outlined" size="sm" onClick={remake} disabled={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
         <Button variant="outlined" size="sm" onClick={stop} disabled={busy} data-testid="orders-feed-stop">{t("stop")}</Button>
       </div>
     </div>
@@ -78,6 +79,8 @@ export default function OrderCalendarFeedCard() {
   const t = useTranslations("dashboard.producer.orders.feed");
   const tOrders = useTranslations("dashboard.producer.orders");
   const tError = useTranslations("error");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [active, setActive] = useState(/** @type {boolean | null} */ (null));
   const [url, setUrl] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -97,7 +100,7 @@ export default function OrderCalendarFeedCard() {
   /** @param {Promise<void>} work */
   const settle = (work) => {
     setBusy(true);
-    work.catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
+    return work.catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
   };
   const make = () => settle(createFeed().then((made) => { setUrl(made); setActive(true); }));
   const stop = () => settle(deleteFeed().then(() => { setUrl(null); setActive(false); }));
@@ -114,9 +117,13 @@ export default function OrderCalendarFeedCard() {
           <Button variant="outlined" size="sm" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>{tOrders("retry")}</Button>
         </div>
       ) : (
-        <FeedBody active={Boolean(active)} url={url} busy={busy || active === null} make={make} stop={stop} />
+        <FeedBody active={Boolean(active)} url={url} busy={busy || active === null}
+          make={make}
+          remake={() => ask({ title: tAsk("link.remake_title"), body: tAsk("link.calendar_remake_body"), confirm: t("remake"), danger: false, run: make })}
+          stop={() => ask({ title: tAsk("link.stop_title"), body: tAsk("link.calendar_stop_body"), confirm: t("stop"), run: stop })} />
       )}
       <p className="text-xs text-fg-muted">{t("sync_note")}</p>
+      {question}
     </section>
   );
 }
