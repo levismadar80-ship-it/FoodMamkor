@@ -13,5 +13,5 @@
 export function whatsappKindName(t, kind) {
   const base = String(kind || "").replace(/^template\[(.*)\]$/, "$1").replace(/_v\d+$/, "");
   const key = `whatsapp_failures.kinds.${base}`;
-  return t(/^[a-z_]+$/.test(base) && t.has(key) ? key : "whatsapp_failures.kinds.other");
+  return t(/^[a-z0-9_]+$/.test(base) && t.has(key) ? key : "whatsapp_failures.kinds.other");
 }

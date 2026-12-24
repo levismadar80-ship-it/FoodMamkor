@@ -3934,7 +3934,7 @@
         "producer_approved": "בית העסק אושר, לעסק",
         "producer_changes_requested": "בית העסק צריך תיקונים, לעסק",
         "after_hours_response_he": "תשובה אוטומטית מחוץ לשעות הפעילות",
-        "vacation_response_he": "תשובה אוטומטית כשבית העסק בהפסקה, ללקוח",
+        "vacation_response_he": "תשובה אוטומטית כשמהמקור בחופשה",
         "producer_otp": "קוד אימות",
         "favorite_alert_he": "עדכון על בית עסק שנשמר במועדפים, ללקוח",
         "kashrut_expiry_reminder": "תעודת הכשרות עומדת לפוג, לעסק",
@@ -4718,7 +4718,7 @@
       },
       "model_line": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, והזכיר את העסק ב-{pct}% מהתשובות שהחזיר",
       "model_line_no_answers": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה",
-      "limit_reached": "{model} הגיע למגבלה {limit, select, day {היומית} other {החודשית}} של השאלות. אפשר לשאול אותו שוב כשהמגבלה תתאפס."
+      "limit_reached": "{model} הגיע למגבלה {limit, select, day {היומית} other {החודשית}} של השאלות. אפשר לשאול אותו שוב {limit, select, day {בעוד כמה שעות} other {בתחילת החודש הבא}}."
     }
   },
   "events": {

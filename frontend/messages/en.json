@@ -3934,7 +3934,7 @@
         "producer_approved": "Business approved",
         "producer_changes_requested": "Business needs changes",
         "after_hours_response_he": "Automatic reply outside working hours",
-        "vacation_response_he": "Automatic reply while the business is on a break",
+        "vacation_response_he": "Automatic reply while Mehamakor is on a break",
         "producer_otp": "Verification code",
         "favorite_alert_he": "Update on a saved business",
         "kashrut_expiry_reminder": "Kashrut certificate about to expire",
@@ -4718,7 +4718,7 @@
       },
       "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
       "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer",
-      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit. You can ask it again once the limit resets."
+      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit. You can ask it again {limit, select, day {in a few hours} other {at the start of next month}}."
     }
   },
   "events": {
