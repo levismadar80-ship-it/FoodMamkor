@@ -262,6 +262,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const delivery = fulfilment === "delivery";
   const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
   const byCity = delivery && !manual;
+  // MEH-4467: with no time to pick the order cannot be sent, so the sheet does
+  // not ask for a name and a phone it has no use for (a buyer's sheet only).
+  const noTimes = !manual && !inert && !limiting && !short && openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && ways.includes("pickup"));
   const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
   const remaining = reachSlots.filter((open) =>
@@ -451,6 +454,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             )}
           </>
         )}
+        {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
@@ -469,6 +473,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             {t("age")}
           </Checkbox>
         )}
+        </>}
       </div>
       <OrderTotals quote={quote} delivery={delivery || shipping} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />
@@ -477,14 +482,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {confirmationKey && (confirmationKey === "auto_after_send"
+        {!noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         <div className="flex gap-3">
-          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
+          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : sendLabel(quote, t, manual)}
-          </Button>
+          </Button>}
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
         <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
