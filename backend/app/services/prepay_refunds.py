@@ -244,8 +244,10 @@ def group_buy_lowered_mails(
     if timing is None:
         return []
     now = int(commit.quantity or 1)
+    # A group that could be paid has a frozen or a flat price, so its total
+    # units no longer move it; only her own quantity does (big-buyer price).
     units = committed_units(gb.commits)
-    was = participant_unit_price(gb, units + before - now, before) * before
+    was = participant_unit_price(gb, units, before) * before
     owed = was - participant_unit_price(gb, units, now) * now
     if owed <= 0:
         return []
