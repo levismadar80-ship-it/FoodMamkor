@@ -214,8 +214,9 @@ export default function EditProducerPage() {
   // catalogue); both panels list them too, marked, to show them again.
   const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
 
+  // No top padding on a phone: the admin content already pads there.
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-4 pb-8 md:pt-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
@@ -232,7 +233,7 @@ export default function EditProducerPage() {
       {/* Design review 24/12: one section at a time, each with its own save.
           Every panel stays mounted (hidden), so switching tabs keeps what was
           typed and not saved yet. The tools live in their own tab. */}
-      <div ref={tabsAnchor} className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px))]" />
+      <div ref={tabsAnchor} className="scroll-mt-[calc(var(--chrome-top,82px))]" />
       {/* Eight sections: on a phone they wrap so none is off screen, and scroll away. */}
       <div className="md:sticky md:top-[var(--chrome-top,82px)] z-30 -mx-4 px-4 py-2 mb-4 bg-background">
         <PillTabs

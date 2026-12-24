@@ -90,8 +90,8 @@
 * `frontend/__tests__/AdminBusinessFaqsPanel.test.jsx` · `tests/test_meh3506_producer_faqs.py` — **השומר** של מחיקת שאלה ותשובה של בית עסק מעמוד העריכה באדמין (`frontend/components/admin/AdminBusinessFaqsPanel.jsx`, MEH-3506): 0 / 1 / רבים, אישור לפני מחיקה, 401/403.
 * `frontend/__tests__/NoSaveAfterFailedLoad.test.jsx` — **השומר** של «בלי טעינה אין שמירה» (MEH-3625): רשימת הבדיקה לפני אישור, עורך «אודות» ו«תקנון», רשימת הקטגוריות ומצב החופשה בהגדרות. כשהקריאה נכשלת מוצג «נסו שוב», ואי אפשר לשמור מצב ריק על מה ששמור.
 * `tests/test_meh3402_blocked_capture.py` — **השומר** של לכידת ההודעות שנחסמו.
-* `frontend/__tests__/AdminSettingsShowsOnce.test.jsx` · `frontend/__tests__/AdminLoadsOnce.test.jsx` — **השומר** של טעינה בלי קפיצות (MEH-3818): ההגדרות, רשימת העסקים ורצועת הניווט בנייד מופיעות פעם אחת, אחרי הקריאות שקובעות את הגובה שלהן (או אחרי 2.5 שניות).
-* `frontend/__tests__/AdminPhoneMenu.test.jsx` — **השומר** של רצועת הניווט בנייד (סבב העיצוב 10/12): באישורים ובתורים בפס, מסכי «עוד» בפאנל שנפתח מכפתור «עוד», המסך הנוכחי (מ«עוד» או תור) ראשון בפס, הפאנל נסגר במעבר דף, ובלי תשובת מונים התורים מופיעים אחרי ההמתנה.
+* `frontend/__tests__/AdminSettingsShowsOnce.test.jsx` · `frontend/__tests__/AdminLoadsOnce.test.jsx` — **השומר** של טעינה בלי קפיצות (MEH-3818): ההגדרות, רשימת העסקים וכפתור התפריט בנייד מופיעים פעם אחת, אחרי הקריאות שקובעות את הגובה שלהן (או אחרי 2.5 שניות).
+* `frontend/__tests__/AdminPhoneMenu.test.jsx` — **השומר** של תפריט הניהול בנייד (סקירת העיצוב 24/12): כפתור «תפריט» אחד בכותרת האתר (בלי שורה שנייה), כל המסכים בחלון אחד, תור ריק לא מופיע, מספר הממתינים על הכפתור, והחלון נסגר בבחירה או במעבר דף.
 * `tests/test_expansion_admin_authz.py` · `tests/test_meh2900_admin_role_endpoint.py` · `tests/test_meh2890_super_admin_env.py`
 * `frontend/e2e/flows/30-admin-panel-tabs.spec.ts` · `frontend/e2e/flows/33-admin-producers-tab.spec.ts`
 * `frontend/e2e/flows/manual/admin-producers-queue.spec.ts` · `admin-producers-decisions.spec.ts` · `admin-users-reviews-categories.spec.ts` · `admin-settings-licence-actions.spec.ts` (תחת `frontend/e2e/flows/manual/`)

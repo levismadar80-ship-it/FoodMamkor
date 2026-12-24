@@ -624,6 +624,9 @@ export default function Header() {
             {/* The cart closes the row on a phone on every page (Sapir 22/12, as
                 decided 14/12); on desktop the account follows it. */}
             {!inAdmin && <HeaderCartLink />}
+            {/* Phone admin: the panel's menu button is drawn here
+                (AdminLayoutClient), so there is one bar and not two. */}
+            {inAdmin && <div id="admin-header-slot" className="flex md:hidden" />}
             {user ? (
               <UserMenu
                 user={user}

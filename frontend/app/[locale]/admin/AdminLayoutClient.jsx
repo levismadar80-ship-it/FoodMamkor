@@ -1,7 +1,8 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
@@ -45,10 +46,15 @@ import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
+import { useStoredValue } from "@/lib/use-client-store";
 
-// MEH-3818: the longest the phone strip waits for the counts before it shows
-// its tabs anyway (the same 2.5 s cap as the settings page).
+// MEH-3818: the longest the home's logout button waits for the counts (the
+// same 2.5 s cap as the settings page).
 const COUNTS_WAIT_MS = 2500;
+
+// Drawn by Header.jsx on every admin path, so it is in the DOM before this
+// shell mounts; null on the server.
+const readHeaderSlot = () => document.getElementById("admin-header-slot");
 
 /**
  * Admin layout (docs/archive/ALL_PAGES_DESIGN.md עמוד 6).
@@ -150,15 +156,12 @@ function AdminShell({ children }) {
   const stats = dashboard?.stats ?? null;
   // MEH-2096: whether the counts are unknown (fetch failed) rather than zero.
   const countsError = loadError;
-  // MEH-3818: the counts have answered (or failed). Until then the phone strip
-  // holds its height with a placeholder and the home's logout button waits:
-  // the queue tabs used to appear in the middle of the strip and push the
-  // others aside, and the button sat under the home's short skeleton and
-  // dropped ~420px when the home filled in (0.09 layout shift on a slow phone).
-  // Latched: a refetch clears loadError while data is still null, so the
-  // raw condition flips back to false on every navigation after one failure
-  // and the strip would lose its tabs each time. Capped at COUNTS_WAIT_MS so
-  // a slow or hanging read never holds the strip empty for the 15 s timeout.
+  // MEH-3818: the counts have answered (or failed). Until then the home's
+  // logout button waits: it sat under the home's short skeleton and dropped
+  // ~420px when the home filled in (0.09 layout shift on a slow phone).
+  // Latched: a refetch clears loadError while data is still null. Capped at
+  // COUNTS_WAIT_MS so a slow or hanging read never holds it for the 15 s
+  // timeout.
   const [countsKnown, setCountsKnown] = useState(false);
   if (!countsKnown && (stats !== null || countsError)) setCountsKnown(true);
   useEffect(() => {
@@ -193,23 +196,10 @@ function AdminShell({ children }) {
   if (menuOpenOn !== null && menuOpenOn !== pathname) setMenuOpenOn(null);
   const menuOpen = menuOpenOn === pathname;
 
-  // The phone bar's live height, published as `--admin-strip-h` so a sticky
-  // bar on an admin page (the edit page's section jump row) sticks below it
-  // instead of sliding under it. A callback ref with a cleanup (React 19): the
-  // bar mounts only after auth resolves. display:none (md+) measures 0.
-  const stripBoxRef = useCallback((el) => {
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const root = document.documentElement;
-    const publish = () =>
-      root.style.setProperty("--admin-strip-h", `${Math.round(el.getBoundingClientRect().height)}px`);
-    publish();
-    const ro = new ResizeObserver(publish);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      root.style.removeProperty("--admin-strip-h");
-    };
-  }, []);
+  // Phone (design review 24/12): one bar. The menu button is drawn into the
+  // site header, beside the logo (`#admin-header-slot`, Header.jsx), instead of
+  // a second row under it. The state and the sheet stay here.
+  const headerSlot = useStoredValue(readHeaderSlot, null);
 
   // 403 — rendered in place. The two admin pages that repeat this guard
   // (producers/new/page.js:16, producers/[id]/edit/page.js:20) never mount,
@@ -257,10 +247,8 @@ function AdminShell({ children }) {
     section.key === "queues" ? visibleQueues(stats, countsError, isActive) : section.items;
   // Phone (design review 24/12): a tab strip cut its third tab to one letter and
   // «עוד» opened a loose wrap. One button now opens the sidebar's own grouped
-  // list, and the bar names the page the admin is on.
+  // list.
   const allItems = NAV_SECTIONS.flatMap((section) => section.items);
-  // A screen with no nav entry (/admin/group-buys) is not labelled as another one.
-  const current = allItems.find((item) => isActive(item.href));
   // The closed menu hides every queue's own badge, so the button carries the
   // sum: new businesses plus every queue with something waiting.
   const waiting = [allItems[0], ...QUEUES].reduce((sum, item) => sum + (queueCount(stats, item) ?? 0), 0);
@@ -369,12 +357,9 @@ function AdminShell({ children }) {
         </div>
       </aside>
 
-      {/* Phone: the page's name and the menu button. MEH-2587: sticks below the
-          LIVE header height (`--chrome-top`, published by Header.jsx). */}
-      <div ref={stripBoxRef} data-top-bar="always" data-testid="admin-phone-bar" className="md:hidden w-full flex items-center justify-between gap-3 px-3 py-2 bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
-        <p className="min-w-0 text-sm font-semibold text-text" data-testid="admin-phone-current">
-          {current ? t(`layout.nav.${current.key}`) : t("common.brand_admin")}
-        </p>
+      {/* Phone: the menu button, in the header. The page's own heading below
+          is the only place that names the page. */}
+      {headerSlot && createPortal(
         <Pressable
           type="button"
           data-testid="admin-menu-toggle"
@@ -393,8 +378,9 @@ function AdminShell({ children }) {
               {pendingCount}
             </span>
           )}
-        </Pressable>
-      </div>
+        </Pressable>,
+        headerSlot
+      )}
       {menuOpen && (
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
           <div className="flex items-center justify-between gap-3 pb-2">

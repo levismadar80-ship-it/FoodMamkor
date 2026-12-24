@@ -75,8 +75,10 @@ describe("MEH-3818 — /admin/producers", () => {
   });
 });
 
-describe("MEH-3818 — the admin phone bar", () => {
-  const bar = () => screen.queryByTestId("admin-phone-bar");
+describe("MEH-3818 — the admin phone menu button", () => {
+  // Header.jsx draws the slot the button is portalled into.
+  document.body.appendChild(Object.assign(document.createElement("div"), { id: "admin-header-slot" }));
+  const button = () => screen.queryByTestId("admin-menu-toggle");
   const badge = () => screen.getByTestId("admin-menu-toggle").querySelector("span");
   const logout = () => screen.queryByTestId("admin-mobile-logout");
 
@@ -85,7 +87,7 @@ describe("MEH-3818 — the admin phone bar", () => {
     api.get.mockImplementation(() => held());
     render(intl(<AdminLayout><div /></AdminLayout>));
     await act(async () => {});
-    expect(bar()).not.toBeNull();
+    expect(button()).not.toBeNull();
     expect(badge()).toBeNull();
     expect(logout()).toBeNull();
 
