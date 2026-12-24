@@ -907,11 +907,18 @@ button is as wide as the widest label. A list of on/off items with a switch
 (the add-ons «במלאי» switches) is an even grid of tiles (`grid-cols-2`, three
 from `sm`), each tile `rounded-md` with its switch at the inline end, not a wrap
 of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות ושינויים
-במנות» showed both problems on one screen. Every save/cancel and confirm pair in
-the owner dashboard uses it (`__tests__/ActionRow.test.jsx` lists them). Not in
-it on purpose: Dialog footers (`ui/DialogFooter`, end-aligned), back/next
-navigation around a label, and the small tools on one row of a list (a staff
-member, an order destination), which stay beside their row's text.
+במנות» showed both problems on one screen. Since 24/12/2026 (Sapir) the whole site uses it, dialogs included, and
+`__tests__/ButtonRowGuard.test.js` reads every row of two or more `<Button>`s:
+- **Width shows no preference, style does.** Equal width; the wanted action is
+  filled (green, or red when it deletes, cancels or stops something), the rest
+  are outlined. At most one filled button per row.
+- **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
+  last and outlined, everywhere. When the action is itself a cancel, the way out
+  reads «חזרה», so two buttons never both say «ביטול».
+- **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
+Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
+reason: the small tools beside one row of a list, back/next around a label, a
+sheet's stuck footer, a wrapping row that also holds fields or links.
 
 **Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
 that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
