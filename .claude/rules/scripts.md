@@ -30,7 +30,7 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
 | See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
-| See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
+| See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]`; after changing a skill description `python3 scripts/skills/pick_check.py` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731); hits per run on 28 tasks (10 from past PRs), base against yours |
 
 ## The rules
 

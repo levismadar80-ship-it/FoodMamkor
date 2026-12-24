@@ -1431,7 +1431,7 @@ both sides).
 
 ## 18. Skills supply chain (MEH-397)
 
-Mehamakor loads 83 third-party skills via Claude Code's skill ingestion
+Mehamakor loads 84 third-party skills via Claude Code's skill ingestion
 mechanism. Each load is an opportunity for a malicious skill to read
 source files, env vars, OAuth flows, or persist prompt-injection
 instructions across sessions. Empirical baseline:
@@ -1441,7 +1441,7 @@ instructions across sessions. Empirical baseline:
 - Aguara — 31K+ skills, 485 critical findings
 - Liu et al. — 26.1% with vulnerable patterns
 
-Authorship of the 83 skills (after MEH-397):
+Authorship of the 84 skills (after MEH-397):
 
 | Source | Count | Verification |
 |---|---|---|
@@ -1481,8 +1481,8 @@ Authorship of the 83 skills (after MEH-397):
    max — `[DESC-BLOAT-FAIL]` (>1024) is critical, `[DESC-BLOAT-WARN]`
    (>500) plus first-person/vague flags are info-only — curbing
    per-startup context overhead (every description loads into the system
-   prompt). Top 10 offenders summarised; baseline 0 over 1024 / 44 over
-   500.
+   prompt). Since 24/12/2026 a description over 350 characters, or all of
+   them together over 20,800, blocks in `skills-layout-guard.sh`.
 4. **CI gate + lock enforcement** (`.github/workflows/skills-audit.yml`)
    — runs on every PR touching skills, the lock, the audit / hash /
    backfill scripts, or the workflow. Three-stage: self-test must
@@ -1551,8 +1551,7 @@ execution outside MEH-397's hooks:
   `coreyhaines31/marketingskills` reference `node tools/clis/<x>.js`
   patterns. Mehamakor has no `tools/` directory today — dead pointer.
 - **Class B — Python network at script level:**
-  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal),
-  `hebrew-nlp-toolkit` (HuggingFace doc) — `requests.get(...)` runs
+  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal) — `requests.get(...)` runs
   inside a Python process the Bash hook can't observe.
 
 **Defense (MEH-422):**
