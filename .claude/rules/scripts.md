@@ -29,9 +29,7 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
 | See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
-| Take our own screens again for the guides and /join/orders | from `frontend/`: `node e2e/marketing/site-pictures.mjs [--check] [--only edit-bio]`; `bash scripts/ops/open-pictures-pr.sh <report>` opens the PR (MEH-4407) | per picture: same, changed or failed; only a changed one is replaced |
-| Record the /join pictures and clips again | from `frontend/`: `node e2e/marketing/join-screenshots.mjs [--clips]` | the files written; it stops on a test business, a loading screen or an empty map |
-| Check the links from our pages to other sites | `python3 scripts/ops/outside_links.py` | OPEN / BROKEN / NOT CHECKED per link (a sandbox reaches few of them) |
+| Take our own screens again for the guides, /join and /join/orders, or check our links to other sites | from `frontend/`: `node e2e/marketing/site-pictures.mjs [--check] [--only edit-bio]`, `node e2e/marketing/join-screenshots.mjs [--clips]`; `bash scripts/ops/open-pictures-pr.sh <report>` opens the PR; links: `python3 scripts/ops/outside_links.py` (MEH-4407) | per picture: same, changed or failed; per link: OPEN, BROKEN or NOT CHECKED (a sandbox reaches few) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 
@@ -52,5 +50,4 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 - **A script is safe to run twice.** It checks the state before it acts and
   says «already done» instead of failing or acting again. It prints a short
   summary, not raw output, and its header says what it does and why.
-- **A new script gets a row here in the same PR.** No guard checks that the
-  table is complete; the rule-5a reviewer asks.
+- **A new script gets a row here in the same PR.** No guard checks that the table is complete; the rule-5a reviewer asks.

@@ -58,17 +58,23 @@ before="$(git rev-parse HEAD)"
 if [ "$body_only" = 1 ]; then body "$before" "$before"; exit 0; fi
 
 open="$(gh api "repos/$repo/pulls?state=open&base=staging&per_page=100" --paginate \
-  --jq '.[] | select(.head.ref | startswith("feature/meh-4407-weekly-pictures")) | .html_url')"
+  --jq '.[] | select(.head.ref | startswith("feature/meh-4407-weekly-pictures")) | "\(.created_at[:10]) \(.html_url)"')"
 if [ -n "$open" ]; then
+  # Oldest first: the pictures wait on a person, and a green run every week
+  # would hide that nobody came.
+  if [[ "$(sort <<<"$open" | head -1)" < "$(date -u -d '8 days ago' +%Y-%m-%d)" ]]; then
+    echo "::error::pictures: a PR of this job has been open for over a week, so new pictures are not coming in: $open"
+    exit 1
+  fi
   echo "::notice::pictures: an earlier PR of this job is still open ($open), so no second one."
   exit 0
 fi
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git switch --quiet --create "$branch"
+# hooksPath=/dev/null: no git hook that npm installed runs beside this token.
+git -c core.hooksPath=/dev/null switch --quiet --create "$branch"
 git add -- "${changed[@]}"
-# hooksPath=/dev/null: nothing that npm installed runs beside this token.
 git -c core.hooksPath=/dev/null commit --quiet -m "chore: retake the pictures of our screens (MEH-4407)"
 git -c core.hooksPath=/dev/null push --quiet \
   "https://x-access-token:${GH_TOKEN}@github.com/${repo}.git" "HEAD:refs/heads/$branch"
