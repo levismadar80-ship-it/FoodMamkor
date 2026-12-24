@@ -3,8 +3,8 @@ import { render, waitFor } from "@testing-library/react";
 
 // MEH-4467: a guest's «לעדכן אותי» is finished after the sign-in, once.
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
-vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
-const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 
 import PendingAlerts from "@/components/public/PendingAlerts";
@@ -49,6 +49,7 @@ describe("PendingAlerts", () => {
     api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
     setPendingAction(RESTOCK_INTENT, BUSINESS, { productId: PRODUCT });
     render(<PendingAlerts producerId={BUSINESS} userId="u1" />);
-    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("needs_verified"));
+    await waitFor(() => expect(showToast.info).toHaveBeenCalledWith("needs_verified", expect.objectContaining({ action: expect.objectContaining({ label: "auth.verify.resend" }) })));
+    expect(showToast.error).not.toHaveBeenCalled();
   });
 });

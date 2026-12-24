@@ -26,12 +26,14 @@ import { isUnverifiedEmailError } from "@/lib/errors";
 import { RESTOCK_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
+import { showVerifyEmailToast } from "@/lib/verify-email-toast";
 
 /**
  * @param {{ producerId?: string, productId: string, productName: string, wide?: boolean }} props
  */
 export default function RestockControl({ producerId, productId, productName, wide = false }) {
   const t = useTranslations("restock");
+  const tRoot = useTranslations();
   const auth = useOptionalAuth();
   const signedIn = Boolean(auth?.user);
   const { waits, ask, cancel } = useRestockRequest(producerId, productId, signedIn);
@@ -45,8 +47,9 @@ export default function RestockControl({ producerId, productId, productName, wid
     try {
       await action();
     } catch (err) {
-      if (isUnverifiedEmailError(err)) setUnverified(true);
-      else showToast.error(t("error"));
+      if (!isUnverifiedEmailError(err)) showToast.error(t("error"));
+      else if (wide) setUnverified(true);
+      else showVerifyEmailToast(t("needs_verified"), tRoot); // a row has no room for the notice
     } finally {
       setBusy(false);
     }

@@ -22,10 +22,12 @@ import { isUnverifiedEmailError } from "@/lib/errors";
 import { RESTOCK_INTENT, SLOT_ALERT_INTENT, consumePendingAction } from "@/lib/pending-action";
 import { askRestock } from "@/lib/restock-requests";
 import { showToast } from "@/lib/toast";
+import { showVerifyEmailToast } from "@/lib/verify-email-toast";
 
 /** @param {{ producerId: string, userId?: string | null }} props userId: null while signed out. */
 export default function PendingAlerts({ producerId, userId = null }) {
   const t = useTranslations("restock");
+  const tRoot = useTranslations();
   const tSheet = useTranslations("producer.detail.order_sheet");
 
   useEffect(() => {
@@ -33,14 +35,14 @@ export default function PendingAlerts({ producerId, userId = null }) {
     /** @param {Promise<unknown>} asked @param {string} done */
     const say = (asked, done) => asked.then(
       () => showToast.success(done),
-      (err) => showToast.error(t(isUnverifiedEmailError(err) ? "needs_verified" : "error")),
+      (err) => (isUnverifiedEmailError(err) ? showVerifyEmailToast(t("needs_verified"), tRoot) : showToast.error(t("error"))),
     );
     // One-shot reads: a second run of this effect finds nothing.
     const restock = consumePendingAction(RESTOCK_INTENT, producerId);
     if (restock?.data?.productId) say(askRestock(producerId, restock.data.productId), t("waiting"));
     const slot = consumePendingAction(SLOT_ALERT_INTENT, producerId);
     if (slot?.data) say(api.put(`/producers/${producerId}/slot-alert`, slot.data), tSheet("slot_alert_waiting"));
-  }, [userId, producerId, t, tSheet]);
+  }, [userId, producerId, t, tRoot, tSheet]);
 
   return null;
 }

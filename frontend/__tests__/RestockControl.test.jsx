@@ -10,8 +10,8 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 const auth = { current: null };
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.current }));
 vi.mock("@/lib/use-resend-verification", () => ({ useResendVerification: () => ({ resendSent: false, resendSending: false, resendError: "", handleResend: () => {} }) }));
-vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn() } }));
-const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 
 import RestockControl from "@/components/public/RestockControl";
@@ -74,13 +74,20 @@ describe("RestockControl", () => {
     expect(button.textContent).toContain("ask_wide");
   });
 
-  it("an unverified address says what to do, not «try again»", async () => {
+  // MEH-4467: the notice box lay over the product's name in a row (seen in the
+  // pictures, 24/12), so a row answers in a toast with the same resend.
+  it.each([["the product sheet: the notice", true], ["a row: a toast, no box", false]])("an unverified address says what to do, in %s", async (_case, wide) => {
     api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
     const { showToast } = await import("@/lib/toast");
-    control();
+    render(<RestockControl producerId={PRODUCER} productId={PRODUCT} productName="עוגה" wide={wide} />);
     await act(async () => fireEvent.click(await screen.findByTestId("restock-ask")));
     expect(showToast.error).not.toHaveBeenCalled();
-    expect(await screen.findByTestId("unverified-email-notice")).toBeTruthy();
+    expect(Boolean(screen.queryByTestId("unverified-email-notice"))).toBe(wide);
+    expect(showToast.info).toHaveBeenCalledTimes(wide ? 0 : 1);
+    if (wide) return;
+    api.post.mockResolvedValue({});
+    await act(async () => showToast.info.mock.calls[0][1].action.onClick());
+    expect(api.post).toHaveBeenCalledWith("/auth/resend-verify");
   });
 
   it("a refused ask (unverified email, 403) keeps the button and says so", async () => {
