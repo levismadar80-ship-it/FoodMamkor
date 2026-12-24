@@ -19,4 +19,9 @@ describe("global-error says the same as error.js", () => {
     const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
     expect(view).toContain(text);
   });
+
+  it("names the tab, as the layout it replaces no longer does", () => {
+    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
+    expect(view).toContain(`<title>${heading} | מהמקור</title>`);
+  });
 });

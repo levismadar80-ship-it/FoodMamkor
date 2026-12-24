@@ -16,10 +16,12 @@
 import { useEffect } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
+import { BRAND_NAME } from "@/lib/constants";
 import Pressable from "@/components/ui/Pressable";
 
 // Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
 // the root layout, so no NextIntlClientProvider). Copy mirrors errors.boundary.
+const HEADING = "משהו השתבש, נסו שוב";
 const PRIMARY = COLOR.primary; // brand primary token
 const PRIMARY_DARK = "#234f3f";
 
@@ -33,6 +35,8 @@ export default function GlobalError({ error, reset }) {
 
   return (
     <html lang="he" dir="rtl">
+      {/* The layout that names the tab is gone: without this the tab is blank. */}
+      <title>{`${HEADING} | ${BRAND_NAME}`}</title>
       <body
         style={{
           margin: 0,
@@ -56,7 +60,7 @@ export default function GlobalError({ error, reset }) {
               margin: "0 0 0.75rem",
             }}
           >
-            משהו השתבש, נסו שוב
+            {HEADING}
           </h1>
           <p
             style={{
