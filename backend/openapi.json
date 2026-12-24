@@ -46715,7 +46715,7 @@
     },
     "/auth/logout": {
       "post": {
-        "description": "MEH-326: clear the HttpOnly refresh-token cookie.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nThe cookie's name and Path live in app/auth.py.",
+        "description": "End the session on the server (MEH-4467), and clear its cookies.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nThe cookie's name and Path live in app/auth.py.",
         "operationId": "logout_auth_logout_post",
         "responses": {
           "204": {
