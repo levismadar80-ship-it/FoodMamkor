@@ -56,8 +56,10 @@ describe("/register empty submit (finding 57)", () => {
   it("marks name and email, and prints each message once", () => {
     render(<RegisterClient />);
     fireEvent.click(screen.getByTestId("register-submit"));
-    expect(screen.getAllByText(NAME_REQUIRED)).toHaveLength(1);
-    expect(screen.getAllByText(EMAIL_INVALID)).toHaveLength(1);
+    // Printed once: the form-level copy is sr-only, for the announcement.
+    const printed = (text) => screen.getAllByText(text).filter((el) => !el.classList.contains("sr-only"));
+    expect(printed(NAME_REQUIRED)).toHaveLength(1);
+    expect(printed(EMAIL_INVALID)).toHaveLength(1);
     expect(screen.getByTestId("register-name")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByTestId("register-email")).toHaveAttribute("aria-invalid", "true");
   });
