@@ -9567,18 +9567,18 @@
       "billing": {
         "title": "Your plan",
         "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
-        "notice_lead": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
-        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
+        "notice_lead": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
+        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
         "legend": "How would you like to continue?",
         "track": {
           "monthly": "Monthly subscription",
           "yearly": "Yearly subscription",
-          "commission_reduced": "Reduced commission"
+          "commission_reduced": "Reduced-commission subscription, as a gift"
         },
         "hint": {
           "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
           "yearly": "{price} a year, plus a commission of {commission}.",
-          "commission": "{commission}, with no subscription fee.",
+          "commission": "A commission of {commission}.",
           "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
           "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
         },
@@ -9588,7 +9588,7 @@
         "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
         "save_error": "Your choice wasn't saved. Please try again.",
         "running_since": "From {start}",
-        "threshold": "In a month in which paid bookings through the site did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
+        "threshold": "In a month in which paid bookings through Mehamakor did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
         "all_prices": "All prices",
         "load_error": "We couldn't load your plan.",
         "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",
