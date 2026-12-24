@@ -2828,6 +2828,7 @@
         "errors": {
           "image_upload": "שגיאה בהעלאת תמונה",
           "images_failed": "{failed, plural, one {תמונה אחת מתוך {total} לא הועלתה} two {שתי תמונות מתוך {total} לא הועלו} other {# מתוך {total} תמונות לא הועלו}}: {reason}",
+          "hours_invalid": "יש טעות בשעות הפתיחה. תקנו אותן ושמרו שוב",
           "unsaved_sections": "יש שינויים שלא נשמרו: {sections}. שמרו כל חלק בכפתור «שמירה» שלו, ואז שמרו כאן.",
           "save": "שגיאה בשמירה"
         },
@@ -2937,9 +2938,6 @@
           "price_range_placeholder": "מ-65 ₪/ק״ג",
           "established_year": "שנת הקמה",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "שעות פתיחה",
-          "opening_hours_format": "כותבים באנגלית, בפורמט הזה:",
-          "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "פתוח להזמנות",
           "avail_vacation": "בהפסקה",
           "vacation_until": "תאריך חזרה (ריק = «סגור זמנית»)",

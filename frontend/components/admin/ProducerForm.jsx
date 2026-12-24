@@ -27,6 +27,7 @@ import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
 // MEH-4423: the stand rows of registration step 2, reused on admin create.
 import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
 import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
@@ -340,9 +341,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // `initial` (after a save or a page fill). Done during render, so the new
   // values are on screen in the same frame (MEH-4467: was an effect).
   const [formFor, setFormFor] = useState(initial);
+  // MEH-4467: the hours picker seeds its rows once, so a refill remounts it.
+  const [hoursSeed, setHoursSeed] = useState(0);
+  const [hoursValid, setHoursValid] = useState(true);
+  const [hoursBlocked, setHoursBlocked] = useState(false);
   if (initial !== formFor) {
     setFormFor(initial);
     if (initial) {
+      setHoursSeed((n) => n + 1);
+      setHoursValid(true);
       setSeed(seedFromInitial(initial));
       setForm(formFromInitial(initial));
     }
@@ -433,6 +440,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       setBlockedByUnsaved(true);
       return;
     }
+    setHoursBlocked(!hoursValid);
+    if (!hoursValid) return;
     // Explicit field list (no {...form} spread): the legacy delivery_cities
     // column is never sent — delivery_area_cities is the sole cities channel
     // (MEH-903). Save routes through useAdminAction (MEH-228): per-key
@@ -1271,21 +1280,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       <Section title={t("producers.form.sections.hours")}>
-        <Input
-          label={t("producers.form.fields.opening_hours_label")}
+        {/* The owner's own day picker. A saved value nobody touches is sent
+            back as it was, and one the picker cannot read is shown above it. */}
+        <LocationHoursField
+          key={hoursSeed}
           value={form.opening_hours}
-          onChange={(e) => update("opening_hours", e.target.value)}
-          placeholder={t("producers.form.fields.opening_hours_placeholder")}
-          dir="ltr"
-          // Design sweep 21/12: the format example sat inside the Hebrew label,
-          // where bidi scrambled it. It is a data format the parser reads
-          // (lib/hours-serialize.js), so it stays English, isolated LTR.
-          helperText={
-            <>
-              {t("producers.form.fields.opening_hours_format")}{" "}
-              <bdi dir="ltr">{t("producers.form.fields.opening_hours_placeholder")}</bdi>
-            </>
-          }
+          onChange={(v) => update("opening_hours", v)}
+          onValidityChange={setHoursValid}
+          // Not a location, so no «where these hours appear» line.
+          kind="business"
         />
       </Section>
 
@@ -1376,6 +1379,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <InlineMessage data-testid="unsaved-sections-error">
           {t("producers.form.errors.unsaved_sections", { sections: unsavedSections.join(", ") })}
         </InlineMessage>
+      )}
+      {hoursBlocked && !hoursValid && (
+        <InlineMessage data-testid="hours-invalid-error">{t("producers.form.errors.hours_invalid")}</InlineMessage>
       )}
       {saveError && (
         <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>

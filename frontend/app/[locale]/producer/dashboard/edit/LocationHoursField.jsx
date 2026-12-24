@@ -11,8 +11,8 @@
  * Does NOT: save anything itself — HoursCard or the location form owns
  *           the request; this
  *           only reports a string and a validity flag upward. No special
- *           hours (SpecialHoursEditor), no "open 24h", no admin use (the admin
- *           ProducerForm keeps its text field).
+ *           hours (SpecialHoursEditor), no "open 24h". The admin ProducerForm
+ *           uses it for the business's own hours (MEH-4467).
  * Related:  lib/hours-serialize.js (daysFromString / serializeHours /
  *           dayIssues / canAddRange / nextRange — the model, used as-is);
  *           lib/hours.js parseHours (reads the stored value, incl. Hebrew since
