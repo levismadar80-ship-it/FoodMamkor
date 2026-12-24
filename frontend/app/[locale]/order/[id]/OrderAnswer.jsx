@@ -61,7 +61,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
           </Button>
         ))}
       </div>
-      {!noShow && <p className="text-sm text-fg-muted">{t("private")}</p>}
+      <p className="text-sm text-fg-muted">{t(noShow ? "private_no_show" : "private")}</p>
     </div>
   );
 }

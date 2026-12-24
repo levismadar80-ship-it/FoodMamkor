@@ -294,7 +294,7 @@ def test_she_gets_one_email_an_hour_after_the_mark(db, regular_user, monkeypatch
     assert to == regular_user.email
     assert "לא הגעתם לקבל את ההזמנה" in subject
     assert f"#t={status_token_for(str(order.idempotency_key))}" in body
-    assert "פעמיים בתוך 90 יום" in body
+    assert "אחרי פעמיים שלא מגיעים בתוך 90 יום" in body
     assert "{" not in body
 
 

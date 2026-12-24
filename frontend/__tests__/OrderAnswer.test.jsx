@@ -69,10 +69,11 @@ describe("the question on the order page", () => {
     expect(screen.queryByTestId("order-answer-said")).toBeNull();
   });
 
-  it("marked «לא הגיע»: both ways to say she came, and no promise that the business can't see it", () => {
+  it("marked «לא הגיע»: both ways to say she came, and that the business will see it", () => {
     show({ answer_options: NO_SHOW });
     expect(buttons()).toEqual(["הגעתי וקיבלתי את ההזמנה", "הגעתי, אבל לא קיבלתי את ההזמנה"]);
     expect(screen.queryByText("בית העסק לא רואה את התשובה.")).toBeNull();
+    expect(screen.getByText("בית העסק יראה שכתבתם שהגעתם.")).toBeTruthy();
   });
 
   it("after its time: the three answers, private from the business", () => {
@@ -99,8 +100,8 @@ describe("answering", () => {
   });
 
   it.each([
-    ["no_show", NO_SHOW, "came", /הסימון «לא הגיע» לא ייספר לכם/],
-    ["no_show", NO_SHOW, "received", /הסימון «לא הגיע» לא ייספר לכם/],
+    ["no_show", NO_SHOW, "came", /ההזמנה הזאת לא תמנע מכם להזמין באתר/],
+    ["no_show", NO_SHOW, "received", /ההזמנה הזאת לא תמנע מכם להזמין באתר/],
     ["no_show", NO_SHOW, "not_received", /רשמנו שלא קיבלתם/],
     ["handed", AFTER, "received", /תודה, רשמנו שקיבלתם/],
     ["handed", AFTER, "paid_more", /רשמנו ששילמתם יותר/],
@@ -144,7 +145,7 @@ describe("the business's order card", () => {
 
   it("says that the customer wrote they came, and what to do about a mistake", () => {
     card(true);
-    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/הלקוח כתב שהגיע.*אפשר לבטל אותו/);
+    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/הלקוח עדכן שהגיע.*אפשר לבטל אותו/);
   });
 
   it("says nothing otherwise", () => {

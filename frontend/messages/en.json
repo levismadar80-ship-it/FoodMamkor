@@ -12391,7 +12391,7 @@
     "handed": "Handed over. Enjoy.",
     "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
     "answer": {
-      "ask_no_show": "Did you come? You can tell us:",
+      "ask_no_show": "Did you come? You can tell Mehamakor:",
       "ask_received": "Did you receive the order?",
       "ask_cancelled": "The business cancelled the order. Did you receive it anyway?",
       "pick_came": "I came, but didn't receive the order",
@@ -12400,10 +12400,11 @@
       "pick_not_received": "I didn't receive it",
       "pick_paid_more": "I received it, and paid more than the order's total",
       "private": "The business does not see your answer.",
-      "said_no_show": "We noted that you came. The «didn't come» mark won't count against you, and the business sees that you wrote you came.",
+      "private_no_show": "The business will see that you wrote you came.",
+      "said_no_show": "We noted that you came, and the business sees it. This order won't stop you from ordering on the site.",
       "said_received": "Thank you, we noted that you received the order.",
-      "said_not_received": "We noted that you didn't receive the order.",
-      "said_paid_more": "We noted that you paid more than the order's total.",
+      "said_not_received": "We noted that you didn't receive the order. To find out what happened, you can contact the business.",
+      "said_paid_more": "We noted that you paid more than the order's total. To find out why, you can contact the business.",
       "change": "Change the answer"
     },
     "business_note": "What the business wrote: {note}",
