@@ -70,6 +70,7 @@ function GroupBlock({ group, all, startOpen }) {
   const t = useTranslations("admin.copy");
   // Rows are drawn only while the group is open.
   const [isOpen, setIsOpen] = useState(startOpen);
+  const named = t.has(`names.${group.name}`);
   return (
     <details
       open={isOpen}
@@ -81,10 +82,11 @@ function GroupBlock({ group, all, startOpen }) {
     >
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span
-          dir="ltr"
-          className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
+          // A screen name reads as text; a group with no name yet is a code key.
+          dir={named ? undefined : "ltr"}
+          className={`min-w-0 text-sm font-semibold [overflow-wrap:anywhere] ${named ? "" : "font-mono"}`}
         >
-          {t.has(`names.${group.name}`) ? t(`names.${group.name}`) : group.name}
+          {named ? t(`names.${group.name}`) : group.name}
         </span>
         <span className="ms-auto shrink-0 text-sm text-muted">
           {t("count", { count: group.rows.length })}

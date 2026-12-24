@@ -70,6 +70,8 @@ export default function AdminCategoryRequestsPage() {
   const pendingFirst = (requests) =>
     [...requests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
+  // A waiting group counts what still waits, not what was already decided.
+  const waitingCount = (group) => group.examples.filter((row) => row.status === "pending").length;
   const renderGroup = (group) => (
             <div
               key={group.requested_name}
@@ -79,7 +81,7 @@ export default function AdminCategoryRequestsPage() {
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
                   <span className="ms-2 bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
-                    {group.count} {group.count === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
+                    {waitingCount(group) || group.count} {(waitingCount(group) || group.count) === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
                   </span>
                 </div>
                 {group.examples.length > 0 && (
