@@ -451,6 +451,29 @@ def test_a_buyer_who_cancelled_first_is_not_listed_again(
     assert "₪" not in body  # a deposit
 
 
+def test_the_reservations_are_of_this_bag_only_and_listed_by_code(db, shop):
+    from app.models.models import RescueOrder
+
+    buyer = make_user(db, email="two-bags3897@example.com")
+    now = utc_now()
+    offer, other = (_seed_offer(db, shop["location"], status="cancelled") for _ in "ab")
+    for bag, code in ((offer, "9000"), (offer, "1000"), (other, "5000")):
+        db.add(
+            RescueOrder(
+                offer_id=bag.id,
+                user_id=buyer.id,
+                qty=1,
+                pickup_code=code,
+                status="cancelled",
+                cancelled_at=now,
+            )
+        )
+        db.flush()
+    db.commit()
+    taken = refunds._taken_by_business(db, offer, {buyer.id})
+    assert [o.pickup_code for o in taken] == ["1000", "9000"]
+
+
 def test_no_cancelled_reservation_means_no_note(db, shop):
     _pay(db, shop["producer"].id, ADVANCE)
     offer = _seed_offer(db, shop["location"])
