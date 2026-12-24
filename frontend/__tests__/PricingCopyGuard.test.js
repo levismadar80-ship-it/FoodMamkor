@@ -45,6 +45,8 @@ const FROM_THE_NOTICE = [
   "admin.billing.notice.",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
+  // The answer to a report on the monthly summary: it names no price.
+  "error.api.billing_report_closed",
 ];
 const isNoticeKey = (key) => FROM_THE_NOTICE.some((prefix) => key.startsWith(prefix));
 
@@ -126,9 +128,11 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const keys = (locale) => Object.keys(MESSAGES[locale]).filter(isNoticeKey).sort();
     expect(keys("he").length).toBeGreaterThan(FROM_THE_NOTICE.length);
     expect(keys("en")).toEqual(keys("he"));
+    // «=0 {…}» picks a plural form; the reader never sees that digit.
+    const written = (text) => text.replace(/=\d+ (?=\{)/g, "");
     const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
     for (const key of keys("he")) {
-      for (const locale of ["he", "en"]) expect(MESSAGES[locale][key], `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
       expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
     }
   });
