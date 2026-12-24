@@ -9,11 +9,9 @@ from sqlalchemy import text
 from app.database import engine
 from conftest import _skip_crash_safety
 
-SERVER = "postgresql://postgres:postgres@{}:5432/mehamakor_test"
-
 
 @pytest.mark.skipif(
-    os.environ.get("GITHUB_ACTIONS") != "true", reason="the setting is CI-only"
+    os.environ.get("GITHUB_ACTIONS") != "true", reason="MEH-4467: CI only"
 )
 def test_ci_does_not_wait_for_the_disk():
     with engine.connect() as conn:
@@ -22,9 +20,9 @@ def test_ci_does_not_wait_for_the_disk():
 
 def test_a_server_outside_the_runner_is_left_alone(monkeypatch):
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    assert _skip_crash_safety(SERVER.format("db.example.com")) is False
+    assert _skip_crash_safety("postgresql://db.example.com/x") is False
 
 
 def test_a_developers_own_server_is_left_alone(monkeypatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    assert _skip_crash_safety(SERVER.format("localhost")) is False
+    assert _skip_crash_safety("postgresql://localhost/x") is False
