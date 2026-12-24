@@ -4,7 +4,7 @@
  * and no card at all while on-site ordering is off (settings 404 → null).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
@@ -49,8 +49,12 @@ describe("MEH-3526 StaffCard", () => {
     Element.prototype.scrollIntoView = scroll;
     window.location.hash = hash;
     listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
-    renderCard();
-    expect(await screen.findByTestId("tools-group-staff")).toHaveAttribute("id", "staff");
+    // The scroll runs in an effect after the card is in the page. findBy* can
+    // return between the two; act() returns only once the effects have run.
+    await act(async () => {
+      renderCard();
+    });
+    expect(screen.getByTestId("tools-group-staff")).toHaveAttribute("id", "staff");
     expect(scroll).toHaveBeenCalledTimes(times);
     window.location.hash = "";
     delete Element.prototype.scrollIntoView;
