@@ -379,6 +379,12 @@ describe("route message namespaces (MEH-4088)", () => {
         }
       }
       for (const [ns, kept] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
+        // A whole-namespace hook reads by the key alone.
+        if (new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text)) {
+          for (const k of Object.keys(he[ns]).filter((k) => !kept.some((p) => p.startsWith(`${k}.`)))) {
+            if (new RegExp(`["'\`]${k}\\.`).test(text)) bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
+          }
+        }
         for (const [, p] of text.matchAll(new RegExp(`["'\`]${ns}\\.([A-Za-z_][A-Za-z0-9_.]*)`, "g"))) {
           if (p.split(".")[0] in he[ns] && !kept.some((k) => p.startsWith(`${k}.`))) bad.push(`${path.relative(ROOT, f)}: ${ns}.${p}`);
         }
