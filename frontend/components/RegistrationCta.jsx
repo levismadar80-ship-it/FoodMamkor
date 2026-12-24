@@ -38,7 +38,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
-import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
+import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { trackEvent } from "@/lib/analytics";
@@ -80,7 +80,7 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, pricePerPerson = null, onDone }) {
   const t = useTranslations("registration.signup");
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
@@ -224,6 +224,16 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           </option>
         ))}
       </Select>
+      {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
+      {!waitlist && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
+        <p className="text-sm font-semibold text-text" data-testid="registration-total">
+          {t("total_line", {
+            qty: form.party,
+            price: formatPrice(pricePerPerson),
+            total: formatPrice(Number(form.party) * Number(pricePerPerson)),
+          })}
+        </p>
+      )}
       {/* MEH-2777: the SAME approved sentence, now through the
           notice-at-collection component (MEH-1981) so it carries the
           /privacy link the other eight collection points already have.
@@ -308,6 +318,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string} props.title
  * @param {string} props.method        registration_method
  * @param {number|null} [props.maxParty]  the workshop's own cap; the list never offers more
+ * @param {number|string|null} [props.pricePerPerson]  shows the total for several people
  * @param {string|null} props.phone    the business phone (raw)
  * @param {string|null} props.url      registration_url (external_url only)
  * @param {boolean} props.isFull       no spots left
@@ -409,7 +420,7 @@ export default function RegistrationCta(props) {
         : undefined;
   const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} onDone={setDone} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} onDone={setDone} />;
   const question = formAction && action.questionHref && (
     <ExternalLink
       href={action.questionHref}

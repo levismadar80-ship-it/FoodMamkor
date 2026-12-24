@@ -485,6 +485,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     isFull={isFull}
                     sessions={ex.sessions ?? []}
                     maxParty={ex.max_participants}
+                    pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
