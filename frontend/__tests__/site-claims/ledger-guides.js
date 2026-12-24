@@ -19,6 +19,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, slot } from "./helpers";
 
+/** The payment answers quote the settings question, its two timings and the customer's button. */
+const prepayNames = (/** @type {string} */ quoted) => {
+  const info = he.dashboard.producer.payment_info;
+  return [info.heading, info.timings.advance, info.timings.deposit, he.prepay.cta].every((name) => quoted.includes(`«${name}»`));
+};
+
 export const GUIDE_CLAIMS = {
   "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.license.a": {
@@ -734,6 +740,37 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a link opens the list of saved businesses to whoever holds it", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_guest_with_the_link_sees_the_list_newest_first_and_it_stays_live" },
       { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
+    ],
+  },
+  "rescue_guide.faq_prepay_a": {
+    sha: "6a7e7bb15f5b",
+    claims: [
+      { says: "the question, both timings and the button carry the names the answer quotes", check: () => prepayNames(he.rescue_guide.faq_prepay_a) },
+      { says: "after reserving, the button opens the business's own link", check: "vitest:__tests__/Prepay.test.jsx::advance: the price says «מראש» and the button opens the link in a new tab" },
+    ],
+  },
+  "group_buys_guide.faq_prepay_a": {
+    sha: "6913b997c4f9",
+    claims: [
+      { says: "the question, both timings and the button carry the names the answer quotes", check: () => prepayNames(he.group_buys_guide.faq_prepay_a) },
+      { says: "the button shows only once the group reached its goal", check: "vitest:__tests__/Prepay.test.jsx::group buy: the button only once the group is funded" },
+    ],
+  },
+  "guides.delivery_days.body.s27": {
+    sha: "8d4677846b94",
+    claims: [
+      {
+        says: "both buttons carry the names the guide quotes",
+        check: () => {
+          const day = he.dashboard.producer.orders.day;
+          const quoted = he.guides.delivery_days.body.s27;
+          return day.only_group.startsWith("להציג רק ") && quoted.includes("«להציג רק»") && quoted.includes(`«${day.handover.make}»`);
+        },
+      },
+      { says: "a pickup host sees a first name, the code and the items", check: "pytest:tests/test_meh4232_handover_link.py::test_a_pickup_host_sees_first_name_code_and_items_only" },
+      { says: "a driver also sees the phone and address, and no code", check: "pytest:tests/test_meh4232_handover_link.py::test_a_driver_sees_name_phone_and_address_but_no_notes" },
+      { says: "the list says how much to collect", check: "pytest:tests/test_meh4232_handover_link.py::test_a_paid_order_asks_for_nothing_and_a_deposit_is_taken_off" },
+      { says: "it closes 24 hours after the last handover", check: "pytest:tests/test_meh4232_handover_link.py::test_the_link_dies_24_hours_after_the_last_handover" },
     ],
   },
 };

@@ -327,7 +327,6 @@ group_buys_guide.faq_late_cancel_a c8ef421ed221
 group_buys_guide.faq_late_cancel_q 5f6a6880e823
 group_buys_guide.faq_no_show_a f4e28af00699
 group_buys_guide.faq_no_show_q 3f4d0cf921cc
-group_buys_guide.faq_prepay_a 5dd6b5808e4f
 group_buys_guide.faq_stop_a 6aaadd18f109
 group_buys_guide.faq_stop_q dbb68821e78c
 group_buys_guide.h1 0e4c1ec1e7a3
@@ -440,7 +439,6 @@ guides.delivery_days.body.s23.i3 fd7153015a2b
 guides.delivery_days.body.s24 5999a3e8e704
 guides.delivery_days.body.s25.i0 a221f3720688
 guides.delivery_days.body.s26 4ba5a2f18a34
-guides.delivery_days.body.s27 aa1059d44ad0
 guides.delivery_days.body.s3.i0 d6fcfc26bf52
 guides.delivery_days.body.s3.i1 e571162ce975
 guides.delivery_days.body.s3.i2 1f7b30bae821
@@ -1166,7 +1164,6 @@ rescue_guide.faq_cancel_a dd480087fca6
 rescue_guide.faq_cancel_q 5563ebbc1eb5
 rescue_guide.faq_no_show_a 2c3de4358c56
 rescue_guide.faq_no_show_q deb7503b9526
-rescue_guide.faq_prepay_a 91877e75e78e
 rescue_guide.faq_prepay_q 42e23d330e40
 rescue_guide.h1 4cfc0997e57d
 rescue_guide.handover_code b694bb74e96f

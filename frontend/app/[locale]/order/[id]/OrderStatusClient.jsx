@@ -357,7 +357,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
             {t(view.headline)}
           </SectionHeading>
           {order.producer_name && (
-            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{order.producer_name}</p>
+            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{isolate(order.producer_name)}</p>
           )}
         </div>
       </div>
