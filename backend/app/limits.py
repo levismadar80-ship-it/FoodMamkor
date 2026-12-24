@@ -67,6 +67,8 @@ MAX_GALLERY_IMAGES = 20
 # ADR-044 §7: catalog sources a business may connect (sheet, CSV, a shop),
 # revoked ones not counted. One is primary; more than three is a mistake.
 MAX_CATALOG_CONNECTIONS = 3
+# MEH-3180: every change of the receipt details, earlier ones included.
+MAX_RECEIPT_DETAILS = 50
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
@@ -127,6 +129,8 @@ _CAP_DETAIL = {
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-4650: the 13/11 structure («אותו מבנה גם לשאר הסוגים»).
     "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
+    # MEH-3180: earlier consents are kept, so there is nothing to delete.
+    "receipt_details": f"שיניתם את הפרטים לקבלות {MAX_RECEIPT_DETAILS} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
@@ -167,6 +171,7 @@ CAPS = {
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
+    "receipt_details": MAX_RECEIPT_DETAILS,
     "posts": MAX_LIVE_POSTS,
     "faqs": MAX_FAQS,
     "push_devices": MAX_PUSH_DEVICES,
@@ -209,6 +214,8 @@ OWNED_TABLE_CAPS = {
     # MEH-4650: one row per browser; a dead one is deleted when the push
     # service answers 404/410.
     "business_push_subscriptions": "push_devices",
+    # MEH-3180: all of them; a replaced consent is kept as proof.
+    "billing_receipt_details": "receipt_details",
 }
 
 OWNED_TABLE_EXEMPT = {

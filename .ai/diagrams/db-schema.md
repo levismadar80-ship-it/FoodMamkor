@@ -768,6 +768,7 @@ erDiagram
     producers ||--o{ billing_tracks : "track chosen (MEH-3180)"
     producers ||--o{ billing_statements : "one a month (MEH-3180)"
     producers ||--o{ billing_state_changes : "state history (MEH-3180)"
+    producers ||--o{ billing_receipt_details : "name, email, consent (MEH-3180)"
     billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
@@ -1339,6 +1340,8 @@ erDiagram
 > `billing_state_changes`, and `billable_events.item_date`. They outlive the
 > business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
+> `billing_receipt_details` (24/12/2026, migration `c4e7a1d9b3f6`): on whose name
+> receipts are issued, where they are emailed, and the dated consent.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

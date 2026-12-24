@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1384 columns.
+109 tables, 1395 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -31,6 +31,7 @@
 | `billable_events` | 15 | producers |
 | `billing_adjustments` | 13 | billable_events, billing_statements, producers |
 | `billing_notices` | 10 | producers |
+| `billing_receipt_details` | 11 | producers, users |
 | `billing_state_changes` | 8 | producers |
 | `billing_statements` | 18 | producers |
 | `billing_tracks` | 12 | producers, users |
@@ -371,6 +372,33 @@
 **Indexes**
 
 - `ix_billing_notices_producer_id` (producer_id)
+
+### `billing_receipt_details`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `payer_name` | `VARCHAR(200)` | NOT NULL |  |  | identity |
+| `email` | `VARCHAR(255)` | NOT NULL |  |  | identity |
+| `consent_version` | `VARCHAR(20)` | NOT NULL |  |  | business |
+| `consented_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `consented_by_user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | identity |
+| `replaced_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_receipt_details_dates`: `replaced_at IS NULL OR replaced_at >= consented_at`
+
+**Indexes**
+
+- `ix_billing_receipt_details_consented_by_user_id` (consented_by_user_id)
+- `ix_billing_receipt_details_producer_id` (producer_id)
+- `ix_billing_receipt_details_producer_ref` (producer_ref)
+- `uq_billing_receipt_details_one_open` UNIQUE (producer_id) WHERE `replaced_at IS NULL`
 
 ### `billing_state_changes`
 

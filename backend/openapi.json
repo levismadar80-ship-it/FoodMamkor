@@ -2943,6 +2943,20 @@
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
           },
+          "receipt_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReceiptDetailsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipts_open": {
+            "title": "Receipts Open",
+            "type": "boolean"
+          },
           "reduced_rate": {
             "title": "Reduced Rate",
             "type": "boolean"
@@ -2995,7 +3009,9 @@
           "reduced_rate",
           "track",
           "track_starts_on",
-          "prices"
+          "prices",
+          "receipts_open",
+          "receipt_details"
         ],
         "title": "BillingAccountOut",
         "type": "object"
@@ -3279,6 +3295,64 @@
           "launch_joiner_months"
         ],
         "title": "BillingPricesOut",
+        "type": "object"
+      },
+      "BillingReceiptDetailsIn": {
+        "properties": {
+          "consent": {
+            "const": true,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "consent_version": {
+            "maxLength": 20,
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "maxLength": 200,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consent",
+          "consent_version"
+        ],
+        "title": "BillingReceiptDetailsIn",
+        "type": "object"
+      },
+      "BillingReceiptDetailsOut": {
+        "properties": {
+          "consented_on": {
+            "format": "date",
+            "title": "Consented On",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consented_on"
+        ],
+        "title": "BillingReceiptDetailsOut",
         "type": "object"
       },
       "BillingReportIn": {
@@ -54111,6 +54185,53 @@
           }
         ],
         "summary": "My Billing Account",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/receipt-details": {
+      "post": {
+        "description": "On whose name the caller's receipts are issued and where they are sent.",
+        "operationId": "save_billing_receipt_details_producers_me_billing_receipt_details_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReceiptDetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Billing Receipt Details",
         "tags": [
           "billing"
         ]

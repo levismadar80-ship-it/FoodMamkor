@@ -40,6 +40,7 @@ from app.models.models import (
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import (
+    billing_receipt_details,
     billing_report,
     email_log,  # MEH-3404
     retired_slugs,  # MEH-2528
@@ -286,6 +287,7 @@ def _delete_own_producer(
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
         billing_report.forget_words(db, producer_id)
+        billing_receipt_details.forget_unused(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()
     if producer is not None:

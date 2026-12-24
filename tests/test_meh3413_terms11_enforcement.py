@@ -39,6 +39,7 @@ _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
 _MONTH = "test_meh3180_monthly_summary.py"
 _CHANGE = "test_meh3180_price_change.py"
+_RECEIPT = "test_meh3180_receipt_details.py"
 _UNMARKED = "test_meh3180_unmarked_orders.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
@@ -136,9 +137,16 @@ TERMS11 = {
             "test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking",
         ),
     ],
+    "receipts": [
+        ("blocker", "terms11-receipt-after-every-payment"),
+        (
+            "test",
+            f"{_RECEIPT}::test_saving_records_who_agreed_when_and_to_which_words",
+        ),
+    ],
     # A statement about the shown prices (the operator is עוסק פטור); there is
-    # no behaviour behind it. Receipts arrive with the billing stage (MEH-3180).
-    "vat": [("copy", "statement about shown prices; receipts are MEH-3180")],
+    # no behaviour behind it.
+    "vat": [("copy", "statement about shown prices")],
 }
 
 
@@ -204,7 +212,7 @@ def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
     assert f"בתוך {HOURS_TO_MARK} שעות" in text["unmarked"]
 
 
-# «extra» and «unmarked» are added to §11 by a switch, not by a text edit, so
+# «extra», «receipts» and «unmarked» are added to §11 by a switch, not by a text edit, so
 # nothing else reminds whoever opens it to stamp a new TERMS_VERSION. Each row is
 # the last version WITHOUT the paragraph. A version bumped while the switch is
 # closed moves the row too; once the switch opens, the row stays where it is.

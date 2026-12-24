@@ -282,6 +282,7 @@ def build_summary_email(
         f"שלום {business},\n\n"
         f"זה הסיכום של {month}. עוד לא חויבתם, ואין צורך לעשות דבר עכשיו.\n\n"
         f"{counted}{value} דרך מהמקור.\n" + "\n".join(lines) + f"\n\n{report}"
+        "הסיכום הזה הוא לא קבלה. קבלה תישלח אחרי התשלום.\n\n"
         f"לפירוט המלא: {settings.frontend_url}/he/producer/dashboard/billing\n\n"
         "צוות מהמקור"
     )

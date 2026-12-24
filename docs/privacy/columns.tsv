@@ -107,6 +107,17 @@ billing_notices.producer_id	business	a written billing notice sent to a business
 billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_receipt_details.consent_version	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_by_user_id	identity	the account that agreed to receipts by email
+billing_receipt_details.created_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.email	identity	where a business's receipts are emailed
+billing_receipt_details.id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.payer_name	identity	the name a business's receipts are issued to; often a person's
+billing_receipt_details.producer_id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.producer_ref	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.replaced_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.updated_at	business	a business's receipt details, and its consent to receipts by email
 billing_state_changes.created_at	business	the history of a business's billing state
 billing_state_changes.from_state	business	the history of a business's billing state
 billing_state_changes.id	business	the history of a business's billing state

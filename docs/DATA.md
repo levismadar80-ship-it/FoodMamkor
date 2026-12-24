@@ -783,13 +783,21 @@ notice, `notice_days` ahead.
   sent, for a business that is not live, or with no verified owner email; 502
   when the email did not leave.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
-  offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
+  offered, must_choose, reduced_rate, track, track_starts_on, prices,
+  receipts_open, receipt_details }`.
   `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
   first notice has `must_choose: false`; the `joiner_end` notice, sent by the
   daily run after its last reduced month was charged, has `must_choose: true`
   while `state` stays `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
+- 👤 `POST /producers/me/billing/receipt-details` `{ payer_name, email, consent:
+  true, consent_version }` (20/hour, verified email) → the same shape
+  (`services/billing_receipt_details.py`). On whose name receipts are issued and
+  where they are emailed. 409 while `receipts_open` is false (the notices switch
+  is off, or the business is neither under notice nor charged), and when the
+  consent sentence changed since the page was opened. Unchanged details write
+  nothing; a change closes the old row. At most 50 rows a business.
 - 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
   (20/hour, verified email) → the same shape. Only while a notice runs, and only
   on the prices of that notice (409 otherwise). May be changed until the last
@@ -891,9 +899,13 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 **Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
 and state changes are written by the notice and track routes; statements and
 adjustments by the monthly summary and its reports (above).
-All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
-same id, kept), so they outlive the business like the ledger. No card, bank
-account, email address or provider id.
+The receipt details (`billing_receipt_details`, migration `c4e7a1d9b3f6`) are
+written by their own route (above).
+All six carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+same id, kept), so they outlive the business like the ledger; the receipt
+details of a business that was never asked to pay are deleted with it. No card,
+bank account or provider id; the only name and email address are the receipt
+details.
 
 ```sql
 billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
@@ -918,6 +930,11 @@ billing_adjustments (   -- FK billing_statements and billable_events, both RESTR
   billable_event_id NULL, amount_agorot, reason, answer, answered_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
+billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another
+  payer_name varchar(200), email,
+  consent_version,      -- the sentence that was ticked (app/pricing.py RECEIPT_CONSENT_VERSION)
+  consented_at, consented_by_user_id FK users SET NULL, replaced_at NULL
+)
 ```
 
 `business_billing` is its own table, not columns on `producers`: the page and the billing account are

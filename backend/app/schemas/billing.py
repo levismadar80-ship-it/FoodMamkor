@@ -1,10 +1,11 @@
 """
 Module:   billing (schemas)
-Purpose:  Response shapes for the billing summary routes (MEH-3181).
+Purpose:  Request and response shapes of the billing routes.
 Touches:  nothing.
-Does NOT: carry personal data — counts and amounts only.
+Does NOT: say who booked. The one personal detail is the business's own
+          receipt name and address, shown to that business only.
 Related:  app/routers/billing.py · app/services/billing_summary.py
-History:  MEH-3181 (creation, 2026-11-14).
+History:  MEH-3181 (creation, 2026-11-14) · MEH-3180 (track, statement, receipts).
 """
 
 from __future__ import annotations
@@ -14,9 +15,12 @@ from uuid import UUID
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.schemas.schemas import _min_letters_validator  # noqa: PLC2701 — MEH-555
+from app.schemas.schemas import (
+    EMAIL_MAX_LENGTH,
+    _min_letters_validator,  # noqa: PLC2701 — MEH-555
+)
 
 
 BillingStateName = Literal["launch", "notice", "active", "page_only", "unpaid"]
@@ -152,6 +156,23 @@ class BillingPricesOut(BaseModel):
     launch_joiner_months: int
 
 
+class BillingReceiptDetailsOut(BaseModel):
+    payer_name: str
+    email: str
+    consented_on: date
+
+
+class BillingReceiptDetailsIn(BaseModel):
+    # One line, as it will be printed on a receipt.
+    payer_name: str = Field(max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")
+    email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
+    consent: Literal[True]
+    # The wording on the screen when the box was ticked.
+    consent_version: str = Field(max_length=20)
+
+    _letters = field_validator("payer_name")(_min_letters_validator)
+
+
 class BillingAccountOut(BaseModel):
     state: BillingStateName
     # Set while a notice runs; all None / empty otherwise.
@@ -165,6 +186,9 @@ class BillingAccountOut(BaseModel):
     track: BillingTrackName | None
     track_starts_on: date | None
     prices: BillingPricesOut
+    # Whether the business is asked where its receipts go (MEH-3180).
+    receipts_open: bool
+    receipt_details: BillingReceiptDetailsOut | None
 
 
 class BillingTrackIn(BaseModel):

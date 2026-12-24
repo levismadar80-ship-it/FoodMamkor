@@ -120,6 +120,12 @@ BILLING_PHASES: Final = ("launch", "billing")
 # change. False = the admin's button answers 409 and no email leaves.
 BILLING_NOTICES_OPEN: bool = False
 
+# The wording a business ticks to get its receipts by email
+# (dashboard.producer.billing.receipts.consent in frontend/messages). Kept on
+# each consent (billing_receipt_details). Change it with the sentence, never
+# alone: frontend/__tests__/ReceiptConsentVersion.test.js holds the two together.
+RECEIPT_CONSENT_VERSION: Final = "2026-12-24"
+
 # A confirmed order the business never marked is counted two days after a
 # reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). The price
 # page and terms §11 say so only while this is True.
@@ -174,6 +180,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # only the businesses with bookings this month, so the others have no
     # button for it.
     "terms11-notice-reaches-every-business",
+    # §11 «receipts»: a receipt after every payment, by email with consent and
+    # by post without it. The details and the consent are kept
+    # (services/billing_receipt_details.py); nothing issues a receipt yet, and
+    # an accountant has to confirm how one is issued and emailed.
+    "terms11-receipt-after-every-payment",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # §11 «early»: the end of the launch period is published on the price page
