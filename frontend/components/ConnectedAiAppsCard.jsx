@@ -28,7 +28,7 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
-import { formErrorMessage } from "@/lib/errors";
+import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
 const NOT_FOUND = 404;
 
@@ -50,6 +50,7 @@ function scopeLine(row, t) {
 function ConnectionRow({ row, onGone }) {
   const t = useTranslations("settings.security.connected_apps");
   const tCommon = useTranslations("settings.security.common");
+  const tError = useTranslations("error");
   const locale = useLocale();
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -65,7 +66,7 @@ function ConnectionRow({ row, onGone }) {
       // 404 = already gone (disconnected from the assistant, or another tab).
       if (err?.response?.status === NOT_FOUND) onGone(row);
       else {
-        setError(tCommon("error_retry"));
+        setError(blockedRequestMessage(err, tError) || tCommon("error_retry"));
         setLoading(false);
       }
     }

@@ -241,6 +241,7 @@ duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
+duplicate	2	מחוברים בתור <addr>{email}</addr>.
 duplicate	2	מחיר ליחידה
 duplicate	2	מחפשת…
 duplicate	2	מחקו
@@ -324,7 +325,6 @@ duplicate	2	קבוצת הרכישה לא נמצאה
 duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
-duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
 duplicate	2	קוראים את התפריט…
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
@@ -397,7 +397,6 @@ duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור 
 duplicate	3	הוסיפו מוצר
 duplicate	3	הוספה
 duplicate	3	הושלמה
-duplicate	3	החלפת חשבון
 duplicate	3	היי {name}, הגעתי דרך מהמקור
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
@@ -488,6 +487,7 @@ duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
+duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק

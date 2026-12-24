@@ -24,7 +24,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { detailToMessage, formErrorMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
@@ -45,12 +45,12 @@ const PAUSE_HREF = "/producer/dashboard#availability-heading";
 /** @param {{ onToken: (token: string) => void, onError: (message: string) => void }} props */
 function GoogleReauth({ onToken, onError }) {
   const t = useTranslations("auth.oauth");
+  const tError = useTranslations("error");
   // MEH-3690: our own button; the code swap hands back the Google ID token
   // that POST /auth/me/delete re-checks, as the rendered button's did.
   const { start, busy } = useGoogleCodeSignIn(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, {
     onIdToken: onToken,
-    // @ts-ignore — an axios error carries response.data.detail; anything else has none.
-    onError: (err) => onError(detailToMessage(err?.response?.data?.detail) || t("google_error")),
+    onError: (err) => onError(formErrorMessage(err, tError, t("google_error"))),
   });
   return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId="delete-reauth-google" />;
 }

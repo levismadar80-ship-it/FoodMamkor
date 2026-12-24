@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { formErrorMessage } from "@/lib/errors";
+import { blockedRequestMessage } from "@/lib/errors";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -128,8 +128,7 @@ function ResetPasswordForm() {
       } else {
         // Only a lost connection and a rate limit are named; the server's other
         // words are not written for this screen.
-        const nameable = !err.response || status === 429;
-        setError(nameable ? formErrorMessage(err, tError, t("auth.passwordRecovery.reset.errors.generic")) : t("auth.passwordRecovery.reset.errors.generic"));
+        setError(blockedRequestMessage(err, tError) || t("auth.passwordRecovery.reset.errors.generic"));
       }
     } finally {
       setLoading(false);

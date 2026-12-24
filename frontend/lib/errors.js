@@ -345,10 +345,24 @@ export function errorKind(err) {
 }
 
 /**
- * The line under a form that did not go through. The server's own sentence
- * wins. Without one, a dropped connection and a rate limit are named (slowapi's
- * 429 carries no `detail`), because «נסו שוב» alone sends the person to press
- * again into the same wall. Everything else keeps the form's own `fallback`.
+ * The words for a request that was never judged: the connection dropped, or the
+ * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * the person to press again into the same wall. Null for everything else.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @returns {string | null}
+ */
+export function blockedRequestMessage(err, t) {
+  const kind = errorKind(err);
+  // Only an axios error says «no answer came back»; a thrown bug does not.
+  const lostConnection = kind === "connection" && Boolean(err?.isAxiosError);
+  return lostConnection || kind === "rate_limit" ? errorMessage(err, t) : null;
+}
+
+/**
+ * The line under a form that did not go through: the server's own sentence,
+ * else the words above, else the form's own `fallback`.
  *
  * @param {any} err
  * @param {(key: string, values?: any) => string} t useTranslations("error")
@@ -356,12 +370,7 @@ export function errorKind(err) {
  * @returns {string}
  */
 export function formErrorMessage(err, t, fallback) {
-  const said = detailToMessage(err?.response?.data?.detail);
-  if (said) return said;
-  // Only an axios error says «no answer came back»; a thrown bug does not.
-  const lostConnection = Boolean(err?.isAxiosError) && errorKind(err) === "connection";
-  const limited = Boolean(err?.response) && errorKind(err) === "rate_limit";
-  return lostConnection || limited ? errorMessage(err, t) : fallback;
+  return detailToMessage(err?.response?.data?.detail) || blockedRequestMessage(err, t) || fallback;
 }
 
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */

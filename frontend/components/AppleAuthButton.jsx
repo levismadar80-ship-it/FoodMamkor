@@ -8,11 +8,12 @@ import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { env } from "@/lib/env";
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import Pressable from "@/components/ui/Pressable";
 
 export default function AppleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
+  const tError = useTranslations("error");
   const { loginWithApple } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -51,7 +52,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
           if (pathname !== "/login") router.push("/login");
           return;
         }
-        onError?.(detailToMessage(err.response?.data?.detail) || t("apple_error"), err);
+        onError?.(formErrorMessage(err, tError, t("apple_error")), err);
       }
     };
 

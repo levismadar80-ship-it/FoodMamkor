@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
-import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
+import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
 import CitySearch from "@/components/CitySearch";
@@ -668,7 +668,7 @@ function LogoutAllDevicesCard() {
       setConfirming(false);
       setDone(true);
     } catch (err) {
-      setError(formErrorMessage(err, tError, tCommon("error_retry")));
+      setError(blockedRequestMessage(err, tError) || tCommon("error_retry"));
     } finally {
       setLoading(false);
     }
