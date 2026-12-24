@@ -306,15 +306,24 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
 
   // One solid button at a time: «שלחו קוד אימות» before a code went out,
   // «אמתו» after it, with the resend as a quiet text button under the box.
-  const sendButton = (
+  // While she waits, the same place holds a line to read, not a dimmed button.
+  // Focus is in the code box by then, and the line is not a live region.
+  const waiting = codeSent && cooldown > 0;
+  const sendButton = waiting ? (
+    <p
+      data-testid="phone-verify-send"
+      className="mt-2 flex min-h-touch w-full items-center justify-center border border-transparent text-sm font-medium text-fg-muted sm:max-w-xs"
+    >
+      {sendCodeLabel(t, { cooldown, sending, codeSent })}
+    </p>
+  ) : (
     <Button
       data-testid="phone-verify-send"
       onClick={handleSend}
-      disabled={sending || cooldown > 0}
+      disabled={sending}
       variant={codeSent ? "text" : "primary"}
       size={codeSent ? "sm" : "md"}
-      // While she waits this is a line to read, not a dimmed button.
-      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs disabled:opacity-100 disabled:!text-fg-muted" : "w-full sm:w-auto"}
+      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
     >
       {sendCodeLabel(t, { cooldown, sending, codeSent })}
     </Button>
@@ -354,7 +363,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
         </InlineMessage>
       )}
 
-      {/* One node in one slot, so a keyboard user keeps her place after sending. */}
+      {/* One slot: the send button, or the wait before a new code. */}
       {sendButton}
     </div>
   );

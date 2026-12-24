@@ -81,6 +81,13 @@ const deferred = () => {
 const sendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("send_cta")}$`) });
 const resendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("resend_cta")}$`) });
 const sendBtnAny = () => screen.getByTestId("phone-verify-send");
+/** While the resend waits, the slot holds a plain line: nothing to press, and nothing read out every second. */
+const expectWaiting = (seconds) => {
+  const line = sendBtnAny();
+  expect(line.tagName).toBe("P");
+  expect(line.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
+  expect(line).toHaveTextContent(`${T("resend_in")}|seconds=${seconds}`);
+};
 const codeInput = () => screen.getByLabelText(T("code_label"));
 const confirmBtn = () => screen.getByRole("button", { name: T("confirm_cta") });
 
@@ -132,9 +139,7 @@ describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
     render(<PhoneVerifyCard />);
     expect(codeInput()).toBeInTheDocument();
     expect(apiMock.post).not.toHaveBeenCalled();
-    const btn = sendBtnAny();
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=15`);
+    expectWaiting(15);
   });
 
   it("a fresh mount after 10 min ignores the stale record (the server code is dead too)", () => {
@@ -183,9 +188,7 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
     expect(apiMock.post).toHaveBeenCalledWith(SEND_URL);
     expect(codeInput()).toBeInTheDocument();
     expect(confirmBtn()).toBeEnabled();
-    const btn = sendBtnAny();
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=60`);
+    expectWaiting(60);
   });
 
   it("while sending: button disabled and labelled `sending`; released on completion", async () => {
@@ -204,20 +207,18 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
       await d.promise;
     });
     expect(codeInput()).toBeInTheDocument();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=60`);
+    expectWaiting(60);
   });
 
   it("the cooldown ticks down once per second and releases the button at zero", async () => {
     vi.useFakeTimers();
     await sendOk();
-    const btn = sendBtnAny();
-    expect(btn).toHaveTextContent("seconds=60");
+    expectWaiting(60);
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
-    expect(btn).toHaveTextContent("seconds=59");
-    expect(btn).toBeDisabled();
+    expectWaiting(59);
 
     // One setTimeout per tick (the effect re-arms on every decrement), so the
     // clock has to be advanced tick by tick — a single 59 s jump fires only one.
@@ -226,12 +227,15 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
         vi.advanceTimersByTime(1000);
       });
     }
-    expect(btn).toHaveTextContent("seconds=1");
-    expect(btn).toBeDisabled();
+    expectWaiting(1);
+    expect(codeInput()).toHaveFocus();
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
+    // The line became a button; her place in the code box is kept.
+    expect(codeInput()).toHaveFocus();
+    const btn = sendBtnAny();
     // MEH-3567: after a code went out, the idle label says «send again», not
     // the first-send «שלחו קוד אימות».
     expect(btn).toHaveTextContent(T("resend_cta"));
