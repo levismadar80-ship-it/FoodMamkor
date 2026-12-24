@@ -691,7 +691,7 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
+          <span className={`text-compact border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
             {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
           </span>
         </div>

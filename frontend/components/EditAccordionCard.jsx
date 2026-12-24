@@ -50,7 +50,7 @@ function PreviewOverflowChip({ count }) {
     <span
       dir="ltr"
       data-testid="preview-overflow"
-      className="inline-flex items-center px-1.5 py-0.5 rounded-full border border-border text-xs text-fg-muted shrink-0"
+      className="inline-flex items-center px-1.5 py-0.5 rounded-full border border-border text-compact text-fg-muted shrink-0"
     >
       +{count}
     </span>
@@ -96,7 +96,7 @@ export function PreviewChips({ items = [], max = 3 }) {
       {shown.map((label, i) => (
         <span
           key={`${label}-${i}`}
-          className="inline-block max-w-[7rem] truncate px-2 py-0.5 rounded-full border border-border text-xs font-normal text-fg-muted"
+          className="inline-block max-w-[7rem] truncate px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted"
         >
           {label}
         </span>
@@ -187,7 +187,7 @@ export default function EditAccordionCard({
                 // joins the card list and breaks its ordering assertion. Caught
                 // by that test, which is doing exactly its job.
                 data-testid={`section-chip-${anchorId}`}
-                className={`shrink-0 rounded-full px-2 text-xs font-normal ${
+                className={`shrink-0 rounded-full px-2 text-compact font-normal ${
                   required
                     ? "bg-primary/10 text-primary"
                     : chipKey === "chip_recommended"

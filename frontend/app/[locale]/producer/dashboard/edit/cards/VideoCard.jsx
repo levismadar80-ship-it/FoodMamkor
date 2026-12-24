@@ -97,7 +97,7 @@ export function VideoCard() {
     <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-2xs text-fg-muted">{t("where")}</span>
+        <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
 
       {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}

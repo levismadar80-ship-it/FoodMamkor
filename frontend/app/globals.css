@@ -8,6 +8,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* MEH-4467 (Sapir 24/12/2026) — `text-xs`, the small step of the type scale:
+   14px on a phone, 12px from md up. 12px was 67% of the words on /producers at
+   390px. In rem, so enlarged text still grows it. `screen`: a printed page can
+   be as narrow as a phone, and the print kit keeps its sizes.
+   A short label that must not grow (status pill, counter, tab, table header)
+   uses `text-compact`. docs/DESIGN.md «Type floor». */
+:root {
+  --text-xs: 0.75rem;
+  --text-xs-leading: 1rem;
+}
+@media screen and (max-width: 767.98px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-xs-leading: 1.25rem;
+  }
+}
+
 /* WhatsApp colour tokens — single source of truth. All #25D366 references
    in the codebase resolve to one of these three utilities.
 
@@ -819,7 +836,7 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.94);
   color: theme("textColor.text"); /* token, raw-color-tokens.sh; MEH-4350 ink */
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.5;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
@@ -1504,7 +1521,7 @@ body:has([aria-modal="true"]:not(
     width: auto;
     padding: 0;
     order: 3;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     line-height: 1.25rem;
     @apply text-fg-muted;
   }

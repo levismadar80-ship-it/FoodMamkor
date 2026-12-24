@@ -270,7 +270,7 @@ export default function AdminKashrutPage() {
                     <tr key={row.id} className="hover:bg-green-50/50 transition">
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
-                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium">
+                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-compact font-medium">
                           {labelOf(row.badge_code)}
                         </span>
                         {/* MEH-4159: a certificate badge has its own expiry. */}

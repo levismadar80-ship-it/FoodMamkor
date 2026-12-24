@@ -366,7 +366,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               <li>
                 <span
                   data-testid="editors-pick-chip"
-                  className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
+                  className={`inline-flex items-center text-compact px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
                 >
                   {tBadgeCopy("recommended.label")}
                 </span>
@@ -375,7 +375,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 {/* TrustBadge's tier-4 face without its tooltip wrapper (a
                     role-less span with aria-label). AboutTrustCards.test.jsx
                     asserts the classes match the real TrustBadge. */}
-                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
                   {tTrust("tier_4.label")}
                 </span>
               </li>

@@ -88,7 +88,7 @@ export default function AdminCategoryRequestsPage() {
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
-                  <span className="ms-2 bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                  <span className="ms-2 bg-primary/10 text-primary text-compact font-bold px-2 py-0.5 rounded-full">
                     {group.count} {group.count === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
                   </span>
                 </div>
@@ -103,7 +103,7 @@ export default function AdminCategoryRequestsPage() {
                   the wrapper was overflow-hidden and clipped the actions at 375. */}
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-background text-fg-muted text-xs">
+                  <tr className="bg-background text-fg-muted text-compact">
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.business")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.date")}</th>
@@ -126,7 +126,7 @@ export default function AdminCategoryRequestsPage() {
                       </td>
                       <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
                         <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          className={`text-compact font-medium px-2 py-0.5 rounded-full ${
                             STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
                           }`}
                         >

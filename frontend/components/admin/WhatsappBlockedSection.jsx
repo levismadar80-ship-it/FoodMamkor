@@ -66,7 +66,7 @@ export default function WhatsappBlockedSection() {
           <div className="bg-surface border border-border rounded-md overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-surface-card text-fg-muted text-xs">
+                <tr className="bg-surface-card text-fg-muted text-compact">
                   <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
                   <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
                   <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.blocked.content")}</th>

@@ -82,7 +82,7 @@ export default function AdminReviewChecklist({
               ? `(${doneCount}/${list.length})`
               : `(?/${list.length})`}
         </span>
-        {saving && <span className="text-2xs text-muted">{t("saving")}</span>}
+        {saving && <span className="text-xs text-muted">{t("saving")}</span>}
       </Pressable>
 
       {open && (
@@ -136,7 +136,7 @@ export default function AdminReviewChecklist({
                           {item.label}
                         </span>
                         {item.hint && (
-                          <span className="text-2xs text-muted">
+                          <span className="text-xs text-muted">
                             {item.hint}
                           </span>
                         )}

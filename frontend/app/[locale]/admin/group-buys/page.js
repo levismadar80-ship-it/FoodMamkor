@@ -135,7 +135,7 @@ export default function AdminGroupBuysPage() {
                         <h2 className="font-semibold text-text">{gb.title}</h2>
                         <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
                       </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
+                      <span className={`text-compact px-2 py-0.5 rounded-full font-medium ${cls}`}>
                         {statusLabel(gb.status)}
                       </span>
                     </div>

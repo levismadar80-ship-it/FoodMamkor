@@ -159,7 +159,7 @@ export default function AdminRecipesPage() {
           {(shown) => (
             <div className="bg-surface border border-border rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
+                <thead className="bg-green-50 text-fg-muted text-compact">
                   <tr>
                     <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
                     <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
@@ -240,7 +240,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
           {recipe.published ? t("recipes.published_yes") : t("recipes.published_no")}
         </td>
         <td className="p-3" data-label={t("recipes.columns.status")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${STATUS_BADGE[status] || STATUS_BADGE.pending}`}>
+          <span className={`text-compact px-2 py-1 rounded-full ${STATUS_BADGE[status] || STATUS_BADGE.pending}`}>
             {t(`recipes.status_labels.${status}`)}
           </span>
         </td>

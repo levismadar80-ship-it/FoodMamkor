@@ -207,18 +207,18 @@ export default function ManageExperiencesPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ex.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
                 {t("badge_past")}
               </span>
             ) : cancelled ? null : (
               // MEH-4467: cancelled shows one badge, «מבוטלת», below —
               // «מאושרת» beside it read as two answers to one question.
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
                 {statusLabel(ex.status)}
               </span>
             )}
             {cancelled && (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
                 {t("badge_inactive")}
               </span>
             )}

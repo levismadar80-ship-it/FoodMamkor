@@ -76,7 +76,7 @@ export default function OrderProgress({ status, fulfilment, dotRef }) {
             >
               {done ? <Check size={14} weight="bold" /> : current ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
             </span>
-            <span className={`text-xs ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
+            <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}
             </span>
           </li>

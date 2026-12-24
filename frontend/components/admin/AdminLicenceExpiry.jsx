@@ -59,7 +59,7 @@ export default function AdminLicenceExpiry() {
       <h2 className="font-semibold mb-1 flex items-center gap-2">
         <IdentificationCard size={20} aria-hidden="true" className="text-warning-600" />
         {t("heading")}
-        <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+        <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
           {rows.length}
         </span>
       </h2>

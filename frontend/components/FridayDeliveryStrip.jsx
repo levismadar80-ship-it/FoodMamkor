@@ -55,7 +55,7 @@ function ProducerMiniCard({ producer }) {
       <div className="px-2 py-1.5">
         <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
-        <p className="text-2xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
+        <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
     </Link>
   );

@@ -212,7 +212,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
         {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
             the bare count at 1–2 (MEH-3080), nothing at 0 (uniform-height
             guarantee, 🔒 §5). MEH-1296: below the meta line. */}
-        <div className="h-[18px] flex items-center" data-testid="map-rating-row">
+        <div className="min-h-5 flex items-center" data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
@@ -252,7 +252,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
             <span
               key={tag.key}
               data-testid={`map-fulfillment-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -274,7 +274,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {p.takes_site_orders && (
             <span
               data-testid="map-site-orders"
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
             >
               <BrandSeedGlyph size={FULFILLMENT_ICON_PX} aria-hidden="true" className="shrink-0" />
               {tRoot("filter_axes.site_orders.label")}

@@ -249,7 +249,7 @@ export default async function FaqForBusinessesPage({ params }) {
             >
               {t("showcase.heading")}
             </SectionHeading>
-            <span className="shrink-0 rounded-full border border-accent/50 bg-accent/10 px-3 py-0.5 text-xs font-semibold text-primary-dark">
+            <span className="shrink-0 rounded-full border border-accent/50 bg-accent/10 px-3 py-0.5 text-compact font-semibold text-primary-dark">
               {t("showcase.label")}
             </span>
           </div>
