@@ -23,10 +23,18 @@ const GATE_IMPACTS = ["critical", "serious"] as const;
 // Keep the set, so a future exception has one place and one review.
 const GATE_IGNORE_RULES = new Set<string>();
 
+// MEH-4467: gated whatever axe calls their impact («moderate»). They are best
+// practice, not a WCAG failure, and they decide whether someone who moves by
+// heading can find the list and the title. On 24/12 19 pages failed the first
+// one and nothing said so, because only the impact was read.
+const GATE_ALWAYS = ["heading-order", "page-has-heading-one"];
+
 type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
 
 async function analyze(page: Page): Promise<AxeResults> {
   return new AxeBuilder({ page })
+    // Before withTags, which keeps `rules` and adds the tag list to it.
+    .options({ rules: Object.fromEntries(GATE_ALWAYS.map((id) => [id, { enabled: true }])) })
     // MEH-2517: `wcag22aa` adds exactly one rule in axe 4.13, `target-size`
     // (WCAG 2.5.8, 24px, serious). axe applies the spacing exception, so a
     // 16px link with nothing within its 24px circle passes, and two tiny
@@ -42,7 +50,7 @@ async function analyze(page: Page): Promise<AxeResults> {
 function gateViolations(results: AxeResults) {
   return results.violations.filter(
     (v) =>
-      (GATE_IMPACTS as readonly string[]).includes(v.impact ?? "") &&
+      (GATE_ALWAYS.includes(v.id) || (GATE_IMPACTS as readonly string[]).includes(v.impact ?? "")) &&
       !GATE_IGNORE_RULES.has(v.id),
   );
 }

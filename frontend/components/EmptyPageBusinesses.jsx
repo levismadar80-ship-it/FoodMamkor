@@ -78,6 +78,8 @@ export default function EmptyPageBusinesses({
   }[kind];
   // The cart's list is longer than the row → the button opens the rest of it.
   const rest = kind === "order" && found.length > cols;
+  // With no row, the empty state above already leaves its own room (py-12).
+  const room = more || loading || found.length > 0;
 
   return (
     <div className={className} data-testid="empty-page-businesses">
@@ -91,7 +93,7 @@ export default function EmptyPageBusinesses({
         placeholderCount={loading ? cols : 0}
         testIds={testIds("empty-page")}
       />
-      <div className="mt-7 flex justify-center">
+      <div className={`${room ? "mt-7 " : ""}flex justify-center`}>
         <Link
           href={rest ? "/producers?site_orders=true" : "/producers"}
           data-testid="empty-page-all"

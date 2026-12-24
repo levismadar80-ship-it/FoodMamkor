@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { createContext, startTransition, useContext, useEffect, useState } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { afterStreamSettled } from "@/lib/stream-settled";
 import { useTranslations } from "next-intl";
@@ -33,7 +33,7 @@ import {
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
-import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
+import { forgetPersonalStorage, lastSignOut, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
 
@@ -154,6 +154,46 @@ export function AuthProvider({ children }) {
     window.addEventListener("auth:expired", handle);
     return () => window.removeEventListener("auth:expired", handle);
   }, [t]);
+
+  // What this tab itself holds about her: the user, the lists read for her, and
+  // what an order sheet or an owner's form keeps in memory.
+  const forgetInThisTab = useCallback(() => {
+    resetFavoritesCache();
+    resetSavedCache();
+    resetRestockRequests();
+    runSignOutCleanups();
+    setUser(null);
+    setSignOutCount((count) => count + 1);
+    setAuthUnreachable(false);
+  }, []);
+
+  // MEH-4467: the session is one per browser, the user in memory is one per
+  // tab. She signed out in one tab, and the others kept showing her name and
+  // orders until a reload. The browser tells every OTHER tab when `token`
+  // changes. `lastSignOut` moved since she was read here → a deliberate
+  // sign-out, whoever signed in after it. Not moved and no token → her session
+  // expired in that tab: the usual «sign in again», and what she is typing stays.
+  const signedInId = user?.id;
+  const signOutSeen = useRef(/** @type {string | null} */ (null));
+  useEffect(() => {
+    if (!signedInId) return undefined;
+    signOutSeen.current = lastSignOut();
+    /** @param {StorageEvent} event */
+    const onStorage = (event) => {
+      if (event.key !== null && event.key !== "token") return;
+      // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
+      const token = localStorage.getItem("token");
+      if (lastSignOut() !== signOutSeen.current) {
+        forgetPersonalStorage({ thisTabOnly: true });
+        forgetInThisTab();
+        if (token) loadSession();
+      } else if (!token) {
+        window.dispatchEvent(new CustomEvent("auth:expired"));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [signedInId, forgetInThisTab]);
 
   // MEH-1485: profile↔localStorage bridge (write-back half). Every explicit
   // city choice — home handleCitySelected, /map handleMapCitySelected /
@@ -285,6 +325,7 @@ export function AuthProvider({ children }) {
   // (B3). A full navigation, so no stale in-memory user survives either.
   const deleteAccount = async (body = {}) => {
     await api.post("/auth/me/delete", body);
+    markSignedOut();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     // MEH-2915: same reasoning as logout below, and more plainly so — an
@@ -301,6 +342,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    markSignedOut();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     // MEH-2915: an unfinished registration draft belongs to the session that
@@ -315,13 +357,7 @@ export function AuthProvider({ children }) {
     // a deliberate "I am done here"; an expiry is not.
     forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
-    resetFavoritesCache();
-    resetSavedCache();
-    resetRestockRequests();
-    runSignOutCleanups();
-    setUser(null);
-    setSignOutCount((count) => count + 1);
-    setAuthUnreachable(false);
+    forgetInThisTab();
     api.post("/auth/logout").catch(() => {});
   };
 

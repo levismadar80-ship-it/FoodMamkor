@@ -291,7 +291,7 @@ export default function ManageExperiencesPage() {
       ) : items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
-        <EmptyState
+        <EmptyState headingLevel={2}
           icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}

@@ -9,7 +9,7 @@
  * exist and the banner never re-opens once answered, so every case below fails.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup, waitFor } from "@testing-library/react";
 import CookieBanner from "@/components/CookieBanner";
 import { openCookieSettings } from "@/lib/cookie-consent";
 
@@ -51,6 +51,17 @@ describe("cookie settings re-open the banner", () => {
     expect(screen.queryByTestId("cookie-banner")).toBeNull();
     act(() => openCookieSettings());
     expect(screen.getByTestId("cookie-banner")).toBeTruthy();
+  });
+
+  it("focus goes to the re-opened bar, and back to the link once she answers", async () => {
+    localStorage.setItem("cookieConsent", "essential");
+    render(<><button type="button" onClick={openCookieSettings}>הגדרות עוגיות</button><CookieBanner /></>);
+    const link = screen.getByText("הגדרות עוגיות");
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("cookie-banner")));
+    fireEvent.click(screen.getByTestId("cookie-accept-all"));
+    expect(document.activeElement).toBe(link);
   });
 
   it("all → essential saves the new answer and reloads the page", () => {
