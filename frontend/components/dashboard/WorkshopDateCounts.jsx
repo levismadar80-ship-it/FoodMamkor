@@ -35,7 +35,7 @@ import { withSeen } from "@/lib/use-seen";
 /** @typedef {{ date: string, time: string, participants_count: number, spots_left: number | null }} Session */
 
 const FIRST = 3;
-const keyOf = (/** @type {Session} */ s) => `${s.date}-${s.time.replace(":", "")}`;
+const sessionFieldKey = (/** @type {Session} */ s) => `${s.date}-${s.time.replace(":", "")}`;
 
 /** The upcoming dates carry counts that take places: a cap to count against,
  * and the on-site form, the only sign-up that reads a date's places. */
@@ -81,10 +81,10 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
       sessions: row.sessions.map((/** @type {Session} */ s) => ({
         date: s.date,
         time: s.time,
-        participants_count: keyOf(s) === key ? n : s.participants_count,
+        participants_count: sessionFieldKey(s) === key ? n : s.participants_count,
       })),
     }));
-    return data.sessions.find((/** @type {Session} */ s) => keyOf(s) === key)?.participants_count ?? n;
+    return data.sessions.find((/** @type {Session} */ s) => sessionFieldKey(s) === key)?.participants_count ?? n;
   };
 
   /** @type {Session[]} */
@@ -127,13 +127,13 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
       )}
       {shown.map((s) => (
         <SignupCountField
-          key={keyOf(s)}
-          id={`signed-up-${ex.id}-${keyOf(s)}`}
+          key={sessionFieldKey(s)}
+          id={`signed-up-${ex.id}-${sessionFieldKey(s)}`}
           label={`${formatDate(s.date, locale, "long")}, ${s.time}`}
           value={s.participants_count}
           max={s.participants_count + (s.spots_left ?? 0)}
           cap={ex.max_participants}
-          onSave={(n) => saveDate(keyOf(s), n)}
+          onSave={(n) => saveDate(sessionFieldKey(s), n)}
           className="mt-2 max-w-md justify-between"
           labelClassName="min-w-0"
           data-testid="experience-date-count"
