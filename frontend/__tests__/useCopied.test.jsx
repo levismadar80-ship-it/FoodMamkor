@@ -1,5 +1,6 @@
 // The one «הועתק» state (lib/use-copied.js) behind every copy button.
-import { act, renderHook } from "@testing-library/react";
+import { Activity } from "react";
+import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import useCopied, { COPIED_MS } from "@/lib/use-copied";
 
@@ -79,4 +80,25 @@ describe("useCopied", () => {
     await act(async () => { answer(true); await pending; });
     expect(result.current).toMatchObject({ copied: false, failed: false });
   });
+});
+
+// Next keeps the page she left alive but hidden (cacheComponents).
+it("a page she left and came back to does not still say copied", async () => {
+  let hook;
+  const Button = () => ((hook = useCopied()), null);
+  const page = (mode) => <Activity mode={mode}><Button /></Activity>;
+  const { rerender } = render(page("visible"));
+  await act(async () => hook.copy("x"));
+  expect(hook.copied).toBe(true);
+  rerender(page("hidden"));
+  rerender(page("visible"));
+  expect(hook.copied).toBe(false);
+});
+
+it("a failure names the button it belongs to", async () => {
+  copyText.mockResolvedValue(false);
+  const { result } = renderHook(() => useCopied({ ms: null }));
+  await tap(result, "x", "link");
+  expect(result.current.failedKey).toBe("link");
+  expect(result.current.copiedKey).toBe(null);
 });

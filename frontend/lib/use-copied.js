@@ -1,7 +1,4 @@
 // @ts-check
-import { useCallback, useEffect, useRef, useState } from "react";
-import { copyText } from "@/lib/clipboard";
-
 /**
  * Module:   useCopied
  * Purpose:  The one «הועתק» state behind every copy button: what was copied
@@ -16,6 +13,8 @@ import { copyText } from "@/lib/clipboard";
  *           scripts/checks/one-owner-per-job.json «copied-state» (fails a new
  *           hand-made copy of this state) · __tests__/useCopied.test.jsx
  */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { copyText } from "@/lib/clipboard";
 
 /** How long a button says «הועתק». */
 export const COPIED_MS = 2000;
@@ -33,7 +32,15 @@ export default function useCopied({ ms = COPIED_MS } = {}) {
     run.current += 1;
     clearTimeout(timer.current);
   }, []);
-  useEffect(() => stop, [stop]);
+  // Next keeps the page she left alive but hidden, and hiding runs this
+  // cleanup: with the timer gone, «הועתק» must go too, or Back shows it stuck.
+  useEffect(
+    () => () => {
+      stop();
+      if (ms !== null) setLastCopied(null);
+    },
+    [ms, stop],
+  );
 
   /**
    * Call it straight from the tap, with no await before it (Safari).
@@ -65,5 +72,6 @@ export default function useCopied({ ms = COPIED_MS } = {}) {
     copied: last?.ok === true,
     copiedKey: last?.ok ? last.key : null,
     failed: last?.ok === false,
+    failedKey: last?.ok === false ? last.key : null,
   };
 }
