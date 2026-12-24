@@ -29,7 +29,7 @@ from html import escape as html_escape
 from typing import NamedTuple
 
 from app.services.email import send_email
-from app.services.email_layout import frame
+from app.services.email_layout import button_table, frame
 
 
 class Mail(NamedTuple):
@@ -67,12 +67,9 @@ def _quiet_link(url: str) -> str:
 
 
 def _button(url: str, label: str) -> str:
-    e = html_escape
     return (
         '<tr><td style="padding:16px 22px 24px;text-align:center;">'
-        f'<a href="{e(url)}" style="display:inline-block;background:#ffffff;color:#2e6853;'
-        "border:2px solid #2e6853;text-decoration:none;font-size:15px;font-weight:bold;"
-        f'padding:11px 28px;border-radius:10px;">{e(label)}</a></td></tr>'
+        f"{button_table(url, label, primary=False)}</td></tr>"
     )
 
 
