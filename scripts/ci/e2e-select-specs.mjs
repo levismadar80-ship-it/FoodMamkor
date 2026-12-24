@@ -39,7 +39,7 @@ const ENTRY_RE = /\/(page|layout|template|loading|error|not-found|default|route)
 /** Over this share of all specs, the selection is not worth it: run them all. */
 export const FULL_SHARE = 0.5;
 /** Changes that reach every page or the build itself. */
-const GLOBAL_FILES = [
+export const GLOBAL_FILES = [
   /^frontend\/app\/\[locale\]\/(layout|template|error|not-found|loading)\.(jsx?|tsx?)$/,
   /^frontend\/app\/(global-error|global-not-found|layout|globals)\./,
   /^frontend\/(middleware|instrumentation|instrumentation-client|next\.config|tailwind\.config|postcss\.config|sentry\.[a-z]+\.config|theme-colors)\.[cm]?js$/,

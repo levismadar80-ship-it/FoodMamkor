@@ -18,6 +18,17 @@ screen is right. Both halves run on every screenshot.
 This is the light, per-screenshot step. A full design review of a PR is still
 the `design-review` agent and `critique` / `polish` (workflow rule 43).
 
+## 0. Is there already a picture?
+
+Before you capture a page of the site as it is on staging, run
+`node scripts/qa/screens.mjs check --routes /a,/b`. A `CURRENT` line names a
+picture that nothing has changed since: open that file, do not shoot the page
+again. Capture only the `CAPTURE` lines (`discovery-sweep.mjs --stale` does the
+public pages and saves them for the next thread). Not for a PR's own screens,
+a state no address opens, or a screen behind login: those are captured as below.
+
+After a capture, open only the pictures it printed as new or different.
+
 ## 1. Measure the screen you captured
 
 In the same Playwright page, right after `page.screenshot(...)`, and only once
