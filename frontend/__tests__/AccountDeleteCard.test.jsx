@@ -123,6 +123,16 @@ describe("a Google-only account signs in again instead (D15)", () => {
     expect(screen.getByTestId("delete-reauth-google")).toBeTruthy();
   });
 
+  it("«ביטול» while the Google window is open: finishing it later deletes nothing", () => {
+    userRef.current = { ...base, is_oauth: true, oauth_provider: "google" };
+    render(<AccountDeleteCard />);
+    openCard();
+    typeEmail();
+    fireEvent.click(screen.getByRole("button", { name: "settings.security.common.cancel" }));
+    googleCallbacks.at(-1)({ credential: "late-id-token" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("the Google credential is what gets sent", async () => {
     userRef.current = { ...base, is_oauth: true, oauth_provider: "google" };
     render(<AccountDeleteCard />);
@@ -152,7 +162,7 @@ describe("a business owner is told what goes with the account", () => {
     openCard();
     typeEmail();
     fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pw-123" } });
-    expect(await screen.findByText("settings.security.common.error_retry")).toBeTruthy();
+    expect(await screen.findByText(`${NS}.business_load_failed`)).toBeTruthy();
     expect(screen.getByRole("button", { name: `${NS}.submit_cta` })).toBeDisabled();
     expect(screen.queryByTestId("delete-owner-warning")).toBeNull();
   });

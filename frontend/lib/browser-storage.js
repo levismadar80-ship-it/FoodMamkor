@@ -56,6 +56,9 @@ export const STAYS_ON_THE_DEVICE = [
   "theme",
   "cookieConsent",
   "mehamakor.orderRing",
+  // «added» or «last»: a business owner's passkey works here. Signing in again
+  // is when it is needed, so it outlives a sign-out; it names no account.
+  "mehamakor.passkey_device",
   "friday_mode_override",
   "favorite_hint_shown",
   "guest_favorites_signin_hint",
@@ -95,6 +98,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.link-everywhere.*",
   "mehamakor.orders_intro_closed",
   "mehamakor.owner_welcome.dismissed",
+  "mehamakor.passkey_offer_closed",
   "mehamakor.whats_new.seen",
   // The counts the «רגע ראשון» cards start from. Without them a moment reached
   // while she was signed out would never show; they are about no person.

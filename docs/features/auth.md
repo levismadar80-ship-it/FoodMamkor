@@ -26,6 +26,7 @@
 * `backend/app/services/one_time_secret.py` — המקום היחיד שמייצר, שומר ובודק סוד חד-פעמי: קישור איפוס סיסמה, קישור אימות מייל, קוד טלפון וקוד הזמנת בעלים. במסד נשמר רק hash (MEH-4258).
 * `backend/app/routers/users_me.py` + `backend/app/services/email_change_guard.py` — שינוי מייל: דורש סיסמה, 5 סיסמאות שגויות לשעה לכל חשבון, ומנתק את שאר המכשירים (MEH-3104, MEH-3425).
 * **מפתח גישה לחשבון אדמין (MEH-3305).** `backend/app/services/admin_passkey.py` (בדיקות WebAuthn, כרטיס חד-פעמי, קודי שחזור), `backend/app/routers/admin_passkey.py` (‏`/auth/passkey/*`), `frontend/lib/webauthn.js`, `frontend/components/PasskeyRecoveryPanel.jsx` (שלב קוד השחזור ב-`/login`), `frontend/app/[locale]/admin/settings/PasskeySettings.jsx` (הוספה, הסרה, קודים). אדמין עם מפתח לא מקבל סשן מ-`/auth/login` / Google / Apple עד שהמפתח (או קוד) מאשר.
+* **כניסה בלי סיסמה לבעלי עסקים (MEH-4467, כבוי במתג `OWNER_PASSKEYS_ON`).** `backend/app/services/owner_passkey.py` (מי רשאי, בדיקת הכניסה, המתג `OWNER_PASSKEYS_ON`), `backend/app/routers/owner_passkey.py` (‏`/auth/owner-passkey/*`). הכניסה היא במפתח לבדו; הוספה והסרה דורשות סיסמה או כניסה טרייה עם Google / Apple. המסכים: `frontend/components/OwnerPasskeyCard.jsx` (הכרטיס בהגדרות, אבטחה), `frontend/components/PasskeyLoginButton.jsx` (הכפתור ב-/login, רק בדפדפן שזוכר מכשיר), `frontend/lib/owner-passkey.js` (מה הדפדפן זוכר, ושם המכשיר), `frontend/components/producer/OwnerPasskeyOffer.jsx` (ההצעה בסקירה, פעם אחת, למי שאין לו מכשיר) ו-`frontend/components/IdentityReauth.jsx` (הוכחת זהות לפני שינוי, משותפת עם מחיקת חשבון). בדיקות: `tests/test_meh4467_owner_passkey.py`, `frontend/__tests__/OwnerPasskeyCard.test.jsx`, `frontend/__tests__/OwnerPasskeyLogin.test.jsx`, `frontend/__tests__/OwnerPasskeyOffer.test.jsx`.
 
 **Flags.** ‏`WEBAUTHN_RP_ID` + `WEBAUTHN_ORIGIN` — ריקים = מפתח הגישה כבוי (מקומי, תצוגות vercel.app). ‏OAuth מושבת בחן כשה-client id לא מוגדר (`tests/test_oauth_unconfigured.py`).
 
@@ -53,6 +54,7 @@
 * `frontend/__tests__/GsiPreload.test.jsx` — טעינה מראש לאורחות בלבד (MEH-3744).
 * `frontend/__tests__/PrehydrationFlags.test.jsx` — הדגלים, חסימת השליחה הנייטיבית, וטופס ההתחברות ב-HTML של השרת.
 * `frontend/__tests__/AuthBootstrapTransient.test.jsx` · `frontend/__tests__/api-refresh-retry.test.js` — תקלת רשת, 5xx או חסימה של Vercel לא מנתקות; 401/403 של השרת שלנו כן (MEH-2467).
+* `frontend/__tests__/AuthUnreachablePages.test.jsx` — כשבדיקת ההתחברות לא הגיעה לשרת, ההגדרות, «ההזמנות שלי», דף הבעלות, ההזמנה לצוות, הזמנת הבעלים ודף החיבור לעוזר AI מציגים «נסו שוב» (`AuthUnreachableState`), ולא שולחים לכניסה (MEH-4467).
 * `frontend/__tests__/AuthHydrationNoFallback.test.jsx` — ההגדרה הראשונה של מצב ההתחברות לא מחזירה דף שעדיין בהידרציה למסך הטעינה (`startTransition` ב-`frontend/lib/auth-context.js`, MEH-3828).
 
 **מזהי רישום שזה מכסה.** `social_signup`.

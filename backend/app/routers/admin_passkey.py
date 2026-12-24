@@ -76,6 +76,21 @@ def _out(row: AdminPasskey) -> PasskeyOut:
     )
 
 
+def _own_passkey(db: Session, user: User, passkey_id: UUID) -> AdminPasskey:
+    row = (
+        db.query(AdminPasskey)
+        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
+        .first()
+    )
+    # Another account's passkey answers exactly like a missing one.
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
+        )
+    return row
+
+
 def _issue_session(
     request: Request, response: Response, db: Session, user: User
 ) -> Token:
@@ -235,17 +250,7 @@ def delete_passkey(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
-    row = (
-        db.query(AdminPasskey)
-        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
-        .first()
-    )
-    # Another account's passkey answers exactly like a missing one.
-    if row is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
-        )
+    row = _own_passkey(db, user, passkey_id)
     _check_step_up(db, user, proof)
     db.delete(row)
     db.flush()

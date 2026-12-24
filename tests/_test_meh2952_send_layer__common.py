@@ -810,6 +810,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         AUTH,
         "wrapper param ← user.is_test (users_me.change_password, auth.reset_password)",
     ),
+    # MEH-4467: a passkey was added to or removed from a business account.
+    ("services/auth_emails.py", "send_passkey_notice", "send_email"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (owner_passkey.owner_register_verify, delete_owner_passkey)",
+    ),
     # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
     ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
         1,

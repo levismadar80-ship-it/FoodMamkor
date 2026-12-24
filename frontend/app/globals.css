@@ -885,6 +885,12 @@ html[data-friday-mode] [data-friday-off] {
 }
 /* MEH-3080: the city button offers the city of an earlier visit from the
    first frame. React takes over with the same text (SavedCityOffer.jsx). */
+/* MEH-4467: the button for signing in without a password is in the server HTML
+   of /login; it and its mark show only where this browser remembers one. */
+html:not([data-passkey-device]) [data-passkey-only],
+html:not([data-passkey-device="last"]) [data-passkey-last] {
+  display: none;
+}
 html:not([data-saved-city]) [data-saved-city-on],
 html[data-saved-city] [data-saved-city-off] {
   display: none;
