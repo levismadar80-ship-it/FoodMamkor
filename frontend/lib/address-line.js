@@ -10,7 +10,8 @@
  * Related:  backend/app/services/address_line.py (the same rule for emails
  *           and the order page's pickup line).
  * History:  MEH-3959 (creation) · MEH-4735 (labelNamesCity, moved from
- *           components/DeliveryBlock.jsx: the Markdown twin asks it too).
+ *           components/DeliveryBlock.jsx: the Markdown twin asks it too) ·
+ *           MEH-4467 («גן יבנה» does not name «יבנה»).
  */
 
 /** @param {string | null | undefined} text */
@@ -50,14 +51,28 @@ export function addressLine(address, city) {
 // then split on the one-character separators. Segments are trimmed below.
 const SPACED_DASH = / [-–] /g;
 const LABEL_SEPARATOR = /[·,|/()]/;
+// MEH-4467: towns whose name holds another town as a whole word («גן יבנה»,
+// «יבנה»). A label naming one of these does not name the shorter town.
+// AddressLine.test.js holds the list to backend/app/data/city_coordinates.json.
+export const TOWNS_HOLDING_A_TOWN = [
+  "אבן ספיר", "אבני איתן", "אחוזת ברק", "באר אורה", "בית חירות", "בית קשת", "בני ברק", "גבע בנימין",
+  "גבע כרמל", "גן יבנה", "גנות הדר", "גשר הזיו", "טירת כרמל", "טל שחר", "כפר מצר", "מגדל העמק", "מגן שאול",
+  "מעגן מיכאל", "מצפה אביב", "מצפה אילן", "מצפה יריחו", "מצפה נטופה", "מצפה רמון", "מצפה שלם", "נווה אבות",
+  "נווה אור", "נווה אטיב", "נווה אילן", "נווה איתן", "נווה זוהר", "נווה זיו", "נווה חריף", "נווה ים",
+  "נווה ימין", "נווה ירק", "נווה מבטח", "נווה מיכאל", "ניצן ב'", "עין דור", "עין חצבה", "עין כרמל",
+  "עין שריד", "פני חבר", "קבוצת יבנה", "רמות השבים", "רמות מאיר", "רמות מנשה", "רמות נפתלי", "רמת מגשימים",
+  "שדה ניצן", "שדי חמד", "שדמות דבורה", "שדמות מחולה", "שלווה במדבר", "תל קציר", "תלמי אלעזר",
+];
 /** @param {string} label @param {string} city @returns {boolean} */
 export function labelNamesCity(label, city) {
   const target = city.trim().replace(/\s+/g, " ");
   if (!target) return false;
+  const longer = TOWNS_HOLDING_A_TOWN.filter((town) => town.startsWith(`${target} `) || town.endsWith(` ${target}`));
   return label
     .replace(/\s+/g, " ")
     .replace(SPACED_DASH, "·")
     .split(LABEL_SEPARATOR)
     .map((seg) => seg.trim().replace(/\s+/g, " "))
-    .some((seg) => seg === target || seg.startsWith(`${target} `) || seg.endsWith(` ${target}`));
+    .some((seg) => seg === target
+      || ((seg.startsWith(`${target} `) || seg.endsWith(` ${target}`)) && !longer.some((town) => seg.includes(town))));
 }
