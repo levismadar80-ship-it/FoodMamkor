@@ -46,6 +46,8 @@ import Button from "@/components/ui/Button";
  */
 export default function QrCardPage() {
   const t = useTranslations("qr_card");
+  // The word «הדפסה» already lives with the day sheet's print button.
+  const tDaySheet = useTranslations("dashboard.producer.orders.day");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [producer, setProducer] = useState(null);
@@ -155,7 +157,7 @@ export default function QrCardPage() {
         {/* Sweep 24/12: not before the code is drawn, or the paper has none. */}
         <Button variant="outlined" size="sm" className="mt-3" disabled={!svg} onClick={() => window.print()} data-testid="print-kit-print">
           <Printer size={18} aria-hidden="true" />
-          {t("print")}
+          {tDaySheet("print")}
         </Button>
       </div>
 

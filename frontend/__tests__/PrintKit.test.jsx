@@ -181,7 +181,7 @@ describe("print kit — printing from the screen", () => {
     vi.stubGlobal("print", print);
     await renderPage();
     const button = screen.getByTestId("print-kit-print");
-    expect(button.textContent).toContain(he.qr_card.print);
+    expect(button.textContent).toContain(he.dashboard.producer.orders.day.print);
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     expect(print).toHaveBeenCalledTimes(1);
