@@ -4178,7 +4178,7 @@
         "cancelled": "Cancelled",
         "fulfilled": "Fulfilled"
       },
-      "load_error": "We couldn't load the data.",
+      "load_error": "We couldn't load the group buys.",
       "update_error": "Status update error",
       "all": "All",
       "empty": "No group buys",
