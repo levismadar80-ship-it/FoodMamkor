@@ -139,6 +139,9 @@ PAGE_READ = """\
 # Asked on every screen PR, states included (Sapir 24/12/2026, after two «we sent
 # you a mail» screens were approved: each checked fine, and the parts did not sit
 # together. The only judge was the thread that built them, next to the old version).
+# Tried on eight real screens, one run: it named the two event sheets that still
+# carry the form's title above an empty screen, and passed «account deleted», «link
+# not active» and a full event page.
 ONE_SCREEN = """\
 17. For each shot of a changed screen, a state after a press included (sent,
    saved, empty, error), fill one `one_screen` entry. This is NOT a finding: it
@@ -148,9 +151,12 @@ ONE_SCREEN = """\
       sit in one container or column, so they look like one screen?
    b. family: does it look like it belongs to the page it came from (same title
       style, width and buttons)? No such page in the shots: true.
-   c. way_on: does it have a title that says what happened or what this is, and
-      a clear next step or way back?
-   d. finished: would you show it to a customer as it is?
+   c. way_on: does the title say what is true now (after a press: what
+      happened, not the name of the form that was just sent), and is the
+      strongest button what the person needs next? No title at all: false.
+   d. finished: does it fill its place as a designed screen? A thin strip or a
+      line of text on an otherwise empty screen: false. A word that wraps badly
+      is item 11, not this.
    In `why`, one Hebrew sentence that names the two parts that do not fit, or
    what is missing. When all four are true, `why` is "".
 """
