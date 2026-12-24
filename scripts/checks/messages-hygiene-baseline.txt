@@ -52,7 +52,6 @@ duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בדוק
-duplicate	2	בדף עכשיו
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -96,7 +95,7 @@ duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
-duplicate	2	הכנו לכם עמוד במהמקור
+duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
@@ -111,15 +110,16 @@ duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
 duplicate	2	העלאת תמונה
 duplicate	2	העלו תפריט
-duplicate	2	העמוד שלכם
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
+duplicate	2	העתיקו קישור
 duplicate	2	העתקת הקישור
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
+duplicate	2	הפרטים נשמרו בחנות שלכם.
 duplicate	2	הצגה במפה
 duplicate	2	הצגת תוצאות
 duplicate	2	הצטרפו ←
@@ -129,7 +129,7 @@ duplicate	2	הקובץ גדול מדי. מקסימום 4MB
 duplicate	2	הקישור לרשימה כבר לא פעיל
 duplicate	2	הקלידו שם עיר…
 duplicate	2	הרשמה למהמקור
-duplicate	2	השדה הכי חשוב בפרופיל: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
+duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
@@ -149,8 +149,10 @@ duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
 duplicate	2	חנוכה
-duplicate	2	חנות או טופס הזמנות
-duplicate	2	חנות או טופס הזמנות באתר שלכם (קישור)
+duplicate	2	חנות או טופס הזמנות באתר אחר
+duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
+duplicate	2	חנות אונליין למחלבה ולמשק ביצים
+duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	טוענים…
@@ -178,7 +180,6 @@ duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו 
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
-duplicate	2	כן, הרבה
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -199,7 +200,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	להרשמה ←
-duplicate	2	להשלמת העמוד
+duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
@@ -209,6 +210,7 @@ duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
+duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצלכם משהו חדש
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.
@@ -297,7 +299,6 @@ duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עדכנו סיסמה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
-duplicate	2	עמוד העסק
 duplicate	2	עסק של מילואימניקים
 duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
@@ -317,7 +318,7 @@ duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
-duplicate	2	צפיות בעמוד
+duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
@@ -326,14 +327,12 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
-duplicate	2	קוראים את התמונה…
 duplicate	2	קוראים את התפריט…
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
-duplicate	2	רישיון ייצור, אם יש לכם. בלי רישיון העמוד עולה בלי תג «מאומת», ואפשר להוסיף אותו גם אחר כך
 duplicate	2	רק בית עסק מאושר יכול לפרסם סל הפתעה
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימה
@@ -354,7 +353,7 @@ duplicate	2	שיסמכו עליכם
 duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף
-duplicate	2	שיתוף העמוד
+duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחת הודעה בוואטסאפ
@@ -439,7 +438,6 @@ duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
-duplicate	3	מופיע בעמוד העסק
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
@@ -466,6 +464,7 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
+duplicate	3	צפייה בחנות שלכם
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
@@ -492,6 +491,7 @@ duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
+duplicate	4	החנות שלכם
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
@@ -508,6 +508,7 @@ duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
+duplicate	4	מופיע בחנות שלכם
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים

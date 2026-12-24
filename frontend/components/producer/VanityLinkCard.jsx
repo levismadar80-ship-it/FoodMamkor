@@ -3,14 +3,14 @@
 
 /**
  * Module:   VanityLinkCard
- * Purpose:  «האתר של העסק» — the business's short public link with «העתקה» and
+ * Purpose:  «החנות של העסק» — the business's short public link with «העתקה» and
  *           «שתפו» (the phone's own share sheet).
  * Does NOT: decide when it shows — the caller gates it (approved, complete,
  *           not an organizer).
  * Related:  app/[locale]/producer/dashboard/share/page.js (its one caller).
  * History:  MEH-53 (creation, on the dashboard home); MEH-2827 PR 8 («שתפו»);
  *           MEH-3064 (failed copy says so); MEH-3767 (moved from the home to
- *           «שיתוף», next to the QR card); MEH-4386 (titled «האתר של העסק»
+ *           «שיתוף», next to the QR card); MEH-4386 (titled «החנות של העסק»
  *           with one line saying the page is the website of a business that
  *           has none; «הזמנות» is named only when it takes site orders);
  *           MEH-4459 (a «?» next to the title says why sharing the link

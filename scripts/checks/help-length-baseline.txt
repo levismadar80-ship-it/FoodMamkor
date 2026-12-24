@@ -64,7 +64,6 @@ auth.register.producer.submit_next_hint	18
 auth.register.producer.success.inbox_body	17
 dashboard.producer.availability.intro	19
 dashboard.producer.certificates.intro	39
-dashboard.producer.contact_channels.subtitle	15
 dashboard.producer.custom_questions.subtitle	23
 dashboard.producer.days_share.intro	23
 dashboard.producer.delivery.catalog_intro	24
@@ -110,7 +109,7 @@ dashboard.producer.qr.body	16
 dashboard.producer.staff.intro	36
 dashboard.producer.status.pending.body	16
 dashboard.producer.testimonials.hint	22
-dashboard.producer.vanity_link.hint	20
+dashboard.producer.vanity_link.hint	18
 dashboard.producer.vanity_link.why_body	22
 dashboard.producer.weekly_summary.helper	22
 events.form.fill.intro	17

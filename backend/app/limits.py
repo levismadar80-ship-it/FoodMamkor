@@ -121,7 +121,7 @@ _CAP_DETAIL = {
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
     # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
-    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בחנות שלכם. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     # MEH-3506: the same 13/11 structure.
     "faqs": f"אפשר להוסיף עד {MAX_FAQS} שאלות ותשובות. כדי להוסיף שאלה חדשה, צריך קודם למחוק אחת קיימת.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",

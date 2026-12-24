@@ -450,7 +450,7 @@ class TestCopy:
             "o@example.com", "מאפיית הגליל", deleted=False, cancelled_any=True
         )
         to, subject, body = out[0]
-        assert subject == "מהמקור: הדף של מאפיית הגליל הוסתר מהאתר"
+        assert subject == "החנות של מאפיית הגליל לא מוצגת כרגע במהמקור"
         assert "וכרגע הוא לא מופיע בחיפוש, במפה וברשימות." in body
         assert "והלקוחות קיבלו על כך מייל." in body
         assert body.rstrip().endswith("צוות מהמקור")
@@ -464,7 +464,7 @@ class TestCopy:
             "o@example.com", "מאפיית הגליל", deleted=True, cancelled_any=False
         )
         _, subject, body = out[0]
-        assert subject == "מהמקור: הדף של מאפיית הגליל הוסר"
+        assert subject == "החנות של מאפיית הגליל הוסרה ממהמקור"
         assert "החשבון שלכם נשאר פעיל." in body
         assert "בוטלו" not in body
 

@@ -118,7 +118,7 @@ router = APIRouter(tags=["producer-claim"])
 # wrong scope, deleted draft). Telling them apart would let anyone probe which
 # producer ids exist.
 _LINK_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר לבקש מאיתנו קישור חדש."
-_ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
+_ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 
 # MEH-2322 residual risks, accepted and written down rather than discovered:
 # - The link is a bearer credential: ANY signed-in account with a verified
@@ -348,11 +348,11 @@ _PHONE_CODE_NEEDED = api_error_detail(
 )
 _PHONE_CODE_DAILY_CAP = api_error_detail(
     "claim_phone_code_daily_cap",
-    "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
+    "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
 )
 _NO_PHONE = api_error_detail(
     "claim_no_phone",
-    "לעמוד הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
+    "לעסק הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
 )
 
 
