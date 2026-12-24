@@ -147,7 +147,13 @@ export async function generateMetadata(props) {
     ? t("index_meta.description_types", { types })
     : t("index_meta.description");
 
+  // A page past the end has no businesses: keep it out of search. A failed
+  // read says nothing about the end, so it changes nothing.
+  const listed = page > 1 ? await fetchPage(page).catch(() => null) : null;
+  const pastEnd = Boolean(listed?.total) && page > Math.ceil(listed.total / PER_PAGE);
+
   return {
+    ...(pastEnd ? { robots: { index: false, follow: true } } : {}),
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title,
     description,

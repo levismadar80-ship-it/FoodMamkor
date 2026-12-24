@@ -6,9 +6,9 @@ import { getTranslations } from "next-intl/server";
 import ExperienceDetailClient from "./ExperienceDetailClient";
 import { ExperienceMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
-import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildExperienceJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-2478: Event JSON-LD
+import { buildExperienceJsonLd, serializeJsonLd, clampDescription, ogImage } from "@/lib/seo"; // MEH-2478: Event JSON-LD
 import { SkeletonDetail } from "@/components/Skeleton";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -75,16 +75,22 @@ export async function generateMetadata(props) {
     };
   }
 
+  // MEH-4459: one clean line, cut on a word, as on events and businesses.
+  const description = clampDescription(experience?.description) || t("description_fallback");
+  // MEH-3894: the host business's photo before the site image, as events.
+  const shareImage = [ogImage(experience?.image_url || experience?.owner_image_url) || siteOgImageUrl(locale)];
+
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
-    description: experience?.description || t("description_fallback"),
+    description,
     openGraph: {
       type: "article",
       locale: OG_LOCALE[locale],
-      // MEH-3894: the host business's photo before the site image, as events.
-      images: [experience?.image_url || experience?.owner_image_url || siteOgImageUrl(locale)],
+      images: shareImage,
     },
+    // Without its own block X shows the layout's site card (MEH-1062).
+    twitter: { card: "summary_large_image", title: buildEntityTitle(entityName, locale), description, images: shareImage },
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };
