@@ -12282,9 +12282,11 @@
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
     "cancelled": "Your order from {business_name} was cancelled.",
-    "expired": "The business didn't answer in time, so the request was cancelled. You were not charged.",
+    "expired": "The request was not approved in time",
+    "expired_body": "The request was cancelled. You were not charged.",
     "handed": "Handed over. Enjoy.",
-    "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
+    "no_show": "The business marked the order as not handed over",
+    "no_show_body": "If that is a mistake, you can contact the business.",
     "business_note": "What the business wrote: {note}",
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "change": "Change the order",
@@ -12314,7 +12316,9 @@
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business."
+    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business.",
+    "was_for": "The order was for {day}.",
+    "total_sum": "Total: ₪{total}"
   },
   "order_again": {
     "button": "Order again",

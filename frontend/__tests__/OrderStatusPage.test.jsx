@@ -87,7 +87,7 @@ describe("one approved headline per status", () => {
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
     ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
-    ["expired", "בית העסק לא ענה בזמן, ולכן הבקשה בוטלה. לא חויבתם."],
+    ["expired", "הבקשה לא אושרה בזמן"],
     ["handed", "נמסר. בתיאבון."],
   ];
   it.each(cases)("%s", (status, text) => {
@@ -509,5 +509,15 @@ describe("a custom request (MEH-4389)", () => {
   it("once she accepted a price: shows that amount", () => {
     show(custom({ status: "confirmed", final_total_agorot: 32000 }));
     expect(document.body.textContent).toContain("320\u00A0₪");
+  });
+});
+
+// MEH-4467: the site has no paid mark on the buyer's side, so after hand-over
+// the sum is not asked for.
+describe("the sum after hand-over", () => {
+  it("reads «סה״כ», not «לתשלום»", () => {
+    show(order({ status: "handed", can_cancel: false }));
+    expect(screen.queryByText(/לתשלום לבית העסק/)).toBeNull();
+    expect(screen.getByText(/^סה״כ:/)).toBeTruthy();
   });
 });
