@@ -217,16 +217,16 @@ def group_buy_lowered_mails(
     ask = (
         "אם המקדמה כבר התקבלה, ייתכן שצריך להחזיר חלק ממנה."
         if timing == "deposit"
-        else f"אם התשלום מראש כבר התקבל, ההפרש הוא {shekels_text(agorot_from_shekels(owed))} ₪."
+        else f"אם התשלום מראש כבר התקבל, ההפרש ששולם הוא {shekels_text(agorot_from_shekels(owed))} ₪."
     )
     body = (
         "שלום,\n\n"
-        f'הכמות בהצטרפות לקבוצה "{title}" ירדה עכשיו מ-{before} ל-{now}{code}.\n'
+        f'הכמות בהצטרפות אחת לקבוצה "{title}"{code} ירדה מ-{before} ל-{now}.\n'
         f"{ask} ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n\n"
         f"אפשר לראות הכל בלוח הבקרה:\n{settings.frontend_url}{GB_PATH}\n\n"
         "צוות מהמקור"
     )
-    return _mails(db, gb.producer, f'הכמות ירדה בקבוצה "{title}"', body)
+    return _mails(db, gb.producer, f'הכמות ירדה בהצטרפות לקבוצה "{title}"', body)
 
 
 GB_CANCEL_INTRO = {
