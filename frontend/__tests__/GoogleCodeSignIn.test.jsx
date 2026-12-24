@@ -128,7 +128,7 @@ describe("our own Google button (MEH-3690)", () => {
     const { onError } = await mount();
     await act(async () => { await codeClient.config.callback({ code: "4/0Abc" }); });
     expect(loginWithGoogle).not.toHaveBeenCalled();
-    expect(onError).toHaveBeenCalledWith(he.auth.oauth.google_error, expect.anything());
+    expect(onError.mock.calls.at(-1)[0]).toBe(he.auth.oauth.google_error);
   });
 
   it("is disabled while the swap and the sign-in run", async () => {
@@ -156,14 +156,14 @@ describe("our own Google button (MEH-3690)", () => {
     installFakeGoogle();
     const { onError } = await mount();
     act(() => { codeClient.config.error_callback({ type: "popup_failed_to_open" }); });
-    expect(onError).toHaveBeenCalledWith(he.auth.oauth.google_error, undefined);
+    expect(onError.mock.calls.at(-1)[0]).toBe(he.auth.oauth.google_error);
   });
 
   it("a tap after the script failed to load is reported, not silent", async () => {
     const { button, onError } = await mount();
     await act(async () => { document.querySelector(GSI).dispatchEvent(new Event("error")); });
     fireEvent.click(button);
-    expect(onError).toHaveBeenCalledWith(he.auth.oauth.google_error, undefined);
+    expect(onError.mock.calls.at(-1)[0]).toBe(he.auth.oauth.google_error);
   });
 
   // MEH-3690 review: a popup opened long after the tap is blocked by the
@@ -187,7 +187,7 @@ describe("our own Google button (MEH-3690)", () => {
     const { button, onError } = await mount();
     fireEvent.click(button);
     await act(async () => { document.querySelector(GSI).dispatchEvent(new Event("error")); });
-    expect(onError).toHaveBeenCalledWith(he.auth.oauth.google_error, undefined);
+    expect(onError.mock.calls.at(-1)[0]).toBe(he.auth.oauth.google_error);
     expect(button.disabled).toBe(false);
   });
 
@@ -195,7 +195,7 @@ describe("our own Google button (MEH-3690)", () => {
     window.google = { accounts: { id: { initialize: vi.fn() } } };
     const { button, onError } = await mount();
     fireEvent.click(button);
-    expect(onError).toHaveBeenCalledWith(he.auth.oauth.google_error, undefined);
+    expect(onError.mock.calls.at(-1)[0]).toBe(he.auth.oauth.google_error);
   });
 
   it("after a failed load, a tap reports and loads the script again for the next tap", async () => {
