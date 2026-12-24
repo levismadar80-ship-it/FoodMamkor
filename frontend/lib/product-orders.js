@@ -189,6 +189,13 @@ export function toPayAgorot(order) {
   return goods + (order.delivery_fee_agorot ?? 0);
 }
 
+const NO_DEAL = new Set(["declined", "cancelled", "expired"]);
+
+/** The order fell through with nothing paid, so no amount is shown (MEH-4467). */
+export function nothingOwed(order) {
+  return NO_DEAL.has(order.status) && !order.paid_at && !order.paid_agorot;
+}
+
 /** HH:MM on the Israel clock. */
 export function hhmm(iso) {
   const d = new Date(iso);

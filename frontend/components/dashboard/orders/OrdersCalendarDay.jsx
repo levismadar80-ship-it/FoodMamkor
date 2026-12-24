@@ -23,7 +23,7 @@ import Heading from "@/components/ui/Heading";
 import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
-import { dayLabel, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, hhmm, shekelsText, nothingOwed, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
 import { prepDayName } from "@/lib/daily-stock-owner";
 import { Link } from "@/i18n/navigation";
@@ -75,7 +75,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>
       <span className="flex flex-col items-end gap-0.5 shrink-0">
-        <span className="font-semibold tabular-nums text-text">{`${shekelsText(toPayAgorot(order))}\u00A0${MARKET.currencySymbol}`}</span>
+        {!nothingOwed(order) && <span className="font-semibold tabular-nums text-text">{`${shekelsText(toPayAgorot(order))}\u00A0${MARKET.currencySymbol}`}</span>}
         <PaidLine order={order} />
       </span>
     </button>
