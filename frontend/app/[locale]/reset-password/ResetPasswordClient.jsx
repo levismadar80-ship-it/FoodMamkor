@@ -58,7 +58,7 @@ function ResetPasswordForm() {
   });
   // A dead link says so on arrival, not after two passwords were typed. Any
   // other failure (network, limit) leaves the form; the submit checks again.
-  const link = useKeyedRead(token || null, () => api.post("/auth/reset-password/check", { token }));
+  const link = useKeyedRead(token || null, async () => api.post("/auth/reset-password/check", { token }));
   const linkAnswer = /** @type {any} */ (link.error)?.response;
   const linkStatus = linkAnswer?.status;
   let deadLink = token ? null : "auth.passwordRecovery.reset.invalid_link";
