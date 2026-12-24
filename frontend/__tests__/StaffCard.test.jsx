@@ -4,7 +4,7 @@
  * and no card at all while on-site ordering is off (settings 404 → null).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
@@ -21,12 +21,12 @@ vi.mock("@/lib/staff", () => ({
 }));
 
 const row = (n, extra = {}) => ({ id: `id-${n}`, email: `p${n}@example.com`, status: "active", expired: false, created_at: "2026-11-24T10:00:00Z", ...extra });
-const renderCard = () =>
-  render(
-    <NextIntlClientProvider locale="he" messages={he}>
-      <StaffCard />
-    </NextIntlClientProvider>,
-  );
+const card = (
+  <NextIntlClientProvider locale="he" messages={he}>
+    <StaffCard />
+  </NextIntlClientProvider>
+);
+const renderCard = () => render(card);
 
 beforeEach(() => {
   loadSettings.mockReset().mockResolvedValue({});
@@ -49,11 +49,12 @@ describe("MEH-3526 StaffCard", () => {
     Element.prototype.scrollIntoView = scroll;
     window.location.hash = hash;
     listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
-    renderCard();
+    const { rerender } = renderCard();
     expect(await screen.findByTestId("tools-group-staff")).toHaveAttribute("id", "staff");
     // The card is in the DOM before React runs the effect that scrolls to it;
-    // on a loaded runner the query answers in between. This runs the effect.
-    await act(async () => {});
+    // on a loaded runner the query answers in between. React runs a waiting
+    // effect before it renders again, so after this line it has run.
+    rerender(card);
     expect(scroll).toHaveBeenCalledTimes(times);
     window.location.hash = "";
     delete Element.prototype.scrollIntoView;
