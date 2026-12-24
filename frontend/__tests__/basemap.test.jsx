@@ -3,13 +3,14 @@
  * the switch to OpenStreetMap when ours do not load, and the Worker that
  * serves a tile out of a pack file.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { OSM_BASEMAP, addBasemap, basemapWatch, ownBasemap } from "@/lib/basemap";
 import BasemapTiles from "@/components/BasemapTiles";
 import worker from "../../infra/cloudflare/image-cache/worker.js";
-import smokeCheck from "../../scripts/checks/smoke_production.py?raw";
 import { LANGS } from "../../scripts/map-tiles/langs.mjs";
 import { MIN_ZOOM, covers, gridFor } from "../../scripts/map-tiles/coverage.mjs";
 
@@ -42,7 +43,8 @@ describe("the background a map asks for", () => {
 
   // Here and not in pytest: a PR that only changes VERSION runs no backend tests.
   it("is of the drawing the uptime check asks for", () => {
-    const [, asked] = smokeCheck.match(/^MAP_TILES = "(.+)"$/m);
+    const check = readFileSync(path.resolve(import.meta.dirname, "../../scripts/checks/smoke_production.py"), "utf8");
+    const [, asked] = check.match(/^MAP_TILES = "(.+)"$/m);
     expect(ownBasemap("he").url.replace("{z}/{x}/{y}.webp", "14")).toBe(asked);
   });
 
