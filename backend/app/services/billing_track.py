@@ -247,6 +247,9 @@ def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> str | 
     if not chosen:
         by_default = DEFAULT_TRACK
         _open_track(db, notice, by_default, chosen_by="notice_ended")
+    # `joiner_end` runs while the business is charged as usual, or owes.
+    if billing_state(db, producer.id) != "notice":
+        return by_default
     version: Any = notice.price_list_version
     reason = "track_chosen" if chosen else "notice_ended"
     move_state(db, producer.id, "active", reason, version)

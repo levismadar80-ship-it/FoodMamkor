@@ -13,6 +13,7 @@ from app import pricing
 from app.models.billing import BillableEvent, BusinessBilling
 from app.models.billing_accounts import (
     BillingNotice,
+    BillingStatement,
     BillingStateChange,
     BillingTrack,
 )
@@ -665,3 +666,142 @@ def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open)
         "מאפייה": ("launch", None),
         "מחלבה": ("page_only", None),
     }
+
+
+# ---------- the end of the launch joiner's reduced months (§11 «early») ----------
+
+JOINER_ENDS = date(2028, 5, 31)  # 60 days after 15/3 is 14/5; the month is finished
+
+
+def charged_months(db, owner, count, last="paid"):
+    """`count` reduced months were charged; the newest one has status `last`."""
+    for index in range(count):
+        month = date(2027 + (index + 2) // 12, (index + 2) % 12 + 1, 1)
+        db.add(
+            BillingStatement(
+                producer_id=owner.producer_id,
+                month=month,
+                price_list_version=VERSION,
+                bookings=1,
+                value_agorot=100000,
+                threshold_agorot=100000,
+                subscription_fee_agorot=0,
+                commission_agorot=3000,
+                total_agorot=3000,
+                uses_joiner_month=True,
+                status=last if index == count - 1 else "paid",
+                sent_at=datetime(2028, 1, 1, tzinfo=timezone.utc),
+                dispute_until=date(2028, 1, 15),
+            )
+        )
+    db.commit()
+
+
+@pytest.fixture
+def joiner(client, db, admin, owner, notices_open, clock, mail):
+    """A launch joiner that is charged at the reduced rate, on 15/3/2028."""
+    send(client, admin, owner)
+    clock(FIRST_DAY)
+    billing_notice.end_due_notices(db)
+    mail["sent"].clear()
+    clock(date(2028, 3, 15))
+    return owner
+
+
+def test_the_joiner_is_told_once_when_its_months_were_all_charged(db, joiner, mail):
+    charged_months(db, joiner, 12)
+    assert billing_notice.send_joiner_end_notices(db) == 1
+    assert billing_notice.send_joiner_end_notices(db) == 0
+    [(to, subject, body)] = mail["sent"]
+    assert to == "owner@farm.co.il"
+    assert "31/05/2028" in subject
+    assert "מ-01/06/2028" in body and "12 חודשים" in body
+    for track in ("מנוי חודשי", "מנוי שנתי", "בלי מנוי"):
+        assert track in body
+    # It goes on being charged: the notice does not change its state.
+    assert state(db, joiner) == "active"
+
+
+@pytest.mark.parametrize(("count", "last"), [(11, "paid"), (12, "sent"), (12, "draft")])
+def test_no_notice_before_the_twelfth_month_is_final(db, joiner, mail, count, last):
+    charged_months(db, joiner, count, last)
+    assert billing_notice.send_joiner_end_notices(db) == 0
+    assert mail["sent"] == []
+
+
+def test_no_notice_while_the_switch_is_off(db, joiner, mail, monkeypatch):
+    charged_months(db, joiner, 12)
+    monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", False)
+    assert billing_notice.send_joiner_end_notices(db) == 0
+
+
+def test_a_notice_that_did_not_leave_is_tried_again(db, joiner, mail):
+    charged_months(db, joiner, 12)
+    mail["answer"] = "failed"
+    assert billing_notice.send_joiner_end_notices(db) == 0
+    assert db.query(BillingNotice).filter_by(kind="joiner_end").count() == 0
+    mail["answer"] = "sent"
+    assert billing_notice.send_joiner_end_notices(db) == 1
+
+
+def test_with_no_choice_the_joiner_goes_on_without_a_subscription(
+    client, db, joiner, clock
+):
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    view = account(client, joiner)
+    assert (view["must_choose"], view["choose_until"]) == (True, "2028-05-31")
+    clock(JOINER_ENDS)
+    assert billing_notice.end_due_notices(db) == 0
+    clock(date(2028, 6, 1))
+    assert billing_notice.end_due_notices(db) == 1
+    assert billing_notice.end_due_notices(db) == 0
+    assert tracks(db)[-1] == ("commission", date(2028, 6, 1), None, "notice_ended")
+    assert state(db, joiner) == "active"
+    assert "לא בחרתם" in queued(db, billing_notice.KIND_TRACK)[-1]
+
+
+def test_the_joiners_choice_starts_when_the_reduced_rate_ends(
+    client, db, joiner, clock
+):
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    assert choose(client, joiner, "monthly").status_code == 200
+    clock(date(2028, 6, 1))
+    assert billing_notice.end_due_notices(db) == 0
+    assert [t[:3] for t in tracks(db)] == [
+        ("commission", FIRST_DAY, date(2028, 6, 1)),
+        ("monthly", date(2028, 6, 1), None),
+    ]
+
+
+def test_the_dashboard_asks_the_joiner_to_choose_and_then_says_nothing(
+    client, db, joiner
+):
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    assert attention(client, joiner) == {"choose_until": "2028-05-31", "waiting": True}
+    choose(client, joiner, "yearly")
+    assert attention(client, joiner) is None
+
+
+def test_a_business_that_owes_does_not_become_paid_up(db, joiner, clock):
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    db.get(BusinessBilling, joiner.producer_id).state = "unpaid"
+    db.commit()
+    clock(date(2028, 6, 1))
+    assert billing_notice.end_due_notices(db) == 1
+    assert state(db, joiner) == "unpaid"
+
+
+def test_the_joiners_reminder_says_the_rate_ends_and_not_that_it_begins(
+    db, joiner, clock
+):
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    clock(date(2028, 5, 17))
+    assert billing_notice.send_notice_reminders(db) == 1
+    body = queued(db, billing_notice.KIND_REMINDER)[-1]
+    assert "העמלה המופחתת שלכם נגמרת ב-31/05/2028" in body
+    assert "מתחילה עמלה" not in body

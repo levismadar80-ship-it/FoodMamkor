@@ -35,6 +35,7 @@ _FILE = "test_meh3413_terms11_enforcement.py"
 _SUMMARY = "test_meh3181_billing_summary.py"
 _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
+_MONTH = "test_meh3180_monthly_summary.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
@@ -50,9 +51,20 @@ TERMS11 = {
         ("test", f"{_LEDGER}::test_paid_event_signup_is_counted_with_five_percent"),
         ("test", f"{_LEDGER}::test_a_host_with_no_business_is_not_counted"),
     ],
-    "dispute": [("blocker", "terms11-monthly-summary-and-dispute")],
+    "dispute": [
+        ("test", f"{_MONTH}::test_the_summary_is_emailed_before_anything_is_due"),
+        (
+            "test",
+            f"{_MONTH}::test_a_reported_booking_holds_the_charge_until_it_is_answered",
+        ),
+        ("test", f"{_MONTH}::test_an_accepted_report_takes_the_booking_off"),
+    ],
     "early": [
-        ("blocker", "terms11-launch-joiner-reduced-rate"),
+        (
+            "test",
+            f"{_NOTICE}::test_the_joiner_is_told_once_when_its_months_were_all_charged",
+        ),
+        ("test", f"{_MONTH}::test_the_reduced_rate_does_not_end_without_a_notice"),
         ("blocker", "terms11-launch-end-published"),
     ],
     "change": [

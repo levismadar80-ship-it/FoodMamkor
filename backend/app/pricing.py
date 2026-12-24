@@ -141,15 +141,10 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # «terms.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «dispute»: a monthly summary before the charge, and dispute_days to
-    # report a booking that did not happen. No email, no «disputed» status.
-    "terms11-monthly-summary-and-dispute",
-    # §11 «early»: a launch-period joiner pays the subscriber's rates for
-    # launch_joiner_months. services/billing_statement.py computes it; nothing
-    # stores who gets it or charges by it yet. Also promised: notice_days of
-    # notice before those months end. The last month is known only once it was
-    # charged, so the reduced rate has to go on until that notice has run out.
-    "terms11-launch-joiner-reduced-rate",
+    # A booking cancelled after its month was closed (services/billing_month.py)
+    # leaves the ledger and not the charge: the money has to go back, and there
+    # is no refund yet. Example: a sign-up in March for a workshop in May.
+    "refund-of-a-booking-cancelled-after-the-close",
     # §11 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
