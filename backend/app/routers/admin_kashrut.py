@@ -142,7 +142,7 @@ def _require_rabbinate(producer: Producer, badge_code: str, now: datetime) -> No
             status_code=409,
             detail=api_error_detail(
                 "kashrut_needs_rabbinate",
-                "קודם מאשרים תג «רבנות» לפי תעודה בתוקף מהרבנות. בלעדיה אסור להציג את בית העסק ככשר.",
+                "קודם מאשרים את התג «כשר מרבנות». בלעדיו אסור להציג את בית העסק ככשר.",
             ),
         )
 
@@ -388,7 +388,7 @@ def revoke_kashrut_badge(
             status_code=409,
             detail=api_error_detail(
                 "kashrut_revoke_others_first",
-                "קודם מבטלים את שאר תגי הכשרות של בית העסק. בלי תעודה מהרבנות הם לא יכולים להישאר.",
+                "קודם מבטלים את שאר תגי הכשרות. הם תקפים רק עם תעודה מהרבנות.",
             ),
         )
 
