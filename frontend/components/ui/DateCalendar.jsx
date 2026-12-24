@@ -41,6 +41,10 @@ function TodayFirst({ day, modifiers, ...props }) {
 const ACCENT = /** @type {import("react").CSSProperties} */ ({
   "--rdp-accent-color": "rgb(var(--color-primary))",
   "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
+  "--rdp-day_button-height": "44px",
+  "--rdp-day_button-width": "44px",
+  "--rdp-nav_button-height": "44px",
+  "--rdp-nav_button-width": "44px",
   "--rdp-today-color": "rgb(var(--color-primary))",
 });
 

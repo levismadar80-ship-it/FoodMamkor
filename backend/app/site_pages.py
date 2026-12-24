@@ -80,6 +80,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/for-businesses/guides/self-check": _ABOUT,
     "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
+    "/help": "questions and answers the assistant gives itself, linked from the footer",
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
     # MEH-4232: the handover list, opened only from the owner's private link.
@@ -97,7 +98,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/group-buys": "a guide page for businesses on group buys, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/check": "the free presence check for business owners, linked from the top of /join/tools (MEH-4619); the assistant points to /join",
-    "/messages": "the signed-in visitor's own inbox, reached from the header",
+    "/messages": "redirects to the questions on /about; the site has no inbox",
     "/my-group-buys": "the signed-in visitor's own group buys, reached from the header menu",
     "/cart": "the carts saved in this browser, one per business, reached from the header",
     "/my-orders": "the signed-in buyer's own orders, reached from the header menu",

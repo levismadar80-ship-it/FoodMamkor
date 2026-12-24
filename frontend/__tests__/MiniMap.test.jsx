@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 // Google). Leaflet + react-leaflet are stubbed — jsdom has no real map.
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key) => {
     const map = {
       default_label: "מיקום",
@@ -57,6 +58,13 @@ vi.mock("react-leaflet", async () => {
   const makeMapStub = () => ({
     // MEH-4194: the options of every programmatic frame, so a test can read
     // whether it asked Leaflet for an animation.
+    // Not Leaflet's projection (lib/mini-map-spread.js is tested on that one),
+    // only one where a deeper zoom draws the same two points further apart.
+    zoom: 14,
+    getZoom() {
+      return this.zoom;
+    },
+    project: ([lat, lng], zoom) => ({ x: lng * 100 * 2 ** (zoom - 4), y: -lat * 100 * 2 ** (zoom - 4) }),
     frameOpts: [],
     setView(center, zoom, opts) {
       this.frameOpts.push(opts);
@@ -72,6 +80,7 @@ vi.mock("react-leaflet", async () => {
     invalidateSize() {
       this.invalidateSizeCalls += 1;
     },
+    panInside: vi.fn(), // MEH-2944
     dragging: makeHandler(),
     touchZoom: makeHandler(),
     doubleClickZoom: makeHandler(),
@@ -127,6 +136,9 @@ vi.mock("react-leaflet", async () => {
         data-testid="marker"
         data-title={title}
         data-icon-class={icon?.options?.className ?? ""}
+        data-icon-anchor={String(icon?.options?.iconAnchor)}
+        data-tooltip-anchor={String(icon?.options?.tooltipAnchor)}
+        data-icon-size={icon?.options?.iconSize?.join("x") ?? ""}
         data-has-click={String(Boolean(eventHandlers?.click))}
         data-draggable={String(draggable)}
         data-has-dragend={String(Boolean(eventHandlers?.dragend))}
@@ -172,6 +184,7 @@ vi.mock("leaflet", () => ({
     // MEH-1611: real L.divIcon exposes the options it was built with; the
     // location pins are identified through `icon.options.className`.
     divIcon: (o) => ({ options: o }),
+    icon: (o) => ({ options: o }), // MEH-2944: the pin an owner drags
   },
 }));
 
@@ -684,6 +697,14 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     expect(marker.dataset.hasClick).toBe("true");
   });
 
+  // MEH-2944: a pin she has to grab is at least 44px each way.
+  it("only a pin that can be dragged gets the finger-sized icon", () => {
+    const { rerender } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "45x51");
+    rerender(<MiniMap lat={32.5} lng={34.9} name="א" />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "");
+  });
+
   it("draggableMarker binds dragend and hands the caller the dropped point", () => {
     const onMarkerDragEnd = vi.fn();
     render(
@@ -762,6 +783,20 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     const overlayMarker = within(dialog).getByTestId("marker");
     expect(overlayMarker.dataset.draggable).toBe("undefined");
     expect(overlayMarker.dataset.hasDragend).toBe("false");
+  });
+
+  // MEH-2944: a pin dropped at the edge, or moved on the full-screen map, must
+  // not end up outside the inline map, which cannot be panned.
+  it("a moved pin is brought back into view, only on a draggable map", () => {
+    const { rerender, unmount } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    rerender(<MiniMap lat={31.7} lng={35.2} name="א" draggableMarker />);
+    expect(leafletStubs.maps.at(-1).panInside).toHaveBeenLastCalledWith([31.7, 35.2], expect.anything());
+    unmount();
+
+    leafletStubs.maps.length = 0;
+    render(<MiniMap lat={32.5} lng={34.9} name="א" />);
+    expect(leafletStubs.maps).toHaveLength(1);
+    expect(leafletStubs.maps[0].panInside).not.toHaveBeenCalled();
   });
 
   it("the container survives a coordinate change while draggable, and is rebuilt without it", () => {
@@ -1070,5 +1105,49 @@ describe("MEH-4194 — the map frames its points without an animation", () => {
     const frames = leafletStubs.maps.flatMap((m) => m.frameOpts);
     expect(frames.length).toBeGreaterThan(0);
     for (const opts of frames) expect(opts).toMatchObject({ animate: false });
+  });
+});
+
+// Two points close enough to share a spot on the map: the pickup's pin is
+// drawn beside the shop's, not under it (axe target-size, 23/12/2026).
+describe("pins of close points do not cover each other", () => {
+  beforeEach(() => {
+    leafletStubs.maps.length = 0;
+  });
+
+  const locations = [
+    { id: "shop", kind: "branch", label: "החנות", lat: 32.5, lng: 34.95, is_primary: true },
+    { id: "pickup", kind: "pickup", label: "איסוף", lat: 32.5, lng: 34.9501, is_primary: false },
+  ];
+  const anchors = () => screen.getAllByTestId("marker").map((pin) => pin.dataset.iconAnchor);
+
+  it("the pickup moves aside with its tooltip, the shop stays on its point", () => {
+    render(<MiniMap lat={32.5} lng={34.95} name="החנות" locations={locations} />);
+    const [shop, pickup] = screen.getAllByTestId("marker");
+    // 10px apart; a 32px pin and a 24px pin need 30.
+    expect(shop.dataset.iconAnchor).toBe("16,16");
+    expect(pickup.dataset.iconAnchor).toBe("-8,12");
+    expect(pickup.dataset.tooltipAnchor).toBe("20,0");
+  });
+
+  it("of two branches, the main one stays on its point whatever the order", () => {
+    const branches = [
+      { id: "b", kind: "branch", label: "סניף", lat: 32.5, lng: 34.9501, is_primary: false },
+      { id: "a", kind: "branch", label: "החנות", lat: 32.5, lng: 34.95, is_primary: true },
+    ];
+    render(<MiniMap lat={32.5} lng={34.95} name="החנות" locations={branches} />);
+    const [branch, main] = anchors();
+    expect(main).toBe("16,16");
+    expect(branch).not.toBe("16,16");
+  });
+
+  it("zoomed in to where there is room, the pickup is back on its point", () => {
+    render(<MiniMap lat={32.5} lng={34.95} name="החנות" locations={locations} />);
+    const [map] = leafletStubs.maps;
+    act(() => {
+      map.zoom = 16;
+      map.listeners.zoomend.forEach((fn) => fn());
+    });
+    expect(anchors()).toEqual(["16,16", "12,12"]);
   });
 });

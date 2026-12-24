@@ -16,7 +16,7 @@ import { installFrame } from "./_drawn-page";
  *           control, or anything hidden; and does NOT wait for the page: the
  *           caller does (quietPage below).
  * Related:  flows/72-no-empty-hold.spec.ts (the sweep), its self-test there,
- *           components/Footer.jsx discoverReserve (the case that started it).
+ *           components/Footer.jsx (the case that started it; its hold is gone).
  */
 
 export type EmptyHold = { where: string; gap: number; minHeight: number };

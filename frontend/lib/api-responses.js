@@ -58,6 +58,7 @@ import {
   AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse,
   CreateOwnerInviteAdminProducersProducerIdOwnerInvitePostResponse,
   GetFavoritesUsersMeFavoritesGetResponseItem,
+  GetShareUsersMeFavoritesShareGetResponse,
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
   GetProducerProducersProducerIdGetResponse,
   GetReviewInviteLinkProducersMeReviewLinkGetResponse,
@@ -132,6 +133,9 @@ export const FavoritesResponseSchema = /* @__PURE__ */ zod.array(
 // costs one card). The nested producer is the whole ProducerListOut, so no
 // field ProducerCard renders can be stripped.
 export const FavoriteWithProducerSchema = GetFavoritesUsersMeFavoritesGetResponseItem;
+
+// MEH-4783: the link that shows a user's saved businesses; token null = private.
+export const FavoritesShareSchema = GetShareUsersMeFavoritesShareGetResponse;
 export const SavedIdsResponseSchema = GetSavedIdsUsersMeSavedIdsGetResponse;
 // The envelope loosens the three generated row lists to `unknown`, so a bad row
 // is dropped by the page (savedItems.js keepValid) instead of failing the whole

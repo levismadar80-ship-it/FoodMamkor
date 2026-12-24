@@ -7,7 +7,7 @@ import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
-import { SkeletonStyles } from "@/components/Skeleton";
+import { SkeletonBlock } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
@@ -67,13 +67,11 @@ export default function MapCardList({
   if (loading && visibleProducers.length === 0) {
     return (
       // REUSES: frontend/components/MapBottomSheet.jsx:25 SheetListSkeleton —
-      // same geometry (h-20 rounded-[16px] bars), same role="status" + label
-      // recipe, same styled-jsx mount (skeleton-box is not global CSS).
+      // same geometry (h-20 bars), same role="status" + label recipe.
       <div data-testid="sidebar-list-skeleton" role="status" aria-label={t("common.skeleton.loading_businesses")}>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton-box rounded-lg h-20 mb-3" aria-hidden="true" />
+          <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
         ))}
-        <SkeletonStyles />
       </div>
     );
   }
@@ -125,7 +123,7 @@ export default function MapCardList({
               type="button"
               onClick={onResetAll}
               data-testid="map-card-list-reset"
-              className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("map.card_list.empty.reset_filters")}
             </Pressable>

@@ -9,16 +9,17 @@ import { QUEUES } from "@/app/[locale]/admin/queues";
  * `null` → "nothing to show" on the home (a false all-clear), so key drift
  * between admin/queues.js and admin_dashboard.py has to go red here, not in
  * production. The check is textual on purpose: the backend builds `stats` as a
- * literal dict, so `"<key>":` is the contract line itself.
+ * literal dict in `_stats`, so `"<key>":` is the contract line itself.
  */
 // MEH-3538: the stats dict moved from routers/admin_extra.py to this service.
 const ADMIN_EXTRA = readFileSync(
   resolve(__dirname, "../../backend/app/services/admin_dashboard.py"),
   "utf8",
 );
-// From `stats = {` to the dict's closing brace (4-space indent), so a key that
-// only appears in a LATER dict in the file cannot satisfy the check.
-const statsStart = ADMIN_EXTRA.indexOf("stats = {");
+// From the dict `_stats` returns to its closing brace (4-space indent), so a key
+// that only appears in a LATER dict in the file cannot satisfy the check.
+const statsFn = ADMIN_EXTRA.indexOf("def _stats(");
+const statsStart = statsFn < 0 ? -1 : ADMIN_EXTRA.indexOf("return {", statsFn);
 const statsEnd = ADMIN_EXTRA.indexOf("\n    }\n", statsStart);
 const statsBlock = ADMIN_EXTRA.slice(statsStart, statsEnd);
 

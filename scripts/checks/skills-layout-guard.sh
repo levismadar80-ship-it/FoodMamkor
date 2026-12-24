@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a skill is not hash-locked in skills-lock.json, or not
+#           mounted at its one canonical path (MEH-1055).
+#
 # skills-layout-guard.sh — every skill is hash-locked and mounted canonically
 # (MEH-1055), checked in Repo guards so it blocks a merge.
 #

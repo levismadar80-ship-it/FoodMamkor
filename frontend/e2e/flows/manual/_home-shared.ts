@@ -2,6 +2,7 @@
 // here verbatim from the former home.spec.ts (only `export` was added).
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { OWN_TILE, TILE_PNG } from "./_map-shared";
 import { layoutSettled } from "../_layout-settled";
 import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
@@ -414,7 +415,7 @@ const SCOPE_ALL_DECLARED = { vegan_scope: "all", vegetarian_scope: "all" };
 // MEH-4237: «כשרות מאומתת» is gated at one business with a checked
 // certificate (filter-taxonomy.js gateMin 1, the server's ?kosher filter), so
 // one row carries one, or the sheet has no kosher row to assert on.
-const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
+const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z", has_current_kashrut: true };
 // MEH-4476: «בלי תעודת כשרות» is gated at one business whose owner declared
 // no certificate (filter-taxonomy.js gateMin 1), so one other row carries it.
 const NO_KASHRUT_CERTIFICATE = { no_kashrut_certificate: true };
@@ -482,7 +483,7 @@ export type Seen = { producers: URL[]; search: URL[]; stats: number };
 
 /** Stub the one incidental external host the home page hits (mini-map tiles). */
 export async function stubTiles(page: Page): Promise<void> {
-  await page.route(/tile\.openstreetmap\.org\//, (route: Route) => route.fulfill({ status: 204, body: "" }));
+  await page.route(OWN_TILE, (route: Route) => route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }));
 }
 
 /**

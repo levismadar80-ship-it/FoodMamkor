@@ -53,9 +53,11 @@ They surface concretely the same patterns these principles guard against:
 | `PLR0913 max-args=5`, `C901 max-complexity=10`, `PLR0911 max-returns=6` | Ruff (backend) | exec §8 — same intent at the Python layer |
 | `PLR0915 max-statements=50`, `PLR0912 max-branches=12` | Ruff (backend) | exec §7 — keeps Python functions small enough to lazy-edit |
 
-Frontend ESLint is warn mode, held by `npm run lint:ratchet`; backend Ruff
-PL rules are errors with `per-file-ignores` naming their refactor ticket
-(MEH-444).
+The frontend rows above are warnings that no gate holds. What is held is how
+hard a function is to read: `sonarjs/cognitive-complexity`, limit 15, whose
+points over the limit may only go down (`npm run lint:ratchet`, blocking from
+30/12/2026, MEH-4467). Backend Ruff PL rules are errors with
+`per-file-ignores` naming their refactor ticket (MEH-444).
 
 The same ratchet (`scripts/checks/eslint-ratchet.mjs`, GATED list) also holds
 the design-system rules (MEH-3829): a raw `<button>`, `<select>`, `<textarea>`,
@@ -190,9 +192,12 @@ Forward-only — existing files retrofit only when otherwise edited.
 An agent reads a big file in slices and misses what is outside the slice.
 
 - **New source file ≤ 1,500 lines** — `scripts/checks/file-size-ratchet.sh`
-  fails above that (scans `backend/app`, `frontend/{app,components,lib}`, and
+  fails above that (scans `backend/app`, `frontend/{app,components,lib,hooks}`, and
   since 20/11 also `tests/`, `frontend/__tests__/`, `frontend/e2e/`, `scripts/`,
   `backend/scripts/`; only `lib/generated/` excluded).
+- **A PR adds at most 20 lines to a source file that ends over 1,000** (the same
+  guard; warns until 30/12/2026, then fails; Sapir 23/12). More goes in a file of
+  its own; a revert adds a `growth-ok: <why>` comment, which counts for that PR only.
 - **A file in `scripts/checks/file-size-baseline.txt` does not grow.** When a
   task touches one, put the new or changed part in its own module and import it
   (a router helper → `backend/app/services/`, a dashboard card → its own file).
@@ -202,6 +207,7 @@ An agent reads a big file in slices and misses what is outside the slice.
   before launch. **Exception (Sapir 20/11):** the 11 test/script files that were
   over the cap when tests joined the scan are split on purpose, mechanically
   (move whole groups, prove the same test IDs collect before and after).
+  **And (Sapir 23/12)** the five backend files that sat at the limit.
 - **How a test file was split (MEH-3540).** pytest: `tests/<stem>.py` imports
   its tests from `tests/_<stem>__pNN.py` (node ids unchanged; a test missing
   from that import list never runs, and `tests/test_meh3540_split_parts_collected.py`

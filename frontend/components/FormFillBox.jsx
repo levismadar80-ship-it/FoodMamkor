@@ -23,7 +23,9 @@
  * History:  MEH-3740 (creation, form=recipe) · MEH-3751 follow-up, 04/12
  *           (`producerId`: an admin building a business's event or
  *           experience reads its post through the admin route) · 04/12
- *           (`photo`: «או העלו צילום של המודעה», on the boxes about a post)
+ *           (`photo`: «או העלו צילום של המודעה», on the boxes about a post) ·
+ *           MEH-4467, 23/12 (`shortIntro`: one short line while closed, the
+ *           full intro moves inside; the event and experience forms)
  */
 
 import { useId, useRef, useState } from "react";
@@ -70,14 +72,16 @@ async function readPhoto(file, producerId) {
 }
 
 /**
- * @param {{ form: string, title: string, intro: string,
+ * @param {{ form: string, title: string, intro: string, shortIntro?: string,
  *   onDraft: (draft: Record<string, unknown>) => void,
  *   producerId?: string | null, photo?: boolean }} props
  *   producerId: an admin writing for this business (the admin route)
+ *   shortIntro: what the closed box says instead of `intro`
  *   photo: offer «או העלו צילום של המודעה» (the boxes about a post)
  */
-export default function FormFillBox({ form, title, intro, onDraft, producerId = null, photo = false }) {
+export default function FormFillBox({ form, title, intro, shortIntro = undefined, onDraft, producerId = null, photo = false }) {
   const t = useTranslations("page_fill");
+  const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
@@ -85,8 +89,14 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
   const [photoReading, setPhotoReading] = useState(false);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
+  const textId = `${panelId}-text`;
 
   const read = async (source = text) => {
+    if (source.trim().length < TEXT_MIN) {
+      setError(tMissing("text", { min: TEXT_MIN }));
+      document.getElementById(textId)?.focus();
+      return;
+    }
     setError("");
     setReading(true);
     try {
@@ -161,16 +171,17 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </Pressable>
           </h3>
-          <p className="text-sm text-fg-muted">{intro}</p>
+          <p className="text-sm text-fg-muted">{open ? intro : (shortIntro ?? intro)}</p>
         </div>
       </div>
       <div id={panelId} hidden={!open} className="space-y-3">
         <Textarea
+          id={textId}
           aria-label={title}
           rows={6}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
           disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
@@ -179,17 +190,17 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
               aria-hidden="true" data-testid={`form-fill-${form}-photo-input`}
               onChange={(e) => onPhoto(e.target.files?.[0])} />
-            <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+            <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("photo_reading")} disabled={photoReading || reading}
               leadingIcon={<Camera size={16} aria-hidden="true" />}
               onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`}>
-              {photoReading ? t("photo_reading") : t("photo")}
+              {t("photo")}
             </Button>
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
-            {reading ? t("reading") : t("read")}
+          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>
+            {t("read")}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
         </div>
