@@ -3903,7 +3903,7 @@
         "reset": "Reset"
       },
       "decided": "Handled requests ({count})",
-      "waiting": "{count} waiting"
+      "waiting": "{count, plural, one {# waiting} other {# waiting}}"
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
