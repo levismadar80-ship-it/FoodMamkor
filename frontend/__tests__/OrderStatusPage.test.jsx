@@ -304,9 +304,18 @@ describe("acting on the order", () => {
     expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
+    // MEH-4467: what the new sum and hour replace.
+    expect(screen.getByTestId("order-proposal-was-total").textContent).toBe("במקום 56 ₪");
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום .*09:00–10:00/);
     await act(async () => fireEvent.click(screen.getByTestId("order-accept")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/accept-change", { token: TOKEN }, { _noAuth: true });
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it("a proposal that changes neither sum nor hour says nothing about before (MEH-4467)", () => {
+    show(order({ status: "change_proposed", proposal: { slot_start: "2026-11-20T07:00:00Z", slot_end: "2026-11-20T08:00:00Z", total_agorot: null, note: "אין לנו קינמון" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+    expect(screen.queryByTestId("order-proposal-was-time")).toBeNull();
   });
 
   it("a refused action shows the server's Hebrew reason", async () => {

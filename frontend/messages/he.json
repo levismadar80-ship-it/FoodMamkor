@@ -1572,6 +1572,7 @@
         "max_each": "עד {count} מכל מוצר"
       },
       "order_sheet": {
+        "lines_fold": "{count, plural, one {מוצר אחד} two {שני מוצרים} other {# מוצרים}} בהזמנה",
         "free_line": {
           "open": "הוספת פריט שלא בתפריט",
           "hint": "הזמינו אצלכם משהו מיוחד? מוסיפים אותו כאן, עם המחיר שסיכמתם.",
@@ -12231,6 +12232,7 @@
     "error_rate_limited": "יותר מדי ניסיונות. נסו שוב עוד מעט."
   },
   "order_status": {
+    "instead_of": "במקום {value}",
     "title": "ההזמנה שלכם",
     "progress": {
       "label": "מצב ההזמנה",
