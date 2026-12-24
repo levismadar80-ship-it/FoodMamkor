@@ -7403,7 +7403,7 @@
             "i0": "You can ask customers to pay in advance or leave a deposit, and the money goes straight to you.",
             "i1": "You can add staff to your account, so they manage orders with you.",
             "i2": "You can list in your shop which other shops sell your products.",
-            "i3": "Customers can set up a standing order that reaches you every week for approval.",
+            "i3": "Customers can set up a standing order that reaches you every week.",
             "i4": "When a product sells out, customers tap \"Let me know when it is back\" and get an email when it returns.",
             "i5": "Every week we email you your shop's numbers.",
             "i6": "You can select several orders in the orders tab and confirm them all, or mark them ready for pickup, in one tap.",
@@ -7466,7 +7466,7 @@
           "v1_5_21": {
             "i0": "«This week's menu»: the orders tab now has a ready message with what can be ordered this week and an order link, to send on WhatsApp to customers, a group or your status.",
             "i1": "How far ahead: for each product you can set how many days ahead it must be ordered, and customers can only pick a time far enough away.",
-            "i2": "Customers can tick «Order this again every week», and the same order reaches you every week to approve. You can stop it from the order card."
+            "i2": "Customers can tick «Order this again every week», and the same order reaches you every week. You can stop it from the order card."
           },
           "v1_5_18": {
             "i0": "Daily stock: set how many of each product can be ordered per day, and customers see «2 left» as it runs out. Above your orders there is now «What to prepare» for each day of the coming week."
@@ -11758,7 +11758,7 @@
         "label": "The shops that also sell your products"
       },
       "standing_orders": {
-        "label": "Standing orders: a regular customer orders once, and the order reaches you every week to approve"
+        "label": "Standing orders: a regular customer orders once, and the order reaches you every week"
       },
       "restock_alerts": {
         "label": "A \"Notify me when it's back\" button on sold-out products"
@@ -12081,7 +12081,7 @@
     "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and they get every order with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",
     "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your shop. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
-    "share_repeat": "Have regular customers? Tell them that once they sign in, they can tick “Order this again every week” in the order form. The order will reach you every week on the same day and at the same time, and you approve it like any order.",
+    "share_repeat": "Have regular customers? Tell them that once they sign in, they can tick “Order this again every week” in the order form. The order will reach you every week on the same day and at the same time.",
     "faq_title": "Questions",
     "faq_whatsapp_q": "I already take orders on WhatsApp",
     "faq_whatsapp_a": "WhatsApp stays, and our messages reach you there too. The difference is that every order arrives in order: what was ordered, for which day, with the price already worked out. It does not get lost among chats, and it waits in the list until you answer.",
@@ -12633,7 +12633,7 @@
     }
   },
   "order_repeat": {
-    "shop_line": "Buy here every week? Order once from an account on the site, and the order is sent again every week. You can stop whenever you like.",
+    "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",
     "sheet_label": "Order this again every week",
     "sheet_hint": "Every {day} at {time} we'll send the business the same order to confirm. You can stop it any time from the order page.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",
