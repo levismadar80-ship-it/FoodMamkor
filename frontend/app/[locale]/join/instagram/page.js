@@ -6,6 +6,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import { JOIN_INSTAGRAM_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene } from "@/components/join/JoinCompareScene";
+import JoinFaqRow from "@/components/join/JoinFaqRow";
 import JoinCompareTable from "@/components/join/JoinCompareTable";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import BackLink from "@/components/ui/BackLink";
@@ -25,8 +26,8 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           side of every topic, theirs included.
  * Touches:  nothing: a static server page (the choice is a client island).
  * Does NOT: own the short blocks on /join and /join/tools
- *           (components/join/JoinCompare.jsx) or the price answer
- *           (join.faq.a_cost, numbers from lib/pricing.js).
+ *           (components/join/JoinCompare.jsx) or the price numbers
+ *           (lib/pricing.js; the full list is /join/pricing).
  * Related:  app/[locale]/join/page.js and join/tools/page.js (link here).
  * History:  MEH-4574 (creation, 24/12/2026; redrawn the same day after Sapir's
  *           «זה לא השוואה מספיק טובה»: the own-site comparison, a scene of
@@ -50,22 +51,23 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 export const instant = false;
 
 // The side each topic favours. Not a scoreboard to win: the rows the other side
-// takes are what an owner checks first. `null` = the closing «what it suits» row.
+// takes are what an owner checks first. `null` = no clear advantage, and the closing «what it suits» row.
 const COMPARISONS = [
   {
     value: "social",
     Scene: ChatScene,
     steps: ["open", "link", "post"],
-    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", contact: "other", best: null },
+    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", payment: null, contact: "other", best: null },
+    faq: ["price", "weekly", "address", "workshops", "leave"],
   },
   {
     value: "site",
     Scene: HandoffScene,
     steps: ["import", "photos", "button"],
     rows: { found: "ours", payment: "other", design: "other", cost: "ours", update: "other", best: null },
+    faq: ["system", "google", "stock", "shipping", "leave"],
   },
 ];
-const SENTENCE_END = /(?<=\.)\s+/;
 const SHOP_SHOT = "/images/join/shop-top.webp";
 const MAP_SHOT = "/images/join/clip-found-poster.webp";
 const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
@@ -102,7 +104,7 @@ function HeroShots({ alt }) {
 
 /** One comparison: the answer, the same moment on both sides, the table, the steps. */
 function Comparison({ comparison, t, sampleLabel }) {
-  const { value, Scene, steps, rows } = comparison;
+  const { value, Scene, steps, rows, faq } = comparison;
   const tOne = (/** @type {string} */ key) => t(`${value}.${key}`);
   const headingId = `join-compare-${value}-heading`;
   return (
@@ -145,17 +147,26 @@ function Comparison({ comparison, t, sampleLabel }) {
           ))}
         </ol>
       </section>
+      <section>
+        <SectionHeading className="mb-5 text-balance">{t("faq_title")}</SectionHeading>
+        <div className="max-w-3xl space-y-3">
+          {faq.map((key) => (
+            <JoinFaqRow key={key} title={tOne(`faq.${key}.q`)} testId={`join-compare-faq-${value}-${key}`}>
+              <p className="leading-relaxed text-pretty text-text/85">{tOne(`faq.${key}.a`)}</p>
+            </JoinFaqRow>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
 
 /**
  * The price answer: free today first and larger, then what comes later, a
- * sentence to a row. The words stay join.faq.a_cost, only split. On a phone the
+ * sentence to a row, with the percent and the monthly price. On a phone the
  * button comes last; on a desktop it sits under the answer, next to the card.
  */
-function Cost({ title, text, linkLabel, children }) {
-  const [now, ...later] = text.split(SENTENCE_END);
+function Cost({ title, now, later, linkLabel, children }) {
   return (
     <section className={`${WRAP} grid gap-6 py-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-instagram-cost">
       <div>
@@ -229,7 +240,7 @@ export default async function JoinInstagramPage({ params }) {
         />
       </div>
 
-      <Cost title={t("faq.q_cost")} text={t("faq.a_cost", pricingValues)} linkLabel={tPricing("link_full")}>
+      <Cost title={t("faq.q_cost")} now={t("instagram.cost.now")} later={["fee", "sub", "own", "money", "notice"].map((key) => t(`instagram.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
         <BusinessCtaLink
           href="/register/producer"
           trackPlacement="join-instagram"

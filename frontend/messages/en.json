@@ -6197,7 +6197,7 @@
     },
     "instagram": {
       "h1": "You already have Instagram or a website. Why Mehamakor too?",
-      "lead": "You don't have to give up what works for you. On Mehamakor people look for food from local businesses, by product and by area. A shop here gives people who don't know you yet a way to reach you.",
+      "lead": "Mehamakor is a site where people look for food from local businesses, by product and by area. You don't have to give up what already works for you. With a shop here, people who don't know you yet can find you too.",
       "pick_label": "What do you already have?",
       "tab_social": "Instagram or WhatsApp",
       "tab_site": "A website or online shop",
@@ -6205,7 +6205,7 @@
       "col_social": "Instagram or WhatsApp",
       "col_site": "The site you already have",
       "col_page": "Mehamakor",
-      "legend": "The mark shows which side has the advantage on each topic.",
+      "legend": "The mark shows who has the advantage. A topic with no mark has no clear advantage.",
       "stronger": "Advantage",
       "social": {
         "answer_title": "Can I sell only on Instagram or WhatsApp?",
@@ -6229,7 +6229,7 @@
           },
           "found": {
             "topic": "How people reach you",
-            "other": "They follow you, or see a post someone shared",
+            "other": "They follow you, are in your group, or see a post someone shared",
             "ours": "They search for a product or city, or look at the map"
           },
           "prices": {
@@ -6240,7 +6240,12 @@
           "orders": {
             "topic": "How to order",
             "other": "By message, and you answer each person",
-            "ours": "In a form with pickup and delivery times, if you turn it on. Payment and delivery are directly with you"
+            "ours": "In a form with pickup and delivery times, if you turn it on"
+          },
+          "payment": {
+            "topic": "Payment and delivery",
+            "other": "You agree with each customer by message",
+            "ours": "Customers pay you directly, not on the site. Delivery is up to you too"
           },
           "contact": {
             "topic": "Everyday contact",
@@ -6259,14 +6264,36 @@
           "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check and publish.",
           "link": "Put the shop link in your Instagram bio and in the WhatsApp group description.",
           "post": "Keep posting as usual, and when someone asks about a price or your hours, send the link."
+        },
+        "faq": {
+          "price": {
+            "q": "I have no fixed price. What do I write?",
+            "a": "Leave the price empty and the shop shows “Price on request”. You can also set how many days ahead people need to order."
+          },
+          "weekly": {
+            "q": "What I have changes every week. Do I rebuild everything?",
+            "a": "No. From your phone, update only what changed and mark a product that ran out. If you keep prices in a Google Sheet, you can update them all with one tap."
+          },
+          "address": {
+            "q": "I don't want to publish my address",
+            "a": "You can choose an approximate location. Then only the town and a pin in the area are shown, without the address."
+          },
+          "workshops": {
+            "q": "I run workshops and have no products. Does it fit?",
+            "a": "Yes. You can publish workshops and take sign-ups without any products in the shop."
+          },
+          "leave": {
+            "q": "What if I want to leave?",
+            "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
+          }
         }
       },
       "site": {
         "answer_title": "I already have an online shop. Do I need another one?",
-        "answer": "Your site stays the main place. The shop on Mehamakor is for people looking for food in your area who don't know your name yet. You can choose to have its main button lead straight to your site. If you have no room for more orders, you can skip it.",
+        "answer": "Your site stays the main place. The shop on Mehamakor is for people looking for food in your area who don't know your name yet. You can choose to have its main button lead straight to your site. If you can't take more orders, you don't need another shop.",
         "scene_title": "Someone is looking for challah in Zichron Yaakov",
-        "scene_other": "From there they go to you",
-        "scene_ours": "They find you on Mehamakor",
+        "scene_other": "And go on to your site",
+        "scene_ours": "People can find you on Mehamakor",
         "product": "Braided challah for Shabbat",
         "place": "Zichron Yaakov",
         "button": "Order on the business's site",
@@ -6276,34 +6303,34 @@
         "table_title": "Your site and Mehamakor, topic by topic",
         "rows": {
           "found": {
-            "topic": "How people reach you",
-            "other": "They know the name, search Google or see your ad",
-            "ours": "They search for a product or city, or look at the map"
+            "topic": "How people who don't know you arrive",
+            "other": "From a Google search or your ads",
+            "ours": "From a search for a product or city, or from the map"
           },
           "payment": {
             "topic": "Payment",
-            "other": "Customers can pay on the site, if you set up payments",
-            "ours": "No payment on the site. Customers pay you directly"
+            "other": "Customers can pay on your site, if you set up payments",
+            "ours": "No payment on Mehamakor. Customers pay you directly"
           },
           "design": {
-            "topic": "Address and design",
+            "topic": "Web address and design",
             "other": "Your own address and design",
             "ours": "An address inside Mehamakor, and a design similar to all shops"
           },
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Orders on your own site don't count toward the commission"
+            "ours": "The shop is free. Later there will be a commission on orders on Mehamakor, but not on orders on your site"
           },
           "update": {
             "topic": "Updating prices",
             "other": "You update your site",
-            "ours": "You need to update here too. From a Google Sheet it takes one tap"
+            "ours": "You need to update here too. From a Google Sheet you can update all the prices with one tap"
           },
           "best": {
             "topic": "What it suits",
-            "other": "Selling to people who already reached you",
-            "ours": "Reaching people who don't know you yet"
+            "other": "Selling on your own site, with a cart and payment",
+            "ours": "Being in one more place, by product and area"
           }
         },
         "steps_title": "How to add Mehamakor to your site",
@@ -6312,7 +6339,38 @@
           "photos": "Add photos. They don't move over from your site by themselves.",
           "button": "Choose where the main button leads: your site, WhatsApp or the phone."
         },
-        "note": "This comparison was checked in December 2026. Shopify and WooCommerce belong to other companies, and Mehamakor is not connected to them."
+        "note": "This comparison was checked in December 2026. Shopify and WooCommerce belong to other companies, and Mehamakor is not connected to them.",
+        "faq": {
+          "system": {
+            "q": "My site isn't on Shopify or WooCommerce. Will it work?",
+            "a": "Paste the link anyway. If we can't read the products from it, you can upload a photo of the menu, an Excel file or a Google Sheet."
+          },
+          "google": {
+            "q": "Will the shop on Mehamakor compete with my site on Google?",
+            "a": "It can appear on Google too, and nobody can know in advance which comes first. People who reach it can go on to your site."
+          },
+          "stock": {
+            "q": "Does stock update by itself?",
+            "a": "No. If a product runs out on your site, you need to mark it here too."
+          },
+          "shipping": {
+            "q": "We ship nationwide. Does it still fit?",
+            "a": "Yes. Mark “nationwide delivery”, and the shop also shows up for people looking for delivery to another city."
+          },
+          "leave": {
+            "q": "What if I want to leave?",
+            "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
+          }
+        }
+      },
+      "faq_title": "Questions businesses ask",
+      "cost": {
+        "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
+        "fee": "After the launch period there will be a {percent}% commission on product orders and paid sign-ups received through Mehamakor. In a month when they total less than ₪{threshold} there is no commission. From ₪{threshold} up, it applies to the whole total.",
+        "sub": "You will be able to choose a subscription of ₪{monthly} a month, and then the commission is {subPercent}%. The subscription is paid in a month without orders too.",
+        "own": "There is no commission on orders by WhatsApp, by phone or on your own site.",
+        "notice": "We will tell you in writing {noticeDays} days before we start charging.",
+        "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
       }
     },
     "compare": {
