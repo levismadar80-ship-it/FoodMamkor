@@ -61,6 +61,12 @@ describe("/join/instagram", () => {
     }
   });
 
+  it("marks both pictures as a sample business, so nobody takes its name or badge for a real one", async () => {
+    await renderPage();
+    const tags = screen.getAllByTestId("join-sample-label");
+    expect(tags.map((el) => el.textContent)).toEqual([he.join.features.sample_label, he.join.features.sample_label]);
+  });
+
   it("answers the price with its commission and links to the price list and sign-up", async () => {
     await renderPage();
     const cost = screen.getByTestId("join-instagram-cost");

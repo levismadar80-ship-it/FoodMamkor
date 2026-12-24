@@ -63,6 +63,15 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.join_instagram", path: JOIN_INSTAGRAM_PATH });
 }
 
+/** The same mark /join puts on its clip: the shop in the pictures is a sample, its name and badge included. */
+function SampleTag({ label, place }) {
+  return (
+    <span aria-hidden="true" data-testid="join-sample-label" className={`absolute ${place} rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text`}>
+      {label}
+    </span>
+  );
+}
+
 /** The page's picture: the sample shop, with the map it is found on behind it. */
 function HeroShots({ alt }) {
   return (
@@ -70,8 +79,9 @@ function HeroShots({ alt }) {
       <div className={`${SHOT_FRAME} end-[6%] top-[30%] aspect-[39/60] w-[42%]`}>
         <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 190px, 42vw" className="object-cover object-top" />
       </div>
-      <div className={`${SHOT_FRAME} start-[6%] top-[8%] aspect-[780/946] w-[62%]`}>
+      <div className={`${SHOT_FRAME} start-[6%] top-[8%] aspect-[780/870] w-[62%]`}>
         <Image src={SHOP_SHOT} alt={alt} fill priority sizes="(min-width: 1024px) 280px, 62vw" className="object-cover object-top" />
+        <SampleTag label={alt} place="top-2 start-2" />
       </div>
     </div>
   );
@@ -133,6 +143,7 @@ function UsingBoth({ t }) {
         </div>
         <div className="relative mx-auto aspect-[780/1074] w-full max-w-xs overflow-hidden rounded-xl border border-border bg-surface-card lg:max-w-sm">
           <Image src={PRODUCTS_SHOT} alt={t("features.sample_label")} fill sizes="(min-width: 1024px) 384px, 320px" className="object-cover object-top" />
+          <SampleTag label={t("features.sample_label")} place="bottom-2 end-2" />
         </div>
       </div>
     </section>
