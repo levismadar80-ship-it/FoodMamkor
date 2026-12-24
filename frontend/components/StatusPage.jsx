@@ -28,9 +28,9 @@ import Pressable from "@/components/ui/Pressable";
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
-  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 const SECONDARY =
-  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 
 function Action({ action, className }) {
   if (!action) return null;
@@ -42,7 +42,7 @@ function Action({ action, className }) {
     );
   }
   return (
-    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} disabled={action.disabled} data-testid={action.testid} className={className}>
       {action.label}
     </Pressable>
   );
@@ -54,7 +54,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string, disabled?: boolean }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,

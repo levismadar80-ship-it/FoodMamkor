@@ -27,7 +27,6 @@ const EDIT_HREF = "/producer/dashboard/edit?group=location";
  */
 export default function HolidayHoursConfirmClient({ token, choice }) {
   const t = useTranslations("producer.holiday_hours");
-  const tReminders = useTranslations("cart_reminder_unsubscribe");
   const tFresh = useTranslations("page_freshness");
   const tErr = useTranslations("error");
   const { status, send, result } = useEmailLinkAction(
@@ -58,7 +57,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
       );
     }
     return (
-      <StatusPage icon="seed" title={choice === "stop" ? tReminders("success_title") : t("done_title")} body={texts.done} primary={home} testid="holiday-hours-done" />
+      <StatusPage icon="seed" title={choice === "stop" ? t("done_stop_title") : t("done_title")} body={texts.done} primary={home} testid="holiday-hours-done" />
     );
   }
   if (status === "refused") {

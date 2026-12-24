@@ -142,7 +142,8 @@ export default function CancelRegistrationClient({ token }) {
       title={t(title, { title: info.title })}
       primary={{
         label: busy ? t("cancelling") : t(confirm),
-        onClick: busy ? undefined : cancel,
+        onClick: cancel,
+        disabled: busy,
         testid: "registration-cancel-confirm",
       }}
       secondary={back}

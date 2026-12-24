@@ -551,7 +551,7 @@
     "try_again": "Error, please try again",
     "generic": "Something went wrong, try again",
     "retry": "Try again",
-    "dead_link_body": "The link may be incomplete. Open it again from the email, or write to us.",
+    "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or write to us.",
     "mapper": {
       "offline": "No internet connection. Check your network and try again.",
       "timeout": "The server is taking longer than usual. Try again in a moment.",
@@ -1860,6 +1860,7 @@
       "dead_body": "You can update your holiday hours from your dashboard.",
       "edit_hours": "Update holiday hours",
       "done_title": "Holiday hours updated",
+      "done_stop_title": "Reminders turned off",
       "already_set_body": "You can change them under «Other hours».",
       "refused_title": "We couldn't save the holiday hours",
       "refused_body": "You can update them under «Other hours».",

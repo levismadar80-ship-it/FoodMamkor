@@ -136,6 +136,7 @@ duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
 duplicate	2	התג הוסר
+duplicate	2	התזכורות הופסקו
 duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
