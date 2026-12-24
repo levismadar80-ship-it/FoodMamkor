@@ -173,6 +173,16 @@ describe("sendOnce", () => {
     for (const spy of spies) spy.mockRestore();
   });
 
+  it("still matches when the storage is full and holds an older order", async () => {
+    await keyOf({ customer_name: "רות" });
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const first = await keyOf();
+    expect(await keyOf()).toBe(first);
+    full.mockRestore();
+  });
+
   it("keeps the key past the server's ten minutes, so the server can say «already sent»; a day later it is a new order", async () => {
     const now = Date.UTC(2026, 10, 20, 8);
     const first = await keyOf({}, { now });

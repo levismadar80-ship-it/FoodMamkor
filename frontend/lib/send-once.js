@@ -41,25 +41,37 @@ const memory = new Map();
 /** Tests only: what a reload does to this module. */
 export const forgetSendMemory = () => memory.clear();
 
-/** @param {string} slot */
+/** @param {string} slot @returns {{ key: string, at: number, what: string } | null} */
 function readKept(slot) {
+  // Memory holds only what the storage refused, so it is the newer one.
+  if (memory.has(slot)) return JSON.parse(memory.get(slot) ?? "null");
   try {
     // eslint-disable-next-line no-restricted-syntax -- read when she taps send; never painted
-    return JSON.parse(localStorage.getItem(slot) ?? memory.get(slot) ?? "null");
+    return JSON.parse(localStorage.getItem(slot) ?? "null");
   } catch {
-    return JSON.parse(memory.get(slot) ?? "null");
+    return null;
   }
 }
 
-/** @param {string} slot @param {{ key: string, at: number, what: string } | null} kept */
+/** @param {string} slot @param {{ key: string, at: number, what: string }} kept */
 function writeKept(slot, kept) {
-  if (kept) memory.set(slot, JSON.stringify(kept));
-  else memory.delete(slot);
+  const text = JSON.stringify(kept);
   try {
-    if (kept) localStorage.setItem(slot, JSON.stringify(kept));
-    else localStorage.removeItem(slot);
+    localStorage.setItem(slot, text);
+    memory.delete(slot);
   } catch {
     // Blocked or full: the copy in memory holds until a reload.
+    memory.set(slot, text);
+  }
+}
+
+/** @param {string} slot */
+function dropKept(slot) {
+  if (memory.delete(slot)) return;
+  try {
+    localStorage.removeItem(slot);
+  } catch {
+    // Blocked: nothing was kept there.
   }
 }
 
@@ -109,7 +121,7 @@ export async function sendOnce({ kind, body, now = Date.now() }, post) {
   if (!same) writeKept(slot, { key, at: now, what });
   // Another tab may be waiting on a newer order by now: only this key goes.
   const settle = () => {
-    if (readKept(slot)?.key === key) writeKept(slot, null);
+    if (readKept(slot)?.key === key) dropKept(slot);
   };
   try {
     const result = await post({ ...body, idempotency_key: key });

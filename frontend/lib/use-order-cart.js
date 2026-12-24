@@ -232,8 +232,9 @@ export function useOrderCart(producer) {
         // Her own change is what is saved (an empty cart removes the entry);
         // never from the owner's preview, never before this business's menu.
         if (producerId && !preview && restoredFor.current === producerId) {
-          saveCart(producerId, next);
-          if (readSavedCart(producerId)) stored.current = producerId;
+          // Not saved (storage full): what is stored is older than her picks.
+          if (!saveCart(producerId, next)) stored.current = null;
+          else if (readSavedCart(producerId)) stored.current = producerId;
         }
         return next;
       });
