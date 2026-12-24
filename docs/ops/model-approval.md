@@ -28,7 +28,9 @@ from her today still needs none.
    SAPIR: ask her as usual.
 2. MODEL: start one fresh subagent on a stronger model than the author's
    (`model: fable`), with the text of `… brief <pr>`, the diff and the before
-   and after screenshots. Never the author, never the author's opinion.
+   and after screenshots as image files, every changed screen at both widths. A
+   claude.ai link is not enough: the judge cannot open it and must then answer
+   ASK HER (tried 24/12). Never the author, never the author's opinion.
 3. Post its three lines as they came, as one comment on the PR with nothing
    else in it. Never edit it: an edited or decorated verdict does not count.
 4. FIX: fix it, and run the model again on the new commit. ASK HER: ask her.
