@@ -442,7 +442,7 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
 BusinessNews = tuple[str, str, str]  # email-log kind, subject, body
 
 
-def _joins(count: int) -> str:
+def _joins_phrase(count: int) -> str:
     if count == 1:
         return "הצטרפות אחת"
     return "שתי הצטרפויות" if count == 2 else f"{count} הצטרפויות"
@@ -450,7 +450,7 @@ def _joins(count: int) -> str:
 
 def business_below_goal(title: str, joins: int, goal: int) -> BusinessNews:
     """Every drop, not the first one only: «אם היא תחזור ליעד, נודיע לכם»."""
-    now = f"יש בה {_joins(joins)}" if joins else "אין בה הצטרפויות"
+    now = f"יש בה {_joins_phrase(joins)}" if joins else "אין בה הצטרפויות"
     return (
         "group_buy_below_goal_business",
         f'מהמקור: קבוצת הרכישה "{title}" ירדה מתחת ליעד',
@@ -470,7 +470,7 @@ def business_back_at_goal(title: str, joins: int, group_buy_id: str) -> Business
         f'מהמקור: קבוצת הרכישה "{title}" חזרה ליעד',
         (
             "שלום,\n\n"
-            f'קבוצת הרכישה "{title}" חזרה ליעד: יש בה עכשיו {_joins(joins)}. '
+            f'קבוצת הרכישה "{title}" חזרה ליעד: יש בה עכשיו {_joins_phrase(joins)}. '
             "אפשר להמשיך בהכנות.\n\n"
             f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
             "בברכה,\nצוות מהמקור"
@@ -482,7 +482,7 @@ def business_closed_below_goal(title: str, joins: int, goal: int) -> BusinessNew
     if joins:
         were = "הייתה" if joins == 1 else "היו"
         text = (
-            f"המועד האחרון להצטרפות עבר, ו{were} בקבוצה {_joins(joins)} "
+            f"המועד האחרון להצטרפות עבר, ו{were} בקבוצה {_joins_phrase(joins)} "
             f"מתוך {goal} הנדרשות. היא לא יוצאת לפועל, ואין מה להכין. "
             "שלחנו על זה מייל למי שהצטרפו."
         )
