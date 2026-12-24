@@ -25,7 +25,8 @@ export default function OrderClosedNote({ order }) {
   return (
     <div className="space-y-2 text-fg-muted empty:hidden">
       {WITH_BODY.has(order.status) && <p data-testid="order-closed-body">{t(`${order.status}_body`)}</p>}
-      {order.slot_start && <p data-testid="order-was-for">{t("was_for", { day: dayLabel(handoverOf(order).start, locale) })}</p>}
+      {/* A parcel's slot is the day it leaves, not the order's day. */}
+      {order.slot_start && order.fulfilment !== "shipping" && <p data-testid="order-was-for">{t("was_for", { day: dayLabel(handoverOf(order).start, locale) })}</p>}
     </div>
   );
 }

@@ -87,7 +87,7 @@ describe("one approved headline per status", () => {
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
     ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
-    ["expired", "בית העסק לא ענה בזמן"],
+    ["expired", "הבקשה לא אושרה בזמן"],
     ["handed", "נמסר. בתיאבון."],
   ];
   it.each(cases)("%s", (status, text) => {

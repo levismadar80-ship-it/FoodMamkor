@@ -79,7 +79,7 @@ describe("a no-show on the buyer's page (MEH-3976)", () => {
   it("says she was marked as not coming, not that it was cancelled", () => {
     status({ status: "no_show" });
     expect(screen.getByTestId("order-headline").textContent).toBe(
-      "ההזמנה סומנה כלא נאספה",
+      "ההזמנה סומנה כלא נמסרה",
     );
   });
 });

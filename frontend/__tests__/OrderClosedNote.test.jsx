@@ -31,6 +31,11 @@ describe("OrderClosedNote (MEH-4467)", () => {
     expect(screen.getByTestId("order-closed-body").textContent).toBe("הבקשה בוטלה. לא חויבתם.");
   });
 
+  it("a parcel shows no day line", () => {
+    draw({ status: "handed", fulfilment: "shipping" });
+    expect(screen.queryByTestId("order-was-for")).toBeNull();
+  });
+
   it("an order with no time shows no day line", () => {
     draw({ status: "cancelled", slot_start: null });
     expect(screen.queryByTestId("order-was-for")).toBeNull();
