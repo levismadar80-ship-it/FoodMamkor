@@ -97,14 +97,16 @@ export default function GoogleProfileLink({ linked, onChange }) {
             <div className="flex-1 min-w-[12rem]">
               <Input
                 label={t("search_label")}
-                helperText={t("search_helper")}
+                aria-describedby="google-profile-query-hint"
                 value={query}
                 maxLength={SHARED.google_search_query_max}
                 onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
                 data-testid="google-profile-query"
               />
             </div>
-            <Button type="submit" size="sm" loading={busy} data-testid="google-profile-search">
+            {/* Not the field's own helper text: from sm the button lines up with the box. */}
+            <p id="google-profile-query-hint" className="basis-full sm:order-last text-xs text-fg-muted">{t("search_helper")}</p>
+            <Button type="submit" loading={busy} className="w-full sm:w-auto" data-testid="google-profile-search">
               {t("search")}
             </Button>
           </form>

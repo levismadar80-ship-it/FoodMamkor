@@ -34,6 +34,7 @@ import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -675,7 +676,7 @@ export default function ProducerGroupBuysPage() {
     const viewLink = (
       <Link
         href={`/group-buys/${gb.id}?preview=1`}
-        className="inline-flex items-center min-h-touch text-primary hover:underline"
+        className={buttonLook("outlined", "sm")}
       >
         {t("view_public")}
       </Link>
@@ -806,7 +807,7 @@ export default function ProducerGroupBuysPage() {
                   }))}
               />
             )}
-            <span className="ms-auto text-xs">{viewLink}</span>
+            <span className="ms-auto">{viewLink}</span>
           </div>
         )}
       </div>

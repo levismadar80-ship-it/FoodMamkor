@@ -53,10 +53,13 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
   // later in the stylesheet and wins at its breakpoint.
   const display = /(^|\s)(inline-)?(flex|grid)(\s|$)/.test(className) ? "" : "inline-flex";
   const align = /(^|\s)items-/.test(className) ? "" : "items-center";
+  // With a message under it, the row is as tall as its text, so the message sits
+  // as close as under a field; tap-area keeps the 44px for a finger.
+  const height = invalid ? "tap-area" : "min-h-touch md:min-h-8";
   const gap = /(^|\s)gap-/.test(className) ? "" : "gap-2";
   return (
     <label
-      className={`${display} ${align} ${gap} min-h-touch md:min-h-8 cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
+      className={`${display} ${align} ${gap} ${height} cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
     >
       <input
         type={radio ? "radio" : "checkbox"}

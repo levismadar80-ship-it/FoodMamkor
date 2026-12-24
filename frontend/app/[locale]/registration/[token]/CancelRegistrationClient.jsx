@@ -116,7 +116,7 @@ export default function CancelRegistrationClient({ token }) {
     <StatusPage
       testid="registration-cancel"
       icon="seed"
-      title={t("title", { title: info.title })}
+      title={t("title", { kind: info.kind, title: info.title })}
       body={
         <span className="numeric" data-testid="registration-cancel-when">
           {info.status === "interested" || leftInterest

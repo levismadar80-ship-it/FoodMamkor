@@ -18,6 +18,7 @@ import EventForm from "@/components/EventForm";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import { SkeletonForm } from "@/components/Skeleton";
 import DashboardPage from "@/components/ui/DashboardPage";
+import EditLoadError from "@/components/producer/EditLoadError";
 
 const LIST_HREF = "/producer/dashboard/events";
 
@@ -28,7 +29,8 @@ export default function EditEventPage() {
   const eventId = params?.id;
   const { user, loading: authLoading } = useAuth();
   const [event, setEvent] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(/** @type {any} */ (null));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
@@ -39,9 +41,14 @@ export default function EditEventPage() {
     api
       .get(`/events/${eventId}`)
       .then((r) => setEvent(r.data))
-      .catch(() => setError(t("not_found")));
+      .catch(setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, eventId]);
+  }, [user, authLoading, eventId, attempt]);
+
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   if (authLoading || !user) return null;
 
@@ -49,7 +56,7 @@ export default function EditEventPage() {
     <DashboardPage template="form" back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")}>
       {/* MEH-999: entered from the events list, so back goes there. */}
       {error ? (
-        <p className="text-fg-muted">{error}</p>
+        <EditLoadError error={error} missingText={t("not_found")} onRetry={retry} />
       ) : event ? (
         <EventForm
           mode="edit"

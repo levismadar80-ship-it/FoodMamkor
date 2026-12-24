@@ -490,7 +490,9 @@ export default function ProducerDashboardPage() {
   // `??` covers the render that sets the latch, before the new state is read.
   // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
   // setup checklist lives inside it — one card, not a welcome above a list.
-  const welcomeShown = slotOpen && welcome.show;
+  // A live business on a break: «באוויר, כדאי לשתף» would contradict the break.
+  const liveOnBreak = isApproved && savedAvailability === "on_vacation";
+  const welcomeShown = slotOpen && welcome.show && !liveOnBreak;
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   // Changes requested: the changes banner speaks; the welcome claims no stage,
   // so it never says «בבדיקה אצלנו» beside «צריך לתקן».

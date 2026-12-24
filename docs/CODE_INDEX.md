@@ -961,7 +961,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `MapBottomSheet.jsx` | — אין כותרת — |
 | `MapComponent.jsx` | <reference path="../types/browser-globals.d.ts" /> <reference path="../types/leaflet-plugins.d.ts" /> |
 | `MapProducerCard.jsx` | — אין כותרת — |
-| `MenuImport.jsx` | «העלו תפריט» on the products card (MEH-3430). The owner picks photos or a PDF of her menu, the server reads it with Claude and returns rows, she checks and … |
+| `MenuImport.jsx` | «העלאת תפריט» on the products card (MEH-3430). The owner picks photos or a PDF of her menu, the server reads it with Claude and returns rows, she checks and … |
 | `MenuReviewRow.jsx` | One product the menu reader found, editable before it is published (MEH-3430): name, description, price from/to, unit. … |
 | `MiniMap.jsx` | <reference path="../types/leaflet-plugins.d.ts" /> |
 | `MiniMapLazy.jsx` | The one way a page mounts MiniMap. Leaflet loads in the browser only (ssr: false), so until its chunk arrives this draws a placeholder of the map's exact box … |

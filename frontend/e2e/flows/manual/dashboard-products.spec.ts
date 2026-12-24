@@ -141,7 +141,7 @@ async function openProducts(page: Page) {
   await layoutSettled(card(page));
 }
 async function openAddForm(page: Page) {
-  await body(page).getByRole("button", { name: /הוסיפו מוצר/ }).first().click();
+  await body(page).getByRole("button", { name: /הוספת מוצר/ }).first().click();
   await expect(addForm(page).getByText("מוצר חדש", { exact: true })).toBeVisible();
 }
 const ERR = {
@@ -167,9 +167,9 @@ test.describe("products card — mount and add", () => {
     await expect(body(page).getByText("הוסיפו את המוצר הראשון שלכם")).toBeVisible();
     await expect(body(page).getByText("לחם מחמצת כוסמין")).toBeVisible();
     await expect(body(page).getByText("32\u00A0₪ לכיכר")).toBeVisible();
-    // The header «הוסיפו מוצר» is suppressed while empty (MEH-1097 F14): exactly one add affordance.
-    await expect(body(page).getByRole("button", { name: /הוסיפו מוצר/ })).toHaveCount(1);
-    await expect(body(page).getByRole("button", { name: "+ הוסיפו מוצר ראשון" })).toBeVisible();
+    // The header «הוספת מוצר» is suppressed while empty (MEH-1097 F14): exactly one add affordance.
+    await expect(body(page).getByRole("button", { name: /הוספת מוצר/ })).toHaveCount(1);
+    await expect(body(page).getByRole("button", { name: "+ הוספת מוצר ראשון" })).toBeVisible();
     await expect(body(page).getByTestId("top-product-hint")).toHaveText("הוסיפו מוצר כדי לבחור מוצר מוביל.");
   });
 
@@ -182,7 +182,7 @@ test.describe("products card — mount and add", () => {
     await addForm(page).getByLabel("שם המוצר").fill("טסט-טווח");
     await addForm(page).getByLabel(/^מחיר מ-/).fill("50");
     await addForm(page).getByLabel(/^מחיר עד/).fill("80");
-    await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
     await expect(page.getByText("המוצר נוסף")).toBeVisible();
     await expect(rowOf(page, "טסט-טווח")).toContainText("50\u00A0₪–80\u00A0₪") // no-break space before ₪, MEH-3816;
     expect(writes.map((w) => w.method)).toEqual(["POST"]);
@@ -197,7 +197,7 @@ test.describe("products card — mount and add", () => {
     await openAddForm(page);
     await addForm(page).getByLabel("שם המוצר").fill("טסט-יחיד");
     await addForm(page).getByLabel(/^מחיר מ-/).fill("45");
-    await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
     await expect(rowOf(page, "טסט-יחיד")).toContainText("45\u00A0₪");
     await expect(rowOf(page, "טסט-יחיד")).not.toContainText("–");
     expect(writes[0].body).toMatchObject({ name: "טסט-יחיד", price_min: 45, price_max: null });
@@ -210,7 +210,7 @@ test.describe("products card — mount and add", () => {
     await openProducts(page);
     await openAddForm(page);
     await addForm(page).getByLabel("שם המוצר").fill("טסט-עונה");
-    await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
     await expect(rowOf(page, "טסט-עונה")).toContainText("מחיר בפנייה");
     expect(writes[0].body).toMatchObject({ name: "טסט-עונה", price_min: null, price_max: null });
   });
@@ -243,7 +243,7 @@ test.describe("products card — add form validation", () => {
       await addForm(page).getByLabel("שם המוצר").fill("טסט-ולידציה");
       if (c.min !== "") await addForm(page).getByLabel(/^מחיר מ-/).fill(c.min);
       if (c.max !== "") await addForm(page).getByLabel(/^מחיר עד/).fill(c.max);
-      await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
+      await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
       await expect(addForm(page).getByText(c.msg)).toBeVisible();
       const posted = await expect.poll(() => writes.length, { timeout: 1_500 }).toBeGreaterThan(0).then(() => true).catch(() => false);
       expect(posted, "a client-side validation failure must not POST").toBe(false);
@@ -263,14 +263,14 @@ test.describe("products card — add form validation", () => {
     }
   });
 
-  // MT:MEH-295:19 — submit copy. Doc: «הוסיפי מוצר» / «מוסיפה...» (feminine); live: «הוסיפו מוצר» / «בהוספה…».
-  test("the submit reads «הוסיפו מוצר», and «בהוספה…» while the POST is in flight", async ({ page }) => {
+  // MT:MEH-295:19 — submit copy. Doc: «הוסיפי מוצר» / «מוסיפה...» (feminine); live: «הוספת מוצר» / «בהוספה…».
+  test("the submit reads «הוספת מוצר», and «בהוספה…» while the POST is in flight", async ({ page }) => {
     const writes: Rec[] = [];
     await stubEdit(page, [product({ id: 1, name: "חלה" })], writes, { postDelayMs: 1_200 });
     await openProducts(page);
     await openAddForm(page);
-    const submit = addForm(page).getByRole("button", { name: /^(הוסיפו מוצר|בהוספה…)$/ });
-    await expect(submit).toHaveText("הוסיפו מוצר");
+    const submit = addForm(page).getByRole("button", { name: /^(הוספת מוצר|בהוספה…)$/ });
+    await expect(submit).toHaveText("הוספת מוצר");
     await addForm(page).getByLabel("שם המוצר").fill("טסט-קופי");
     await addForm(page).getByLabel(/^מחיר מ-/).fill("12");
     await submit.click();
@@ -309,7 +309,7 @@ test.describe("products card — diet chips", () => {
     const vegan = addForm(page).getByRole("button", { name: "טבעוני" });
     await vegan.click();
     await expect(vegan).toHaveAttribute("aria-pressed", "true");
-    await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
     await expect(rowOf(page, "סלט טבעוני")).toBeVisible();
     expect(writes[0].body).toMatchObject({ is_vegan: true, is_gluten_free: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false });
   });
