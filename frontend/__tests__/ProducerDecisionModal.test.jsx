@@ -337,7 +337,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
   });
 
   it("MEH-4467: another admin decided first → the form closes, the list is read again, nothing says «rejected»", async () => {
-    const message = "מישהו כבר טיפל בעסק הזה. הרשימה עודכנה, כדאי לבדוק שוב";
+    const message = "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה";
     apiMock.post.mockRejectedValue({
       response: { status: 409, data: { detail: { code: "admin_business_status_changed", message, params: {} } } },
     });

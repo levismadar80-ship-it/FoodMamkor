@@ -83,7 +83,7 @@ def _producer_as_seen(
             status_code=409,
             detail=api_error_detail(
                 "admin_business_status_changed",
-                "מישהו כבר טיפל בעסק הזה. הרשימה עודכנה, כדאי לבדוק שוב",
+                "הפעולה לא בוצעה: מישהו כבר טיפל בעסק. הרשימה עודכנה",
             ),
         )
     return producer

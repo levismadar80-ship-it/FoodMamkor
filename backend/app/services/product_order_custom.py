@@ -84,7 +84,7 @@ def custom_request_too_soon_detail(first: date) -> dict[str, Any]:
     wrong for a business that asks for one day or two (MEH-4467)."""
     return api_error_detail(
         "custom_request_too_soon",
-        "בית העסק מקבל בקשות אישיות החל מ-{day}. צריך לבחור יום מאוחר יותר",
+        "בית העסק מקבל בקשות אישיות רק מ-{day} והלאה. צריך לבחור תאריך אחר",
         day=f"{first.day}/{first.month}",
     )
 
