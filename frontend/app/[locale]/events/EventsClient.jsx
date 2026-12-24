@@ -83,6 +83,7 @@ const EXPERIENCE_CATEGORY_KEYS = withAll(EXPERIENCE_CATEGORIES);
 // MEH-2847: clearing an already-empty selection keeps the SAME array, so it
 // is not a state change and does not refetch — as setCategory("") on "" was.
 const clearCategories = (prev) => (prev.length ? [] : prev);
+const ELSEWHERE_ROWS = 3;
 
 // MEH-2980: which hub tab a pathname names — null for anything else (tests
 // render on "/"). Works with or without the /en prefix.
@@ -637,7 +638,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : filteredToZero && searchQuery ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
-          <NoResults t={t} onReset={resetFilters} />
+          <>
+            <NoResults t={t} onReset={resetFilters} />
+            {/* 24/12/2026: what is on elsewhere, so a town or category with
+                nothing is not the end of the page. */}
+            {serverRows?.length > 0 && (
+              <section data-testid="events-elsewhere">
+                <SectionHeading size="content" className="leading-none pb-1.5">
+                  {isExp ? t("all_experiences_heading") : t("all_events_heading")}
+                </SectionHeading>
+                {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                ))}
+              </section>
+            )}
+          </>
         ) : datasetEmpty ? (
           <EmptyState tab={tab} t={t} businesses={initialBusinesses} />
         ) : view === "calendar" ? (

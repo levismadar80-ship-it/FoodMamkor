@@ -4721,6 +4721,8 @@
       "filter_city_placeholder": "שם עיר או יישוב",
       "loading_events": "טעינת אירועים…",
       "loading_experiences": "טעינת חוויות…",
+      "all_events_heading": "כל האירועים",
+      "all_experiences_heading": "כל החוויות",
       "empty_events_title": "כרגע אין אירועים קרובים",
       "empty_events_body": "כשבית עסק יפרסם אירוע, הוא יופיע כאן.",
       "empty_experiences_title": "חוויות חדשות בדרך",

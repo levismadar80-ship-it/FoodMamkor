@@ -4721,6 +4721,8 @@
       "filter_city_placeholder": "City or town name",
       "loading_events": "Loading events…",
       "loading_experiences": "Loading experiences…",
+      "all_events_heading": "All events",
+      "all_experiences_heading": "All experiences",
       "empty_events_title": "No upcoming events right now",
       "empty_events_body": "When a business publishes an event, it will appear here.",
       "empty_experiences_title": "New experiences on the way",

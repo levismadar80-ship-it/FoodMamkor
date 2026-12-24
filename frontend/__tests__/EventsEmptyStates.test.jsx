@@ -301,6 +301,16 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.queryByTestId("places-to-visit")).toBeNull();
     });
 
+    it("shows what is on elsewhere under the undo (24/12/2026)", async () => {
+      filteredRows = [];
+      params = { city: CITY };
+      setUrl(`/events?city=${CITY}`);
+      render(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />, { wrapper: FreshSwr });
+      const elsewhere = await screen.findByTestId("events-elsewhere");
+      expect(elsewhere.querySelectorAll("a[href*='/events/']").length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText("event 4")).toBeNull(); // three rows at most
+    });
+
     it("'clear filters' clears the tab's filters and the results come back", async () => {
       unfilteredRows = [row(1), row(2)];
       filteredRows = [];

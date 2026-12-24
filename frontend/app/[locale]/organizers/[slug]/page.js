@@ -29,6 +29,8 @@ import { brandNameFor } from "@/lib/constants";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { toEventEntry } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
+import { Link } from "@/i18n/navigation";
+import { buttonLook } from "@/components/ui/button-look";
 import { OrganizerPageSchema } from "@/lib/schemas";
 // MEH-3459: the business page's contact card — primary button + the round
 // channel icons — instead of this page's own button-and-pills copy.
@@ -145,6 +147,7 @@ export default async function OrganizerPage(props) {
   if (!organizer) notFound();
   const t = await getTranslations({ locale, namespace: "organizers.page" });
   const tList = await getTranslations({ locale, namespace: "events.list" });
+  const tDetail = await getTranslations({ locale, namespace: "events.detail" });
   const events = organizer.upcoming_events || [];
   const image = organizer.images?.[0];
   const initial = avatarInitial(organizer.name, "");
@@ -186,7 +189,7 @@ export default async function OrganizerPage(props) {
             <div
               aria-hidden="true"
               data-testid="organizer-cover-band"
-              className="w-full h-[96px] md:h-[140px] md:rounded-xl bg-green-50"
+              className="w-full h-[64px] md:h-[88px] md:rounded-xl bg-green-50"
             />
           )}
           {/* MEH-3018: share, where the recipe and business pages put it — the
@@ -261,9 +264,13 @@ export default async function OrganizerPage(props) {
             {t("events_heading")}
           </SectionHeading>
           {events.length === 0 ? (
-            <p className="text-fg-muted" data-testid="organizer-events-empty">
-              {t("empty")}
-            </p>
+            // 24/12/2026: a next step under the line, not a dead end.
+            <div data-testid="organizer-events-empty">
+              <p className="text-fg-muted">{t("empty")}</p>
+              <Link href="/events" className={`${buttonLook("outlined", "sm")} mt-3`}>
+                {tDetail("all_events")}
+              </Link>
+            </div>
           ) : (
             // MEH-2547: the same date-rail row as /events and the home preview.
             // The «who» line is dropped here — every row is this organizer's.

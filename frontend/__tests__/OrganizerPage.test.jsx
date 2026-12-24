@@ -110,7 +110,9 @@ describe("MEH-2461 organizer page", () => {
     respond(200, ORG);
     await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("שוק גלם");
-    expect(screen.getByTestId("organizer-events-empty").textContent).toBe("organizers.page.empty");
+    expect(screen.getByTestId("organizer-events-empty").querySelector("p").textContent).toBe("organizers.page.empty");
+    // A next step, not a dead end (24/12/2026).
+    expect(screen.getByTestId("organizer-events-empty").querySelector("a").getAttribute("href")).toContain("/events");
     expect(screen.queryByTestId("organizer-events")).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/organizers/gelem");
   });
