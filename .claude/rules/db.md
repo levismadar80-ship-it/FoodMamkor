@@ -52,8 +52,11 @@ It also runs forward, back and forward again on a copy of staging
 A new or dropped table needs no workflow edit: the CI step compares the
 migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
 MEH-4428; `EXPECTED_TABLES` is retired). CC may write
-revision files under `backend/alembic/versions/**`; apply is automatic on boot,
-and a revision waits for Sapir's OK (workflow rule 38).
+revision files under `backend/alembic/versions/**`; apply is automatic on boot.
+A revision does not wait for Sapir (23/12/2026: she no longer reviews them, and
+approved these checks in her place). It merges when both checks above are green
+and the rule-5a reviewer has read what no check compares: rows, and an UPDATE
+that overwrites values.
 
 חריג merge-revision ריק — ראו ADR-025 Amendment 18/07/2026.
 

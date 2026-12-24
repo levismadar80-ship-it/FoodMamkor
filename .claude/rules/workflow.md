@@ -275,7 +275,7 @@ Numbered plan → `go` → one chunk → `go <chunk>` per chunk.
 That is for work that arrives without a queue card. A queue card in these
 domains is RED under ADR-032: autonomous, but only with the proof obligations
 of ADR-032 §2 (the §2.5 reviewer runs before the merge) and inside the hard
-stops of §3; an Alembic revision still waits for Sapir's OK (rule 38).
+stops of §3; an Alembic revision waits for its two CI checks, not for Sapir ([db.md](./db.md)).
 
 ### LOW-RISK — end-to-end with single review
 
