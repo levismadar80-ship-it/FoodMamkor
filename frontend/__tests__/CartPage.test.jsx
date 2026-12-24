@@ -225,10 +225,30 @@ describe("/cart", () => {
     }
   });
 
+  it("the total rolls to the new sum (23/12)", async () => {
+    const rolled = [];
+    Element.prototype.animate = function animate() { rolled.push(this); return { finished: new Promise(() => {}) }; };
+    Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 8, height: 20 });
+    try {
+      saveCart(BAKERY, { [BREAD]: 1 });
+      show(<CartClient />);
+      const total = await screen.findByTestId("cart-total");
+      expect(rolled).toHaveLength(0);
+      fireEvent.click(screen.getByTestId("order-plus"));
+      await waitFor(() => expect(rolled.length).toBeGreaterThan(0));
+      expect(rolled.every((el) => total.contains(el))).toBe(true);
+    } finally {
+      delete Element.prototype.animate;
+      delete Range.prototype.getBoundingClientRect;
+    }
+  });
+
   it("0 carts: the empty state, with a way to the businesses", async () => {
     show(<CartClient />);
     expect(await screen.findByText(he.cart.empty_title)).toBeTruthy();
-    expect(screen.getByRole("link", { name: he.my_orders.empty_cta }).getAttribute("href")).toBe("/producers");
+    // One way on, at the end of the page (the message itself has no button).
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
+    expect(screen.getByRole("link", { name: he.empty_pages.all })).toBeTruthy();
     expect(screen.queryByTestId("cart-list")).toBeNull();
   });
 

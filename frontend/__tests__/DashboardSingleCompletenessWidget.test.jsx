@@ -94,6 +94,8 @@ vi.mock("@phosphor-icons/react", () => ({
   // (share-locked hint); both mount on the no-activity / locked paths.
   Sparkle: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
+  MagnifyingGlass: (p) => <span {...p} />,
+  CaretDown: (p) => <span {...p} />,
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));

@@ -28,7 +28,7 @@ export const DASHBOARD_PLACES = Object.freeze({
   qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 880 },
   google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 284 },
   insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 996 },
-  request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review.webp`, width: 748, height: 588 },
+  request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review.webp`, width: 748, height: 620 },
   products: { href: "/producer/dashboard/edit#products", labelKey: "settings.products.section_heading", image: `${SHOTS}/edit-products.webp`, width: 748, height: 1272 },
   description: { href: "/producer/dashboard/edit#bio", labelKey: "dashboard.producer.description_card.heading", image: `${SHOTS}/edit-bio.webp`, width: 748, height: 1272 },
   images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },

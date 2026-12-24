@@ -123,6 +123,7 @@ DRAFT_FIELDS = (
     "instagram",
     "website",
     "facebook",
+    "tiktok",
     "contact_email",
     "primary_contact_method",
     "whatsapp_group",

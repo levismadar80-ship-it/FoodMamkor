@@ -20,6 +20,9 @@
 
 import { copyText as copyClipboard } from "@/lib/clipboard";
 
+/** Is there a share sheet here? For a screen that shows its share button only then (MEH-4783). */
+export const hasShareSheet = () => typeof navigator !== "undefined" && Boolean(navigator.share);
+
 /**
  * Open the device share sheet.
  * @param {{title?: string, text?: string, url?: string}} data
@@ -61,8 +64,7 @@ export async function shareOrCopyText({ data, copyText }) {
   // With a sheet, wait for its answer; with none, go straight to the copy —
   // no await before the clipboard write, so it stays inside the user gesture
   // (Safari is strict about that).
-  const hasSheet = typeof navigator !== "undefined" && Boolean(navigator.share);
-  if (hasSheet) {
+  if (hasShareSheet()) {
     const outcome = await tryNativeShare(data);
     if (outcome !== "unavailable") return outcome;
   }

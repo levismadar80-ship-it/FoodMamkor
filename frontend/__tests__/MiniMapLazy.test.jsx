@@ -9,6 +9,7 @@ import { render } from "@testing-library/react";
 // navigation row.
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key) => `t:${key}`,
 }));
 
@@ -25,7 +26,7 @@ vi.mock("next/dynamic", () => ({
 // Just enough Leaflet for MiniMap's inline map to render in jsdom.
 vi.mock("react-leaflet", () => {
   const map = {
-    setView() {}, fitBounds() {}, invalidateSize() {}, on() {}, off() {},
+    getZoom: () => 14, project: () => ({ x: 0, y: 0 }), setView() {}, fitBounds() {}, invalidateSize() {}, on() {}, off() {},
     getContainer: () => document.createElement("div"),
     dragging: { enable() {}, disable() {} }, touchZoom: { enable() {}, disable() {} },
     doubleClickZoom: { enable() {}, disable() {} }, scrollWheelZoom: { enable() {}, disable() {} },
@@ -77,6 +78,7 @@ const CASES = [
     locations: [{ ...BRANCH, is_primary: true, precision: "approximate" }],
   }],
   ["navigation switched off", { lat: BRANCH.lat, lng: BRANCH.lng, name: "משק", showNavigation: false }],
+  ["a compact map in a form (MEH-2944)", { lat: BRANCH.lat, lng: BRANCH.lng, name: "משק", showNavigation: false, compact: true }],
   ["no usable point at all", { name: "משק", locations: [{ lat: 32.1, lng: 34.8, kind: "pickup" }] }],
 ];
 
@@ -85,6 +87,13 @@ describe("MiniMapLazy placeholder takes MiniMap's box (MEH-4452)", () => {
     const placeholder = shellOf(render(<MiniMapLazy {...props} />).container);
     const real = shellOf(render(<MiniMap {...props} />).container);
     expect(placeholder).toEqual(real);
+  });
+
+  it("a compact map is shorter on a phone and the usual height from sm up (MEH-2944)", () => {
+    const { container } = render(<MiniMapLazy lat={BRANCH.lat} lng={BRANCH.lng} name="משק" compact />);
+    const { frameClass } = shellOf(container);
+    expect(frameClass).toContain("h-52");
+    expect(frameClass).toContain(`sm:h-[${MINI_MAP_HEIGHT}px]`);
   });
 
   it("a renderable map reserves the frame in the placeholder (not an empty box)", () => {

@@ -98,7 +98,7 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
   // The tools page renders its quick links only after this read (tools/page.js:55-58).
   await page.route("**/producers/me/dashboard", (r) =>
     json(r, 200, { producer: { id: 7, name: "מאפיית שקד", slug: "shaked", status: "approved", availability_state: "accepting_orders", vacation_until: null }, stats: {} }));
-  // An approved business also gets the «בקשו ביקורת מלקוחה» card on the tools
+  // An approved business also gets the «בקשו ביקורת מלקוחות» card on the tools
   // tab (RequestReviewCard), which reads this on mount. Left unstubbed it hits
   // the real backend with the fake token → 401 → failed refresh → api.js
   // expires the session, and the next page renders for nobody.
@@ -155,6 +155,14 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
 
 const row = (page: Page, title: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
+
+/** What ended or was cancelled sits in a closed section at the end of the list. */
+async function openEnded(page: Page) {
+  const section = page.getByTestId("ended-section");
+  await hydrated(section.locator("summary"), "the ended section");
+  await section.locator("summary").click();
+  await expect(section).toHaveAttribute("open", "");
+}
 
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
@@ -220,6 +228,9 @@ test.describe("my events", () => {
     await expect(page.getByRole("heading", { level: 1, name: "האירועים שלי" })).toBeVisible();
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
     await expect(row(page, "יום פתוח במאפייה").getByText("פעיל", { exact: true })).toBeVisible();
+    // The cancelled one is folded away until the section is opened.
+    await expect(row(page, "סדנת מחמצת")).toHaveCount(0);
+    await openEnded(page);
     await expect(row(page, "סדנת מחמצת")).toBeVisible();
     await expect(row(page, "סדנת מחמצת").getByText("מבוטל", { exact: true })).toBeVisible();
   });
@@ -235,7 +246,7 @@ test.describe("my events", () => {
     await expect(page.getByLabel(/^כותרת/)).toHaveValue("יום פתוח במאפייה");
     await expect(page.getByLabel(/^תיאור/)).toHaveValue("בואו לראות איך נאפה הלחם, עם טעימות לכל המשפחה.");
     await expectDate(page.getByLabel(/^תאריך/), A().event_date as string);
-    await expectTime(timeField(page, /^שעה/), "18:00");
+    await expectTime(timeField(page, /^שעת התחלה/), "18:00");
     await expect(page.getByLabel("מיקום ספציפי", { exact: true })).toHaveValue("בחווה שלנו");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
     // The category field shows the Hebrew label, not the key (events.categories.market).
@@ -279,6 +290,7 @@ test.describe("my events", () => {
     await stubManage(page, [A(), B()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "סדנת מחמצת");
+    await openEnded(page);
     await expect(r).toBeVisible();
 
     const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
@@ -361,8 +373,8 @@ test("the address field carries exactly one label in both forms — one accessib
   expect(await evField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 
   await page.goto(`/producer/dashboard/experiences/${EX.approved}/edit`);
-  const exField = page.getByRole("combobox", { name: /^כתובת \(רק אתם וצוות מהמקור/ });
+  const exField = page.getByRole("combobox", { name: "כתובת מדויקת" });
   await expect(exField).toHaveCount(1);
-  await expect(page.getByText(/^כתובת \(רק אתם וצוות מהמקור/)).toHaveCount(1);
+  await expect(page.getByText("כתובת מדויקת", { exact: true })).toHaveCount(1);
   expect(await exField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 });

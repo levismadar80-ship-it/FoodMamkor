@@ -73,6 +73,8 @@ import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
+import { buttonLook } from "@/components/ui/Button";
+import { useCityLabel } from "@/lib/place-names-context";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -524,6 +526,7 @@ function DateTile({ at, locale }) {
 }
 
 function WhatsOnCard({ entry, labels }) {
+  const cityLabel = useCityLabel();
   const dated = entry.type === "event" || entry.type === "experience";
   const label = dated ? labels.category(entry) : null;
   const Icon = dated ? (CATEGORY_ICON[entry.category] ?? CalendarBlank) : null;
@@ -533,7 +536,7 @@ function WhatsOnCard({ entry, labels }) {
   // alone, so a long organizer name no longer truncates the city away. A card
   // with no label (group buy, basket) keeps the city on the muted line.
   const placeInLabel = Boolean(label && entry.city);
-  const meta = [entry.who, placeInLabel ? null : entry.city].filter(Boolean).join(" · ");
+  const meta = [entry.who, placeInLabel ? null : cityLabel(entry.city)].filter(Boolean).join(" · ");
   const price = labels.price(entry);
   return (
     <li
@@ -558,7 +561,7 @@ function WhatsOnCard({ entry, labels }) {
                 {placeInLabel && (
                   <>
                     {" · "}
-                    <span data-testid="whats-on-city">{entry.city}</span>
+                    <span data-testid="whats-on-city">{cityLabel(entry.city)}</span>
                   </>
                 )}
               </span>
@@ -621,7 +624,7 @@ function WhatsOnGroup({ group, first, labels }) {
           href={group.allHref}
           aria-label={`${labels.more}: ${group.heading}`}
           data-testid="whats-on-group-more"
-          className="inline-flex min-h-touch shrink-0 items-center rounded-full bg-primary/10 px-4 text-sm font-semibold text-primary hover:bg-primary/15 focus-ring"
+          className={`${buttonLook("secondary", "sm")} shrink-0`}
         >
           {labels.more}
         </Link>

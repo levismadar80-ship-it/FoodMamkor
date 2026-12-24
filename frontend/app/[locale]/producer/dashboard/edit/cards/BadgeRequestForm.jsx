@@ -84,10 +84,10 @@ export function BadgeRequestRow({ label, status, tone = "good", note }) {
 }
 
 /**
- * @param {{ needsPhoto: boolean, onSent: () => void }} options
+ * @param {{ needsPhoto: boolean, onSent: () => void, idPrefix: string, text: { placeholder: string, photoHint?: string } }} options
  * @param {(k: string) => string} t
  */
-function useRequestForm({ needsPhoto, onSent }, t) {
+function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   const [badgeCode, setBadgeCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -114,10 +114,15 @@ function useRequestForm({ needsPhoto, onSent }, t) {
     }
   };
 
-  // Not while a photo uploads: the request would leave without it.
-  const ready = Boolean(badgeCode) && !uploading && (!needsPhoto || Boolean(certUrl));
+  const stopAt = (/** @type {string} */ id, /** @type {string} */ message) => {
+    setError(message);
+    document.getElementById(id)?.focus();
+  };
   const submit = async () => {
-    if (!ready) return;
+    // Not while a photo uploads: the request would leave without it.
+    if (uploading) return;
+    if (!badgeCode) return stopAt(`${idPrefix}-badge-select`, text.placeholder);
+    if (needsPhoto && !certUrl) return stopAt(`${idPrefix}-cert-input`, text.photoHint || t("upload_label"));
     setSubmitting(true);
     setError("");
     try {
@@ -138,8 +143,8 @@ function useRequestForm({ needsPhoto, onSent }, t) {
   };
 
   return {
-    badgeCode, certUrl, uploading, submitting, submitted, error, ready, upload, submit,
-    pick: (/** @type {string} */ code) => { setBadgeCode(code); setSubmitted(false); },
+    badgeCode, certUrl, uploading, submitting, submitted, error, upload, submit,
+    pick: (/** @type {string} */ code) => { setBadgeCode(code); setSubmitted(false); setError(""); },
     dirty: Boolean(badgeCode || certUrl),
   };
 }
@@ -160,9 +165,10 @@ function PhotoField({ form, t, idPrefix }) {
             className="w-16 h-16 rounded-sm object-cover border border-border"
           />
         )}
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition rounded-sm focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
           <input
             type="file"
+            id={`${idPrefix}-cert-input`}
             accept="image/*"
             className="sr-only"
             onChange={form.upload}
@@ -195,7 +201,7 @@ function PhotoField({ form, t, idPrefix }) {
 export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = false, reportDirty, onSent }) {
   const t = useTranslations("dashboard.producer.kashrut");
   const labelOf = useBadgeCodeLabel();
-  const form = useRequestForm({ needsPhoto, onSent }, t);
+  const form = useRequestForm({ needsPhoto, onSent, idPrefix, text }, t);
 
   // A half-filled request form counts as unsaved work (page-level aggregate).
   useEffect(() => {
@@ -219,10 +225,10 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
         ))}
       </Select>
       <PhotoField form={form} t={t} idPrefix={idPrefix} />
-      {text.photoHint && form.badgeCode && !form.certUrl && (
+      {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}
-      <Button onClick={form.submit} disabled={form.submitting || !form.ready} variant="primary" size="sm">
+      <Button onClick={form.submit} disabled={form.submitting || form.uploading} variant="primary" size="sm">
         <span aria-live="polite" aria-atomic="true">
           {form.submitting ? t("submitting") : t("submit_cta")}
         </span>

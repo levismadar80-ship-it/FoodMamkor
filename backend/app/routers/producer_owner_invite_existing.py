@@ -291,6 +291,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
             _producer_approved_body(p_name, p_slug),  # type: ignore[arg-type]
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
+            kind="producer_approved",
         )
 
     db.refresh(locked)

@@ -172,11 +172,12 @@ describe("which buttons each card shows", () => {
       groupBuy({ id: "d", deadline: PAST }),
     ]);
     const cards = screen.getAllByTestId("manage-group-buy-card");
-    expect(cards.map(moves)).toEqual([
-      ["group-buy-action-cancel"],
-      ["group-buy-action-deliver", "menu:cancel"],
-      [],
-      ["group-buy-action-close"],
+    // Drawn in the page's order: what waits for her first, the finished one last.
+    expect(cards.map((card) => [card.dataset.groupBuyCard, moves(card)])).toEqual([
+      [uuidFor("d"), ["group-buy-action-close"]],
+      [uuidFor("b"), ["group-buy-action-deliver", "menu:cancel"]],
+      [uuidFor("a"), ["group-buy-action-cancel"]],
+      [uuidFor("c"), []],
     ]);
   });
 });

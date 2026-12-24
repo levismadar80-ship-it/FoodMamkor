@@ -32,6 +32,7 @@ const VOCAB = {
 const OTHER_MEANING = {
   "admin.help.topics.approved_actions.steps.3": "«מוחק לתמיד» — about deleting a business, not about price",
   "filter_axes.free_delivery.subtext": "«חינם תמיד» — what the buyer pays for delivery, not what a business pays Mehamakor",
+  "help.words.business.cost": "search words for /help, never shown: someone types «מנוי» and finds the price answer",
   "nav.opportunities": "«הזדמנויות» — the letters of «מנוי» sit inside the word; it is the tab name, not about price",
   "search.offers.heading": "«הזדמנויות», the same word as the tab",
 };
@@ -144,7 +145,8 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.trial_body", ["trialDays"]],
     ["terms.sections.pricing.trial", ["trialDays"]],
     ["terms.sections.pricing.threshold", ["threshold"]],
-    ["pricing.page.fee_note", ["threshold"]],
+    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
+    ["pricing.page.stay_note", ["threshold"]],
     ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);
@@ -178,7 +180,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(list.subscriberCommission.paidBookingPercent).toBeLessThan(list.commission.paidBookingPercent);
     expect(list.subscriberCommission.rescueBagFee).toBeLessThan(list.commission.rescueBagFee);
     // The break-even the docs quote (and a future note may show): at that amount the subscription is not dearer.
-    const breakEven = Number(pricingCopyValues(list).breakEven);
+    const breakEven = Number(pricingCopyValues(list).breakEven.replace(/,/g, ""));
     const plain = (breakEven * list.commission.paidBookingPercent) / 100;
     const subscribed = list.subscription.monthly + (breakEven * list.subscriberCommission.paidBookingPercent) / 100;
     expect(subscribed).toBeLessThanOrEqual(plain);
@@ -202,7 +204,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
         commission: { ...list.commission, paidBookingPercent: plain },
         subscriberCommission: { ...list.subscriberCommission, paidBookingPercent: reduced },
       });
-    expect(rates(3, 2.6).breakEven).toBe("12250");
+    expect(rates(3, 2.6).breakEven).toBe("12,250");
     // The same cost at 490, so cheaper from 500; 163.33 → 170.
     expect(rates(2, 1.8).breakEvenFees).toBe("500");
     expect(rates(3, 2.1).breakEvenFees).toBe("170");

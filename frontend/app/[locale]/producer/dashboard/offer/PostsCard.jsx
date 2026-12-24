@@ -36,6 +36,7 @@ import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
+import { SkeletonRows } from "@/components/Skeleton";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -295,7 +296,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             </Button>
           </div>
         )}
-        {!loadError && posts === null && <p className="text-sm text-fg-muted">{t("loading")}</p>}
+        {!loadError && posts === null && <SkeletonRows count={2} lines={2} label={t("loading")} />}
         {!loadError && posts?.length === 0 && (
           <p className="text-sm text-fg-muted" data-testid="posts-empty">
             {t("empty")}

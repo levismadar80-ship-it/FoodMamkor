@@ -18,7 +18,6 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import ChatWidget from "@/components/ChatWidget";
 import CookieBanner from "@/components/CookieBanner";
-import InstallPrompt from "@/components/InstallPrompt";
 
 // A controllable IntersectionObserver: the test decides what intersects.
 let observers = [];
@@ -148,41 +147,6 @@ describe("the cookie banner (MEH-3076)", () => {
     // The launcher re-scans on the DOM change.
     await waitFor(() => expect(launcher.hasAttribute("data-stepped-aside")).toBe(false));
     localStorage.removeItem("cookieConsent");
-  });
-});
-
-describe("the install card (Sapir 22/12)", () => {
-  const ua = navigator.userAgent;
-  afterEach(() => {
-    vi.useRealTimers();
-    Object.defineProperty(navigator, "userAgent", { value: ua, configurable: true });
-    localStorage.clear();
-  });
-
-  it("while the card is up the phone launcher steps aside; after closing it is back", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    mockMatchMedia(false);
-    localStorage.setItem("pwa_visits", "5");
-    Object.defineProperty(navigator, "userAgent", {
-      value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-      configurable: true,
-    });
-    render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <InstallPrompt />
-        <ChatWidget />
-      </NextIntlClientProvider>,
-    );
-    await act(async () => { vi.advanceTimersByTime(31000); });
-    const launcher = screen.getByTestId("chat-launcher");
-    const card = screen.getByRole("dialog", { name: he.modals.install_prompt.aria_label });
-    intersect(card, true);
-    expect(launcher.getAttribute("data-stepped-aside")).toBe("true");
-
-    fireEvent.click(within(card).getAllByRole("button")[0]);
-    await act(async () => {});
-    expect(screen.queryByRole("dialog", { name: he.modals.install_prompt.aria_label })).toBeNull();
-    expect(launcher.hasAttribute("data-stepped-aside")).toBe(false);
   });
 });
 

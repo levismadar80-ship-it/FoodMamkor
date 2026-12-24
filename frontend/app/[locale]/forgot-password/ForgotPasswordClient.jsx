@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import Input from "@/components/ui/Input";
 import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -13,6 +14,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
@@ -20,14 +23,25 @@ export default function ForgotPasswordClient() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // The page is kept alive on the way out: coming back after a typo in the
+  // address must find the field, not the old «sent» box.
+  const sentRef = useResetAfterSend(() => {
+    setSubmitted(false);
+    setEmail("");
+  });
+
+  const missing = useMissingFields([
+    { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },
+  ]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email) return;
+    if (missing.stop()) return;
     setError("");
     setLoading(true);
     try {
       await api.post("/auth/forgot-password", { email });
+      sentRef.current = true;
       setSubmitted(true);
     } catch {
       setError(t("auth.passwordRecovery.forgot.errors.send_failed"));
@@ -69,10 +83,12 @@ export default function ForgotPasswordClient() {
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-start">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
           {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
                 no label invented; recipe converges to the canon). */}
           <Input
+            id="forgot-email"
+            error={missing.of("forgot-email")}
             data-testid="forgot-email"
             type="email"
             autoComplete="email"
@@ -98,7 +114,7 @@ export default function ForgotPasswordClient() {
           <Button
             type="submit"
             data-testid="forgot-submit"
-            disabled={loading || !email}
+            disabled={loading}
             variant="primary" size="lg" className="w-full"
           >
             {loading

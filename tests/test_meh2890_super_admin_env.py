@@ -157,8 +157,9 @@ def test_a_case_variant_registered_by_someone_else_is_not_protected(
 
 
 def test_another_users_role_change_still_works(client, db, owner_configured):
-    """Control: the guard is about ONE account, not all admin actions."""
-    admin = make_user(db, role="admin")
+    """Control: the guard is about ONE account, not all admin actions. The
+    owner is the actor: only she decides who is an admin (Refs MEH-4467)."""
+    admin = make_user(db, role="admin", email=OWNER)
     other = make_user(db, role="consumer")
 
     r = client.put(

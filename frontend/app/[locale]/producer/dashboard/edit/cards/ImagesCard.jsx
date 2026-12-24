@@ -24,6 +24,7 @@ import IconButton from "@/components/ui/IconButton";
 import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -49,6 +50,7 @@ const LAST_PHOTO_GUARDED_STATUSES = new Set(["approved", "inactive"]);
 // Exported for isolation tests (EditTabImagesCard.test.jsx) — see CategoriesCard.
 export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.images");
+  const seen = useSeen(profile); // MEH-3625
   const seed = profile?.images || [];
   const [images, setImages] = useState(seed);
   const [uploading, setUploading] = useState(false);
@@ -126,7 +128,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       // PUT) so the checklist reflects it with no manual save. Removals keep the
       // explicit Save intent below (a mis-click shouldn't wipe a photo silently).
       try {
-        await api.put("/producers/me", { images: next });
+        const payload = { images: next };
+        seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
         onSave({ images: next });
         // MEH-2926: no timeout here. The upload saved on its own, so the
         // button below is disabled (nothing dirty) and a 3 s «נשמר» inside a
@@ -189,7 +192,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     try {
-      await api.put("/producers/me", { images });
+      const payload = { images };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ images });
       setSaved(true); // MEH-2926: shown under the grid until the next change
     } catch (err) {
@@ -290,7 +294,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       <Link
         href={PHOTO_GUIDE_PATH}
         data-testid="images-photo-guide-link"
-        className="inline-block mt-2 text-xs font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+        className="mt-1 inline-flex min-h-touch items-center text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
       >
         {t("guide_link")}
       </Link>
@@ -319,7 +323,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               <IconButton
                 onClick={() => removeImage(i)}
                 className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
-                label={t("remove_aria")}
+                label={`${t("remove_aria")} ${i + 1}`}
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </IconButton>

@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Fail when a living doc names a repo file that does not exist
+#           (MEH-4260).
+#
 # MEH-4260 — a living doc must not name a file that does not exist.
 #
 # Runs scripts/checks/doc_paths_check.py over the docs people and agents work

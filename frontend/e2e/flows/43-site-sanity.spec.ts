@@ -46,6 +46,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 
 const ROUTES = [
   "/about",
+  "/help",
   "/about/process",
   "/about/why-local",
   "/about/for-businesses",

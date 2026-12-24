@@ -35,3 +35,29 @@ after the code was written):
   does each still behave as before?
 - Does its guard test go red with the helper switched off (run it), and does
   each case in it? A case that is green either way is removed, not kept.
+
+---
+Extra step for PRs that touch a page, a form, a sheet or a fixed bar. Each line
+is a state in which a real bug sat on this site until 23/12/2026 because every
+test began one step after it (Sapir asked for a fixed list, so it is not found
+again by chance). For each line that fits the diff, say what the code does and
+cite it; «not checked» is an answer, a guess is not:
+- **The cookie question is still unanswered.** Most specs answer it first. Open
+  every sheet and bar the diff touches: can its lowest button be pressed? A bar
+  at the bottom edge adds `--cookie-banner-h`; a sheet that covers the page
+  sits above `cookie-banner` in `Z_INDEX` (`frontend/tailwind.config.js`). The
+  map's sheet is the exception: the banner hides while it is open.
+- **Back to a form after sending it.** Next keeps the page just left mounted,
+  so what was typed, a «sent» message or a disabled button is still there.
+- **Sign-out on a shared device.** What the first person typed, searched or
+  opened is not shown to the next one, also after Back.
+- **Back and Forward in the middle of a process**, and again after it ended.
+- **The connection drops between the press and the answer.** The screen says so
+  and what was typed is kept.
+- **One request fails while the server is up** (a 500, a time-out). Count the
+  retries: a retry on render can loop.
+- **The browser says it is offline and the server answers.** `navigator.onLine`
+  is a hint; it must not block sign-in, a payment step or a delete.
+- **Keyboard and screen reader after a link to another page, or after a sheet
+  closes.** Focus lands on the new content
+  or returns to the button that opened the sheet, not on something hidden.
