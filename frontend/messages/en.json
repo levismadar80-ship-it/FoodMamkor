@@ -3927,6 +3927,24 @@
         "title": "Messages blocked in the test environment",
         "subtitle": "In the test environment WhatsApp is sent only to approved numbers. Here you can see what every other message would have said.",
         "content": "Message content"
+      },
+      "kinds": {
+        "text": "Free-text message",
+        "producer_welcome": "Welcome to Mehamakor, to the business",
+        "after_hours_response_he": "Automatic reply outside working hours",
+        "vacation_response_he": "Automatic reply while Mehamakor is on a break",
+        "producer_otp": "Phone verification code",
+        "favorite_alert_he": "Update on a saved business",
+        "kashrut_expiry_reminder": "Kashrut certificate about to expire",
+        "rescue_codes_digest": "Surprise bags to collect today, to the business",
+        "admin_business_pending": "Business waiting for approval, to the admin",
+        "product_order_custom": "New custom request for a business",
+        "product_order_change": "Business asked to change an order",
+        "product_order_closed": "Order cancelled",
+        "product_order_tomorrow": "Reminder of tomorrow's order",
+        "product_order_today": "Reminder of today's pickup",
+        "owner_email_failing": "Emails to the business are bouncing",
+        "other": "Other message"
       }
     },
     "audit_log": {
@@ -4693,7 +4711,8 @@
         "other": "Something went wrong during the test. If it keeps happening, ask for a technical check."
       },
       "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
-      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer"
+      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer",
+      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit. You can ask it again {limit, select, day {in a few hours} other {at the start of next month}}."
     }
   },
   "events": {

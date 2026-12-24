@@ -16,15 +16,20 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
 import api from "@/lib/api";
+import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+
+// How a run ended is seen before it is read.
+const RUN_TONE = { done: "text-primary font-medium", failed: "text-danger font-medium" };
 
 const Count = z.number().int().nonnegative();
 const Usage = z.object({
@@ -72,12 +77,31 @@ function modelLines(run) {
   });
 }
 
+/**
+ * The connected models with no question left, and which limit stopped them. The
+ * month wins when both are used up, as in the runner's limit_hit: a day's wait
+ * does not help.
+ * @param {z.infer<typeof Payload>} data
+ */
+function limitsReached({ models, usage }) {
+  const rows = [
+    { name: "gemini", model: MODEL_NAMES.gemini, use: usage.gemini },
+    { name: "claude", model: MODEL_NAMES.claude, use: usage.claude },
+  ];
+  return rows.flatMap(({ name, model, use }) => {
+    if (!models.includes(name)) return [];
+    if (use.month >= use.month_limit) return [{ name, model, limit: "month" }];
+    return use.day >= use.day_limit ? [{ name, model, limit: "day" }] : [];
+  });
+}
+
 /** @param {string | null} error */
 const errorKey = (error) =>
   error === null ? null : Object.hasOwn(KNOWN_ERRORS, error) ? KNOWN_ERRORS[error] : "other"; // eslint-disable-line security/detect-object-injection -- own keys only
 
 export default function AdminAiVisibilityPage() {
   const t = useTranslations("admin.ai_visibility");
+  const locale = useLocale();
   const tError = useTranslations("error");
   const [data, setData] = useState(
     /** @type {z.infer<typeof Payload> | null} */ (null),
@@ -85,6 +109,7 @@ export default function AdminAiVisibilityPage() {
   const [slugs, setSlugs] = useState("");
   const [repeats, setRepeats] = useState(2);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
     api
@@ -93,9 +118,10 @@ export default function AdminAiVisibilityPage() {
         const parsed = Payload.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad ai-visibility payload");
         setData(parsed.data);
+        setLoadFailed(false);
       })
-      .catch(() => showToast.error(t("load_error")));
-  }, [t]);
+      .catch(() => setLoadFailed(true));
+  }, []);
 
   useEffect(load, [load]);
 
@@ -165,6 +191,10 @@ export default function AdminAiVisibilityPage() {
         </Button>
       </section>
 
+      {loadFailed ? (
+        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={() => { setLoadFailed(false); load(); }} />
+      ) : null}
+
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
           <p className="text-sm" data-testid="ai-visibility-usage-month">
@@ -186,6 +216,11 @@ export default function AdminAiVisibilityPage() {
           {data.models.length === 0 ? (
             <p className="text-sm text-danger">{t("no_keys")}</p>
           ) : null}
+          {limitsReached(data).map(({ name, model, limit }) => (
+            <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
+              {t("limit_reached", { model, limit })}
+            </p>
+          ))}
           <ul className="space-y-2">
             {data.runs.map((run) => (
               <li
@@ -193,14 +228,20 @@ export default function AdminAiVisibilityPage() {
                 className="rounded-md border border-border p-3 text-sm"
                 data-testid="ai-visibility-run"
               >
-                <p className="font-semibold">{run.business}</p>
-                <p className="text-fg-muted">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="font-semibold">{run.business}</span>
+                  <span className="text-xs text-fg-muted">{formatDate(run.created_at, locale)}</span>
+                </p>
+                <p className={RUN_TONE[run.status] ?? "text-fg-muted"} data-testid="ai-visibility-run-status">
                   {t(
                     `status.${run.status === "done" || run.status === "failed" ? run.status : "running"}`,
                   )}
                 </p>
                 <ul className="text-fg-muted">
-                  {modelLines(run).map((line) => (
+                  {/* The rates are worked out when a run ends well. A run in
+                      progress, or one that broke off, has none: that is not
+                      «no answers». */}
+                  {(run.status === "done" || run.error === "no answers" ? modelLines(run) : []).map((line) => (
                     <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
                       {line.pct === null
                         ? t("model_line_no_answers", { model: line.model, calls: line.calls })
@@ -209,7 +250,7 @@ export default function AdminAiVisibilityPage() {
                   ))}
                 </ul>
                 {run.status === "failed" && errorKey(run.error) ? (
-                  <p className="text-danger">{t(`error.${errorKey(run.error)}`)}</p>
+                  <p className="text-fg-muted">{t(`error.${errorKey(run.error)}`)}</p>
                 ) : null}
               </li>
             ))}

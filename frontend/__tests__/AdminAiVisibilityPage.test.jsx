@@ -11,18 +11,18 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/ai-visibility/page";
 
-const apiMock = vi.hoisted(() => ({ runs: [], post: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ runs: [], down: false, claude: {}, models: ["gemini", "claude"], post: vi.fn() }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: () =>
-      Promise.resolve({
+      apiMock.down ? Promise.reject(new Error("down")) : Promise.resolve({
         data: {
           usage: {
             gemini: { day: 12, month: 40, day_limit: 400, month_limit: 4000 },
-            claude: { day: 120, month: 130, day_limit: 120, month_limit: 250 },
+            claude: { day: 120, month: 130, day_limit: 120, month_limit: 250, ...apiMock.claude },
           },
-          models: ["gemini", "claude"],
+          models: apiMock.models,
           runs: apiMock.runs,
         },
       }),
@@ -53,6 +53,9 @@ const renderPage = () =>
 
 beforeEach(() => {
   apiMock.runs = [];
+  apiMock.down = false;
+  apiMock.claude = {};
+  apiMock.models = ["gemini", "claude"];
   apiMock.post.mockReset();
   Object.values(toastMock).forEach((f) => f.mockReset());
 });
@@ -67,6 +70,33 @@ describe("admin AI-visibility page", () => {
     expect(screen.getByTestId("ai-visibility-run").textContent).not.toMatch(/קלוד|של גוגל/);
   });
 
+  it("a run in progress says so, and never «no answers»: its rates come at the end", async () => {
+    apiMock.runs = [run({ status: "running", gemini_calls: 2, models: {} })];
+    renderPage();
+    const card = await screen.findByTestId("ai-visibility-run");
+    expect(card).toHaveTextContent(he.admin.ai_visibility.status.running);
+    expect(screen.queryByTestId("ai-visibility-run-gemini")).toBeNull();
+  });
+
+  it("each run shows its day, and done, failed and running do not look alike", async () => {
+    apiMock.runs = ["done", "failed", "running"].map((status) => run({ id: status, status }));
+    renderPage();
+    const cards = await screen.findAllByTestId("ai-visibility-run");
+    for (const card of cards) expect(card).toHaveTextContent("15.12.2026");
+    const looks = screen.getAllByTestId("ai-visibility-run-status").map((el) => el.className);
+    expect(new Set(looks).size).toBe(3);
+  });
+
+  it("a failed read shows the error with a retry that reads again", async () => {
+    apiMock.down = true;
+    renderPage();
+    expect(await screen.findByTestId("ai-visibility-load-error")).toHaveTextContent(he.admin.ai_visibility.load_error);
+    apiMock.down = false;
+    fireEvent.click(screen.getByTestId("ai-visibility-load-error-retry"));
+    expect(await screen.findByTestId("ai-visibility-usage")).toBeInTheDocument();
+    expect(screen.queryByTestId("ai-visibility-load-error")).toBeNull();
+  });
+
   it("shows the day's and the month's usage, each labelled", async () => {
     renderPage();
     expect((await screen.findByTestId("ai-visibility-usage-day")).textContent).toContain(
@@ -77,6 +107,30 @@ describe("admin AI-visibility page", () => {
     );
   });
 
+  it("a model with no question left says so before anyone starts a test", async () => {
+    renderPage();
+    expect(await screen.findByTestId("ai-visibility-limit-claude")).toHaveTextContent("Claude הגיע למגבלה היומית");
+    expect(screen.queryByTestId("ai-visibility-limit-gemini")).toBeNull();
+  });
+
+  it.each([
+    ["both limits used up: the month's", { month: 250 }, "Claude הגיע למגבלה החודשית"],
+    ["one question left: nothing", { day: 119 }, null],
+  ])("%s", async (_name, claude, text) => {
+    apiMock.claude = claude;
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    const line = screen.queryByTestId("ai-visibility-limit-claude");
+    expect(line?.textContent.includes(text) ?? null).toBe(text ? true : null);
+  });
+
+  it("a model that is not connected has no limit line", async () => {
+    apiMock.models = ["gemini"];
+    renderPage();
+    await screen.findByTestId("ai-visibility-usage");
+    expect(screen.queryByTestId("ai-visibility-limit-claude")).toBeNull();
+  });
+
   it("a failed run says what happened and what to do next", async () => {
     apiMock.runs = [run({ status: "failed", error: "interrupted", models: {} })];
     renderPage();
@@ -84,9 +138,15 @@ describe("admin AI-visibility page", () => {
     expect(row.textContent).toContain("אפשר להריץ אותה שוב");
     expect(row.textContent).toContain("נעצרה באמצע");
     expect(row.textContent).not.toContain("interrupted");
-    expect(screen.getByTestId("ai-visibility-run-gemini").textContent).toContain(
-      "ולא החזיר אף תשובה",
-    );
+    // The run broke off before its rates were worked out: that says nothing
+    // about whether the model answered.
+    expect(screen.queryByTestId("ai-visibility-run-gemini")).toBeNull();
+  });
+
+  it("a run where no model answered says so", async () => {
+    apiMock.runs = [run({ status: "failed", error: "no answers", models: {} })];
+    renderPage();
+    expect(await screen.findByTestId("ai-visibility-run-gemini")).toHaveTextContent("ולא החזיר אף תשובה");
   });
 
   it("a start with one model over its daily limit says so", async () => {
