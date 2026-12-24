@@ -1907,7 +1907,13 @@ jobs:
           retention-days: 7
 
   e2e-gate:
-    name: E2E gate 
+    # A label other than run-e2e starts a run whose suite skips by design, so
+    # that run must not publish this name: GitHub and Mergify read the newest
+    # check of a name, and a skipped suite's green replaced the real red. On
+    # 24/12 the batch of #7543 merged that way (draft #7584: suite red at
+    # 17:01, the `fixes-staging-red` label's run green). Same split as the
+    # batch body edit in pr-checks.yml.
+    name: E2E gate${{ (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && ' (label event, not run)' || '' }}
     # MEH-3453: in private mode no gate job where nothing was meant to run; never on the weekly WebKit cron.
     # Sapir 21/12/2026: on a PR the gate runs only where the suite does (the
     # merge-queue batch, or `run-e2e`), in both modes, so a PR never shows a
@@ -1916,6 +1922,7 @@ jobs:
     # .mergify.yml reads it on the batch only (merge_conditions).
     if: >-
       always() && github.event.schedule != '30 2 * * 0' &&
+      !(github.event.action == 'labeled' && github.event.label.name != 'run-e2e') &&
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
