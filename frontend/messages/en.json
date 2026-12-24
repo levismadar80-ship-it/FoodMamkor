@@ -561,6 +561,7 @@
       }
     },
     "api": {
+      "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",
@@ -8737,7 +8738,11 @@
         "status_changes_requested": "Changes requested",
         "badge_past": "Ended",
         "signed_up_label": "Signed up so far",
-        "signed_up_hint": "Shown on the experience page when 3 spots or fewer are left",
+        "signed_up_hint": "When 3 spots or fewer are left, the experience page shows how many",
+        "old_count": "{count, plural, one {You entered one sign-up for the whole experience, with no date, so it isn't counted. Add it next to its date.} other {You entered {count} sign-ups for the whole experience, with no date, so they aren't counted. Enter next to each date how many signed up for it.}}",
+        "old_count_remove": "Remove the old number",
+        "old_count_removed": "The old number was removed",
+        "more_dates": "{count, plural, one {Show one more date} other {Show {count} more dates}}",
         "action_duplicate": "Duplicate",
         "copied_from": "Details copied from \"{title}\". Just pick a date."
       },
