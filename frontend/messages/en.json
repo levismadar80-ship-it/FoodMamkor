@@ -2570,7 +2570,8 @@
       "no_results": "No data yet",
       "items_pending_label": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
       "items_pending_title": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
-      "brand_admin": "Mehamakor Admin"
+      "brand_admin": "Mehamakor Admin",
+      "close": "Close"
     },
     "layout": {
       "nav": {
