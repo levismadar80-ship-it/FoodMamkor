@@ -1033,9 +1033,9 @@
       "stop_title": "Stop this link?",
       "remake_title": "Create a new link?",
       "list_body": "The link you sent will stop working, and whoever has it will not be able to open the list.",
-      "list_remake_body": "The previous one will stop working, and the new one has to be sent again.",
+      "list_remake_body": "The current link will stop working, and you will need to send the new one.",
       "calendar_stop_body": "The calendar will stop updating. The orders themselves are not deleted.",
-      "calendar_remake_body": "The previous one will stop working. Connect the calendar again so it keeps updating."
+      "calendar_remake_body": "The current link will stop working. Connect the calendar again with the new link so it keeps updating."
     },
     "draft": {
       "title": "Delete the draft “{name}”?",
@@ -1051,7 +1051,7 @@
       "body": "It cannot be restored. If people signed up for an event that has not happened yet, we will email them that it was cancelled.",
       "confirm": "Delete event",
       "cancel_title": "Cancel the event “{title}”?",
-      "cancel_body": "Every sign-up will be cancelled and the people who signed up will get an email. Reactivating does not bring them back.",
+      "cancel_body": "Every sign-up will be cancelled and the people who signed up will get an email. Reactivating does not bring the sign-ups back.",
       "cancel_confirm": "Cancel event"
     },
     "experience": {
