@@ -63,6 +63,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
+from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import buyer_refund_line
 from app.services.product_order_paid import (
     cancelled_after_paying,
@@ -71,6 +72,7 @@ from app.services.product_order_paid import (
 from app.services.product_order_copy import (  # MEH-4467
     ADDRESS_LINE,
     BUSINESS_ITEMS_HEADING,
+    BUSINESS_REFUND_DEPOSIT,
     BUSINESS_REFUND_MARKED,
     BUSINESS_REFUND_MAYBE,
     BUSINESS_SUBJECT,
@@ -599,8 +601,10 @@ def refund_line(db: Session, order: ProductOrder, producer: Producer) -> str:
     logged = order.id in with_logged_payment(db, [order])
     if not cancelled_after_paying(order, producer.payment_info, logged):
         return ""
-    marked = logged or order.paid_at is not None
-    return BUSINESS_REFUND_MARKED if marked else BUSINESS_REFUND_MAYBE
+    if logged or order.paid_at is not None:
+        return BUSINESS_REFUND_MARKED
+    deposit = refund_timing(None, producer.payment_info) == "deposit"
+    return BUSINESS_REFUND_DEPOSIT if deposit else BUSINESS_REFUND_MAYBE
 
 
 def repeat_tag(orders: int) -> str:
@@ -1044,9 +1048,11 @@ def _closed_email(
     name = wa_param(str(producer.name))
     subject, opening = CLOSED_EMAIL[_closed_variant(db, order)]
     lines = [opening.format(business_name=name, day=_day(order.slot_start))]
+    if order.confirmed_at is not None:
+        lines = [lines[0].removesuffix(NOT_CHARGED)]
     logged = order.id in with_logged_payment(db, [order])
     if cancelled_after_paying(order, producer.payment_info, logged):
-        lines = [lines[0].removesuffix(NOT_CHARGED), buyer_refund_line(name)]
+        lines.append(buyer_refund_line(name))
     # Imported here: product_order_views → product_order_actions →
     # product_order_state → this module would be a cycle at import time.
     from app.services.product_order_views import business_note

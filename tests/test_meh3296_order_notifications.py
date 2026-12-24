@@ -637,16 +637,21 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
 @pytest.mark.parametrize(
     ("over", "link", "line"),
     [
-        ({}, True, None),  # never confirmed: the pay link was not shown
-        ({"confirmed_at": utc_now()}, False, None),  # pays at pickup
         (
             {"confirmed_at": utc_now()},
-            True,
+            "deposit",
+            "אם המקדמה כבר התקבלה, צריך להחזיר אותה באותה דרך שבה שולמה.",
+        ),
+        ({}, "advance", None),  # never confirmed: the pay link was not shown
+        ({"confirmed_at": utc_now()}, None, None),  # pays at pickup
+        (
+            {"confirmed_at": utc_now()},
+            "advance",
             "אם התשלום מראש כבר התקבל, צריך להחזיר אותו באותה דרך שבה שולם.",
         ),
         (
             {"confirmed_at": utc_now(), "paid_at": utc_now()},
-            False,
+            None,
             "סימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו באותה דרך שבה שולם.",
         ),
     ],
@@ -659,7 +664,7 @@ def test_the_buyer_cancelled_email_says_what_to_return(
     if link:
         shop.producer.payment_info = {
             "methods": ["bit"],
-            "timing": "advance",
+            "timing": link,
             "note": None,
             "link": "https://www.bitpay.co.il/app/me/ABCDEF",
         }

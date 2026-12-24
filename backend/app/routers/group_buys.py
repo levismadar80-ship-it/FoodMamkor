@@ -39,7 +39,7 @@ from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
     group_buy_leave_mails,
-    group_may_have_paid,
+    group_payers,
     member_may_have_paid,
     queue_mails,
 )
@@ -861,11 +861,11 @@ def change_group_buy_status(
     # An admin's cancel (admin route) sends the same email since MEH-2866.
     participant_emails: list[str] = []
     refund: list[Mail] = []
-    may_have_paid = False
+    payers: list[str] = []
     if data.status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, actor_id)
         refund = group_buy_cancel_mails(db, gb, "owner")  # MEH-3897
-        may_have_paid = group_may_have_paid(gb)
+        payers = group_payers(db, gb)
 
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
@@ -889,7 +889,7 @@ def change_group_buy_status(
             producer_name,
             str(gb.id),
             test_cause=producer_is_test,
-            may_have_paid=may_have_paid,
+            payers=payers,
         )
 
 
@@ -999,11 +999,11 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
 
     participant_emails: list[str] = []
     refund: list[Mail] = []
-    may_have_paid = False
+    payers: list[str] = []
     if status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, admin.id)  # type: ignore[arg-type]
         refund = group_buy_cancel_mails(db, gb, "admin")  # MEH-3897
-        may_have_paid = group_may_have_paid(gb)
+        payers = group_payers(db, gb)
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
     producer_is_test = bool(gb.producer and gb.producer.is_test)  # MEH-2952
@@ -1024,6 +1024,6 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
             producer_name,
             str(group_buy_id),
             test_cause=producer_is_test,
-            may_have_paid=may_have_paid,
+            payers=payers,
         )
     return {"detail": "סטטוס עודכן", "status": gb.status}

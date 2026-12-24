@@ -77,7 +77,7 @@ def buyer_refund_line(business_name: str) -> str:
     line says whom to ask and promises nothing. Same words as he.json
     «prepay.refund_note»."""
     name = " ".join(business_name.split())
-    return f"אם כבר שילמתם, הכסף עבר ישירות לבית העסק. פנו אל {name} לגבי ההחזר."
+    return f"אם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר."
 
 
 def business_pay_line(p: Prepay, code: str, price: str) -> str:

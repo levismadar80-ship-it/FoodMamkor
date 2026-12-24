@@ -55,7 +55,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, reserve, cancel } = reservation;
+  const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, mayHavePaid, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const isItem = Boolean(offer.item_name); // MEH-4421: «לשריין», not «לשריין סל»
   // REUSES: components/RegistrationOverlays.jsx useInView — the phone bar
@@ -105,8 +105,9 @@ export default function RescueOfferAction({ offer, reservation }) {
   }
 
   const price = shekels(offer.price_agorot);
-  // She may have paid through the business's link before the cancel.
-  const refund = offer.producer?.prepay_link ? <RefundNote name={offer.producer.name} className="mt-1" testId="rescue-refund-note" /> : null;
+  // She may have paid ahead before the cancel: the server's word on her row,
+  // or the link itself for a bag reserved in this visit.
+  const refund = mayHavePaid || offer.producer?.prepay_link ? <RefundNote name={offer.producer?.name} className="mt-1" testId="rescue-refund-note" /> : null;
   const until = israelTime(offer.pickup_end);
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
   const cutoffPassed = new Date(offer.cancel_until) <= now;

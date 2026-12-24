@@ -34,6 +34,7 @@ from app.services.address_line import address_line  # MEH-3959
 from app.services.prepay_refunds import (
     bag_business_cancel_mails,
     bag_may_have_paid,
+    bag_payers,
     queue_mails,
 )
 from app.services.rescue_emails import (
@@ -126,13 +127,7 @@ def queue_business_cancel_emails(
             if email
         }
     )
-    paid_ahead = {
-        order.user.email
-        for order in db.query(RescueOrder).filter(
-            RescueOrder.offer_id == offer.id, RescueOrder.user_id.in_(buyer_ids)
-        )
-        if order.user and bag_may_have_paid(order, producer)
-    }
+    paid_ahead = bag_payers(db, offer, buyer_ids)
     for email in emails:
         background_tasks.add_task(
             send_business_cancel_email,

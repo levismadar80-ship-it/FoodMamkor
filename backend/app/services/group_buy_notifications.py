@@ -37,6 +37,7 @@ from __future__ import annotations
 from typing import Any
 
 import logging
+from collections.abc import Collection
 from datetime import datetime
 
 from app.config import settings
@@ -324,7 +325,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
     *,
     delisted: bool = False,
     test_cause: bool = False,
-    may_have_paid: bool = False,
+    payers: Collection[str] = (),
 ) -> None:
     """BackgroundTasks entry point for the cancel email — never raises.
 
@@ -348,7 +349,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
                 title,
                 producer_name,
                 test_cause=test_cause,
-                may_have_paid=may_have_paid,
+                may_have_paid=participant_email in payers,
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception(

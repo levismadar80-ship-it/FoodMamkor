@@ -12536,7 +12536,7 @@
     "error": "We couldn't add you. You can try again."
   },
   "prepay": {
-    "refund_note": "If you already paid, the money went straight to the business. Ask {name} about a refund.",
+    "refund_note": "If you already paid, the money went straight to {name}. Contact them about a refund.",
     "cta": "Pay",
     "via": "Payment goes straight to the business, via {host}",
     "note": "In the payment note, write the code {code} so the business knows who paid",

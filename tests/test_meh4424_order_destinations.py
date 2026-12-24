@@ -215,6 +215,18 @@ def test_a_due_copy_is_sent_once_to_the_destination_address(db, monkeypatch):
     assert lane.dispatch_copies_due(db) == 0
 
 
+def test_a_cancelled_paid_order_tells_the_destination_what_to_return(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    order = stored_order(db, shop, "cancelled")
+    order.confirmed_at = order.paid_at = utc_now()
+    owe_now(db, order, dest, "buyer_cancelled")
+    lane.dispatch_copies_due(db)
+    body = wire.mail[0][2]
+    assert "סימנתם שהתקבל תשלום, ולכן צריך להחזיר אותו" in body
+
+
 def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)

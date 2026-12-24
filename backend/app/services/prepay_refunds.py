@@ -41,6 +41,7 @@ from app.models.models import (
     Producer,
     RescueOffer,
     RescueOrder,
+    User,
 )
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
@@ -52,14 +53,14 @@ logger = logging.getLogger(__name__)
 Mail = tuple[str, str, str, bool]  # to, subject, body, test_cause
 
 
-_F = TypeVar("_F", bound=Callable[..., list["Mail"]])
+_F = TypeVar("_F", bound=Callable[..., list[Any]])
 
 
 def _fail_open(fn: _F) -> _F:
     """A refund note must never turn a done leave or cancel into a 500."""
 
     @functools.wraps(fn)
-    def wrapper(db: Session, *args: Any, **kwargs: Any) -> list[Mail]:
+    def wrapper(db: Session, *args: Any, **kwargs: Any) -> list[Any]:
         try:
             # A savepoint: a failed read must not leave the caller's
             # transaction aborted, or its own commit would 500 after all.
@@ -115,9 +116,58 @@ def bag_may_have_paid(order: RescueOrder, producer: Producer) -> bool:
     return order.paid_at is not None or _timing(order, producer) is not None
 
 
-def group_may_have_paid(gb: GroupBuy) -> bool:
-    """Could anyone in the group have paid ahead (for the one email to all)?"""
-    return any(member_may_have_paid(gb, c) for c in gb.commits)
+@_fail_open
+def group_payers(db: Session, gb: GroupBuy) -> list[str]:
+    """The emails of the members who may have paid ahead: their cancel email
+    says whom to ask. Read before the status write, as the business's note."""
+    ids = [c.user_id for c in gb.commits if member_may_have_paid(gb, c)]
+    return _emails(db, ids)
+
+
+@_fail_open
+def bag_payers(db: Session, offer: RescueOffer, buyer_ids: set[Any]) -> list[str]:
+    """The same for a bag the business just cancelled (after the commit)."""
+    producer = offer.location.producer if offer.location else None
+    if producer is None:
+        return []
+    orders = _taken_by_business(db, offer, buyer_ids)
+    return _emails(db, [o.user_id for o in orders if bag_may_have_paid(o, producer)])
+
+
+def _emails(db: Session, user_ids: list[Any]) -> list[str]:
+    if not user_ids:
+        return []
+    return [e for (e,) in db.query(User.email).filter(User.id.in_(user_ids)) if e]
+
+
+def _taken_by_business(
+    db: Session, offer: RescueOffer, buyer_ids: set[Any]
+) -> list[Any]:
+    """The reservations cancel_whole_offer cancelled: the offer's cancelled
+    orders stamped at its one `now` (an earlier buyer's own cancel has an
+    earlier stamp, and was told about already). No buyer ids = it cancelled
+    none, so the newest stamp would be a buyer's own."""
+    if not buyer_ids:
+        return []
+    cancelled = (
+        RescueOrder.offer_id == offer.id,
+        RescueOrder.status == "cancelled",
+    )
+    last: datetime | None = (
+        db.query(func.max(RescueOrder.cancelled_at)).filter(*cancelled).scalar()
+    )
+    if last is None:
+        return []
+    return (
+        db.query(RescueOrder)
+        .filter(
+            *cancelled,
+            RescueOrder.cancelled_at == last,
+            RescueOrder.user_id.in_(buyer_ids),
+        )
+        .order_by(RescueOrder.pickup_code)
+        .all()
+    )
 
 
 def member_may_have_paid(gb: GroupBuy, commit: GroupBuyCommit) -> bool:
@@ -233,36 +283,16 @@ BAG_CANCEL_INTRO = {
 def bag_business_cancel_mails(
     db: Session, offer: RescueOffer, buyer_ids: set[Any], why: str = "owner"
 ) -> list[Mail]:
-    """After cancel_whole_offer's commit: the reservations it cancelled are
-    the offer's cancelled orders stamped at its one `now` (an earlier buyer's
-    own cancel has an earlier stamp, and was told about already). No buyer
-    ids = it cancelled none, so the newest stamp would be a buyer's own."""
+    """After cancel_whole_offer's commit: what to return for each reservation
+    it cancelled (_taken_by_business)."""
     location = offer.location
     producer = location.producer if location else None
-    if producer is None or not buyer_ids:
+    if producer is None:
         return []
-    last: datetime | None = (
-        db.query(func.max(RescueOrder.cancelled_at))
-        .filter(RescueOrder.offer_id == offer.id, RescueOrder.status == "cancelled")
-        .scalar()
-    )
-    if last is None:
-        return []
-    orders: list[Any] = (
-        db.query(RescueOrder)
-        .filter(
-            RescueOrder.offer_id == offer.id,
-            RescueOrder.status == "cancelled",
-            RescueOrder.cancelled_at == last,
-            RescueOrder.user_id.in_(buyer_ids),
-            # A reservation marked «שולם» gets its own, certain refund email
-            # (rescue_payment.queue_paid_refunds); listing it again here
-            # would tell the business to return it twice.
-            RescueOrder.paid_at.is_(None),
-        )
-        .order_by(RescueOrder.pickup_code)
-        .all()
-    )
+    # A reservation marked «שולם» gets its own, certain refund email
+    # (rescue_payment.queue_paid_refunds); listing it again here would tell
+    # the business to return it twice.
+    orders = [o for o in _taken_by_business(db, offer, buyer_ids) if o.paid_at is None]
     items: list[Item] = []
     for o in orders:
         t = _timing(o, producer)

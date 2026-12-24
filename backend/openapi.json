@@ -32374,6 +32374,11 @@
             "title": "Id",
             "type": "string"
           },
+          "may_have_paid": {
+            "default": false,
+            "title": "May Have Paid",
+            "type": "boolean"
+          },
           "offer_id": {
             "format": "uuid",
             "title": "Offer Id",

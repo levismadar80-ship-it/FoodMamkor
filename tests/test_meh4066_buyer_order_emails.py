@@ -237,9 +237,12 @@ PREPAY = {
 }
 
 
-def test_a_cancelled_order_paid_at_pickup_was_not_charged(db, monkeypatch):
+def test_a_confirmed_order_that_was_cancelled_claims_nothing_about_money(
+    db, monkeypatch
+):
+    # No link and no mark: the site can't know whether she paid the business.
     _name, (_, _s, body, _) = _closed_mail(db, monkeypatch, "cancelled")
-    assert " לא חויבתם." in body and "לגבי ההחזר" not in body
+    assert "חויבתם" not in body and "לגבי ההחזר" not in body
 
 
 def test_a_cancelled_order_she_may_have_prepaid_says_whom_to_ask(db, monkeypatch):
@@ -248,7 +251,7 @@ def test_a_cancelled_order_she_may_have_prepaid_says_whom_to_ask(db, monkeypatch
     )
     assert "לא חויבתם" not in body
     assert (
-        f"\nאם כבר שילמתם, הכסף עבר ישירות לבית העסק. פנו אל {name} לגבי ההחזר.\n"
+        f"\nאם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר.\n"
         in body
     )
 

@@ -214,7 +214,7 @@ def send_cancel_email(
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
     if may_have_paid:
-        line2 = f"{buyer_refund_line(name)} {line2}"
+        line2 = f"{line2} {buyer_refund_line(name)}"
     body = f"{line1}\n{line2}\n\nצוות מהמקור"
 
     e = html_escape
