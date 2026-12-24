@@ -1,3 +1,4 @@
+# guard-ok: mypy --strict reads this file through product_order_repeat.py, which imports it and is in [tool.mypy].files
 """
 Module:   email_dates
 Purpose:  One way to write a day in an email: «יום שישי, 08.01.2027», the same
