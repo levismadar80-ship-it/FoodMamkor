@@ -211,7 +211,7 @@ export default function DeliveryChecker({
   const result = matchDeliveryCity({ city: checked, nationwide, excluded, areas });
   const positive = result?.status === "yes" || result?.status === "yes_nationwide";
   // Secondary line: "{day} · מינימום {min}" — each half rendered only when the
-  // row carries it. The ₪ amount is dir="ltr"-isolated (MEH-1168 P1 bidi).
+  // row carries it. The ₪ amount takes the page's direction, like every price.
   // Truthiness, not != null, so a 0 minimum reads as "no minimum" here exactly
   // as it does in the list row below (DeliveryBlock.jsx:41) — otherwise the
   // checker would claim "מינימום 0₪" for a row that renders nothing.

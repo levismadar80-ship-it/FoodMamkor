@@ -307,11 +307,20 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  const priceText = priceIsTotal ? `${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : "";
+  // The «+» stays on its number (isolated, left-to-right); ₪ follows the page's
+  // direction, as in every price (24/12).
+  const priceText = priceIsTotal ? (
+    `${shekelsText(price)}\u00A0${MARKET.currencySymbol}`
+  ) : price > 0 ? (
+    <>
+      <bdi dir="ltr">+{shekelsText(price)}</bdi>
+      {`\u00A0${MARKET.currencySymbol}`}
+    </>
+  ) : null;
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}
-      <span id={priceId} className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`} dir={soldOut ? undefined : "ltr"}>
+      <span id={priceId} className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`}>
         {soldOut ? tCart("sold_out") : priceText}
       </span>
     </div>

@@ -503,7 +503,7 @@ sheet) — but it only moves Hebrew glyphs, which had no brand face there before
 
 **Price token (ADR-039, MEH-2804).** An event's price — on the event row and the
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),
-upright, bold, in the row's accent**, digits `dir="ltr"`, never `align-middle`.
+upright, bold, in the row's accent**, no forced direction (₪ on the same side as in every price), never `align-middle`.
 Free reads «כניסה חופשית» in the same token. Cormorant italic (`.font-english`)
 stays for **inline Latin** only — never for a number (its thin old-style
 italic figures read as «ɜı» and, on a phone, as a rendering fault). Since

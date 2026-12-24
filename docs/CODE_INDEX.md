@@ -999,7 +999,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ProductDescriptionSuggest.jsx` | «הצעת תיאור» under a product's description field (MEH-3479): asks the server for a short description from what the form holds now, shows it as an editable … |
 | `ProductGroupSuggest.jsx` | «הצעת קבוצות» inside the organizer (MEH-3478): asks the server for a group per product that has none, shows the suggestion as a preview the owner edits … |
 | `ProductOrganizer.jsx` | Inside the dashboard's products card: the owner sets the order of her products (drag handle or arrows) and sorts them into groups (MEH-3055). … |
-| `ProductPrice.jsx` | A product's numeric price with what it is per (MEH-2936): «80₪ לבקבוק». The price sits in its own dir="ltr" span (MEH-1140 bidi isolation); … |
+| `ProductPrice.jsx` | A product's numeric price with what it is per (MEH-2936): «80₪ לבקבוק». The price sits in its own span with no forced direction; … |
 | `ProductPriceUnitField.jsx` | The «לפי מה המחיר?» dropdown in the owner's product form (MEH-2936): unit / kg / 100g / bottle / box, with a line that says where the choice shows. |
 | `ProductsSection.jsx` | Producer-self CRUD editor for their product catalog (name, price range, diet flags, image). Self-fetching card — no props. |
 | `ProfileCompletenessCard.jsx` | — אין כותרת — |

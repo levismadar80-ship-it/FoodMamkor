@@ -21,7 +21,9 @@ import traverseMod from "@babel/traverse";
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 const PRICE_CALL = /^(formatPrice|formatPriceRange|formatAgorot|shekels)$/;
-const PRICE_NAME = /^(price|numericPrice|worth|amount)$/;
+const PRICE_NAME = /^(price|numericPrice|priceText|worth|amount)$/;
+// The currency sign itself inside a forced-ltr element is a forced price too.
+const SIGN = "currencySymbol";
 const FIELD = /^(input|Input|textarea|Textarea)$/;
 
 export function forcedLtrPrices(src) {
@@ -46,8 +48,17 @@ export function forcedLtrPrices(src) {
       for (const child of p.get("children")) {
         if (child.type !== "JSXExpressionContainer") continue;
         const x = child.node.expression;
-        const named = x.type === "MemberExpression" ? x.property : x;
-        if (named.type === "Identifier" && PRICE_NAME.test(named.name)) price = true;
+        // `soldOut ? … : priceText` and `a && price` show one of their branches.
+        const branches = (n) =>
+          n.type === "ConditionalExpression"
+            ? [...branches(n.consequent), ...branches(n.alternate)]
+            : n.type === "LogicalExpression"
+              ? [...branches(n.left), ...branches(n.right)]
+              : [n];
+        for (const b of branches(x)) {
+          const named = b.type === "MemberExpression" ? b.property : b;
+          if (named.type === "Identifier" && (PRICE_NAME.test(named.name) || named.name === SIGN)) price = true;
+        }
         const look = (n) => {
           if (n?.type !== "CallExpression" || n.callee.type !== "Identifier") return;
           const a0 = n.arguments[0];
@@ -83,6 +94,11 @@ describe("forcedLtrPrices (self-test)", () => {
     expect(forcedLtrPrices(`const a = <bdi>{formatPrice(4)}</bdi>;`)).toHaveLength(1);
     expect(forcedLtrPrices(`const a = <bdi>{seg.amount}</bdi>;`)).toHaveLength(1);
     expect(forcedLtrPrices("const a = t('k', { price: `\\u2068${formatPrice(4)}\\u2069` });")).toHaveLength(1);
+  });
+
+  it("sees a price behind a conditional, and the currency sign itself", () => {
+    expect(forcedLtrPrices(`const a = <span dir={s ? undefined : "ltr"}>{s ? t("sold_out") : priceText}</span>;`)).toHaveLength(1);
+    expect(forcedLtrPrices(`const a = <span dir="ltr">{Number(p)} {MARKET.currencySymbol}</span>;`)).toHaveLength(1);
   });
 
   it("leaves fields, phone numbers and unforced prices alone", () => {
