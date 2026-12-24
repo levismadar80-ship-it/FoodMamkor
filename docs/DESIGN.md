@@ -935,10 +935,14 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.
 - **Cards (ProducerCard et al.):** white `surface` on cream, no hairline and no
-  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. Every text line
-  has a fixed place: the name (2 lines at most), category and city on one line
-  (the lead text truncates, the city keeps its room), how it is received, the
-  order status. Captions and metadata use the `muted`
+  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. The
+  photo is tall (25:27 on a phone, square from `sm`) and the same size on every
+  card: no wide or «featured» card in a list, and no view switch (Sapir
+  23/12/2026). Every text line has a fixed place: the name (2 lines at most),
+  what the business makes (2 lines, kept even for a short text; the category
+  when the description only repeats a fact), where it is (with the category
+  first from `sm`; the category truncates, the city keeps its room), how it is
+  received, the order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton`: bars in a 15%
   tint of `fg-muted` («Loading» below), never a solid gray block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
@@ -951,9 +955,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     `after:bg-accent` underline is a **nav-only** active indicator, deliberately
     not on the card (Sapir, v4). The v4 mock showed it on name-hover; it was
     intentionally not shipped. A future re-port must not reintroduce it.
-  - **Place first (MEH-2440, Sapir 27/10/2026):** the line above the name is the
-    **city** (`accent` gold, 12px semibold) with the distance beside it; the
-    category sits in the muted line under the name. No city → no place line.
+  - **Place (Sapir 23/12/2026; replaces MEH-2440's city above the name):** the
+    city and the distance sit in the muted 12px line under the description. No
+    city and no distance → no place line on a phone.
   - **No photo (MEH-2440):** a typographic name plate — the business name in
     Frank Ruhl 900 (22px / 30px sm+), `background-alt` fill, bottom-aligned.
     With a logo (MEH-3894, Sapir 26/11/2026) the logo sits in the seed's
@@ -1315,7 +1319,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** clamp a card's preview text with `line-clamp-N`, and show it at a
   breakpoint with `sm:[display:-webkit-box]`, never `sm:block`: line-clamp only
   works on `-webkit-box`, so `sm:block` silently lets the text wrap without
-  limit. The producer card's description is at most 2 lines (and 80 chars + «…»;
+  limit. The producer card's description, on a phone too, is at most 2 lines (and 80 chars + «…»;
   the owner can type 160) (MEH-2487).
 
 - **Do** let the words of a button, tab, form label, heading or city name wrap
