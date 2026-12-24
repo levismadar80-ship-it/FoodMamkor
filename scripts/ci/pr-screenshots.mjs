@@ -434,12 +434,13 @@ async function answerRequests(page, { answer, json, always }) {
 // `built with`: Next writes a public setting into the page only when the build has
 // it; an unset one is read in the browser from process.env, which is empty there. A
 // setting the page never read (misspelled, or already in the build) fails the state.
+// Not enumerable: something on the page lists every setting, which is not reading it.
 async function buildWith(page, settings) {
   await page.addInitScript((values) => {
     const env = {};
     window.__builtUnread = new Set(Object.keys(values));
     for (const [name, value] of Object.entries(values)) {
-      Object.defineProperty(env, name, { enumerable: true, get() { window.__builtUnread.delete(name); return value; } });
+      Object.defineProperty(env, name, { enumerable: false, get() { window.__builtUnread.delete(name); return value; } });
     }
     window.process = { env };
   }, Object.fromEntries(settings.map((s) => [s.built, s.value])));
