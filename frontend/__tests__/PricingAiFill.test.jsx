@@ -80,12 +80,12 @@ describe("PricingAiFill on the calculator", () => {
     expect(screen.getByLabelText(he.guides.pricing_calculator.fields_kg.units.label)).toHaveValue("2.5");
   });
 
-  it("the button waits for 3 characters", () => {
+  it("under 3 characters the button says so and sends nothing", () => {
     renderCalc();
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });
-    expect(screen.getByTestId("pricing-ai-read")).toBeDisabled();
-    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "קמח 20" } });
-    expect(screen.getByTestId("pricing-ai-read")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    expect(screen.getByText(he.forms.missing.text.replace("{min}", "3"))).toBeInTheDocument();
+    expect(apiMock.post).not.toHaveBeenCalled();
   });
 
   it("fills the calculator, switches to an event order, asks for the hourly rate and opens its step", async () => {

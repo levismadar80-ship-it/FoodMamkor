@@ -24,6 +24,7 @@ import RescueHoliday from "@/components/dashboard/RescueHoliday";
 import RescueRoutineEditor from "@/components/dashboard/RescueRoutineEditor";
 import RescueRoutineList from "@/components/dashboard/RescueRoutineList";
 import RescueUpcomingDays from "@/components/dashboard/RescueUpcomingDays";
+import { SkeletonRows } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -60,7 +61,13 @@ export default function RescueScheduleForm({ today }) {
       </div>
     );
   }
-  if (!rows) return <p className="text-sm text-fg-muted" role="status" data-route-loader="">{tShared("a11y.loading")}</p>;
+  if (!rows) {
+    return (
+      <div data-route-loader="">
+        <SkeletonRows count={2} lines={3} rowClassName="rounded-md bg-surface-card border border-border px-4 py-3" className="space-y-4" label={tShared("a11y.loading")} />
+      </div>
+    );
+  }
   if (!rows.some((r) => r.exact)) {
     return (
       <div className="space-y-3" data-testid="rescue-schedule-no-points">

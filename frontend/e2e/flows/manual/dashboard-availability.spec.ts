@@ -43,6 +43,7 @@ test.beforeEach(async ({ page }) => {
  * Related:  app/[locale]/producer/dashboard/page.js (togglePause,
  *           setAvailabilityState, the vacation mini-form), lib/israel-date.js.
  * History:  MEH-1249 chunk 11k (creation). MEH-2759: radios → one switch.
+ *           MEH-4467: the card is a closed row, opened first.
  *
  * ON MOCKING INSIDE flows/ — the three conditions in frontend/e2e/CLAUDE.md
  * (MEH-1968), stated rather than assumed:
@@ -100,11 +101,19 @@ async function stubDashboard(page: Page, state: Avail, posts: Rec[] = []) {
   await page.route("**/producers/me", (r) => json(r, 200, APPROVED));
 }
 
+/** MEH-4467: the card is one closed row (the status); a tap on it shows the rest. */
+async function openCard(page: Page) {
+  await page.getByTestId("availability-card").locator("summary").click();
+}
+
 /** The control: absence assertions are void if the Overview never rendered. */
 async function openOverview(page: Page) {
   await page.goto("/producer/dashboard");
   await expect(page.getByTestId("producer-overview"), "the Overview never rendered — every absence assertion here is void")
     .toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("availability-status"), "the status shows in the closed row").toBeVisible();
+  await expect(pauseButton(page).or(resumeButton(page)), "closed: no action button yet").toHaveCount(0);
+  await openCard(page);
 }
 
 // MEH-4467: a status line and a named button replaced the bare switch.
@@ -182,6 +191,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await page.reload();
   await expect(page.getByTestId("producer-overview")).toBeVisible({ timeout: 15_000 });
   await expectPaused(page, true);
+  await openCard(page);
   await expectDate(dateInput(page), until);
 });
 
@@ -201,5 +211,7 @@ test("«חזרה לקבל הזמנות» posts accepting_orders and clears the r
   await page.reload();
   await expect(page.getByTestId("producer-overview")).toBeVisible({ timeout: 15_000 });
   await expectPaused(page, false);
+  await openCard(page);
+  await expect(pauseButton(page)).toBeVisible();
   await expect(dateInput(page)).toHaveCount(0);
 });

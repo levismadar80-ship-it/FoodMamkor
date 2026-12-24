@@ -373,6 +373,7 @@ def test_the_ledger_holds_no_personal_data():
         "producer_id",
         "producer_ref",
         "kind",
+        "item_date",
         "source_id",
         "occurred_at",
         "quantity",

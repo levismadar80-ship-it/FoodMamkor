@@ -52,6 +52,7 @@ from app.services.booking_cancellations import (  # MEH-3227
     is_test_item,
     item_state,
 )
+from app.services.edit_conflict import EVENT_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.producer_images import event_fallback_image  # MEH-4486
@@ -586,6 +587,9 @@ def update_event_row(
     """Apply an edit to `event`. MEH-3873: the ONE update path — the owner's
     PUT /events/{id} and the admin's PUT /admin/events/{id} both land here.
     The caller has already decided that `actor` may edit this event."""
+    data = merge_row_edit(  # MEH-3625
+        db, event, data, EventOut, linked=EVENT_LINKED, read=_serialize
+    )
     changes = data.model_dump(exclude_unset=True)
     price_on_request.reconcile(changes, "price", 0)  # MEH-4423
     # MEH-3224 (D6): moving an event INTO the past is refused; an edit that

@@ -8,6 +8,7 @@ import he from "../messages/he.json";
 // number · a week · two weeks · the cap.
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
+    // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={href} {...rest}>
       {children}
     </a>

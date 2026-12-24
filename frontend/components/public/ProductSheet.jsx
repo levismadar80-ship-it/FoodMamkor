@@ -85,10 +85,9 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  * `position: fixed` + backdrop + scroll-lock — so it is structurally immune to
  * the popover-travel class rather than depending on the clamp being right.
  *
- * z-[1060]: above the sticky mobile CTA bar (StickyContactBar z-[598]), the
- * BottomNav pill (z-[1000]) and the global header (z-[1050]); below the cookie
- * banner (z-[1100]) and the chat FAB (9999). Per the token ledger in
- * .claude/rules/rtl.md.
+ * z-product-sheet: above the sticky mobile CTA bar, the BottomNav pill, the
+ * global header and the cookie banner (which covered the order button); below
+ * the chat panel. Values: the token ledger in .claude/rules/rtl.md.
  */
 
 const FOCUSABLE =
@@ -427,7 +426,7 @@ export default function ProductSheet({
 
   return (
     <div
-      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
+      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 enter-scrim md:items-center"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
@@ -443,7 +442,7 @@ export default function ProductSheet({
         // sits on the bottom edge on a phone, so every height change used to
         // move its top, and the photo with it. A single product keeps the
         // content-sized sheet.
-        className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+        className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
           canPage ? "h-[85vh]" : ""
         }`}
       >

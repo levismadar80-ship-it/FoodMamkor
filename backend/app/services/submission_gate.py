@@ -112,6 +112,26 @@ def _is_usable_coord(value: object) -> bool:
     return not math.isnan(value)
 
 
+def _sold_through_others(producer: Producer) -> bool:
+    """No place of its own and no delivery: another store or a market stand."""
+    # MEH-3977: sold only through other stores (no place, no delivery) — the
+    # store names are its location signal; it has no coordinates to give.
+    # MEH-4423 (T9): or at a market stand — a market_stand row with a town.
+    if any((name or "").strip() for name in (producer.partner_stores or [])):  # type: ignore[union-attr]
+        return True
+    return any(
+        loc.kind == "market_stand" and (loc.city or "").strip()
+        for loc in producer.locations or []
+    )
+
+
+def _delivers_somewhere(producer: Producer) -> bool:
+    """Nationwide, or at least one named city."""
+    if producer.delivery_nationwide:
+        return True
+    return any((area.city or "").strip() for area in (producer.delivery_areas or []))
+
+
 def _has_location(producer: Producer) -> bool:
     """True when the business has told us where it is — by whichever of the
     two shapes applies to it.
@@ -131,28 +151,10 @@ def _has_location(producer: Producer) -> bool:
     registration path, so reading it here would evaluate empty for every
     business and silently block every delivery-only submission.
     """
-    # MEH-3977: sold only through other stores (no place, no delivery) — the
-    # store names are its location signal; it has no coordinates to give.
-    # MEH-4423 (T9): or at a market stand — a market_stand row with a town.
-    if (
-        producer.has_physical_location is False  # type: ignore[comparison-overlap]
-        and not producer.offers_delivery
-    ):
-        if any((name or "").strip() for name in (producer.partner_stores or [])):
-            return True
-        return any(
-            loc.kind == "market_stand" and (loc.city or "").strip()
-            for loc in producer.locations or []
-        )
-    delivery_only = producer.has_physical_location is False and bool(  # type: ignore[comparison-overlap]
-        producer.offers_delivery
-    )
-    if delivery_only:
-        if producer.delivery_nationwide:
-            return True
-        return any(
-            (area.city or "").strip() for area in (producer.delivery_areas or [])
-        )
+    if producer.has_physical_location is False:  # type: ignore[comparison-overlap]
+        if not producer.offers_delivery:
+            return _sold_through_others(producer)
+        return _delivers_somewhere(producer)
 
     # Physical location: a `producer_locations` row with usable coordinates.
     #

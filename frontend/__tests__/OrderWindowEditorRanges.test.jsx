@@ -80,6 +80,7 @@ describe("OrderWindowEditor — ranges per day (MEH-1869)", () => {
         ],
         monday: [{ open: "08:30", close: "18:00" }],
       },
+      seen: { order_window: { monday: [{ close: "18:00", open: "08:30" }], sunday: [{ close: "13:00", open: "09:00" }, { close: "20:00", open: "16:00" }] } },
     });
   });
 
@@ -134,6 +135,7 @@ describe("OrderWindowEditor — ranges per day (MEH-1869)", () => {
     fireEvent.click(screen.getByText("save_cta"));
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       order_window: { sunday: [{ open: "09:00", close: "15:00" }] },
+      seen: { order_window: { sunday: { close: "14:00", open: "09:00" } } },
     });
   });
 
@@ -167,6 +169,7 @@ describe("OrderWindowEditor — ranges per day (MEH-1869)", () => {
         ],
         monday: [{ open: "08:30", close: "18:00" }],
       },
+      seen: { order_window: { monday: [{ close: "18:00", open: "08:30" }], sunday: [{ close: "13:00", open: "09:00" }, { close: "20:00", open: "16:00" }] } },
     });
   });
 
@@ -177,7 +180,7 @@ describe("OrderWindowEditor — ranges per day (MEH-1869)", () => {
       if (box.checked) fireEvent.click(box);
     });
     fireEvent.click(screen.getByText("save_cta"));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { order_window: null });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { order_window: null, seen: { order_window: { monday: [{ close: "18:00", open: "08:30" }], sunday: [{ close: "13:00", open: "09:00" }, { close: "20:00", open: "16:00" }] } } });
   });
 });
 

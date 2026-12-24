@@ -11,6 +11,8 @@
  *   showToast.success("נשמר")
  *   showToast.error("שגיאה")
  *   showToast.info("מידע", { action: { label, href } })
+ *   showToast.success("נמחק", { id, action: { label, onClick } })  // closes on press
+ *   dismissToast(id)
  *
  * Each method sets a default icon per type, resolved at render time in
  * Toaster.jsx (success → CheckCircle, error → WarningCircle, info → Info).
@@ -49,7 +51,7 @@ export function getToasts() {
  * @param {string} message — Hebrew/English text
  * @param {"success"|"error"|"info"} type
  * @param {number} duration — ms before auto-dismiss
- * @param {{ id?: string, icon?: React.ReactNode, action?: { label: string, href: string } }} options
+ * @param {{ id?: string, icon?: React.ReactNode, action?: { label: string, href?: string, onClick?: () => void } }} options
  */
 function enqueue(message, type, duration, options) {
   if (typeof window === "undefined") return;
@@ -65,8 +67,8 @@ function enqueue(message, type, duration, options) {
   const id = `${key}#${nextId++}`;
   const existing = toasts.find((t) => t.key === key);
   const action =
-    options && options.action && options.action.label && options.action.href
-      ? { label: options.action.label, href: options.action.href }
+    options && options.action && options.action.label && (options.action.href || options.action.onClick)
+      ? { label: options.action.label, href: options.action.href, onClick: options.action.onClick }
       : null;
   // `icon` is opaque to the store. null → Toaster falls back to the
   // default icon for `type`. A truthy node overrides that default.
@@ -79,12 +81,21 @@ function enqueue(message, type, duration, options) {
     : [...toasts, entry];
   listeners.forEach((l) => l());
   clearTimeout(keyedTimers.get(key));
-  const timer = setTimeout(() => {
-    keyedTimers.delete(key);
-    toasts = toasts.filter((t) => t.key !== key);
-    listeners.forEach((l) => l());
-  }, duration);
-  keyedTimers.set(key, timer);
+  keyedTimers.set(key, setTimeout(() => closeKey(key), duration));
+}
+
+/** @param {string} key */
+function closeKey(key) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.delete(key);
+  if (!toasts.some((t) => t.key === key)) return;
+  toasts = toasts.filter((t) => t.key !== key);
+  listeners.forEach((l) => l());
+}
+
+/** Close the toast raised with this `options.id` now. @param {string} id */
+export function dismissToast(id) {
+  closeKey(`id:${id}`);
 }
 
 /**

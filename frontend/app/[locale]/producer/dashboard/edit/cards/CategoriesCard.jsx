@@ -20,9 +20,10 @@ import CategorySelector from "@/components/CategorySelector";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import FarmerDeclarationCheckbox from "@/components/FarmerDeclarationCheckbox";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CuisineStylesField from "./CuisineStylesField";
+import { useSeen } from "@/lib/use-seen";
 
 // MEH-4368: «סגנון מטבח» is asked only of a business saved in «מוצרים מוכנים»
 // (lib/category-taxonomy.js slug), the one category a cooking style describes.
@@ -44,6 +45,7 @@ const CUISINE_CATEGORY_SLUG = "prepared";
 // directly — the default page export is unchanged.
 export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.categories");
+  const seen = useSeen(profile); // MEH-3625
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
   const [allCategories, setAllCategories] = useState([]);
   const seedIds = (profile?.categories || []).map((c) => c.id);
@@ -113,10 +115,11 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     try {
-      await api.put("/producers/me", {
+      const payload = {
         category_ids: selected,
         ...(farmerAsk && { farmer_declaration_accepted: farmerConfirmed }),
-      });
+      };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       // Keep the parent profile in sync so a re-render reseeds correctly.
       const nextCategories = allCategories.filter((c) => selected.includes(c.id));
       onSave({
@@ -173,13 +176,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
 
       {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
       {(profile?.categories || []).some((c) => c.slug === CUISINE_CATEGORY_SLUG) && (

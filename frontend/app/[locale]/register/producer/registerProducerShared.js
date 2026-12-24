@@ -106,36 +106,48 @@ function marketStandStarted(stand) {
 }
 
 /**
- * MEH-4423: a stand row the server will take — a name with at least three
- * letters (backend/app/schemas/market_stands.py) and a town.
- * @param {{ label?: string, city?: string }} stand
+ * MEH-4423: the name the server will take has at least three letters
+ * (backend/app/schemas/market_stands.py).
+ * @param {{ label?: string }} stand
  */
-function marketStandComplete(stand) {
-  return ((stand?.label || "").trim().match(LETTER) || []).length >= 3 && !!(stand?.city || "").trim();
+function marketStandNamed(stand) {
+  return ((stand?.label || "").trim().match(LETTER) || []).length >= 3;
 }
 
 /**
- * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and which rows
- * it points at. A town CitySearch cannot vouch for has no centre on the map
- * (the server answers 422), so it is held here like the business's own town.
+ * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and every
+ * field it points at. A town CitySearch cannot vouch for has no centre on the
+ * map (the server answers 422), so it is held here like the business's own town.
  * @param {Array<{ label?: string, city?: string, city_known?: boolean }>} stands
- * @returns {{ messageKey: string, badRows: number[], badField: "label" | "city" } | null}
+ * @returns {{ messageKeys: string[], bad: Array<{ row: number, field: "label" | "city" }> } | null}
  */
 export function marketStandsProblem(stands) {
   const rows = stands && stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
-  const started = rows.map((stand, index) => ({ stand, index })).filter(({ stand }) => marketStandStarted(stand));
-  if (started.length === 0) {
-    return { messageKey: "market_stands.required_none", badRows: [0], badField: "label" };
+  if (!rows.some(marketStandStarted)) {
+    return {
+      messageKeys: ["market_stands.required_none"],
+      bad: [{ row: 0, field: "label" }, { row: 0, field: "city" }],
+    };
   }
-  const half = started.filter(({ stand }) => !marketStandComplete(stand)).map(({ index }) => index);
-  if (half.length > 0) {
-    return { messageKey: "market_stands.required_row", badRows: half, badField: "label" };
-  }
-  const unknown = started.filter(({ stand }) => stand.city_known !== true).map(({ index }) => index);
-  if (unknown.length > 0) {
-    return { messageKey: "auth.register.producer.validation.city_pick_from_list", badRows: unknown, badField: "city" };
-  }
-  return null;
+  /** @type {Set<string>} */
+  const messageKeys = new Set();
+  /** @type {Array<{ row: number, field: "label" | "city" }>} */
+  const bad = [];
+  rows.forEach((stand, row) => {
+    if (!marketStandStarted(stand)) return;
+    if (!marketStandNamed(stand)) {
+      bad.push({ row, field: "label" });
+      messageKeys.add("market_stands.required_row");
+    }
+    if (!(stand.city || "").trim()) {
+      bad.push({ row, field: "city" });
+      messageKeys.add("market_stands.required_row");
+    } else if (stand.city_known !== true) {
+      bad.push({ row, field: "city" });
+      messageKeys.add("auth.register.producer.validation.city_pick_from_list");
+    }
+  });
+  return bad.length > 0 ? { messageKeys: [...messageKeys], bad } : null;
 }
 
 /**

@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import {
@@ -42,6 +43,7 @@ import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; //
 import RescueSettings from "@/components/dashboard/RescueSettings";
 import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
+import { SkeletonRows } from "@/components/Skeleton";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -96,9 +98,11 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   // and the server stores null; see allergens.py for why [] must never persist.
   const [items, setItems] = useState("");
   const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
-  // What the server holds. null = the read failed: the two fields are hidden
-  // then, or a save would write an empty list over what is stored.
+  const typicalSeen = useSeen(null); // MEH-3625: the contents as the server sent them
+  // What the server holds. null = not read: the two fields are hidden then,
+  // or a save would write an empty list over what is stored.
   const [savedContents, setSavedContents] = useState(/** @type {string | null} */ (contentsKey("", [])));
+  const [contentsFailed, setContentsFailed] = useState(false);
 
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
   const [form, setForm] = useState(
@@ -190,6 +194,25 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     [],
   );
 
+  const loadContents = useCallback(
+    () =>
+      api
+        .get("/producers/me/rescue/typical-items")
+        .then((r) => {
+          const text = (r.data?.items || []).join(", ");
+          const codes = r.data?.allergens || [];
+          typicalSeen.open(r.data);
+          setItems(text);
+          setAllergens(codes);
+          setSavedContents(contentsKey(text, codes));
+        })
+        .catch(() => {
+          setSavedContents(null);
+          setContentsFailed(true);
+        }),
+    [typicalSeen],
+  );
+
   // «נסו שוב» takes the error down while the new answer is on its way.
   const retryLists = () => {
     setLists((before) => ({ ...before, failed: false, retrying: true })); // the answer clears it
@@ -200,8 +223,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     loadLocations();
   };
 
+  const retryContents = () => {
+    setContentsFailed(false);
+    loadContents();
+  };
+
   useEffect(() => {
-    const reads = [load(), loadLocations()];
+    const reads = [load(), loadLocations(), loadContents()];
     reads.push(api
       .get("/producers/me/rescue/pilot-locations")
       .then((r) => {
@@ -218,18 +246,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       })
       // A failed read hides the share button (no name). An unknown status falls back to the form; the server still guards.
       .catch(() => setProducerStatus("unknown")));
-    reads.push(api
-      .get("/producers/me/rescue/typical-items")
-      .then((r) => {
-        const text = (r.data?.items || []).join(", ");
-        const codes = r.data?.allergens || [];
-        setItems(text);
-        setAllergens(codes);
-        setSavedContents(contentsKey(text, codes));
-      })
-      .catch(() => setSavedContents(null)));
     Promise.allSettled(reads).then(() => setSettled(true));
-  }, [load, loadLocations]);
+  }, [load, loadLocations, loadContents]);
 
   // MEH-2784 (Sapir 6/11, option א׳): an unapproved business is told up
   // front, and gets no form. Pending reads «we are reviewing»; any other
@@ -283,12 +301,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
 
   const contentsChanged = savedContents !== null && contentsKey(items, allergens) !== savedContents;
   async function putContents() {
-    await api.put("/producers/me/rescue/typical-items", {
+    const payload = {
       items: items.split(",").map((s) => s.trim()).filter(Boolean),
       // Nothing ticked is sent as [] and the server stores NULL: ticking
       // nothing is not a claim that the bag contains none of them.
       allergens,
-    });
+    };
+    typicalSeen.saved(payload, await api.put("/producers/me/rescue/typical-items", typicalSeen.add(payload)));
     setSavedContents(contentsKey(items, allergens));
   }
   // The weekly bags show the same contents, so what was typed on this screen is
@@ -579,7 +598,11 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && <p className="text-sm text-fg-muted" data-route-loader="">{t("loading")}</p>}
+          {!settled && (
+            <div data-route-loader="">
+              <SkeletonRows count={2} lines={2} rowClassName={RESCUE_CARD} className="space-y-5" label={t("loading")} />
+            </div>
+          )}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>
@@ -589,6 +612,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {settled && (
             <RescueSettings
               contents={contentsInForm ? null : contents}
+              contentsFailed={contentsFailed}
+              onRetryContents={retryContents}
               savedItems={savedContents === null ? "" : JSON.parse(savedContents)[0]}
               onSave={saveItems}
               onLeave={keepContents}

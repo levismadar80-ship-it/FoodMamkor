@@ -12,7 +12,7 @@ import { renderToString } from "react-dom/server";
 const state = { producer: null, activitiesReady: true };
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 // Sapir 22/12: «חזרה למפה» is a round arrow on the photo, handed to the
 // gallery as `backButton`; the stand-in renders it in a slot of its own.

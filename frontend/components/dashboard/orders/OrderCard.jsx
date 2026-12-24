@@ -100,10 +100,19 @@ export function firstLinePhoto(items) {
   return line ? line.image_url : null;
 }
 
-/** @param {{ order: any }} props */
-function ItemLines({ order }) {
+/** One line as text: a weight for a weighed product, «2 × name» for a counted one. */
+export function useLineText() {
   const t = useTranslations("dashboard.producer.orders.card");
   const weighed = useWeighedLine();
+  return (/** @type {any} */ line) => {
+    const name = isolate(orderLineName(line));
+    return weighed({ ...line, name }) ?? t("line", { qty: line.qty, name });
+  };
+}
+
+/** @param {{ order: any }} props */
+function ItemLines({ order }) {
+  const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
@@ -122,7 +131,7 @@ function ItemLines({ order }) {
       <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
-            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {lineText(line)}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
           </li>
         ))}
@@ -132,7 +141,7 @@ function ItemLines({ order }) {
 }
 
 /** MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead. @param {any} order */
-function isUnpriced(order) {
+export function isUnpriced(order) {
   return order.is_custom && order.status === "pending";
 }
 
@@ -245,8 +254,8 @@ function OrderMeta({ order }) {
   );
 }
 
-/** @param {{ order: any }} props */
-function OrderHead({ order }) {
+/** @param {{ order: any, hideStatus: boolean }} props */
+function OrderHead({ order, hideStatus }) {
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const locale = useLocale();
@@ -281,8 +290,8 @@ function OrderHead({ order }) {
       {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
           line under the time (not beside «מאושרת», which read as a second approval). */}
       <OrderArrivalLine order={order} />
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-        <StatusPill status={order.status} />
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
+        {!hideStatus && <StatusPill status={order.status} />}
         <OrderMeta order={order} />
       </div>
     </div>
@@ -384,17 +393,23 @@ function CardFooter({ order, onChanged }) {
   );
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props */
-export default function OrderCard({ order, onChanged, payLink = null }) {
+/**
+ * `inWaiting`: the card is the open one of «מחכות לטיפול» (OrdersWaiting.jsx).
+ * The section's title says the status, so «חדשה» is not repeated on it, and
+ * it can take the focus from the row she tapped to open it.
+ * @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null, inWaiting?: boolean }} props
+ */
+export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
   return (
     <li
-      className="rounded-lg border border-border bg-surface p-4 space-y-3 overflow-hidden"
+      className="rounded-lg border border-border bg-surface p-4 space-y-3 overflow-hidden focus-ring"
       data-testid="order-card"
       data-status={order.status}
+      {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
-      <OrderHead order={order} />
+      <OrderHead order={order} hideStatus={inWaiting} />
       <OrderLines order={order} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (

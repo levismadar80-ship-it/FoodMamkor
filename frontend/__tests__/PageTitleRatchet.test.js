@@ -34,7 +34,6 @@ const ALLOWED = {
   "app/[locale]/producer/dashboard/group-buys/page.js": 1, // orders thread (MEH-4461) edits it now; migrates after
   "app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx": 1, // orders thread (MEH-4462); migrates after
   "app/[locale]/producer/dashboard/orders/page.js": 1, // orders thread (MEH-4464); migrates after
-  "app/[locale]/producer/dashboard/page.js": 1, // dashboard home, step B of MEH-4467
   "app/[locale]/producer/dashboard/rescue/counter-card/page.js": 1, // the printed till card: its title is part of the print design
   "app/[locale]/producer/dashboard/tools/page.js": 1, // orders thread PR C touches it; migrates after
   "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": 1, // sr-only h1 of the sold-out state

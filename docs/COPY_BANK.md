@@ -218,7 +218,7 @@
 | **Previous** | (MEH-757, then plural voice) `p1` `תמיד היה לנו חשוב לדעת מאיפה האוכל שלנו מגיע. רצינו לקנות יותר טוב…` · `p4` `יש חקלאים שמוכרים ירקות טריים כמה דקות מהבית…` · `p5` `וכאן נולדה מהמקור. מקום אחד שמרכז אוכל אמיתי, מקומי ובריא — קרוב לבית. בלי לחפש שעות.` |
 | **Anchor phrase** | `בלי לחפש שעות` (canonical, MEH-719) — still closes `p5` |
 | **i18n keys** | `about.consumer.story.greeting` / `.p1`–`.p6` (he + en) |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (chapter 01) |
+| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (the story) |
 | **Status** | ✅ (MEH-3988) |
 | **Why** | Sapir 28/11: open with love for food and the people behind it, short lines, end on an invitation; «לתת לסיפורים האלה מקום» is the stated goal. Voice inspiration: Soul to Table (ideas, not text). Plural voice kept (two founders since MEH-3323). Reader address follows BRAND.md §9 (neutral, generic plural when a pronoun is needed; the approved draft's singular-feminine «אותך/שלך/את בוחרת» normalised, MEH-3808 guard). No «אמיתי» in the new copy (Sapir); «יותר בריא, יותר מקומי» and the supermarket line kept from the old copy (Sapir 28/11; «לקנות» → «לאכול» in p1). |
 | **MEH** | MEH-3988 (previous: MEH-757) |
@@ -233,33 +233,26 @@
 | **Why** | Old closer was arrhythmic and passive ("businesses that always existed"). New copy is direct, rhythm-preserving, non-boastful. PR #579 merged 2026-05-10. |
 | **MEH** | MEH-208 / MEH-209 |
 
-### /about — Benefits section (heading + 3 pillars)
+### /about — Benefits section — 🗑️ RETIRED (23/12/2026)
 | Field | Value |
 |---|---|
-| **Heading** | `למה מהמקור` (NEW — `about.consumer.benefits.heading`) |
-| **Pillar 1** | `קרוב אלייך` · body `בתי עסק מהאזור שלך, עם שרשרת קצרה ככל האפשר. פחות דרך, יותר טריות.` |
-| **Pillar 2** | `אפשר לסמוך` · body `כל בית עסק נבדק אישית לפני שהוא עולה לאתר. אנחנו שואלות, מבררות, ולפעמים גם מבקרות — לפני שאומרות כן.` |
-| **Pillar 3** | `בחירה שתומכת` · body `כל בחירה הולכת ישירות לבתי העסק — לא לרשת גדולה, אלא לאדם מהסביבה.` (MEH-3988: «קנייה» → «בחירה», less commerce register; was `קנייה שתומכת`) |
-| **Previous** | titles `אוכל אמיתי קרוב אלייך` / `לסמוך על מה שאת אוכלת` / `לעזור לעסקים הקטנים`; trust body said `רק בתי עסק מאומתים. אנחנו בודקות כל אחת...` |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (Section 3) |
-| **Status** | ✅ (MEH-750 — swallows MEH-746) |
-| **Why** | S8 copy wave: tighter pillar titles + added section heading. `trust.body` drops "מאומתים" — MEH-742 gate (verified/declared lock) + MEH-579 over-claim guard. MEH-746 (same key) swallowed here. |
-| **MEH** | MEH-750 (refs MEH-742, MEH-579, MEH-746) |
+| **Was** | `למה מהמקור` with three pillars: `קרוב אלייך` · `אפשר לסמוך` · `בחירה שתומכת` (keys `about.consumer.benefits.*`) |
+| **Status** | 🗑️ Retired, Sapir 23/12/2026 (Refs MEH-2827): the page said the same thing in the hero, the comparison table and «כך אנחנו בוחרות». |
 
 ### /about — About the logo (MEH-3988)
 | Field | Value |
 |---|---|
-| **Current** | `eyebrow` `הסיפור מאחורי הסמל` · `heading` `על הלוגו` · `body1` `חמישה גרגירי רימון, כל אחד בצבע משלו, שנוגעים זה בזה ויוצרים פרח אחד. הרימון הוא אחד משבעת המינים, פרי של הארץ הזאת. כל גרגיר עומד בפני עצמו, ויחד הם שלם.` · `body2` `ככה גם בתי העסק שכאן: לכל אחד הסיפור שלו.` · `closing` `וכל בחירה באחד מהם עוזרת לפרח הזה לגדול.` · `image_alt` `הלוגו של מהמקור: חמישה גרגירי רימון` · wordmark reuses `about.comparison.col_brand` (messages-hygiene) |
+| **Current** | `heading` `מה הסיפור של הלוגו?` (23/12/2026, was `על הלוגו` with an eyebrow) · `body1` `חמישה גרגירי רימון, כל אחד בצבע משלו, שנוגעים זה בזה ויוצרים פרח אחד. הרימון הוא אחד משבעת המינים, פרי של הארץ הזאת. כל גרגיר עומד בפני עצמו, ויחד הם שלם.` · `body2` `ככה גם בתי העסק שכאן: לכל אחד הסיפור שלו.` · `closing` `וכל בחירה באחד מהם עוזרת לפרח הזה לגדול.` · `image_alt` `הלוגו של מהמקור: חמישה גרגירי רימון` · wordmark reuses `about.comparison.col_brand` (messages-hygiene) |
 | **i18n keys** | `about.consumer.logo.*` (he + en) |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (`data-testid="about-logo"`, after Benefits) |
+| **Location** | `frontend/components/about/LogoStory.jsx` (`data-testid="about-logo"`, the last closed row under «שאלות נפוצות») |
 | **Status** | ✅ (MEH-3988) |
 | **Why** | The meaning of the MEH-637 mark was nowhere a reader could see it. Closing line ties to «בחירה שתומכת». |
 
 ### /about — Values intro opening + contact subtitle (MEH-3988)
 | Field | Value |
 |---|---|
-| **values.intro** | prepended `מאחורי כל מוצר יש אדם, משפחה, עסק קטן וסיפור. ` — rest unchanged. Taken almost verbatim from Soul to Table at Sapir's explicit request (one sentence). |
-| **contact.subtitle** | `מכירים בית עסק שאתם אוהבים? יש לכם שאלה או רעיון? נשמח לשמוע.` (was `שאלות, רעיונות, או סתם שלום — נשמח לשמוע מכם`). Instead of a WhatsApp button, which MEH-2832 (one contact form) rules out. |
+| **values.intro** | prepended `מאחורי כל מוצר יש אדם, משפחה, עסק קטן וסיפור. ` — rest unchanged. Taken almost verbatim from Soul to Table at Sapir's explicit request (one sentence). Removed again 23/12/2026 when the page was shortened. |
+| **contact.subtitle** | `מכירים בית עסק שאתם אוהבים? יש לכם שאלה או רעיון? נשמח לשמוע.` (was `שאלות, רעיונות, או סתם שלום — נשמח לשמוע מכם`). Instead of a WhatsApp button, which MEH-2832 (one contact form) rules out. Retired 23/12/2026: the closing band's `contact.heading` is `יש לכם שאלה או רעיון?`. |
 | **values.quality.body** | `חומרי גלם שאפשר לזהות…` (was `חומרי גלם אמיתיים שאפשר לזהות…`; Sapir 28/11, no «אמיתי» on /about) |
 | **Status** | ✅ (MEH-3988) |
 
@@ -1075,7 +1068,8 @@ precedes the code rather than documenting it after the fact.
 
 | Field | Value |
 |---|---|
-| **Current** | `Business listings are in Hebrew — searching in English returns no results.` |
+| **Current** | `Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread.` |
+| **Until 23/12/2026** | `Business listings are in Hebrew — searching in English returns no results.` Changed with MEH-3637: a town typed in English («Haifa») is now found, and common food words were already read since MEH-4095, so the old sentence was no longer true. |
 | **i18n key** | `en.json` only — key assigned in Phase 2 |
 | **Status** | 🕐 Pending — watch MEH-1812 Phase 2 |
 | **Why** | States the gap instead of working around it. Renders **before** the visitor types, so it is a warning rather than a zero-result post-mortem. |

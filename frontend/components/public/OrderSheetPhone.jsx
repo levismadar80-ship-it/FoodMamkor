@@ -6,7 +6,8 @@
  *           number, «שליחת קוד», then the six-digit code field. A guest, and a
  *           logged-in buyer on any other phone, proves it with the code.
  *           A signed-in buyer ordering to her own verified phone gets the
- *           number alone: no code step (MEH-3680).
+ *           number alone: no code step (MEH-3680), and so does a guest who
+ *           proved the number on this device in the last 30 days (MEH-3684).
  * Does NOT: send the order or check the code — the order route checks it
  *           with the order (POST /product-orders), so a code is tried once.
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js::askPhoneCode,
@@ -17,7 +18,7 @@
  *           wrong number says why once she leaves the field
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -42,6 +43,8 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   const t = useTranslations("producer.detail.order_sheet");
   const apiError = useTranslations("error.api");
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
+  // MEH-4467: the robot check's tick box, when there is one, shows in here.
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Baymard 20/12: a wrong number said in words, not only a grey button.
@@ -59,7 +62,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     setBusy(true);
     setError(null);
     try {
-      await askPhoneCode(producerId, phone);
+      await askPhoneCode({ producerId, phone }, box.current);
       setSentTo(phone.trim());
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("code_failed"));
@@ -69,7 +72,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   };
 
   return (
-    <div className="space-y-3">
+    <div ref={box} className="space-y-3">
       <div className="flex items-end gap-2">
         <Input
           label={t("phone")}

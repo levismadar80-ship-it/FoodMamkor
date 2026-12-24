@@ -438,10 +438,9 @@ def test_migration_keeps_fully_quiet_followers_quiet(db):
     rows = {}
     for label, prefs in {
         "all_off": off,
-        # The older four read NULL as off; the two newer ones read NULL as ON.
-        "older_null_newer_off": off,
         "one_on": {**off, "notify_new_recipe": True},
-        "rescue_null": off,
+        # MEH-4443 C2: the flags are NOT NULL now, so the NULL rows this test
+        # once wrote by hand cannot exist any more.
     }.items():
         user = make_user(db, email=f"f-{label}-{uuid4().hex[:6]}@example.com")
         alert = FavoriteAlert(
@@ -450,17 +449,6 @@ def test_migration_keeps_fully_quiet_followers_quiet(db):
         db.add(alert)
         rows[label] = alert
     db.commit()
-    # The ORM fills a column default for None, so the NULL is written by hand.
-    db.execute(
-        text("UPDATE favorite_alerts SET notify_new_event = NULL WHERE id = :id"),
-        {"id": rows["older_null_newer_off"].id},
-    )
-    db.execute(
-        text("UPDATE favorite_alerts SET notify_new_rescue = NULL WHERE id = :id"),
-        {"id": rows["rescue_null"].id},
-    )
-    db.commit()
-
     db.execute(text(rev.QUIET_FOLLOWERS_SQL))
     db.commit()
 
@@ -470,7 +458,5 @@ def test_migration_keeps_fully_quiet_followers_quiet(db):
         got[label] = alert.notify_new_post
     assert got == {
         "all_off": False,
-        "older_null_newer_off": False,
         "one_on": True,
-        "rescue_null": True,
     }

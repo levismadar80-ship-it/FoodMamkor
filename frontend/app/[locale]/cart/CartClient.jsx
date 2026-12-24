@@ -9,14 +9,15 @@
  *           gets its own order (Wolt keeps a basket per venue;
  *           research 14/12/2026). The card owns its reads (CartBusinessCard).
  * States:   before hydration a skeleton (the server cannot know the carts) ·
- *           0 carts: empty state with a link to the businesses · 1 or many:
- *           one card each.
+ *           0 carts: empty state, «צפית לאחרונה» (from 3 views) and the
+ *           businesses that take orders here · 1 or many: one card each.
  * History:  MEH-4069 follow-up 14/12/2026 (Sapir «מאשרת»)
  */
 
 import { ShoppingBag } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
+import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
 import EmptyState from "@/components/ui/EmptyState";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -26,8 +27,6 @@ import CartBusinessCard from "./CartBusinessCard";
 
 export default function CartClient() {
   const t = useTranslations("cart");
-  // The same words as the empty «ההזמנות שלי» (messages-hygiene: one key per string).
-  const tOrders = useTranslations("my_orders");
   const hydrated = useHydrated();
   const carts = useSavedCarts();
 
@@ -36,14 +35,12 @@ export default function CartClient() {
     body = <SkeletonBlock className="block h-40 w-full rounded-lg" aria-busy="true" />;
   } else if (carts.length === 0) {
     body = (
-      <EmptyState
-        icon={ShoppingBag}
-        circle
-        title={t("empty_title")}
-        description={t("empty_body")}
-        ctaLabel={tOrders("empty_cta")}
-        ctaHref="/producers"
-      />
+      // Sapir 23/12/2026: businesses to go on with, not only a message.
+      <div data-testid="cart-empty">
+        <EmptyState icon={ShoppingBag} circle headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
+        <RecentlyViewedStrip className="mb-9" />
+        <EmptyPageBusinesses kind="order" cols={3} button="outlined" />
+      </div>
     );
   } else {
     body = (

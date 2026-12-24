@@ -24,6 +24,11 @@ export type PlacementResult = {
   };
 };
 export function placementChecks(page: Page): Promise<PlacementResult>;
+export type NumberRowResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { numbers: number };
+};
+export function numberRowChecks(page: Page): Promise<NumberRowResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -35,4 +40,5 @@ export function screenChecks(
   axe: Awaited<ReturnType<typeof axeChecks>>;
   discovery: DiscoveryResult;
   placement: PlacementResult;
+  numberRows: NumberRowResult;
 }>;

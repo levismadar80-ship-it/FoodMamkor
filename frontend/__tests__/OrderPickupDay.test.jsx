@@ -10,6 +10,7 @@ import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+// eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }) => <a href={href}>{children}</a> }));
 
 import api from "@/lib/api";

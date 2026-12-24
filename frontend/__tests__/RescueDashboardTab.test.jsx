@@ -402,6 +402,7 @@ describe("the «בדרך כלל» editor", () => {
       expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", {
         items: ["לחם", "חלה", "בורקס"],
         allergens: [],
+        seen: { items: ["לחם"] },
       }),
     );
   });
@@ -471,7 +472,7 @@ describe("the bag's contents inside the publish form (MEH-4480)", () => {
   it("a changed list is saved before the bag goes out", async () => {
     await typeAndPublish("לחם, חלה");
     await waitFor(() => expect(post).toHaveBeenCalled());
-    expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", { items: ["לחם", "חלה"], allergens: [] });
+    expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", { items: ["לחם", "חלה"], allergens: [], seen: { items: ["לחם"] } });
     expect(put.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0]);
   });
 

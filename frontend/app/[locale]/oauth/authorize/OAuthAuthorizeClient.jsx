@@ -32,6 +32,7 @@ import { getPasskeyAssertion } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
+import BrandLoader from "@/components/BrandLoader";
 
 const OAUTH_KEYS = [
   "response_type",
@@ -234,7 +235,7 @@ function AuthorizeBody() {
   const [params] = useState(() => readParams(search));
   const check = useCheck(params);
   const { user, loading } = useAuth();
-  if (check === "loading" || loading) return <StatusPage body={t("loading")} bodyRole="status" />;
+  if (check === "loading" || loading) return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-200px)]" />;
   if (check === "invalid") {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }

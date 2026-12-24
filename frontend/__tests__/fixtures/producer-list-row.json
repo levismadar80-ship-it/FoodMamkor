@@ -75,6 +75,7 @@
  "kashrut_expires_at": null,
  "kashrut_certs": [],
  "no_kashrut_certificate": false,
+ "has_current_kashrut": false,
  "has_physical_location": false,
  "offers_delivery": true,
  "by_arrangement": false,

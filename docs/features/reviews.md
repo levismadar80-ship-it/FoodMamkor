@@ -41,7 +41,7 @@
 * `frontend/__tests__/TestimonialShots.test.jsx` — הבלוק הציבורי (0 / 1 / הרבה, פתוח / סגור).
 * `frontend/__tests__/TestimonialsCard.test.jsx` · `frontend/__tests__/AdminTestimonialsQueue.test.jsx` — הכרטיס של בעלת העסק ותור האדמין (0 / 1 / הרבה).
 * `tests/test_meh4242_one_review.py` — מערכת ביקורות אחת: דירוג סל הופך לביקורת על בית העסק, נבדק, נספר בדירוג, לא דורס ביקורת קודמת; הזמנה שנמסרה פותחת את הטופס; `can_write_first` אומר מה שהשמירה תענה. `frontend/__tests__/ReviewsSection.test.jsx` — הטופס בדף נפתח לפיו (0/1/רבים).
-* `tests/test_meh3034_review_photos.py` · `frontend/__tests__/ReviewPhotos.test.jsx` — תמונות: ניקוי EXIF/GPS, דחייה לפני שמירה, רק העלאה של המחברת מתיקיית הביקורות, תקרה של 3, הסתרה באדמין; 0/1/רבים בטופס ובתצוגה.
+* `tests/test_meh3034_review_photos.py` · `frontend/__tests__/ReviewPhotos.test.jsx` — תמונות: ניקוי EXIF/GPS, דחייה לפני שמירה, רק העלאה של המחברת מתיקיית הביקורות, תקרה של 3, הסתרה באדמין; 0/1/רבים בטופס ובתצוגה. הטופס שולח רשימת תמונות רק אחרי שהביקורת הקודמת נפתחה בו, או כשנוספה תמונה, כדי שקריאה שנכשלה לא תמחק תמונות שמורות; ורשימה שלא נטענה מציגה «נסו שוב» (`frontend/__tests__/ReviewsSection.test.jsx`, MEH-3625).
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
 **מזהי רישום שזה מכסה.** `reviews_contacted`, `review_request`.
