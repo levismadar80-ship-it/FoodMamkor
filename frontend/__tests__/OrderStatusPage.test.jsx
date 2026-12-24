@@ -516,12 +516,12 @@ describe("a custom request (MEH-4389)", () => {
 describe("until when to cancel", () => {
   it("shows the server's deadline on an open order, worded for one not yet confirmed", () => {
     show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
-    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11 09:00.");
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11\u00a009:00.");
   });
 
   it("a confirmed order gets the plain line", () => {
     show(order({ status: "confirmed", cancel_until: "2026-11-19T07:00:00Z" }));
-    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11 09:00.");
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11\u00a009:00.");
   });
 
   it("no line without a deadline, or once it can no longer be cancelled", () => {
