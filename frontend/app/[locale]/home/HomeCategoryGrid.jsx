@@ -82,7 +82,7 @@ export const HomeCategoryGrid = forwardRef(
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
-              className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
+              className="group flex w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
               data-testid="home-all-categories-tile">
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
                 <SquaresFour size={32} />
@@ -120,7 +120,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
           const shared = {
             className: [
               "group min-w-0 flex flex-col rounded-md focus-ring text-center",
-              directory ? "" : "w-[max(76px,4.75rem)] shrink-0 snap-start md:w-auto",
+              directory ? "" : "w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] shrink-0 snap-start md:w-auto",
             ].join(" "),
             "data-testid": directory ? "home-category-directory-card" : "home-category-card",
             "data-key": tile.key,

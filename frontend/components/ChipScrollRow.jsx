@@ -236,7 +236,10 @@ export default function ChipScrollRow({
     // Object.hasOwn, not `in` — same defensive choice, and same honest caveat,
     // as hooks/useTabsKeyboard.js: the two are indistinguishable here today.
     if (Object.hasOwn(CHIP_ARROW_DELTA, e.key)) {
-      to = (from + CHIP_ARROW_DELTA[e.key] + buttons.length) % buttons.length;
+      // /en reads left to right, so the visual mapping mirrors there.
+      const ltr = e.currentTarget.closest("[dir]")?.getAttribute("dir") === "ltr";
+      const delta = CHIP_ARROW_DELTA[e.key] * (ltr ? -1 : 1);
+      to = (from + delta + buttons.length) % buttons.length;
     } else if (e.key === "Home") {
       to = 0;
     } else if (e.key === "End") {
@@ -404,15 +407,19 @@ export default function ChipScrollRow({
   // depths. A side with nothing hidden past it publishes 0px, which collapses
   // that end of the mask to fully opaque — so a non-overflowing row shows no
   // fade at all, exactly as the MEH-1340 conditional divs did.
+  // The mask's gradient runs `to left`, so on a left-to-right page (/en) the
+  // two depths swap sides (same as SectionAnchorNav).
+  const startPx = canScrollStart ? START_FADE_PX : 0;
+  const endPx = canScrollEnd ? END_FADE_PX : 0;
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */
   const fadeVars = {
     "--chip-category-clearance": `${END_FADE_PX}px`,
-    "--chip-fade-start": `${canScrollStart ? START_FADE_PX : 0}px`,
-    "--chip-fade-end": `${canScrollEnd ? END_FADE_PX : 0}px`,
+    "--chip-fade-start": `${affordance.rtl ? startPx : endPx}px`,
+    "--chip-fade-end": `${affordance.rtl ? endPx : startPx}px`,
   };
 
   return (
-    <div className={`relative min-w-0 ${className}`} dir="rtl">
+    <div className={`relative min-w-0 ${className}`}>
       {/* MEH-1383/MEH-1391: desktop-only edge scroll arrows. They sit
           OUTSIDE the masked scroller (siblings, not children), so the mask
           cannot fade the arrows themselves — the reason they stay here
