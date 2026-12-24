@@ -1242,7 +1242,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             type="file"
             accept="image/*"
             multiple
-            aria-label={t("producers.form.sections.images")}
             onChange={handleImageUpload}
             disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
             className="peer sr-only"
