@@ -8,6 +8,8 @@ three emails in all, however often the group flaps. The business, which
 prepares by the count, hears every drop and every return (MEH-4467).
 """
 
+from datetime import timedelta
+
 import pytest
 
 import app.services.group_buy_goal_flap as flap
@@ -162,6 +164,21 @@ def test_a_deleted_account_tells_like_a_leave(client, db, mail):
     ((kind, _subject, body),) = _to_business(mail)
     assert kind == "group_buy_below_goal_business"
     assert "הצטרפות אחת" in body  # without the one who left
+
+
+def test_a_deleted_account_after_the_deadline_changes_nothing(client, db, mail):
+    """The group reached its goal and closed to changes: reopened, the next
+    expiry run would cancel it and tell everyone it is not going ahead."""
+    gb, (a, _b) = _funded_group(db)
+    gb.deadline = utc_now() - timedelta(hours=1)
+    db.commit()
+    r = client.post(
+        "/auth/me/delete", json={"password": PASSWORD}, headers=auth_header(a)
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert gb.status == "funded"
+    assert mail == []
 
 
 def test_a_group_never_announced_as_funded_sends_nothing(client, db, mail):

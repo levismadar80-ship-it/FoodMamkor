@@ -495,7 +495,7 @@ def _evening_run() -> bool:
     cron_monitor_config(REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ),
 )
 def _run_registration_reminder_job() -> None:
-    """MEH-3312: the evening-before reminder to on-site registrants, at the
+    """MEH-3312: the evening-before reminder to on-site registrants. At the
     day's one hour (_evening_run). Fresh session per run; any exception is
     swallowed so the scheduler thread never dies."""
     if not _evening_run():
@@ -655,7 +655,7 @@ def _run_semantic_refresh_job() -> None:
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
     """MEH-3287: close open group buys whose deadline passed below their minimum, and
-    mail the participants; MEH-4416: freeze the final price of funded groups with price
+    mail the participants and the business; MEH-4416: freeze the final price of funded groups with price
     tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. Same shape:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
@@ -693,7 +693,7 @@ def _run_group_buy_expiry_job() -> None:
     ),
 )
 def _run_group_buy_pickup_reminder_job() -> None:
-    """MEH-3610: mail each participant of a funded group before its pickup, at
+    """MEH-3610: mail each participant of a funded group before its pickup. At
     the day's one hour (_evening_run). Fresh session per run; any exception is
     swallowed so the scheduler thread never dies. The stamp makes a rerun send
     nothing twice."""
@@ -1128,9 +1128,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=3 * 3600,
     )
-    # MEH-3312: evening-before reminder, 17:00 Israel (the zone travels with
-    # the schedule, so DST moves the UTC fire time). coalesce + a 3h grace: a
-    # deploy over 17:00 sends it a little late rather than skipping the day.
+    # MEH-3312: evening-before reminder, 17:00 Israel, noon before a rest day and
+    # 21:00 when it is over (the zone travels with the schedule, so DST moves the
+    # UTC fire time). coalesce + a 3h grace: a deploy over the hour sends it a
+    # little late rather than skipping the day.
     followup_scheduler.add_job(
         _run_registration_reminder_job,
         CronTrigger.from_crontab(

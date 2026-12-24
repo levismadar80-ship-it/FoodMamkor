@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.services.group_buy_notifications import send_cancelled_notifications
+from app.utils.clock import utc_now
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
 LIVE_STATUSES = ("open", "funded")
@@ -116,7 +117,10 @@ def withdraw_user_commits(
     it reached its goal with too few people. Rows are locked as cancel_commit
     locks them. ``funded_notified_at`` is left alone (MEH-1651). The business
     and those who stayed hear of the drop as after any leave (MEH-4467).
-    Closed groups (fulfilled / cancelled) are a record and stay as they are.
+    Closed groups (fulfilled / cancelled) are a record and stay as they are,
+    and so is a funded group whose deadline passed: cancel_commit refuses a
+    leave by then, and an `open` one would be cancelled by the next expiry run
+    although it reached its goal.
     """
     # Here, not at the top: goal_flap imports booking_cancellations, which
     # imports this module.
@@ -125,7 +129,11 @@ def withdraw_user_commits(
     funded = (
         db.query(GroupBuy)
         .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)
-        .filter(GroupBuyCommit.user_id == user.id, GroupBuy.status == "funded")
+        .filter(
+            GroupBuyCommit.user_id == user.id,
+            GroupBuy.status == "funded",
+            GroupBuy.deadline >= utc_now(),
+        )
         .with_for_update(of=GroupBuy)
         .all()
     )

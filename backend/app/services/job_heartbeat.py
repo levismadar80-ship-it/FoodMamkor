@@ -88,8 +88,8 @@ GROUP_BUY_PICKUP_REMINDER_CRON = "0 12,17,21 * * *"
 GROUP_BUY_PICKUP_REMINDER_TZ = MARKET.time_zone
 # MEH-3962: «מחר אצלכם» to each business with orders tomorrow. It fires three
 # times a day; services/owner_tomorrow_email.py sends only at the hour of that
-# day (18:00, noon on the eve of Shabbat or a festival, 21:00 when it is over),
-# so no email goes out on a rest day.
+# day (18:00, noon on the eve of Shabbat or a festival, 21:00 when it is over;
+# hebrew_calendar.evening_hour says what happens when two rest days touch).
 OWNER_TOMORROW_CRON = "0 12,18,21 * * *"
 OWNER_TOMORROW_TZ = MARKET.time_zone
 # MEH-4406: the owner's licence / kashrut certificate expiry email, 09:00 on

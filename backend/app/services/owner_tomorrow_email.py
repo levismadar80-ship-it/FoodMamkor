@@ -142,7 +142,7 @@ def build_tomorrow_email(
 
 
 # The hour of a working day; the eve of a rest day and the day itself have
-# their own (hebrew_calendar.evening_hour), so none is sent on either.
+# their own (hebrew_calendar.evening_hour).
 SEND_HOUR = 18
 
 
