@@ -84,7 +84,10 @@ export default function GlobalError({ error, reset }) {
               style={{
                 background: PRIMARY,
                 color: "#fff",
-                border: "none",
+                // The same border and line height as the link under it, so both
+                // are one height, 44px or more.
+                border: `1px solid ${PRIMARY}`,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",
@@ -109,6 +112,7 @@ export default function GlobalError({ error, reset }) {
               style={{
                 border: `1px solid ${PRIMARY}`,
                 color: PRIMARY,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",
