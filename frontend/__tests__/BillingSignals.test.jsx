@@ -26,8 +26,8 @@ const ROW = {
   not_received: 0,
   paid_more: 0,
   received_though_cancelled: 0,
-  deleted_items: 0,
-  deleted_sign_ups: 0,
+  called_off_items: 0,
+  called_off_sign_ups: 0,
   shares_contact_with: [],
 };
 const show = () =>
@@ -45,18 +45,18 @@ beforeEach(() => {
 describe("BillingSignals", () => {
   it("says there is nothing to check when the list is empty", async () => {
     show();
-    expect(await screen.findByText("לא קרה משהו שכדאי לבדוק ב-90 הימים האחרונים.")).toBeInTheDocument();
+    expect(await screen.findByText("לא נמצא משהו שכדאי לבדוק ב-90 הימים האחרונים.")).toBeInTheDocument();
     expect(screen.queryByTestId("admin-billing-signal")).toBeNull();
   });
 
   it("shows one business with only the lines that happened, and links to its page", async () => {
-    server.page.rows = [{ ...ROW, accepted_orders: 5, cancelled_orders: 1, deleted_items: 2, deleted_sign_ups: 7 }];
+    server.page.rows = [{ ...ROW, accepted_orders: 5, cancelled_orders: 1, called_off_items: 2, called_off_sign_ups: 7 }];
     show();
     const card = await screen.findByTestId("admin-billing-signal");
-    expect(within(card).getByText("אישרו 5 הזמנות בתקופה הזאת.")).toBeInTheDocument();
+    expect(within(card).getByText("5 הזמנות אושרו בתקופה הזאת.")).toBeInTheDocument();
     expect(lines(card)).toEqual([
       "בית העסק ביטל הזמנה אחת אחרי שאישר אותה.",
-      "שני אירועים או סדנאות נמחקו אחרי שנרשמו אליהם. מספר ההרשמות שבוטלו: 7.",
+      "שני אירועים או סדנאות שכבר היו בהם הרשמות בוטלו או נמחקו. הרשמות שבוטלו: 7.",
     ]);
     expect(within(card).getByRole("link", { name: "משק הדגן" })).toHaveAttribute(
       "href",
@@ -73,13 +73,13 @@ describe("BillingSignals", () => {
     show();
     const [first, second] = await screen.findAllByTestId("admin-billing-signal");
     expect(lines(first)).toEqual([
-      "3 הזמנות סומנו «לא הגיע».",
-      "בשתי הזמנות שסומנו «לא הגיע» הלקוח כתב שהגיע.",
-      "בהזמנה אחת הלקוח כתב שלא קיבל אותה.",
-      "בהזמנה אחת הלקוח כתב ששילם יותר מהסכום שבהזמנה.",
-      "הזמנה אחת בוטלה, והלקוח כתב שקיבל אותה בכל זאת.",
+      "ב-3 הזמנות בית העסק סימן שהלקוח לא הגיע.",
+      "בשתי הזמנות שסומנו כך הלקוח ענה שכן הגיע.",
+      "בהזמנה אחת הלקוח ענה שלא קיבל אותה.",
+      "בהזמנה אחת הלקוח ענה ששילם יותר מהסכום שבהזמנה.",
+      "בית העסק ביטל הזמנה אחת, והלקוח ענה שקיבל אותה בכל זאת.",
     ]);
-    expect(lines(second)).toEqual(["אותו טלפון או אותו מייל רשומים גם אצל: משק א, משק ב."]);
+    expect(lines(second)).toEqual(["הטלפון או המייל של בית העסק מופיעים גם אצל: משק א, משק ב."]);
   });
 
   it("a failed read says so and tries again", async () => {
@@ -90,6 +90,6 @@ describe("BillingSignals", () => {
     expect(error).toHaveTextContent(words.load_error);
     server.page = page;
     fireEvent.click(within(error).getByRole("button"));
-    expect(await screen.findByText(/לא קרה משהו שכדאי לבדוק/)).toBeInTheDocument();
+    expect(await screen.findByText(/לא נמצא משהו שכדאי לבדוק/)).toBeInTheDocument();
   });
 });

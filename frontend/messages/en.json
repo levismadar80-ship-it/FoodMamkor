@@ -4235,15 +4235,15 @@
         "lead": "In the last {days, plural, one {day} other {# days}}. Every line may have a simple explanation, and this list does not change what is charged.",
         "empty": "Nothing worth checking happened in the last {days, plural, one {day} other {# days}}.",
         "load_error": "The list did not load.",
-        "accepted_orders": "{count, plural, =0 {Accepted no orders in this period.} one {Accepted one order in this period.} other {Accepted # orders in this period.}}",
+        "accepted_orders": "{count, plural, one {Accepted one order in this period.} other {Accepted # orders in this period.}}",
         "line": {
           "cancelled_orders": "{count, plural, one {The business cancelled one order after accepting it.} other {The business cancelled # orders after accepting them.}}",
           "no_shows": "{count, plural, one {One order was marked as a no-show.} other {# orders were marked as no-shows.}}",
-          "contested_no_shows": "{count, plural, one {In one order marked as a no-show, the customer wrote that they came.} other {In # orders marked as no-shows, the customer wrote that they came.}}",
-          "not_received": "{count, plural, one {In one order the customer wrote that they did not receive it.} other {In # orders the customer wrote that they did not receive them.}}",
-          "paid_more": "{count, plural, one {In one order the customer wrote that they paid more than the order amount.} other {In # orders the customer wrote that they paid more than the order amount.}}",
-          "received_though_cancelled": "{count, plural, one {One order was cancelled, and the customer wrote that they received it anyway.} other {# orders were cancelled, and the customer wrote that they received them anyway.}}",
-          "deleted_items": "{count, plural, one {One event or workshop was deleted after people signed up.} other {# events or workshops were deleted after people signed up.}} Sign-ups cancelled: {sign_ups}.",
+          "contested_no_shows": "{count, plural, one {In one order marked as a no-show, the customer answered that they came.} other {In # orders marked as no-shows, the customer answered that they came.}}",
+          "not_received": "{count, plural, one {In one order the customer answered that they did not receive it.} other {In # orders the customer answered that they did not receive them.}}",
+          "paid_more": "{count, plural, one {In one order the customer answered that they paid more than the order amount.} other {In # orders the customer answered that they paid more than the order amount.}}",
+          "received_though_cancelled": "{count, plural, one {The business cancelled one order, and the customer answered that they received it anyway.} other {The business cancelled # orders, and the customer answered that they received them anyway.}}",
+          "called_off_items": "{count, plural, one {One event or workshop was cancelled or deleted after people signed up.} other {# events or workshops were cancelled or deleted after people signed up.}} Sign-ups cancelled: {sign_ups}.",
           "shares_contact": "The same phone or email is also listed for: {names}."
         }
       },

@@ -5,8 +5,8 @@
  * Module:   BillingSignals
  * Purpose:  The list on /admin/billing of businesses where something happened
  *           that is worth a look: orders cancelled after they were accepted,
- *           «לא הגיע» marks, what customers answered, events deleted with
- *           sign-ups, a phone or an email shared with another business.
+ *           «לא הגיע» marks, what customers answered, events called off
+ *           with sign-ups, a phone or an email shared with another business.
  * Touches:  GET /admin/billing/signals (read only).
  * Does NOT: decide or change anything. Every line may have a plain reason, and
  *           the lead says so. It mounts only when pricing.BILLING_NOTICES_OPEN
@@ -51,13 +51,15 @@ function BusinessSignals({ row }) {
       <h3 className="break-words font-semibold text-text">
         <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area underline">{row.name}</Link>
       </h3>
-      <p className="mt-1 text-sm text-fg-muted">{t("accepted_orders", { count: row.accepted_orders })}</p>
+      {row.accepted_orders > 0 && (
+        <p className="mt-1 text-sm text-fg-muted">{t("accepted_orders", { count: row.accepted_orders })}</p>
+      )}
       <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-text">
         {COUNTS.filter((key) => row[key] > 0).map((key) => (
           <li key={key}>{t(`line.${key}`, { count: row[key] })}</li>
         ))}
-        {row.deleted_items > 0 && (
-          <li>{t("line.deleted_items", { count: row.deleted_items, sign_ups: row.deleted_sign_ups })}</li>
+        {row.called_off_items > 0 && (
+          <li>{t("line.called_off_items", { count: row.called_off_items, sign_ups: row.called_off_sign_ups })}</li>
         )}
         {row.shares_contact_with.length > 0 && (
           <li className="break-words">{t("line.shares_contact", { names: row.shares_contact_with.join(", ") })}</li>
@@ -69,6 +71,7 @@ function BusinessSignals({ row }) {
 
 export default function BillingSignals() {
   const t = useTranslations("admin.billing.signals");
+  const tCommon = useTranslations("common");
   const [round, setRound] = useState(0);
   const { data, error } = useKeyedRead(String(round), () =>
     api.get("/admin/billing/signals").then((r) => SignalsOut.parse(r.data)),
@@ -79,7 +82,7 @@ export default function BillingSignals() {
       {error && (
         <ListLoadError message={t("load_error")} onRetry={() => setRound((n) => n + 1)} testId="admin-billing-signals-error" />
       )}
-      {!error && !data && <SkeletonRows count={1} rowClassName="" />}
+      {!error && !data && <SkeletonRows count={1} rowClassName="" label={tCommon("loading")} />}
       {!error && data && (
         <>
           <p className="mb-3 text-sm text-fg-muted">
