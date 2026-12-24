@@ -29,6 +29,7 @@ import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -553,8 +554,8 @@ export default function HeroSearch({
               well (FilterEmptyState: category chips + clear-all), so the way
               out is simply a door to that surface rather than a new pattern. */}
           {searchFailed && (
-            <div className="px-3 py-3" role="alert">
-              <p className="text-xs text-fg-muted">{t("search_failed")}</p>
+            <div className="px-3 py-3">
+              <InlineMessage size="xs">{t("search_failed")}</InlineMessage>
               <Button type="button" variant="text" size="sm" className="-ms-3" onClick={retrySearch}>
                 {tRoot("error.retry")}
               </Button>

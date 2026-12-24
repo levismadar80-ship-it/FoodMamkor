@@ -23,7 +23,8 @@
  *           app/[locale]/events/[id]/EventDetailClient.jsx
  * History:  MEH-2991 (20/11): a WhatsApp / call / question tap is counted for
  *           the business (trackChannelClick, `producerId`).
- *           MEH-3315 (18/11): «כמה אנשים» 1–10 (party_size).
+ *           MEH-3315 (18/11): «כמה אנשים» 1–10 (party_size); a workshop stops
+ *           at its max_participants (MEH-4467).
  *           MEH-3314 (18/11): a full site_form item offers the same form as
  *           «להצטרף לרשימת ההמתנה» (POST with waitlist: true).
  *           MEH-2768 (creation). Copy approved by Sapir 6/11 (items 5–9).
