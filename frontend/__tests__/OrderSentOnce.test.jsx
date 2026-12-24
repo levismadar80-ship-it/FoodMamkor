@@ -174,7 +174,7 @@ describe("sendOnce", () => {
   });
 
   it("keeps the key past the server's ten minutes, so the server can say «already sent»; a day later it is a new order", async () => {
-    const now = Date.now();
+    const now = Date.UTC(2026, 10, 20, 8);
     const first = await keyOf({}, { now });
     expect(await keyOf({}, { now: now + 11 * 60_000 })).toBe(first);
     expect(await keyOf({}, { now: now + SEND_KEY_MAX_AGE_MS })).not.toBe(first);
