@@ -66,13 +66,14 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     orders = db.query(ProductOrder).filter(scope).with_for_update().all()
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
+    cancelled: list[ProductOrder] = []
     for order in orders:
         if order.status in PRODUCT_ORDER_OPEN_STATUSES:
             # Logged as the system, with the reason: it was not her tapping
             # «cancel», and a packed (`ready`) order is one she could not
             # cancel herself — her deletion does not wait for the business.
             apply_transition(db, order, "cancelled", SYSTEM, ACCOUNT_DELETED_NOTE)
-            billing_ledger.take_back_product_order(db, order.id)
+            cancelled.append(order)
         order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
         order.customer_phone = ""  # type: ignore[assignment]
         order.delivery_address = None  # type: ignore[assignment]
@@ -86,6 +87,10 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         order.idempotency_key = None  # type: ignore[assignment]
         order.pickup_code = None  # type: ignore[assignment]
         clear_proposal(order)
+    # MEH-3180: each one may lock its business's monthly summary, so in one fixed
+    # order: two accounts deleted together must not wait for each other.
+    for order in sorted(cancelled, key=lambda o: (o.producer_id, o.slot_end, o.id)):
+        billing_ledger.take_back_product_order(db, order.id)
     # MEH-3933: her weekly repeats go with her: they are a promise of future
     # orders, not a record, and they hold her name, phone and address.
     db.query(ProductOrderRepeat).filter(ProductOrderRepeat.user_id == user_id).delete(
