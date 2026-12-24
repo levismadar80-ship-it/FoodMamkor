@@ -121,7 +121,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   const usable = Boolean(priced && priced.lines.length > 0);
   // MEH-4467: nothing to pick in the order window, so the main button is the
   // business's own contact channel. The page stays one tap away, on its name.
-  const noTimes = menu?.slots?.length === 0 && !menu.full_slots?.length;
+  const noTimes = menu?.slots?.length === 0;
   const canContact = Boolean(noTimes && producer && getPrimaryContactHref(producer));
   const clear = () => {
     setAsking(false);
@@ -199,7 +199,7 @@ export default function CartBusinessCard({ producerId, picks }) {
             <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={change} />
           </div>
           {/* MEH-4467: on vacation or with no window, said here and not only in the order window. */}
-          {noTimes && <div className="mt-2"><NoOpenTimes producer={producer} testId="cart-no-slots" /></div>}
+          {noTimes && <div className="mt-2"><NoOpenTimes producer={producer} allFull={Boolean(menu?.full_slots?.length)} testId="cart-no-slots" /></div>}
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>

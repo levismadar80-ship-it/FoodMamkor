@@ -18,7 +18,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
-import { isUnverifiedEmailError } from "@/lib/errors";
+import { isUnverifiedEmailError, refusalText } from "@/lib/errors";
 import { RESTOCK_INTENT, SLOT_ALERT_INTENT, consumePendingAction } from "@/lib/pending-action";
 import { askRestock } from "@/lib/restock-requests";
 import { showToast } from "@/lib/toast";
@@ -35,7 +35,7 @@ export default function PendingAlerts({ producerId, userId = null }) {
     /** @param {Promise<unknown>} asked @param {string} done */
     const say = (asked, done) => asked.then(
       () => showToast.success(done),
-      (err) => (isUnverifiedEmailError(err) ? showVerifyEmailToast(t("needs_verified"), tRoot) : showToast.error(t("error"))),
+      (err) => (isUnverifiedEmailError(err) ? showVerifyEmailToast(t("needs_verified"), tRoot) : showToast.error(refusalText(err) ?? t("error"))),
     );
     // One-shot reads: a second run of this effect finds nothing.
     const restock = consumePendingAction(RESTOCK_INTENT, producerId);

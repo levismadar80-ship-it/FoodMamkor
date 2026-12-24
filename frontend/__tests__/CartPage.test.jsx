@@ -101,6 +101,22 @@ describe("saved carts, all at once", () => {
 describe("/cart", () => {
   // MEH-4467: no open time: the reason, and the business's own channel as the
   // main button. With no channel at all the page link stays, never a dead end.
+  it("every time is full: says so, with the contact button", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const open = menu(BAKERY, [product(BREAD, "חלה", 2800)], null);
+        return { data: { ...open, slots: [], full_slots: open.slots } };
+      }
+      if (path === `/producers/${BAKERY}`) return { data: contractRow(BusinessSchema, { id: BAKERY, name: "המאפייה של רותי", slug: "rutis-bakery", phone: "0521234567", primary_contact_method: "whatsapp" }) };
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    expect((await screen.findByTestId("cart-no-slots")).textContent).toBe(he.producer.detail.order_sheet.all_full);
+    expect(screen.queryByTestId("cart-continue")).toBeNull();
+  });
+
   it.each([
     ["on vacation, with a phone", { availability_state: "on_vacation", vacation_until: "2099-01-03", phone: "0521234567", primary_contact_method: "whatsapp" }, true, true],
     ["not on vacation, with a phone", { phone: "0521234567", primary_contact_method: "whatsapp" }, false, true],

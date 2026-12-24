@@ -45,6 +45,13 @@ describe("PendingAlerts", () => {
     expect(sessionStorage.getItem("pending_action")).toContain(PRODUCT);
   });
 
+  it("a refusal a retry cannot change is said in the server's words", async () => {
+    api.put.mockRejectedValue({ response: { status: 409, data: { detail: "המוצר במלאי, ואפשר להזמין אותו עכשיו" } } });
+    setPendingAction(RESTOCK_INTENT, BUSINESS, { productId: PRODUCT });
+    render(<PendingAlerts producerId={BUSINESS} userId="u1" />);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("המוצר במלאי, ואפשר להזמין אותו עכשיו"));
+  });
+
   it("an unverified address is told what to do", async () => {
     api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
     setPendingAction(RESTOCK_INTENT, BUSINESS, { productId: PRODUCT });

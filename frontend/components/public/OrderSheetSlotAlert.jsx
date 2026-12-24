@@ -25,7 +25,7 @@ import api from "@/lib/api";
 import { MySlotAlertsSchema } from "@/lib/api-responses";
 import { useOptionalAuth } from "@/lib/auth-context";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import { isUnverifiedEmailError } from "@/lib/errors";
+import { isUnverifiedEmailError, refusalText } from "@/lib/errors";
 import { SLOT_ALERT_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
@@ -77,6 +77,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
       return;
     }
     setBusy(true);
+    setUnverified(false);
     try {
       if (on) await api.put(`/producers/${producerId}/slot-alert`, params(slot));
       else await api.delete(`/producers/${producerId}/slot-alert`, { params: params(slot) });
@@ -88,7 +89,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
       });
     } catch (err) {
       if (isUnverifiedEmailError(err)) setUnverified(true);
-      else showToast.error(tSave("error"));
+      else showToast.error(refusalText(err) ?? tSave("error"));
     } finally {
       setBusy(false);
     }

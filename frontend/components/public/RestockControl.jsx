@@ -5,7 +5,7 @@
  * Purpose:  «לעדכן אותי» where «הוספה» would be, on a product the business
  *           marked «אזל כרגע» (MEH-4000 follow-up, Sapir 29/11, placement A):
  *           compact in the product row, wide in the product sheet. After the
- *           tap: «נשלח מייל כשיחזור» and «ביטול». Signed out: to login and back,
+ *           tap: «נשלח לכם מייל כשיחזור» and «ביטול». Signed out: to login and back,
  *           and the ask is finished there (PendingAlerts).
  * Does NOT: show for a product sold out only for today (daily stock): that
  *           product has `in_stock` true, and OrderStepper says «אזל כרגע» (MEH-4503: no nightly reset, so no «today»).
@@ -22,7 +22,7 @@ import Button from "@/components/ui/Button";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useRestockRequest } from "@/lib/restock-requests";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import { isUnverifiedEmailError } from "@/lib/errors";
+import { isUnverifiedEmailError, refusalText } from "@/lib/errors";
 import { RESTOCK_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
@@ -44,10 +44,11 @@ export default function RestockControl({ producerId, productId, productName, wid
   /** @param {() => Promise<void>} action */
   const run = async (action) => {
     setBusy(true);
+    setUnverified(false);
     try {
       await action();
     } catch (err) {
-      if (!isUnverifiedEmailError(err)) showToast.error(t("error"));
+      if (!isUnverifiedEmailError(err)) showToast.error(refusalText(err) ?? t("error"));
       else if (wide) setUnverified(true);
       else showVerifyEmailToast(t("needs_verified"), tRoot); // a row has no room for the notice
     } finally {

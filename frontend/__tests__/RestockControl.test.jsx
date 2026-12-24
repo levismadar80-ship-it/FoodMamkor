@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 // MEH-4000 follow-up (Sapir 29/11): «לעדכן אותי» on a product the owner
 // marked out. Cells: signed out → login and back · signed in, not waiting →
-// PUT, then «נשלח מייל כשיחזור» · waiting → «ביטול» sends DELETE · the row
+// PUT, then «נשלח לכם מייל כשיחזור» · waiting → «ביטול» sends DELETE · the row
 // shows it only for in_stock false, not for daily stock sold out (left 0).
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));

@@ -59700,7 +59700,7 @@
     },
     "/producers/{producer_id}/restock-requests/mine": {
       "get": {
-        "description": "The products of this business the caller waits for (for the button's\n«נשלח מייל כשיחזור» state). Only the caller's own rows.",
+        "description": "The products of this business the caller waits for (for the button's\n«נשלח לכם מייל כשיחזור» state). Only the caller's own rows.",
         "operationId": "get_my_restock_requests_producers__producer_id__restock_requests_mine_get",
         "parameters": [
           {

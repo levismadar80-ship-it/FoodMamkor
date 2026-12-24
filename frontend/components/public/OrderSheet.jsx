@@ -262,9 +262,6 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const delivery = fulfilment === "delivery";
   const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
   const byCity = delivery && !manual;
-  // MEH-4467: with no time to pick the order cannot be sent, so the sheet does
-  // not ask for a name and a phone it has no use for (a buyer's sheet only).
-  const noTimes = !manual && !inert && !limiting && !short && openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && ways.includes("pickup"));
   const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
   const remaining = reachSlots.filter((open) =>
@@ -282,6 +279,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
     cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId, now).slots, menu, picks,
   ).slots.length > 0;
+  // MEH-4467: with no time to pick the order cannot be sent, so the sheet does
+  // not ask for a name and a phone it has no use for (a buyer's sheet only).
+  const timesOver = openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable);
+  const noTimes = !manual && !inert && !limiting && !short && timesOver;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   // A lone open time beside full ones is hers to tap: picking it for her
@@ -425,7 +426,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
-        ) : openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable) ? (
+        ) : timesOver ? (
           <>
             <NoOpenTimes producer={producer} allFull={fullMade.length > 0} />
             {!manual && !inert && <PrimaryContactButton producer={producer} />}
