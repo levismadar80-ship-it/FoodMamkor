@@ -338,6 +338,8 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-306: bcrypt hash also blocks; offload.
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column → MEH-305 invalidates all sessions whose
@@ -346,7 +348,6 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
     # MEH-4715: release the transaction before reloading on the checkout lane.
     await _commit_and_refresh(db, user)
-    passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,

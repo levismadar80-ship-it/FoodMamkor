@@ -39,8 +39,7 @@ from webauthn import (
     verify_registration_response,
 )
 from webauthn.helpers.exceptions import (
-    InvalidAuthenticationResponse,
-    InvalidRegistrationResponse,
+    WebAuthnException,
 )
 from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria,
@@ -160,7 +159,8 @@ def read_ticket(token: str, purpose: str) -> tuple[dict[str, Any], bytes, str]:
     try:
         obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
         JWTClaimsRegistry(exp={"essential": True}).validate(obj.claims)
-    except (JoseError, ValueError) as exc:
+    except (JoseError, ValueError, TypeError) as exc:
+        # TypeError: a made-up header (`"crit": 5`) trips joserfc itself.
         raise PasskeyError("ticket") from exc
     claims = obj.claims
     if claims.get("scope") != TICKET_SCOPE or claims.get("purpose") != purpose:
@@ -287,7 +287,7 @@ def register(
             expected_origin=origins(),
             require_user_verification=True,
         )
-    except (InvalidRegistrationResponse, ValueError, KeyError, TypeError) as exc:
+    except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
         raise PasskeyError("registration") from exc
     taken = (
         db.query(AdminPasskey.id)
@@ -296,10 +296,9 @@ def register(
     )
     if taken is not None:
         raise PasskeyError("duplicate")
-    raw_transports = credential.get("response", {}).get("transports") or []
-    transports = ",".join(
-        t for t in raw_transports if isinstance(t, str) and t.isalnum()
-    )[:120]
+    raw_transports = credential.get("response", {}).get("transports")
+    listed = raw_transports if isinstance(raw_transports, list) else []
+    transports = ",".join(t for t in listed if isinstance(t, str) and t.isalnum())[:120]
     row = AdminPasskey(
         user_id=user.id,
         credential_id=verified.credential_id,
@@ -342,7 +341,7 @@ def authenticate(
             credential_current_sign_count=int(row.sign_count),
             require_user_verification=True,
         )
-    except (InvalidAuthenticationResponse, ValueError, KeyError, TypeError) as exc:
+    except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
         raise PasskeyError("authentication") from exc
     row.sign_count = verified.new_sign_count  # type: ignore[assignment]
     row.backup_state = verified.credential_backed_up  # type: ignore[assignment]

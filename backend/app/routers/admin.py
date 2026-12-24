@@ -25,6 +25,7 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
 )
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
 from app.services import retired_slugs  # MEH-2528
+from app.services import admin_passkey
 from app.services import indexnow  # MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
@@ -335,6 +336,7 @@ def admin_delete_producer(
     # she is unlinked — read which ones now, recompute them after the commit.
     owner_reviewed = reviewed_by_owners_of(db, producer.id)
     linked = db.query(User).filter(User.producer_id == producer.id)
+    demoted = linked.filter(User.role != "admin").all()
     # Refs MEH-4467: an admin linked to the page (a legacy row) stays an admin.
     # Deleting a business is not a way to take admin rights from someone.
     linked.filter(User.role != "admin").update(
@@ -343,6 +345,9 @@ def admin_delete_producer(
     linked.update(
         {"producer_id": None, "is_producer": False}, synchronize_session=False
     )
+    # After the users rows, the order every other writer locks them in.
+    for owner in demoted:
+        admin_passkey.forget_all(db, owner)
     db.flush()
 
     # MEH-2528: the deleted business's URL stays reserved — hard delete frees

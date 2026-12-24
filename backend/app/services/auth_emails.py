@@ -392,13 +392,13 @@ def send_password_changed_notice(
     the only sign of it, and it says where to turn. No password, no token and
     no name in it (the same reasoning as send_email_changed_notice above).
 
-    `passkeys`: how many devices still sign in without the password. A new
+    `passkeys`: how many passkeys still sign in without the password. A new
     password does not remove them, so the mail says so.
     """
     base = settings.frontend_url
     still_in = (
         "בחשבון מוגדרת גם כניסה בלי סיסמה, והיא עדיין פעילה. "
-        f"מספר המכשירים: {passkeys}.\n"
+        f"מספר הכניסות המוגדרות: {passkeys}.\n"
         f"לרשימה ולהסרה: {base}/settings\n\n"
         if passkeys
         else ""

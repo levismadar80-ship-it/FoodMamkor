@@ -27,6 +27,7 @@ from webauthn.helpers.structs import (
 )
 
 from app.api_errors import api_error_detail
+from app.auth import require_producer
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey
 from app.services import admin_passkey as pk
@@ -46,25 +47,28 @@ class UnknownPasskey(pk.PasskeyError):
     tell the device to stop offering it (signalUnknownCredential)."""
 
 
-def enabled() -> bool:
+def is_on() -> bool:
     return OWNER_PASSKEYS_ON and pk.enabled()
 
 
 def count(db: Session, user: User) -> int:
-    """How many devices sign in to this account with no password."""
-    return len(pk.passkeys_of(db, user)) if user.role == "producer" else 0
+    """How many passkeys sign in to this account with no password."""
+    if user.role != "producer" or not is_on():
+        return 0
+    return len(pk.passkeys_of(db, user))
 
 
 def lock(db: Session, user: User) -> User:
     """The account's row, locked and read again: password guesses, the passkey
     cap and the role are then checked one request at a time."""
-    return (
+    locked = (
         db.query(User)
         .filter(User.id == user.id)
         .with_for_update()
         .populate_existing()
         .one()
     )
+    return require_producer(locked)
 
 
 def proofs(user: User) -> list[str]:
@@ -98,7 +102,7 @@ def check_identity(user: User, password: str | None, id_token: str | None) -> No
         )
 
 
-def registration_options(db: Session, user: User) -> tuple[dict[str, Any], str]:
+def new_device_options(db: Session, user: User) -> tuple[dict[str, Any], str]:
     # A key the device can offer by itself: with no email typed there is no
     # list of keys to send it.
     return pk.registration_options(

@@ -47202,6 +47202,7 @@
     },
     "/auth/owner-passkey/register/options": {
       "post": {
+        "description": "Only a verified address: whoever signs up with somebody else's could\notherwise leave a way in that outlives that person's password reset.",
         "operationId": "owner_register_options_auth_owner_passkey_register_options_post",
         "requestBody": {
           "content": {

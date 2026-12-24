@@ -27,12 +27,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.auth import end_presented_session, require_producer
+from app.auth import (
+    end_presented_session,
+    require_producer,
+    require_verified_producer,
+)
 from app.database import get_db
 from app.models import User
-from app.models.admin_passkeys import AdminPasskey
 from app.rate_limit import limiter
-from app.routers.admin_passkey import _CAP, _FAILED, _OFF, _out
+from app.routers.admin_passkey import _CAP, _FAILED, _OFF, _out, _own_passkey
 from app.routers.auth import issue_session
 from app.schemas.admin_passkey import (
     CeremonyOptions,
@@ -49,8 +52,8 @@ from app.services.auth_emails import send_passkey_notice
 router = APIRouter(prefix="/auth/owner-passkey", tags=["auth"])
 
 
-def _require_enabled() -> None:
-    if not owner_passkey.enabled():
+def _require_on() -> None:
+    if not owner_passkey.is_on():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("admin_passkey_unavailable", _OFF),
@@ -79,7 +82,7 @@ def list_owner_passkeys(
     user: User = Depends(require_producer), db: Session = Depends(get_db)
 ) -> OwnerPasskeyList:
     return OwnerPasskeyList(
-        enabled=owner_passkey.enabled(),
+        enabled=owner_passkey.is_on(),
         passkeys=[_out(r) for r in pk.passkeys_of(db, user)],
         proofs=owner_passkey.proofs(user),
     )
@@ -90,15 +93,17 @@ def list_owner_passkeys(
 def owner_register_options(
     request: Request,
     proof: IdentityProof,
-    user: User = Depends(require_producer),
+    user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> CeremonyOptions:
-    _require_enabled()
+    """Only a verified address: whoever signs up with somebody else's could
+    otherwise leave a way in that outlives that person's password reset."""
+    _require_on()
     user = owner_passkey.lock(db, user)
     if len(pk.passkeys_of(db, user)) >= pk.MAX_PASSKEYS:
         raise _full()
     owner_passkey.check_identity(user, proof.password, proof.id_token)
-    options, ticket = owner_passkey.registration_options(db, user)
+    options, ticket = owner_passkey.new_device_options(db, user)
     return CeremonyOptions(ticket=ticket, options=options)
 
 
@@ -108,11 +113,11 @@ def owner_register_verify(
     request: Request,
     data: RegisterVerify,
     background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
+    user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> PasskeyOut:
     """The ticket is the proof of identity: only register/options gives one."""
-    _require_enabled()
+    _require_on()
     user = owner_passkey.lock(db, user)
     try:
         ticket_user, challenge, _jti = pk.open_ticket(
@@ -151,17 +156,7 @@ def delete_owner_passkey(  # noqa: PLR0913 — FastAPI-injected parameters
 ) -> Token:
     """Works while the feature is off too: a passkey can always be removed."""
     user = owner_passkey.lock(db, user)
-    row = (
-        db.query(AdminPasskey)
-        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
-        .first()
-    )
-    # Another account's passkey answers exactly like a missing one.
-    if row is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
-        )
+    row = _own_passkey(db, user, passkey_id)
     owner_passkey.check_identity(user, proof.password, proof.id_token)
     db.delete(row)
     # A device is mostly removed because it is lost: whoever has it is signed
@@ -185,7 +180,7 @@ def delete_owner_passkey(  # noqa: PLR0913 — FastAPI-injected parameters
 @router.post("/login/options", response_model=CeremonyOptions)
 @limiter.limit("30/minute")
 def owner_login_options(request: Request) -> CeremonyOptions:
-    _require_enabled()
+    _require_on()
     options, ticket = owner_passkey.login_options()
     return CeremonyOptions(ticket=ticket, options=options)
 
@@ -198,7 +193,7 @@ def owner_login_verify(
     data: LoginVerify,
     db: Session = Depends(get_db),
 ) -> Token:
-    _require_enabled()
+    _require_on()
     try:
         user = owner_passkey.sign_in(db, data.ticket, data.credential)
     except owner_passkey.UnknownPasskey:
@@ -213,6 +208,10 @@ def owner_login_verify(
     except pk.PasskeyError:
         db.rollback()
         raise _failed(status.HTTP_401_UNAUTHORIZED)
+    # DO NOT move below the commit: it frees the passkey's row, and a removal
+    # that waited for it bumps token_version. Read after that, the new version
+    # would keep the removed device signed in.
+    token = issue_session(response, user)
     db.commit()
     end_presented_session(request, db)
-    return Token(access_token=issue_session(response, user))
+    return Token(access_token=token)

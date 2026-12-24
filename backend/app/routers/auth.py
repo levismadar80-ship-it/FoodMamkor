@@ -887,6 +887,10 @@ async def reset_password(
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(
+        db, owner_passkey_service.count, db, user
+    )
     # MEH-306: bcrypt blocks; offload (see register handler comment).
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column. MEH-305 invalidates every access + refresh
@@ -900,9 +904,6 @@ async def reset_password(
     user_id = user.id  # read before the commit expires the row (MEH-4715)
     await _commit_and_refresh(db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
-    passkeys = await run_db_worker_for_session(
-        db, owner_passkey_service.count, db, user
-    )
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
