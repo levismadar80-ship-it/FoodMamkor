@@ -255,7 +255,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
                 )}
               </span>
               <span className="text-fg-muted shrink-0">
-                <span className="numeric" dir="ltr">
+                <span className="numeric">
                   {Number(d.price_min ?? 0)}
                   {"\u00A0"}
                   {MARKET.currencySymbol}

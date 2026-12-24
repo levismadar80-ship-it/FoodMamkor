@@ -95,6 +95,7 @@ function ByArrangementRail({ className }) {
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
+  const tUnit = useTranslations("price_unit");
   const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
@@ -259,8 +260,10 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             ) : isFree ? (
               <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
                 {formatPrice(entry.price)}
+                {/* A workshop is priced per person; say so beside the number. */}
+                {isExp && ` ${tUnit("person")}`}
               </span>
             )}
           </div>

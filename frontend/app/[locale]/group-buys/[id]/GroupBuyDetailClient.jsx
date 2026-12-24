@@ -429,15 +429,18 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex items-baseline gap-1">
-            <span dir="ltr" className="font-headline-md text-4xl font-bold text-primary leading-none">
+            <span className="font-headline-md text-4xl font-bold text-primary leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
             {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
-        <div className="rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-price-regular">
+        {/* 1px more top padding: the paid tile's border is 2px. */}
+        <div className="rounded-lg border border-border px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
           <p className="text-xs font-medium text-fg-muted">{tForm("price_regular_label")}</p>
-          <p className="mt-0.5">
+          {/* The paid price's font and size set this line too, so the two
+              numbers stand on one baseline (skills sweep finding 17). */}
+          <p className="mt-0.5 font-headline-md text-4xl leading-none">
             {/* Not decorative: the box's own label («מחיר רגיל») names it. */}
             <StruckPrice decorative={false} className="text-2xl leading-none">
               {formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}

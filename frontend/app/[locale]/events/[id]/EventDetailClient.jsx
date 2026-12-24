@@ -333,7 +333,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 {event.price_on_request
                   ? tPrice("varies")
                   : event.price > 0
-                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    ? <span>{formatPrice(event.price)}</span>
                     : t("free")}
               </p>
             </div>

@@ -165,8 +165,8 @@ export function toE164Phone(phone) {
  *   formatPrice(null | undefined | "")    → null           (caller renders nothing)
  *   formatPrice(1234.5)                   → "1,234.5₪"     (he-IL grouping, ≤2 decimals)
  *
- * dir="ltr" wrapping stays at the call site where the surface already does it
- * (the ₪ is a bidi European Terminator, so "35₪" holds together either way).
+ * No call site forces a direction on it: ₪ sits on the same side of the number
+ * everywhere (24/12, __tests__/PriceDirectionGuard.test.js).
  * Free-text DB labels (producers.price_range / products.price_range) are DATA, not
  * formatting — never routed through here, except a label that is only a number
  * or a number range, which priceLabelText() hands over (MEH-3076).

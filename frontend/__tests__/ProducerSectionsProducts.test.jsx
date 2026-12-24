@@ -378,9 +378,9 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
         ])}
       />,
     );
-    // numeric → canonical "35₪" wrapped in dir="ltr" (bidi isolation).
-    const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("35 ₪");
+    // numeric → canonical "35₪" in the page's direction, like every price (24/12).
+    expect(screen.getByText("35 ₪")).toBeInTheDocument();
+    expect(container.querySelector('span[dir="ltr"]')).toBeNull();
     // free-text price_range → rendered as-is, NOT force-wrapped in dir="ltr"
     // (which would corrupt the Hebrew "לחבילה").
     const freeText = screen.getByText("מ-30₪ לחבילה");
@@ -483,9 +483,9 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     );
     // description surfaced (was deduped out of the grid, would have vanished)
     expect(screen.getByText("מחמצת בהתססה איטית, קמח מלא אורגני")).toBeInTheDocument();
-    // numeric price surfaced, bidi-isolated
-    const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("25 ₪");
+    // numeric price surfaced, with no forced direction
+    expect(screen.getByText("25 ₪")).toBeInTheDocument();
+    expect(container.querySelector('span[dir="ltr"]')).toBeNull();
   });
 
   it("MEH-1463: empty producer price_range with free-text product price_range → rendered naturally, not dir=ltr", () => {

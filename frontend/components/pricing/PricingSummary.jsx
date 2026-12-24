@@ -59,7 +59,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {rows.map((k) => (
           <div key={k} className="flex justify-between gap-3">
             <dt className="text-text/90">{t(k === "packaging" && result.perUnit !== null ? "parts.packaging_pack" : `parts.${k}`)}</dt>
-            <dd dir="ltr" className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
+            <dd className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
           </div>
         ))}
       </dl>

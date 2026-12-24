@@ -166,9 +166,9 @@ describe("RescueOfferPage — an available bag", () => {
     expect(fetchOffer).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
     expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
-    // The block follows the page's direction, so it starts where the worth does.
+    // The price follows the page's direction, so it starts where the worth does.
     expect(screen.getByTestId("rescue-offer-price").getAttribute("dir")).toBeNull();
-    expect(screen.getByTestId("rescue-offer-price").querySelector('[dir="ltr"]').textContent).toBe("25\u00A0₪");
+    expect(screen.getByTestId("rescue-offer-price").querySelector('[dir="ltr"]')).toBeNull();
     expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50\u00A0₪");
     expect(screen.getByTestId("rescue-offer-stock").textContent).toBe("נשארו 3 סלים");
     expect(screen.getByTestId("rescue-offer-address").textContent).toBe("הנביאים 10, חיפה");
