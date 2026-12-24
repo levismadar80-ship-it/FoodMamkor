@@ -24,6 +24,7 @@ from typing import Any, TypedDict
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app import pricing
@@ -132,14 +133,9 @@ def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:
 
 def _cancellations(db: Session, producer_id: UUID, month: Month) -> tuple[int, int]:
     """(site orders the business accepted, those it then cancelled itself).
-    One the buyer, or a deleted account, cancelled is not the business's."""
-    accepted = db.query(ProductOrder.id).filter(
-        ProductOrder.producer_id == producer_id,
-        ProductOrder.slot_start >= _utc_naive(month.start()),
-        ProductOrder.slot_start < _utc_naive(month.next().start()),
-        ProductOrder.source == "site",
-        ProductOrder.confirmed_at.isnot(None),
-    )
+    An order belongs to the month it was due to be handed over in, as on the
+    rest of this card, whenever it was accepted. One the buyer, or a deleted
+    account, cancelled is not the business's."""
     by_business = (
         db.query(ProductOrderEvent.id)
         .filter(
@@ -149,8 +145,24 @@ def _cancellations(db: Session, producer_id: UUID, month: Month) -> tuple[int, i
         )
         .exists()
     )
-    cancelled = accepted.filter(ProductOrder.status == "cancelled", by_business)
-    return accepted.count(), cancelled.count()
+    # One SELECT, so an order cancelled meanwhile can't show as «2 of 1».
+    accepted, cancelled = (
+        db.query(
+            func.count(ProductOrder.id),
+            func.count(ProductOrder.id).filter(
+                ProductOrder.status == "cancelled", by_business
+            ),
+        )
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.slot_start >= _utc_naive(month.start()),
+            ProductOrder.slot_start < _utc_naive(month.next().start()),
+            ProductOrder.source == "site",
+            ProductOrder.confirmed_at.isnot(None),
+        )
+        .one()
+    )
+    return accepted, cancelled
 
 
 def _payments(db: Session, producer_id: UUID, month: Month) -> list[PaymentRow]:
