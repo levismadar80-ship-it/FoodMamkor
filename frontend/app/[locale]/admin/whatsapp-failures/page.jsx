@@ -18,9 +18,9 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
-import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 
@@ -34,15 +34,24 @@ export default function AdminWhatsappFailuresPage() {
   const locale = useLocale();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     api
       .get("/admin/whatsapp/failed")
       .then((r) => setRows(r.data))
-      .catch(() => showToast.error(t("whatsapp_failures.load_error")))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
+
+  // The failure stays on screen as a failure: an empty queue would say that
+  // nobody is waiting.
+  const retry = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   if (loading) return <SkeletonList count={3} label={t("common.loading_f")} />;
 
@@ -61,7 +70,9 @@ export default function AdminWhatsappFailuresPage() {
         </p>
       )}
 
-      {rows.length === 0 ? (
+      {loadFailed ? (
+        <AdminLoadError message={t("whatsapp_failures.load_error")} onRetry={retry} testId="whatsapp-failures-load-error" />
+      ) : rows.length === 0 ? (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t("whatsapp_failures.empty")}
         </div>

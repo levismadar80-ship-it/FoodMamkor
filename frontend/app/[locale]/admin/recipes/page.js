@@ -11,6 +11,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
@@ -137,14 +138,12 @@ export default function AdminRecipesPage() {
       </div>
 
       {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">
-          {error}
-        </div>
+        <AdminLoadError message={error} onRetry={list.reload} testId="admin-recipes-load-error" />
       )}
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 ? error ? null : (
         <div
           data-testid="admin-recipes-empty"
           className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"

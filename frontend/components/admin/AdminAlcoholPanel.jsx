@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Wine } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { INERT_PRESENT } from "@/lib/inert-attr";
@@ -34,6 +35,8 @@ export default function AdminAlcoholPanel({ producerId }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [saved, setSaved] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -43,16 +46,20 @@ export default function AdminAlcoholPanel({ producerId }) {
         if (!live) return;
         const parsed = SettingsSchema.safeParse(r.data) // rule 19;
         if (parsed.success) setOn(parsed.data.alcohol_licensed);
-        else setError(t("load_error"));
+        else setLoadFailed(true);
       })
       .catch((err) => {
         if (!live) return;
         if (err?.response?.status === 404) setHidden(true);
-        else setError(t("load_error"));
+        else setLoadFailed(true);
       });
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` is read only on failure; refetching when it changes identity would repeat the GET
-  }, [producerId]);
+  }, [producerId, attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   if (hidden) return null;
 
@@ -80,7 +87,7 @@ export default function AdminAlcoholPanel({ producerId }) {
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {/* MEH-3872: until the settings answer, the switch row's place is held
           unseen, so its arrival does not push the panels below it down. */}
-      {on === null && !error && (
+      {on === null && !loadFailed && (
         <div className="flex items-center gap-3 invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="alcohol-switch-pending">
           <Switch checked={false} disabled onClick={() => {}} aria-label={t("label")} />
           <span className="text-sm">{t("label")}</span>
@@ -99,6 +106,7 @@ export default function AdminAlcoholPanel({ producerId }) {
         </div>
       )}
       {saved && <InlineMessage tone="success" className="mt-3" data-testid="alcohol-saved">{t("saved")}</InlineMessage>}
+      {loadFailed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="alcohol-load-error" />}
       {error && <InlineMessage className="mt-3" data-testid="alcohol-error">{error}</InlineMessage>}
     </section>
   );

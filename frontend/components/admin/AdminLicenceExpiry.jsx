@@ -21,6 +21,7 @@ import { IdentificationCard } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { LicenseExpiryRemindersAdminLicenseExpiryRemindersGetResponse as RemindersSchema } from "@/lib/generated/api.zod";
 
 export default function AdminLicenceExpiry() {
@@ -28,6 +29,7 @@ export default function AdminLicenceExpiry() {
   const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -37,20 +39,16 @@ export default function AdminLicenceExpiry() {
         const parsed = RemindersSchema.safeParse(res.data);
         if (!live) return;
         if (parsed.success) setRows(parsed.data.rows);
-        else setFailed(true);
+        setFailed(!parsed.success);
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (failed) {
-    return (
-      <p className="text-sm text-muted" data-testid="admin-home-licences-error">
-        {t("error")}
-      </p>
-    );
+    return <ListLoadError inline message={t("error")} onRetry={() => setAttempt((n) => n + 1)} testId="admin-home-licences-error" />;
   }
   if (!rows || rows.length === 0) return null;
 

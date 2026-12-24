@@ -28,6 +28,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
@@ -38,6 +39,8 @@ export default function AdminNameChangeRequestsPage() {
   const locale = useLocale();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [actionLoading, setActionLoading] = useState(null);
 
   const STATUS_LABELS = {
@@ -56,10 +59,17 @@ export default function AdminNameChangeRequestsPage() {
     api
       .get("/admin/name-change-requests", { params: { status: "pending" } })
       .then((r) => setRequests(Array.isArray(r.data) ? r.data : []))
-      .catch(() => showToast.error(t("load_error")))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
+
+  // The failure stays on screen as a failure: an empty queue would say that
+  // nobody is waiting.
+  const retry = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const review = async (requestId, status) => {
     setActionLoading(requestId);
@@ -90,7 +100,8 @@ export default function AdminNameChangeRequestsPage() {
         </p>
       </div>
 
-      {requests.length === 0 && (
+      {loadFailed && <AdminLoadError message={t("load_error")} onRetry={retry} testId="name-change-load-error" />}
+      {!loadFailed && requests.length === 0 && (
         <div
           className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted"
           data-testid="name-change-queue-empty"

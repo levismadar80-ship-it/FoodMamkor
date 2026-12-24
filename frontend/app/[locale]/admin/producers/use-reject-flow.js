@@ -26,7 +26,7 @@
  *           the endpoint, so one controller owns both).
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -57,12 +57,21 @@ export function useDecisionFlow(loadAllProducers, run) {
   // Fetched once on mount, not per-open: five static strings, and a failure
   // here must be visible in the modal (presetsError) rather than as an empty
   // radio list that reads like "there are no reasons".
+  // `retryPresets` is the same request, sent again from the modal's button.
+  const retryPresets = useCallback(
+    () =>
+      api
+        .get("/admin/producers/rejection-presets")
+        .then((r) => {
+          setPresets(Array.isArray(r.data) ? r.data : []);
+          setPresetsError(false);
+        })
+        .catch(() => setPresetsError(true)),
+    [],
+  );
   useEffect(() => {
-    api
-      .get("/admin/producers/rejection-presets")
-      .then((r) => setPresets(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setPresetsError(true));
-  }, []);
+    retryPresets();
+  }, [retryPresets]);
 
   // One opener for all three entry points (use-admin-producers.js wires them).
   // `preselect` preselects a radio, `text` prefills the free text, `focus`
@@ -153,7 +162,7 @@ export function useDecisionFlow(loadAllProducers, run) {
   };
 
   return {
-    decisionProducer, presets, presetsError,
+    decisionProducer, presets, presetsError, retryPresets,
     value, setValue,
     freeText, setFreeText,
     focusGroup, confirming,

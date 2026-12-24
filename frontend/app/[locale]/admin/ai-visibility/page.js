@@ -24,6 +24,7 @@ import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import ListLoadError from "@/components/ui/ListLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 const Count = z.number().int().nonnegative();
@@ -85,19 +86,22 @@ export default function AdminAiVisibilityPage() {
   const [slugs, setSlugs] = useState("");
   const [repeats, setRepeats] = useState(2);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const load = useCallback(() => {
+  const load = useCallback(() =>
     api
       .get("/admin/ai-visibility/runs")
       .then((r) => {
         const parsed = Payload.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad ai-visibility payload");
         setData(parsed.data);
+        setLoadFailed(false);
       })
-      .catch(() => showToast.error(t("load_error")));
-  }, [t]);
+      .catch(() => setLoadFailed(true)), []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const start = async () => {
     const list = slugs.split(/[\s,]+/).filter(Boolean);
@@ -165,6 +169,7 @@ export default function AdminAiVisibilityPage() {
         </Button>
       </section>
 
+      {loadFailed && <ListLoadError inline message={t("load_error")} onRetry={load} testId="ai-visibility-load-error" />}
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
           <p className="text-sm" data-testid="ai-visibility-usage-month">

@@ -24,8 +24,8 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
-import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
@@ -190,6 +190,7 @@ export default function AdminSocialPostsPage() {
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -205,7 +206,12 @@ export default function AdminSocialPostsPage() {
     return () => {
       live = false;
     };
-  }, [t, view]);
+  }, [attempt, view]);
+
+  const retry = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const pickView = (/** @type {string} */ next) => {
     if (next === view) return;
@@ -239,7 +245,7 @@ export default function AdminSocialPostsPage() {
       <div role="tabpanel" id={pillPanelId(TABS, view)} aria-labelledby={pillTabId(TABS, view)}>
         {loading && <SkeletonList count={3} label={t("common.loading_f")} />}
         {!loading && loadFailed && (
-          <InlineMessage>{t("social_posts.load_error")}</InlineMessage>
+          <AdminLoadError message={t("social_posts.load_error")} onRetry={retry} testId="social-posts-load-error" />
         )}
         {!loading && !loadFailed && rows.length === 0 && (
           <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">

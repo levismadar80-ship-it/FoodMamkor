@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 const PAGE_SIZE = 50;
@@ -82,6 +83,8 @@ export default function AdminAuditLogPage() {
   const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
 
@@ -97,17 +100,25 @@ export default function AdminAuditLogPage() {
         const items = res.data?.items || [];
         setRows((prev) => (last ? [...prev, ...items] : items));
         setHasMore(items.length === PAGE_SIZE);
-      })
-      .catch(() => showToast.error(t("audit_log.load_error")));
+      });
 
   useEffect(() => {
-    fetchPage(null).finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    fetchPage(null).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
+  }, [attempt]);
+
+  // The failure stays on screen as a failure: an empty log would say that
+  // nothing happened.
+  const retry = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const loadMore = () => {
     setLoadingMore(true);
-    fetchPage(rows.at(-1)).finally(() => setLoadingMore(false));
+    fetchPage(rows.at(-1))
+      .catch(() => showToast.error(t("audit_log.load_error")))
+      .finally(() => setLoadingMore(false));
   };
 
   if (loading) return <SkeletonList count={3} label={t("common.loading")} />;
@@ -119,7 +130,9 @@ export default function AdminAuditLogPage() {
         <p className="text-muted text-sm mt-1">{t("audit_log.subtitle")}</p>
       </div>
 
-      {rows.length === 0 ? (
+      {loadFailed ? (
+        <AdminLoadError message={t("audit_log.load_error")} onRetry={retry} testId="audit-log-load-error" />
+      ) : rows.length === 0 ? (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t("audit_log.empty")}
         </div>

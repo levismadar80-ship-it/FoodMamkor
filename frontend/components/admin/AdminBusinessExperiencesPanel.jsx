@@ -36,10 +36,10 @@ import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import ExperienceForm from "@/components/ExperienceForm";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
-import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @typedef {null | { kind: "new" | "edit" | "copy", ex?: Record<string, any> }} OpenState */
@@ -111,9 +111,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
-          {t("load_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={t("load_error")} onRetry={() => mutate()} testId="admin-business-experiences-load-error" />
       )}
       {!isLoading && !error && experiences.length === 0 && hasOwner === true && (
         <p className="text-sm mb-4" data-testid="admin-business-experiences-empty">{t("empty")}</p>

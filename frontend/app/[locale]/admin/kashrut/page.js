@@ -18,6 +18,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import DateField from "@/components/ui/DateField";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -45,10 +46,9 @@ export default function AdminKashrutPage() {
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("pending");
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
-  // effect calls; a failed read still toasts.
+  // effect calls; a failed read says so in the list's place.
   const list = useAdminList("/admin/kashrut", {
     params: { status: statusFilter },
-    onError: () => showToast.error(t("kashrut.load_error")),
   });
   const { rows, loading } = list;
   const [rejectModal, setRejectModal] = useState(null); // request id
@@ -245,6 +245,8 @@ export default function AdminKashrutPage() {
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
+      ) : list.error ? (
+        <AdminLoadError message={t("kashrut.load_error")} onRetry={list.reload} testId="kashrut-load-error" />
       ) : rows.length === 0 ? (
         <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
       ) : (

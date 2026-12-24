@@ -15,7 +15,7 @@ import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
 const ROOT = path.resolve(__dirname, "..");
-const LOAD_ERROR = /לא הצלחנו לטעון|לא נטענ|טעינת .*נכשלה|החיפוש לא הצליח/;
+const LOAD_ERROR = /לא הצלחנו לטעון|לא נטענ|טעינת .*נכשלה|החיפוש לא הצליח|שגיאה בטעינ/;
 const RETRY = /onRetry=|\bt\w*\("[\w.]*retry\w*"\)/;
 const REFRESH = /רענ/;
 
@@ -25,11 +25,9 @@ const NO_RETRY = {
   "components/Lightbox.jsx": "one photo that did not arrive, the next one is a tap away",
   "app/[locale]/order/handover/HandoverListClient.jsx": "its button says «refresh», as on the list itself",
   "components/dashboard/RescueScheduleStrip.jsx": "the message follows a save; the button that saves is still there",
+  "app/[locale]/admin/AdminLayoutClient.jsx": "a mark next to a count in the menu; the home screen under it has the retry",
   "app/[locale]/map/state/useProducersFeed.js": "a toast; the list beside the map has the retry",
 };
-
-/** The admin pages are a card of their own. */
-const isAdmin = (s) => /(^|\/)admin(\/|\.)|^admin\./.test(s);
 
 /** @param {any} node @param {string[]} at @param {[string, string][]} out */
 function loadErrors(node, at = [], out = []) {
@@ -62,10 +60,9 @@ function shows(src, key) {
   return false;
 }
 
-const errors = loadErrors(he).filter(([key]) => !isAdmin(key));
+const errors = loadErrors(he);
 const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)))
-  .map((p) => ({ rel: path.relative(ROOT, p).split(path.sep).join("/"), src: fs.readFileSync(p, "utf8") }))
-  .filter((f) => !isAdmin(f.rel));
+  .map((p) => ({ rel: path.relative(ROOT, p).split(path.sep).join("/"), src: fs.readFileSync(p, "utf8") }));
 const missing = files.filter((f) => !RETRY.test(f.src) && errors.some(([key]) => shows(f.src, key))).map((f) => f.rel);
 
 describe("LoadRetryGuard", () => {
@@ -88,7 +85,6 @@ describe("LoadRetryGuard", () => {
 
   it("no load error sends the reader to refresh the page: the button does it", () => {
     expect(errors.filter(([, text]) => REFRESH.test(text))).toEqual([]);
-    expect(loadErrors(he).length).toBeGreaterThan(errors.length);
     const read = (key) => key.split(".").reduce((o, k) => o[k], en);
     expect(errors.filter(([key]) => /refresh/i.test(read(key)))).toEqual([]);
   });

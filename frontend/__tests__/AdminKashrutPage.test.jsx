@@ -214,11 +214,12 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent(K.approve_modal.lab_hint);
   });
 
-  it("a load failure toasts the load error and leaves the queue empty", async () => {
+  it("a load failure says so in the place of the queue, never «no requests»", async () => {
     apiMock.state.getError = new Error("network");
     await renderWith([]);
-    expect(toastMock.error).toHaveBeenCalledWith(K.load_error);
-    expect(screen.getByText(K.no_requests)).toBeInTheDocument();
+    expect(screen.getByTestId("kashrut-load-error")).toHaveTextContent(K.load_error);
+    expect(screen.getByTestId("kashrut-load-error-retry")).toBeInTheDocument();
+    expect(screen.queryByText(K.no_requests)).toBeNull();
   });
 });
 
