@@ -92,7 +92,7 @@ describe("EventForm — «מחיר בפנייה» checkbox", () => {
 
   it("the «0 = חינם» hint shows only while the box is unticked", () => {
     wrap(<EventForm />);
-    const hint = he.sweep_tail.event_new.field_price_hint;
+    const hint = he.experiences.new.field_price_hint;
     expect(screen.getByText(hint)).toBeInTheDocument();
     fireEvent.click(byId("price_on_request"));
     expect(screen.queryByText(hint)).not.toBeInTheDocument();

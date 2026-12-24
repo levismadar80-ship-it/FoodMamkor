@@ -9692,7 +9692,6 @@
       "field_location_placeholder": "כתובת מדויקת או הוראות הגעה",
       "field_city_label": "עיר",
       "field_price_label": "מחיר (₪)",
-      "field_price_hint": "0 או ריק = חינם",
       "field_max_participants_label": "מקסימום משתתפים",
       "field_max_participants_hint": "ריק = ללא הגבלה",
       "image_label": "תמונת האירוע",
