@@ -2,13 +2,13 @@
 #
 # Module:   fix-proof-guard.sh
 # Purpose:  A bug-fix PR (title starts with "fix" or "hotfix") that changes
-#           product code says two things in its body: that its test fails
-#           without the fix, and what stops the same bug from coming back.
+#           product code says three things in its body: that its test fails
+#           without the fix, what stops the same bug from coming back, and
+#           which other places have the same fault.
 #           Sapir 23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר»,
 #           then «תאמץ את מה שגוגל עושה» (Google's post-mortem practice: a
 #           mitigation alone is not enough, name the preventive action).
-#           A third line, since 24/12: which other places have the same fault.
-#           Sapir (relayed that day): «הרבה פעמים אתה מתקן את מה שצריך אבל לא
+#           The third, since 24/12: Sapir (relayed that day): «הרבה פעמים אתה מתקן את מה שצריך אבל לא
 #           באמת מכסה הכל». The three numbers must add up, and a place left
 #           unfixed names its card, PR or row in docs/checks/rows/.
 # Touches:  nothing; reads the PR event and the changed-file list, writes stdout.
@@ -82,26 +82,43 @@ line_value() {
 }
 no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S))'; }
 
-# similar_problem <value of the line>: what is wrong with it, or nothing.
+# similar_value: the "Similar places:" line with the lines it wraps onto, up to
+# an empty line, a list item or the next "Name:" line; bold marks dropped.
+similar_value() {
+  awk 'tolower($0) ~ /^[[:space:]]*([-*][[:space:]]+)?[*`]*similar places[*`]*:/ && !on { on = 1; sub(/^[^:]*:/, ""); out = $0; next }
+       on && (/^[[:space:]]*$/ || /^[[:space:]]*[-*#>][[:space:]]/ || /^[*`]*[A-Z][A-Za-z ]*[*`]*:/) { exit }
+       on { out = out " " $0 }
+       END { print out }' | tr -d '*`' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
+}
+
+# similar_problem <value of the line>: what is wrong with it, or nothing. The
+# counts are read from the last "found N" on, so a number or a card inside the
+# text that was searched for is not taken for one of them.
 similar_problem() {
-  local v="$1" found fixed left
-  num() { printf '%s' "$v" | grep -oiE "\b$1 [0-9]+" | head -n 1 | grep -oE '[0-9]+$'; }
+  local v="$1" search tail found fixed left
+  num() { printf '%s' "$tail" | grep -oiE "\b$1:? *[0-9]+" | head -n 1 | grep -oE '[0-9]+$'; }
   if [ -z "$v" ]; then
     echo " No 'Similar places:' line: search for the same fault elsewhere and write 'searched <what, where>; found N, fixed N, left N (<MEH-N, PR or docs/checks row>)'."; return
   fi
-  if ! printf '%s' "$v" | grep -qiE '\bsearched .{6,}'; then
+  tail="$(printf '%s' "$v" | sed -nE 's/.*\b([Ff]ound:? *[0-9]+.*)$/\1/p')"
+  if [ -z "$tail" ]; then echo " 'Similar places:' has no 'found N' (0 is an answer)."; return; fi
+  search="$(printf '%s' "${v%"$tail"}" | sed -nE 's/^.*[Ss]earched[[:space:]:]*(.*[^[:space:];,.])[[:space:];,.]*$/\1/p')"
+  if [ "${#search}" -lt 6 ] || [[ "$search" == *"<what"* ]]; then
     echo " 'Similar places:' does not say what was searched ('searched <what, where>; …')."; return
   fi
   found="$(num found)"; fixed="$(num fixed)"; left="$(num left)"
-  if [ -z "$found" ]; then echo " 'Similar places:' has no 'found N' (0 is an answer)."; return; fi
-  [ "$found" -eq 0 ] && return
-  if [ -z "$fixed" ] || [ -z "$left" ] || [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
+  if [ "$(( 10#$found ))" -eq 0 ] && [ -z "$fixed$left" ]; then return; fi
+  if [ -z "$fixed" ] || [ $(( 10#$fixed + 10#${left:-0} )) -ne $(( 10#$found )) ]; then
     echo " 'Similar places:' found $found, so 'fixed N, left N' must add up to it."; return
   fi
-  if [ "$left" -gt 0 ] && ! printf '%s' "$v" | grep -qE 'MEH-[0-9]+|#[0-9]+|docs/checks/'; then
+  if [ "$(( 10#${left:-0} ))" -gt 0 ] && ! printf '%s' "$tail" | grep -qE 'MEH-[0-9]+|#[0-9]+|docs/checks/[A-Za-z]'; then
     echo " 'Similar places:' leaves $left with no card, PR or docs/checks row."
   fi
 }
+
+# blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR on that day.
+blocks_from() { if [ "$1" -eq 3 ]; then echo "$SIMILAR_BLOCK_FROM"; else echo "$BLOCK_FROM"; fi; }
+blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 
 # check: 0 clean, 1 finding, 2 no PR context, 3 only the similar-places line.
 check() {
@@ -128,7 +145,7 @@ check() {
   elif printf '%s' "$prevents" | grep -qiE '^(mitigation|פלסטר)' && ! printf '%s' "$prevents" | grep -qE 'MEH-[0-9]+|#[0-9]+'; then
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
-  similar="$(similar_problem "$(printf '%s\n' "$body" | line_value 'similar places')")"
+  similar="$(similar_problem "$(printf '%s\n' "$body" | similar_value)")"
   [ -z "$problems$similar" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat and where else it looked."; return 0; }
   echo "$problems$similar (.claude/rules/code-change.md rule 50)"
   [ -z "$problems" ] && return 3
@@ -172,6 +189,27 @@ self_test() {
   run_case "similar: left with no card"      3 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5, fixed 3, left 2\n'
   run_case "similar: left with a card"       0 "fix: x" "$code" "$two"$'Similar places: searched all of frontend/; found 5, fixed 3, left 2 (MEH-1)\n'
   run_case "similar: nothing left"            0 "fix: x" "$code" "$two"$'**Similar places:** searched all of frontend/; found 08, fixed 8, left 0\n'
+  sim() { run_case "similar: $1" "$2" "fix: x" "$code" "$two""Similar places: $3"$'\n'; }
+  sim "a count inside the search text"       3 'searched for the "found 0" toast; found 5, fixed 1, left 0'
+  sim "404 inside the search text"           0 "searched for 'not found 404'; found 2, fixed 2, left 0"
+  sim "found 0 with places left"             3 'searched all of frontend/; found 0, fixed 2, left 3'
+  sim "a PR in the search is not a card"     3 'searched PR #6000 files; found 2, fixed 1, left 1'
+  sim "a bare docs/checks/"                  3 'searched all of frontend/; found 2, fixed 1, left 1 (docs/checks/)'
+  sim "a docs/checks row"                    0 'searched all of frontend/; found 2, fixed 1, left 1 (docs/checks/rows/site.tsv)'
+  sim "nothing named"                        3 'searched found 0'
+  sim "the placeholder"                      3 'searched <what, where>; found 0'
+  sim "colon and bold numbers"               0 'searched all of frontend/; found: **3**, fixed 3'
+  sim "wrapped onto the next line"           0 $'searched all of frontend/ and backend/app;\n  found 0'
+  sim "the next field is not its text"       3 $'searched all of frontend/;\nReuse: found 0'
+  day() { # name, rc, date, block|warn
+    local got=warn
+    cases=$(( cases + 1 )); blocks "$2" "$3" && got=block
+    if [ "$got" = "$4" ]; then echo "  [ok] $1 -> $got"; else echo "  [XX] $1 -> $got, expected $4"; status=1; fi
+  }
+  day "older lines, the day before"          1 2026-12-29 warn
+  day "older lines, the day"                 1 2026-12-30 block
+  day "similar only, the day before"         3 2027-01-06 warn
+  day "similar only, the day"                3 2027-01-07 block
   run_case "no lines beats similar only"     1 "fix: x" "$code" "$same"
   run_case "a [preview] prefix"              1 "[preview] fix: x" "$code" ''
   run_case "messages only"                   1 "fix: x" "frontend/messages/he.json" ''
@@ -195,9 +233,8 @@ main() {
   if [ "${1:-}" = "--self-test" ]; then echo "$log"; exit 0; fi
   out="$(check)"; rc=$?
   if [ "$rc" -ne 1 ] && [ "$rc" -ne 3 ]; then echo "$out"; exit 0; fi
-  [ "$rc" -eq 3 ] && BLOCK_FROM="$SIMILAR_BLOCK_FROM"
-  if [[ "${FIX_PROOF_TODAY:-$(date -u +%F)}" < "$BLOCK_FROM" ]]; then
-    echo "::warning::fix-proof-guard: WARNING (blocks from $BLOCK_FROM):$out"; exit 0
+  if ! blocks "$rc" "${FIX_PROOF_TODAY:-$(date -u +%F)}"; then
+    echo "::warning::fix-proof-guard: WARNING (blocks from $(blocks_from "$rc")):$out"; exit 0
   fi
   echo "::error::fix-proof-guard:$out"; exit 1
 }
