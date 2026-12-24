@@ -10,7 +10,8 @@ Purpose:  Where a business page says two things that cannot both be true, or
 Touches:  nothing. Reads the loaded business, its products and locations.
 Does NOT: change, block or hide anything, call a model, or compare amounts
           written in a sentence (a fee «מעל 350» may be one step of three).
-          The owner's answers to questions are checked by faq_page_check.py.
+          The owner's answers to questions are checked against the page by
+          faq_page_check.py, with a model.
 Related:  services/owner_attention.py · services/mcp_admin_tools.py ·
           services/mcp_admin_writes.py · services/dismissed_hints.py (the check rows)
           · frontend/components/producer/OwnerAttentionCard.jsx.
@@ -29,6 +30,8 @@ from collections.abc import Iterable
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any, Literal, TypedDict
+
+from app.models.product_orders import WEIGHED_PRICE_UNITS
 
 Kind = Literal["price", "delivery_on", "delivery_off", "pickup"]
 QUOTE_MAX = 80
@@ -54,9 +57,11 @@ _LABEL_RE = re.compile(
 )
 _PER_KG_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*(?:ק[\"״']+ג|קג|קילו)\.?$")
 _PER_100G_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
-_WEIGHED = frozenset({"kg", "100g"})
-# An add-on to another product («תוספת ללחם») is not something one can buy.
-_ADD_ON_RE = re.compile(r"^(?:תוספת|תוספות)(?![א-ת])")
+# An add-on, a bag or a delivery fee kept as a product is not what the
+# starting price speaks of.
+_ADD_ON_RE = re.compile(
+    r"^(?:תוספת|תוספות|דמי|משלוח|שקית\s+נשיאה|אריזת\s+מתנה)(?![א-ת])"
+)
 
 
 def _label(text: str | None) -> tuple[Decimal, frozenset[str] | None] | None:
@@ -77,10 +82,13 @@ def _label(text: str | None) -> tuple[Decimal, frozenset[str] | None] | None:
 
 
 def _lowest(product: Any) -> Decimal | None:
+    """Sizes replace the product's own price, except a size with none, which
+    is sold at it (models/catalog.py ProductVariant)."""
+    own = getattr(product, "price_min", None)
     amounts = [
-        getattr(product, "price_min", None),
-        *(getattr(v, "price", None) for v in getattr(product, "variants", None) or []),
-    ]
+        own if v.price_agorot is None else Decimal(v.price_agorot) / 100
+        for v in getattr(product, "variants", None) or []
+    ] or [own]
     real = [Decimal(str(a)) for a in amounts if a is not None and a > 0]
     return min(real) if real else None
 
@@ -96,7 +104,7 @@ def _low_price(label: str | None, products: Iterable[Any]) -> Contradiction | No
         if getattr(product, "is_draft", False) or _ADD_ON_RE.match(name):
             continue
         unit = getattr(product, "price_unit", None) or "unit"
-        if unit in _WEIGHED if units is None else unit not in units:
+        if unit in WEIGHED_PRICE_UNITS if units is None else unit not in units:
             continue
         amount = _lowest(product)
         # Under one shekel is rounding («מ-52» and 51.90).
@@ -117,33 +125,46 @@ def _low_price(label: str | None, products: Iterable[Any]) -> Contradiction | No
 
 # ------------------------------------------------------- delivery and pickup
 
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
-# «אין משלוחים» and nothing after it: «אין משלוחים לאילת» or «בשבת» is a limit.
+# Not split at «?»: «יש משלוחים? לא» keeps its answer, and is skipped.
+_SENTENCE_RE = re.compile(r"(?<=[.!])\s+|\n+")
+# Only a sentence that opens with it and stops there: «בשישי אין משלוחים»,
+# «אין משלוחים לאילת» and «מתחת ל-100: אין משלוח» are limits, not a denial.
 _NO_DELIVERY_RE = re.compile(
-    r"(?<![א-ת])(?:אין|בלי|ללא|לא\s+(?:עושים|עושה|מבצעים|מוציאים))\s+"
-    r"(?:לנו\s+|כרגע\s+)?משלוח(?:ים)?(?=\s*(?:[.,;!)]|$|ו?(?:רק|אלא)(?![א-ת])))"
+    r"^[\s•\-–]*(?:(?:אנחנו|אצלנו|כרגע|לצערנו)\s+)*"
+    r"(?:אין|לא\s+(?:עושים|עושה|מבצעים|מוציאים))\s+"
+    r"(?:לנו\s+|כרגע\s+)?משלוח(?:ים)?(?=\s*(?:[.,;!]|$)|\s+(?:רק|אלא)(?![א-ת]))"
 )
-_ANY_DENIAL_RE = re.compile(r"(?<![א-ת])(?:אין|בלי|ללא|לא)(?![א-ת])")
+_ANY_DENIAL_RE = re.compile(r"(?<![א-ת])(?:אין|אינ\w+|בלי|ללא|לא|בוטל\w*)(?![א-ת])")
 # A promise says where or how: «משלוחים לכל הארץ», «משלוח עד הבית», «יש משלוחים».
 _DELIVERY_RE = re.compile(
     r"(?<![א-ת])(?:(?:יש|עושים|מוציאים)\s+(?:גם\s+)?משלוח(?:ים)?(?![א-ת])"
     r"|ו?משלוח(?:ים)?\s+(?:לכל\s+הארץ|עד\s+(?:הבית|אליכם)|באזור|לאזור|ל?בתים))"
 )
 _PICKUP_RE = re.compile(r"(?<![א-ת])ו?ה?איסוף\s+(?:ה)?עצמי(?![א-ת])")
-# Someone else delivers, and their page says where.
-_THROUGH_OTHERS_RE = re.compile(r"וולט|תן\s?ביס|משלוחה|wolt", re.IGNORECASE)
+# A sentence that may speak of others, of another time or of an exception.
+_UNSURE_RE = re.compile(
+    r"\?|וולט|תן\s?ביס|משלוחה|wolt|(?<![א-ת])(?:דרך|שם|ברשת|נמכר\w*|שעוש\w+"
+    r"|בעבר|פעם|בקרוב|היה|היו|אם|האם|חוץ|למעט|מלבד|פרט)(?![א-ת])",
+    re.IGNORECASE,
+)
+# «איסוף בתיאום» is how a home business keeps its address off the page.
+_BY_ARRANGEMENT_RE = re.compile(r"בתיאום|נשלח\s+כתובת")
 
 
 def _said(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
-    """The first sentence that matches and is not denied, or about others."""
+    """The first sentence that says it plainly. Any doubt skips it: a false
+    alarm costs more than a miss."""
     for text in texts:
         for sentence in _SENTENCE_RE.split(text or ""):
             found = pattern.search(sentence)
-            if found is None or _THROUGH_OTHERS_RE.search(sentence):
+            if found is None or _UNSURE_RE.search(sentence):
                 continue
-            if pattern is not _NO_DELIVERY_RE and _ANY_DENIAL_RE.search(
-                sentence[: found.start()]
-            ):
+            if pattern is not _NO_DELIVERY_RE and _ANY_DENIAL_RE.search(sentence):
+                continue
+            # «משלוחים לכל הארץ: חנות א, חנות ב» lists the shops that deliver.
+            if sentence[found.end() :].lstrip().startswith(":"):
+                continue
+            if pattern is _PICKUP_RE and _BY_ARRANGEMENT_RE.search(sentence):
                 continue
             return sentence.strip(" •-–\t.")
     return None
@@ -196,7 +217,7 @@ def page_contradictions(
         denied = _said(texts, _NO_DELIVERY_RE)
         if denied:
             found.append(_from_text("delivery_off", denied))
-    else:
+    elif not field("partner_stores"):  # those shops may be the ones delivering
         promised = _said(texts, _DELIVERY_RE)
         if promised:
             found.append(_from_text("delivery_on", promised))

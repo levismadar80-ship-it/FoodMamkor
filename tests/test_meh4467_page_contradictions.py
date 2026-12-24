@@ -8,6 +8,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from app.models.catalog import ProductVariant
 from app.services.page_contradictions import admin_warning, page_contradictions
 
 
@@ -74,6 +75,8 @@ def test_a_cheaper_product_than_the_starting_price(label, product):
         ("₪50 לקטיף", _p("סלסלה", 10)),
         # Not something one can buy alone, or see.
         ("מ-₪18", _p("תוספת ללחם", 5)),
+        ("מ-₪18", _p("שקית נשיאה", 1)),
+        ("מ-₪50", _p("משלוח לאזור המרכז", 30)),
         ("מ-₪18", _p("טיוטה", 5, is_draft=True)),
         ("מ-₪18", _p("בלי מחיר", None)),
         ("מ-₪18", _p("אפס", 0)),
@@ -83,16 +86,29 @@ def test_no_price_alarm(label, product):
     assert _kinds(price_range=label, products=[product]) == []
 
 
-def test_a_cheaper_size_counts():
-    sizes = [NS(price=60), NS(price=None), NS(price=22)]
-    [found] = page_contradictions(_shop(price_range="מ-₪50", products=[_p("קופסה", 60, variants=sizes)]))
-    assert found["price"] == 22
+def _sizes(*agorot):
+    return [ProductVariant(name=str(i), price_agorot=a) for i, a in enumerate(agorot)]
+
+
+@pytest.mark.parametrize(
+    ("own", "sizes", "lowest"),
+    [
+        (60, (6000, None, 2250), 22.5),
+        (None, (6000, 2200), 22),
+        (30, (6000, None), 30),  # a size with no price is sold at the product's
+        (30, (6000, 5000), None),  # all sizes priced: 30 cannot be bought
+    ],
+)
+def test_a_cheaper_size_counts(own, sizes, lowest):
+    product = _p("קופסה", own, variants=_sizes(*sizes))
+    found = page_contradictions(_shop(price_range="מ-₪50", products=[product]))
+    assert [c["price"] for c in found] == ([] if lowest is None else [lowest])
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        "משק קטן. משלוחים לכל הארץ: בחנות אחת ובאחרת.",
+        "משק קטן. משלוחים לכל הארץ.",
         "יש משלוחים",
         "פירות טריים\nעושים גם משלוחים בימי שלישי",
         "מאפים טריים, ומשלוח עד הבית.",
@@ -111,6 +127,15 @@ def test_delivery_promised_and_not_marked(text):
         "יש גם משלוחים דרך וולט באזורים מסוימים, כדאי לברר מראש.",
         "כל נתח נשקל לפני המשלוח.",
         "לא עושים משלוחים לכל הארץ.",
+        "משלוחים לכל הארץ: חנות אחת, וחנות אחרת (נתניה)",
+        "נמכר גם ברשת טבע, שעושים משלוחים לכל הארץ",
+        "המוצרים נמצאים בחנויות, שם יש משלוחים לכל הארץ",
+        "משלוח עד הבית לא אפשרי כרגע",
+        "משלוחים לבתים פרטיים אנחנו לא עושים",
+        "יש משלוחים? לא, רק איסוף מהמשק",
+        "לקוחות שואלים אם יש משלוחים: לא",
+        "בעבר היו משלוחים לכל הארץ, היום רק איסוף",
+        "בקרוב משלוחים לכל הארץ",
         None,
     ],
 )
@@ -118,7 +143,7 @@ def test_no_delivery_alarm_when_not_marked(text):
     assert _kinds(description=text) == []
 
 
-@pytest.mark.parametrize("text", ["אין משלוחים.", "איסוף מהמשק, אין משלוחים", "לא עושים משלוחים, רק איסוף"])
+@pytest.mark.parametrize("text", ["אין משלוחים.", "• כרגע אין משלוחים", "לא עושים משלוחים, רק איסוף"])
 def test_denied_and_marked(text):
     assert _kinds(description=text, offers_delivery=True, locations=[NS()]) == ["delivery_off"]
 
@@ -129,6 +154,13 @@ def test_denied_and_marked(text):
         "אין משלוחים לאילת.",
         "אין משלוחים בשבת.",
         "משלוח ללא עלות",
+        "ביום שישי אין משלוחים",
+        "בשבת ובחגים אין משלוחים.",
+        "למוצרי הקפואים אין משלוח.",
+        "הזמנה מתחת ל-100 ₪: אין משלוח.",
+        "המחירים ללא משלוח.",
+        "אין משלוחים, חוץ מאזור השרון",
+        "אין משלוחים ורק לקוחות קבועים מקבלים עד הבית",
         "דמי משלוח 29₪, ו-15₪ בהזמנה מעל 350₪.",
     ],
 )
@@ -137,10 +169,17 @@ def test_a_limit_is_not_a_denial(text):
 
 
 def test_pickup_in_the_text_with_no_place():
-    text = "איסוף עצמי ברעננה בתיאום מראש."
+    text = "איסוף עצמי ברעננה."
     assert _kinds(description=text) == ["pickup"]
     assert _kinds(description=text, locations=[NS(kind="branch")]) == []
-    assert _kinds(description="אין איסוף עצמי.") == []
+    for unsure in (
+        "אין איסוף עצמי.",
+        "איסוף עצמי לא אפשרי",
+        "האיסוף העצמי בוטל",
+        "איסוף עצמי? רק במקרים מיוחדים",
+        "איסוף עצמי ברעננה בתיאום מראש",
+    ):
+        assert _kinds(description=unsure) == []
     assert _kinds(description="קטיף עצמי: 50 ₪ למשתתף") == []
 
 
@@ -148,11 +187,17 @@ def test_none_one_and_many_and_an_organizer():
     many = {
         "price_range": "מ-₪52",
         "products": [_p("זעתר", 15)],
-        "description": "משלוחים לכל הארץ. איסוף עצמי בתיאום.",
+        "description": "משלוחים לכל הארץ. איסוף עצמי ברעננה.",
     }
     assert _kinds() == []
     assert _kinds(**many) == ["price", "delivery_on", "pickup"]
     assert _kinds(**many, kind="organizer") == []
+
+
+def test_shops_that_sell_for_the_business_may_be_the_ones_delivering():
+    text = "משלוחים לכל הארץ"
+    assert _kinds(description=text, partner_stores=[]) == ["delivery_on"]
+    assert _kinds(description=text, partner_stores=["חנות"]) == []
 
 
 def test_the_key_changes_with_the_values_only():
