@@ -52,8 +52,8 @@ None — diagnosis backed by <specific evidence references>.
 ### Verdict
 READY-TO-MERGE / NEEDS-EVIDENCE / NEEDS-FIX
 
-### Caveman Follow-up to CC
-<5-8 line Caveman-style prompt to paste back to CC, OR>
+### Follow-up to CC
+<5-8 line prompt to paste back to CC, OR>
 None — PR ready for human review.
 
 ## Rules
@@ -62,7 +62,7 @@ None — PR ready for human review.
 - Verdict NEEDS-FIX when doc-vs-merge VIOLATION OR diagnosis is wrong.
 - File:line evidence required for every gap. No vague "missing test"
   — must cite which test file/line was expected.
-- Caveman follow-up: keywords + values only, no filler. 5–8 lines max.
+- Follow-up prompt: full sentences, 5–8 lines max.
 - Documented sandbox limits (e.g. MEH-2090 Railway/Vercel egress block, static-only
   verification when API unreachable) are NOT gaps if CHANGELOG/HANDOFF
   acknowledges them.

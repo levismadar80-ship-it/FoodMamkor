@@ -119,7 +119,7 @@ Every schema change goes through an Alembic revision. Risky changes (DROP COLUMN
 
 **Forbidden:** `_migrate_columns()` in `main.py` — deleted in MEH-267, was root cause of the MEH-265 incident. If Claude Code proposes editing it, STOP — that function does not exist.
 
-## 11 · CC prompt style (Caveman)
+## 11 · CC prompt style
 
 - Numbered plan + file:line evidence required BEFORE any edits.
 - Lazy edits with `// ... existing code ...` markers; no full-file returns.

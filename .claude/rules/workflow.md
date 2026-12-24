@@ -125,7 +125,6 @@ The reviewer is rule 5a.
 14. **Context reset protocol.** When the context fills up, or at a natural
     boundary → dump plan + todos, then `/compact`, or `/session-save`,
     `/clear`, `/session-resume`.
-15. **Prompt compression (Caveman style).** See [prompting.md](./prompting.md).
 17. **New Claude Code features in workflow.** Post-merge: `Monitor` Vercel logs
     3 min (error → open a bug), `/loop` staging health to first success/error.
     3+ phases → Ultraplan, execute after `go`. `/goal` only for LOW-RISK,
