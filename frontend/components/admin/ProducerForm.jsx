@@ -345,6 +345,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [hoursSeed, setHoursSeed] = useState(0);
   const [hoursValid, setHoursValid] = useState(true);
   const [hoursBlocked, setHoursBlocked] = useState(false);
+  const hoursRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   if (initial !== formFor) {
     setFormFor(initial);
     if (initial) {
@@ -441,7 +442,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       return;
     }
     setHoursBlocked(!hoursValid);
-    if (!hoursValid) return;
+    if (!hoursValid) {
+      // The picker is far above «שמירה»: bring the wrong day to her.
+      hoursRef.current?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: "center" });
+      return;
+    }
     // Explicit field list (no {...form} spread): the legacy delivery_cities
     // column is never sent — delivery_area_cities is the sole cities channel
     // (MEH-903). Save routes through useAdminAction (MEH-228): per-key
@@ -1282,14 +1287,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section title={t("producers.form.sections.hours")}>
         {/* The owner's own day picker. A saved value nobody touches is sent
             back as it was, and one the picker cannot read is shown above it. */}
-        <LocationHoursField
-          key={hoursSeed}
-          value={form.opening_hours}
-          onChange={(v) => update("opening_hours", v)}
-          onValidityChange={setHoursValid}
-          // Not a location, so no «where these hours appear» line.
-          kind="business"
-        />
+        <div ref={hoursRef}>
+          <LocationHoursField
+            key={hoursSeed}
+            value={form.opening_hours}
+            onChange={(v) => update("opening_hours", v)}
+            onValidityChange={setHoursValid}
+            // Not a location, so no «where these hours appear» line.
+            kind="business"
+          />
+        </div>
       </Section>
 
       <Section title={<>{t("producers.form.sections.availability")} <InfoTooltip content={t("producers.form.sections.availability_tooltip")} label={t("producers.form.sections.availability_tooltip_label")} position="bottom" /></>}>

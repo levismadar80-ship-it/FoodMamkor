@@ -55,9 +55,13 @@ describe("Admin ProducerForm opening hours", () => {
     const selects = within(screen.getByTestId("location-hours-day-5")).getAllByRole("combobox");
     fireEvent.change(selects[2], { target: { value: "09" } }); // closes 09:00, the opening time
     expect(screen.getByTestId("location-hours-error-5")).toBeInTheDocument();
+    const scrolled = vi.fn();
+    screen.getByTestId("location-hours-error-5").scrollIntoView = scrolled;
     save();
     expect(await screen.findByTestId("hours-invalid-error")).toHaveTextContent(FORM.errors.hours_invalid);
     expect(puts()).toHaveLength(0);
+    // The save button is far below the days: the wrong day comes into view.
+    expect(scrolled).toHaveBeenCalledWith({ block: "center" });
   });
 
   it("new business data refills the rows", async () => {
