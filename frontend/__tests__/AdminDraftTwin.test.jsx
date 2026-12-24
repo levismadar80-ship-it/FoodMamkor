@@ -78,7 +78,7 @@ const notices = () => screen.queryAllByTestId("draft-twin");
 
 async function openAndConfirm(notice) {
   fireEvent.click(within(notice).getByRole("button", { name: T.merge }));
-  const group = within(notice).getByRole("group", { name: T.merge });
+  const group = screen.getByRole("dialog", { name: T.merge });
   fireEvent.click(within(group).getByRole("button", { name: T.confirm_yes }));
 }
 
@@ -115,13 +115,13 @@ describe("DraftTwinNotice", () => {
   it("asks before merging, and cancel closes the question without a request", () => {
     renderTable(pair());
     const notice = notices()[0];
-    expect(within(notice).queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(within(notice).getByRole("button", { name: T.merge }));
-    const group = within(notice).getByRole("group", { name: T.merge });
+    const group = screen.getByRole("dialog", { name: T.merge });
     expect(group).toHaveTextContent("מאפיית ארז");
     expect(group).toHaveTextContent("ארז אופה בבית");
     fireEvent.click(within(group).getByRole("button", { name: he.admin.common.cancel }));
-    expect(within(notice).queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
   });
 
