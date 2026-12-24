@@ -1671,7 +1671,7 @@ A state in a word is `ui/StatePill` with a `tone`; the colours live in
 `lib/dashboard-status-classes.js`. The same meaning takes the same tone on every
 screen: approved, delivered, active = `success` (green); waiting, needs a fix,
 paused = `warning` (amber); refused, failed, blocked = `error` (red); open or
-merged = `info` (gold); over or unknown = `neutral`. An order's state with its
+merged = `info` (gold); over, unknown or a role (admin, customer) = `neutral`. An order's state with its
 dot, the solid «approved» in the businesses list and the number badges of the
 admin menu stay as they are. `design-system/no-html-status-pill` counts new
 hand-made pills.
