@@ -1631,6 +1631,11 @@ body:has([aria-modal="true"]:not(
 @layer components {
   .read-lines :where(p, dd, blockquote, ul.list-disc > li, ol.list-decimal > li) {
     max-width: theme("maxWidth.read");
+    text-wrap: pretty;
+  }
+  /* No last line of a single word, where the browser can help it. */
+  .max-w-read {
+    text-wrap: pretty;
   }
   .read-lines :where(p.text-center, .text-center > p) {
     margin-inline: auto;
