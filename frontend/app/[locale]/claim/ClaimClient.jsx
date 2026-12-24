@@ -285,6 +285,13 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // One predicate for both the claimed view and the signed-in form below.
   const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
 
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // guest's «sign in» or «open an account».
+  const sessionUnknown = !user && authUnreachable;
+  if (sessionUnknown && (view === VIEW.CLAIMED || view === VIEW.READY)) {
+    return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  }
+
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
     // MEH-4103: the body tells the owner to find the page in the dashboard, so
@@ -317,10 +324,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
       />
     );
   }
-
-  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
-  // «open an account» version.
-  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
 
   const isAdmin = user?.role === "admin";
 

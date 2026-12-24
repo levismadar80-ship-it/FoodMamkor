@@ -107,6 +107,13 @@ beforeEach(() => {
 });
 
 describe("MEH-4467 a failed session check is not «signed out»", () => {
+  it("/claim, a link already used: a retry, not «sign in»", async () => {
+    stashClaimToken(TOKEN);
+    api.post.mockRejectedValue(Object.assign(new Error("409"), { response: { status: 409, data: {} } }));
+    show(ClaimClient);
+    expect(await screen.findByTestId("auth-unreachable")).toBeInTheDocument();
+  });
+
   for (const [path, Page, seed, guest] of PAGES) {
     it(`${path}: unreachable → a retry in place, no trip to /login`, async () => {
       seed();

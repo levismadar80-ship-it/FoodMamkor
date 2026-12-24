@@ -3,7 +3,8 @@
 
 /**
  * Module:   AuthUnreachableState
- * Purpose:  What a signed-in area (/admin, /producer/dashboard) shows when a
+ * Purpose:  What a page that depends on who is signed in (/admin, the
+ *           dashboard, settings, orders, invites) shows when a
  *           token is stored but /auth/me never answered: a network error with
  *           a retry, in place. Not a redirect to /login.
  * Does NOT: decide anything. lib/auth-context.js sets `authUnreachable` (only
@@ -15,7 +16,7 @@
  *           error and retry strings, unchanged. A persistent failure must
  *           not trap the person here, so a sign-out (the menu's existing
  *           «התנתקות») sits under the retry; it clears the token, and the
- *           layout's ordinary signed-out redirect takes her to /login.
+ *           page then does what it does for a guest.
  * Related:  app/[locale]/admin/AdminLayoutClient.jsx ·
  *           app/[locale]/producer/dashboard/DashboardLayoutClient.jsx
  * History:  MEH-3172 (creation)
