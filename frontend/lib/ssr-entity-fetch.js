@@ -19,9 +19,11 @@ import * as Sentry from "@sentry/nextjs";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /**
- * `null` means ONE thing: the entity does not exist (404, or 422 = the backend
- * rejected the id itself). Every other failure is reported and THROWN, so it
+ * `null` means ONE thing: the entity does not exist (404, 422 = the backend
+ * rejected the id itself, or a word that is another backend route). Every other failure is reported and THROWN, so it
  * reaches app/[locale]/error.js with a 5xx — a 404 would tell Google the page
  * is gone (MEH-2101).
  *
@@ -79,6 +81,10 @@ const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, rou
   }
 
   const data = await res.json();
+  // «/events/upcoming», «/experiences/count»: the last word is also a backend
+  // list or count route, so the answer is a 200 that is no entity. Drawn as one
+  // it was a page with an empty heading (11 times in a week, 24/12/2026).
+  if (!UUID.test(id) && !data?.id) return null;
   const parsed = schema.safeParse(data);
   if (!parsed.success) {
     Sentry.captureMessage("SSR payload failed schema validation", {
