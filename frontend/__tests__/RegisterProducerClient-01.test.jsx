@@ -395,7 +395,9 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     fireEvent.change(ph("email"), { target: { value: "not-an-email" } });
     fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
-    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.email_invalid`);
+    // 23/12/2026: the alert counts; the reason sits on the field it is about.
+    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 1`);
+    expect(ph("email")).toHaveAccessibleDescription(`${K}.validation.email_invalid`);
   });
 
   it("phone field exposes aria-invalid + aria-describedby only when invalid", async () => {
@@ -421,7 +423,9 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     await fillDetailsToStory();
     // submit without checking the declaration boxes → blocked at the ToS gate
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.terms_required`);
+    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 2`);
+    expect(screen.getByTestId("register-consent-terms")).toHaveAccessibleDescription(`${K}.validation.terms_required`);
+    expect(screen.getByTestId("register-consent-declaration")).toHaveAccessibleDescription(`${K}.validation.declaration_required`);
     expect(registerPosts(api.post)).toHaveLength(0);
   });
 });

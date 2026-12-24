@@ -94,13 +94,15 @@ export default function NewEventPage() {
       template="form"
       back={{ href: "/producer/dashboard/events", label: t("crumb_dashboard") }}
       title={t("heading")}
-      description={t("subtitle")}
+      description={t.rich("intro", {
+        link: (chunks) => (
+          <Link href="/producer/dashboard/experiences/new" className="text-primary underline underline-offset-4">
+            {chunks}
+          </Link>
+        ),
+      })}
     >
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
-
-      <p className="text-sm text-fg-muted bg-green-50 rounded-md px-4 py-3 mb-6 leading-relaxed">
-        {t("info_paragraph")}
-      </p>
 
       {dup.source && (
         <p className="text-sm text-text bg-green-50 rounded-md px-4 py-3 mb-6" role="status" data-testid="duplicate-note">

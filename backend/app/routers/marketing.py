@@ -286,7 +286,7 @@ def _send_newsletter_confirm(email: str) -> None:
         ),
     )
     plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
-    send_email(email, subject, plain, html=html_body)
+    send_email(email, subject, plain, html=html_body, kind="newsletter_confirm")
 
 
 def _send_newsletter_welcome(email: str) -> None:
@@ -320,7 +320,9 @@ def _send_newsletter_welcome(email: str) -> None:
         f"לבטל הרשמה: {unsubscribe_url}\n"
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
-    send_email(email, "ברוכים הבאים למהמקור", plain, html=html_body)
+    send_email(
+        email, "ברוכים הבאים למהמקור", plain, html=html_body, kind="newsletter_welcome"
+    )
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -485,4 +487,9 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         )
         return
     body = f"שם: {msg.name}\nמייל: {msg.email}\n\n{msg.message}"
-    send_email(recipient, f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}", body)
+    send_email(
+        recipient,
+        f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
+        body,
+        kind="contact_message",
+    )

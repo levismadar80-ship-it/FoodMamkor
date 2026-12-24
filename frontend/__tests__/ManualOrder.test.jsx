@@ -197,22 +197,22 @@ describe("the board after an add", () => {
   beforeEach(() => act(() => new Promise((r) => setTimeout(r, 5))));
 
   it("opens the list that holds the order just added", () => {
-    const waiting = row("0c000000-0000-4000-8000-00000000000c", "pending", "site");
+    const proposed = row("0c000000-0000-4000-8000-00000000000c", "change_proposed", "site");
     const { rerender } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
     act(() => rememberAddedOrder({ id: ORDER, token: TOKEN }));
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
     // She may move on: picking another list is not undone.
-    fireEvent.click(screen.getByTestId("orders-tab-waiting"));
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
   });
 });

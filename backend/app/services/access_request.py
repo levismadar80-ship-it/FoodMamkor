@@ -191,6 +191,7 @@ def request_access(
         body,
         reply_to=email,
         test_cause=requester_is_test or _owner_is_test(db, owner),
+        kind="access_request",
     )
     if outcome not in ("sent", "skipped_test"):
         db.rollback()

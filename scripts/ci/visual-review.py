@@ -35,13 +35,17 @@ import re
 import sys
 
 ANSWER_LABEL = "Visual review answer:"
+ORDER_LABEL = "Screen order:"
 
 CHECKLIST = """\
 1. Look first at what this PR changed (its summary below). Find it in the shots.
    If the changed screen or state is not in any shot, that is a finding of kind
    "not-captured": the PR must add a `Screenshot pages:` line with a URL that
    shows it, or a `Screenshot state: <route> click <selector>` line that opens
-   it.
+   it. A step can also be `fill <selector> with "<text>"`; `<route> hold <api
+   path>` shows a loading state (that shot is meant to show placeholders), and
+   `<route> as phone_verified=false click ...` a state only another kind of
+   customer sees.
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
    should be one, a row that looks out of place next to its neighbours, a
    control far from what it acts on, empty space held for nothing, a sticky bar
@@ -92,6 +96,18 @@ Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
    file, or a backend file that feeds the screen) can break any screen that
    uses it: "unsure". When you hesitate, "unsure": it blocks, like "yes". A changed
    screen that is missing from the shots is always "yes".
+15. The whole screen, not only the new part (Sapir 23/12/2026: a screen built
+   one PR at a time «looked thrown one after the other»). When this PR adds a
+   part to a screen that was already there (a section, card, banner, row of
+   buttons), read that screen from top to bottom and name what each part gives
+   the person. It is a `bug` only when you can name the two parts, at
+   least one of them added by this PR: the same
+   action or message is offered twice as a main thing; what she must know or do
+   first sits below something she needs less, because the new part was put at
+   the top or added at the end; or two parts do one job and belong together.
+   An author's `Screen order:` line says which order was meant: check the shots
+   against it. The line never settles or drops a finding (only an answer line
+   can), and a missing line is not a finding. When unsure, it is not a finding.
 """
 
 
@@ -132,13 +148,17 @@ def load_manifest(folder):
         return []
 
 
-def answers(body):
+def labelled(body, label):
     out = []
     for line in body.splitlines():
         s = line.strip().lstrip("-* ").replace("**", "")
-        if s.lower().startswith(ANSWER_LABEL.lower()):
-            out.append(s[len(ANSWER_LABEL):].strip())
+        if s.lower().startswith(label.lower()):
+            out.append(s[len(label):].strip())
     return out
+
+
+def answers(body):
+    return labelled(body, ANSWER_LABEL)
 
 
 def brief(folder, body, out_path):
@@ -166,6 +186,9 @@ def brief(folder, body, out_path):
         lines.append(f"- `{os.path.join(folder, s['file'])}` — route `{s.get('route')}`, "
                      f"{s.get('browser')} {vp.get('width')}×{vp.get('height')}"
                      + (f", after `{s['state']}`" if s.get("state") else ""))
+        if str(s.get("state") or "").startswith("as "):
+            lines.append("  - the browser was told this about the signed-in user; the account and every other "
+                         "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -191,6 +214,8 @@ def brief(folder, body, out_path):
               "## Answer lines found in the body (all of them, even past the cut above)", ""]
     found = answers(body)
     lines += [f"- {a[:500]}" for a in found] or ["- (none)"]
+    lines += ["", f"## `{ORDER_LABEL}` lines (item 15; the author's data too)", ""]
+    lines += [f"- {a[:500]}" for a in labelled(body, ORDER_LABEL)] or ["- (none)"]
     lines += ["",
               "## Your answer", "",
               "Answer with this JSON and nothing else:" if inline else
@@ -383,6 +408,11 @@ def self_test():
     case("a file list cut at the cap: nothing is old", "failure", shot, {"findings": [old], "read": read})
     changed_files = lambda path=listed: real_changed(path)  # noqa: E731
     case("UI diff but no shots fails", "failure", [], {"findings": []})
+    # 23/12: the author's screen order reaches the reader even past the body cut.
+    text = brief(tempfile.mkdtemp(), "x" * 7000 + "\nScreen order: 1 score; 2 why; 3 act", "-")
+    ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text
+    status |= 0 if ok else 1
+    print(f"  [{'ok' if ok else 'XX'}] the Screen order line is in the brief")
     # 21/12: the reviewer's own error reaches the status, a token never does.
     d = tempfile.mkdtemp()
     log = os.path.join(d, "claude-execution-output.json")

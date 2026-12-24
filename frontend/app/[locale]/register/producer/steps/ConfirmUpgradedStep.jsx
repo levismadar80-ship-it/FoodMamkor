@@ -10,7 +10,7 @@ import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 
 /** @param {Record<string, any>} props */
-export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, whatsappSent }) {
+export default function ConfirmUpgradedStep({ isOrganizer, router, shareRegisterInvite, t, whatsappSent }) {
   return (
     <div className="text-center py-8" data-testid="register-success-pending">
       <div className="mb-4 flex justify-center">
@@ -26,13 +26,15 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
       {!whatsappSent && (
         <div
           role="status"
-          className="bg-background border border-border text-fg-muted rounded-md px-4 py-3 mb-6 text-sm text-end"
+          className="bg-background border border-border text-fg-muted rounded-md px-4 py-3 mb-6 text-sm text-start"
         >
           {t("auth.register.producer.success.whatsapp_warning")}
         </div>
       )}
       <div className="bg-green-50 rounded-lg p-5 text-start mb-6">
-        <p className="text-sm text-text leading-relaxed">{t("auth.register.producer.success.next")}</p>
+        <p className="text-sm text-text leading-relaxed">
+          {isOrganizer ? t("auth.register.producer.success.next_organizer") : t("auth.register.producer.success.next")}
+        </p>
       </div>
       {/* MEH-2136: the dashboard CTA sits directly under the box that names
           the dashboard, and is the only primary weight on the screen. It

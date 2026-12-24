@@ -2,10 +2,14 @@
 /* eslint-disable max-lines-per-function, complexity, security/detect-object-injection */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { withSeen } from "@/lib/use-seen";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
 import DateField from "@/components/ui/DateField";
 import ChecklistSettings from "./ChecklistSettings";
@@ -31,11 +35,13 @@ const preloadInto = (url, set) =>
 
 export default function AdminSettingsPage() {
   const t = useTranslations("admin");
+  const tError = useTranslations("error");
   const [settings, setSettings] = useState(null);
   // MEH-250 — pristine copy of what the server returned; compared to
   // `settings` to compute the diff for the confirm dialog + disable the
   // Save button when nothing has changed.
   const [originalSettings, setOriginalSettings] = useState(null);
+  const [stored, setStored] = useState(null); // MEH-3625: as the server sent it, before the normalizing below
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -63,11 +69,29 @@ export default function AdminSettingsPage() {
     return () => clearTimeout(cap);
   }, []);
 
+  // A failed read is not «off»: the switch waits for the real state.
+  const [vacationRead, setVacationRead] = useState("loading"); // loading | ok | failed
+  const loadVacation = useCallback(() => {
+    api
+      .get("/admin/settings/vacation")
+      .then((response) => {
+        const next = {
+          active: Boolean(response.data?.active),
+          return_date: response.data?.return_date || "",
+        };
+        setVacation(next);
+        setVacationOriginal(next);
+        setVacationRead("ok");
+      })
+      .catch(() => setVacationRead("failed"));
+  }, []);
+
   useEffect(() => {
     api
       .get("/admin/settings")
       .then((response) => {
         // Normalize boolean fields that some backends return as bool, not string
+        setStored(response.data);
         const data = { ...response.data };
         data.friday_mode_override = (data.friday_mode_override === true || data.friday_mode_override === "true") ? "true" : "false";
         // Hydrate localStorage so isFridayMode() reflects the stored setting
@@ -82,20 +106,8 @@ export default function AdminSettingsPage() {
         setOriginalSettings(data);
       })
       .catch(() => setLoadError(true));
-    api
-      .get("/admin/settings/vacation")
-      .then((response) => {
-        const next = {
-          active: Boolean(response.data?.active),
-          return_date: response.data?.return_date || "",
-        };
-        setVacation(next);
-        setVacationOriginal(next);
-      })
-      .catch(() => {
-        // Non-fatal — main settings still render; vacation panel stays at defaults.
-      });
-  }, []);
+    loadVacation();
+  }, [loadVacation]);
 
   if (loadError) return <div className="text-danger-600 text-sm">{t("settings.load_error")}</div>;
   const sectionsSettled = Boolean(checklistPreload && passkeyPreload) || waitedEnough;
@@ -123,9 +135,14 @@ export default function AdminSettingsPage() {
     }
     setSaving(true);
     try {
-      await api.put("/admin/settings", settings);
+      // MEH-3625: only what changed here, so another admin's switch stays.
+      const changed = Object.fromEntries(changedKeys.map((key) => [key, settings[key]]));
+      await api.put("/admin/settings", withSeen(changed, stored));
+      setStored({ ...stored, ...changed });
       setOriginalSettings(settings);
       setSaved(true);
+    } catch (err) {
+      showToast.error(errorMessage(err, tError));
     } finally {
       setSaving(false);
     }
@@ -274,11 +291,13 @@ export default function AdminSettingsPage() {
           />
         </h2>
         <p className="text-xs text-muted">{t("settings.sections.vacation_hint")}</p>
+        {vacationRead === "failed" ? <AdminLoadError onRetry={loadVacation} testId="admin-vacation-load-error" /> : (<>
         <div className="flex items-center justify-between">
           <span className="text-sm">{t("settings.sections.vacation_active")}</span>
           <Switch
             aria-label={t("settings.sections.vacation_active")}
             checked={vacation.active}
+            disabled={vacationRead !== "ok"}
             onClick={() => {
               setVacationToast(null);
               setVacationError(null);
@@ -318,6 +337,7 @@ export default function AdminSettingsPage() {
             <span className="text-sm text-danger-600">{vacationError}</span>
           )}
         </div>
+        </>)}
       </div>
 
       <div className="bg-surface border border-border rounded-md p-5 space-y-3">

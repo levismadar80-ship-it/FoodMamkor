@@ -268,7 +268,15 @@ integration = "resend"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "Sender address for all mail."
+purpose = "Sender address for all mail; holiday campaigns use EMAIL_MARKETING_FROM_ADDRESS when it is set."
+
+[vars.EMAIL_MARKETING_FROM_ADDRESS]
+owner = "api"
+integration = "resend"
+secret = false
+status = "active"
+set_in = []
+purpose = "Sender address for holiday campaigns only (services/holiday_campaigns.py campaign_sender): «מהמקור <news@news.mehamakor.co.il>». Empty = campaigns go out from EMAIL_FROM_ADDRESS. Set it only after the domain is Verified in Resend. Sapir approved 23/12."
 
 [vars.ENV]
 owner = "api"
@@ -380,7 +388,7 @@ integration = "auth"
 secret = true
 status = "active"
 set_in = []
-purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+purpose = "JWT signing key. SECRET_KEY is read first and JWT_SECRET_KEY only when it is missing or empty; a missing, empty or blank key in production stops boot."
 
 [vars.K6_CLOUD_PROJECT_ID]
 owner = "ci"
@@ -788,7 +796,7 @@ integration = "railway"
 secret = false
 status = "active"
 set_in = []
-purpose = "Injected by Railway on every deploy."
+purpose = "Injected by Railway on every deploy. Used as ENV when ENV is missing (production, staging)."
 
 [vars.RAILWAY_GIT_BRANCH]
 owner = "platform"
@@ -908,7 +916,7 @@ integration = "auth"
 secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+purpose = "JWT signing key. SECRET_KEY is read first and JWT_SECRET_KEY only when it is missing or empty; a missing, empty or blank key in production stops boot."
 
 [vars.SENTRY_DSN]
 owner = "site"

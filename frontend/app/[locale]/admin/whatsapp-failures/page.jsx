@@ -22,6 +22,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 
 const STATUS_COLORS = {
   failed: "bg-danger-100 text-danger-800",
@@ -67,66 +68,70 @@ export default function AdminWhatsappFailuresPage() {
       ) : (
         // MEH-2426: -hidden clipped the status / error columns at 375 with no
         // way to reach them. Below md: one card per row (.table-stack).
-        <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-background text-fg-muted text-xs">
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.status")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_code")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_message")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.sent_at")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.updated_at")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t border-border hover:bg-background/50">
-                  <td className="px-5 py-3 font-mono text-xs">{row.to_phone}</td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
-                  <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                      }`}
-                    >
-                      {t(`whatsapp_failures.status.${row.status}`)}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("whatsapp_failures.columns.error_code")}>
-                    {row.error_code ?? "—"}
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.error_message")}>
-                    {row.error_message || "—"}
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
-                    {row.created_at
-                      ? formatEventDate(row.created_at, locale, {
-                          day: "numeric",
-                          month: "numeric",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : "—"}
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.updated_at")}>
-                    {row.updated_at
-                      ? formatEventDate(row.updated_at, locale, {
-                          day: "numeric",
-                          month: "numeric",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminPagedList rows={rows}>
+          {(shown) => (
+            <div className="bg-surface border border-border rounded-md overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-background text-fg-muted text-xs">
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.status")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_code")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_message")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.sent_at")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.updated_at")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row) => (
+                    <tr key={row.id} className="border-t border-border hover:bg-background/50">
+                      <td className="px-5 py-3 font-mono text-xs">{row.to_phone}</td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
+                      <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
+                        <span
+                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
+                          }`}
+                        >
+                          {t(`whatsapp_failures.status.${row.status}`)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("whatsapp_failures.columns.error_code")}>
+                        {row.error_code ?? "—"}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.error_message")}>
+                        {row.error_message || "—"}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
+                        {row.created_at
+                          ? formatEventDate(row.created_at, locale, {
+                              day: "numeric",
+                              month: "numeric",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.updated_at")}>
+                        {row.updated_at
+                          ? formatEventDate(row.updated_at, locale, {
+                              day: "numeric",
+                              month: "numeric",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminPagedList>
       )}
 
       {/* MEH-3402 follow-up: staging only — renders nothing when empty. */}

@@ -504,6 +504,7 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     "%s carries the no-pill clearance in its server HTML",
     (path) => {
       pathnameRef.current = path;
+      // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
       const html = renderToString(<BottomNav />);
       expect(html).toContain("--bottom-nav-clearance:calc(env(safe-area-inset-bottom, 0px) + 12px)");
     },
@@ -514,6 +515,7 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
   // on phones and nothing moves when the measured value lands (MEH-3820).
   it("a consumer page's server HTML carries the flat bar's height, on phones only", () => {
     pathnameRef.current = "/";
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<BottomNav />);
     expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.5rem + env(safe-area-inset-bottom, 0px))}}");
     // …and that height is the bar's: h-14 = 3.5rem.

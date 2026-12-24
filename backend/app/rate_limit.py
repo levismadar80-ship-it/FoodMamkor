@@ -76,6 +76,8 @@ from pydantic import validate_email
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from app import rate_limit_storage  # noqa: F401 - registers safememory://
+
 logger = structlog.get_logger("mehamakor.rate_limit")
 
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
@@ -247,7 +249,7 @@ def email_from_body(request: Request) -> str:
         return _no_email_fallback(request, "decode_error")
 
 
-limiter = Limiter(key_func=get_real_client_ip)
+limiter = Limiter(key_func=get_real_client_ip, storage_uri="safememory://")
 
 
 def apply_rate_limit_headers(request: Request, response: Response) -> Response:

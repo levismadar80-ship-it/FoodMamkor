@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
 import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {{ name: string, number?: string | null, city?: string | null, testId?: string }} props
@@ -26,9 +27,10 @@ import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
  */
 export default function SellerDetails({ name, number, city, testId = "order-sheet-seller" }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const where = city?.trim() || "none";
+  const where = cityLabel(city?.trim()) || "none";
   return (
     <div data-testid={testId}>
       <p>

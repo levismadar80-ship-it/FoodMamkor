@@ -33,6 +33,7 @@ import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { trackEvent } from "@/lib/analytics";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
@@ -61,6 +62,12 @@ export default function OwnBusinessRequestClient() {
   // «הכינו לי עמוד» waits while a photo is still uploading.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
+  // The page is kept alive on the way out: next visit opens on an empty form.
+  const sentRef = useResetAfterSend(() => {
+    setStatus("idle");
+    setForm(EMPTY);
+    setPhotos([]);
+  });
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
   const set = (field) => (e) => setField(field, e.target.value);
@@ -73,6 +80,7 @@ export default function OwnBusinessRequestClient() {
       // MEH-4406 item 4: the /join funnel's second exit (a sample page on
       // request, MEH-4399). No form content, only that it was sent.
       trackEvent("own_page_requested");
+      sentRef.current = true;
       setStatus("success");
     } catch (err) {
       setRefusal(robotRefusal(err));

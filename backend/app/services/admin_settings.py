@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models import AdminSetting
 from app.schemas.schemas import VacationModeState
+from app.services.edit_conflict import refuse_stale
 from app.services.vacation_state import read_vacation_state
 
 DEFAULT_SETTINGS = {
@@ -58,7 +59,12 @@ def read_settings(db: Session) -> dict[str, Any]:
 
 
 def write_settings(db: Session, data: dict[str, Any]) -> None:
-    """Upsert the known keys of `data`; unknown keys are ignored."""
+    """Upsert the known keys of `data`; unknown keys are ignored. `seen`: the
+    values the page was opened with (MEH-3625)."""
+    if data.get("seen"):
+        rows = db.query(AdminSetting).order_by(AdminSetting.key)
+        rows.with_for_update().populate_existing().all()
+        refuse_stale(data, data["seen"], read_settings(db))
     for key, value in data.items():
         if key not in DEFAULT_SETTINGS:
             continue

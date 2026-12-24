@@ -54,6 +54,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -117,9 +118,7 @@ export default function ProducerDashboardInsightsPage() {
 
   if (!analytics || !profileSettled) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_analytics")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_analytics")} />
     );
   }
 
@@ -514,7 +513,9 @@ const METRIC_CORNERS = [
 // No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
 // would be clipped. Each cell rounds its own outer corners instead.
 const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
-const METRIC_CELL = "bg-surface p-4 md:p-5";
+// Rows shared across the grid (label, number, change, link): a label that takes
+// two lines beside a one-line one no longer pushes its number down alone.
+const METRIC_CELL = "bg-surface p-4 md:p-5 grid grid-rows-subgrid row-span-4 gap-y-0 justify-items-start";
 
 function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period, corner }) {
   const locale = useLocale();

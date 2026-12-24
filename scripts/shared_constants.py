@@ -46,6 +46,7 @@ def build() -> dict[str, object]:
         site_pages,
     )
     from app.models import (
+        producer_faqs,
         producer_posts,
         product_order_notes,
         product_order_payments,
@@ -100,6 +101,10 @@ def build() -> dict[str, object]:
         "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
         "post_max_chars": producer_posts.POST_MAX_CHARS,
         "max_live_posts": limits.MAX_LIVE_POSTS,
+        # MEH-3506: the business's own questions and answers.
+        "faq_question_max": producer_faqs.FAQ_QUESTION_MAX,
+        "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
+        "max_faqs": limits.MAX_FAQS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
@@ -281,6 +286,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "website",
             "whatsapp_group",
             "facebook",
+            "tiktok",
             "external_order_form",
             "reservation_url",
             "contact_email",

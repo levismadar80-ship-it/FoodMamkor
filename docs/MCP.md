@@ -175,7 +175,8 @@ all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
 (`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
 instructions to the model; errors the model can act on.
 Every tool also lists an `outputSchema` that says what each field of its
-result means (`backend/app/services/mcp_output_docs.py`, descriptions only, no
+result means (`backend/app/services/mcp_output_docs.py`, the owner tools' in
+`mcp_output_docs_owner.py` beside it; descriptions only, no
 types, so a result can never fail it). Added 08/12 after a misread: an agent
 took `sells_on_site` (a walk-in store) for "takes orders". A fixture in
 `tests/conftest.py` checks every MCP call any test makes, and fails on a field
@@ -429,7 +430,7 @@ asks. The public server above is untouched and stays anonymous.
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
-| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook) |
+| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
@@ -753,7 +754,7 @@ large servers (GitHub, Cloudflare) did:
    model only `name`, `description` and `inputSchema`; `outputSchema` (our
    field docs) never reaches it. So a field whose meaning matters goes in the
    tool's `description` or in the answer itself, not only in
-   `mcp_output_docs.py`.
+   `mcp_output_docs.py` (or `mcp_output_docs_owner.py`).
 2. **Size budget.** An answer stays under `MAX_RESULT_BYTES` (20 KB,
    `services/mcp_protocol.py`). The test suite fails any tool call over it;
    production logs `mcp result over budget`.
@@ -763,7 +764,7 @@ large servers (GitHub, Cloudflare) did:
    sizes or MIME types, no copy of what an earlier field says.
 5. **Nulls.** A read tool (`readOnlyHint`) drops null fields inside its
    answer. A null that is an answer («no limit», «free», «every day») stays:
-   its line in `mcp_output_docs.py` says so in words `_MEANINGFUL_NULL`
+   its line in `mcp_output_docs.py` or `mcp_output_docs_owner.py` says so in words `_MEANINGFUL_NULL`
    knows; add the word there if it is new. `[]` (none) is never dropped.
 6. **Write tools answer in full.** A preview's null means «will be cleared»
    and must show; write tools are never compacted.

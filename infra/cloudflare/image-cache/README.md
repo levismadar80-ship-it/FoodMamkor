@@ -9,6 +9,12 @@ the R2 bucket `mehamakor-images` (MEH-4190). The site builds the URLs in
 - No copy yet: `302` to the same shape on `res.cloudinary.com`, `no-store`.
   The Worker never fetches or caches Cloudinary itself: the Free plan's AUP
   §4.2 forbids a CDN or cache in front of Cloudinary.
+- `GET /tiles/<version>/<he|en>/<z>/<x>/<y>.webp`: one tile of the map
+  background, read out of a pack file in the same bucket under
+  `tiles/<version>/` and kept in the edge cache (MEH-953). How the packs are
+  made and uploaded: `scripts/map-tiles/README.md`. Outside the drawn area: a
+  plain land-coloured tile. A version whose `ready.txt` is not in the bucket:
+  `404`, and the site shows OpenStreetMap's tiles.
 - Anything else: `404`. Only `GET` and `HEAD`.
 
 ## Deploy
@@ -20,5 +26,6 @@ Settings → Domains: `img.mehamakor.co.il`. Or, with wrangler and an API token:
 
 Check after a deploy: a key that exists → 200 `image/webp` (`image/jpeg` for
 `/og/w1200/…`, the link-preview copy, MEH-4190 14/12); a missing one →
-302 to `res.cloudinary.com`; `/dfzpscjks/image/upload/...` (the old proxy
+302 to `res.cloudinary.com`; `/tiles/v1/he/7/76/51.webp` → 200 `image/webp`
+once the packs are uploaded; `/dfzpscjks/image/upload/...` (the old proxy
 path) → 404.

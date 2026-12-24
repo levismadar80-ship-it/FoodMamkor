@@ -30,6 +30,7 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ producerId: string }} props */
 export default function AdminBusinessPostsPanel({ producerId }) {
@@ -65,7 +66,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{tPublic("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
-      {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
+      {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
         <InlineMessage as="div" variant="box" className="rounded-sm p-3">
           {tOwner("load_error")}

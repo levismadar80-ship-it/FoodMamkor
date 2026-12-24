@@ -61,6 +61,7 @@ POST /product-orders	guest checkout: orders without an account, phone confirmed 
 POST /product-orders/custom	guest checkout for a made-to-order request	bots no: needs a code sent to the phone, and asking for the code is checked; a signed-in buyer's own verified phone needs none
 POST /product-orders/handover-list	one day's list for a pickup host or a driver (MEH-4232); the link's own token, in the body, is the credential; the owner makes and stops it, it expires 24 h after the last handover; 60/min per IP	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/phone-code	sends a WhatsApp code to the typed phone; only for a business taking orders now; 5/hour per IP, per-phone hourly cap, site-wide daily cap	bots checked
+POST /product-orders/phone-known	a read sent as POST so the phone stays out of the URL (MEH-3684): says whether the caller's own signed cookie proves this phone; writes nothing, 60/min per IP	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/quote	price preview for the order form; stores nothing	bots no: stores nothing, sends nothing, costs nothing
 POST /product-orders/status	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/accept-change	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature

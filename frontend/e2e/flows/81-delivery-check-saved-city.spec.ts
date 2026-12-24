@@ -7,6 +7,7 @@
  *           __tests__/DeliveryChecker.test.jsx).
  */
 import type { Page } from "@playwright/test";
+import { openInfoRow } from "../_info-rows";
 import { expect, test } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
@@ -42,6 +43,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
     await page.addInitScript((city) => localStorage.setItem("user_city", city), business.city);
     await page.goto(`/producer/${business.id}`);
+    await openInfoRow(page, "delivery");
     const checker = await settledField(page, "delivery-checker");
     const offer = checker.getByTestId("delivery-checker-saved-city");
     await expect(checker.getByTestId("delivery-checker-locate")).toBeVisible();
@@ -63,6 +65,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
     // The longest city name on the narrowest phone stays inside the box.
     await page.setViewportSize({ width: 320, height: 700 });
+    await openInfoRow(page, "delivery");
     await save("מודיעין-מכבים-רעות");
     const [box, button] = [await checker.boundingBox(), await offer.boundingBox()];
     expect(button!.x).toBeGreaterThanOrEqual(box!.x);

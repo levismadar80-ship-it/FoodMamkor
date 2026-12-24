@@ -94,7 +94,10 @@ when the line has moved.
   the same row lock). "Owed" = no mark and
   `confirmed` / `ready`, or `handed` from 28/11/2026 (`OWED_HANDED_SINCE`).
 - **Paid subscription.** `business_billing.state` has five values
-  (launch / notice / active / page_only / unpaid) and no code writes it.
+  (launch / notice / active / page_only / unpaid) and no code writes it. The
+  same holds for the records of MEH-3180 stage 2 (`models/billing_accounts.py`):
+  a statement (`draft → sent → due → paid / unpaid`, or `nothing_due`) and a
+  correction to one (`open → accepted / rejected`).
   `BILLING_PHASE` is `"launch"`, so every paid tool is open to everyone.
 
 ## 1. Account (`users`)
@@ -276,6 +279,7 @@ funded on purpose: the owner fulfils or cancels it.
 | Weekly summary to owners | on · opted out (one way, by link) | `routers/marketing.py` |
 | Favorite alerts | per favorite: which alerts, WhatsApp opt-in | `routers/alerts.py`; removing the favorite removes them |
 | Queued email (`email_outbox.outcome`, MEH-3535) | pending → sent / skipped (a final non-send answer, or `stale` after 2 days) / failed (5 tries, a provider error or a crash on the row each spending one); a try that fails keeps it pending with a later `send_after` | the outbox dispatcher (`services/email_outbox.py:dispatch_due`), run by the worker or the web scheduler; except rows of `kind="admin_digest"` (MEH-4148), which `_claim` skips and only `services/admin_digest.py:send_morning_digest` moves pending → sent, all together, when its 08:00 email was sent |
+| Sent email (`email_log.outcome`, MEH-3404) | written once, no transitions: sent / redirected (outside production, to the admin) / failed (Resend refused or did not answer). Whether it arrived is not stored: `services/email_log.py` `_statuses` derives it from `email_events` when the list is read. «Send again» writes a new row and stamps `resent_at` on this one | not within 10 minutes of the first send or of the last resend (`RESEND_COOLDOWN`), claimed in the UPDATE; only kinds marked True in `EMAIL_KINDS`; a customer's details only to an account that still runs the same business; never after a spam complaint |
 | Copy of an order to a business's extra destination (`product_order_destination_deliveries.outcome`, MEH-4424) | pending → sent / skipped (removed, paused, unverified, `not_relevant` once the order is answered or closed, `no_template`, `stale` after 6 h) / failed (a refusal at once, or 5 tries) | `services/order_destination_outbox.py:dispatch_due`, in the order tick (worker or web scheduler); rows are owed by `product_order_outbox.py` `_owe_born` and the buyer-cancel branch |
 | Extra order destination (`producer_order_destinations`: `paused_at` + `pause_reason`, `removed_at`, MEH-4424) | unverified (an owner's add, `verified_at` NULL; an admin add is verified at once) → live (MEH-4432: the code sent back from that very WhatsApp number, or the email link's «מאשרים» press; a new code kills the old one) · live → paused (`failures`: 3 address failures in a row, not counting one the owner route shared; `opted_out`: at once) → live again (admin resume, `failures` only; never an opt-out, and a removed opted-out address cannot be re-added) · live/paused → removed (soft once it received an order, else deleted) | the dispatcher (`order_destination_outbox.py:_count`) the admin routes (`routers/admin_order_destinations.py`), the owner routes (`routers/producer_me_order_destinations.py`) and `services/order_destination_verify.py` (called from the WhatsApp webhook and the email page) |
 | Order staff (`producer_staff.status`, MEH-3526) | pending → active (the invited person accepts: one conditional UPDATE, `routers/producer_staff.py` `accept_staff_invite`; the token is cleared) · active → revoked (the owner removes, `remove_staff`; the staff member leaves, `leave_staff`; the account becomes a business owner through a claim, an owner invite or a business registration, `services/staff_membership.py` `end_staff_membership`) · a pending invite the owner withdraws is deleted, not revoked (`remove_staff`), so withdrawn invites leave no rows; a pending invite is also deleted when the account of the invited address becomes a business owner, once that address is proved (claim, owner invite, a verified business registration, or `verify_email` for an owner who registered unverified; `end_staff_membership`, MEH-4138). A pending row past `expires_at` (7 days) stays pending, stops counting toward the cap of 5 and is minted again by a new invite to the same address. An active row grants order access only while the business still has an owner (`services/order_access.py`) | owner, invited person |
@@ -311,6 +315,8 @@ section above when it has transitions worth drawing.
 | `billable_events.status` | 6 |
 | `producer_staff.status` | 6 |
 | `business_billing.state` | "What does not exist" (no writer) |
+| `billing_statements.status` | "What does not exist" (no writer) |
+| `billing_adjustments.status` | "What does not exist" (no writer) |
 | `product_orders.status` | "What does not exist" (no route yet) |
 | `product_orders.payment_status` | "What does not exist" (no route yet) |
 | `product_order_repeats.state` | 6 |

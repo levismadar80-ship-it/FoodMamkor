@@ -22,6 +22,8 @@ import { useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { errorMessage } from "@/lib/errors";
 import { SkeletonBlock } from "@/components/Skeleton";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -31,9 +33,11 @@ export default function CartReminderSetting() {
   const t = useTranslations("settings.profile.cart_reminder");
   const { user } = /** @type {any} */ (useAuth());
   const verified = user?.email_verified !== false;
-  const { data, mutate } = useUserApi("/users/me/cart-reminder");
+  const tError = useTranslations("error");
+  const { data, error, isValidating, mutate } = useUserApi("/users/me/cart-reminder");
   const [failed, setFailed] = useState(false);
   const on = Boolean(data?.on);
+  const readFailed = Boolean(error) && !data && !isValidating;
 
   const toggle = () => {
     const next = !on;
@@ -63,9 +67,17 @@ export default function CartReminderSetting() {
             data-testid="settings-cart-reminder-switch"
           />
         ) : (
-          <SkeletonBlock className="h-6 w-11 rounded-full" />
+          !readFailed && <SkeletonBlock className="h-6 w-11 rounded-full" />
         )}
       </div>
+      {readFailed && (
+        <ListLoadError
+          message={errorMessage(error, tError)}
+          onRetry={() => mutate()}
+          testId="cart-reminder-load-error"
+          className="py-3"
+        />
+      )}
       {failed && <InlineMessage tone="error" className="mt-3">{t("error")}</InlineMessage>}
     </section>
   );

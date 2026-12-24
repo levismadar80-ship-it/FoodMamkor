@@ -33,7 +33,7 @@ import { useEventLinks } from "@/lib/preview-mode";
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
 //   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
-const EVENTS_PREVIEW = 3;
+const EVENTS_PREVIEW = 2;
 // MEH-2827 PR 7 (board FinalGroupBuyFlow, Sapir 08/11): two group buys, the
 // rest behind the same show-all text button the events use. Order unchanged.
 const GROUP_BUYS_PREVIEW = 2;

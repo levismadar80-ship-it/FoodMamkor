@@ -509,7 +509,7 @@ export default function ReviewCardCanvas({ producer }) {
               onClick={download}
               disabled={!rendered}
               data-testid="review-card-download"
-              className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
+              className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
             >
               <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
               {t("owner.download_review")}
@@ -518,7 +518,7 @@ export default function ReviewCardCanvas({ producer }) {
               type="button"
               onClick={copyCaption}
               data-testid="review-card-copy-caption"
-              className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
+              className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
             </Pressable>

@@ -205,6 +205,7 @@ def send_no_show_email(
         "\n\n".join(lines),
         html=html,
         test_cause=test_cause,
+        kind="rescue_no_show",
     )
 
 
