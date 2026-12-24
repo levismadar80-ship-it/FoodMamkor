@@ -367,11 +367,12 @@ describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
     expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
   });
 
-  it("says it once: the lower box keeps only the way to other bags", async () => {
+  it("says it once: under the price only the way to other bags, no second box", async () => {
     fetchMyOrders.mockResolvedValue([byBusiness()]);
     await renderPage(offer({ state: "cancelled" }));
     await screen.findByTestId("rescue-business-cancelled");
-    expect(screen.getByTestId("rescue-offer-unavailable").textContent).toBe("לסלים אחרים באזור");
+    expect(screen.getByTestId("rescue-other-bags").textContent).toBe("לסלים אחרים באזור");
+    expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
   });
 
   it("with a pay-ahead link it also says whom to ask about the money", async () => {
