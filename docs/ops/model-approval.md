@@ -58,6 +58,10 @@ phone. So, before the card reaches Sapir:
 4. The card shows the phone screen by screen (390x844), next to a good page of
    ours, with that weakest point in one line.
 
+Screens that repair a fault she pointed at, new or not, come with one more line:
+where else on the site the same fault was looked for, what was found, and which
+screens or states were not seen (Sapir 24/12/2026, card).
+
 ## What keeps it safe
 
 - **Off switch.** `/mnt/project-files/model-approval/switch.txt` holds one word.
