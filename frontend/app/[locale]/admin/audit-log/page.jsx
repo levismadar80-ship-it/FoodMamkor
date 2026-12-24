@@ -61,7 +61,7 @@ function AuditRow({ row, t, locale }) {
       </td>
       <td className="px-5 py-3" data-label={t("audit_log.columns.action")}>
         <span className="text-xs font-medium">{t(`audit_log.method.${methodKey}`)}</span>
-        <span className="block font-mono text-xs text-fg-muted break-all" dir="ltr">{path}</span>
+        <span className="block font-mono text-xs text-fg-muted [overflow-wrap:anywhere]" dir="ltr">{path}</span>
       </td>
       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("audit_log.columns.target")}>
         {/* MEH-3816: a business by its name; the raw id stays under it. */}
