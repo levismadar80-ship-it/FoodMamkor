@@ -13,6 +13,7 @@ import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -168,7 +169,7 @@ function VerifyError({ t, message, user, authLoading }) {
         <p role="status" className="mt-2 text-fg-muted">{t("auth.verify.sent")}</p>
       )}
       {canResend && resendError && (
-        <p role="alert" className="mt-2 text-error">{resendError}</p>
+        <InlineMessage size="inherit" className="mt-2">{resendError}</InlineMessage>
       )}
     </StatusPage>
   );
