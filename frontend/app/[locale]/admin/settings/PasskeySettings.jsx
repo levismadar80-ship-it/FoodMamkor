@@ -178,6 +178,7 @@ function PasskeyCardLoading() {
  */
 export default function PasskeySettings({ preload } = {}) {
   const t = useTranslations("admin.passkeys");
+  const tLogin = useTranslations("auth.passkey");
   const [state, setState] = useState(/** @type {any} */ (null));
   const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
@@ -335,7 +336,7 @@ export default function PasskeySettings({ preload } = {}) {
           )}
           <Input
             id={RECOVERY_ID}
-            label={t("recovery_label")}
+            label={tLogin("code_label")}
             helperText={t("recovery_hint")}
             dir="ltr"
             autoComplete="one-time-code"

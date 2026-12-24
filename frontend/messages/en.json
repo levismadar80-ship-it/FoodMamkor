@@ -4599,7 +4599,6 @@
       "codes_new": "New recovery codes",
       "codes_copy": "Copy",
       "codes_done": "I saved them",
-      "recovery_label": "Recovery code",
       "recovery_hint": "For when the passkey is on another device. Each code works once",
       "elsewhere": "We could not verify with a passkey on this device. Enter a recovery code here and tap the button again.",
       "tap_again": "You are approved, but the passkey was not added yet. Tap “Add a passkey” again.",
