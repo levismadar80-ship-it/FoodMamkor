@@ -1231,6 +1231,11 @@ How it is checked: item 16 of the CI `Visual review` asks five questions about
 each public page in the shots and writes a note on the PR when the page looks
 generic. The note never blocks (Sapir, 24/12/2026).
 
+Item 17 asks, on every screen PR and for states after a press too, whether the
+title, text, details and buttons look like one screen. Also a note. Before
+showing a screen for approval, ask it yourself with the old version out of
+sight: next to a worse one, a half-fitting screen looks finished.
+
 **Contact CTA colour per channel (MEH-2813).** One map,
 `components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
 sticky bar, so the two cannot drift. WhatsApp = its own darkened green fill

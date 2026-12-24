@@ -33,7 +33,7 @@ PRICE_IN, PRICE_OUT = 2.0, 10.0  # $ per million tokens, pricing page 22/12/2026
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["findings", "read", "page_read", "summary"],
+    "required": ["findings", "read", "page_read", "one_screen", "summary"],
     "properties": {
         "findings": {
             "type": "array",
@@ -67,6 +67,23 @@ SCHEMA = {
                     "boxes": {"type": "boolean"},
                     "lead": {"type": "boolean"},
                     "shape": {"type": "boolean"},
+                    "why": {"type": "string"},
+                },
+            },
+        },
+        # item 17: a note, never a finding
+        "one_screen": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["shot", "together", "family", "way_on", "finished", "why"],
+                "properties": {
+                    "shot": {"type": "string"},
+                    "together": {"type": "boolean"},
+                    "family": {"type": "boolean"},
+                    "way_on": {"type": "boolean"},
+                    "finished": {"type": "boolean"},
                     "why": {"type": "string"},
                 },
             },
