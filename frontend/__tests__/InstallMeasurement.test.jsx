@@ -7,6 +7,7 @@ import he from "@/messages/he.json";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ trackEvent }));
 
+import { setCookieConsent } from "@/lib/cookie-consent";
 import InstallPrompt, { InstallMenuAction } from "@/components/InstallPrompt";
 
 const ui = () => render(
@@ -18,7 +19,7 @@ const ui = () => render(
 const row = () => screen.getByRole("button", { name: he.modals.install_prompt.title });
 
 describe("install measurement", () => {
-  beforeEach(() => { trackEvent.mockReset(); sessionStorage.clear(); });
+  beforeEach(() => { trackEvent.mockReset(); sessionStorage.clear(); setCookieConsent("all"); });
   afterEach(() => { delete navigator.userAgent; delete navigator.standalone; });
 
   it("Chrome: the click, the answer and the install", async () => {
@@ -40,6 +41,16 @@ describe("install measurement", () => {
     fireEvent.click(row());
     fireEvent.click(row());
     expect(trackEvent.mock.calls).toEqual([["install_row_clicked", { way: "ios_steps" }]]);
+  });
+
+  it("an open from the icon waits for cookie consent, then counts", () => {
+    localStorage.clear();
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+    ui();
+    expect(trackEvent).not.toHaveBeenCalled();
+    expect(sessionStorage).toHaveLength(0);
+    act(() => { setCookieConsent("all"); });
+    expect(trackEvent.mock.calls).toEqual([["app_opened_from_icon"]]);
   });
 
   it("an open from the icon counts once a session; a browser tab does not", () => {

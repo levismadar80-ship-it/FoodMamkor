@@ -24,6 +24,7 @@ function worker({ fetch = vi.fn(), addAll = vi.fn(async () => {}), names = [] } 
   };
   class Request { constructor(url, init) { this.url = url; this.init = init; } }
   const self = {
+    skipWaiting: vi.fn(),
     addEventListener: (name, fn) => { handlers[name] = fn; },
     registration: { navigationPreload: { enable: vi.fn(async () => {}) } },
     location: { origin: ORIGIN },
@@ -66,6 +67,12 @@ describe("sw.js offline page", () => {
     expect(await navigate(handlers, "/map")).toEqual({ status: 500 });
   });
 
+  it("a page the browser already started loading is used, not fetched twice", async () => {
+    const { handlers, fetch } = worker();
+    expect(await navigate(handlers, "/map", { preload: Promise.resolve({ status: 200 }) })).toEqual({ status: 200 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("API calls, images and form posts are left to the browser", () => {
     const { handlers, fetch } = worker();
     expect(navigate(handlers, "/api/producers", { mode: "cors" })).toBeUndefined();
@@ -85,11 +92,12 @@ describe("sw.js offline page", () => {
     expect(urls.filter((u) => !fs.existsSync(path.join(PUBLIC, u)))).toEqual([]);
   });
 
-  it("activate drops old offline caches only", async () => {
-    const { handlers, deleted } = worker({ names: ["offline-v0", "offline-v1", "other"] });
+  it("activate drops old offline caches only and turns page preload on", async () => {
+    const { handlers, deleted, self } = worker({ names: ["offline-v0", "offline-v1", "other"] });
     let done;
     handlers.activate({ waitUntil: (p) => { done = p; } });
     await done;
     expect(deleted).toEqual(["offline-v0"]);
+    expect(self.registration.navigationPreload.enable).toHaveBeenCalled();
   });
 });

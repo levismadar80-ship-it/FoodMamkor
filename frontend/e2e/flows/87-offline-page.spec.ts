@@ -9,7 +9,7 @@ test.use({ serviceWorkers: "allow" });
 test.skip(({ browserName }) => browserName !== "chromium", "service workers are driven in Chromium only");
 
 for (const [locale, start, target, title, retry] of [
-  ["he", "/about", "/map", "אין חיבור לאינטרנט", "נסו שוב"],
+  ["he", "/about", "/map#t=key", "אין חיבור לאינטרנט", "נסו שוב"],
   ["en", "/en/about", "/en/map", "No internet connection", "Try again"],
 ] as const) {
   test(`no network: the offline page, then the page itself (${locale})`, async ({ page, context }) => {
@@ -24,7 +24,8 @@ for (const [locale, start, target, title, retry] of [
     await context.setOffline(false);
     await page.getByRole("link", { name: retry }).click();
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`${target}(\\?|$)`));
+    // The part after # stays: a guest's order link keeps its key there.
+    await expect(page).toHaveURL(new RegExp(`${target}$`));
     await expect(page.locator("#main-content")).toBeVisible();
   });
 }

@@ -51,8 +51,9 @@ a:focus-visible{outline:3px solid #2e6853;outline-offset:3px}
 </svg>
 <h1>No internet connection</h1>
 <p>Check your network and try again.</p>
-<!-- An empty href loads the address the visitor asked for again, with no script. -->
-<a href="">Try again</a>
+<!-- reload keeps the whole address, the part after # included (an order link's
+     key is there); the empty href is for a browser with scripts off. -->
+<a href="" onclick="location.reload();return false">Try again</a>
 </main>
 </body>
 </html>

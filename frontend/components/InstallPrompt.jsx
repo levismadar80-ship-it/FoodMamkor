@@ -7,15 +7,17 @@ import { DeviceMobile, Export } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
+import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { useHydrated } from "@/lib/use-client-store";
 
 const OPEN_KEY = "app_open_counted";
 const isInstalledApp = () => window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
 
 // MEH-4793: iOS fires no install event, so an open from the icon is the only
-// sign there that someone added the site. Counted once per session.
+// sign there that someone added the site. Counted once per session, and only with
+// consent: without it nothing is sent, so nothing is marked as counted either.
 function countAppOpen() {
-  if (!isInstalledApp()) return;
+  if (!isInstalledApp() || !hasFullCookieConsent()) return;
   try {
     // eslint-disable-next-line no-restricted-syntax -- only counts an open; nothing on screen reads it
     if (sessionStorage.getItem(OPEN_KEY)) return;
@@ -55,9 +57,11 @@ export default function InstallPrompt() {
     countAppOpen();
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", installed);
+    window.addEventListener(COOKIE_CONSENT_EVENT, countAppOpen);
     return () => {
       window.removeEventListener("beforeinstallprompt", capture);
       window.removeEventListener("appinstalled", installed);
+      window.removeEventListener(COOKIE_CONSENT_EVENT, countAppOpen);
     };
   }, []);
   return null;

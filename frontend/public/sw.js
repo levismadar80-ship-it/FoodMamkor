@@ -12,6 +12,9 @@
  * Served from /public with no bundler plugin (next-pwa died with the Turbopack
  * move, MEH-372). Registered for every visitor by
  * components/ServiceWorkerRegister.jsx, and by lib/push.js on a push opt-in.
+ *
+ * To switch the offline page off: delete the "fetch" listener below and deploy.
+ * Keep the file and the registration: unregistering would end everyone's push.
  */
 
 // Bump the number when an offline page changes: a new name re-fetches both.
@@ -20,6 +23,9 @@ const OFFLINE_HE = "/offline.html";
 const OFFLINE_EN = "/offline-en.html";
 
 self.addEventListener("install", (event) => {
+  // A fix here takes over at once, not after every tab closes. Safe: no page
+  // depends on which version of this file is running.
+  self.skipWaiting();
   event.waitUntil(
     caches
       .open(OFFLINE_CACHE)
