@@ -2,9 +2,11 @@
 Module:   cities_match (schemas)
 Purpose:  Body and answer of POST /cities/match — a pasted list of city names
           checked against the canonical city list in one request (MEH-3867).
+          Also the answer of GET /cities/center, a town's centre (MEH-2944).
 Does NOT: write anything. The caller adds the matched names to its own form
           and saves through its usual route.
-Related:  app/routers/cities.py (match_cities)
+Related:  app/routers/cities.py (match_cities, city_center) ·
+          app/services/city_centroid.py
 History:  MEH-3867 (creation)
 """
 
@@ -32,3 +34,16 @@ class CitiesMatchOut(BaseModel):
 
     matched: list[str]
     unmatched: list[str]
+
+
+class CityPoint(BaseModel):
+    """A town's centre, not a business's location."""
+
+    lat: float
+    lng: float
+
+
+class CityCenterOut(BaseModel):
+    """`center` is null for a town we have no point for; that is not an error."""
+
+    center: CityPoint | None

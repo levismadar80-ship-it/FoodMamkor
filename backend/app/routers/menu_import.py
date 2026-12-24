@@ -287,6 +287,34 @@ def _apply_updates(
     return done
 
 
+def _moderate_menu(
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    candidates: list[Any],
+) -> None:
+    is_test = bool(producer.is_test or getattr(user, "is_test", False))
+    # One moderation call for the whole menu, not one per product
+    # (MEH-3261): REJECTED refuses the publish, FLAGGED pings the admin once.
+    approved_edit.check_product(
+        background_tasks,
+        producer,
+        None,
+        # MEH-4242: every public text field, not only name + description.
+        _menu_texts(candidates),
+        is_test,
+    )
+    # MEH-4242: a menu heading becomes a public product-group chip.
+    approved_edit.check_list(
+        background_tasks,
+        producer,
+        [g["name"] for g in groups_of(producer)],
+        [p.section or "" for p in candidates],
+        "product_groups",
+        is_test,
+    )
+
+
 @router.post("/publish", response_model=MenuPublishOut, status_code=201)
 @limiter.limit("10/hour")
 def publish_my_menu(
@@ -309,25 +337,7 @@ def publish_my_menu(
     new, _ = _new_items(db, producer.id, additions)
     candidates = [*new, *updates]
     if candidates:
-        # One moderation call for the whole menu, not one per product
-        # (MEH-3261): REJECTED refuses the publish, FLAGGED pings the admin once.
-        approved_edit.check_product(
-            background_tasks,
-            producer,
-            None,
-            # MEH-4242: every public text field, not only name + description.
-            _menu_texts(candidates),
-            bool(producer.is_test or getattr(user, "is_test", False)),
-        )
-        # MEH-4242: a menu heading becomes a public product-group chip.
-        approved_edit.check_list(
-            background_tasks,
-            producer,
-            [g["name"] for g in groups_of(producer)],
-            [p.section or "" for p in candidates],
-            "product_groups",
-            bool(producer.is_test or getattr(user, "is_test", False)),
-        )
+        _moderate_menu(background_tasks, producer, user, candidates)
     # Two publishes at once must not both pass the cap: lock the business row.
     # REUSES: backend/app/services/product_import.py:import_drafts
     # MEH-3478: refresh, not a bare query — the lock must also reload

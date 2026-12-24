@@ -21,6 +21,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from app.api_errors import api_error_detail
 from app.auth import verify_password
 from app.config import settings
 from app.models import User
@@ -29,13 +30,13 @@ from app.services import oauth_verifiers
 # The admin door's texts are unchanged (MEH-2585). The self-service door gets
 # its own: the person reading it IS the admin, and she cannot demote herself
 # (admin_extra.update_user_role refuses a self-change), so the way out is
-# another admin.
+# the main admin (Refs MEH-4467: only that account removes the role).
 ADMIN_DOOR_SUPER_ADMIN = "לא ניתן למחוק את האדמין הראשי"
 ADMIN_DOOR_ADMIN = "לא ניתן למחוק אדמין. קודם מורידים את הרשאת האדמין."
 SELF_DOOR_SUPER_ADMIN = "זה החשבון הראשי של האתר, ואי אפשר למחוק אותו."
 SELF_DOOR_ADMIN = (
     "חשבון של מנהלת מערכת לא נמחק מכאן. כדי למחוק אותו, "
-    "מנהלת אחרת צריכה קודם להסיר את הרשאת הניהול."
+    "האדמין הראשי צריך קודם להסיר את הרשאת הניהול."
 )
 
 
@@ -53,11 +54,55 @@ def is_super_admin(target: User) -> bool:
     return bool(protected) and stored in (protected, protected.lower())
 
 
+OWNER_ONLY = "רק האדמין הראשי יכול לתת או להסיר הרשאות אדמין, ולחסום אדמינים."
+SUPER_ADMIN_BLOCK = "לא ניתן לחסום את האדמין הראשי"
+
+
+def is_owner_address(email: str) -> bool:
+    """Whether ``email`` is SUPER_ADMIN_EMAIL, in any letter case. Whoever holds
+    that address is the owner, so no other account may move onto it."""
+    protected = settings.super_admin_email.strip().lower()
+    return bool(protected) and email.strip().lower() == protected
+
+
+def can_manage_admins(actor: User) -> bool:
+    """Whether ``actor`` may decide who is an admin: only the protected owner
+    account (Refs MEH-4467, Sapir 23/12/2026; Shopify keeps staff permissions
+    with the store owner the same way). With no SUPER_ADMIN_EMAIL (dev, tests;
+    production refuses to boot without it) there is no owner, so any admin may."""
+    if actor.role != "admin":
+        return False
+    return is_super_admin(actor) or not settings.super_admin_email
+
+
+def assert_can_manage_admins(actor: User) -> None:
+    if not can_manage_admins(actor):
+        raise HTTPException(
+            status_code=403, detail=api_error_detail("admin_owner_only", OWNER_ONLY)
+        )
+
+
+def assert_can_toggle_block(actor: User, target: User) -> None:
+    """The owner account is never blocked: a blocked owner could not sign in,
+    and nobody else could undo it. Another admin is blocked or released by the
+    owner alone. An owner already blocked may be released by any admin."""
+    if is_super_admin(target):
+        if not target.is_blocked:
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail(
+                    "admin_super_admin_block_refused", SUPER_ADMIN_BLOCK
+                ),
+            )
+    elif target.role == "admin":
+        assert_can_manage_admins(actor)
+
+
 def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:
     """Raise 403 when ``target`` may not be deleted through ``door``.
 
     Rule (one rule, both doors): an admin account is never deleted while it is
-    an admin — the role is removed first, by another admin — and the
+    an admin — the role is removed first, by the main admin — and the
     super-admin is never deleted at all. Checked BEFORE any password or
     provider check, so an admin is not asked to type a password only to be
     refused afterwards.

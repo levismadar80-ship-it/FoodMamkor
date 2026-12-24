@@ -13,6 +13,7 @@ const FULL = {
   instagram: "@meshek",
   website: "meshek.co.il",
   facebook: "https://facebook.com/meshek",
+  tiktok: "https://www.tiktok.com/@meshek",
   external_order_form: "forms.gle/x",
   whatsapp_group: "https://chat.whatsapp.com/abc",
 };
@@ -25,11 +26,12 @@ describe("contactHref", () => {
     expect(contactHref("instagram", FULL)).toBe("https://instagram.com/meshek");
     expect(contactHref("website", FULL)).toBe("https://meshek.co.il");
     expect(contactHref("facebook", FULL)).toBe("https://facebook.com/meshek");
+    expect(contactHref("tiktok", FULL)).toBe("https://www.tiktok.com/@meshek");
     expect(contactHref("external_order", FULL)).toBe("https://forms.gle/x");
     expect(contactHref("whatsapp_group", FULL)).toBe("https://chat.whatsapp.com/abc");
   });
   it("is null for every channel of an entity with no contact fields, and for an unknown channel", () => {
-    const keys = [...CONTACT_METHODS.map((c) => c.key), "whatsapp_group"];
+    const keys = [...CONTACT_METHODS.map((c) => c.key), "whatsapp_group", "tiktok"];
     expect(keys.map((k) => contactHref(k, {}))).toEqual(keys.map(() => null));
     expect(contactHref("fax", FULL)).toBeNull();
   });

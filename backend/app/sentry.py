@@ -151,6 +151,32 @@ def _exception_values(event: dict[str, Any]) -> list[Any]:
     return ((event.get("exception") or {}).get("values")) or []
 
 
+def _is_duplicate_log_twin(event: dict[str, Any]) -> bool:
+    prefix = _DUPLICATE_LOG_PREFIXES.get(event.get("logger") or "")
+    if prefix is None:
+        return False
+    logentry = event.get("logentry") or {}
+    message = str(logentry.get("message") or event.get("message") or "")
+    return message.startswith(prefix)
+
+
+def _is_seed_data_frame(frame: dict[str, Any]) -> bool:
+    module = str(frame.get("module") or "")
+    filename = str(frame.get("filename") or "")
+    return (
+        module == "seed_data"
+        or module.startswith("seed_data.")
+        or filename.endswith("seed_data.py")
+    )
+
+
+def _is_seed_integrity_error(value: dict[str, Any]) -> bool:
+    if not str(value.get("type") or "").endswith("IntegrityError"):
+        return False
+    frames = ((value.get("stacktrace") or {}).get("frames")) or []
+    return any(_is_seed_data_frame(frame) for frame in frames)
+
+
 def _drop_reason(event: dict[str, Any]) -> str | None:
     """Unconditional drops. Returns a reason string, or None to keep.
 
@@ -199,30 +225,12 @@ def _drop_reason(event: dict[str, Any]) -> str | None:
        sent by ``logger.exception``; see ``_is_mcp_protocol_answer``.
     """
     values = _exception_values(event)
-
-    prefix = _DUPLICATE_LOG_PREFIXES.get(event.get("logger") or "")
-    if prefix is not None and not values:
-        logentry = event.get("logentry") or {}
-        message = str(logentry.get("message") or event.get("message") or "")
-        if message.startswith(prefix):
-            return "duplicate-log-twin"
-
-    for value in values:
-        if not str(value.get("type") or "").endswith("IntegrityError"):
-            continue
-        frames = ((value.get("stacktrace") or {}).get("frames")) or []
-        for frame in frames:
-            module = str(frame.get("module") or "")
-            filename = str(frame.get("filename") or "")
-            if module == "seed_data" or module.startswith("seed_data."):
-                return "seed-data-integrity"
-            if filename.endswith("seed_data.py"):
-                return "seed-data-integrity"
-
-    for value in values:
-        if _is_mcp_protocol_answer(value):
-            return "mcp-protocol-answer"
-
+    if not values and _is_duplicate_log_twin(event):
+        return "duplicate-log-twin"
+    if any(_is_seed_integrity_error(value) for value in values):
+        return "seed-data-integrity"
+    if any(_is_mcp_protocol_answer(value) for value in values):
+        return "mcp-protocol-answer"
     return None
 
 
@@ -253,6 +261,24 @@ def _is_mcp_protocol_answer(value: dict[str, Any]) -> bool:
     )
 
 
+def _what_happened(event: dict[str, Any]) -> list[str]:
+    """The error's type and innermost frame, or the log line's format string."""
+    values = _exception_values(event)
+    if not values:
+        logentry = event.get("logentry") or {}
+        message = logentry.get("message") or event.get("message") or ""
+        return [str(message), str(event.get("logger") or "")]
+    innermost = values[-1]
+    parts = [str(innermost.get("type") or "")]
+    frames = ((innermost.get("stacktrace") or {}).get("frames")) or []
+    if frames:
+        top = frames[-1]
+        parts.append(str(top.get("module") or top.get("filename") or ""))
+        parts.append(str(top.get("function") or ""))
+        parts.append(str(top.get("lineno") or ""))
+    return parts
+
+
 def _event_fingerprint(event: dict[str, Any]) -> str:
     """Stable grouping key for an event dict. Pure — no DB, no network.
 
@@ -268,21 +294,7 @@ def _event_fingerprint(event: dict[str, Any]) -> str:
     if isinstance(explicit, (list, tuple)):
         parts.extend(str(p) for p in explicit if p != "{{ default }}")
 
-    values = _exception_values(event)
-    if values:
-        innermost = values[-1]
-        parts.append(str(innermost.get("type") or ""))
-        frames = ((innermost.get("stacktrace") or {}).get("frames")) or []
-        if frames:
-            top = frames[-1]
-            parts.append(str(top.get("module") or top.get("filename") or ""))
-            parts.append(str(top.get("function") or ""))
-            parts.append(str(top.get("lineno") or ""))
-    else:
-        logentry = event.get("logentry") or {}
-        parts.append(str(logentry.get("message") or event.get("message") or ""))
-        parts.append(str(event.get("logger") or ""))
-
+    parts.extend(_what_happened(event))
     parts.append(str(event.get("transaction") or ""))
     return hashlib.sha1("|".join(parts).encode("utf-8", "replace")).hexdigest()
 

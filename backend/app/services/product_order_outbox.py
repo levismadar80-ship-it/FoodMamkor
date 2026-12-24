@@ -63,7 +63,48 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
-from app.services.product_order_menu import seller_id_number
+from app.services.product_order_copy import (  # MEH-4467
+    ADDRESS_LINE,
+    BUSINESS_ITEMS_HEADING,
+    BUSINESS_SUBJECT,
+    BUYER_CANCELLED_SUBJECT,
+    BUYER_CANT_COME_BODY,
+    BUYER_CANT_COME_SUBJECT,
+    CLOSED_EMAIL,
+    CLOSED_LINK_LINE,
+    CLOSED_NOTE_LINE,
+    CONFIRMED_BODY,
+    CONFIRMED_SUBJECT,
+    CUSTOM_NEW_BODY,
+    CUSTOM_NEW_SUBJECT,
+    CUSTOM_RECEIVED_BODY,
+    CUSTOM_RECEIVED_SUBJECT,
+    CUSTOM_WAITING_BODY,
+    CUSTOM_WAITING_SUBJECT,
+    ITEMS_HEADING,
+    ITEM_OPTIONS,
+    ITEM_OPTION_QTY,
+    ITEM_PRICE,
+    ITEM_VARIANT,
+    NEW_ORDER_AUTO_OPENING,
+    NEW_ORDER_AUTO_SUBJECT,
+    NEW_ORDER_OPENING,
+    NEW_ORDER_OPENING_BY,
+    NEW_ORDER_SUBJECT,
+    NEW_ORDER_SUMMARY,
+    READY_BODY,
+    READY_SUBJECT,
+    READY_TO_PAY,
+    RECEIVED_BODY,
+    RECEIVED_SUBJECT,
+    REVIEW_REQUEST_BODY,
+    REVIEW_REQUEST_SUBJECT,
+    SELLER_LINE,
+    SELLER_LINE_NO_NUMBER,
+    WAITING_SUBJECT,
+    item_line_text,
+)
+from app.services.product_order_menu import is_test_run, seller_id_number
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -131,106 +172,6 @@ PICKUP_CANT_LIVE = True
 PICKUP_TODAY_LIVE = True
 # The buyer WhatsApps that name the pickup address.
 PLACE_KINDS = ("confirmed", "ready", "day_before", "day_of")
-ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
-
-NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
-WAITING_SUBJECT = "הזמנה מחכה לתשובה"
-NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
-BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
-# Sapir 16/12 00:57 «מאשרת»: the buyer tapped «לא מסתדר לי» (v4).
-BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
-BUYER_CANT_COME_BODY = (
-    "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
-    "כדאי לחזור לתיאום: {link}"
-)
-# Email-structure doc 13/12: the inbox line says the sum and the day, and the
-# first line says what is needed (Postmark / Litmus order-email practice).
-NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
-NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
-NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
-NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
-BUSINESS_ITEMS_HEADING = "מה הוזמן:"
-# MEH-3691 (04/12): every email to the business opens with its own name.
-BUSINESS_SUBJECT = "{business_name}: {subject}"
-# MEH-3624: a service message about one order — no offer, no other business.
-REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
-REVIEW_REQUEST_BODY = (
-    "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
-    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
-    "לכתיבת ביקורת: {link}"
-)
-
-# MEH-4008: the written record after the order (Consumer Protection Law
-# §14ג): who sold it and her number. The WhatsApp template's approved text
-# cannot carry it, so the email does, and the order page its link opens.
-CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
-CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {hours}, "
-    "לתשלום {total} ₪.\n{address}{items}פרטי ההזמנה: {link}\n\n{seller}"
-)
-SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
-SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
-
-# MEH-4066: what the big sites send a buyer with an account. Copy drafted
-# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
-# own line, so the email frame (email_layout.text_to_html) draws a button.
-RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
-RECEIVED_BODY = (
-    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
-    # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
-    "ביקשתם {fulfilment} ב{day}, {hours}. סכום לתשלום: {total} ₪. "
-    "התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n{items}פרטי ההזמנה: {link}"
-)
-# MEH-4390: a custom request has no lines and no price yet, so the order
-# wording («X פריטים, Y ₪», «לאישור») does not fit it. Email and the site only:
-# there is no approved WhatsApp template for it (Fable, 07/12). Sapir approved
-# the wording of this work 07/12 07:59Z («מאשרת מה שתחליט»).
-CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
-CUSTOM_NEW_BODY = (
-    "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
-    "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
-    "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
-)
-CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
-CUSTOM_WAITING_BODY = (
-    "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
-)
-CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
-CUSTOM_RECEIVED_BODY = (
-    "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
-    "ואז תוכלו לאשר אותו או לוותר.\n"
-    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
-)
-ITEMS_HEADING = "מה הזמנתם:"
-ITEM_LINE = "{qty} × {name}"
-# MEH-3962 (persona day, 15/12): a product priced by weight is ordered in
-# kilos or in 100 g steps, so «3 × עגבניות שרי» would read as three boxes.
-# The line names the weight, as grocery sites print a weighed line.
-ITEM_WEIGHT_KG = "{kg} ק״ג {name}"
-ITEM_WEIGHT_G = "{grams} גרם {name}"
-GRAMS_PER_STEP = 100
-GRAMS_PER_KG = 1000
-
-# Email-structure doc 13/12: each line's price, last, as the big shops' order
-# emails show it; «כ-» when the business marked the price as an estimate.
-ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
-ITEM_VARIANT = " · {variant}"
-# MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
-ITEM_OPTIONS = " · {options}"
-ITEM_OPTION_QTY = "{qty} × {name}"
-
-
-def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
-    """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
-    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
-    if price_unit == "kg":
-        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
-    if price_unit == "100g":
-        grams = qty * GRAMS_PER_STEP
-        if grams < GRAMS_PER_KG:
-            return ITEM_WEIGHT_G.format(grams=grams, name=name)
-        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
-    return ITEM_LINE.format(qty=qty, name=name)
 
 
 def _option_label(option: dict) -> str:  # type: ignore[type-arg]
@@ -239,47 +180,6 @@ def _option_label(option: dict) -> str:  # type: ignore[type-arg]
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-# Subject and opening line per way an order closes without a hand-over.
-CLOSED_EMAIL = {
-    "declined": (
-        "{business_name} לא יכולים למלא את ההזמנה",
-        "{business_name} לא יכולים למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
-    ),
-    "cancelled": (
-        "ההזמנה מ{business_name} בוטלה",
-        "{business_name} ביטלו את ההזמנה שלכם ל{day}. לא חויבתם.",
-    ),
-    "expired": (
-        "ההזמנה מ{business_name} לא אושרה בזמן",
-        "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
-    ),
-    # Neither the business's decline nor its silence: the site took the
-    # business off (a system cancel), or the buyer did not answer the change
-    # the business proposed. The same words as the «closed» WhatsApp.
-    "neutral": (
-        "ההזמנה מ{business_name} בוטלה",
-        "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
-    ),
-}
-# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
-# notification is the model: one email, when to come, the order link.
-READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
-READY_BODY = {
-    "pickup": (
-        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
-        "מחכים לכם ב{day}, {hours}.{to_pay}\n"
-        "{address}{items}פרטי ההזמנה: {link}"
-    ),
-    "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {hours}."
-        "{to_pay}\n{address}{items}פרטי ההזמנה: {link}"
-    ),
-}
-# Left out once the business marked the order paid (MEH-3962 lets it from
-# «אושרה» on): «לתשלום» would ask for money already taken.
-READY_TO_PAY = " לתשלום {total} ₪."
-CLOSED_NOTE_LINE = "מה כתבו: {note}"
-CLOSED_LINK_LINE = "פרטים: {link}"
 # The kinds that are an email to the buyer, whatever their row says.
 _BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
 
@@ -1190,8 +1090,10 @@ def order_people(
         if order.user_id
         else None
     )
+    # An admin's own order from a hidden test business goes out for real, so
+    # the messages are part of what is tested; a test account never gets one.
     test = bool(
-        producer.is_test
+        (producer.is_test and not is_test_run(producer, buyer))
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
@@ -1212,6 +1114,45 @@ def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> b
         return False
     row.send_after = rest_end
     return True
+
+
+def _business_message(
+    db: Session,
+    row: ProductOrderNotification,
+    order: ProductOrder,
+    business: tuple[Producer, User | None, bool],
+    now: datetime,
+) -> _Message | str:
+    producer, owner, test = business
+    place = business_pickup_place(order) if row.kind == "new_order" else None
+    # Refs MEH-3962 (21/12): a returning customer is named in the email,
+    # counted as the order card counts her (product_order_customers).
+    repeat = (
+        orders_so_far(db, order)
+        if row.kind == "new_order" and row.channel == "email"
+        else 0
+    )
+    template, subject, body = _business_text(str(row.kind), order, now, place, repeat)
+    if row.channel == "email":
+        address = owner.email if owner is not None else None
+        if row.kind == "new_order":
+            body += sold_out_line(db, order)  # daily stock (27/11)
+        # MEH-3691 (04/12): the business's own name first, as Shopify's
+        # «[Store] Order placed» does. Her inbox also holds the mails of
+        # what she bought herself (each names the business she bought from).
+        subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
+        # Email-structure doc 13/12: the item photos.
+        html = _order_html(subject, body, order) if row.kind == "new_order" else None
+        if not address:
+            return "no_address"
+        kind = f"order_{row.kind}"
+        return _Message(_mail(str(address), subject, body, test, kind, html=html))
+    if row.kind == "new_order" and str(order.status) != "pending":
+        return "auto_confirmed"
+    # The business's phone is stored as typed (0501234567); WhatsApp
+    # needs the international form, and a landline has none.
+    msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
+    return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
 
 
 def _compose(
@@ -1235,51 +1176,7 @@ def _compose(
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
-        place = business_pickup_place(order) if row.kind == "new_order" else None
-        # Refs MEH-3962 (21/12): a returning customer is named in the email,
-        # counted as the order card counts her (product_order_customers).
-        repeat = (
-            orders_so_far(db, order)
-            if row.kind == "new_order" and row.channel == "email"
-            else 0
-        )
-        template, subject, body = _business_text(
-            str(row.kind), order, now, place, repeat
-        )
-        if row.channel == "email":
-            address = owner.email if owner is not None else None
-            if row.kind == "new_order":
-                body += sold_out_line(db, order)  # daily stock (27/11)
-            # MEH-3691 (04/12): the business's own name first, as Shopify's
-            # «[Store] Order placed» does. Her inbox also holds the mails of
-            # what she bought herself (each names the business she bought from).
-            subject = BUSINESS_SUBJECT.format(
-                business_name=producer.name, subject=subject
-            )
-            # Email-structure doc 13/12: the item photos.
-            html = (
-                _order_html(subject, body, order) if row.kind == "new_order" else None
-            )
-            return (
-                _Message(
-                    _mail(
-                        str(address),
-                        subject,
-                        body,
-                        test,
-                        f"order_{row.kind}",
-                        html=html,
-                    )
-                )
-                if address
-                else "no_address"
-            )
-        if row.kind == "new_order" and str(order.status) != "pending":
-            return "auto_confirmed"
-        # The business's phone is stored as typed (0501234567); WhatsApp
-        # needs the international form, and a landline has none.
-        msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
-        return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
+        return _business_message(db, row, order, (producer, owner, test), now)
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"

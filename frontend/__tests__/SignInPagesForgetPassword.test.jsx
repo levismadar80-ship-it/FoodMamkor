@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
+import Pressable from "@/components/ui/Pressable";
 import ForgetOnSignOut from "@/components/ForgetOnSignOut";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { addFreeLine, useFreeLines } from "@/lib/manual-free-lines";
@@ -48,7 +49,7 @@ vi.mock("@/components/PasswordInput", () => ({
 /** The site's header: outside the kept pages, as in the layout. */
 function SignOut() {
   const { logout } = useAuth();
-  return <button type="button" onClick={logout}>sign out</button>;
+  return <Pressable onClick={logout}>sign out</Pressable>;
 }
 
 function FreeLineNames() {

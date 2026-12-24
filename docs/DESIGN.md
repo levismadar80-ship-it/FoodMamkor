@@ -263,7 +263,7 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   "magazine". This is a hard brand LOCK (BRAND.md §3).
 - **Background-alt (`#EDE4D2`):** A subtle warm step down from `background`, for
   **editorial tonal separation** — alternating adjacent section blocks by tone
-  instead of by horizontal rules (e.g. the `/about` Benefits + Values pair, MEH-135).
+  instead of by horizontal rules (e.g. the `/about` criteria block, MEH-135).
   This is a *layout/surface* token, **not** a per-state background — the ADR-019
   prohibition on darker/lighter background tokens applies to component *states*
   (selected/loading/vacation), which still use opacity on cream. Both tones keep
@@ -514,7 +514,10 @@ site picks a role, never a size:
 - `size="page"` (default) — a row on a front / landing page: home, `/about`,
   `/about/process`, `/join`. `headline-lg`, Frank Ruhl 900, 32px.
 - `size="content"` — a section inside a content page: business page, event,
-  experience, group buy, recipe, favourites, legal pages. Frank Ruhl 700, 24px.
+  experience, group buy, recipe, legal pages. Frank Ruhl 700, 24px.
+- `size="tool"` — a section or a card on a customer account page, under a 24px
+  `PageTitle kind="tool"`: `/favorites`, `/my-orders`, `/settings`. DM Sans 700,
+  18px, so no section reads as big as its page (approved mockup, 23/12/2026).
 
 Its `className` takes layout (margin, alignment, width, leading) and an optional
 colour, never a size, weight or family. Card, sheet, dialog, empty-state and
@@ -530,7 +533,9 @@ band, the closing CTA band) keep their own h2.
 `components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
 `<Heading level={1}>`; the call site picks a kind, never a size:
 - `kind="tool"` — a working screen: the owner dashboard, admin, account.
-  `headline-md`, Frank Ruhl 900, 24px.
+  `headline-md`, Frank Ruhl 900, 24px. The customer account pages
+  (`/favorites`, `/my-orders`, `/settings`) share it with `mb-6` under it, no
+  icon, and `py-8` around the page.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.
 - `kind="hero"` — the home page and landing pages (`/about`, `/join`), and the
   imageless business masthead. `headline-lg` (32px) on a phone, `headline-display`
@@ -693,6 +698,9 @@ separate file from SeedMark because it takes the Phosphor icon contract
   (the `ring` variant turns the whole bloom 150°) and play the seeds out of logo
   order. Rule 3 does not apply to it. It is decoration, `aria-hidden`, off under
   reduced motion, and the saved heart itself stays green (MEH-643).
+  Second exception, Sapir 23/12/2026: a button that works shows the bloom in the
+  button's own colour (`ButtonSpinner.jsx`), its seeds lighting up in turn. It
+  does not rotate, and it is all lit under reduced motion.
 - **Supergraphic:** the logo may be enlarged and cropped in a corner — no
   rotation, no mirroring, no tiling as a pattern, at least 3 seeds visible;
   text over it keeps valid contrast.
@@ -764,6 +772,18 @@ open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
 
+**A form's button says what is missing (MEH-4467, 23/12/2026).** A send or save
+button is not grey because a field is empty or wrong. It stays pressable; the
+press puts the focus on the first field with a problem and shows a line under
+each one: `useMissingFields` (`lib/use-missing-fields.js`), texts in
+`forms.missing`. The form is `noValidate`, so the browser's own bubble does not
+show. Grey stays for: a request that is running, nothing changed to save, a
+limit that was reached, a wait before «שליחה חוזרת», and a typed confirmation
+before a permanent delete. The owner invite shows one line for the whole form
+and moves the focus; the bio assistant («צרו תיאור») keeps its grey button with
+a reason written under it. Source: GOV.UK Design System «Button», disabled
+buttons. Guard: `ButtonSaysWhatIsMissing.test.jsx`.
+
 ### State management — opacity-on-cream + fg-muted (ADR-019)
 
 This is the load-bearing rule for all component states, and it is why the
@@ -779,8 +799,13 @@ component state treatments use exactly two mechanisms:
 
 Concrete applications:
 
-- **Loading skeleton:** cream background, content at 30% opacity on cream. No
-  `loading-bg-*` token.
+- **Loading:** a screen that waits shows a shape, never a line of loading text
+  (MEH-3068, Sapir 23/12/2026; guard: `LoadingTextGuard`). Known shape → a
+  skeleton of the same size (`components/Skeleton.jsx`: one grey, a 15% tint of
+  `fg-muted`; one 1.8s pulse; no `loading-bg-*` token). Unknown shape →
+  `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
+  flash. A placeholder that replaces one already on the screen goes under
+  `loader-instant`, which skips that wait. The words stay for screen readers.
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.
@@ -792,7 +817,10 @@ Concrete applications:
 
 Corners are softly rounded, never pill-shaped on non-action rectangles.
 **Buttons (actions) are `rounded-full`** — `frontend/components/ui/Button.jsx`
-is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). Inputs use
+is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). A link that is an
+action takes its classes from `buttonLook()` (`components/ui/button-look.js`), never
+its own. Equal choices, such as the ways to import products, are all outlined next
+to the one filled action, and fill their row on a phone (Sapir 23/12/2026). Inputs use
 `rounded.sm` (8px); cards use `rounded.lg` (16px) — `rounded.md` (12px) is the
 in-between for smaller cards; modals use `rounded.xl` (20px). **No
 `rounded-full` on non-action rectangles** (cards, inputs, containers) — beyond
@@ -816,7 +844,10 @@ solid `primary` with white text**, for a category, a service and «הכל» alik
 same green as a chosen option in the filter panel; a selected category or service
 swaps its glyph for a ✓ (WCAG 1.4.1). The category's own colour stays on the glyph
 of an unselected chip and on the map pin. One home:
-`frontend/components/ui/discovery-chip.js`.
+`frontend/components/ui/discovery-chip.js`. The switch at the end of the row («רשימה /
+לוח שנה») is the same 38px from `md` up (`DISCOVERY_SWITCH`). Controls that stand
+in one row share one height; `screenChecks` warns on the captured pages of a screen
+PR when they do not.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
@@ -837,6 +868,22 @@ primary, destructive or outlined action is `components/ui/Button.jsx`
 (`variant="primary" | "danger" | "outlined"`, `size="sm" | "md" | "lg"`), never a
 hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 `className`. `ButtonPrimitiveGuard.test.js` ratchets the hand-styled remainder.
+
+**Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
+that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
+`globals.css`); under reduced motion it does not. While it works, the logo's
+five seeds light up in turn (`ButtonSpinner.jsx`), in the button's colour, and
+cover the label, which keeps its place unseen, so the button does not change
+width; a long job that has something to tell («קוראים את התפריט…») passes
+`loadingText`, seen beside the seeds. After a save, `saved` + `savedText`
+shows a check and «נשמר» in a width held from the start. A working or
+just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
+Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
+a card that still writes its own save button moves to it when it is next edited.
+
+**Selects carry the site's arrow (Sapir 23/12/2026).** `ui/Select` draws a green
+chevron at the logical end (`.select-caret`, one drawing per theme) in place of
+the browser's, which differs between iPhone, Android and desktop.
 
 **Every action is a pill, on every element (MEH-3058, 13/11/2026).** A `<Link>` or
 `<a>` that looks like an action (green fill + white text, or green outline + green
@@ -884,8 +931,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   has a fixed place: the name (2 lines at most), category and city on one line
   (the lead text truncates, the city keeps its room), how it is received, the
   order status. Captions and metadata use the `muted`
-  foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
-  opacity-on-cream) — never a gray placeholder block. While a card's photo
+  foreground (`card-caption`). Loading uses `card-skeleton`: bars in a 15%
+  tint of `fg-muted` («Loading» below), never a solid gray block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
   copy, `previewPhotoUrl` in `lib/cloudinary.js`, drawn through the image
   optimizer at 32 CSS px, about 1 KB, MEH-4088), removed once the photo is
@@ -1039,7 +1086,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   **OwnerCard "מאחורי העסק":** data-gated — compact (single-letter `ui/Avatar` at
   inline-start + name + city) is the live variant; bio/photo variants dormant
   until MEH-1335; hidden entirely without contact_name.
-- **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048):** social
+- **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048; since
+  23/12/2026 the excerpt is off the business page and stays only on a rescue
+  bag's page, Sapir, MEH-4467):** social
   proof beside the h1. A `green-50`/`accent` pill **`★ 4.8 · N ביקורות`** (Phosphor
   `Star`) links to the reviews section (`<a href="#reviews">` → `id="reviews"
   scroll-mt-24`); the rating decimal is `dir="ltr"` + `.numeric` (RTL flip guard).
@@ -1048,14 +1097,19 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   also linking to `#reviews`. **Zero reviews → the whole strip is absent** (no
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
+- **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
+  contact card → section nav (sticky) → products + questions → «משלוח, שעות
+  והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
+  facts are one card of rows (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
+  phone a row says its short answer and opens on a tap, from `lg` it is open.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
   MEH-1168 P2 tab bar):** the section nav on
   `/producer/[id]`, at every width since MEH-4547 (Sapir 10/12; it was
-  mobile-only until then, and the desktop sidebar now sticks below it) — a sticky, horizontally scrolling row of pills styled like the
+  mobile-only until then, and since 23/12 the desktop sidebar sticks below the header) — a sticky, horizontally scrolling row of pills styled like the
   discovery chips were until 22/12/2026 (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
-  = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for about ·
-  products · delivery · reviews · location
-  (`Info`/`Package`/`Truck`/`ChatCircleText`/`MapPin`). A pill renders only when its
+  = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for products · delivery and hours ·
+  about · reviews
+  (`Package`/`Truck`/`Info`/`ChatCircleText`). A pill renders only when its
   section renders (gates: `producer/[id]/lib/section-nav.js`). It sticks at
   `top: var(--chrome-top)` — the header height Header.jsx measures live — so it
   stays visible below the header page-long. Pills are `<a href="#section-…">`;
@@ -1092,9 +1146,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   → the name in Frank Ruhl black 38/60px (`keep-all`) → the
   business's `short_description` as a quote with a `gold-on-dark`
   `border-s-2` → three of its products with a photo (photo, name, price, each
-  opening the business page; `home/HomeFeaturedProducts.jsx`, read from
-  `GET /producers/{id}` when the band nears the screen; no row when none has a
-  photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
+  opening the business page; `home/HomeFeaturedProducts.jsx`; the server reads
+  them with the page, `lib/featured-products-ssr.js`, so the band has its final
+  height from the first paint, and a business picked for the visitor's place
+  is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
   `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
   shop» and Airbnb's host card; was an underlined text link). No sub-heading,
   no long description (the producer page owns the story). Missing photo or a
@@ -1183,6 +1238,9 @@ reads as a rendering bug (the ghost-strip class). Rules:
   below another measures the layer above at runtime. `Header` publishes its
   live height as the `--chrome-top` CSS var (ResizeObserver); downstream sticky
   chrome offsets off `var(--chrome-top, …)`, never a frozen `top-[82px]`.
+  At the bottom edge the cookie banner does the same with `--cookie-banner-h`:
+  a sticky bar stands on `var(--cookie-banner-h, 0px)`, so an unanswered banner
+  never covers its button.
 - **A fixed bar near the end of the body appears whole (10/12/2026).** Chrome
   can paint a half-parsed page, which drew the bottom nav with one tab and the
   cookie banner without its buttons, then moved them. Such a bar carries
@@ -1358,6 +1416,18 @@ file, and nobody writes their values by hand (see «Dark mode palette»):
 
 - Motion: `.duration-fast|base|slow` (180/420/640ms) + `.ease-quart`
   (`cubic-bezier(.25,1,.5,1)` — the same curve already used by `.scroll-hint`).
+- **How a window opens (MEH-4467):** `.enter-sheet` (a phone sheet rises from
+  the bottom edge, 280ms), `.enter-dialog` (a centred dialog grows from 0.96,
+  200ms), `.enter-popover` (a bubble or a small panel grows from 0.97 out of
+  its trigger, 150ms, with an `origin-*` class or an inline `transformOrigin`)
+  and `.enter-scrim` (its backdrop fades). They take breakpoint prefixes
+  (`enter-sheet md:enter-dialog`). Opening only; closing is instant. What
+  people open many times a day (header search, user menu, row menus,
+  suggestion lists) has no entrance.
+- **A phone sheet with a drag handle follows the finger (MEH-4467):**
+  `lib/use-drag-to-close.js` on the handle. A slow pull past 80px or a short
+  quick flick down closes it; anything else settles back in 200ms. A handle
+  line is drawn only where it works, and the visible close button stays.
 - `.focus-ring` — a 2px `rgba(46,104,83,0.40)` ring that tokenizes the existing
   inline `ring-primary/40` idiom.
 - `.action-ghost` / `.action-ghost-on-dark` — transparent button whose
@@ -1424,7 +1494,7 @@ metadata actions); nothing interactive renders below it. Sub-14px type is
 reserved for the documented non-interactive or exception cases below.
 
 **Tap-target floor (reach).** On mobile (< md) every tappable control has a
-hit area of **≥ 44 × 44px, with no exceptions for standalone controls** (WCAG 2.5.5 Target Size
+hit area of **≥ 44 × 44px; the only exceptions are the documented ones below** (WCAG 2.5.5 Target Size
 (Enhanced); Apple HIG 44pt). On desktop (md+) **≥ 32px** is allowed — pointer
 precision, not touch. There is no 34px mobile carve-out (ruling «⚖️ 03/11»,
 the decision block at the top of the MEH-1687 Linear card, item E — delegated
@@ -1464,6 +1534,14 @@ bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business
 mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
+An input drawn inside a taller frame fills the frame on a phone
+(`-my-2.5 py-2.5 md:my-0 md:py-0` on a 24px line), so a tap on the frame lands in the
+field and the frame keeps its height; a `<summary>` question does the same. Held by
+`e2e/flows/80-small-targets-phone.spec.ts`: on the pages it lists
+(public, dashboard, admin) no control is under the floor outside the exceptions
+below (MEH-4482). It sees the first state of a page only: closed menus, open forms
+and errors are held by review. The date picker's days and arrows
+(`ui/DateCalendar`) are 44px at every width.
 A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
 required and becomes its name, and it carries `.tap-area`, so a 24px «×» keeps
 its look and still takes a 44px tap. Its look stays the caller's `className`.
@@ -1498,6 +1576,9 @@ recorded reason — do not "fix" them:
   `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
   a tap meant for another control, except the card heart's 6px ring (MEH-3195)
   and the newsletter's inline submit arrow, both kept on purpose.
+- **Business name on a card, map pins (MEH-4482).** The name link is one line tall,
+  and the card's photo opens the same page. Pins keep the map's own size; the same
+  businesses are listed beside the map.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
@@ -1664,11 +1745,29 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **Adding to the cart is seen** (Sapir 23/12/2026). On a product row of a
+  business page and on a product card in search, the product's photo flies to
+  the bag in the header (520 ms) and the bag's number gives a small jump; with
+  no photo only the number jumps. One photo in the air at a time. A row opts in
+  with `data-cart-fly`, so no photo flies on `/cart`, in the order sheet or on
+  the owner's screens. The sum on the order bar (the owner's «הוספת הזמנה» too)
+  and on `/cart` rolls digit by digit to the new one (420 ms). `frontend/lib/fly-to-cart.js`,
+  `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
+  and the text a screen reader reads never changes. Guards:
+  `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under
   reduced motion; a browser without the View Transitions API just switches.
   Guard: `frontend/__tests__/ThemeChoiceFade.test.js`.
+- **The card's photo moves into the business page.** The photo of the tapped
+  business card grows into the photo at the top of the page in 320 ms, ease-out
+  (`frontend/lib/use-photo-flight.js`, React `<ViewTransition>`). One photo and
+  nothing else: the rest of the page appears at once, and Back returns to the
+  list at once. The map's small card does not take part. None under reduced
+  motion or without the View Transitions API. An eager `<img>` inside the
+  moving box holds the movement up to 500 ms, so the logo there is lazy.
+  Guard: `frontend/e2e/flows/83-card-photo-to-page.spec.ts`.
 
 ## References
 

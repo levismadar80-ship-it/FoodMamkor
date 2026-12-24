@@ -251,7 +251,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
             if (!el) return "-";
             const tid = el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
             const img = el instanceof HTMLImageElement ? `:img${el.complete && el.naturalWidth > 0 ? "" : "(loading)"}` : "";
-            const busy = el.closest('[aria-busy="true"], .animate-pulse') ? ":busy" : "";
+            const busy = el.closest('[aria-busy="true"], .skeleton-box, .skeleton-pulse') ? ":busy" : "";
             const hidden = el.closest('[hidden], [style*="display: none"]') ? ":hidden" : "";
             return tid + img + busy + hidden;
           };
@@ -1058,7 +1058,11 @@ test("typing a search in the directory keeps it through category and map changes
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
   await expect(header).toContainText(mapKeyword);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();
-  await expect(page.getByTestId("active-search-chip")).toContainText(mapKeyword);
+  // No business matches both, so once the list answers the empty state takes the
+  // strip's place and carries the same removable tag. The strip's own test id is
+  // on screen only until then: waiting for it failed 2 runs of 20.
+  await expect(page.locator('[data-discovery-chrome-route="/producers"]')).toBeAttached();
+  await expect(page.getByRole("button", { name: `הסירו סינון ${mapKeyword}` })).toBeVisible();
 });
 
 // Same filters and browser session; compare the shared control, not map pins,

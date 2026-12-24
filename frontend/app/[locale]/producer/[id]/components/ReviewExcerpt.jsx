@@ -12,6 +12,8 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 /**
  * MEH-1048 (chunk 2) — one short review quote above the fold, linked to the
  * reviews section (#reviews).
+ * MEH-4467 (Sapir 23/12): the business page dropped it (the rating is by the
+ * name, the reviews have a tab); a rescue bag's page still shows it.
  *
  * Data: this eager-fetches page
  * 1 of the nested reviews endpoint (shared with ReviewsSection, MEH-3836) (≤10, newest-first) ONLY when the producer
@@ -21,7 +23,7 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
  * pill still shows). No sorting, no schema change (over-engineering guard).
  *
  * Does NOT: fetch/paginate the full reviews section — that stays in
- * ReviewsSection (IO-lazy). Related: ProducerHeader.jsx (mount point),
+ * ReviewsSection (IO-lazy). Related: RescueOfferPage.jsx (mount point),
  * backend reviews.py:149 (endpoint, PAGE_SIZE=10).
  */
 /**

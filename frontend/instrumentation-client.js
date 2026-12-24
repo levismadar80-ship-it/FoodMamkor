@@ -37,7 +37,7 @@ if (dsn && typeof window !== "undefined") {
   const early = [];
   // The path the tab opened on: the replay gate (MEH-2324) reads it, and a
   // client navigation may leave it before the SDK arrives.
-  const openedOn = window.location.pathname;
+  const openedOn = window.location.pathname + window.location.search;
   const onError = (/** @type {ErrorEvent} */ e) => {
     if (early.length < MAX_EARLY) early.push(e.error ?? e.message);
     start();

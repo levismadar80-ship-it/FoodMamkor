@@ -26,7 +26,7 @@ const apiMock = vi.hoisted(() => ({
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "me", email: "admin@example.com", role: "admin" } }),
+  useAuth: () => ({ user: { id: "me", email: "admin@example.com", role: "admin", can_manage_admins: true } }),
 }));
 vi.mock("@/lib/use-admin-action", () => ({
   useAdminAction: () => ({ run: vi.fn(), isBusy: () => false }),

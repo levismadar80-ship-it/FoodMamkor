@@ -140,6 +140,7 @@ def test_the_keys_are_the_whitelist(db):
         "rating",  # MEH-3510: the page's average and count
         "reviews",  # MEH-3510: review text the page shows, no names
         "activities",  # MEH-3510: the public events / workshops / group buys lists
+        "questions_and_answers",  # MEH-3506: public, on the page under «שאלות נפוצות»
         "asked_city",
         "delivers_to_asked_city",
     }
