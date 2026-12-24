@@ -41,7 +41,7 @@ export const BUSINESS_ACTION_SIZE = 22;
 // card and not a quiet extra. px, not rem, for the same reason as above.
 // PHOTO_CHIP is the light ground under a line of words on the photo.
 export const PHOTO_ADD =
-  "size-touch shrink-0 grid place-items-center rounded-full bg-surface text-action-primary shadow-md ring-1 ring-border focus-ring disabled:opacity-50";
+  "size-touch shrink-0 grid place-items-center rounded-full bg-surface text-action-primary shadow-sm ring-1 ring-border focus-ring disabled:opacity-50";
 export const PHOTO_CHIP = "rounded-full bg-surface px-2.5 py-0.5 shadow-sm";
 
 // The map's picked card: ONE row of actions under the card (Sapir 20/12: the

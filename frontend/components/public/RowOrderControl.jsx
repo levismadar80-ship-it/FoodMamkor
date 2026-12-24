@@ -52,7 +52,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   const t = useTranslations("product_variants");
   const variants = variantsOf(orderable);
   const restock = <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
-  const soldOut = onPhoto ? <span className="block rounded-2xl bg-surface px-3 py-2 shadow-md">{restock}</span> : restock;
+  const soldOut = onPhoto ? <span className="block rounded-lg bg-surface px-3 py-2 shadow-sm">{restock}</span> : restock;
   // MEH-4572: a dish with add-ons is chosen in the sheet, like a size.
   if (!addedInSheet(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.

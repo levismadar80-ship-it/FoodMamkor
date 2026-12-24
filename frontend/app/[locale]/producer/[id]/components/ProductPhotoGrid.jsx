@@ -81,7 +81,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
         type="button"
         onClick={() => onOpen(product)}
         data-testid={lead ? "signature-product-trigger" : "product-row"}
-        className={`block w-full rounded-2xl text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
+        className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
       >
         <ProductThumb
           src={product.image_url}
@@ -89,7 +89,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           px={lead ? 420 : 260}
           ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
           initialClassName="text-5xl"
-          className={`w-full rounded-2xl ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
+          className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
         />
         <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`}>
           {eyebrow && (
