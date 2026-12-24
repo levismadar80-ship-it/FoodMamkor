@@ -31,6 +31,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET
 from app.services.group_buy_pricing import (
     committed_units,
     participant_unit_price,
@@ -172,7 +173,7 @@ def _late_leave_body(title: str, code: str, item: Item) -> str:
     paid = (
         "אם המקדמה כבר התקבלה"
         if deposit
-        else f"אם התשלום מראש כבר התקבל ({shekels_text(agorot)} ₪)"
+        else f"אם התשלום מראש כבר התקבל ({shekels_text(agorot)} {MARKET.currency_symbol})"
     )
     return (
         "שלום,\n\n"
@@ -254,7 +255,7 @@ def group_buy_lowered_mails(
     ask = (
         "אם המקדמה כבר התקבלה, ייתכן שצריך להחזיר חלק ממנה."
         if timing == "deposit"
-        else f"אם התשלום מראש על {before} כבר התקבל, ההפרש הוא {shekels_text(agorot_from_shekels(owed))} ₪."
+        else f"אם התשלום מראש על {before} כבר התקבל, ההפרש הוא {shekels_text(agorot_from_shekels(owed))} {MARKET.currency_symbol}."
     )
     body = (
         "שלום,\n\n"
