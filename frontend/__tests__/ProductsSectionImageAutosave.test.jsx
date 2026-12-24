@@ -168,6 +168,21 @@ describe("ProductsSection: the owner moves to another product during an upload (
     expect(body.seen.image_url).toBe(B.image_url);
   });
 
+  it("back on the first product, its wait is still there after the second one's photo ended", async () => {
+    const { answer } = await moveToBWhileAUploads();
+    api.put.mockResolvedValue({ data: B });
+    api.post.mockResolvedValueOnce({ data: { url: "https://cdn.example/b2.png" } });
+    uploadFile(fileInput());
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/products/8", expect.anything()));
+    edit(A.name);
+    expect(fileInput()).toBeDisabled();
+    expect(fileInput().closest("form").querySelector('button[type="submit"][disabled]')).not.toBeNull();
+
+    api.put.mockResolvedValue({ data: { ...A, image_url: NEW_URL } });
+    await act(async () => answer({ data: { url: NEW_URL } }));
+    expect(fileInput()).toBeEnabled();
+  });
+
   it("a stamp photo that lands late does not reach the second product", async () => {
     const stamped = (p) => ({ ...p, packaging_supervisor: "רבנות", packaging_stamp_url: null }); // opens «more details»
     api.get.mockResolvedValue({ data: [stamped(A), stamped(B)] });

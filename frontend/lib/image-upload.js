@@ -102,7 +102,7 @@ export function uploadErrorMessage(err, words) {
  *   `stillOpen()` is false, so its error can be shown elsewhere.
  */
 export default function useImageUpload({ to = "image", arg, words, onError, form }) {
-  const [upload, setUpload] = useState(/** @type {{ form: unknown } | null} */ (null));
+  const [pending, setPending] = useState(/** @type {{ form: unknown }[]} */ ([]));
   const formNow = useLatestRef(form);
 
   /**
@@ -119,15 +119,15 @@ export default function useImageUpload({ to = "image", arg, words, onError, form
     const mine = { form };
     const stillOpen = () => Object.is(formNow.current, form);
     onError(null, stillOpen);
-    setUpload(mine);
+    setPending((all) => [...all, mine]);
     try {
       await onUrl(await (words.type ? sendCheckedImage : sendImage)(file, to, ...(arg === undefined ? [] : [arg])), stillOpen);
     } catch (err) {
       onError(uploadErrorMessage(err, words), stillOpen);
     } finally {
-      setUpload((now) => (now === mine ? null : now)); // a newer upload keeps its own wait
+      setPending((all) => all.filter((one) => one !== mine)); // another form's upload keeps its own wait
     }
   };
 
-  return { uploading: upload !== null && Object.is(upload.form, form), pick };
+  return { uploading: pending.some((one) => Object.is(one.form, form)), pick };
 }
