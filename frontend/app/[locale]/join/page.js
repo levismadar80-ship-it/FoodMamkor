@@ -236,7 +236,6 @@ export default async function JoinPage({ params }) {
 
         {/* ── One page video, click-to-play (MEH-2310's /join half) ── */}
         <section className="mb-14 sm:mb-20 text-center" data-testid="join-video">
-          <p className="text-sm font-medium text-fg-muted mb-2">{t("video.eyebrow")}</p>
           <SectionHeading className="mb-6">
             {t("video.heading")}
           </SectionHeading>
@@ -252,7 +251,6 @@ export default async function JoinPage({ params }) {
         </section>
         {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("how.eyebrow")}</p>
           <SectionHeading className="text-center mb-10">
             {t("how.heading")}
           </SectionHeading>
@@ -289,7 +287,6 @@ export default async function JoinPage({ params }) {
         {/* ── FAQ — the price answer lives here (Etsy pattern), not in the
                hero. Since MEH-3166 a_cost follows ADR-042 and links to /join/pricing. ── */}
         <section className="pb-14 sm:pb-20" data-testid="join-faq">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("faq.eyebrow")}</p>
           <SectionHeading className="text-center mb-8">
             {t("faq.heading")}
           </SectionHeading>

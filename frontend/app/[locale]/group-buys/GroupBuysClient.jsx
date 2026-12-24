@@ -229,7 +229,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
   // Hub copy belongs to the shared navigation namespace, not a home shelf.
-  const tNav = useTranslations("nav");
   const tErr = useTranslations();
   // MEH-2233: the server's list is the first paint for its own query (status
   // «open», no city), then refreshed quietly (no skeleton): the HTML can be up
@@ -328,10 +327,9 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       {/* MEH-3013: the hub's shared head — the same photo hero, type and
           tab-row position as /events, /experiences and /rescue (it was a
           short centred hero here). Own H1/subtitle (Sapir
-          11/11); the eyebrow is the hub's existing one. */}
+          11/11). */}
       <HubShell
         active="groupBuys"
-        eyebrow={tNav("hub_near_home")}
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
         subtitleAction={(

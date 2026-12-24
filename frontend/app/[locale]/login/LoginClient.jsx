@@ -45,8 +45,8 @@ import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
  * Touches:  Cloudinary (login/hero-produce-crate, via optimizeCloudinary).
  *
  * Layout: desktop = two panes (form START/right · image END/left); mobile =
- * image top band → form below. Form pane (top→bottom): gold eyebrow + small
- * Frank Ruhl welcome headline → social-first auth (Google → Apple) → "או" →
+ * image top band → form below. Form pane (top→bottom): one headline
+ * → social-first auth (Google → Apple) → "או" →
  * email + password (eye toggle + adjacent forgot link) → green submit →
  * understated register text link. Brand mood lives in the image overlay.
  */
@@ -281,15 +281,11 @@ function LoginPageBody() {
         {/* S9 "Two Doors": open fields on cream — no floating white auth card. */}
         <div className="w-full max-w-[416px] mx-auto grid gap-6">
 
-        {/* Head — gold eyebrow rule + Frank Ruhl 900 welcome headline */}
+        {/* Head — one headline that names the page (MEH-4467: no eyebrow above it) */}
         <div className="grid gap-3 text-start">
-          <span className="inline-flex items-center gap-3 text-accent text-2xs font-medium">
-            <span className="h-px w-7 bg-accent" aria-hidden="true" />
-            {t("title")}
-          </span>
           {/* MEH-131: utility-login scale, not /about hero — headline-lg token (32px/900) */}
           <PageTitle kind="page">
-            {t("welcome")}
+            {t("title")}
           </PageTitle>
           {fromFavorites && (
             <p data-testid="login-reason" className="text-base text-fg-muted">

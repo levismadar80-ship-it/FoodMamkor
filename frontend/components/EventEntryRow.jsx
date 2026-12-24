@@ -89,7 +89,8 @@ function ByArrangementRail({ className }) {
 }
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
-// Ruhl day numeral on a colored tick down the start edge); the time and
+// Ruhl day numeral); the type is said by its chip, not by a colour bar down
+// the edge (MEH-4467); the time and
 // the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
 // thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
@@ -99,7 +100,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
-  const tickBg = isExp ? "bg-accent" : "bg-primary";
   // MEH-2069: bg-accent/10 on the page background (cream, #f5f0e8) computed
   // 4.07:1 — AA fail for text-xs (12px). Same usage-level fix already applied
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets
@@ -109,7 +109,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const weekday = formatEventDate(entry.date, locale, { weekday: "long" });
   const month = formatEventDate(entry.date, locale, { month: "long" });
   // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
-  // than the 64px date rail at 375 and ran into the tick; the full range
+  // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
   const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
@@ -134,7 +134,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
     : "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
   // the cell stretches while the row ends where its content ends — three cards
-  // of three heights, the tick and the bottom border stopping short, the
+  // of three heights, the bottom border stopping short, the
   // chip+price rows on three different lines. Card pattern (MDN cookbook, as
   // ProducerCard): wrapper + link h-full, band = row 1, rail+body = the 1fr
   // row 2, body a column with the chip row pushed to its bottom. lg-only and
@@ -203,8 +203,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {pictureFace}
           </div>
         )}
-        {/* species tick — start edge, full height */}
-        <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
             the rail names the arrangement instead. */}

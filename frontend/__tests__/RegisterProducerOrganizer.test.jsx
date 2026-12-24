@@ -471,19 +471,19 @@ describe("MEH-0000: the stepper numerals are the VISIBLE position", () => {
       .map((el) => el.querySelector(":scope > span[dir='ltr']").textContent.trim());
 
   // MEH-3656: the business path is three frames now — the story step left it.
-  it("the business wizard shows 01 02 03 (account, business, category)", async () => {
+  it("the business wizard shows 1 2 3 (account, business, category)", async () => {
     await renderWizard();
     await screen.findByTestId("register-frame-account");
-    expect(numerals()).toEqual(["01", "02", "03"]);
+    expect(numerals()).toEqual(["1", "2", "3"]);
   });
 
-  it("an organizer shows 01 02 03 — not 01 02 04", async () => {
+  it("an organizer shows 1 2 3 — not 1 2 4", async () => {
     render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     await screen.findByTestId("register-frame-account");
     const got = numerals();
-    expect(got).toEqual(["01", "02", "03"]);
+    expect(got).toEqual(["1", "2", "3"]);
     // The defect, named so it cannot come back quietly.
-    expect(got).not.toContain("04");
+    expect(got).not.toContain("4");
     // Three steps, because CATEGORY is not one of them for an organizer.
     expect(got).toHaveLength(3);
   });

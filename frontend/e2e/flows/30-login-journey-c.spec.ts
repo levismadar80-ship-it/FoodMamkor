@@ -81,11 +81,10 @@ import { watchLoginSubmit } from "./_login-submit-diagnostics";
 // ./_settled-field.ts; the why is there.
 
 const LOGIN_TITLE = "כניסה למהמקור";
-const LOGIN_WELCOME = "טוב שחזרתם";
 const FORGOT_LINK = "שכחת סיסמה?";
 const FORGOT_ACK = "✓ אם המייל קיים במערכת, נשלח אליו קישור לאיפוס";
 /**
- * The three strings above are literals on purpose. Reading them out of
+ * The strings above are literals on purpose. Reading them out of
  * `messages/he.json` and comparing against a render OF that same file is green
  * whether the copy is right or wrong — it proves next-intl is wired, not that
  * the words are the agreed words. Same call flows/29 made for its locked copy.
@@ -288,7 +287,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
       await expect(headerLogin).toBeInViewport();
       await headerLogin.click();
       await expectPath(page, "/login");
-      await expect(page.getByRole("heading", { name: LOGIN_WELCOME })).toBeVisible();
+      await expect(page.getByRole("heading", { name: LOGIN_TITLE })).toBeVisible();
     } else {
       await expect(headerLogin).toBeHidden();
       // The mobile entry point is the account sheet, not the header bar. This
@@ -303,8 +302,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
   }) => {
     await page.goto("/he/login");
 
-    await expect(page.getByText(LOGIN_TITLE)).toBeVisible();
-    await expect(page.getByRole("heading", { name: LOGIN_WELCOME })).toBeVisible();
+    await expect(page.getByRole("heading", { name: LOGIN_TITLE })).toBeVisible();
 
     const email = page.getByTestId("login-email");
     const password = page.getByTestId("login-password");
