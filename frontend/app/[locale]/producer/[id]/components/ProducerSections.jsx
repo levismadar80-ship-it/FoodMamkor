@@ -424,7 +424,6 @@ export default function ProducerSections({
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
           </div>
-          {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
           {/* MEH-3585: said ONCE for the list, not on every product sheet —
               and only while at least one product has no allergen answer. */}
           {producer.products?.some((p) => !allergensDeclared(p)) && (
@@ -432,6 +431,7 @@ export default function ProducerSections({
               {t("producer.detail.sections.products.allergens_note")}
             </p>
           )}
+          {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
               MEH-1233 B4: rendered as a real highlight CARD (thumbnail + name +
