@@ -38,6 +38,8 @@ _NOTICE = "test_meh3180_billing_notice.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
+        ("blocker", "terms11-page-only-after-notice"),
+        ("blocker", "terms11-notice-reaches-every-business"),
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
         (
             "test",

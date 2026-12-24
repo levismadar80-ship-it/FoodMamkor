@@ -1328,7 +1328,9 @@ erDiagram
 > **MEH-3180 stage 2 — billing records (23/12/2026):** `billing_notices`,
 > `billing_tracks`, `billing_statements`, `billing_adjustments`,
 > `billing_state_changes`, and `billable_events.item_date`. They outlive the
-> business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
+> business (SET NULL + `producer_ref`). The notice, the
+> track and the state change are written by `services/billing_notice.py` and
+> `billing_track.py` (stage 3); nothing writes the other two yet. Columns:
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the

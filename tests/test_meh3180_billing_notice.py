@@ -283,7 +283,8 @@ def test_page_only_does_not_promise_orders_free_of_commission():
         "א", LAST_DAY, None, pl, joiner=False
     )
     assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in reminder
-    assert "לא הגיעו ל-1,000 ₪, אין עמלה" in reminder
+    assert "- מנוי חודשי: 49 ₪ לחודש" in reminder  # the options, not only the ask
+    assert "נמוך מ-1,000 ₪, אין עמלה" in reminder
 
 
 # ---------- a launch joiner: nothing to choose ----------
@@ -460,6 +461,8 @@ def test_the_reminder_says_what_happens_without_an_answer_or_what_was_chosen(
         "א", LAST_DAY, "yearly", pl, joiner=False
     )
     assert "490 ₪ לשנה" in chosen[1]
+    assert "לשנות את הבחירה" in chosen[0]
+    assert "עוד לא בחרתם" not in chosen[1]
     joiner = billing_notice.build_reminder_email("א", LAST_DAY, None, pl, joiner=True)
     assert "אין צורך לבחור" in joiner[1]
 
