@@ -480,7 +480,9 @@ export default function AdminUsersPage() {
                   ? t("users.confirm.submitting")
                   : confirm.action === "delete"
                     ? t("users.actions.delete")
-                    : t("users.confirm.confirm")}
+                    : confirm.action === "promote"
+                      ? t("users.actions.promote")
+                      : t("users.actions.demote")}
               </Button>
               {/* Deliberately NOT guarded by isBusy: an explicit cancel stays
                   available while the PUT is open. The guard belongs on the

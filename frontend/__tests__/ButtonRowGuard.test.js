@@ -7,7 +7,12 @@
  * of about 115 rows used it. This reads every row of two or more <Button>s:
  *  1. the row is <ActionRow>, or it is in OWN_LAYOUT with the reason;
  *  2. a button that backs out («ביטול», «חזרה», «לא, …») is last and outlined;
- *  3. next to it, a button that deletes, removes or stops is red.
+ *  3. next to it, a button that deletes, removes or stops is red;
+ *  4. one filled button at a time (24/12, after a second review);
+ *  5. no button says only «אישור» or «בסדר»: it names what happens;
+ *  6. a button that greys while a request runs shows it (`loading`, or its
+ *     words change). SILENT_BUSY is the count from before the rule: it only
+ *     goes down.
  *
  * A <Pressable> drawn as a pill or a box counts next to a <Button>.
  *
@@ -65,7 +70,7 @@ const ON_PURPOSE = {
   "components/ui/DateField.jsx «סגירה»": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 
-const BACK_OUT = /^(?:ביטול|סגירה|בטלו|חזרה(?: .*)?|סגירה בלי שינוי|לא|לא, .*|להשאיר .*)$/;
+const BACK_OUT = /^(?:ביטול|סגירה|סגרו|בטלו|חזרה(?: .*)?|סגירה בלי שינוי|לא|לא, .*|להשאיר .*)$/;
 const TAKES_AWAY = /^(?:כן, )?(?:מחיק|מחק|למחוק|להסיר|הסר|הסירי|לבטל|בטלו |ביטול |ניתוק|לנתק|לרוקן|לחסום|לעצור|הפסקת|להפסיק)/;
 
 const message = (key) => {
@@ -74,12 +79,10 @@ const message = (key) => {
 };
 const isEl = (n, name) => n?.type === "JSXElement" && n.openingElement.name.name === name;
 
+const classOf = (n) => n.openingElement.attributes.find((a) => a.name?.name === "className")?.value?.value ?? "";
+
 /** A Pressable with an edge or a fill of its own. */
-function isPill(n) {
-  if (!isEl(n, "Pressable")) return false;
-  const cls = n.openingElement.attributes.find((a) => a.name?.name === "className")?.value?.value ?? "";
-  return /(?:^|\s)(?:border|bg-\S+)(?:\s|$)/.test(cls);
-}
+const isPill = (n) => isEl(n, "Pressable") && /(?:^|\s)(?:border|bg-\S+)(?:\s|$)/.test(classOf(n));
 
 /** The <Button>s that can stand in this row, through `cond && …` and `a ? b : c`. A fragment inside is a row of its own. */
 function buttonsOf(node) {
@@ -96,7 +99,18 @@ function buttonsOf(node) {
   return found.some((n) => isEl(n, "Button")) ? found : [];
 }
 
-/** Every row of ≥2 buttons in a source: { tag, line, buttons: [{ variant, labels }] }. */
+/** How many filled buttons can show at once: the two sides of `a ? b : c` never do. */
+function filledAtOnce(n, variant) {
+  if (!n) return 0;
+  if (isEl(n, "Button")) return ["primary", "danger"].includes(variant(n)) ? 1 : 0;
+  if (isPill(n)) return /(?:^|\s)bg-(?:primary|accent|danger)(?:-[67]00)?(?:\s|$)/.test(classOf(n)) ? 1 : 0;
+  if (n.type === "JSXExpressionContainer") return filledAtOnce(n.expression, variant);
+  if (n.type === "LogicalExpression") return filledAtOnce(n.right, variant);
+  if (n.type === "ConditionalExpression") return Math.max(filledAtOnce(n.consequent, variant), filledAtOnce(n.alternate, variant));
+  return 0;
+}
+
+/** Every row of ≥2 buttons in a source: { tag, line, filled, buttons: [{ variant, labels }] }. */
 export function buttonRows(src) {
   const program = parse(src, { sourceType: "module", plugins: ["jsx"] }).program;
   // One file often has a `t` per component, each with its own namespace: the
@@ -135,7 +149,8 @@ export function buttonRows(src) {
     const tag = n.type === "JSXElement" ? n.openingElement.name.name : around;
     if (n.type === "JSXElement" || n.type === "JSXFragment") {
       const buttons = buttonsOf(n).map((el) => ({ variant: variant(el), labels: labels(el) }));
-      if (buttons.length > 1) rows.push({ tag, line: n.loc.start.line, buttons });
+      const filled = n.children.reduce((sum, c) => sum + filledAtOnce(c, variant), 0);
+      if (buttons.length > 1) rows.push({ tag, line: n.loc.start.line, filled, buttons });
     }
     for (const k in n) if (k !== "loc") walk(n[k], tag);
   };
@@ -146,10 +161,11 @@ export function buttonRows(src) {
 const backsOut = (b) => b.labels.length > 0 && b.labels.every((l) => BACK_OUT.test(l));
 
 /** What is wrong with one row, as text. */
-export function rowProblems({ tag, buttons }) {
+export function rowProblems({ tag, filled, buttons }) {
   const out = [];
   // A text button is a link in looks: it has no edge to be wider or narrower.
   if (tag !== "ActionRow" && buttons.filter((b) => b.variant !== "text").length > 1) out.push("width");
+  if (filled > 1) out.push("two filled");
   const at = buttons.findIndex(backsOut);
   if (at === -1) return out;
   if (at !== buttons.length - 1) out.push("order");
@@ -174,17 +190,55 @@ function sources() {
   return files;
 }
 
+/** Labels that name nothing. A key called `approve` is the act itself, next to «דחייה». */
+export function bareWords(messages) {
+  const out = [];
+  const walk = (node, at) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (v && typeof v === "object") walk(v, `${at}${k}.`);
+      else if (k !== "approve" && /^(?:אישור|בסדר|אוקיי|OK)$/.test(v)) out.push(`${at}${k}`);
+    }
+  };
+  walk(messages, "");
+  return out;
+}
+
+const BUSY = /\b(?:is)?(?:busy|submitting|saving|sending|deleting|loading|pending|working|posting|publishing|uploading|creating|confirming)\w*\b/i;
+/** Buttons that only grey while a request runs, the way out left aside. */
+export function silentBusy(src) {
+  const lines = [];
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) { n.forEach(walk); return; }
+    if (isEl(n, "Button")) {
+      const attr = (name) => n.openingElement.attributes.find((a) => a.name?.name === name);
+      const off = attr("disabled");
+      const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
+      const wayOut = /\(\s*["'][\w.]*(?:cancel|back|_no)["']/.test(body);
+      if (off && BUSY.test(src.slice(off.start, off.end)) && !attr("loading") && !BUSY.test(body) && !wayOut) lines.push(n.loc.start.line);
+    }
+    for (const k in n) if (k !== "loc") walk(n[k]);
+  };
+  walk(parse(src, { sourceType: "module", plugins: ["jsx"] }).program);
+  return lines;
+}
+const SILENT_BUSY = 108;
+
 describe("buttons in a row", () => {
   const usedLayout = {};
   const usedPurpose = new Set();
+  const silent = [];
   let rows = 0;
   const hits = [];
   for (const file of sources()) {
-    for (const row of buttonRows(fs.readFileSync(path.join(ROOT, file), "utf8"))) {
+    const src = fs.readFileSync(path.join(ROOT, file), "utf8");
+    silent.push(...silentBusy(src).map((line) => `${file}:${line}`));
+    for (const row of buttonRows(src)) {
       rows += 1;
       for (const p of rowProblems(row)) {
         const purpose = row.buttons.flatMap((b) => b.labels).map((l) => `${file} «${l}»`).find((k) => ON_PURPOSE[k]);
         if (p === "width" && OWN_LAYOUT[file]) usedLayout[file] = (usedLayout[file] ?? 0) + 1;
+        else if (p === "two filled" && file.includes("/dev/")) continue; // the component gallery shows them all
         else if (p !== "width" && purpose) usedPurpose.add(purpose);
         else hits.push(`${file}:${row.line} ${p}: ${row.buttons.map((b) => `${b.variant}«${b.labels[0] ?? "?"}»`).join(" | ")}`);
       }
@@ -194,6 +248,21 @@ describe("buttons in a row", () => {
   it("every row is one width, action first, «ביטול» last and outlined, a removal in red", () => {
     expect(rows).toBeGreaterThan(80);
     expect(hits, "Use components/ui/ActionRow.jsx (DESIGN.md «Actions in a row»)").toEqual([]);
+  });
+
+  it("no button says only «אישור» or «בסדר»", () => {
+    expect(bareWords(he)).toEqual([]);
+    expect(bareWords({ modal: { submit: "אישור", approve: "אישור", save: "שמירה" } })).toEqual(["modal.submit"]);
+  });
+
+  it("no new button greys without showing that it works", () => {
+    const over = silent.length > SILENT_BUSY ? silent : [];
+    expect(over, `Pass loading={busy} to <Button>. ${silent.length} now, ${SILENT_BUSY} allowed`).toEqual([]);
+    const btn = (props, body) => silentBusy(`const x = <Button ${props}>${body}</Button>;`).length;
+    expect(btn("disabled={busy}", '{t("save")}')).toBe(1);
+    expect(btn("disabled={busy} loading={busy}", '{t("save")}')).toBe(0);
+    expect(btn("disabled={busy}", '{busy ? t("saving") : t("save")}')).toBe(0);
+    expect(btn("disabled={busy}", '{t("common.cancel")}')).toBe(0);
   });
 
   it("has no exception that nothing needs any more", () => {
@@ -211,6 +280,8 @@ describe("buttons in a row", () => {
     ["cancel first", `<ActionRow>${cancel("outlined")}${remove("danger")}</ActionRow>`, ["order"]],
     ["cancel as a ghost", `<ActionRow>${remove("danger")}${cancel("ghost")}</ActionRow>`, ["back-out look"]],
     ["a removal in green", `<ActionRow>${remove("primary")}${cancel("outlined")}</ActionRow>`, ["not red «מחיקת המתכון»"]],
+    ["two filled", `<ActionRow><Button>{t("a")}</Button>${remove("danger")}</ActionRow>`, ["two filled"]],
+    ["one filled or the other", `<ActionRow>{a ? <Button>{t("a")}</Button> : ${remove("danger")}}${cancel("outlined")}</ActionRow>`, []],
     ["behind a condition", `<div>{a && ${remove("danger")}}{b ? ${cancel("outlined")} : null}</div>`, ["width"]],
     ["a hand-made pill beside a button", `<div>${remove("danger")}<Pressable className="px-4 border">{t("cancel")}</Pressable></div>`, ["width"]],
   ])("%s", (_name, jsx, want) => expect(first(jsx)).toEqual(want));

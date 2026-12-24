@@ -912,7 +912,7 @@ of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות וש
 header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
-  are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row.
+  are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
   last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. When the action is itself a cancel, the way out
   reads «חזרה», so two buttons never both say «ביטול».
@@ -925,7 +925,10 @@ sheet's stuck footer, a wrapping row that also holds fields or links.
 that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
 holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
 question, with the name of the thing; the body says what happens to whom; the
-button names the action («מחיקת המתכון»), never «כן» or «אישור». The action comes
+button names the action («מחיקת המתכון»), never «כן» or «אישור» (the guard fails a label that is only «אישור»). A
+dangerous button may sit next to a daily one only because it asks first. While
+the action runs its button is loading; if it fails, the error is a toast,
+because a line on the page behind can be off a phone's screen. The action comes
 first and «ביטול» after it, both one width; red only when something is deleted,
 removed or stopped (a new link in place of the old one is not red), and the focus starts on «ביטול». A delete that can be taken
 back uses `lib/use-undo-delete.js` instead. The browser's own grey box

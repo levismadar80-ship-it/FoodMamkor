@@ -64,7 +64,7 @@ export default function AdminFeedbackModal({
         />
         <ActionRow className="mt-4">
           <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
-            {busy ? t("common.sending") : t(`${ns}.modal.submit`)}
+            {busy ? t("common.sending") : changes ? t("common.send_notes") : t(`${ns}.modal.reject_submit`)}
           </Button>
           <Button
             onClick={onClose}
