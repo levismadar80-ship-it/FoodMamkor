@@ -781,7 +781,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/help` | GAP | `frontend/__tests__/HelpPage.test.jsx:25` | covered |
 | `/holiday-hours/confirm` | GAP | GAP | GAP |
 | `/join/check` | `frontend/e2e/flows/67-presence-check.spec.ts:50` | `frontend/__tests__/title-pattern.test.js:178` | covered |
-| `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:147` | `frontend/__tests__/title-pattern.test.js:179` | covered |
+| `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:150` | `frontend/__tests__/title-pattern.test.js:179` | covered |
 | `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
 | `/join/orders` | `frontend/e2e/flows/87-section-tabs-height.spec.ts:15` | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
@@ -877,7 +877,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/admin/analytics` | GAP | `frontend/__tests__/AdminLiquidity.test.jsx:9` | covered |
 | `/admin/audit-log` | GAP | `frontend/__tests__/AdminAuditLogPage.test.jsx:16` | covered |
 | `/admin/billing` | GAP | `frontend/__tests__/AdminBillingPage.test.jsx:43` | covered |
-| `/admin/category-requests` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:17` | covered |
+| `/admin/category-requests` | GAP | `frontend/__tests__/AdminCategoryRequestsCount.test.jsx:7` | covered |
 | `/admin/content` | `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:868` | `frontend/__tests__/AdminContentCategoryDelete.test.jsx:3` | covered |
 | `/admin/copy` | GAP | GAP | GAP |
 | `/admin/emails` | GAP | `frontend/__tests__/AdminEmailsPage.test.jsx:13` | covered |
