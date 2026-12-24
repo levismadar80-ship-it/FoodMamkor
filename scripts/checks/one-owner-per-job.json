@@ -71,16 +71,9 @@
     {
       "id": "map-marker",
       "what": "draw a business marker on a Leaflet map",
-      "owner": "frontend/components/MapComponent.jsx",
+      "owner": "frontend/lib/map-pin.js",
       "signal": "divIcon\\(|L\\.marker\\(|new L\\.Icon\\b",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "map-tiles",
