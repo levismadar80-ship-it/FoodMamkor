@@ -216,7 +216,7 @@ export default function FeedPostCanvas({ producer }) {
     return () => {
       live = false;
     };
-  }, [content, producer, t]);
+  }, [content, producer, from, t]);
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
