@@ -860,7 +860,16 @@
       "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
       "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
       "billing_notice_already_sent": "The notice was already sent to this business, or is being sent right now.",
-      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again."
+      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again.",
+      "billing_report_closed": "This summary can't take a report. The last day has passed, or it has no commission.",
+      "billing_report_no_booking": "The booking isn't in this summary, or it was already cancelled.",
+      "billing_report_already_sent": "You already reported this booking.",
+      "billing_report_not_found": "The report wasn't found.",
+      "billing_report_already_answered": "This report was already answered.",
+      "billing_statement_not_found": "The summary was not found.",
+      "billing_statement_closed": "This summary is closed and can't be changed.",
+      "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
+      "billing_lower_too_much": "You can't take off more than what is left to pay."
     }
   },
   "home": {
@@ -4230,6 +4239,47 @@
           "active": "Billing has started for this business.",
           "page_only": "The paid tools are closed for this business.",
           "unpaid": "There is an unpaid charge."
+        }
+      },
+      "statements": {
+        "reports_title": "Reports waiting for an answer",
+        "reports_empty": "No reports are waiting for an answer.",
+        "title": "Summaries sent to businesses",
+        "month": "Month",
+        "empty": "No summaries for this month.",
+        "load_error": "We couldn't load the summaries.",
+        "report_dates": "Counted on {counted}, in the {month} summary. Reported on {reported}.",
+        "report_reason": "The business wrote: {reason}",
+        "accept": {
+          "button": "Take it off",
+          "title": "Take the booking off the total?",
+          "body": "The booking comes off, and the business gets an email with your answer. This can't be undone."
+        },
+        "reject": {
+          "button": "Keep it",
+          "title": "Keep the booking in the total?",
+          "body": "The business gets an email with your answer and will be charged for the booking. This can't be undone."
+        },
+        "answer_label": "Answer to the business",
+        "answer_send": "Send answer",
+        "text_missing": "Write an explanation.",
+        "save_error": "The change wasn't saved. Try again.",
+        "status": {
+          "draft": "Not sent yet. We'll try again tomorrow.",
+          "sent": "Sent. Bookings can be reported until {until}, inclusive.",
+          "due": "Closed, waiting for payment.",
+          "paid": "Paid.",
+          "unpaid": "Not paid.",
+          "nothing_due": "Nothing to pay."
+        },
+        "lowered": "{amount} was taken off.",
+        "lower": {
+          "button": "Lower the amount",
+          "title": "Lower the summary of {name}?",
+          "body": "To pay now: {total}. It can only go down, and this can't be undone.",
+          "amount": "How much to take off (₪)",
+          "reason": "Reason",
+          "confirm": "Lower the amount"
         }
       }
     },
@@ -7641,7 +7691,7 @@
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
         "rescue_cta": "Manage",
-        "billing": "Choose by {until} how to continue when the commission starts",
+        "billing": "Choose your track by {until}",
         "billing_info": "From {start} there will be a commission on paid bookings",
         "billing_cta": "Choose"
       },
@@ -9600,6 +9650,7 @@
         "title": "Your plan",
         "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
         "notice_lead": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
+        "notice_lead_reduced_ends": "Your reduced commission ({percent}%) ends on {until}, inclusive. Until then, choose how to go on from {start}.",
         "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
         "counted": "Your shop stays free. The commission is only on paid orders customers place with you through Mehamakor: products, group buys{bags, select, on {, surprise bags} other {}} and paid sign-ups for an event, a workshop or an experience.",
         "legend": "How would you like to continue?",
@@ -9624,7 +9675,46 @@
         "all_prices": "All prices",
         "load_error": "We couldn't load your plan.",
         "no_choice_joiner": "There is nothing you need to do.",
-        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}"
+        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}",
+        "statements": {
+          "title": "Monthly summaries",
+          "status": {
+            "draft": "This summary wasn't sent yet.",
+            "sent": "You haven't been charged yet.",
+            "due": "This is the final amount. You haven't been charged yet.",
+            "paid": "Paid.",
+            "unpaid": "Not paid yet.",
+            "nothing_due": "Nothing to pay for this month."
+          },
+          "report_until": "Is there a booking here that didn't take place? You can report it until {until}, inclusive.",
+          "counted": "{count, plural, =0 {No paid bookings were counted} one {# paid booking} other {# paid bookings}}",
+          "commission": "Commission",
+          "fee": "Subscription fee",
+          "lowered": "Taken off",
+          "total": "Total to pay",
+          "under": "This month's bookings came to less than {amount}, so there is no commission.",
+          "show": "Show bookings",
+          "hide": "Hide bookings",
+          "no_bookings": "No bookings to show.",
+          "counted_on": "Counted on {date}",
+          "row_commission": "Commission: {amount}",
+          "cancelled": "The booking was cancelled.",
+          "report": {
+            "open": "You reported that this booking didn't take place. We're checking, and won't charge for it until we answer.",
+            "accepted": "We checked, and the booking was taken off.",
+            "rejected": "We checked, and the booking stays."
+          },
+          "answer": "Our answer: {answer}",
+          "report_open": "This didn't take place",
+          "report_title": "Report that this booking didn't take place?",
+          "report_body": "We won't charge for it until we check. If it didn't take place, it comes off the total. We'll answer by email.",
+          "reason": "What happened?",
+          "reason_hint": "No need to write the customer's name or phone.",
+          "reason_missing": "Write briefly what happened.",
+          "report_send": "Send report",
+          "report_error": "The report wasn't sent. Try again.",
+          "load_error": "We couldn't load the summaries."
+        }
       }
     },
     "page_preview": {
@@ -13510,5 +13600,12 @@
         "reviews": "reviews"
       }
     }
+  },
+  "billing_kind": {
+    "event_registration": "Event sign-up",
+    "experience_registration": "Workshop sign-up",
+    "group_buy_order": "Group buy order",
+    "rescue_bag": "Surprise bag",
+    "product_order": "Product order"
   }
 }

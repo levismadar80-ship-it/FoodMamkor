@@ -13,6 +13,7 @@ import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
+import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
@@ -26,10 +27,10 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * Touches:  GET /admin/billing/overview (read only).
  * Does NOT: charge, change a business's state or hold a price. Every number
  *           comes from the server; the price list is ADR-042 / lib/pricing.js.
- *           The «needs attention» queue and manual corrections arrive with
- *           the billing stage (MEH-3180). Two actions: a CSV of a month
- *           (MEH-3189, read only) and, once notices are opened, the written
- *           notice to one business (components/admin/BillingNoticeAction.jsx).
+ *           Actions: a CSV of a month (MEH-3189, read only) and, once
+ *           notices are opened (MEH-3180), the written notice to one business
+ *           (components/admin/BillingNoticeAction.jsx), answering reports and
+ *           lowering a summary (components/admin/BillingStatementsAdmin.jsx).
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
  *           (the «חיוב» nav entry).
  * History:  MEH-3182 (creation, 2026-11-14); the six-month history (shadow
@@ -310,6 +311,11 @@ export default function AdminBillingPage() {
             : t("billing.switch_off_body")}
         </p>
       </div>
+
+      {/* A summary is of a finished month, so the running one is not offered. */}
+      {data.notices_open === true && earlier.length > 0 && (
+        <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
+      )}
 
       <ReadyCard data={data} />
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}

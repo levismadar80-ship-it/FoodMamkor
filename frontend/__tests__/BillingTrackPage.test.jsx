@@ -20,7 +20,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/api", () => ({
   default: {
-    get: () => (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
+    // The monthly summaries have their own test (BillingStatements.test.jsx).
+    get: (url) => url.endsWith("/statements") ? Promise.resolve({ data: [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
     post: (url, body) => {
       server.posts.push([url, body]);
       return server.answer();
@@ -155,6 +156,21 @@ describe("rescue bags", () => {
   it("nothing about them while it is off", async () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "");
     expect(await show(NOTICE)).not.toHaveTextContent("סל הפתעה");
+  });
+});
+
+describe("a launch joiner whose reduced months are over", () => {
+  const ENDS = { ...NOTICE, state: "active", track: "commission", track_starts_on: "2026-01-01" };
+
+  it("reads that the reduced rate ends, never that a commission begins", async () => {
+    const content = await show(ENDS);
+    expect(screen.getByTestId("billing-notice-lead")).toHaveTextContent(
+      "העמלה המופחתת שלכם (1.5%) נגמרת ב-28.02.2027, כולל. עד אז בוחרים איך להמשיך מ-01.03.2027.",
+    );
+    expect(content).not.toHaveTextContent("הכול עדיין בחינם");
+    expect(screen.queryByTestId("billing-counted")).toBeNull();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByTestId("billing-no-choice")).toBeInTheDocument();
   });
 });
 

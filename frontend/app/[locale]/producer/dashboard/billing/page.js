@@ -9,8 +9,8 @@
  *           (MEH-3180 stage 3, terms §11).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
- *           BillingTrackChoice.jsx), charge, or show monthly statements
- *           (stage 4).
+ *           BillingTrackChoice.jsx), charge, or hold the monthly summaries
+ *           (components/producer/BillingStatements.jsx).
  * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
  *           that opens it); backend/app/services/billing_notice.py (the
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
@@ -34,6 +34,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
+import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Link from "@/components/ui/Link";
 
@@ -55,15 +56,20 @@ function NoticeState({ account, onSaved }) {
   const locale = useLocale();
   const until = /** @type {string} */ (account.choose_until);
   const startsOn = addDays(until, 1);
-  const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale) };
+  const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale), percent: account.prices.subscriber_booking_percent };
+  // Charged already: this notice is the end of a launch joiner's reduced rate.
+  const reducedEnds = account.state !== "notice";
+  const lead = reducedEnds ? "notice_lead_reduced_ends" : "notice_lead";
   return (
     <>
       <p className="mb-3 text-text" data-testid="billing-notice-lead">
-        {t(account.must_choose ? "notice_lead" : "notice_lead_joiner", dates)}
+        {t(account.must_choose ? lead : "notice_lead_joiner", dates)}
       </p>
-      <p className="mb-3 text-text" data-testid="billing-counted">
-        {t("counted", { bags: rescueBagsEnabled() ? "on" : "off" })}
-      </p>
+      {!reducedEnds && (
+        <p className="mb-3 text-text" data-testid="billing-counted">
+          {t("counted", { bags: rescueBagsEnabled() ? "on" : "off" })}
+        </p>
+      )}
       <Threshold account={account} />
       {account.must_choose ? (
         <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
@@ -116,6 +122,8 @@ function AccountState({ account, onSaved }) {
   return (
     <div data-testid="billing-content">
       {body}
+      {/* Nothing was ever charged at «launch», so there is no summary to read. */}
+      {charged && <BillingStatements />}
       <p className="mt-6 text-sm">
         <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
       </p>
