@@ -58,6 +58,7 @@ export const instant = false;
 const COMPARISONS = [
   {
     value: "social",
+    column: "compare.col_social",
     Scene: ChatScene,
     steps: ["open", "link", "post"],
     rows: { audience: "other", found: null, prices: "ours", orders: "ours", payment: null, contact: "other" },
@@ -65,9 +66,10 @@ const COMPARISONS = [
   },
   {
     value: "site",
+    column: "compare_page.col_site",
     Scene: HandoffScene,
     steps: ["import", "photos", "main_link"],
-    rows: { found: null, payment: "other", design: "other", cost: "ours", update: "other" },
+    rows: { found: null, payment: "other", design: "other", cost: null, update: "other" },
     faq: ["system", "google", "stock", "shipping"],
   },
 ];
@@ -106,7 +108,7 @@ function HeroShots({ alt }) {
 }
 
 /** One comparison: the answer, the same moment on both sides, the table, the steps. */
-function Comparison({ comparison, t, sampleLabel }) {
+function Comparison({ comparison, column, t, sampleLabel }) {
   const { value, Scene, steps, rows, faq } = comparison;
   const tOne = (/** @type {string} */ key) => t(`${value}.${key}`);
   const headingId = `join-compare-${value}-heading`;
@@ -124,7 +126,7 @@ function Comparison({ comparison, t, sampleLabel }) {
         <SectionHeading id={headingId} className="mb-5 text-balance">{tOne("table_title")}</SectionHeading>
         <ComparisonTable
           labelledBy={headingId}
-          columns={{ topic: t("col_topic"), other: t(`col_${value}`), ours: t("col_page") }}
+          columns={{ topic: t("col_topic"), other: column, ours: t("col_page") }}
           stronger={t("stronger")}
           rows={Object.entries(rows).map(([key, wins]) => ({
             key,
@@ -224,6 +226,7 @@ export default async function JoinComparePage({ params }) {
               panel: (
                 <Comparison
                   comparison={comparison}
+                  column={t(comparison.column)}
                   t={(/** @type {string} */ key) => t(`compare_page.${key}`)}
                   sampleLabel={t("features.sample_label")}
                 />

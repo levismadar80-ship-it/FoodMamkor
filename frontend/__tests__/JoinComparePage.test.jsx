@@ -30,7 +30,7 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 const renderPage = async () => render(await JoinComparePage({ params: Promise.resolve({ locale: "he" }) }));
 
 const copy = he.join.compare_page;
-const SIDES = [["social", copy.social, copy.col_social], ["site", copy.site, copy.col_site]];
+const SIDES = [["social", copy.social, he.join.compare.col_social], ["site", copy.site, copy.col_site]];
 
 describe("/join/compare", () => {
   beforeEach(() => window.history.replaceState(null, "", "/join/compare"));

@@ -6202,7 +6202,6 @@
       "tab_social": "No site yet",
       "tab_site": "We have a site",
       "col_topic": "Topic",
-      "col_social": "Social media, messages and phone",
       "col_site": "The site you already have",
       "col_page": "Mehamakor",
       "stronger": "Advantage",
@@ -6262,26 +6261,26 @@
         "faq": {
           "market": {
             "q": "We sell at a market, a stand or a street shop. Does it fit?",
-            "a": "Yes. Add each place with its own days and hours, and it shows on the map too. You can also just show what you sell and where, without taking orders through Mehamakor."
+            "a": "Yes. Add each place with its own days and hours, and the places show in your Mehamakor shop. The business shows on the map too. You can also just show what you sell and where, without taking orders through Mehamakor."
           },
           "phone": {
             "q": "Our customers order by phone. Do we have to stop?",
-            "a": "No. Keep answering, and if you also take orders through Mehamakor you can add a phone order to the same list."
+            "a": "No. Keep answering the phone. If you also take orders through Mehamakor, you can write down a phone order there, and all the orders are in one list."
           },
           "price": {
-            "q": "I have no fixed price. What do I write?",
+            "q": "We have no fixed price. What do we write?",
             "a": "Leave the price empty and the shop shows “Price on request”. You can also set how many days ahead people need to order."
           },
           "weekly": {
-            "q": "What I have changes every week. Do I rebuild everything?",
+            "q": "What we have changes every week. Do we rebuild everything?",
             "a": "No. From your phone, update only what changed and mark a product that ran out. If you keep prices in a Google Sheet, you can update them all with one tap."
           },
           "address": {
-            "q": "I don't want to publish my address",
+            "q": "We don't want to publish our address",
             "a": "You can choose an approximate location. Then only the town and a pin in the area are shown, without the address."
           },
           "workshops": {
-            "q": "I run workshops and have no products. Does it fit?",
+            "q": "We run workshops and have no products. Does it fit?",
             "a": "Yes. You can publish workshops and take sign-ups without any products in the shop."
           }
         }
@@ -6318,7 +6317,7 @@
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Later there will be a commission only on orders and paid sign-ups that came through Mehamakor"
+            "ours": "The shop is free. Later there will be a commission on orders and paid sign-ups that came through Mehamakor"
           },
           "update": {
             "topic": "Updating prices",
@@ -6335,11 +6334,11 @@
         "note": "This comparison was checked in December 2026. Shopify and WooCommerce belong to other companies, and Mehamakor is not connected to them.",
         "faq": {
           "system": {
-            "q": "My site isn't on Shopify or WooCommerce. Will it work?",
+            "q": "Our site isn't on Shopify or WooCommerce. Will it work?",
             "a": "Paste the link anyway. If we can't read the products from it, you can upload a photo or PDF of the menu, or connect a Google Sheet."
           },
           "google": {
-            "q": "Will the shop on Mehamakor compete with my site on Google?",
+            "q": "Will the shop on Mehamakor compete with our site on Google?",
             "a": "It can appear on Google too, and nobody can know in advance which comes first. People who reach it can go on to your site."
           },
           "stock": {
@@ -6362,21 +6361,21 @@
         "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
       },
       "faq_leave": {
-        "q": "What if I want to leave?",
+        "q": "What if we want to leave?",
         "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
       }
     },
     "compare": {
-      "eyebrow": "Already have Instagram or a WhatsApp group?",
-      "heading": "What an online shop on Mehamakor adds to Instagram and WhatsApp",
+      "eyebrow": "Already selling on social media, by phone or at a market?",
+      "heading": "What an online shop on Mehamakor adds to what you already have",
       "more_rows": "{count, plural, one {# more difference} other {# more differences}}",
       "full_link": "See the full comparison, also if you have a site",
-      "col_social": "Instagram or WhatsApp",
+      "col_social": "Social media, messages and phone",
       "col_page": "A shop on Mehamakor",
       "rows": {
         "seen": {
           "topic": "Who finds you",
-          "social": "Mostly people who already follow you or are in the group",
+          "social": "Mostly people who already know you, follow you or are in the group",
           "page": "Also people looking for food near them, on the map and in site search"
         },
         "prices": {
@@ -6386,12 +6385,12 @@
         },
         "hours": {
           "topic": "When you're open and where",
-          "social": "On your profile, if you filled it in, or in a reply to a message",
+          "social": "On your profile, if you filled it in, or when people ask you",
           "page": "Hours, location and delivery areas are in the shop"
         },
         "orders": {
           "topic": "How customers order",
-          "social": "In private messages, one after another",
+          "social": "By messages and calls, one after another",
           "page": "If you like, an order form with pickup and delivery times, and every order in your dashboard"
         },
         "reviews": {
@@ -6405,7 +6404,7 @@
           "page": "Anyone can open the shop, no app and no sign-up"
         }
       },
-      "note": "You don't have to choose: put the shop link in your Instagram bio."
+      "note": "You don't have to choose: keep selling as usual and add a link to the shop."
     },
     "tools_link": "All the tools, and two you can try without signing up",
     "free_tools": {

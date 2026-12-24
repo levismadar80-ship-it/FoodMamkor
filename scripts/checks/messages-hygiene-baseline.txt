@@ -137,7 +137,6 @@ duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו 
 duplicate	2	התג הוסר
 duplicate	2	התחברו
 duplicate	2	התקשרו
-duplicate	2	ואם ארצה לצאת?
 duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
 duplicate	2	חובה לבחור עיר
