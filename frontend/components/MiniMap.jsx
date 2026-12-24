@@ -119,8 +119,6 @@ const SECONDARY_TOOLTIP_OFFSET_Y = -(SECONDARY_PIN_PX / 2 + TOOLTIP_GAP_PX);
 // leaflet.markercluster + its CSS, and a business page must not ship the whole
 // clustering engine to draw ten static pins. The selection/hover/visited states
 // are dropped too — nothing on this map is selectable.
-// Inline hex is the documented Leaflet divIcon exception (raw HTML string, no
-// Tailwind): #fff = surface.
 function pinSize(location) {
   return isSecondaryKind(location?.kind) ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
 }

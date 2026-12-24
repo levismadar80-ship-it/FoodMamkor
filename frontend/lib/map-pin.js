@@ -2,8 +2,10 @@
 /**
  * Module:   map-pin
  * Purpose:  The round pin of every map on the site, in one place: the home
- *           preview, a business page's map and the full map draw their pins
- *           from the same disc, so a change to the pin changes all three.
+ *           preview and a business page's map draw all of their pins from it,
+ *           the full map its pickup-point pins. The full map's main pin
+ *           (photo, badge, selected state) and its group of one business are
+ *           drawn in MapComponent.
  * Does NOT: pick the color or the glyph (styleForProducer in
  *           lib/category-registry.js), escape text (nothing a business wrote
  *           goes through here; MapComponent escapes its photo pin itself), or
