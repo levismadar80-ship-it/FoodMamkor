@@ -3,12 +3,13 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
-import { JOIN_INSTAGRAM_PATH } from "@/components/join/JoinCompare";
+import FaqRow from "@/components/FaqRow";
+import { JOIN_COMPARE_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene } from "@/components/join/JoinCompareScene";
-import JoinFaqRow from "@/components/join/JoinFaqRow";
 import ComparisonTable from "@/components/ui/ComparisonTable";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import HowSteps from "@/components/offer-detail/HowSteps";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -16,11 +17,12 @@ import { PRICING_PATH, latestPriceList, pricingCopyValues } from "@/lib/pricing"
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /**
- * Module:   join/instagram/page
+ * Module:   join/compare/page
  * Purpose:  «I already have Instagram, or a site of my own, why Mehamakor
  *           too?» as a page to send to an owner who asks and to find in search.
- *           Two comparisons behind one choice: Instagram or WhatsApp, and the
- *           business's own site or online shop (#site). Each gives a straight
+ *           Two comparisons behind one choice: no site yet (social media,
+ *           messages, phone, a stand or a street shop), and the business's own
+ *           site or online shop (#site). Each gives a straight
  *           answer first, says when we are not needed, and marks the stronger
  *           side of every topic, theirs included.
  * Touches:  nothing: a static server page (the choice is a client island).
@@ -30,7 +32,9 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * Related:  app/[locale]/join/page.js and join/tools/page.js (link here).
  * History:  MEH-4574 (creation, 24/12/2026; redrawn the same day after Sapir's
  *           «זה לא השוואה מספיק טובה»: the own-site comparison, a scene of
- *           both sides, and marks that also go to the other side).
+ *           both sides, and marks that also go to the other side; then the
+ *           choice became «do you have a site», so a market stand or a
+ *           phone-order business finds itself here too).
  *
  * What makes the own-site claims true: signup reads a site's details
  * (backend services/site_scan.py) and a Shopify or WooCommerce product list,
@@ -56,8 +60,8 @@ const COMPARISONS = [
     value: "social",
     Scene: ChatScene,
     steps: ["open", "link", "post"],
-    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", payment: null, contact: "other" },
-    faq: ["price", "weekly", "address", "workshops"],
+    rows: { audience: "other", found: null, prices: "ours", orders: "ours", payment: null, contact: "other" },
+    faq: ["market", "phone", "price", "weekly", "address", "workshops"],
   },
   {
     value: "site",
@@ -74,7 +78,7 @@ const SHOT_FRAME = "absolute overflow-hidden rounded-xl border border-border bg-
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  return buildSeoPageMetadata(locale, { namespace: "seo.join_instagram", path: JOIN_INSTAGRAM_PATH });
+  return buildSeoPageMetadata(locale, { namespace: "seo.join_compare", path: JOIN_COMPARE_PATH });
 }
 
 /** The same mark /join puts on its clip: the shop in the pictures is a sample, its name and badge included. */
@@ -89,7 +93,7 @@ function SampleTag({ label, place }) {
 /** The page's picture: the sample shop, with the map it is found on behind it. */
 function HeroShots({ alt }) {
   return (
-    <div className="relative mx-auto aspect-[10/9] w-full max-w-md overflow-hidden rounded-xl bg-background-alt lg:max-w-none" data-testid="join-instagram-picture">
+    <div className="relative mx-auto aspect-[10/9] w-full max-w-md overflow-hidden rounded-xl bg-background-alt lg:max-w-none" data-testid="join-compare-page-picture">
       <div className={`${SHOT_FRAME} end-[6%] top-[30%] aspect-[39/60] w-[42%]`}>
         <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 190px, 42vw" className="object-cover object-top" />
       </div>
@@ -132,31 +136,17 @@ function Comparison({ comparison, t, sampleLabel }) {
         />
         <p className="mt-3 max-w-2xl text-sm text-fg-muted">{tOne("note")}</p>
       </section>
-      <section>
-        <SectionHeading className="mb-5 text-balance">{tOne("steps_title")}</SectionHeading>
-        <ol className="grid gap-5 md:grid-cols-3 md:gap-8">
-          {steps.map((step, i) => (
-            <li key={step} className="flex items-start gap-3">
-              <span aria-hidden="true" className="numeric inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-bold leading-none text-white">
-                {i + 1}
-              </span>
-              <span className="pt-0.5 leading-relaxed text-text text-pretty">{tOne(`steps.${step}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="max-w-2xl">
+        <HowSteps title={tOne("steps_title")} steps={steps.map((step) => tOne(`steps.${step}`))} headingId={`${headingId}-steps`} headingSize="page" />
+      </div>
       <section>
         <SectionHeading className="mb-5 text-balance">{t("faq_title")}</SectionHeading>
         <div className="max-w-3xl space-y-3">
           {faq.map((key) => (
-            <JoinFaqRow key={key} title={tOne(`faq.${key}.q`)} testId={`join-compare-faq-${value}-${key}`}>
-              <p className="leading-relaxed text-pretty text-text/85">{tOne(`faq.${key}.a`)}</p>
-            </JoinFaqRow>
+            <FaqRow key={key} question={tOne(`faq.${key}.q`)}>{tOne(`faq.${key}.a`)}</FaqRow>
           ))}
           {/* The same answer closes both comparisons. */}
-          <JoinFaqRow title={t("faq_leave.q")} testId={`join-compare-faq-${value}-leave`}>
-            <p className="leading-relaxed text-pretty text-text/85">{t("faq_leave.a")}</p>
-          </JoinFaqRow>
+          <FaqRow question={t("faq_leave.q")}>{t("faq_leave.a")}</FaqRow>
         </div>
       </section>
     </div>
@@ -170,7 +160,7 @@ function Comparison({ comparison, t, sampleLabel }) {
  */
 function Cost({ title, now, later, linkLabel, children }) {
   return (
-    <section className={`${WRAP} grid gap-6 py-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-instagram-cost">
+    <section className={`${WRAP} grid gap-6 py-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
       <div>
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
@@ -193,7 +183,7 @@ function Cost({ title, now, later, linkLabel, children }) {
   );
 }
 
-export default async function JoinInstagramPage({ params }) {
+export default async function JoinComparePage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
@@ -204,22 +194,22 @@ export default async function JoinInstagramPage({ params }) {
   return (
     <div className="min-h-svh bg-background text-text">
       <div className={`${WRAP} pt-4 sm:pt-6`}>
-        <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-instagram-back" />
+        <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-compare-page-back" />
         <div className="pb-4 pt-6 lg:pt-10">
           <JoinComparePicker
-            label={t("instagram.pick_label")}
+            label={t("compare_page.pick_label")}
             picture={<HeroShots alt={t("features.sample_label")} />}
             intro={
               <header>
                 <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
-                  {t("instagram.h1")}
+                  {t("compare_page.h1")}
                 </PageTitle>
-                <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("instagram.lead")}</p>
+                <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>
                 <div className="mt-7">
                   <BusinessCtaLink
                     href="/register/producer"
-                    trackPlacement="join-instagram-hero"
-                    data-testid="join-instagram-hero-cta"
+                    trackPlacement="join-compare-page-hero"
+                    data-testid="join-compare-page-hero-cta"
                     className={JOIN_CTA}
                   >
                     {tPricing("page.cta")}
@@ -230,11 +220,11 @@ export default async function JoinInstagramPage({ params }) {
             }
             tabs={COMPARISONS.map((comparison) => ({
               value: comparison.value,
-              label: t(`instagram.tab_${comparison.value}`),
+              label: t(`compare_page.tab_${comparison.value}`),
               panel: (
                 <Comparison
                   comparison={comparison}
-                  t={(/** @type {string} */ key) => t(`instagram.${key}`)}
+                  t={(/** @type {string} */ key) => t(`compare_page.${key}`)}
                   sampleLabel={t("features.sample_label")}
                 />
               ),
@@ -243,11 +233,11 @@ export default async function JoinInstagramPage({ params }) {
         </div>
       </div>
 
-      <Cost title={t("faq.q_cost")} now={t("instagram.cost.now")} later={["notice", "early", "later", "base", "money"].map((key) => t(`instagram.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
+      <Cost title={t("faq.q_cost")} now={t("compare_page.cost.now")} later={["notice", "early", "later", "base", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
         <BusinessCtaLink
           href="/register/producer"
-          trackPlacement="join-instagram"
-          data-testid="join-instagram-cta"
+          trackPlacement="join-compare-page"
+          data-testid="join-compare-page-cta"
           className={JOIN_CTA}
         >
           {tPricing("page.cta")}

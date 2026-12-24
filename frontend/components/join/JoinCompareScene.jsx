@@ -2,12 +2,12 @@
 /**
  * Module:   JoinCompareScene
  * Purpose:  One moment seen on both sides, over each comparison on
- *           /join/instagram. `ChatScene`: a customer asks a price by message,
+ *           /join/compare. `ChatScene`: a customer asks a price by message,
  *           next to the same answer in a shop. `HandoffScene`: someone finds
  *           the business here and moves on to the business's own site.
  * Touches:  nothing: static drawings. The product is the sample bakery's.
  * Does NOT: copy the look or the mark of any messaging app or shop system.
- * Related:  app/[locale]/join/instagram/page.js (its only user).
+ * Related:  app/[locale]/join/compare/page.js (its only user).
  * History:  MEH-4574 (creation, 24/12/2026).
  */
 import Image from "next/image";

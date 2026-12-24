@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * Module:   JoinFaqRow
- * Purpose:  One closed question of the FAQ lists on /join and /join/instagram.
+ * Purpose:  One closed question of the FAQ lists on /join and /join/compare.
  * Touches:  nothing: a native <details>.
  * Does NOT: own any words, or the FAQ on /about/for-businesses.
- * Related:  app/[locale]/join/page.js · app/[locale]/join/instagram/page.js
+ * Related:  app/[locale]/join/page.js · app/[locale]/join/compare/page.js
  * History:  MEH-4574 (moved here from join/page.js on its second use, 24/12/2026).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";

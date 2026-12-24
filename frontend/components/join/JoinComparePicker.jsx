@@ -2,13 +2,13 @@
 "use client";
 /**
  * Module:   JoinComparePicker
- * Purpose:  «מה כבר יש לכם?» on /join/instagram: two tabs, one comparison in
+ * Purpose:  «מה כבר יש לכם?» on /join/compare: two tabs, one comparison in
  *           view. Both are in the server's HTML, so search engines read both.
- *           /join/instagram#site opens the second one, to send to an owner who
+ *           /join/compare#site opens the second one, to send to an owner who
  *           already has an online shop.
  * Touches:  the URL hash (read on load and on hashchange; replaced on a tap).
  * Does NOT: own the words or the comparisons (the page passes them in).
- * Related:  components/ui/PillTabs.jsx · app/[locale]/join/instagram/page.js
+ * Related:  components/ui/PillTabs.jsx · app/[locale]/join/compare/page.js
  * History:  MEH-4574 (creation, 24/12/2026).
  */
 import { useEffect, useState } from "react";

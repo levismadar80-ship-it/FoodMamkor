@@ -393,7 +393,6 @@ duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
-duplicate	3	אינסטגרם או וואטסאפ
 duplicate	3	איפוס סיסמה
 duplicate	3	בחירת עיר
 duplicate	3	בטלו

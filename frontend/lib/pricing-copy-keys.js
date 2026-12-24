@@ -22,11 +22,11 @@
  */
 export const PRICING_COPY_KEYS = Object.freeze([
   "join.faq.a_cost",
-  // MEH-4574: the price answer of /join/instagram, from the newest price list.
-  "join.instagram.cost.early",
-  "join.instagram.cost.later",
-  "join.instagram.cost.base",
-  "join.instagram.site.rows.cost.ours",
+  // MEH-4574: the price answer of /join/compare, from the newest price list.
+  "join.compare_page.cost.early",
+  "join.compare_page.cost.later",
+  "join.compare_page.cost.base",
+  "join.compare_page.site.rows.cost.ours",
   "about_business.faq.cost.q",
   "about_business.faq.cost.a",
   "about_business.faq.revenue_model.a",

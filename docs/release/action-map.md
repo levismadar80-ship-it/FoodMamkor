@@ -784,7 +784,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:150` | `frontend/__tests__/title-pattern.test.js:180` | covered |
 | `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
-| `/join/instagram` | GAP | `frontend/__tests__/JoinInstagramPage.test.jsx:26` | covered |
+| `/join/compare` | GAP | `frontend/__tests__/JoinComparePage.test.jsx:26` | covered |
 | `/join/orders` | `frontend/e2e/flows/87-section-tabs-height.spec.ts:15` | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
 | `/join` | `frontend/e2e/flows/79-register-import-back.spec.ts:48` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:46` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageDetails.test.jsx:25` | covered |

@@ -1,5 +1,5 @@
 /**
- * /join/instagram (MEH-4574): the comparison with Instagram and WhatsApp as a
+ * /join/compare (MEH-4574): the comparison with Instagram and WhatsApp as a
  * page of its own, next to the one with the business's own site. Rendered with
  * the real he.json. What must hold: both comparisons are in the HTML and one is
  * in view, the other side wins some topics, and it leads to price and sign-up.
@@ -23,19 +23,19 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
-import JoinInstagramPage from "@/app/[locale]/join/instagram/page";
+import JoinComparePage from "@/app/[locale]/join/compare/page";
 import { latestPriceList } from "@/lib/pricing";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 
-const renderPage = async () => render(await JoinInstagramPage({ params: Promise.resolve({ locale: "he" }) }));
+const renderPage = async () => render(await JoinComparePage({ params: Promise.resolve({ locale: "he" }) }));
 
-const copy = he.join.instagram;
+const copy = he.join.compare_page;
 const SIDES = [["social", copy.social, copy.col_social], ["site", copy.site, copy.col_site]];
 
-describe("/join/instagram", () => {
-  beforeEach(() => window.history.replaceState(null, "", "/join/instagram"));
+describe("/join/compare", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/join/compare"));
 
-  it("opens on Instagram, keeps the own-site comparison in the HTML, and switches on a tap", async () => {
+  it("opens on the no-site comparison, keeps the own-site comparison in the HTML, and switches on a tap", async () => {
     await renderPage();
     expect(screen.getByTestId("join-compare-social")).toBeVisible();
     expect(screen.getByTestId("join-compare-site")).not.toBeVisible();
@@ -46,7 +46,7 @@ describe("/join/instagram", () => {
   });
 
   it("opens on the own-site comparison from a #site link", async () => {
-    window.history.replaceState(null, "", "/join/instagram#site");
+    window.history.replaceState(null, "", "/join/compare#site");
     await renderPage();
     expect(screen.getByTestId("join-compare-site")).toBeVisible();
     expect(screen.getByRole("tab", { name: copy.tab_site })).toHaveAttribute("aria-selected", "true");
@@ -80,7 +80,7 @@ describe("/join/instagram", () => {
 
   it("answers the price with its commission and links to the price list and sign-up", async () => {
     await renderPage();
-    const cost = screen.getByTestId("join-instagram-cost");
+    const cost = screen.getByTestId("join-compare-page-cost");
     // The numbers a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
     expect(cost).toHaveTextContent(`עמלה של ${list.subscriberCommission.paidBookingPercent}% בלבד`);
@@ -88,12 +88,12 @@ describe("/join/instagram", () => {
     expect(cost.textContent).not.toMatch(/[{}]/);
     // The price answer and the sign-up button share a section, so the price link is named.
     expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");
-    expect(screen.getByTestId("join-instagram-cta")).toHaveAttribute("href", "/register/producer");
-    expect(screen.getByTestId("join-instagram-hero-cta")).toHaveAttribute("href", "/register/producer");
+    expect(screen.getByTestId("join-compare-page-cta")).toHaveAttribute("href", "/register/producer");
+    expect(screen.getByTestId("join-compare-page-hero-cta")).toHaveAttribute("href", "/register/producer");
   });
 
   it.each([["/join", { rows: SHORT_ROWS, embedded: true }], ["/join/tools", {}]])("the block on %s links here", (_where, props) => {
     render(<JoinCompare {...props} />);
-    expect(screen.getByTestId("join-compare-full")).toHaveAttribute("href", "/join/instagram");
+    expect(screen.getByTestId("join-compare-full")).toHaveAttribute("href", "/join/compare");
   });
 });

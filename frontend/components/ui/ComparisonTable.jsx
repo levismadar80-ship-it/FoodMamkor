@@ -6,7 +6,7 @@
  *           stronger in that topic, so a row can go against us.
  * Touches:  nothing: a static component, words by props.
  * Does NOT: own any words, or list data (orders, users): that is another table.
- * Related:  app/[locale]/join/instagram/page.js (its first user).
+ * Related:  app/[locale]/join/compare/page.js (its first user).
  * History:  MEH-4574 (creation, 24/12/2026: three columns, as Shopify and
  *           Slack draw theirs on a phone too, Sapir «מה עושות החברות
  *           הגדולות»; in ui/ the same day, for every page that compares).

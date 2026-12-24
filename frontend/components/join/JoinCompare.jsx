@@ -17,7 +17,7 @@
  *           above, so this block adds no second copy of it. MEH-4024 (23/12):
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
  *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
- *           has a page of its own, /join/instagram; the other places link to it.
+ *           has a page of its own, /join/compare; the other places link to it.
  *           That page has its own rows and words (ui/ComparisonTable.jsx).
  */
 import { useTranslations } from "next-intl";
@@ -39,7 +39,7 @@ export const COMPARE_ROWS = ["seen", "prices", "hours", "orders", "reviews", "op
 export const SHORT_ROWS = ["seen", "prices", "orders"];
 
 /** The comparison's own page (MEH-4574). */
-export const JOIN_INSTAGRAM_PATH = "/join/instagram";
+export const JOIN_COMPARE_PATH = "/join/compare";
 
 /** How many rows are in view before «עוד N הבדלים». */
 const OPEN_ROWS = 3;
@@ -81,7 +81,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   const fullLink = (
     <p className="mt-2">
       <Link
-        href={JOIN_INSTAGRAM_PATH}
+        href={JOIN_COMPARE_PATH}
         data-testid="join-compare-full"
         className="tap-area rounded font-semibold text-primary underline underline-offset-4 focus-ring"
       >

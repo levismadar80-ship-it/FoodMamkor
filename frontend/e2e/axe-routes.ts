@@ -73,7 +73,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/join/orders",
       "/join/group-buys",
       "/join/tools",
-      "/join/instagram",
+      "/join/compare",
       "/join/check",
       "/accessibility",
       "/terms",

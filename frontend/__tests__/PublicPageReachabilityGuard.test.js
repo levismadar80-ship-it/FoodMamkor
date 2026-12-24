@@ -101,7 +101,7 @@ const ROUTES = {
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   // MEH-4574: the comparison's own page, linked from the block on /join and /join/tools.
-  "/join/instagram": { kind: "indexed", linkedFrom: ["components/join/JoinCompare.jsx", "href={JOIN_INSTAGRAM_PATH}"] },
+  "/join/compare": { kind: "indexed", linkedFrom: ["components/join/JoinCompare.jsx", "href={JOIN_COMPARE_PATH}"] },
   // MEH-4619: one page per food type, linked from the row at the bottom of /join.
   "/join/for/[type]": { kind: "family", sitemap: "joinTypePath(t.slug)", linkedFrom: ["components/join/JoinTypeLinks.jsx", "joinTypePath(type.slug)"] },
   // MEH-4407: the presence check. MEH-4619 (22/12): indexed, linked from the
