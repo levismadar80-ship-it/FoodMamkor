@@ -87,6 +87,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {unknown} user @param {boolean} unreachable */
+const isSessionUnknown = (user, unreachable) => !user && unreachable;
+
+/** @param {string} view @param {boolean} authLoading */
+const isWaiting = (view, authLoading) =>
+  view === VIEW.LOADING || (view === VIEW.READY && authLoading);
+
 export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
   const tReg = useTranslations("auth.register.producer");
@@ -334,7 +341,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-3256 (D8): wait for the session before choosing a form, or a
   // signed-in owner sees the new-account form flash first.
-  if (view === VIEW.LOADING || (view === VIEW.READY && authLoading)) {
+  if (isWaiting(view, authLoading)) {
     return (
       <Shell>
         <BrandLoader label={t("loading")} testId="owner-invite-loading" className="min-h-0 py-8" />
@@ -378,7 +385,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-4467: signed in, but the server could not confirm it: a retry, not the
   // new-account form.
-  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  if (isSessionUnknown(user, authUnreachable)) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
 
   return (
     <Shell

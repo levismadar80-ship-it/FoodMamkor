@@ -81,6 +81,11 @@ function QueryReader({ onRead }) {
 const NO_QUERY = new URLSearchParams();
 const noSubscribe = () => () => {};
 
+/** A blocked account cannot get past this form: say who to write to. @param {{ blocked: boolean, text: string }} props */
+function LoginErrorText({ blocked, text }) {
+  return blocked ? <BlockedAccountMessage /> : text;
+}
+
 function LoginPageBody() {
   const t = useTranslations("auth.login");
   // MEH-848: shared generic error copy (collapsed from auth.login.generic_error).
@@ -494,7 +499,7 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {blocked ? <BlockedAccountMessage /> : error}
+              <LoginErrorText blocked={blocked} text={error} />
             </InlineMessage>
           )}
 

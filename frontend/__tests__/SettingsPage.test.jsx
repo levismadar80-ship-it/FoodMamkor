@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import SettingsPage from "@/app/[locale]/settings/page";
 // The mocked module — imported so the password test can assert the exact
 // request PasswordChangeCard issues (vi.mock below replaces the real client).
@@ -491,7 +491,7 @@ describe("Changing the email from inside the profile form", () => {
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
     mockUpdateProfile.mockClear();
     render(<SettingsPage />);
-    fireEvent.click(screen.getByTestId("email-change").querySelector("button"));
+    fireEvent.click(within(screen.getByTestId("email-change")).getByRole("button"));
     expect(document.querySelector("form form")).toBeNull();
 
     const email = document.getElementById("email-change-new");

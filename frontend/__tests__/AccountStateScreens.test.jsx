@@ -64,6 +64,9 @@ beforeEach(() => {
   api.patch.mockResolvedValue({ data: {} });
 });
 
+/** These fields have no test id, and two of them share a label. @param {string} id */
+const byId = (id) => document.getElementById(id);
+
 describe("sign-in", () => {
   const signIn = async (error) => {
     auth.login.mockRejectedValue(error);
@@ -106,26 +109,26 @@ describe("the mail did not come", () => {
   it("sign-up: the inbox screen shows the address and goes back to the filled form", async () => {
     auth.register.mockResolvedValue({});
     show(<RegisterClient />);
-    const name = document.getElementById("register-name");
+    const name = byId("register-name");
     fireEvent.change(name, { target: { value: "דנה" } });
-    fireEvent.change(document.getElementById("register-email"), { target: { value: "dana@exmaple.com" } });
+    fireEvent.change(byId("register-email"), { target: { value: "dana@exmaple.com" } });
     fireEvent.change(screen.getByTestId("register-password"), { target: { value: "long-enough-1" } });
     fireEvent.click(screen.getByTestId("register-terms"));
-    fireEvent.submit(name.closest("form"));
+    fireEvent.submit(name);
     expect(await screen.findByTestId("sent-address")).toHaveTextContent("dana@exmaple.com");
     fireEvent.click(screen.getByTestId("sent-address-edit"));
-    expect(document.getElementById("register-email")).toHaveValue("dana@exmaple.com");
-    expect(document.getElementById("register-email")).toHaveFocus();
-    expect(document.getElementById("register-name")).toHaveValue("דנה");
+    expect(byId("register-email")).toHaveValue("dana@exmaple.com");
+    expect(byId("register-email")).toHaveFocus();
+    expect(byId("register-name")).toHaveValue("דנה");
 
     // The same address again: no second mail exists for it, and a second
     // request would break the first mail's link. Only a corrected one is sent.
-    fireEvent.submit(document.getElementById("register-email").closest("form"));
+    fireEvent.submit(byId("register-email"));
     await screen.findByTestId("sent-address");
     expect(auth.register).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByTestId("sent-address-edit"));
-    fireEvent.change(document.getElementById("register-email"), { target: { value: "dana@example.com" } });
-    fireEvent.submit(document.getElementById("register-email").closest("form"));
+    fireEvent.change(byId("register-email"), { target: { value: "dana@example.com" } });
+    fireEvent.submit(byId("register-email"));
     await waitFor(() => expect(auth.register).toHaveBeenCalledTimes(2));
     expect(auth.register.mock.calls[1][0].email).toBe("dana@example.com");
   });
@@ -148,7 +151,7 @@ describe("settings: changing the password", () => {
     // asked for a password, not for "the requirements".
     expect(screen.getByText(S.password.new_empty)).toBeInTheDocument();
     expect(screen.getByText(S.password.confirm_empty)).toBeInTheDocument();
-    expect(document.getElementById("sec-current")).toHaveFocus();
+    expect(byId("sec-current")).toHaveFocus();
     // Closed and opened again, the form starts quiet.
     fireEvent.click(screen.getByRole("button", { name: S.common.cancel }));
     fireEvent.click(screen.getByRole("button", { name: S.password.heading }));
@@ -158,15 +161,15 @@ describe("settings: changing the password", () => {
   it("a wrong current password is said on that field, until it is retyped", async () => {
     api.patch.mockRejectedValue(refused(403, "הסיסמה הנוכחית שגויה"));
     open();
-    fireEvent.change(document.getElementById("sec-current"), { target: { value: "wrong" } });
-    fireEvent.change(document.getElementById("pw-new"), { target: { value: "long-enough-1" } });
-    fireEvent.change(document.getElementById("sec-confirm"), { target: { value: "long-enough-1" } });
+    fireEvent.change(byId("sec-current"), { target: { value: "wrong" } });
+    fireEvent.change(byId("pw-new"), { target: { value: "long-enough-1" } });
+    fireEvent.change(byId("sec-confirm"), { target: { value: "long-enough-1" } });
     // The new password counts as valid once its own check has settled.
-    await waitFor(() => {
+    await vi.waitUntil(() => {
       fireEvent.click(screen.getByRole("button", { name: S.password.submit_cta }));
-      expect(api.patch).toHaveBeenCalled();
+      return api.patch.mock.calls.length > 0;
     }, { timeout: 3000 });
-    const field = document.getElementById("sec-current");
+    const field = byId("sec-current");
     await waitFor(() => expect(field).toHaveAccessibleDescription("הסיסמה הנוכחית שגויה"));
     expect(field).toHaveFocus();
     fireEvent.change(field, { target: { value: "other" } });
@@ -211,9 +214,9 @@ describe("deleting the account", () => {
     await screen.findByTestId("delete-business-failed");
     expect(screen.getByRole("button", { name: S.danger_zone.submit_cta })).toBeDisabled();
     // Enter in a field submits the form too: the same gate must hold there.
-    fireEvent.change(document.getElementById("danger-email"), { target: { value: CUSTOMER.email } });
-    fireEvent.change(document.getElementById("danger-password"), { target: { value: "x" } });
-    fireEvent.submit(document.getElementById("danger-email").closest("form"));
+    fireEvent.change(byId("danger-email"), { target: { value: CUSTOMER.email } });
+    fireEvent.change(byId("danger-password"), { target: { value: "x" } });
+    fireEvent.submit(byId("danger-email"));
     expect(auth.deleteAccount).not.toHaveBeenCalled();
     api.get.mockResolvedValue({ data: { name: "מאפיית הגליל" } });
     fireEvent.click(screen.getByRole("button", { name: he.error.retry }));

@@ -66,6 +66,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {any} user */
+const ownsBusiness = (user) => Boolean(user && (user.producer_id || user.is_producer));
+
+/** @param {unknown} user @param {boolean} unreachable @param {string} view */
+const isSessionUnknown = (user, unreachable, view) =>
+  !user && unreachable && [VIEW.CLAIMED, VIEW.READY].includes(view);
+
 export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
@@ -283,12 +290,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   // One predicate for both the claimed view and the signed-in form below.
-  const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
+  const hasBusiness = ownsBusiness(user);
 
   // MEH-4467: signed in, but the server could not confirm it: a retry, not the
   // guest's «sign in» or «open an account».
-  const sessionUnknown = !user && authUnreachable;
-  if (sessionUnknown && (view === VIEW.CLAIMED || view === VIEW.READY)) {
+  if (isSessionUnknown(user, authUnreachable, view)) {
     return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
   }
 

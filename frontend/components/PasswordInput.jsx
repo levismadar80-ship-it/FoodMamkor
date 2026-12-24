@@ -52,6 +52,18 @@ import Pressable from "@/components/ui/Pressable";
 
 const HIBP_DEBOUNCE_MS = 500;
 
+/** @param {boolean} invalid */
+const borderOf = (invalid) => (invalid ? "border-error" : "border-control");
+
+/** @param {string} inputId @param {string} [error] */
+const errorIdOf = (inputId, error) => (error ? `${inputId}-error` : undefined);
+
+/** @param {{ id?: string, children?: import("react").ReactNode }} props */
+function FieldError({ id, children }) {
+  if (!children) return null;
+  return <p id={id} className="mt-1.5 text-xs text-error">{children}</p>;
+}
+
 /** @param {{ name?: string, id?: string, value?: string, onChange?: (e: import("react").ChangeEvent<HTMLInputElement>) => void, showCurrentPasswordReuse?: boolean, placeholder?: string, ariaLabel?: string, required?: boolean, autoComplete?: string, onValidityChange?: (valid: boolean) => void, testId?: string, invalid?: boolean, error?: string }} props */
 export default function PasswordInput({
   name = "password",
@@ -169,9 +181,9 @@ export default function PasswordInput({
           required={required}
           autoComplete={autoComplete}
           aria-invalid={invalid || undefined}
-          aria-describedby={error ? `${inputId}-error` : undefined}
+          aria-describedby={errorIdOf(inputId, error)}
           dir="ltr"
-          className={`w-full min-h-touch border ${invalid ? "border-error" : "border-control"} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
+          className={`w-full min-h-touch border ${borderOf(invalid)} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
         <Pressable
           type="button"
@@ -190,11 +202,7 @@ export default function PasswordInput({
         </Pressable>
       </div>
 
-      {error && (
-        <p id={`${inputId}-error`} className="mt-1.5 text-xs text-error">
-          {error}
-        </p>
-      )}
+      <FieldError id={errorIdOf(inputId, error)}>{error}</FieldError>
 
       {/* Checklist — only render once the user starts typing so the form
           doesn't show "failing" tiles before any input. aria-live keeps
