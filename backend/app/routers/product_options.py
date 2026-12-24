@@ -239,9 +239,7 @@ def set_product_option_groups(
             db.refresh(product, with_for_update={"of": Product})
             now = [g["id"] for g in product_options.dish_groups(product)]
             # The form sends the library's order, the dish may hold another one.
-            body = merge_with_newer(
-                body, {"group_ids": now}, unordered=("group_ids",)
-            )
+            body = merge_with_newer(body, {"group_ids": now}, unordered=("group_ids",))
         if "group_ids" in body.model_fields_set or not body.seen:
             product_options.set_product_groups(db, product, body.group_ids)
     except product_options.OptionRefused as refused:
