@@ -72,8 +72,8 @@ def buyer_pay_lines(p: Prepay, code: str, price: str) -> list[str]:
 
 
 def business_pay_line(p: Prepay, code: str, price: str) -> str:
-    """The business's reservation email, in place of «בקופה אומרים את הקוד
-    ומשלמים X ₪» — a business that asks for money ahead checks it arrived."""
+    """The business's reservation email, in place of «הלקוחות יגידו אותו
+    בקופה וישלמו X ₪» — a business that asks for money ahead checks it arrived."""
     if p.deposit:
         return (
             f"קוד האיסוף: {code}. הסל עולה {price} {MARKET.currency_symbol}. ביקשנו לשלם מקדמה בקישור "

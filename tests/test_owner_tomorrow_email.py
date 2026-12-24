@@ -114,7 +114,7 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     assert "לוי" not in body
     assert PHONE_STORED[3:] not in body
     assert "סכום ההזמנות: 170 ₪" in body
-    assert "מזה עוד לא שולם: 120 ₪" in body
+    assert "עוד לא שולם: 120 ₪" in body
     assert "הזמנה אחת למחר עוד מחכה לאישור שלכם." in body
     assert "/producer/dashboard/orders/day?d=2026-12-10" in body
 

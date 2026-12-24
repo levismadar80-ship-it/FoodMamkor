@@ -69,7 +69,7 @@ def send_business_reservation_email(
         + (
             business_pay_line(m.prepay, m.pickup_code, shekels_text(m.total_agorot))
             if m.prepay
-            else f"קוד האיסוף: {m.pickup_code}. בקופה אומרים את הקוד ומשלמים "
+            else f"קוד האיסוף: {m.pickup_code}. הלקוחות יגידו אותו בקופה וישלמו "
             f"{shekels_text(m.total_agorot)} {MARKET.currency_symbol}."
         )
         + "\n"

@@ -116,7 +116,7 @@ def test_a_real_reservation_sends_both_emails_with_the_prepay_lines(
     assert f"כתבו את הקוד {code}" in mine
     (theirs,) = [b for to, _s, b in outbox if to == "owner@example.com"]
     assert f"קוד האיסוף: {code}. ביקשנו לשלם מראש 30 ₪ בקישור התשלום שלכם" in theirs
-    assert "בקופה אומרים את הקוד ומשלמים" not in theirs
+    assert "יגידו אותו בקופה וישלמו" not in theirs
 
 
 # --- 2. the business's reservation email ---------------------------------------
@@ -139,7 +139,7 @@ def _business(prepay):
 
 
 def test_the_business_email_drops_the_counter_line_when_paid_ahead():
-    assert "בקופה אומרים את הקוד ומשלמים 15 ₪." in _business(None)
+    assert "יגידו אותו בקופה וישלמו 15 ₪." in _business(None)
     deposit = _business(prepay_from_info(DEPOSIT))
     assert "ביקשנו לשלם מקדמה בקישור התשלום שלכם" in deposit
     assert "את היתרה גובים בקופה." in deposit
