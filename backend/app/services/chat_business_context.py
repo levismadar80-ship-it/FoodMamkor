@@ -322,7 +322,13 @@ def _price(p: Any) -> str | None:
     if span is None:
         return None
     low, high = span
-    return _amount_words(low) if low == high else f"{_amount_words(low)} עד {_amount_words(high)}"
+    if high is None:
+        return f"החל מ-{_amount_words(low)}"
+    return (
+        _amount_words(low)
+        if low == high
+        else f"{_amount_words(low)} עד {_amount_words(high)}"
+    )
 
 
 def _size_line(size: Any) -> dict[str, Any]:

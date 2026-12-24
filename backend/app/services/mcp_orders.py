@@ -164,9 +164,21 @@ def _settings_if_ordering(
 
 def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
     low, high = product["price_min_agorot"], product["price_max_agorot"]
-    # Each size already carries the price an order would store for it.
+    # A size carries the price an order would store for it: with no price of its
+    # own that is the top of the product's range (unit_price), and the range is
+    # what the page shows.
     span = price_span(
-        low, high, ((v["price_agorot"], v["in_stock"]) for v in product["variants"])
+        low,
+        high,
+        (
+            (
+                None
+                if v["price_is_estimate"] and v["price_agorot"] == max(low, high)
+                else v["price_agorot"],
+                v["in_stock"],
+            )
+            for v in product["variants"]
+        ),
     )
     low, high = span or (low, high)
     out = {

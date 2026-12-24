@@ -224,10 +224,11 @@ def price_span(
     low: Amount | None,
     high: Amount | None,
     sizes: Iterable[tuple[Amount | None, bool]],
-) -> tuple[Amount, Amount] | None:
+) -> tuple[Amount, Amount | None] | None:
     """The lowest and highest price a customer can pay for a product, or None
     when no price is known. `sizes` is (own price, in stock) per size; a size
-    with no price of its own takes the product's. As on the page
+    with no price of its own takes the product's; when there is none either, the
+    highest is None: only «from» the lowest is known. As on the page
     (variantPrice, frontend/lib/product-variants.js): sizes that are out count
     only when all of them are."""
     every = list(sizes)
@@ -235,7 +236,9 @@ def price_span(
     owns = open_sizes or [own for own, _ in every] or [None]
     lows = [p for p in (low if own is None else own for own in owns) if p is not None]
     highs = [p for p in (high if own is None else own for own in owns) if p is not None]
-    return (min(lows), max(highs)) if lows and highs else None
+    if not lows or not highs:
+        return None
+    return min(lows), max(highs) if len(highs) == len(owns) else None
 
 
 # ---------------------------------------------------------------- parity

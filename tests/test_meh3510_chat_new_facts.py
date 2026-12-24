@@ -156,6 +156,20 @@ def test_a_product_sold_in_sizes_reaches_the_chat_with_every_size(db):
     assert "sizes_or_flavours" not in items["לחם"]
 
 
+def test_a_size_with_no_price_makes_the_price_a_from_price(db):
+    p = make_producer(db, name="מאפיית הדגמה")
+    box = Product(producer_id=p.id, name="מארז")
+    box.variants = [
+        ProductVariant(name="קטן", price_agorot=5500, position=0),
+        ProductVariant(name="גדול", position=1),
+    ]
+    db.add(box)
+    db.commit()
+    db.refresh(p)
+    [item] = ctx.facts(p, "מה יש?")["products"]
+    assert item["price"] == "החל מ-55.00 ₪"
+
+
 # ---------- activities ----------
 
 

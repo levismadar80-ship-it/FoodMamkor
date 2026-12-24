@@ -155,7 +155,7 @@ _PRODUCT: Docs = {
     "products[].description": "Its description, shortened.",
     "products[].price": "Its price; null when the business shows none.",
     "products[].price.min": "Lowest price in shekels, over the sizes in stock.",
-    "products[].price.max": "Highest price in shekels, over the sizes in stock; equals min when one price.",
+    "products[].price.max": "Highest price in shekels, over the sizes in stock; equals min when one price, null when a size has no price yet.",
     "products[].price.currency": "Always ILS.",
     "products[].price.unit": "What the price is per (unit, kg, pack...).",
     "products[].allergens": (

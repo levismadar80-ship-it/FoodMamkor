@@ -314,10 +314,22 @@ def test_a_product_sold_in_sizes_shows_its_dearest_size(flag_on, client, db):
         (50, 60, [(None, True), (None, True)], (50, 60)),
         (50, 50, [(None, True), (80, True)], (50, 80)),
         (50, 50, [(60, False), (80, False)], (60, 80)),
-        (None, None, [(None, True), (80, True)], (80, 80)),
+        (None, None, [(None, True), (80, True)], (80, None)),
         (None, None, [(None, True)], None),
         (None, None, [], None),
     ],
 )
 def test_price_span(low, high, sizes, expected):
     assert price_span(low, high, sizes) == expected
+
+
+def test_a_range_stays_a_range_when_its_sizes_have_no_price(flag_on, client, db):
+    producer, box = _shop(db)
+    box.price_min, box.price_max = 40, 60
+    box.variants = [
+        ProductVariant(name="רגיל", position=0),
+        ProductVariant(name="חריף", position=1),
+    ]
+    db.commit()
+    [row] = _ok(client, "get_order_menu", {"slug": producer.slug})["products"]
+    assert (row["price_ils"], row["price_max_ils"]) == (40, 60)
