@@ -20,7 +20,7 @@ import SHARED from "@/lib/server-constants.json";
 export const CODE_DIGITS = SHARED.one_time_code_digits;
 
 /** @param {string} text */
-export const codeDigits = (text) => text.replace(/\D/g, "").slice(0, CODE_DIGITS);
+const codeDigits = (text) => text.replace(/\D/g, "").slice(0, CODE_DIGITS);
 
 /**
  * Everything else (`label`, `size`, `id`, `className`…) goes to ui/Input.
