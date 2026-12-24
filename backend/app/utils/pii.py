@@ -16,13 +16,13 @@ def mask_phone(phone: str | None) -> str:
     return f"***{digits[-4:]}"
 
 
-def mask_email(email: str | None) -> str:
+def mask_email_for_log(email: str | None) -> str:
     """An address for a log line: its domain only (MEH-1613). The part before
     the @ is often a person's full name, so it is never shown."""
     if not email:
         return "<no-recipient>"
-    _, _, domain = email.rpartition("@")
-    return f"***@{domain}" if domain else "***"
+    _, at, domain = email.rpartition("@")
+    return f"***@{domain}" if at and domain else "***"
 
 
 # ---------------------------------------------------------------------------

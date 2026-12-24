@@ -31,6 +31,7 @@ MEH-440-followup hardening on top of the verbatim port:
 
 from typing import Any, cast, TYPE_CHECKING
 import logging
+import re
 import time
 import uuid
 from urllib.parse import urlsplit
@@ -57,12 +58,18 @@ _APPLE_JWKS_CACHE: dict[str, Any] = {"keys": None, "fetched_at": None}
 _APPLE_JWKS_TTL_SECONDS = 3600
 
 
+# lh3…lh6. Not every *.googleusercontent.com: customers' servers are there too.
+_GOOGLE_PHOTO_HOST = re.compile(r"lh\d\.googleusercontent\.com\Z")
+
+
 def _is_google_photo(url: str) -> bool:
     """An https address on Google's photo host: the server fetches nothing else
     here, whatever the sign-in data says."""
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    return parts.scheme == "https" and host.endswith(".googleusercontent.com")
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # e.g. a broken IPv6 host
+        return False
+    return parts.scheme == "https" and bool(_GOOGLE_PHOTO_HOST.match(parts.netloc))
 
 
 def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
@@ -111,9 +118,11 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
         url = cast(str | None, result["secure_url"])
         schedule_mirror(url)  # MEH-4190
         return url
-    except Exception:
-        logger.exception(
-            "Failed to re-host Google avatar — login continues without avatar"
+    except Exception as exc:  # noqa: BLE001 — a photo never blocks sign-in
+        # The type only: an httpx error prints the address of her photo.
+        logger.warning(
+            "Failed to re-host Google avatar (%s), sign-in continues without it",
+            type(exc).__name__,
         )
         return None
 

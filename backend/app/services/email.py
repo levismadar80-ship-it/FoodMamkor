@@ -45,7 +45,7 @@ from app.services.outbound_guard import (
     scheduled_send_blocked,
 )
 from app.services.resend_client import configure_resend
-from app.utils.pii import mask_email
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ def _kind_tag(kind: str | None) -> list[dict[str, str]]:
 _missing_key_reported = False
 
 
-_mask = mask_email
+_mask = mask_email_for_log
 
 
 _RESERVED_DOMAINS = frozenset({"example.com", "example.net", "example.org"})

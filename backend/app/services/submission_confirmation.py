@@ -21,8 +21,8 @@ honour it. The body invites the owner to "פשוט להשיב למייל הזה"
 (config.py:88 — `.online` until MEH-2123; either way it is a `noreply` mailbox,
 which is what makes the point) and Phase 0 found NO reply-to configured in the
 backend. Sending this copy from that address would promise a channel that
-bounces. Every send therefore sets an explicit reply-to (ruling 18/08), which
-`send_email` gained an optional parameter for.
+bounces. Since MEH-4467 every email we send carries that reply address by
+default (services/email.py SUPPORT_REPLY_TO), this one included.
 
 MEH-2112 shipped that reply-to as `support@mehamakor.online` — an address
 chosen to match the dashboard's support modal, which was itself promising the

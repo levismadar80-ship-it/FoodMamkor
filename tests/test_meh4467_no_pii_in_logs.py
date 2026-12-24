@@ -64,7 +64,7 @@ def _leaks(source: str) -> list[tuple[int, str]]:
         ('logger.info("x %s", user.email)', 1),
         ('logger.info(f"x {phone}")', 1),
         ('logger.info("x %s", msg.name)', 1),
-        ('logger.info("x %s", mask_email(user.email))', 0),
+        ('logger.info("x %s", mask_email_for_log(user.email))', 0),
         ('logger.info("x %s", phone[-4:])', 0),
         ('logger.info("x %s", template.name)', 0),
         ('logger.info("x %s", bool(user.phone))', 0),

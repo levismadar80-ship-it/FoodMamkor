@@ -47,6 +47,9 @@ def test_the_newsletter_welcome_has_a_one_click_unsubscribe(monkeypatch):
         "https://169.254.169.254/latest/meta-data",
         "https://googleusercontent.com.evil.example/a.jpg",
         "https://evilgoogleusercontent.com/a.jpg",
+        "https://9.8.7.6.bc.googleusercontent.com/a.jpg",
+        "https://lh3.googleusercontent.com@evil.example/a.jpg",
+        "https://[::1].googleusercontent.com/a.jpg",
     ],
 )
 def test_a_profile_photo_is_fetched_from_google_only(url, monkeypatch):
