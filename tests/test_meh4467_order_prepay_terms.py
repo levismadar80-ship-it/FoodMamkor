@@ -1,0 +1,128 @@
+"""MEH-4467: an order keeps how it is paid from the moment the business takes
+it on, so a business that stopped taking money ahead since does not hide that
+the buyer may have paid (Sapir 24/12/2026).
+"""
+
+import pytest
+from sqlalchemy.exc import IntegrityError
+
+from _test_meh3263_order_route__common import Shop, stored_order
+from _test_meh3263_order_route__common import flag_on  # noqa: F401
+from app.models.product_orders import ProductOrder
+from app.services import product_order_actions as actions
+from app.services import product_order_create as create_module
+from app.services import product_order_outbox as outbox
+from app.services.product_order_state import Actor, apply_transition
+
+BUSINESS = Actor("business")
+CUSTOMER = Actor("customer")
+TOKEN = "p" * 43
+LINK = "https://www.bitpay.co.il/app/me/ABCDEF"
+
+
+def _info(timing, link=None):
+    return {"methods": ["bit"], "timing": timing, "note": None, "link": link}
+
+
+COUNTER = _info("on_pickup")
+
+
+def _taken_on(db, info):
+    """An order the business confirmed while it was paid as `info` says."""
+    shop = Shop(db)
+    shop.producer.payment_info = info
+    order = stored_order(
+        db, shop, "pending", status_token_hash=create_module.token_hash(TOKEN)
+    )
+    apply_transition(db, order, "confirmed", BUSINESS)
+    db.commit()
+    return shop, order
+
+
+def _pays(db, shop, info):
+    shop.producer.payment_info = info
+    db.commit()
+
+
+@pytest.mark.parametrize(
+    ("info", "kept"),
+    [
+        (_info("advance", LINK), "advance"),
+        (_info("deposit"), "deposit"),
+        (COUNTER, "counter"),
+        (None, "counter"),
+    ],
+)
+def test_the_order_keeps_the_terms_it_was_taken_on_under(db, info, kept):
+    _shop, order = _taken_on(db, info)
+    db.expire_all()
+    assert db.get(ProductOrder, order.id).prepay_timing == kept
+
+
+def test_an_order_not_taken_on_keeps_none(db):
+    shop = Shop(db)
+    shop.producer.payment_info = _info("advance", LINK)
+    order = stored_order(db, shop, "pending")
+    apply_transition(db, order, "declined", BUSINESS)
+    assert order.prepay_timing is None
+
+
+@pytest.mark.parametrize("today", [None, COUNTER])
+@pytest.mark.parametrize("info", [_info("advance", LINK), _info("deposit")])
+def test_the_buyers_page_still_says_whom_to_ask(client, db, flag_on, info, today):  # noqa: F811
+    shop, order = _taken_on(db, info)
+    _pays(db, shop, today)
+    actions.business_simple_move(db, order.id, BUSINESS, "cancelled", None)
+    db.commit()
+    res = client.post("/product-orders/status", json={"token": TOKEN})
+    assert res.status_code == 200, res.text
+    assert res.json()["refund_note"] is True
+
+
+@pytest.mark.parametrize(
+    ("info", "line"),
+    [
+        (_info("advance", LINK), outbox.CUSTOMER_CANCEL_MAYBE),
+        (_info("deposit"), outbox.CUSTOMER_CANCEL_DEPOSIT),
+    ],
+)
+def test_the_business_still_reads_what_to_return(db, info, line):
+    shop, order = _taken_on(db, info)
+    _pays(db, shop, None)
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    assert outbox.refund_line(db, order, shop.producer) == f"\n{line}"
+
+
+def test_an_order_always_paid_at_pickup_says_nothing(db):
+    shop, order = _taken_on(db, COUNTER)
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    assert outbox.refund_line(db, order, shop.producer) == ""
+
+
+def test_an_order_from_before_the_column_reads_todays_settings(db):
+    shop, order = _taken_on(db, COUNTER)
+    order.prepay_timing = None
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    assert outbox.refund_line(db, order, shop.producer) == ""
+    _pays(db, shop, _info("advance", LINK))
+    line = outbox.refund_line(db, order, shop.producer)
+    assert line == f"\n{outbox.CUSTOMER_CANCEL_MAYBE}"
+
+
+def test_a_changed_order_keeps_the_terms_of_the_day_it_was_agreed(db):
+    # The buyer is asked to pay only once she accepted the change.
+    shop = Shop(db)
+    order = stored_order(db, shop, "pending")
+    apply_transition(db, order, "change_proposed", BUSINESS)
+    assert order.prepay_timing is None
+    _pays(db, shop, _info("deposit"))
+    apply_transition(db, order, "confirmed", CUSTOMER)
+    assert order.prepay_timing == "deposit"
+
+
+def test_the_column_refuses_an_unknown_value(db):
+    _shop, order = _taken_on(db, None)
+    order.prepay_timing = "on_pickup"
+    with pytest.raises(IntegrityError):
+        db.flush()
+    db.rollback()

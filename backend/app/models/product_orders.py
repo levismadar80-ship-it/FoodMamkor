@@ -535,6 +535,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             "proposed_total_agorot >= 0",
             name="ck_product_orders_amounts",
         ),
+        CheckConstraint(
+            "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
+            name="product_orders_prepay_timing_check",
+        ),
     )
 
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
@@ -607,6 +611,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
     paid_at = Column(UtcDateTime, nullable=True)
+    # Sapir 24/12/2026: how the order is paid, as the business had it set when
+    # it took the order on (models/rescue.RESERVATION_TIMINGS). NULL = not
+    # taken on, or before the column. Written only by product_order_state.
+    prepay_timing = Column(String(10), nullable=True)
     # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
     # day-before WhatsApp; NULL = no confirmation. Written once, only by
     # services/product_order_arrival.py. Not a status: the order stays where

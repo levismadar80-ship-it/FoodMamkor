@@ -1188,6 +1188,7 @@ product_order_payments.created_at	orders	when the business logged the payment
 product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
+product_orders.prepay_timing	orders	an order from a business (the payment terms it had when it took the order on)
 product_orders.arrival_confirmed_at	orders	an order from a business (when the buyer confirmed she is coming to pick it up)
 product_orders.arrival_asked_at	orders	an order from a business (when the day-before WhatsApp with the answer buttons went out)
 product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)

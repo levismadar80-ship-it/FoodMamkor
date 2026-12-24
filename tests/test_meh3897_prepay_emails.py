@@ -562,6 +562,22 @@ def test_a_reservation_keeps_the_terms_it_was_made_under(
     assert _order(db, deposit["id"]).prepay_timing == "deposit"
 
 
+def test_a_bag_paid_ahead_without_a_link_keeps_its_terms(
+    client, db, shop, rescue_on, outbox
+):
+    # A Bit number or a call is paying ahead too; the business then went back
+    # to paying at pickup.
+    _pay(db, shop["producer"].id, {**ADVANCE, "link": None})
+    offer = _seed_offer(db, shop["location"])
+    buyer, order = _reserve(client, db, offer, "t-nolink@example.com")
+    assert _order(db, order["id"]).prepay_timing == "advance"
+    _pay(db, shop["producer"].id, COUNTER)
+    outbox.clear()
+    client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(buyer))
+    ((_s, body),) = [(s, b) for to, s, b in outbox if to == "owner@example.com"]
+    assert "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם" in body
+
+
 def test_a_link_removed_after_reserving_still_gets_the_refund_note(
     client, db, shop, rescue_on, outbox
 ):
