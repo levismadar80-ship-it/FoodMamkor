@@ -61,7 +61,6 @@ import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
-import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 

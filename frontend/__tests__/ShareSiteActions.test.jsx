@@ -52,7 +52,6 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 import { GET as shareRedirect } from "@/app/[locale]/share/route";
 import Footer from "@/components/Footer";
 import RegistrationCta from "@/components/RegistrationCta";
-import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 
 const SHARE = "שתפו";

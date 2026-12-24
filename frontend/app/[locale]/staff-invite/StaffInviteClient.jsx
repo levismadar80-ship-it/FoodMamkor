@@ -87,6 +87,12 @@ function useInviteToken(tokenFromPath) {
   return token;
 }
 
+/** Whose team and which address, or "" when the preview could not be read. */
+function sentToLine(t, preview) {
+  if (preview?.status !== "ok" || !preview.data) return "";
+  return t("sent_to", { business: preview.data.business_name, email: isolate(preview.data.invited_email) });
+}
+
 /** @param {{ tokenFromPath?: string | null }} props */
 export default function StaffInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("staff_invite");
@@ -118,10 +124,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     );
   }
 
-  const sentTo =
-    preview?.status === "ok" && preview.data
-      ? t("sent_to", { business: preview.data.business_name, email: isolate(preview.data.invited_email) })
-      : "";
+  const sentTo = sentToLine(t, preview);
   const intro = sentTo ? `${t("intro")} ${sentTo}` : t("intro");
 
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
