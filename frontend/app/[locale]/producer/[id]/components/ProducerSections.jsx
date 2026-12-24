@@ -38,6 +38,7 @@ import { revealSection } from "../lib/reveal-section";
 import useIsraelToday from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
+import { MenuFailed } from "@/components/public/OrderErrors";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -423,6 +424,7 @@ export default function ProducerSections({
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
           </div>
+          {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
           {/* MEH-3585: said ONCE for the list, not on every product sheet —
               and only while at least one product has no allergen answer. */}
           {producer.products?.some((p) => !allergensDeclared(p)) && (
