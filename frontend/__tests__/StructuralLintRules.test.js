@@ -170,6 +170,9 @@ describe("structural/failed-is-not-missing", () => {
     'api.post("/c").catch(() => live && setCheck("invalid"));',
     `${words}api.get("/g").then((r) => setGb(r.data), () => setGb(null));`,
     'const a = !producer && t("invalid.title");\nread().catch(function () { setProducer(null); });',
+    // an error named and never read; the owner's edit screens
+    'api.get("/e").catch((err) => setNotFound(true));',
+    'api.get("/e").catch(() => setError(tApi("recipe_not_found")));',
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["missing"]);
   });

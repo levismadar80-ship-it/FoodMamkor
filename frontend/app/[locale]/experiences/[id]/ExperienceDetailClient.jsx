@@ -123,11 +123,11 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     api
       .get(`/experiences/${id}`)
       .then((r) => setEx(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the workshop is no longer public.
       .catch((error) => {
-        if (initialExperience) return;
         if (isRefusal(error)) setNotFound(true);
-        else setFailed(true);
+        else if (!initialExperience) setFailed(true);
       })
       .finally(() => setLoading(false));
   }, [id, initialExperience, attempt]);

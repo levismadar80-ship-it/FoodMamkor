@@ -336,14 +336,17 @@ const HTTP_REQUEST_TIMEOUT = 408;
  * fail? Only an answer may be shown as «לא נמצא» or «הקישור לא תקף»: a dropped
  * connection, a 429 or a 5xx says nothing about whether the thing exists.
  * Neither does a 401 on a public page (her session ended; asked again without
- * it, the page is there) or a 408 (a slow request).
+ * it, the page is there) or a 408 (a slow request). Nor does an answer that is
+ * a web page: our API writes JSON, so HTML is a proxy talking (Vercel's bot
+ * challenge is a 403 with a page, lib/session-verdict.js).
  *
  * @param {any} err
  * @returns {boolean} true = show the not-found / dead-link state;
  *   false = show «did not load» with a retry (components/LoadFailedPage.jsx).
  */
 export function isRefusal(err) {
-  return errorKind(err) === "invalid_request" && err.response.status !== HTTP_REQUEST_TIMEOUT;
+  if (errorKind(err) !== "invalid_request" || err.response.status === HTTP_REQUEST_TIMEOUT) return false;
+  return typeof err.response.data !== "string" || err.response.data === "";
 }
 
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */

@@ -170,11 +170,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
   // MEH-4467: a promise chain, so every setState runs in a callback after the
   // answer, never synchronously in the effect that starts the read.
+  // Once the server said «gone», a later 30-second read that merely fails does
+  // not turn it back into «did not load».
+  const goneRef = useRef(false);
   const load = () =>
     api
       .get(`/group-buys/${id}`)
       .then(
         (r) => {
+          goneRef.current = false;
           setGb(r.data);
           setFailed(false);
           setReadAsVisitor(true);
@@ -185,9 +189,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         // waiting for the next refresh.
         (error_) => {
           if (isRefusal(error_)) {
+            goneRef.current = true;
             setGb(null);
             setFailed(false);
-          } else setFailed(true);
+          } else setFailed(!goneRef.current);
         },
       )
       .finally(() => setLoading(false));

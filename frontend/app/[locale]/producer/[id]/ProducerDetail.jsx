@@ -103,7 +103,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     setFromMap(new URLSearchParams(window.location.search).get("from") === MAP_REFERRER);
   }, []);
 
-  const { producer, loading, failed, retry, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
+  const { producer, loading, failed, retry, attempt, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
     params,
     fetchPath,
     initialProducer,
@@ -118,6 +118,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     // MEH-3836: recipes are read by slug, so they start once the producer is in.
     slug: producer ? (producer.slug ?? "") : null,
     initial: initialActivities,
+    attempt, // «נסו שוב» reads the lists again too: they failed with the page
   });
   const events = activities.events;
   // MEH-3819: the client route shows the loading line until its activities

@@ -15,6 +15,7 @@ import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import ExperienceDetailClient from "@/app/[locale]/experiences/[id]/ExperienceDetailClient";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import OAuthAuthorizeClient from "@/app/[locale]/oauth/authorize/OAuthAuthorizeClient";
+import { useProducerActivities } from "@/app/[locale]/producer/[id]/hooks/useProducerActivities";
 import { useProducerData } from "@/app/[locale]/producer/[id]/hooks/useProducerData";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -125,8 +126,57 @@ describe("a group buy the server already drew", () => {
 describe("isRefusal", () => {
   it.each([400, 403, 404, 410, 422])("%s is the server's answer", (status) => expect(isRefusal(answered(status))).toBe(true));
   it.each([401, 408, 429, 500, 502, 503])("%s says nothing about the thing itself", (status) => expect(isRefusal(answered(status))).toBe(false));
+  it("nor a web page from a proxy in front of us (Vercel's bot challenge)", () => {
+    const page = Object.assign(new Error("403"), { response: { status: 403, data: "<!doctype html><title>Checkpoint</title>" } });
+    expect(isRefusal(page)).toBe(false);
+  });
   it("neither does no answer at all", () => {
     expect(isRefusal(NO_ANSWER)).toBe(false);
     expect(isRefusal(undefined)).toBe(false);
+  });
+});
+
+// Review 24/12: the server's copy can be a minute old, so the refetch may be the
+// first to hear that the owner cancelled.
+describe("a page the server already drew, and the refetch says it is gone", () => {
+  it.each([
+    ["event", <EventDetailClient key="e" initialEvent={{ id: "x-1", title: "יום קטיף" }} />, "events.detail.not_found"],
+    ["experience", <ExperienceDetailClient key="x" initialExperience={{ id: "x-1", title: "סדנת לחם" }} />, "experiences.detail.not_found"],
+  ])("%s: comes down", async (_name, page, words) => {
+    api.get.mockImplementation((url) => (/x-1$/.test(url) ? Promise.reject(answered(404)) : Promise.resolve({ data: [] })));
+    render(page);
+    await waitFor(() => expect(document.body.textContent).toContain(words));
+  });
+});
+
+describe("a group buy that is gone", () => {
+  it("stays gone when a later 30-second read merely fails", async () => {
+    vi.useFakeTimers();
+    try {
+      api.get.mockRejectedValueOnce(answered(404)).mockRejectedValue(NO_ANSWER);
+      render(<GroupBuyDetailClient />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(document.body.textContent).toContain("not_found_title");
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(api.get.mock.calls.length).toBeGreaterThan(1);
+      expect(document.body.textContent).toContain("not_found_title");
+      expect(screen.queryByTestId("group-buy-load-failed")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("«נסו שוב» on a business page", () => {
+  it("reads its events, workshops and group buys again, and waits for them", async () => {
+    api.get.mockRejectedValue(NO_ANSWER);
+    const { result, rerender } = renderHook(({ attempt }) => useProducerActivities({ producerId: "p", attempt }), { initialProps: { attempt: 0 } });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.events).toEqual([]);
+    api.get.mockResolvedValue({ data: [{ id: "e" }] });
+    rerender({ attempt: 1 });
+    expect(result.current.ready).toBe(false);
+    await waitFor(() => expect(result.current.events).toEqual([{ id: "e" }]));
+    expect(result.current.ready).toBe(true);
   });
 });

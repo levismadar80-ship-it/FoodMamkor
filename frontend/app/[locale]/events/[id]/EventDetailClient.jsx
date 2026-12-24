@@ -95,11 +95,11 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     api
       .get(`/events/${id}`)
       .then((r) => setEvent(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the event is no longer public.
       .catch((error) => {
-        if (initialEvent) return;
         if (isRefusal(error)) setEvent(null);
-        else setFailed(true);
+        else if (!initialEvent) setFailed(true);
       })
       .finally(() => setLoading(false));
   }, [id, initialEvent, attempt]);

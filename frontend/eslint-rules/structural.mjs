@@ -105,7 +105,8 @@ const producerPathOwner = {
  * read tells a visitor on a weak connection that the thing does not exist.
  * Reported: a `.catch(…)` (or the rejection handler of `.then`) that never looks
  * at its error and sets the missing state: setNotFound(true) · setX("invalid") ·
- * setX(null) where the file shows not-found or invalid-link words under a test of `x`.
+ * setX(null) where the file shows not-found or invalid-link words under a test of `x` ·
+ * setError(t("…not_found")).
  * Not seen: a hook whose words live in another file, `await` in try/catch with
  * the error unused, words that go by another key.
  */
@@ -140,6 +141,16 @@ const failedIsNotMissing = {
       });
       return calls;
     };
+    /** `(err) => …` that never mentions `err` looks at it no more than `() => …`. */
+    const readsItsError = (handler) => {
+      const [param] = handler.params;
+      if (param?.type !== "Identifier") return Boolean(param);
+      let read = false;
+      walk(handler.body, (node) => {
+        if (node.type === "Identifier" && node.name === param.name) read = true;
+      });
+      return read;
+    };
     const readTests = (copy) => {
       for (let node = copy.parent; node; node = node.parent) {
         const test = node.test ?? (node.type === "LogicalExpression" ? node.left : null);
@@ -147,9 +158,12 @@ const failedIsNotMissing = {
       }
     };
     const check = (handler) => {
-      if (!/^(Arrow)?FunctionExpression$/.test(handler?.type ?? "") || handler.params.length > 0) return;
+      if (!/^(Arrow)?FunctionExpression$/.test(handler?.type ?? "") || readsItsError(handler)) return;
       for (const call of settersIn(handler.body)) {
         const arg = call.arguments[0];
+        if (arg?.type === "CallExpression" && /^set[A-Z]/.test(call.callee.name) && /(^|[._])not_found$/.test(arg.arguments[0]?.value ?? "")) {
+          context.report({ node: call, messageId: "missing" });
+        }
         if (arg?.type !== "Literal") continue;
         const { name } = call.callee;
         if (arg.value === true && MISSING_SETTER.test(name)) context.report({ node: call, messageId: "missing" });

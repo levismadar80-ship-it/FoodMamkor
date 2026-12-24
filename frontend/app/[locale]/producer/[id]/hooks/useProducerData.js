@@ -204,5 +204,5 @@ export function useProducerData({ params, fetchPath, initialProducer, initialOth
     );
   }, []);
 
-  return { producer, loading, failed, retry, similarProducers, nearbyProducers, setReviewsCount };
+  return { producer, loading, failed, retry, attempt, similarProducers, nearbyProducers, setReviewsCount };
 }
