@@ -3,12 +3,12 @@
  * wait for the answer (`ready`), and that «לא עכשיו» and «להפעיל» end it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 import { renderHe } from "./helpers/render-with-he";
 import { uuidFor } from "./helpers/contract-row";
-import OwnerPasskeyOffer, { PASSKEY_OFFER_KEY, usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer";
+import OwnerPasskeyOffer, { OFFER_WAIT_MS, PASSKEY_OFFER_KEY, usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 const support = vi.hoisted(() => ({ on: true }));
@@ -67,6 +67,21 @@ describe("the offer to sign in without a password", () => {
     renderHome();
     await isReady();
     expect(screen.queryByTestId("passkey-offer")).toBeNull();
+  });
+
+  it("no answer in a second: the page draws, and a late answer does not push it", async () => {
+    vi.useFakeTimers();
+    let answerNow = /** @type {(value: unknown) => void} */ (() => {});
+    api.get.mockReturnValue(new Promise((resolve) => { answerNow = resolve; }));
+    renderHome();
+    await act(() => vi.advanceTimersByTimeAsync(OFFER_WAIT_MS - 50));
+    expect(screen.getByTestId("ready").textContent).toBe("false");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByTestId("ready").textContent).toBe("true");
+    await act(async () => { answerNow(answer()); await vi.advanceTimersByTimeAsync(50); });
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+    expect(localStorage.getItem(PASSKEY_OFFER_KEY)).toBeNull();
+    vi.useRealTimers();
   });
 
   it("a browser that cannot: nothing is asked", () => {

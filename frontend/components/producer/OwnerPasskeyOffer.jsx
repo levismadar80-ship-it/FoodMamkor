@@ -14,7 +14,7 @@
  * History:  MEH-4467 (creation; mockup and copy approved by Sapir 24/12/2026).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Fingerprint } from "@phosphor-icons/react";
 import { useOwnerPasskeys } from "@/components/OwnerPasskeyCard";
@@ -22,9 +22,11 @@ import { passkeysSupported } from "@/lib/webauthn";
 import { Link } from "@/i18n/navigation";
 import Button, { buttonLook } from "@/components/ui/Button";
 
+/** How long the dashboard waits for the answer; after that, no offer this visit. */
+export const OFFER_WAIT_MS = 1000;
 export const PASSKEY_OFFER_KEY = "mehamakor.passkey_offer_closed";
 
-function wasClosed() {
+function offerWasClosed() {
   try {
     // eslint-disable-next-line no-restricted-syntax -- the dashboard draws nothing before the client has auth, and waits for this answer (`ready`), so nothing moves
     return globalThis.localStorage.getItem(PASSKEY_OFFER_KEY) === "1";
@@ -35,8 +37,14 @@ function wasClosed() {
 
 /** `ready`: the answer is known, so the page can draw the offer in its first paint. */
 export function usePasskeyOffer() {
-  const [asks, setAsks] = useState(() => typeof window !== "undefined" && !wasClosed() && passkeysSupported());
+  const [asks, setAsks] = useState(() => typeof window !== "undefined" && !offerWasClosed() && passkeysSupported());
   const { data, error } = useOwnerPasskeys({ enabled: asks });
+  const waiting = asks && !data && !error;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setTimeout(() => setAsks(false), OFFER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
   const close = () => {
     try {
       globalThis.localStorage.setItem(PASSKEY_OFFER_KEY, "1");
@@ -46,7 +54,7 @@ export function usePasskeyOffer() {
     setAsks(false);
   };
   return {
-    ready: !asks || Boolean(data || error),
+    ready: !waiting,
     show: asks && Boolean(data?.enabled) && data?.passkeys.length === 0 && Boolean(data?.proofs.length),
     close,
   };
