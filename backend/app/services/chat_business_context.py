@@ -302,7 +302,7 @@ def _money(value: Any) -> str | None:
     return None if value is None else f"{value} {MARKET.currency_symbol}"
 
 
-def _shekels(amount: Any) -> str:
+def _amount_words(amount: Any) -> str:
     return f"{amount} {MARKET.currency_symbol}"
 
 
@@ -322,15 +322,15 @@ def _price(p: Any) -> str | None:
     if span is None:
         return None
     low, high = span
-    return _shekels(low) if low == high else f"{_shekels(low)} עד {_shekels(high)}"
+    return _amount_words(low) if low == high else f"{_amount_words(low)} עד {_amount_words(high)}"
 
 
-def _size(size: Any) -> dict[str, Any]:
+def _size_line(size: Any) -> dict[str, Any]:
     """One size or flavour the page lists; no price = the product's price."""
     price = _own_price(size)
     out: dict[str, Any] = {"name": size.name}
     if price is not None:
-        out["price"] = _shekels(price)
+        out["price"] = _amount_words(price)
     if not size.in_stock:
         out["sold_out"] = True
     return out
@@ -352,7 +352,7 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
-        "sizes_or_flavours": [_size(v) for v in p.variants],
+        "sizes_or_flavours": [_size_line(v) for v in p.variants],
         "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
