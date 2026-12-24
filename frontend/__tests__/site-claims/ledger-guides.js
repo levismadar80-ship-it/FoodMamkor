@@ -187,6 +187,14 @@ export const GUIDE_CLAIMS = {
       { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
     ],
   },
+  "orders_guide.faq_no_show_a": {
+    sha: "78669486e15e",
+    claims: [
+      { says: "marking «הלקוח לא הגיע» closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
+      { says: "two within the window stop orders from that phone, on the whole site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_two_recent_no_shows_close_ordering_to_that_phone" },
+      { says: "a mark by the staff closes the order and is not counted", check: "pytest:tests/test_undo_no_show.py::test_staff_marks_close_the_order_but_never_block_the_phone" },
+    ],
+  },
   "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "7d485718519f",
