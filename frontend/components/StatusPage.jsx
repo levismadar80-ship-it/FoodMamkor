@@ -23,7 +23,7 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: carry copy. Every string arrives from the caller's namespace.
  *
  * Actions:  `primary` / `secondary` = { label, href } for a link, or
- *           { label, onClick } for a button (retry). `testid` passes through.
+ *           { label, onClick, disabled? } for a button (retry, cancel a sign-up). `testid` passes through.
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =

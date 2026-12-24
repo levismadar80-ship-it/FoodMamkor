@@ -48,7 +48,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers or a list row's own tools (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
+| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers, a list row's own tools, or the event / experience / recipe forms (`SubmitCancelRow`) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too (MEH-4467) | `SubmitCancelRow.jsx` | — |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |

@@ -137,18 +137,18 @@ export default function CancelRegistrationClient({ token }) {
       secondary={{ href: itemHref, label: info.kind === "event" ? t("back_event") : t("back_experience") }}
     >
       {cancelled && (
-        <p role="status" className="font-semibold text-text mb-6" data-testid="registration-cancel-done">
+        <p role="status" className="font-semibold text-text mt-4" data-testid="registration-cancel-done">
           {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
         </p>
       )}
       {/* MEH-3314: the same link takes a waitlisted visitor off the list. */}
       {info.status === "waitlisted" && (
-        <p className="text-text mb-6" data-testid="registration-cancel-waitlisted">
+        <p className="text-text mt-4" data-testid="registration-cancel-waitlisted">
           {t("waitlisted")}
         </p>
       )}
       {failed && (
-        <div className="mb-4">
+        <div className="mt-4">
           <InlineMessage>{t("generic")}</InlineMessage>
         </div>
       )}
