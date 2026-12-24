@@ -1,8 +1,6 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
 /**
  * Module:   DialogFooter
  * Purpose:  The send row at the bottom of a form Dialog: it sticks to the
@@ -23,6 +21,8 @@ import { useEffect, useRef, useState } from "react";
  *           e2e/flows/57-order-journey.spec.ts (the landscape check).
  * History:  09/12/2026 (creation, from the two copies of MEH-4002's row).
  */
+
+import { useEffect, useRef, useState } from "react";
 
 const MAX_STUCK_SHARE = 0.5;
 
