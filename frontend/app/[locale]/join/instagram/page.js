@@ -30,8 +30,8 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           band. Order: question → table → who each fits → what is missing →
  *           using both → price).
  *
- * Pictures: the sample shop's own screens, already on /join/orders and /join
- * (same-origin files). Each is cut above its contact bar, so the page shows
+ * Pictures: the sample shop's own screens (same-origin files; shop-top.webp and
+ * shop-products.webp were shot from the demo bakery on staging, 24/12/2026). Each is cut above its contact bar, so the page shows
  * no other company's mark.
  */
 
@@ -51,7 +51,8 @@ const MISSING = [
   { item: "young", Icon: UsersThree },
 ];
 const STEPS = ["open", "link", "post"];
-const SHOP_SHOT = "/join/orders/customer-1-page.webp";
+const SHOP_SHOT = "/images/join/shop-top.webp";
+const PRODUCTS_SHOT = "/images/join/shop-products.webp";
 const MAP_SHOT = "/images/join/clip-found-poster.webp";
 const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
 const SHOT_FRAME = "absolute overflow-hidden rounded-xl border border-border bg-surface-card";
@@ -62,15 +63,15 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.join_instagram", path: JOIN_INSTAGRAM_PATH });
 }
 
-/** The page's picture: the sample shop's product list, with the map it is found on behind it. */
+/** The page's picture: the sample shop, with the map it is found on behind it. */
 function HeroShots({ alt }) {
   return (
     <div className="relative mx-auto aspect-[10/9] w-full max-w-md overflow-hidden rounded-xl bg-background-alt lg:max-w-none" data-testid="join-instagram-picture">
       <div className={`${SHOT_FRAME} end-[6%] top-[30%] aspect-[39/60] w-[42%]`}>
         <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 190px, 42vw" className="object-cover object-top" />
       </div>
-      <div className={`${SHOT_FRAME} start-[6%] top-[10%] aspect-[39/49] w-[58%]`}>
-        <Image src={SHOP_SHOT} alt={alt} fill priority sizes="(min-width: 1024px) 260px, 58vw" className="object-cover object-top" />
+      <div className={`${SHOT_FRAME} start-[6%] top-[8%] aspect-[780/946] w-[62%]`}>
+        <Image src={SHOP_SHOT} alt={alt} fill priority sizes="(min-width: 1024px) 280px, 62vw" className="object-cover object-top" />
       </div>
     </div>
   );
@@ -112,22 +113,27 @@ function Missing({ t }) {
   );
 }
 
-/** The three steps of using both, on the sand band. */
+/** The three steps of using both, on the sand band, next to what the link opens: the products and their prices. */
 function UsingBoth({ t }) {
   return (
     <section className="bg-background-alt py-14 sm:py-20" data-testid="join-instagram-both">
-      <div className={WRAP}>
-        <SectionHeading className="mb-8 text-center sm:mb-10">{t("instagram.both_title")}</SectionHeading>
-        <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
-          {STEPS.map((step, i) => (
-            <li key={step} className="flex items-start gap-4 rounded-lg bg-surface-card p-5 md:flex-col md:p-7">
-              <span aria-hidden="true" className="numeric inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold leading-none text-white">
-                {i + 1}
-              </span>
-              <span className="leading-relaxed text-text">{t(`instagram.both.${step}`)}</span>
-            </li>
-          ))}
-        </ol>
+      <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14`}>
+        <div>
+          <SectionHeading className="mb-8 text-center lg:text-start">{t("instagram.both_title")}</SectionHeading>
+          <ol className="grid gap-4">
+            {STEPS.map((step, i) => (
+              <li key={step} className="flex items-start gap-4 rounded-lg bg-surface-card p-5 sm:p-6">
+                <span aria-hidden="true" className="numeric inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold leading-none text-white">
+                  {i + 1}
+                </span>
+                <span className="leading-relaxed text-text">{t(`instagram.both.${step}`)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="relative mx-auto aspect-[780/1074] w-full max-w-xs overflow-hidden rounded-xl border border-border bg-surface-card lg:max-w-sm">
+          <Image src={PRODUCTS_SHOT} alt={t("features.sample_label")} fill sizes="(min-width: 1024px) 384px, 320px" className="object-cover object-top" />
+        </div>
       </div>
     </section>
   );
@@ -138,7 +144,6 @@ export default async function JoinInstagramPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  const tOrders = await getTranslations({ locale, namespace: "orders_guide" });
   const pricingValues = await pricingCopyValuesToday();
   return (
     <div className="min-h-svh bg-background text-text">
@@ -162,7 +167,7 @@ export default async function JoinInstagramPage({ params }) {
               <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
             </div>
           </div>
-          <HeroShots alt={tOrders("customer_1_alt")} />
+          <HeroShots alt={t("features.sample_label")} />
         </header>
       </div>
 
