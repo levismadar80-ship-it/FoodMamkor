@@ -7613,9 +7613,9 @@
       "changes_requested": {
         "title": "One detail left to complete",
         "cta": "Complete the details",
+        "asked_on": "Asked on <date></date>",
         "aria": "Completion request from the Mehamakor team",
         "resubmit_cta": "Send for review",
-        "resubmit_sending": "Sending…",
         "resubmit_error": "Couldn't send. Please try again.",
         "sent_title": "Sent for review",
         "sent_body": "Your details were sent. We'll update you after the Mehamakor team reviews them."
@@ -7650,7 +7650,8 @@
           "body": "Our team is checking the details, usually within 3 business days. Complete shops are approved faster."
         },
         "rejected": {
-          "title": "Application not approved. You can fix it and resubmit",
+          "title": "Your request was not approved",
+          "fix_cta": "Fix it",
           "by_code": {
             "missing_docs": "Documents are missing or unreadable",
             "missing_image": "The main photo is missing",

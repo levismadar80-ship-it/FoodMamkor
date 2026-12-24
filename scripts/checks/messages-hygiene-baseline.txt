@@ -516,6 +516,7 @@ duplicate	4	נשמר ✓
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
+duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
@@ -537,7 +538,6 @@ duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שאלות נפוצות
-duplicate	5	שולחים…
 duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
