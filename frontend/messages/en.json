@@ -1042,10 +1042,6 @@
       "body": "The draft cannot be restored after it is deleted.",
       "confirm": "Delete draft"
     },
-    "recipe": {
-      "title": "Delete the recipe “{title}”?",
-      "confirm": "Delete recipe"
-    },
     "event": {
       "title": "Delete the event “{title}”?",
       "body": "It cannot be restored. If people signed up for an event that has not happened yet, we will email them that it was cancelled.",
@@ -8780,6 +8776,7 @@
         "action_cancel": "Cancel",
         "action_activate": "Reactivate",
         "action_delete": "Delete",
+        "toast_deleted": "Event deleted",
         "action_error": "Action failed. Please try again.",
         "badge_past": "Ended",
         "action_duplicate": "Duplicate",
@@ -8801,6 +8798,7 @@
         "action_cancel": "Cancel",
         "action_activate": "Reactivate",
         "action_delete": "Delete",
+        "toast_deleted": "Experience deleted",
         "action_error": "Action failed. Please try again.",
         "badge_inactive": "Canceled",
         "status_pending": "Under review",

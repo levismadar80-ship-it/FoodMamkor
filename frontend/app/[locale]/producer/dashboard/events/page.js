@@ -31,9 +31,10 @@ import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
-import { eventPast, splitOwnerEvents } from "@/lib/owner-lists";
+import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
+import { useUndoRows } from "@/lib/use-undo-rows";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -50,7 +51,9 @@ export default function ManageEventsPage() {
   const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const { user, allowed, items, setItems, loadFailed, retry } = useOwnerList("/events/mine");
+  const { user, allowed, items: all, setItems, loadFailed, retry } = useOwnerList("/events/mine");
+  const undoable = useUndoRows(all);
+  const items = undoable.shown;
   const [busyId, setBusyId] = useState(null);
   const reveal = useRevealRow();
 
@@ -89,6 +92,22 @@ export default function ManageEventsPage() {
   const askToToggle = (ev) => {
     if (!ev.is_active) { toggleActive(ev); return; }
     ask({ title: tAsk("event.cancel_title", { title: ev.title }), body: tAsk("event.cancel_body"), confirm: tAsk("event.cancel_confirm"), cancels: true, run: () => toggleActive(ev) });
+  };
+
+  // People may have signed up: deleting mails them, so it asks. Otherwise
+  // «ביטול המחיקה» in the toast is enough.
+  const askOrRemove = (ev) => {
+    if (deleteMayMail(ev, eventPast(ev, today))) {
+      ask({ title: tAsk("event.title", { title: ev.title }), body: tAsk("event.body"), confirm: tAsk("event.confirm"), run: () => remove(ev) });
+      return;
+    }
+    undoable.remove({
+      id: ev.id,
+      url: `/events/${ev.id}`,
+      message: t("toast_deleted"),
+      failed: t("action_error"),
+      after: () => setItems((list) => list.filter((other) => other.id !== ev.id)),
+    });
   };
 
   const split = splitOwnerEvents(items ?? [], today);
@@ -135,7 +154,7 @@ export default function ManageEventsPage() {
           duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
           duplicateTestId={`duplicate-${ev.id}`}
           toggle={!past ? { active: ev.is_active, onSelect: () => askToToggle(ev) } : null}
-          onDelete={() => ask({ title: tAsk("event.title", { title: ev.title }), body: tAsk("event.body"), confirm: tAsk("event.confirm"), run: () => remove(ev) })}
+          onDelete={() => askOrRemove(ev)}
           busy={busyId === ev.id}
         />
       </div>
