@@ -12235,7 +12235,7 @@
     "confirm_cta": "Verify",
     "confirming": "Verifying…",
     "success": "Phone verified. Once every step is ready, press \"Send for review\" so we can get to know your business.",
-    "error_invalid": "Wrong or expired code. Please try again.",
+    "error_invalid": "The code is wrong or has expired. Check it, or ask for a new one.",
     "error_no_phone": "No phone number on your profile. Add one, then verify.",
     "error_generic": "Something went wrong. Please try again.",
     "error_send_failed": "We couldn't send the code on WhatsApp right now. Please try again in a few minutes.",
