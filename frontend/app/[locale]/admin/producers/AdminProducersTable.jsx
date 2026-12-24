@@ -12,6 +12,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import TestBusinessTag from "@/components/admin/TestBusinessTag"; // MEH-2952
 import AdminReviewChecklist from "./AdminReviewChecklist";
+import AdminViewLink from "./AdminViewLink";
 import { CopyClaimMessageButton, DraftOwnerBadge } from "./AdminDraftClaimActions";
 import { DraftMissing } from "./AdminDraftMissing";
 import { DraftLinkAge } from "./AdminDraftLinkAge";
@@ -373,11 +374,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
       <Link href={`/admin/producers/${p.id}/edit`} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
       </Link>
-      {p.slug && (
-        <Link href={`/${p.slug}`} target="_blank" className="text-muted hover:text-primary text-xs">
-          {t("common.view")}
-        </Link>
-      )}
+      <AdminViewLink producer={p} />
       {/* MEH-1027 Chunk A: secondary + destructive actions live in the kebab
           (MEH-1023 pattern) — same guards, same handlers, same busy keys as
           the inline buttons they replace; only the trigger location moved.
