@@ -1551,8 +1551,7 @@ execution outside MEH-397's hooks:
   `coreyhaines31/marketingskills` reference `node tools/clis/<x>.js`
   patterns. Mehamakor has no `tools/` directory today — dead pointer.
 - **Class B — Python network at script level:**
-  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal),
-  `hebrew-nlp-toolkit` (HuggingFace doc) — `requests.get(...)` runs
+  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal) — `requests.get(...)` runs
   inside a Python process the Bash hook can't observe.
 
 **Defense (MEH-422):**

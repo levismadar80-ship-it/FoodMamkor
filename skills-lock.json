@@ -39,7 +39,7 @@
     "audit": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
-      "computedHash": "bf2f076264e4cd503d8df41c08165625a1bb53ca94c0d97a49721c3393265c36"
+      "computedHash": "708e5d1ed2dbd85c1074337455dce2a271c9ae753bc0b9f117a048712657194c"
     },
     "bolder": {
       "source": "pbakaus/impeccable",
@@ -55,11 +55,6 @@
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "computedHash": "87448a91acaa0d1deb2ea156a2f8af1159b39bba48c3fa5b095ebee4cc32fd16"
-    },
-    "cold-email": {
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
-      "computedHash": "eb8e1c2345ed8c9c9ed605ee9087f6927f48e079b8d62d7c5cf2b6a60487e662"
     },
     "colorize": {
       "source": "pbakaus/impeccable",
@@ -99,12 +94,12 @@
     "critique": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
-      "computedHash": "bd5ec3c81665a562f159b0c1ea775016a3f91cfaee822dd65986e000057fd8ed"
+      "computedHash": "b327b6ede9d3466ee4f539f0499ebf400439117ec3e286a4b73e610bf7cb38d0"
     },
     "customer-research": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "625f9aaa531508abb48104c4eac6022fee55f445cb0089f16350153da5da23ee"
+      "computedHash": "e61ba739e0a5cb85ca255d66f230652ec933b0c00e2245e1372ee971575f3c0a"
     },
     "delight": {
       "source": "pbakaus/impeccable",
@@ -124,7 +119,7 @@
     "email-sequence": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "fbca744a6d20b97ef60f8139919c57f6d3012c2b5402e6a1267de3af4d01daf2"
+      "computedHash": "a7d4dfca75a7b55df8bf18289c57f81c0920221ce39574acbbc9c122e4e1370d"
     },
     "extract": {
       "source": "pbakaus/impeccable",
@@ -170,11 +165,6 @@
       "source": "skills-il/security-compliance",
       "sourceType": "github",
       "computedHash": "c462655b8267a3a545faf535f23aec722473eafb700bc92c3c2dd7dde1837470"
-    },
-    "hebrew-nlp-toolkit": {
-      "source": "skills-il/localization",
-      "sourceType": "github",
-      "computedHash": "0d22f02af143d377f728917fb574ddef3e51748344032a45dee5da5918f93fd5"
     },
     "hebrew-rtl-best-practices": {
       "source": "skills-il/localization",
@@ -245,11 +235,6 @@
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "computedHash": "663cab7cbc8d203223c90eb677cdb77e585d3757849935268c2b619e34536546"
-    },
-    "overdrive": {
-      "source": "pbakaus/impeccable",
-      "sourceType": "github",
-      "computedHash": "8d2a1d24e36479071de27c2931ce01c961909fe2bac988c36e215edd6e55334e"
     },
     "page-cro": {
       "source": "coreyhaines31/marketingskills",
