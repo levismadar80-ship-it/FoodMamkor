@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { useAdminAction } from "@/lib/use-admin-action";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -46,6 +47,7 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [tests, setTests] = useState({});
+  const { run, isBusy } = useAdminAction();
   // MEH-509 PR2a — vacation mode is persisted in the same admin_settings
   // table but driven through the typed /admin/settings/vacation endpoint
   // so we never serialize a stale return_date when the toggle flips off.
@@ -182,15 +184,16 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const testService = async (name) => {
-    setTests({ ...tests, [name]: { loading: true } });
+  // MEH-4467: one check at a time per service; a double press sent it twice.
+  const testService = (name) => run(name, async () => {
+    const show = (result) => setTests((prev) => ({ ...prev, [name]: result }));
+    show({ loading: true });
     try {
-      const response = await api.post(`/admin/settings/test/${name}`);
-      setTests({ ...tests, [name]: response.data });
+      show((await api.post(`/admin/settings/test/${name}`)).data);
     } catch (error) {
-      setTests({ ...tests, [name]: { ok: false, error: error.message } });
+      show({ ok: false, error: error.message });
     }
-  };
+  });
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -362,6 +365,7 @@ export default function AdminSettingsPage() {
                 <Button variant="primary" size="sm"
                   aria-label={`${t("settings.tests.test_btn")} ${label}`}
                   onClick={() => testService(key)}
+                  disabled={isBusy(key)}
                 >
                   {t("settings.tests.test_btn")}
                 </Button>
