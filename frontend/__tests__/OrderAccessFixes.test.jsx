@@ -36,11 +36,14 @@ describe("«להזמנה»", () => {
 
 describe("the order sheet", () => {
   it("says where the details go and links the privacy policy", () => {
+    // A time to choose: a window with no time left sends nothing, so it may hide the notice.
+    const start = Date.now() + 3 * 24 * 60 * 60 * 1000;
+    const slot = { start: new Date(start).toISOString(), end: new Date(start + 3600000).toISOString(), fulfilment: "pickup", alcohol_ok: true };
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <OrderSheet
           producer={{ id: "7e57a6f0-0000-4000-8000-000000000007" }}
-          menu={{ cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", pickup_points: [], slots: [], products: [{ id: BREAD, name: "חלה", price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", in_stock: true }] }}
+          menu={{ cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", pickup_points: [], slots: [slot], products: [{ id: BREAD, name: "חלה", price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", in_stock: true }] }}
           picks={{ [BREAD]: 1 }}
           onClose={() => {}}
         />
