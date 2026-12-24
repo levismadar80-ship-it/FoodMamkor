@@ -142,7 +142,7 @@ function VerifyEmailContent() {
 // A dead link must still lead somewhere: signed in and unverified gets a new
 // link from here; signed out is sent to sign in, where the banner offers it.
 function VerifyError({ t, message, user, authLoading }) {
-  const { resendSent, resendSending, resendError, handleResend } = useResendVerification();
+  const { resendSent, resendError, handleResend } = useResendVerification();
   const canResend = !authLoading && Boolean(user) && !user.email_verified;
   const signedOut = !authLoading && !user;
   const back = { href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }; // MEH-3975
