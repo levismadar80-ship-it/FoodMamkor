@@ -53,8 +53,8 @@ vi.mock("next-intl", () => {
     "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
       "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
-    "auth.register.producer.validation.producer_name_required": "יש למלא שם עסק",
-    "auth.register.producer.validation.city_required": "יש למלא יישוב",
+    "recommend.error_name_missing": "יש למלא את שם בית העסק",
+    "recommend.error_city_missing": "יש למלא את העיר",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -202,8 +202,8 @@ describe("RecommendClient", () => {
     render(<RecommendClient />);
     fireEvent.change(screen.getByLabelText("אינסטגרם"), { target: { value: "hazeitim" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
-    expect(await screen.findByText("יש למלא שם עסק")).toBeInTheDocument();
-    expect(screen.getByText("יש למלא יישוב")).toBeInTheDocument();
+    expect(await screen.findByText("יש למלא את שם בית העסק")).toBeInTheDocument();
+    expect(screen.getByText("יש למלא את העיר")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByTestId("recommend-form").hasAttribute("novalidate")).toBe(true);
   });
