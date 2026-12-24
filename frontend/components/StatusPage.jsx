@@ -94,7 +94,7 @@ export default function StatusPage({
           <div
             className={`mt-8 flex flex-col sm:flex-row gap-3 justify-center ${
               stickyActions
-                ? "max-sm:sticky max-sm:bottom-[var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))] max-sm:bg-background max-sm:py-3"
+                ? "max-sm:sticky max-sm:bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px))] max-sm:bg-background max-sm:py-3"
                 : ""
             }`}
             data-chat-hide=""

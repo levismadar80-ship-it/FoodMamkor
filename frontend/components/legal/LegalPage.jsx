@@ -12,7 +12,7 @@
  * History:  MEH-3623 (creation: the three pages carried the same 20-line
  *           shell; clone-baseline listed privacy↔terms at 18 windows).
  */
-import { CaretDown } from "@phosphor-icons/react/ssr";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -43,16 +43,8 @@ export default function LegalPage({ testId, heading, dateLines, sections, conten
 
         {/* Long documents: jump to a section instead of scrolling past them all. */}
         {contentsLabel && sections.length > 4 && (
-          <details className="group mb-4 bg-surface rounded-lg border border-border" data-testid="legal-contents">
-            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-7 py-3 font-semibold text-text rounded-lg focus-ring [&::-webkit-details-marker]:hidden">
-              {contentsLabel}
-              <CaretDown
-                size={18}
-                aria-hidden="true"
-                className="shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
-            <nav aria-label={contentsLabel} className="px-7 pb-3">
+          <DisclosureRow label={contentsLabel} look="card" testId="legal-contents" className="mb-4">
+            <nav aria-label={contentsLabel}>
               <ul>
                 {sections.map((section) => (
                   <li key={section.id}>
@@ -66,7 +58,7 @@ export default function LegalPage({ testId, heading, dateLines, sections, conten
                 ))}
               </ul>
             </nav>
-          </details>
+          </DisclosureRow>
         )}
 
         <div className="space-y-4">

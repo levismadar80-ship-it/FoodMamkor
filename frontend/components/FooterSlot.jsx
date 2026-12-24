@@ -48,7 +48,9 @@ export default function FooterSlot({ year }) {
   // Sign-in, unsubscribe and e-mailed-link pages do one thing: the full footer
   // (with its newsletter sign-up) was more than half of them on a phone.
   if (SINGLE_TASK.some((path) => pathname === path || pathname?.startsWith(`${path}/`))) {
-    return <DashboardFooter year={year} />;
+    // These are public pages on the way in: they keep the language switch, and
+    // the reserve under the floating nav goes inside the green.
+    return <DashboardFooter year={year} publicPage />;
   }
   return <Footer year={year} />;
 }
