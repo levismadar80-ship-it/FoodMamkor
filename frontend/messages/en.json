@@ -6197,7 +6197,7 @@
     },
     "instagram": {
       "h1": "What does a Mehamakor online shop add to what you already have?",
-      "lead": "Already selling on Instagram, on WhatsApp or on your own site? Carry on there as usual. A Mehamakor online shop is one more place: people look for food here by product and area, and those who don't know you yet can find you too. Choose where you sell today and see the difference.",
+      "lead": "Already selling on Instagram, on WhatsApp or on your own site? Carry on there as usual. On Mehamakor people look for food by product and area, so those who don't know you yet can find you too.",
       "pick_label": "Where do you sell today?",
       "tab_social": "Instagram or WhatsApp",
       "tab_site": "Our own site",
@@ -6296,7 +6296,7 @@
         "scene_ours": "People can find you on Mehamakor",
         "product": "Braided challah for Shabbat",
         "place": "Zichron Yaakov",
-        "button": "Order on the business's site",
+        "external_order": "Order on the business's site",
         "address": "Your site",
         "cart": "Your cart",
         "checkout": "Go to payment",
@@ -6337,7 +6337,7 @@
         "steps": {
           "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. You check and approve.",
           "photos": "Add photos. They don't move over from your site by themselves.",
-          "button": "Choose where the main button leads: your site, WhatsApp or the phone."
+          "main_link": "Choose where the main button leads: your site, WhatsApp or the phone."
         },
         "note": "This comparison was checked in December 2026. Shopify and WooCommerce belong to other companies, and Mehamakor is not connected to them.",
         "faq": {

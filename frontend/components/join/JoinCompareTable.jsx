@@ -25,7 +25,7 @@ const ROW = "grid grid-cols-2 gap-x-5 sm:grid-cols-[2fr_3fr_3fr] sm:gap-x-8";
  * stronger side, so the words keep the full width of the cell on a phone.
  * @param {{ text: string, wins: boolean, stronger: string }} props
  */
-function Side({ text, wins, stronger }) {
+function ComparisonCell({ text, wins, stronger }) {
   return (
     <div role="cell" className={`relative border-t border-text/20 pt-2.5 leading-relaxed text-pretty sm:pb-8 sm:pt-3 ${wins ? "font-medium text-text" : "text-text/75"}`}>
       {wins && (
@@ -65,8 +65,8 @@ export default function JoinCompareTable({ labelledBy, columns, rows, stronger }
             <div role="rowheader" className="col-span-2 mb-2.5 font-semibold text-text sm:col-span-1 sm:mb-0 sm:border-t sm:border-text/20 sm:pb-8 sm:pt-3">
               {row.topic}
             </div>
-            <Side text={row.other} wins={row.wins === "other"} stronger={stronger} />
-            <Side text={row.ours} wins={row.wins === "ours"} stronger={stronger} />
+            <ComparisonCell text={row.other} wins={row.wins === "other"} stronger={stronger} />
+            <ComparisonCell text={row.ours} wins={row.wins === "ours"} stronger={stronger} />
           </div>
         ))}
       </div>

@@ -75,7 +75,7 @@ export function HandoffScene({ t, tag }) {
           <p className="flex items-center gap-1.5 text-sm text-fg-muted"><MapPin size={16} aria-hidden="true" />{t("place")}</p>
         </Product>
         <span className={`${FAKE_BUTTON} inline-flex items-center justify-center gap-2 bg-primary/10 text-primary`}>
-          {t("button")}
+          {t("external_order")}
           <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
         </span>
       </Side>

@@ -62,7 +62,7 @@ const COMPARISONS = [
   {
     value: "site",
     Scene: HandoffScene,
-    steps: ["import", "photos", "button"],
+    steps: ["import", "photos", "main_link"],
     rows: { found: null, payment: "other", design: "other", cost: "ours", update: "other", best: null },
     faq: ["system", "google", "stock", "shipping", "leave"],
   },
