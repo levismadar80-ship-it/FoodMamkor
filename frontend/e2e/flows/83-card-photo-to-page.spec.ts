@@ -99,6 +99,17 @@ test("the photo is painted while it moves", async ({ page }) => {
     moving = await page.screenshot();
     return before.equals(moving);
   }).toBe(true);
+  // Control: can this engine's screenshot show the overlay at all? A full-screen
+  // colour on it must change the picture. In WebKit the two pictures were equal
+  // (nightly run 51531886656), which alone cannot tell «not painted» from «not
+  // in the screenshot». !important also beats React's 0x0, so the colour does
+  // not depend on the rule under test.
+  const control = await page.addStyleTag({ content: "::view-transition { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; background: rgb(255, 0, 0) !important; }" });
+  const overlayInPicture = !(await page.screenshot()).equals(moving);
+  await control.evaluate((el) => (el as HTMLElement).remove());
+  // eslint-disable-next-line playwright/no-skipped-test -- WebKit only, and only when the control shows the picture cannot answer
+  test.skip(test.info().project.name.startsWith("webkit") && !overlayInPicture, "this engine leaves the overlay out of screenshots, so the picture cannot tell");
+  expect(overlayInPicture, "control: the overlay is in the screenshot").toBe(true);
   await page.addStyleTag({ content: "::view-transition { visibility: hidden; }" });
   expect((await page.screenshot()).equals(moving), "the moving photo is on screen").toBe(false);
 });
