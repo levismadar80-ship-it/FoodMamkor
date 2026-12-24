@@ -33,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -52,7 +52,6 @@ from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
-from app.services.product_order_outbox import _local  # one Israel-clock owner
 from app.services.product_order_copy import (
     BUSINESS_SUBJECT,  # MEH-3691
     REPEAT_PRICE_BUSINESS,
@@ -61,6 +60,7 @@ from app.services.product_order_copy import (
     REPEAT_PRICE_WHY_WAITING,
 )
 from app.services.product_order_menu import auto_confirms
+from app.services.product_order_outbox import _local  # one Israel-clock owner
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 
@@ -307,22 +307,32 @@ def repeats_confirm(row: ProducerOrderSettings) -> bool:
 def confirms_repeat(
     db: Session, row: ProducerOrderSettings, order: ProductOrder
 ) -> bool:
-    """A week of a weekly order the business itself approved before (Refs
-    MEH-4467). An approval by the site or a buyer's yes to a proposal does not
-    count: the business has to have said yes to this order once."""
+    """The last answer the business itself gave to this weekly order was a yes
+    (Refs MEH-4467). An approval by the site, a buyer's yes to a proposal or an
+    undone «no show» is not an answer of hers. After a week she declined or
+    cancelled, the next one waits until she approves again."""
     if order.repeat_id is None or not repeats_confirm(row):
         return False
-    approved = (
-        db.query(ProductOrderEvent.id)
+    answer = (
+        db.query(ProductOrderEvent.to_status)
         .join(ProductOrder, ProductOrder.id == ProductOrderEvent.order_id)
         .filter(
             ProductOrder.repeat_id == order.repeat_id,
             ProductOrder.id != order.id,
-            ProductOrderEvent.to_status == "confirmed",
             ProductOrderEvent.actor == "business",
+            or_(
+                ProductOrderEvent.to_status.in_(("declined", "cancelled")),
+                and_(
+                    ProductOrderEvent.from_status == "pending",
+                    ProductOrderEvent.to_status == "confirmed",
+                ),
+            ),
         )
+        # By week first: the newest week she answered decides.
+        .order_by(ProductOrder.slot_start.desc(), ProductOrderEvent.created_at.desc())
+        .first()
     )
-    return approved.first() is not None
+    return answer is not None and answer[0] == "confirmed"
 
 
 def _told_on_sending(db: Session, order: ProductOrder) -> bool:
