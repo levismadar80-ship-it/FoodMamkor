@@ -64,7 +64,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
   };
   return (
     <Dialog labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         <h2 id={id} className="font-bold text-lg text-text">{title}</h2>
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}

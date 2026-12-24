@@ -187,7 +187,7 @@ function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   const id = "order-change-dialog";
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
         <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
@@ -206,7 +206,7 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
   const id = "order-cancel-dialog";
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
