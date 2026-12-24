@@ -3,11 +3,8 @@
  * redaction that keeps it out of Sentry and Speed Insights, and the storage
  * fallback the claim page relies on.
  */
-import { readdirSync } from "node:fs";
-import path from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  carriesToken,
   clearClaimToken,
   clearOwnerInviteToken,
   readClaimToken,
@@ -109,36 +106,6 @@ describe("password-reset ?token= (MEH-4167)", () => {
   it("redacts it inside a PostHog-shaped capture", () => {
     const ev = { properties: { $current_url: `https://mehamakor.co.il/he/reset-password?token=${RESET}` } };
     expect(JSON.stringify(scrubClaimTokens(ev))).not.toContain(RESET);
-  });
-});
-
-describe("carriesToken — one answer for every recorder that keeps the address (MEH-4467)", () => {
-  /** Every page folder named [token], found on disk: a new one is checked the day it is added. */
-  const tokenRoutes = (dir, at = "") =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      if (!entry.isDirectory()) return [];
-      if (entry.name === "[token]") return [at];
-      return tokenRoutes(path.join(dir, entry.name), /^\(/.test(entry.name) ? at : `${at}/${entry.name}`);
-    });
-  const routes = tokenRoutes(path.resolve(__dirname, "../app/[locale]"));
-
-  it("control: the folders are really found", () => {
-    expect(routes).toEqual(expect.arrayContaining(["/claim", "/registration", "/favorites/shared"]));
-  });
-  it.each(routes)("%s/<token>, in both languages, whatever the token looks like", (route) => {
-    for (const at of [`${route}/x`, `/en${route}/abcDEF123_-xyz`]) expect(carriesToken(at)).toBe(true);
-  });
-  it.each(["/register/producer?prefill=a-b_c", "/login?redirect=%2Fregister%2Fproducer%3Fprefill%3Da-b_c", "/reset-password?token=a.b", "/some-farm?rt=a.b.c", "/login?redirect=%2Fsome-farm%3Frt%3Da.b.c", "/verify-email", "/order/1"])("%s", (url) => {
-    expect(carriesToken(url)).toBe(true);
-  });
-  it.each(["/", "/claim", "/reset-password", "/producers?city=x&art=1", "/orders", "/en/map", "/views/x", null])("not %s", (url) => {
-    expect(carriesToken(url)).toBe(false);
-  });
-  it("the review link is redacted, plain and encoded", () => {
-    expect(redactClaimPath("/some-farm?rt=a.b-c_d#reviews")).toBe("/some-farm?rt=[token]#reviews");
-    expect(redactClaimPath("GET /register/producer/prefill/a-b_c failed")).toBe("GET /register/producer/prefill/[token] failed");
-    expect(redactClaimPath("/register/producer?prefill=a-b_c&x=1")).toBe("/register/producer?prefill=[token]&x=1");
-    expect(redactClaimPath("/login?redirect=%2Fsome-farm%3Frt%3Da.b%26x%3D1")).toBe("/login?redirect=%2Fsome-farm%3Frt%3D[token]%26x%3D1");
   });
 });
 
@@ -340,6 +307,10 @@ describe("short preview and claim links", () => {
     [`/login?redirect=%2Fhe%2Fc%2F${CODE}`, "/login?redirect=%2Fhe%2Fc%2F[token]"],
   ])("%s", (input, expected) => {
     expect(redactClaimPath(input)).toBe(expected);
+  });
+
+  it("redacts the request the sign-up link makes (MEH-4467)", () => {
+    expect(redactClaimPath("GET /register/producer/prefill/a-b_c failed")).toBe("GET /register/producer/prefill/[token] failed");
   });
 
   it.each([

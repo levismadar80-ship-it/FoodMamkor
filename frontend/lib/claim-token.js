@@ -11,8 +11,7 @@
  *           breadcrumb).
  * Touches:  window.sessionStorage only.
  * Does NOT: validate the token — the server does (POST /producer-claim/preview).
- * Related:  components/ClarityScript.jsx and lib/sentry-replay-gate.js (ask
- *           `carriesToken` before they record) · app/[locale]/claim/ClaimClient.jsx ·
+ * Related:  app/[locale]/claim/ClaimClient.jsx ·
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx ·
  *           sentry.*.config.js · components/SpeedInsightsRedacted.jsx ·
  *           backend producer_claim.py · backend producer_owner_invite.py.
@@ -255,40 +254,12 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 // (/reset-password, ResetPasswordClient reads it and leaves it in the address),
 // and a Back to that page sends a back_first_frame event with $current_url.
 // Any `token` query value is a credential here: redact it whole.
-const TOKEN_QUERY = /([?&]token=)[^&#\s"']+/g;
-const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+const TOKEN_QUERY = /([?&](?:token|rt|prefill)=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
-// MEH-4467: `?rt=<token>`, the owner's «ask for a review» link: whoever holds it
-// can leave a review marked as a verified customer's, for 30 days.
-const REVIEW_QUERY = /([?&]rt=)[^&#\s"']+/g;
-const REVIEW_QUERY_ENCODED = /((?:%3F|%26)rt%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
-
-// MEH-4467: `/register/producer?prefill=<token>`, the sign-up link an admin sends
-// a business: it answers with the name and phone we hold for her, no login asked.
-const PREFILL = /([?&]prefill=|\/prefill\/)[^&#/?\s"']+/g;
-const PREFILL_ENCODED = /((?:%3F|%26)prefill%3D|%2Fprefill%2F)(?:(?!%26|%23|%2F)[^&#\s"'])+/gi;
-
-/**
- * Pages whose address holds a credential, told by the route alone: the token
- * may be short, or sit after a `#` the caller cannot see (/order/<id>).
- */
-const TOKEN_ROUTE =
-  /(?:\/|%2F)(?:claim|owner-invite|staff-invite|registration|draft-preview|v|c|order|favorites(?:\/|%2F)shared)(?:\/|%2F)[^/]|\/verify-email(?:$|[/?])/i;
-
-/**
- * May a recorder that keeps the page's address (Clarity, Sentry replay) see this
- * one? One answer for both, and anything the redaction above would rewrite
- * counts too, so a new kind of link is added here once. Until MEH-4467 each
- * recorder kept its own list of routes, and both had missed /reset-password,
- * /registration and the preview links.
- *
- * @param {string | null | undefined} url  a path, with the query and hash if known
- * @returns {boolean}
- */
-export function carriesToken(url) {
-  const address = url || "";
-  return TOKEN_ROUTE.test(address) || redactClaimPath(address) !== address;
-}
+// MEH-4467: GET /register/producer/prefill/<token>, the request that link makes;
+// it answers with the name and phone we hold for the business.
+const PREFILL_PATH = /(\/prefill\/)[^&#/?\s"']+/g;
 
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;
@@ -313,10 +284,7 @@ export function redactClaimPath(value) {
     .replace(CLAIM_QUERY_ENCODED, "$1[token]")
     .replace(TOKEN_QUERY, "$1[token]")
     .replace(TOKEN_QUERY_ENCODED, "$1[token]")
-    .replace(REVIEW_QUERY, "$1[token]")
-    .replace(REVIEW_QUERY_ENCODED, "$1[token]")
-    .replace(PREFILL, "$1[token]")
-    .replace(PREFILL_ENCODED, "$1[token]");
+    .replace(PREFILL_PATH, "$1[token]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and

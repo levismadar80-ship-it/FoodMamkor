@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { usePathname } from "next/navigation";
-import { carriesToken } from "@/lib/claim-token";
+import { isSecretLink } from "@/lib/secret-link";
 
 // MEH-2324: a session recorder keeps the page's address, so Clarity does not
-// load while the address holds a credential (`carriesToken`, one list with
+// load while the address holds a secret (lib/secret-link.js, one list with
 // Sentry replay). These pages swap the token out of the address on mount, so
 // Clarity only waits for the swap; on any other the token stays in the address
 // and in the tab's history, and «back» returns to it.
@@ -37,10 +37,10 @@ export default function ClarityScript({ projectId }) {
   // later, and «back» still returns to the token.
   useEffect(() => {
     const { search, hash } = window.location;
-    const onToken = carriesToken(`${pathname || ""}${search}${hash}`);
+    const onToken = isSecretLink(`${pathname || ""}${search}${hash}`);
     // /order/<id> counts only with its `#t=`: her own order, opened from her
     // account, leaves no credential behind.
-    const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || carriesToken(`/${hash}`));
+    const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || /[#&]t=/.test(hash));
     if (leavesToken) setKeepsToken(true);
     setClearPage(onToken ? null : pathname);
   }, [pathname]);
