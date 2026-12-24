@@ -38,7 +38,7 @@ import { SkeletonTable } from "@/components/Skeleton";
  *      replied → registered (or declined).
  *   3. "הכן פרופיל" mints a single-use prefill token that pre-populates
  *      the /register/producer form — prospect's only friction is a password.
- *   4. Three WhatsApp templates per spec: חמותה / מקצועי / קצר.
+ *   4. One WhatsApp message with the prefilled signup link (MEH-4407).
  *   5. Call-script modal shown before the admin picks up the phone.
  *   6. Top-of-page counters: פניתי / ענו / נרשמו.
  *
@@ -57,7 +57,9 @@ const STATUS_ORDER = ["new", "contacted", "replied", "registered", "declined"];
 // MEH-475: template metadata only — titles/bodies resolved at render
 // via next-intl. Bodies use t.raw() so {name} and {prefillUrl}
 // placeholders survive verbatim for client-side replaceAll.
-const WA_TEMPLATE_KEYS = [{ key: "warm" }, { key: "professional" }, { key: "short" }];
+// MEH-4407: one message per stage, in the wording of the mehamakor-daily-outreach
+// skill (its facts sheet). The first contact itself goes out by that skill.
+const WA_TEMPLATE_KEYS = [{ key: "signup" }];
 
 // MEH-2566: staging carried 323 leads in one render (82,000px on a phone).
 // The list is paged client-side — the endpoint already returns the filtered
@@ -66,6 +68,7 @@ const PAGE_SIZE = 25;
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
+  const tShare = useTranslations("share");
   const locale = useLocale();
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -141,7 +144,7 @@ export default function AdminOutreachPage() {
       const url = `${publicOrigin()}/register/producer?prefill=${r.data.prefill_token}`;
       // The prefill was created either way; the toast says whether the link
       // really reached the clipboard (it used to say «הועתק» on a failed copy).
-      if (await copyText(url)) showToast.success(t("outreach.toasts.link_copied"));
+      if (await copyText(url)) showToast.success(tShare("copied_toast"));
       else showToast.error(t("outreach.toasts.copy_failed"));
     } catch {
       showToast.error(t("outreach.toasts.prefill_failed"));

@@ -5,8 +5,6 @@ pair	about_why_local.taste_body
 pair	accessibility.sections.commitment.body
 pair	accessibility.sections.gaps.body
 pair	admin.business_events.intro
-pair	admin.outreach.call_script
-pair	admin.outreach.wa_templates.professional_body
 pair	admin.producers.about_hints.lead_time
 pair	admin.producers.about_hints.order_days
 pair	admin.producers.about_hints.year
