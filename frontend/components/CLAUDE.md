@@ -89,6 +89,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
 | A row of small business cards (rail on phones, `layout="grid"` from md) | `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |
+| An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
 | How much is missing to a business's minimum order, with a bar that fills | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |

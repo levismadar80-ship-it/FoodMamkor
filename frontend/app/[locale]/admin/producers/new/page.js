@@ -13,6 +13,7 @@ import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
 import { toFormPrefill } from "@/lib/extension-import";
 import useExtensionImport, { SOURCE_KEY, importNotes } from "@/components/admin/useExtensionImport";
 import PageTitle from "@/components/ui/PageTitle";
+import { SkeletonForm } from "@/components/Skeleton";
 
 export default function NewProducerPage() {
   const { user, loading } = useAuth();
@@ -34,7 +35,10 @@ export default function NewProducerPage() {
     const list = Array.isArray(categories.data) ? categories.data : [];
     return toFormPrefill(imported, { categories: list, notes: importNotes(t, imported.source, "notes_header") });
   }, [imported, categories.data, t]);
-  if (loading || !user || categories.isLoading) return null;
+  // «נסו שוב» after a failed read keeps the form, and what is typed in it.
+  if (loading || !user || (categories.isLoading && !categories.error)) {
+    return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-5xl mx-auto px-4 py-12" />;
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">

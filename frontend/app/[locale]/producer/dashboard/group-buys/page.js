@@ -17,6 +17,7 @@ import { showToast } from "@/lib/toast";
 import { formatPrice } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import EmptyState from "@/components/ui/EmptyState";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
@@ -32,7 +33,6 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
-import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
@@ -516,6 +516,7 @@ export default function ProducerGroupBuysPage() {
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [producerCity, setProducerCity] = useState("");
   // MEH-1165 (audit item 1): the backend 403-gates creation on approval
@@ -580,11 +581,16 @@ export default function ProducerGroupBuysPage() {
       setItems(kept);
     } catch {
       // MEH-2491: a failed RE-load (after an unreadable PATCH answer, or a
-      // 409) keeps the list already on screen; emptying it would show «אין
-      // עדיין קבוצות» to an owner who has some. Only a failed first load,
-      // with nothing to keep, lands on the empty list.
-      setItems((prev) => prev ?? []);
+      // 409) keeps the list already on screen. A failed first load, with
+      // nothing to keep, says so with «נסו שוב»; it never shows «אין עדיין
+      // קבוצות» to an owner who has some (MEH-4467).
+      setLoadFailed(true);
     }
+  };
+
+  const retry = () => {
+    setLoadFailed(false);
+    load();
   };
 
   const openAction = (gb, action) => {
@@ -877,7 +883,7 @@ export default function ProducerGroupBuysPage() {
       )}
 
       {items === null ? (
-        <SkeletonList count={4} label={t("loading")} className="py-4" />
+        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error" label={t("loading")} />
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).

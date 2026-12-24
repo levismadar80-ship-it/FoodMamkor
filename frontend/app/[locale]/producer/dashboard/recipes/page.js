@@ -23,12 +23,12 @@ import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
 import { Bread } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 // MEH-999: shared back link — one owner for target + arrow direction.
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
-import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -47,11 +47,11 @@ export default function ProducerRecipesPage() {
   }, [user, authLoading, router]);
 
   // MEH-4467: the list is a cached read (useAdminList), not a load() that an
-  // effect calls; `reload` after a write. A failed read shows the empty
-  // state, as before.
+  // effect calls; `reload` after a write. A failed first read says so with
+  // «נסו שוב», never «עדיין אין מתכונים»; a failed re-read keeps the list.
   const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.loading ? null : list.rows;
+  const items = list.data === undefined ? null : list.rows;
   const load = list.reload;
 
   const handleDelete = async (recipeId) => {
@@ -103,7 +103,7 @@ export default function ProducerRecipesPage() {
       )}
 
       {items === null ? (
-        <SkeletonList count={4} label={t("loading")} className="py-4" />
+        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error" label={t("loading")} />
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).

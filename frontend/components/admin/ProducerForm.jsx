@@ -43,6 +43,7 @@ import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -286,6 +287,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
   const tStands = useTranslations("market_stands"); // MEH-4423
+  const tCategories = useTranslations("dashboard.producer.categories");
   const tRoot = useTranslations(); // MEH-4423: MarketStandsField reads full keys
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
@@ -323,7 +325,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // first paint instead of being inserted into it a moment later and pushing
   // every field below it down (CLS 0.12–0.20, MEH-3809 guard; field p75
   // 0.28 on edit and 1.0 on new, Sentry 25/11).
-  const { data: categoriesData } = useApi("/categories");
+  const categoriesRead = useApi("/categories");
+  const categoriesData = categoriesRead.data;
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
   // MEH-1242 PR2: free-text address backing the AddressSearch combobox.
   const [addressText, setAddressText] = useState("");
@@ -839,6 +842,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <p className="text-2xs text-fg-muted mb-2">
           {t("producers.form.category_cap_hint")}
         </p>
+        {categoriesData === undefined && categoriesRead.error && !categoriesRead.isValidating && (
+          <ListLoadError
+            message={tCategories("fetch_error")}
+            onRetry={() => categoriesRead.mutate()}
+            testId="admin-categories-error"
+            className="py-4"
+          />
+        )}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {
             // MEH-1297: first-selected = primary; cap blocks new picks at 3.

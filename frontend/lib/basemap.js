@@ -104,10 +104,12 @@ export function addBasemap(L, map, locale) {
   const own = ownBasemap(locale);
   const layer = L.tileLayer(own.url, own.options);
   layer.on(
-    basemapWatch(() => {
+    // After Leaflet's own `load` step ends: it reads the layer's map right
+    // after the event, and a layer removed inside it has none (MEH-4467).
+    basemapWatch(() => queueMicrotask(() => {
       map.removeLayer(layer);
       L.tileLayer(OSM_BASEMAP.url, OSM_BASEMAP.options).addTo(map);
-    }),
+    })),
   );
   layer.addTo(map);
 }
