@@ -578,7 +578,7 @@
       "group_buy_last_call_cancel_refused": "In the last 24 hours you can't cancel if it would drop the group below its target",
       "group_buy_max_below_joined": "{joined_people, plural, one {One person has already joined} other {# people have already joined}}, so the limit can't be lower than that",
       "group_buy_max_below_target": "The maximum can't be lower than the target ({min_participants} participants)",
-      "group_buy_max_units_below_ordered": "{ordered_units} units have already been ordered, so the limit can't be lower than that",
+      "group_buy_max_units_below_ordered": "{ordered_units, plural, one {One unit has already been ordered} other {# units have already been ordered}}, so the limit can't be lower than that",
       "group_buy_no_show_already_marked": "This order has already been marked",
       "group_buy_no_show_code_busy": "Try again in a moment",
       "forbidden": "No permission",
@@ -589,7 +589,7 @@
       "pickup_point_not_found": "Pickup point not found",
       "group_buy_price_not_below_regular": "The group price must be lower than the regular price",
       "group_buy_status_change_refused": "The group buy can't be changed to this state",
-      "group_buy_units_left": "Only {units_left} units are left in this group",
+      "group_buy_units_left": "{units_left, plural, one {Only one unit is left} other {Only # units are left}} in this group",
       "group_buy_waitlist_already_joined": "You are already on the waiting list",
       "group_buy_waitlist_entry_not_found": "Waiting list registration not found",
       "group_buy_waitlist_full": "The waiting list is full",
@@ -608,7 +608,7 @@
       "rescue_already_handed": "The bag was already handed over",
       "rescue_max_two_bags": "You can reserve up to two bags",
       "rescue_no_show_bag_cancelled": "The bag was cancelled and not sold",
-      "rescue_no_show_exceeds_leftover": "You can mark up to {leftover_bags} uncollected bags",
+      "rescue_no_show_exceeds_leftover": "{leftover_bags, plural, one {You can mark only one uncollected bag} other {You can mark up to # uncollected bags}}",
       "rescue_not_enough_bags": "Not enough bags left",
       "rescue_order_not_active": "The order is not active",
       "rescue_order_not_found": "Order not found",
@@ -667,7 +667,7 @@
       "admin_thank_you_already_sent": "The thank-you was already sent",
       "business_not_found": "Business not found",
       "category_created_concurrently": "The category was created at the same time by another request. Try again.",
-      "category_has_businesses": "Can't delete: {business_count} businesses are assigned to this category",
+      "category_has_businesses": "Can't delete: {business_count, plural, one {one business is} other {# businesses are}} assigned to this category",
       "category_license_rename_blocked": "This category has a Ministry of Health license requirement that is identified by its name. Renaming it would remove the requirement for the businesses in the category, so it is done in a migration, not from the admin screen. You can update the icon.",
       "category_name_exists": "A category with this name already exists",
       "category_not_found": "Category not found",
@@ -1117,7 +1117,7 @@
     },
     "contact": {
       "title": "Contact us",
-      "description": "Have a question, suggestion, or idea? We'd love to hear from you. Reach out and we'll get back to you shortly.",
+      "description": "Have a question, suggestion, or idea? We'd love to hear from you. Reach out and we'll get back to you within 3 business days.",
       "og_title": "Contact Mehamakor",
       "og_description": "Questions, suggestions, or ideas for collaboration: we're here."
     },
@@ -1868,7 +1868,7 @@
       "days_7": "One week",
       "days_30": "One month",
       "days_90": "3 months",
-      "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or turn on <vacation>vacation mode</vacation>, so the opening hours in your shop are right too.",
+      "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or <vacation>take a break</vacation>, so your shop shows when you're closed.",
       "publish_cta": "Post the update",
       "published": "The update is posted",
       "list_heading": "Live updates",
@@ -2200,7 +2200,7 @@
         "back": "Back",
         "cancel_title": "Cancel this group buy?",
         "cancel_body": "The group will be removed from the site and cannot be reopened.",
-        "cancel_funded_note": "{count, plural, one {One join is already waiting for delivery.} other {# joins are already waiting for delivery.}}",
+        "cancel_funded_note": "{count, plural, one {One person has already joined.} other {# people have already joined.}}",
         "cancel_confirm": "Yes, cancel",
         "close_title": "Close this group buy?",
         "close_body": "The group did not reach the minimum by the deadline and will be recorded as cancelled.",
@@ -2446,7 +2446,7 @@
     },
     "component": {
       "geo_invalid": "The location received is invalid",
-      "geo_failure": "We couldn't get your location",
+      "geo_failure": "We couldn't get your location. Check that location is on in your browser and try again.",
       "marker_singular": "business",
       "marker_plural": "businesses"
     },
@@ -3188,7 +3188,7 @@
         "paste_label": "Product list (JSON)",
         "paste_help": "An array of products with the fields name, description, price, unit. For a mypips store: scripts/import/mypips-extract.mjs",
         "import_cta": "Import as drafts",
-        "result": "{created} drafts added · {skipped} duplicates skipped · {invalid} invalid rows",
+        "result": "{created, plural, one {One draft} other {# drafts}} added · {skipped, plural, one {one duplicate} other {# duplicates}} skipped · {invalid, plural, one {one invalid row} other {# invalid rows}}",
         "invalid_row": "Row {n} ({name}): {reason}",
         "approved": "{count, plural, one {# product approved and published} other {# products approved and published}}",
         "drafts_title": "Drafts ({count})",
@@ -3623,7 +3623,7 @@
         "preview": "Preview",
         "loading": "Loading…",
         "none": "No businesses with a certificate expiring in the next 30 days.",
-        "preview_summary": "{count} businesses would receive a reminder. Nothing sent yet.",
+        "preview_summary": "{count, plural, one {One business} other {# businesses}} would receive a reminder. Nothing sent yet.",
         "result_summary": "Sent {sent} · failed {failed}",
         "send_now": "Send now",
         "row_sent": "Sent",
@@ -3730,7 +3730,7 @@
       },
       "loading": "Loading reviews…",
       "empty": "No reviews to display",
-      "stars_aria": "{stars} stars",
+      "stars_aria": "{stars, plural, one {One star} other {# stars}}",
       "delete_aria": "Delete review by {user}",
       "deleting": "Deleting…",
       "delete": "Delete",
@@ -3853,7 +3853,7 @@
         "empty": "No data yet",
         "save": "Save",
         "delete": "Delete",
-        "confirm_delete": "Delete ''{name}'': {count} associated businesses",
+        "confirm_delete": "Delete ''{name}'': {count, plural, one {one associated business} other {# associated businesses}}",
         "producer_count": "{count, plural, one {# business} other {# businesses}}",
         "deleting": "Deleting…",
         "delete_error": "Failed to delete the category. Please try again.",
@@ -4298,7 +4298,7 @@
       "liquidity_no_owner": "no owner account",
       "liquidity_none_active": "No views or contacts in the last two weeks.",
       "liquidity_quiet": "{count, plural, one {# business} other {# businesses}} with no views and no contacts, this week or the week before",
-      "liquidity_summary": "{contacts} contacts this week, {prev} the week before · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_summary": "{contacts, plural, one {One contact} other {# contacts}} this week, {prev} the week before · {none, plural, one {one business} other {# businesses}} with no contact · {noOwner} without an owner account",
       "liquidity_prev": "Week before: {count}",
       "liquidity_empty": "No live businesses yet.",
       "liquidity_col_city": "City",
@@ -4595,7 +4595,7 @@
       "add": "Add a passkey",
       "codes_title": "Recovery codes",
       "codes_body": "Each code works once, if the device is lost. Keep them somewhere safe: they will not be shown again.",
-      "codes_left": "{count} recovery codes left",
+      "codes_left": "{count, plural, one {One recovery code left} other {# recovery codes left}}",
       "codes_new": "New recovery codes",
       "codes_copy": "Copy",
       "codes_done": "I saved them",
@@ -5122,7 +5122,7 @@
         "message_placeholder": "Tell us what you'd like to talk about…",
         "submit": "Send",
         "submit_loading": "Sending…",
-        "success_toast": "Thanks! We'll get back to you soon",
+        "success_toast": "Thanks! We'll get back to you within 3 business days",
         "email_direct": "Or reach us directly by email:"
       }
     }
@@ -5171,7 +5171,7 @@
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
-        "success": "Thanks! We'll check and update soon",
+        "success": "Thanks! We'll check within 3 business days",
         "error": "Error sending. Please try again"
       }
     },
@@ -5502,7 +5502,7 @@
       "reason_other": "Something else",
       "details_label": "More details (optional)",
       "details_required": "Tell us briefly what's wrong",
-      "success_toast": "Thanks, we got your report and will check it soon."
+      "success_toast": "Thanks, we got your report and will check it within 3 business days."
     },
     "section_heading": "What customers say",
     "anonymous_fallback": "Customer",
@@ -6289,7 +6289,7 @@
       },
       "time": {
         "q": "How much time and effort does this take from me?",
-        "a": "Signing up takes about 3 minutes. Once you complete your shop and send it for review, our team checks and approves it, usually within 3 business days. From then in the shop works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
+        "a": "Signing up takes about 3 minutes. Once you complete your shop and send it for review, our team checks and approves it, usually within 3 business days. From then in the shop works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break, you mark one in the dashboard."
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps, and who's behind it?",
@@ -7826,7 +7826,7 @@
         "suggestions": {
           "title": "Suggestions for you",
           "no_contacts": {
-            "text": "{views} people opened your shop in the last 30 days, and nobody has contacted you yet. Check that your WhatsApp number is there and correct.",
+            "text": "{views, plural, one {One person} other {# people}} opened your shop in the last 30 days, and nobody has contacted you yet. Check that your WhatsApp number is there and correct.",
             "action": "Check your details"
           },
           "search_few_clicks": {
@@ -7842,7 +7842,7 @@
             "action": "Share your shop"
           },
           "ask_reviews": {
-            "text": "{contacts} people contacted you this month, and you have no reviews yet. You can ask them to write a few words.",
+            "text": "{contacts, plural, one {One person} other {# people}} contacted you this month, and you have no reviews yet. You can ask them to write a few words.",
             "action": "Ask for a review"
           }
         },
@@ -8193,7 +8193,7 @@
         "primary_facebook": "Facebook",
         "primary_external_order": "Shop or order form",
         "hint_empty": "Fill in this field to use it as your primary channel",
-        "error_summary": "To set a primary channel, fill in its field",
+        "error_summary": "The main channel you chose isn't filled in yet. Fill it in, or choose another one.",
         "save_cta": "Save contact channels",
         "saving": "Saving…",
         "saved": "Saved",
@@ -8252,7 +8252,7 @@
       },
       "logo": {
         "label": "Logo",
-        "where": "Shown beside the name in your shop and the bag page",
+        "where": "Shown beside the name in your shop and in the cart",
         "hint": "A square logo on a light background works best.",
         "cta": "Upload a logo",
         "replace_cta": "Replace logo",
@@ -8755,7 +8755,7 @@
         "same_name_hint": "The requested name is the same as the current one.",
         "submit_cta": "Send name-change request",
         "submitting": "Sending…",
-        "sent_confirmation": "Request sent. We'll let you know when the new name is approved.",
+        "sent_confirmation": "Request sent. Once we approve it, the new name appears on the site.",
         "sent_toast": "Request sent",
         "pending_heading": "A name-change request is awaiting approval",
         "pending_detail": "You asked to change the name to «{name}». The current name stays visible on the site until approval.",
@@ -9331,7 +9331,7 @@
             },
             "closed": {
               "title": "The order doesn't go ahead",
-              "when": "When you decline, the customer cancels, or you didn't answer in time"
+              "when": "When you decline, or you didn't answer in time"
             }
           },
           "side_heading": "Only if it happens",
@@ -9663,8 +9663,8 @@
       "phone_required_prompt": "To get WhatsApp updates we'll need your phone number",
       "phone_save_cta": "Save and enable",
       "phone_helper": "Enter a valid Israeli phone number to enable",
-      "push_denied_toast": "Notifications permission denied",
-      "push_blocked": "Push notifications blocked in the browser",
+      "push_denied_toast": "You didn't allow notifications. You can allow them in the browser settings.",
+      "push_blocked": "Notifications are blocked in your browser. You can allow them in the browser settings.",
       "push_enable": "Get updates even when the site is closed",
       "push_active": "Push notifications active",
       "channel_required": "For updates to reach you, choose at least one way: WhatsApp or browser notifications.",
@@ -9867,7 +9867,7 @@
         "allergen_fava_beans": "Fava beans",
         "may_contain_heading": "May contain",
         "may_contain_helper": "Mark what may reach the product from shared tools or surfaces.",
-        "no_allergens_label": "None of the listed allergens",
+        "no_allergens_label": "The product has none of the 15 main allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_heading": "What one unit costs you",
@@ -10120,7 +10120,7 @@
         "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "pickup_note_label": "Pickup instructions",
-        "pickup_note_hint": "Shown to anyone collecting here, for example on the bag page and in the email after reserving. Not shown for an approximate point. You can leave it empty.",
+        "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Not shown for an approximate point. You can leave it empty.",
         "pickup_note_placeholder": "For example: come in through the back door and say the code at the counter",
         "label_placeholder": "e.g. The stall at Hanamal Market",
         "city_label": "City",
@@ -11526,23 +11526,23 @@
     "empty": "No category has businesses yet."
   },
   "category_pages": {
-    "meta_description": "{count} local {category} businesses across Israel. Each has its own page with details and a way to get in touch, and you buy directly from it.",
+    "meta_description": "{count, plural, one {One local {category} business in Israel. It has its own page with details and a way to get in touch, and you buy directly from it.} other {# local {category} businesses across Israel. Each has its own page with details and a way to get in touch, and you buy directly from it.}}",
     "h1": "{category} from local businesses",
     "chips_regions": "{category} by region",
     "chips_categories": "More categories"
   },
   "region_only_pages": {
-    "meta_description": "{count} local food businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.",
-    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each has its own page, and you buy directly from it.",
+    "meta_description": "{count, plural, one {One local food business in {region_in}. It has its own page with details and a way to get in touch, and you buy directly from it.} other {# local food businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.}}",
+    "meta_description_types": "{count, plural, one {One local food business in {region_in}: {types}. It has its own page, and you buy directly from it.} other {# local food businesses in {region_in}: {types} and more. Each has its own page, and you buy directly from it.}}",
     "h1": "Local businesses in {region_in}",
     "chips_categories": "By category in {region_in}",
     "chips_regions": "More regions"
   },
   "region_pages": {
     "meta_title": "{category} in {region_in}: local businesses",
-    "meta_description": "{count} local {category} businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.",
+    "meta_description": "{count, plural, one {One local {category} business in {region_in}. It has its own page with details and a way to get in touch, and you buy directly from it.} other {# local {category} businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.}}",
     "h1": "{category} in {region_in}",
-    "count_line": "{count} local businesses",
+    "count_line": "{count, plural, one {One local business} other {# local businesses}}",
     "breadcrumb_producers": "Businesses",
     "chips_same_category": "{category} in other regions",
     "chips_same_region": "More in {region_in}",
@@ -13093,7 +13093,7 @@
         },
         "ai": {
           "unknown": "You have not checked yet whether ChatGPT mentions you",
-          "no": "AI assistants can't tell people about you"
+          "no": "When someone asks ChatGPT where to buy, you don't appear in the answer"
         },
         "products": {
           "no_prices": "Customers see what you sell, but not for how much",
@@ -13146,7 +13146,7 @@
         "reviews": "Reviews in your shop, and a review-request link you send to customers",
         "replies": "You reply to every review in your Mehamakor shop, with a ready reply you can edit",
         "mentions": "A Mehamakor shop is one more place that mentions you, with a short link to share in groups",
-        "updates": "A short update in your shop, which also reaches people who saved your business as a notification on Mehamakor"
+        "updates": "A short update in your shop, which also reaches people who saved your business and turned on notifications"
       },
       "strengths_heading": "What already works for you",
       "works": {
