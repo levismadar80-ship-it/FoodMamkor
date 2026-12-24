@@ -124,6 +124,10 @@ export const GUIDE_CLAIMS = {
         says: "nobody pays for a place: no sort the API accepts knows about money",
         check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
       },
+      { says: "the commission is on orders placed through the site", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "and on paid sign-ups", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
+      { says: "an order the business typed in itself is not charged", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+      { says: "nothing is charged today", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
   "about_business.faq.new_site.a": {
