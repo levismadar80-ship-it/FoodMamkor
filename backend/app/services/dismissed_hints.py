@@ -7,8 +7,8 @@ and an unknown key is refused so the list stays small (DB CHECK caps it too).
 Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
-(frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu and
-allergens rows only, never orders or reviews), the topics the chat could not
+(frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu,
+allergens and contradiction rows, never orders or reviews), the topics the chat could not
 answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), and the
 updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
@@ -33,6 +33,12 @@ CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
 ATTENTION_HINTS: tuple[str, ...] = ("attention:menu",)
 _ALLERGENS_PREFIX = "attention:allergens:"
 _ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
+# MEH-4467: «זה נכון» on a row that says the page contradicts itself
+# (services/page_contradictions.py makes the key). The last part is made of
+# the words and numbers, so the row returns when one of them changes.
+_CHECK_RE = re.compile(
+    r"^(attention:check:(?:price|delivery_on|delivery_off|pickup):)[0-9a-f]{8}$"
+)
 
 # MEH-3506: a topic the chat could not answer, in the card where the answers
 # are written (FaqCard.jsx).
@@ -54,8 +60,17 @@ ALLOWED_HINTS: frozenset[str] = frozenset(
 
 
 def is_allowed_hint(key: str) -> bool:
-    """A key from the closed list, or the allergens row with its count."""
-    return key in ALLOWED_HINTS or bool(_ALLERGENS_RE.match(key))
+    """A key from the closed list, the allergens row with its count, or a
+    contradiction row with its values."""
+    return key in ALLOWED_HINTS or _one_at_a_time(key) is not None
+
+
+def _one_at_a_time(key: str) -> str | None:
+    """The prefix of a key whose newest hide replaces the older one."""
+    if _ALLERGENS_RE.match(key):
+        return _ALLERGENS_PREFIX
+    check = _CHECK_RE.match(key)
+    return check[1] if check else None
 
 
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).
@@ -70,9 +85,9 @@ def set_dismissed(producer: Any, key: str, dismissed: bool) -> list[str]:
     # Drop any stored key that is no longer allowed (a retired tip).
     current = {k for k in current if is_allowed_hint(k)}
     if dismissed:
-        if key.startswith(_ALLERGENS_PREFIX):
-            # One count at a time: the newest hide replaces the older one.
-            current = {k for k in current if not k.startswith(_ALLERGENS_PREFIX)}
+        prefix = _one_at_a_time(key)
+        if prefix:
+            current = {k for k in current if not k.startswith(prefix)}
         current.add(key)
     else:
         current.discard(key)
