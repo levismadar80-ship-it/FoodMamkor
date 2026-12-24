@@ -526,7 +526,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           aria-expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+          className="-mb-4 flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? tWindow("hide_week") : tWindow("show_week")}
           <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />

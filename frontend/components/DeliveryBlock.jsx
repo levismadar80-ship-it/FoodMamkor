@@ -437,7 +437,7 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
-    <div className="mb-4">
+    <div>
       <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
