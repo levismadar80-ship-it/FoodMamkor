@@ -571,6 +571,7 @@ producer_offers.threshold_value	business	an offer a business publishes
 producer_offers.updated_at	business	an offer a business publishes
 producer_order_settings.alcohol_licensed	business	a business's order settings
 producer_order_settings.auto_confirm	business	a business's order settings
+producer_order_settings.auto_confirm_repeats	business	a business's order settings
 producer_order_settings.auto_confirm_slot_cap	business	a business's order settings
 producer_order_settings.business_id_number	business	a business's order settings
 producer_order_settings.cancel_cutoff_hours	business	a business's order settings

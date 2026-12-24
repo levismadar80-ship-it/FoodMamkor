@@ -44,6 +44,7 @@ from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderNotification,
 )
@@ -296,6 +297,34 @@ def _buyer_line(db: Session, order: ProductOrder) -> str:
     return REPEAT_PRICE_BUYER_LATE
 
 
+def repeats_confirm(row: ProducerOrderSettings) -> bool:
+    """The business lets its weekly orders be approved by themselves. Not in
+    auto_confirms(): that one also tells every buyer her order is answered at
+    once, which is not true of a first order here."""
+    return bool(row.auto_confirm_repeats and row.time_mode != "day")
+
+
+def confirms_repeat(
+    db: Session, row: ProducerOrderSettings, order: ProductOrder
+) -> bool:
+    """A week of a weekly order the business itself approved before (Refs
+    MEH-4467). An approval by the site or a buyer's yes to a proposal does not
+    count: the business has to have said yes to this order once."""
+    if order.repeat_id is None or not repeats_confirm(row):
+        return False
+    approved = (
+        db.query(ProductOrderEvent.id)
+        .join(ProductOrder, ProductOrder.id == ProductOrderEvent.order_id)
+        .filter(
+            ProductOrder.repeat_id == order.repeat_id,
+            ProductOrder.id != order.id,
+            ProductOrderEvent.to_status == "confirmed",
+            ProductOrderEvent.actor == "business",
+        )
+    )
+    return approved.first() is not None
+
+
 def _told_on_sending(db: Session, order: ProductOrder) -> bool:
     """The buyer's «נשלחה» email went out and said it. It is dropped when the
     order is answered first, and then «אושרה» is the one to say it."""
@@ -319,7 +348,7 @@ def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) ->
     )
     if reader == "business" and str(order.status) == "pending":
         row = db.get(ProducerOrderSettings, order.producer_id)
-        if row is not None and auto_confirms(row):
+        if row is not None and (auto_confirms(row) or confirms_repeat(db, row, order)):
             line += REPEAT_PRICE_WHY_WAITING
     opening, rest = body.split("\n", 1)
     return f"{opening}\n{line}\n{rest}"

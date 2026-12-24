@@ -166,6 +166,7 @@ _ORDER_SETTINGS: Docs = {
     "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
     "auto_confirm": "Orders are approved by themselves, up to auto_confirm_slot_cap per slot.",
     "auto_confirm_slot_cap": "How many orders per slot are approved by themselves; null when auto_confirm is off.",
+    "auto_confirm_repeats": "With auto_confirm off: the later weeks of a weekly order she approved once are approved by themselves.",
     "cancel_cutoff_hours": "Until how many hours before hand-over a customer may cancel.",
     "shabbat_observant": "No orders on Shabbat.",
     "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
