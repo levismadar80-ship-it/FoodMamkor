@@ -164,7 +164,7 @@ export default function AdminCategoryRequestsPage() {
                             <Pressable
                               onClick={() => updateStatus(req.id, "pending")}
                               disabled={actionLoading === req.id}
-                              className="text-xs text-fg-muted hover:text-text transition"
+                              className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-fg-muted hover:text-text transition"
                             >
                               {t("category_requests.actions.reset")}
                             </Pressable>

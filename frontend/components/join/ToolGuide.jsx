@@ -191,7 +191,7 @@ function Faq({ ctx, faq }) {
       <div className="flex flex-col gap-2">
         {faq.map((key) => (
           <details key={key} className={`${GUIDE_CARD} group`} data-testid={`${testId}-faq-item`}>
-            <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
+            <summary className="-my-2.5 md:-my-1 py-2.5 md:py-1 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
             <p className="mt-2 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
           </details>
         ))}

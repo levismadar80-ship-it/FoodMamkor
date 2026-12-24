@@ -39,7 +39,7 @@ import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
 import LocationHoursField from "./LocationHoursField";
 
-const LINK_CLASS = "text-sm font-medium text-primary underline underline-offset-2";
+const LINK_CLASS = "inline-flex items-center min-h-touch md:min-h-8 text-sm font-medium text-primary underline underline-offset-2";
 
 /**
  * The add / edit form of one service.

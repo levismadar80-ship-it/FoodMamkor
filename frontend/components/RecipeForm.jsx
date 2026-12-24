@@ -334,7 +334,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             <Pressable
               type="button"
               onClick={() => setForm({ ...form, image_url: "" })}
-              className="text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+              className="inline-flex items-center min-h-touch md:min-h-8 text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
             >
               {t("image_remove")}
             </Pressable>
@@ -413,7 +413,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           <Pressable
             type="button"
             onClick={onCancel}
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text"
+            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-fg-muted hover:text-text"
           >
             {t("cancel")}
           </Pressable>
