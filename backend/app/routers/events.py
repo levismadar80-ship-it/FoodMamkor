@@ -404,7 +404,7 @@ def _trim_outside_to_cap(db: Session, event: Event) -> None:
     registered = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
     left = max(0, int(cap) - registered)
     if event.participants_count > left:
-        event.participants_count = left  # type: ignore[assignment]
+        event.participants_count = left
 
 
 def _repeat_dates(data: EventCreate) -> list[date]:
