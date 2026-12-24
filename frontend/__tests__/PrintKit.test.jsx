@@ -163,3 +163,20 @@ describe("print kit — the CTA follows site orders (MEH-4386)", () => {
     expect(card.textContent).not.toContain(he.qr_card.cta_orders);
   });
 });
+
+// Sweep 24/12 (#21): the print screen had no print button, so a phone user had
+// to find «print» in the browser menu.
+describe("print kit — printing from the screen", () => {
+  it("«הדפסה» opens the print dialog once the code is drawn, and stays off the paper", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    await renderPage();
+    const button = screen.getByTestId("print-kit-print");
+    expect(button.textContent).toContain(he.qr_card.print);
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(button.closest(".print\\:hidden")).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
