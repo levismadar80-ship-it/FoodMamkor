@@ -377,7 +377,7 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
+        <p className={`box-content max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
           {producer.short_description}
         </p>
       )}

@@ -94,7 +94,7 @@ function fixedFields(draft, now) {
 function FillOutcome({ outcome, t, packed, byWeight }) {
   return (
     <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
-      {outcome.answer && <p data-testid="pricing-ai-answer" className="whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
+      {outcome.answer && <p data-testid="pricing-ai-answer" className="max-w-none whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
       {outcome.filled > 0 && <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>}
       {outcome.missing.length > 0 && (
         <>

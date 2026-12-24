@@ -79,6 +79,10 @@ async function signIn(context) {
 
 async function main() {
   const todo = arg("only") ? arg("only").split(",") : readFileSync(arg("routes"), "utf8").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!todo.length) {
+    console.error("no pages to read");
+    return 2;
+  }
   const browser = await chromium.launch({ args: ["--ssl-version-max=tls1.2"], executablePath: process.env.PW_CHROMIUM || undefined });
   const context = await browser.newContext({ viewport: { width: WIDTH, height: 900 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
   if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET && BASE.includes("staging")) {
@@ -91,13 +95,17 @@ async function main() {
     for (let path = todo.shift(); path !== undefined; path = todo.shift()) {
       try {
         const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 40000 });
-        await page.waitForFunction(() => {
+        const ready = await page.waitForFunction(() => {
           const n = document.body.innerText.length;
           const same = window.__n === n && !document.querySelector("[data-route-loader]");
           window.__n = n;
           return same && n > 200;
-        }, null, { polling: 700, timeout: 15000 }).catch(() => {});
-        rows.push({ path, status: res?.status(), ...(await page.evaluate(readBlocks, MAX)) });
+        }, null, { polling: 700, timeout: 15000 }).then(() => true, () => false);
+        const status = res?.status();
+        const read = await page.evaluate(readBlocks, MAX);
+        // A wall, an error page, a sign-in redirect or a page still loading says nothing about this path.
+        const error = status !== 200 ? `status ${status}` : !ready ? "still loading after 15 s" : /\/login(\?|$)/.test(read.url) && !path.includes("/login") ? "sent to sign in" : "";
+        rows.push({ path, ...read, ...(error && { error, blocks: [] }) });
       } catch (e) {
         rows.push({ path, error: String(e).split("\n")[0], blocks: [] });
       }
@@ -107,7 +115,7 @@ async function main() {
   rows.sort((a, b) => a.path.localeCompare(b.path));
   if (arg("out")) writeFileSync(resolve(arg("out")), JSON.stringify(rows, null, 1));
   for (const r of rows) {
-    const note = r.error ? `UNREAD: ${r.error}` : r.status !== 200 ? `status ${r.status}` : r.url.replace(/^\/he/, "") === r.path ? "" : `-> ${r.url}`;
+    const note = r.error ? `UNREAD: ${r.error}` : r.url.replace(/^\/he/, "") === r.path ? "" : `-> ${r.url}`;
     console.log(`${String(r.blocks.length).padStart(3)} over ${MAX}  ${r.path}  ${note}`);
     for (const b of r.blocks) console.log(`      ${b.longest} characters, ${b.width}px at ${b.size}, ${b.where} <${b.tag}> «${b.text}»`);
   }
