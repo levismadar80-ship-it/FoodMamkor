@@ -23,6 +23,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import DataTable from "@/components/ui/DataTable";
 
 const STATUS_COLORS = {
   failed: "bg-danger-100 text-danger-800",
@@ -70,22 +71,20 @@ export default function AdminWhatsappFailuresPage() {
         // way to reach them. Below md: one card per row (.table-stack).
         <AdminPagedList rows={rows}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-md overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-background text-fg-muted text-xs">
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.status")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_code")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.error_message")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.sent_at")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.updated_at")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("whatsapp_failures.columns.phone"),
+                t("whatsapp_failures.columns.kind"),
+                t("whatsapp_failures.columns.status"),
+                t("whatsapp_failures.columns.error_code"),
+                t("whatsapp_failures.columns.error_message"),
+                t("whatsapp_failures.columns.sent_at"),
+                t("whatsapp_failures.columns.updated_at"),
+              ]}
+            >
                 <tbody>
                   {shown.map((row) => (
-                    <tr key={row.id} className="border-t border-border hover:bg-background/50">
+                    <tr key={row.id}>
                       <td className="px-5 py-3 font-mono text-xs">{row.to_phone}</td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
@@ -128,8 +127,7 @@ export default function AdminWhatsappFailuresPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}

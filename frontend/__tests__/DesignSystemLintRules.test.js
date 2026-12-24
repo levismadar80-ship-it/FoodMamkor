@@ -57,6 +57,11 @@ tester.run("no-html-heading", rule("no-html-heading"), {
   invalid: [bad("<h1>א</h1>"), bad("<h2>א</h2>"), bad("<h3>א</h3>")],
 });
 
+tester.run("no-html-table", rule("no-html-table"), {
+  valid: ["<DataTable columns={['א']}><tbody /></DataTable>"],
+  invalid: [bad("<table><tbody /></table>")],
+});
+
 // MEH-3955: a native time field shows AM/PM on a phone set to English.
 tester.run("no-html-time", rule("no-html-time"), {
   valid: ["<Input type='date' />", "<input type='text' />", "<TimeOfDaySelect value='09:00' />"],
@@ -165,6 +170,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/OfferCard.jsx", "design-system/no-html-heading"],
     ["components/ui/Select.jsx", "design-system/no-html-select"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
+    ["components/ui/DataTable.jsx", "design-system/no-html-table"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);
   });

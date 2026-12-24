@@ -29,6 +29,7 @@ import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
+import DataTable from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 50;
 
@@ -55,7 +56,7 @@ function EmailRow({ row, onResend }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   return (
-    <tr className="border-t border-border hover:bg-background-alt/50">
+    <tr>
       <td className="px-5 py-3 font-medium" data-cell="primary">{kindName(t, row.kind)}</td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.recipient")}>
         {row.business_name && <span className="block font-medium">{row.business_name}</span>}
@@ -234,24 +235,15 @@ function EmailTable({ rows, onResend }) {
   const t = useTranslations("admin");
   return (
     // MEH-2426: one card per row below md (.table-stack).
-    <div className="bg-surface border border-border rounded-md overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-background-alt text-fg-muted text-xs">
-            {["kind", "recipient", "when", "status", "actions"].map((column) => (
-              <th key={column} className="px-5 py-2 text-start font-medium">
-                {t(`emails.columns.${column}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
+    <DataTable
+      columns={["kind", "recipient", "when", "status", "actions"].map((column) => t(`emails.columns.${column}`))}
+    >
         <tbody>
           {rows.map((row) => (
             <EmailRow key={row.id} row={row} onResend={onResend} />
           ))}
         </tbody>
-      </table>
-    </div>
+    </DataTable>
   );
 }
 

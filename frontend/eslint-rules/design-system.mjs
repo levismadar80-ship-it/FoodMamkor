@@ -273,6 +273,7 @@ const plugin = {
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
     "no-html-date": elementRule("A native date field (type=\"date\"), which shows the phone's own date format and picker", "ui/DateField (ui/DateTimeField for a date and a time)", isDateField),
+    "no-html-table": elementRule("A hand-written <table>", "ui/DataTable: pass the column names and a <tbody>", (n) => tagName(n) === "table"),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,

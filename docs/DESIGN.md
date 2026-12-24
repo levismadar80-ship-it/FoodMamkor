@@ -1712,6 +1712,20 @@ element supplying the group's accessible name (the `aria-label`/
 `aria-labelledby` target) — same "(חובה)" wording as `license_required_label`,
 audible once, never announced as "star".
 
+## Tables (24/12/2026)
+
+Every table of data is `ui/DataTable`: one box, one head (`bg-background`,
+14px medium `text-fg-muted`), 16px / 12px of space in a cell, one line between
+rows, and a light shade under the mouse. A page writes the column names and what
+is in each cell, never the look. The same holds for a new table.
+
+- **Text starts at the start, amounts at the end** of their column, head included,
+  when a column is there to be compared by size.
+- **On a phone** each row becomes a card (`data-label` on the cell); a long list
+  passes `compact` and gets two lines a row.
+- **Not a table:** a comparison of us and others, a calendar month, or one record's
+  facts. `design-system/no-html-table` counts any new hand-written `<table>`.
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
