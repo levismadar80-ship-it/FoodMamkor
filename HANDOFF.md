@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-24 — סלי הפתעה: היום קודם, ולוח קבוע אחד לכמה נקודות (PR #7384, #7395)
+
+**שורה אחת:** ‏שני המסכים ב-staging דרך #7489; ‏`frontend/lib/rescue-day.js` מחשב פעם אחת מה מוצג ומתי.
+
+**מה צריך לדעת לפני עבודה:** ‏תכולת הסל והאלרגנים נשמרים כרשימה שלמה. ב-`RescueTab.jsx` הטופס וההגדרות מצוירים רק אחרי שכל הקריאות הסתיימו (`settled`), וזה מה שמונע שמירה של רשימה ריקה על מה ששמור. מי שמציג אותם מוקדם יותר מתחיל את `savedContents` ב-`null`.
+
+**הצעד הבא:** ‏אין המשך פתוח. ה-PRs עצמם מחכים לסגירה בלי מיזוג.
+
 ## 2026-12-23 — ניקיונות קוד (PR #7227, #7232, #7242, #7243)
 
 **שורה אחת:** ‏הרוב ב-staging דרך #7245; ארבעת ה-PRs שבכותרת מחזיקים רק את מה שבא אחרי הרכבת.
