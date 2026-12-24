@@ -151,6 +151,7 @@
       "success_login_cta": "Log in to continue",
       "error_title": "Verification failed",
       "error_cta": "Back to the site",
+      "error_login_hint": "To get a new link, sign in to your account.",
       "errors": {
         "invalid_link": "The verification link is invalid",
         "invalid_or_expired": "The verification link is invalid or expired"

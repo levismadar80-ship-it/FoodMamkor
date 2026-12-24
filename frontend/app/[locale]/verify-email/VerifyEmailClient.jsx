@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 import StatusPage from "@/components/StatusPage";
 import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
+import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
@@ -135,13 +136,39 @@ function VerifyEmailContent() {
     return <VerifySuccess t={t} user={user} authLoading={authLoading} linkLanding={linkLanding} />;
   }
 
+  return <VerifyError t={t} message={errorMsg} user={user} authLoading={authLoading} />;
+}
+
+// A dead link must still lead somewhere: signed in and unverified gets a new
+// link from here; signed out is sent to sign in, where the banner offers it.
+function VerifyError({ t, message, user, authLoading }) {
+  const { resendSent, resendSending, resendError, handleResend } = useResendVerification();
+  const canResend = !authLoading && Boolean(user) && !user.email_verified;
+  const signedOut = !authLoading && !user;
+  const back = { href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }; // MEH-3975
+  const action = canResend
+    ? resendSent
+      ? null
+      : { onClick: handleResend, label: t("auth.verify.resend"), testid: "verify-email-resend" }
+    : signedOut
+      ? { href: loginAfterVerifyHref(), label: t("auth.verifyEmail.success_login_cta"), testid: "verify-email-login" }
+      : null;
   return (
     <StatusPage
       icon={LinkBreak}
       title={t("auth.verifyEmail.error_title")}
-      body={errorMsg}
-      primary={{ href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }} // MEH-3975
-    />
+      body={message}
+      primary={action || back}
+      secondary={action ? back : undefined}
+    >
+      {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
+      {canResend && resendSent && (
+        <p role="status" className="mt-2 text-fg-muted">{t("auth.verify.sent")}</p>
+      )}
+      {canResend && resendError && (
+        <p role="alert" className="mt-2 text-error">{resendError}</p>
+      )}
+    </StatusPage>
   );
 }
 

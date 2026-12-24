@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
@@ -82,6 +82,15 @@ export default function ContactClient() {
 
   // MEH-3191: editing a field clears its own error, so a fixed field stops
   // announcing aria-invalid before the next submit.
+  // The send button is far down the form, and the form is replaced by a short
+  // thank-you: without this a phone is left looking at the footer.
+  const successRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => {
+    if (status !== "success") return;
+    successRef.current?.scrollIntoView?.({ block: "center" });
+    successRef.current?.focus({ preventScroll: true });
+  }, [status]);
+
   const set = (field) => (e) => {
     setForm({ ...form, [field]: e.target.value });
     if (fieldErrors[field]) setFieldErrors({ ...fieldErrors, [field]: undefined });
@@ -181,7 +190,12 @@ export default function ContactClient() {
           </div>
 
           {status === "success" ? (
-            <div className="text-center py-8">
+            <div
+              ref={successRef}
+              tabIndex={-1}
+              data-testid="contact-success"
+              className="text-center py-8 focus:outline-none"
+            >
               <div className="mb-4 flex justify-center">
                 <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
               </div>
