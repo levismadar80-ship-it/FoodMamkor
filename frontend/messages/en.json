@@ -5192,7 +5192,7 @@
     },
     "cookie_banner": {
       "aria_label": "Cookie consent",
-      "message": "We use cookies to improve the experience: <link>privacy policy</link>",
+      "message": "We use cookies to improve the experience: <link>Privacy Policy</link>",
       "accept_all": "Accept all",
       "essential_only": "Essential only"
     },
@@ -5600,7 +5600,7 @@
     "success_body": "We won't send this business's weekly summary any more. The numbers stay on your dashboard, under Insights, and you can turn the summary on again there.",
     "error_title": "This link is no longer active",
     "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
-    "cta_insights": "Go to insights",
+    "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
   },
   "owner_email_unsubscribe": {
@@ -5657,7 +5657,7 @@
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
     "mailto_body_email": "Email:",
-    "privacy_notice": "By submitting the form you confirm you have read the <link>privacy policy</link>.",
+    "privacy_notice": "By submitting the form you confirm you have read the <link>Privacy Policy</link>.",
     "help_line": "Your answer may already be here: <link>Help and FAQ</link>"
   },
   "recommend": {
@@ -7379,7 +7379,7 @@
           "rescue": "Go to surprise bags",
           "group_buys": "Go to group buys",
           "reviews": "Go to reviews",
-          "insights": "Go to insights",
+          "insights": "Go to Insights",
           "dashboard": "Go to the dashboard",
           "payment": "Set up customer payment",
           "staff": "Add staff",
@@ -12807,7 +12807,7 @@
       },
       "data": {
         "title": "What the assistant sees, and what it doesn't",
-        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account. The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account. The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>Privacy Policy</privacy>."
       },
       "technical": {
         "title": "Technical details",

@@ -367,7 +367,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | `/privacy` — Privacy Policy aligned with חוק הגנת הפרטיות amendment 13 (2025); data categories, third parties (Cloudinary/Google/Anthropic/Twilio/Vercel/Railway), user rights, cookies, 18+, contact | `frontend/app/[locale]/privacy/page.js` |
-| ✅ | v1 | `/terms` — Terms of Service: directory-only platform; seller licensing responsibility under חוק רישוי עסקים התשכ״ח–1968; 18+ requirement; violation reporting; Israeli governing law + Tel Aviv jurisdiction | `frontend/app/[locale]/terms/page.js` |
+| ✅ | v1 | `/terms` — Terms of Use: directory-only platform; seller licensing responsibility under חוק רישוי עסקים התשכ״ח–1968; 18+ requirement; violation reporting; Israeli governing law + Tel Aviv jurisdiction | `frontend/app/[locale]/terms/page.js` |
 | ✅ | v1 | `/contact` — WhatsApp row above the email row, same copy as the dashboard support sheet (MEH-3720); public contact form with SMTP delivery to `CONTACT_EMAIL` (falls back to `ADMIN_EMAIL`), fail-open to `contact_messages` DB row, 3-business-day SLA copy | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact` |
 | ✅ | v1 | `/accessibility` — Israeli Standard ת״י 5568 AA / WCAG 2.1 AA statement with an accessibility coordinator email | `frontend/app/[locale]/accessibility/page.js` |
 | ✅ | v1 | `DirectoryDisclaimer` — shared "פלטפורמת דירקטורי בלבד. האחריות על המוצרים ורישוי המוכר חלה על המוכר בלבד." note, rendered on every producer detail page and inline on every `HomeProductCard` | `frontend/components/DirectoryDisclaimer.jsx` |
