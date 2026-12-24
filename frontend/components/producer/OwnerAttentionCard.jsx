@@ -44,7 +44,7 @@ const CHECK_HINT = "attention:check:";
  * @param {string} quote
  */
 const quoted = (quote) =>
-  /^\d[\d.,]*$/.test(quote) ? formatPrice(quote.replaceAll(",", "")) : quote.replace(/ +(?=\p{Sc})/gu, "\u00A0");
+  /^\d[\d.,]*$/.test(quote) ? formatPrice(quote.replaceAll(",", "")) : quote.replaceAll(/ (?=\p{Sc})/gu, "\u00A0");
 /** The field that fixes each kind of contradiction. @type {Record<string, string>} */
 const CHECK_HREF = {
   price: "/producer/dashboard/edit#pricing",

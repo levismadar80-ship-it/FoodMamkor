@@ -100,17 +100,17 @@ const checkRow = (kind) => screen.queryByTestId(`owner-attention-check-${kind}`)
 
 describe("OwnerAttentionCard page checks (MEH-4467)", () => {
   it("none, one and all four, each with a link to its own field", () => {
-    const zero = renderCard({ ...none, page_checks: [], kashrut_ends_on: null });
-    expect(zero.container.innerHTML).toBe("");
-    zero.unmount();
-    const one = renderCard({ ...none, page_checks: [price] });
+    let view = renderCard({ ...none, page_checks: [], kashrut_ends_on: null });
+    expect(view.container.innerHTML).toBe("");
+    view.unmount();
+    view = renderCard({ ...none, page_checks: [price] });
     expect(checkRow("price").textContent).toContain("«52\u00A0₪»");
     expect(checkRow("price").textContent).toContain("חלה");
     expect(checkRow("price").textContent).toContain("15");
-    one.unmount();
-    const words = renderCard({ ...none, page_checks: [{ ...price, quote: "החל מ-52 ₪" }] });
+    view.unmount();
+    view = renderCard({ ...none, page_checks: [{ ...price, quote: "החל מ-52 ₪" }] });
     expect(checkRow("price").textContent).toContain("«החל מ-52\u00A0₪»");
-    words.unmount();
+    view.unmount();
     renderCard({
       ...none,
       page_checks: [price, delivery, { ...delivery, kind: "delivery_off", key: "c" }, { ...delivery, kind: "pickup", key: "d" }],
