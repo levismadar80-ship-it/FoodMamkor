@@ -122,7 +122,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       {warning && (
         // Amber + non-blocking, mirroring the admin field — the backend
         // deliberately doesn't enforce the regex (manual-approval flow).
-        <p className="text-xs text-warning-600 mt-1">
+        <p className="text-xs text-warning-800 mt-1">
           {tAdmin("license_format_warning")}
         </p>
       )}

@@ -134,7 +134,7 @@ function ProducerLicenseField({ form, categories, update }) {
         dir="ltr"
       />
       {warning && (
-        <p className="text-xs text-warning-600 mt-1">
+        <p className="text-xs text-warning-800 mt-1">
           {t("producers.form.fields.license_format_warning")}
         </p>
       )}
