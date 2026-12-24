@@ -22,6 +22,7 @@
  *           and sign-in have answered; it carries data-route-loader)
  *           MEH-4199 (the business's prepay link, PrepayButton)
  *           MEH-4773 («הגעתי» / «אאחר קצת» on pickup day, OrderPickupDay)
+ *           MEH-4467 (changing an order of a weekly repeat asks: this one, or the coming weeks too)
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -59,6 +60,8 @@ const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
+import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
+import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
@@ -179,20 +182,22 @@ function OrderAgain({ order, primary }) {
 /**
  * MEH-4125: «לשנות את ההזמנה» — the order is cancelled and the business page
  * opens with the same lines in the cart, where she fixes it and sends again.
- * @param {{ order: any, onConfirm: () => void, onClose: () => void, busy: boolean, error: string | null }} props
+ * @param {{ order: any, onConfirm: (scope: import("./OrderChangeScope").ChangeScope) => void, onClose: () => void, busy: boolean, error: string | null }} props
  */
 function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-change-dialog";
+  const [scope, setScope] = useState(/** @type {import("./OrderChangeScope").ChangeScope} */ ("once"));
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
         <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
+        {order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
           <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
-          <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
+          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
         </div>
       </div>
     </Dialog>
@@ -255,16 +260,26 @@ export function OrderStatusView({ order, onChange, refOf }) {
     if (!keepOpen) setState({});
     return true;
   };
-  const confirmChange = async () => {
+  const confirmChange = async (/** @type {import("./OrderChangeScope").ChangeScope} */ scope) => {
     // A second tap while the cancel runs must not reach the clear below.
     if (inFlight.current) return;
     if (!stashOrderAgain(order.producer_id, order.items, "change")) {
       setState({ changing: true, error: t("change_no_storage") });
       return;
     }
-    if (!(await run(cancelOrder, true))) {
+    // Already cancelled: only the stop below failed, and she tries it again.
+    if (order.status !== "cancelled" && !(await run(cancelOrder, true))) {
       clearOrderAgain();
       return;
+    }
+    if (scope === "weekly") {
+      // After the cancel: a refused cancel must leave the repeat as it was.
+      if (!(await run(stopRepeatAsBuyer, true))) {
+        setState({ changing: true, error: t("change_repeat_failed") });
+        return;
+      }
+      // Marked only once the old repeat is stopped, so there are never two.
+      stashOrderAgain(order.producer_id, order.items, "change", true);
     }
     trackEvent("order_change_confirmed", { lines: order.items.length });
     try {
