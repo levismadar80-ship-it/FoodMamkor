@@ -18,7 +18,7 @@
 #           this file as well.
 # Related:  lib/guardrail_shrink.py (what counts), permissions-patch-guard.sh,
 #           workflow-lint.yml, docs/audits/rules-enforcement.md, rule 32.
-# History:  MEH-4467 (creation). Run on the 200 merges of 18/12-24/12: 10 would
+# History:  MEH-4467 (creation). Run on the 200 merges of 18/12-24/12: 11 would
 #           have needed the line, 4 of them for a deny entry, a guard or a merge
 #           condition. One of the 4 made a Mergify file pattern wider, which is
 #           stricter: a changed pattern is always asked about.
@@ -149,7 +149,7 @@ pull_request_rules:
       - base=staging
 YML
     printf 'jobs:\n  e2e-gate:\n    needs:\n      - build\n      # note\n      - pytest\n    steps:\n      - run: x\n' >.github/workflows/e2e.yml
-    printf 'jobs:\n  full-checks:\n    needs: [build, pytest]\n    steps:\n      - run: |\n          need pytest "$R_PYTEST"\n  guards:\n    steps:\n      - run: bash scripts/checks/run-all.sh\n' >.github/workflows/pr-checks.yml
+    printf 'jobs:\n  full-checks:\n    needs: [build, pytest]\n    steps:\n      - run: |\n          need pytest "$R_PYTEST"\n  repo-guards:\n    steps:\n      - run: bash scripts/checks/run-all.sh\n' >.github/workflows/pr-checks.yml
     printf '/.claude/ @me\n' >.github/CODEOWNERS
     printf 'export default [{ rules: { "no-undef": "error", "max-lines": ["warn", 5] } }]\n' >frontend/eslint.config.mjs
     printf '[tool.ruff.lint]\nextend-select = ["PLR0911", "PLR0913", "C90"]\n[tool.ruff.lint.mccabe]\nmax-complexity = 10\n[tool.ruff.lint.per-file-ignores]\n"old.py" = ["C90"]\n' >backend/pyproject.toml
@@ -230,6 +230,11 @@ YML
   scenario "Mergify fallback rule removed" PASS "" "sed -i '/^pull_request_rules/,\$d' .mergify.yml" "no protection got smaller"
   scenario "second owner added" PASS "" "sed -i 's/@me/@me @you/' .github/CODEOWNERS" "no protection got smaller"
   scenario "guard renamed in place" PASS "" "git mv scripts/checks/g.sh scripts/checks/g2.sh" "no protection got smaller"
+  scenario "guard renamed and changed" FAIL "" "git mv scripts/checks/g.sh scripts/checks/g2.sh; sed -i '2i exit 0' scripts/checks/g2.sh" "scripts/checks/g.sh"
+  scenario "guard renamed to a type the runner skips" FAIL "" "git mv scripts/checks/g.sh scripts/checks/g.py" "scripts/checks/g.sh"
+  scenario "hook renamed" FAIL "" "git mv .claude/hooks/a.sh .claude/hooks/b.sh" ".claude/hooks/a.sh"
+  scenario "guards job switched off" FAIL "" "sed -i 's/^  repo-guards:/&\n    if: false/' .github/workflows/pr-checks.yml" "repo-guards is switched on"
+  scenario "gate step may fail, as an expression" FAIL "" "sed -i 's/^      - run: x/&\n        continue-on-error: \${{ true }}/' .github/workflows/e2e.yml" "continue-on-error"
   scenario "ruff rules widened to the family" PASS "" "sed -i 's/\"PLR0911\", \"PLR0913\"/\"PLR\"/' backend/pyproject.toml" "no protection got smaller"
   # The real files must still be readable, or every case above is about a sample.
   ran=$((ran + 1))

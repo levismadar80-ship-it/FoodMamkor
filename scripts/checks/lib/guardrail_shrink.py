@@ -34,6 +34,7 @@ GATE_FILES = ("pr-checks.yml", "deploy.yml", "e2e.yml")  # rtl-ok: file names
 GUARD = re.compile(
     r"^(scripts/checks(/lib)?|\.claude|\.claude/hooks|scripts/hooks)/[^/]+\.(sh|py|js|mjs)$"
 )
+TOP_GUARD = re.compile(r"^scripts/checks/[^/]+\.sh$")
 TEST = re.compile(
     r"^(tests/(?:.*/)?_?test_[^/]*\.py|frontend/(?:__tests__|e2e|components|lib|hooks|app)/.*\.(?:test|spec)\.[jt]sx?)$"
 )
@@ -178,7 +179,7 @@ def gate_blocks(text: str) -> dict[str, list[str]]:
         m = re.match(r"^  ([\w-]+):\s*(?:#.*)?$", line)
         if m:
             job = m.group(1)
-        elif "gate" in job or job == "full-checks":
+        elif "gate" in job or job in ("full-checks", "repo-guards"):
             out.setdefault(job, []).append(re.sub(r"\s+#.*$", "", line))
     return out
 
@@ -202,7 +203,7 @@ def gate_needs(text: str) -> list[str]:
 
 
 def ignored_failures(text: str) -> list[str]:
-    n = len(re.findall(r"^\s*continue-on-error:\s*true", text, re.M))
+    n = len(re.findall(r"^\s*continue-on-error:\s*[\"']?(?:true|\$\{\{)", text, re.M))
     return ["a step whose failure is ignored (continue-on-error: true)"] * n
 
 
@@ -362,10 +363,12 @@ def guard_files(change: Change) -> list[Row]:
         if not GUARD.match(path):
             continue
         if path not in change.new:
+            # Only a guard the runner finds by itself may be renamed, unchanged:
+            # a hook is wired by name, and run-all.sh runs scripts/checks/*.sh.
             now = moved.get(path, "")
-            same_place = now.rpartition("/")[0] == path.rpartition("/")[0]
-            if same_place and GUARD.match(now) and change.new[now][0] == mode:
-                continue
+            if TOP_GUARD.match(path) and TOP_GUARD.match(now):
+                if change.new[now] == change.old[path]:
+                    continue
             found.append((OWNER, path, "removed: the whole file"))
         elif mode == "100755" and change.new[path][0] != mode:
             found.append((OWNER, path, "no longer executable"))

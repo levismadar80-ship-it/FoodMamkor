@@ -26,7 +26,7 @@ is true. Those are marked «line». The reviewer checks the claim
   one required approval on main, from Sapir's own account.
 - Of about 880 merges between 25/11 and 24/12, 23 made a protection smaller; 7
   of them removed a deny entry, a guard or a merge condition (first version of
-  the guard; the stricter one was re-run on the 200 merges since 18/12: 10, and 4
+  the guard; the stricter one was re-run on the 200 merges since 18/12: 11, and 4
   need Sapir). Whether each was
   meant could be learned only by reading the whole diff. From now on the PR says it.
 
