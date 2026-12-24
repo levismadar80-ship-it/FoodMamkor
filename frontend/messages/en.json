@@ -4718,7 +4718,7 @@
       },
       "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
       "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer",
-      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit; test with it once the limit resets."
+      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit. You can ask it again once the limit resets."
     }
   },
   "events": {

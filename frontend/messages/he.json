@@ -3936,7 +3936,7 @@
         "after_hours_response_he": "תשובה אוטומטית מחוץ לשעות הפעילות",
         "vacation_response_he": "תשובה אוטומטית כשבית העסק בהפסקה, ללקוח",
         "producer_otp": "קוד אימות",
-        "favorite_alert_he": "עדכון על בית עסק שמור, ללקוח",
+        "favorite_alert_he": "עדכון על בית עסק שנשמר במועדפים, ללקוח",
         "kashrut_expiry_reminder": "תעודת הכשרות עומדת לפוג, לעסק",
         "rescue_codes_digest": "סלי ההפתעה לאיסוף היום, לעסק",
         "admin_business_pending": "בית עסק מחכה לאישור, לאדמין",
@@ -3949,7 +3949,7 @@
         "product_order_ready": "ההזמנה מוכנה, ללקוח",
         "product_order_tomorrow": "תזכורת להזמנה של מחר, ללקוח",
         "product_order_today": "תזכורת לאיסוף היום, ללקוח",
-        "owner_email_failing": "המיילים לעסק חוזרים, לעסק",
+        "owner_email_failing": "הודעה שהמיילים לא מגיעים, לעסק",
         "other": "הודעה אחרת"
       }
     },
@@ -4718,7 +4718,7 @@
       },
       "model_line": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, והזכיר את העסק ב-{pct}% מהתשובות שהחזיר",
       "model_line_no_answers": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה",
-      "limit_reached": "{model} הגיע למגבלה {limit, select, day {היומית} other {החודשית}} של השאלות, ואפשר לבדוק בו כשהיא תתאפס."
+      "limit_reached": "{model} הגיע למגבלה {limit, select, day {היומית} other {החודשית}} של השאלות. אפשר לשאול אותו שוב כשהמגבלה תתאפס."
     }
   },
   "events": {
