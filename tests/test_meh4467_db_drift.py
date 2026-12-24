@@ -87,6 +87,45 @@ def test_a_drifted_database_gets_the_shape_of_the_migrations(conn):
     assert _shape(conn) == built
 
 
+def test_not_null_left_without_its_default_is_repaired(conn):
+    # Each step is committed by itself, so a run cut short can leave this shape.
+    # No code writes the column: with NOT NULL and no default no row gets in.
+    built = _shape(conn)
+    conn.execute(
+        text("ALTER TABLE producers ALTER COLUMN availability_status SET NOT NULL")
+    )
+    revision.upgrade()
+    assert _shape(conn) == built
+
+
+def test_a_run_cut_short_never_refuses_a_row_and_the_next_one_finishes(
+    conn, monkeypatch
+):
+    built = _shape(conn)
+    for statement in DRIFT:
+        conn.execute(text(statement))
+    real = revision.op.alter_column
+
+    def cut_after_the_first(*args, **kwargs):
+        real(*args, **kwargs)
+        raise InterruptedError
+
+    monkeypatch.setattr(revision.op, "alter_column", cut_after_the_first, raising=False)
+    with pytest.raises(InterruptedError):
+        revision.upgrade()
+    default, nullable = conn.execute(
+        text(
+            "SELECT column_default, is_nullable FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = 'producers' "
+            "AND column_name = 'availability_status'"
+        )
+    ).one()
+    assert default is not None or nullable == "YES"
+    monkeypatch.setattr(revision.op, "alter_column", real, raising=False)
+    revision.upgrade()
+    assert _shape(conn) == built
+
+
 def test_a_database_with_that_shape_is_left_alone(conn):
     built = _shape(conn)
     revision.upgrade()

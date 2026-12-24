@@ -70,17 +70,18 @@ EXTRA_DEFAULTS = {
 }
 
 
-def _columns(bind: sa.engine.Connection, table: str) -> dict[str, tuple[str, bool]]:
-    """column -> (type, has a default)"""
+def _columns(bind: sa.engine.Connection, table: str) -> dict[str, tuple[str, bool, bool]]:
+    """column -> (type, has a default, takes NULL)"""
     rows = bind.execute(
         sa.text(
-            "SELECT column_name, data_type, column_default IS NOT NULL "
+            "SELECT column_name, data_type, column_default IS NOT NULL, "
+            "is_nullable = 'YES' "
             "FROM information_schema.columns "
             "WHERE table_schema = current_schema() AND table_name = :t"
         ),
         {"t": table},
     )
-    return {str(name): (str(kind), bool(has)) for name, kind, has in rows}
+    return {str(n): (str(kind), bool(has), bool(null)) for n, kind, has, null in rows}
 
 
 def _drop_broken(bind: sa.engine.Connection, name: str, table: str) -> None:
@@ -118,13 +119,16 @@ def upgrade() -> None:
         op.execute("RESET lock_timeout")  # back to env.py's 5 seconds
         if offline:
             return  # the rest depends on what the database holds
+        # Each step commits by itself. Before the defaults, and by its own check:
+        # NOT NULL left without a default would refuse every new business.
+        status = _columns(op.get_bind(), "producers").get("availability_status")
+        if status and not status[2]:
+            op.alter_column("producers", "availability_status", nullable=True)
         for table, columns in EXTRA_DEFAULTS.items():
             held = _columns(op.get_bind(), table)
             for column in columns:
                 if column in held and held[column][1]:
                     op.alter_column(table, column, server_default=None)
-                    if column == "availability_status":
-                        op.alter_column(table, column, nullable=True)
         if _columns(op.get_bind(), "producers")["opening_hours"][0] == "text":
             op.alter_column("producers", "opening_hours", type_=sa.String())
 
