@@ -65,7 +65,7 @@ def test_producer_welcome_components():
     ]
 
 
-def test_producer_welcome_v2_components():
+def test_producer_welcome_v3_components():
     # MEH-2320: same one-param body shape as v1, under the new name.
     assert ProducerWelcomeV3.name == "producer_welcome_v3"
     assert ProducerWelcomeV3.language == "he"
