@@ -349,6 +349,19 @@ export function isRefusal(err) {
   return typeof err.response.data !== "string" || err.response.data === "";
 }
 
+/**
+ * What a detail page does when its read failed: one place for the choice, so
+ * no page draws «לא נמצא» for a dropped connection.
+ *
+ * @param {any} error
+ * @param {{ drawn?: boolean, onGone: () => void, onFailed: () => void }} page
+ *   drawn = the server already drew the page, so a mere failure changes nothing.
+ */
+export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
+  if (isRefusal(error)) onGone();
+  else if (!drawn) onFailed();
+}
+
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */
 const REF_LENGTH = 8;
 

@@ -117,7 +117,7 @@ describe("a group buy the server already drew", () => {
     api.get.mockRejectedValue(err);
     render(<GroupBuyDetailClient initialGroupBuy={GB} />);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    await act(async () => {});
+    await act(() => Promise.resolve()); // the refused read settles
     expect(document.body.textContent).toContain("שמן זית");
     expect(screen.queryByTestId("group-buy-load-failed")).toBeNull();
   });

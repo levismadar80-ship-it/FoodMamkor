@@ -50,6 +50,17 @@ const OrderSheet = dynamic(() => import("@/components/public/OrderSheet"), { ssr
 // Layout effect on the client, plain effect on the server (no layout there).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** Nothing to draw: the read failed (with a retry), or there is no such business. */
+function NoProducer({ failed, onRetry }) {
+  const t = useTranslations();
+  if (failed) return <LoadFailedPage testid="producer-load-failed" onRetry={onRetry} />;
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
+      {t("producer.detail.not_found")}
+    </div>
+  );
+}
+
 /**
  * Producer detail page (docs/archive/ALL_PAGES_DESIGN.md עמוד 2).
  *
@@ -196,15 +207,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     );
   }
 
-  if (failed) return <LoadFailedPage key="load-failed" testid="producer-load-failed" onRetry={retry} />;
-
-  if (!producer) {
-    return (
-      <div key="not-found" className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
-        {t("producer.detail.not_found")}
-      </div>
-    );
-  }
+  if (!producer) return <NoProducer key="no-producer" failed={failed} onRetry={retry} />;
 
   const shareUrl = buildShareUrl(producer);
   const navItems = getSectionNavItems(producer, t, { today, locale });

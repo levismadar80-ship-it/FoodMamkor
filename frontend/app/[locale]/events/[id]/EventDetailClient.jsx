@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
-import { isRefusal } from "@/lib/errors";
+import { settleFailedLoad } from "@/lib/errors";
 import LoadFailedPage from "@/components/LoadFailedPage";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
@@ -97,10 +97,13 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       .then((r) => setEvent(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew,
       // unless the answer is that the event is no longer public.
-      .catch((error) => {
-        if (isRefusal(error)) setEvent(null);
-        else if (!initialEvent) setFailed(true);
-      })
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialEvent),
+          onGone: () => setEvent(null),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
   }, [id, initialEvent, attempt]);
 

@@ -27,7 +27,7 @@ import { contactHref } from "@/lib/contact-method";
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
-import { isRefusal } from "@/lib/errors";
+import { settleFailedLoad } from "@/lib/errors";
 import LoadFailedPage from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
@@ -125,10 +125,13 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       .then((r) => setEx(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew,
       // unless the answer is that the workshop is no longer public.
-      .catch((error) => {
-        if (isRefusal(error)) setNotFound(true);
-        else if (!initialExperience) setFailed(true);
-      })
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialExperience),
+          onGone: () => setNotFound(true),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
   }, [id, initialExperience, attempt]);
 

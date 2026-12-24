@@ -15,7 +15,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, isRefusal } from "@/lib/errors";
+import { detailToMessage, settleFailedLoad } from "@/lib/errors";
 import LoadFailedPage from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -188,11 +188,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         // also says nothing about whether she joined, so the buttons keep
         // waiting for the next refresh.
         (error_) => {
-          if (isRefusal(error_)) {
-            goneRef.current = true;
-            setGb(null);
-            setFailed(false);
-          } else setFailed(!goneRef.current);
+          settleFailedLoad(error_, {
+            onGone: () => {
+              goneRef.current = true;
+              setGb(null);
+              setFailed(false);
+            },
+            onFailed: () => setFailed(!goneRef.current),
+          });
         },
       )
       .finally(() => setLoading(false));
