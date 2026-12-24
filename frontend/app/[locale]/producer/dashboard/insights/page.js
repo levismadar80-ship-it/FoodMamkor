@@ -651,7 +651,7 @@ function ViewsLineChart({ data }) {
             <text
               x={plotLeft - 4}
               y={y + 3}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               className="text-fg-muted"
               fill="currentColor"
@@ -684,7 +684,7 @@ function ViewsLineChart({ data }) {
               <text
                 x={x}
                 y={H + 14}
-                fontSize="10"
+                fontSize="12"
                 textAnchor={anchorFor(i)}
                 className="text-fg-muted"
                 fill="currentColor"

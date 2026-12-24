@@ -290,7 +290,7 @@ export default function ProducerDashboardLayout({ children }) {
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
             tab and pushed "צפייה בדף" fully off-screen — measured on staging
-            27/10. Below sm the tabs now share the width equally with the icon
+            27/10. Below sm the tabs share the width by the length of their names, icon
             stacked over the label, so all four + the view link fit without
             horizontal scroll. sm+ keeps the original inline row. */}
         <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
@@ -302,7 +302,7 @@ export default function ProducerDashboardLayout({ children }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
-                className={`inline-flex flex-1 sm:flex-none min-w-0 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 text-compact sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
+                className={`inline-flex flex-auto sm:flex-none min-w-0 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 text-compact max-[359px]:px-0 max-[359px]:text-2xs sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-text"
@@ -356,7 +356,7 @@ export default function ProducerDashboardLayout({ children }) {
               // MEH-3745: below sm the label sits under the icon like the tabs
               // beside it (MEH-2429 had dropped it; a bare eye was not read as
               // "my page"). sm+ keeps the inline row.
-              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 text-compact sm:text-sm font-medium text-fg-muted hover:text-primary transition-colors focus-ring"
+              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 text-compact max-[359px]:min-w-0 max-[359px]:px-0 max-[359px]:text-2xs sm:text-sm font-medium text-fg-muted hover:text-primary transition-colors focus-ring"
             >
               <Eye size={20} aria-hidden="true" />
               <span data-testid="dashboard-view-page-label">{t("view_page")}</span>

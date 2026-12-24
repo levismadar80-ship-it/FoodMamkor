@@ -658,7 +658,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   the labels so the list stays the primary content; the
                   role="list"/"listitem" tree below is untouched, and the
                   heading sits outside it so it is not announced as an item. */}
-              <span className="mb-1.5 block text-2xs font-medium text-fg-muted">
+              <span className="mb-1.5 block text-xs font-medium text-fg-muted">
                 {t("producer.card.badges.overflow_heading")}
               </span>
               {/* The overflow used to read `b.label` straight off BADGE_CONFIG,
@@ -796,7 +796,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </span>
             )}
             {producer.city ? (
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "truncate sm:max-w-[70%]"}`}>
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
                 <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>

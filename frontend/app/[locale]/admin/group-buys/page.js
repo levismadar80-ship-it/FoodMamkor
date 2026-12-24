@@ -133,24 +133,24 @@ export default function AdminGroupBuysPage() {
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
                         <h2 className="font-semibold text-text">{gb.title}</h2>
-                        <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
+                        <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
                       <span className={`text-compact px-2 py-0.5 rounded-full font-medium ${cls}`}>
                         {statusLabel(gb.status)}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-4 text-sm mb-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3">
                       <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
                       <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
-                      <span className="text-fg-muted">|</span>
+                      <span className="text-fg-muted max-sm:hidden">|</span>
                       <span className="text-fg-muted">
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
                             minimum of 0 made the percent meaningless; with no minimum the
                             «of N needed» part is left out. */}
                         {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
                       </span>
-                      <span className="text-fg-muted">|</span>
+                      <span className="text-fg-muted max-sm:hidden">|</span>
                       <span className="text-fg-muted text-xs">
                         {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                       </span>

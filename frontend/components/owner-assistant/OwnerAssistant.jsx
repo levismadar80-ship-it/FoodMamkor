@@ -103,7 +103,7 @@ export default function OwnerAssistant({ className = "" }) {
         onClick={() => (open ? close() : openPanel())}
         aria-expanded={open}
         data-testid={OPEN_ID}
-        className={`shrink-0 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 text-xs sm:text-sm font-medium text-primary ${className}`}
+        className={`shrink-0 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 !text-compact max-[359px]:px-0 max-[359px]:min-w-0 max-[359px]:!text-2xs sm:!text-sm font-medium text-primary ${className}`}
       >
         <Sparkle size={20} aria-hidden="true" />
         <span>{t("button")}</span>

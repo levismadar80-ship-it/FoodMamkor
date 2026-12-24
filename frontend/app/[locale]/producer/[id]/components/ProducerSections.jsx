@@ -469,7 +469,7 @@ export default function ProducerSections({
                 {/* MEH-1463: accent eyebrow so the card reads as "the signature
                     product", not just a bigger unlabeled row. */}
                 {showSignatureLabel && (
-                  <p className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-compact font-bold text-gold-deep">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                     {t("producer.detail.sections.products.signature_label")}
                   </p>
