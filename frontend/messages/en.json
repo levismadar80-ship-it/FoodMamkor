@@ -9688,7 +9688,7 @@
         "stopped": "Paid orders stopped on {since}, because you haven't approved the payment terms yet. We haven't charged you, and your shop is live and free. Orders you already received go on as usual, with no commission.",
         "stopped_reduced_ended": "Paid orders stopped on {since}, because you haven't chosen how to continue yet. Your shop is live and free. Orders counted up to {last} still carry the reduced commission. You won't be charged for orders from {since} onward.",
         "stopped_reopen": "As soon as you approve, paid orders open again. The plan starts that same day, and commission applies only to orders that arrive from that day.",
-        "no_choice_reduced_ends": "If you don't choose a plan and approve the payment terms by {until}, we won't charge you from {start}. Your shop stays free, and new paid orders stop until you approve.",
+        "no_choice_reduced_ends": "If by {until} you haven't chosen a plan and approved the payment terms, new paid orders will stop on {start} until you approve. Your shop stays free, and you won't be charged for orders from {start} onward. Orders counted up to {until} still carry the reduced commission.",
         "statements": {
           "title": "Monthly summaries",
           "status": {

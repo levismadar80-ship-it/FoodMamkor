@@ -211,11 +211,11 @@ def _no_approval_words(ends_on: date) -> str:
 def _reduced_ends_words(ends_on: date) -> str:
     """The same rule for a business that is charged already, at the launch
     joiner's rate: it holds for every booking counted until the last day."""
-    day = _notice_day(ends_on)
+    day, after = _notice_day(ends_on), _notice_day(ends_on + timedelta(days=1))
     return (
-        f"אם לא תבחרו מסלול ותאשרו את תנאי התשלום עד {day}, לא נחייב אתכם "
-        f"מ-{_notice_day(ends_on + timedelta(days=1))}. החנות תישאר בחינם, "
-        "והזמנות חדשות בתשלום דרך מהמקור ייעצרו עד שתאשרו. "
+        f"אם עד {day} לא תבחרו מסלול ולא תאשרו את תנאי התשלום, הזמנות חדשות "
+        f"בתשלום דרך מהמקור ייעצרו ב-{after} עד שתאשרו. החנות תישאר בחינם, "
+        f"ועל הזמנות מ-{after} ואילך לא תחויבו. "
         f"על הזמנות שנספרו עד {day} עוד חלה העמלה המופחתת."
     )
 
@@ -284,7 +284,7 @@ def build_joiner_end_email(
         f"עמלה. {months} החודשים הסתיימו. כדי שיהיה לכם זמן לבחור, העמלה המופחתת "
         f"נמשכת עד {ends}, כולל.\n\n"
         f"עד אז צריך לבחור איך להמשיך מ-{starts} ולאשר את תנאי התשלום:\n{tracks}\n\n"
-        "תנאי השימוש התעדכנו. כל מה שקשור לתשלום נמצא בסעיף 11: "
+        "כל מה שקשור לתשלום נמצא בסעיף 11 של תנאי השימוש: "
         f"{_terms_link()}\n\n"
         f"{_threshold_words(pl)} "
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"

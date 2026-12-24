@@ -222,7 +222,7 @@ describe("a launch joiner whose reduced months are over", () => {
     expect(screen.queryByTestId("billing-counted")).toBeNull();
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     // It was charged until now, so «without a charge» is only from the day after.
-    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("לא נחייב אתכם מ-01.03.2027");
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("על הזמנות מ-01.03.2027 ואילך לא תחויבו");
     expect(content).not.toHaveTextContent("בלי עמלה");
   });
 });
