@@ -307,8 +307,8 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  // The «+» stays on its number (isolated, left-to-right); ₪ follows the page's
-  // direction, as in every price (24/12).
+  // The «+» stays on its number (isolated, left-to-right); the currency sign
+  // follows the page's direction, as in every price (24/12).
   const priceText = priceIsTotal ? (
     `${shekelsText(price)}\u00A0${MARKET.currencySymbol}`
   ) : price > 0 ? (

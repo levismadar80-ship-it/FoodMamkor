@@ -32,8 +32,8 @@ export default function CardBulkOffer({ offer, t }) {
           product: offer.product_name || "",
           units,
           unit: offer.unit || t("producer.card.bulk_unit_fallback"),
-          // No isolate: FSI around «13 ₪» (no letters) reads left-to-right and
-          // puts ₪ on the other side from every other price (24/12).
+          // No isolate: FSI around an amount with no letters reads left-to-right
+          // and moves the currency sign to the other side (24/12).
           price: formatPrice(price),
         })}
       </span>

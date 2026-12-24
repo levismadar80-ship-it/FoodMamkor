@@ -2,8 +2,8 @@
 /**
  * Module:   ProductPrice
  * Purpose:  A product's numeric price with what it is per (MEH-2936):
- *           «80 ₪ לבקבוק». The price has its own span and no forced direction,
- *           so ₪ sits where it does in every other price (24/12/2026).
+ *           «80 ש״ח לבקבוק». The price has its own span and no forced
+ *           direction, so the sign sits where it does in every price (24/12/2026).
  * Does NOT: render a free-text `price_range` label — callers keep that path.
  * Related:  frontend/lib/product-price.js (productNumericPrice, productUnitLabel).
  * History:  MEH-2936 (creation); MEH-3617 (with variants: one shows its
