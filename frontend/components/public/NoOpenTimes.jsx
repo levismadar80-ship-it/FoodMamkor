@@ -25,11 +25,16 @@ export default function NoOpenTimes({ producer, allFull = false, testId = "order
   const locale = useLocale();
   const away = Boolean(producer) && isOnVacation(producer);
   const date = away ? getVacationReturnDate(producer, locale) : null;
+  // The first sentence says what is wrong, so it is the bold one, as the
+  // vacation line is; the second says how to go on.
+  const text = t(allFull ? "all_full" : "no_slots");
+  const cut = away ? 0 : text.indexOf(". ") + 1;
   return (
     <InlineMessage tone="info">
       <span data-testid={testId}>
         {away && <span className="block font-semibold" data-testid="no-open-times-vacation">{date ? tStatus("vacation", { date }) : tStatus("vacation_no_date")}</span>}
-        {t(allFull ? "all_full" : "no_slots")}
+        {cut > 0 && <span className="font-semibold">{text.slice(0, cut)}</span>}
+        {text.slice(cut)}
       </span>
     </InlineMessage>
   );

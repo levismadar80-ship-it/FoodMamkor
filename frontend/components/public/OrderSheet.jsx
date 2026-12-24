@@ -477,7 +477,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         </>}
       </div>
       <OrderTotals quote={quote} delivery={delivery || shipping} />
-      <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />
+      {/* Refund, hand-over and seller lines are about an order that can be sent. */}
+      {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
       {quoteError?.text && !cityRefused && <InlineMessage tone="error" className="mt-3">{quoteError.text}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
