@@ -1,0 +1,238 @@
+import { expect, type Page, type Route } from "@playwright/test";
+
+/**
+ * Module:   _press-twice
+ * Purpose:  Press every button a page shows twice, 25 ms apart, with every
+ *           write held unanswered, and name each write that left twice. A
+ *           finger that taps again on a slow network is one order, one message,
+ *           one delete.
+ * How:      a button that sends nothing may open something (a dialog, a menu, a
+ *           closed row): what it opens is pressed too, down to `DEPTH`.
+ * Does NOT: tap with a real finger (`_real-touch.ts` `rapidTaps` does, on the
+ *           send buttons of flows/69).
+ * Blind to: two DIFFERENT writes from one switch («on», then «off»), and a
+ *           form whose required field `fillFields` left wrong: it sends nothing.
+ *           Of buttons alike in place, look and first word (the 61 towns' «הסר …»,
+ *           a month's days) the first `ALIKE` are pressed.
+ *           `writes` says what did leave, so a silent page can be told apart,
+ *           and `missed` names a button that was seen once and not found again.
+ * Related:  96-every-page-press-twice.spec.ts · _real-touch.ts (holdWrites)
+ * History:  MEH-4467 (creation).
+ */
+
+/** Counters and beacons: they are sent per press on purpose, and change nothing the visitor owns. */
+const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error|refresh)$/;
+const GAP_MS = 25;
+const DEPTH = 2;
+const ALIKE = 3;
+/** The same on every page, so pressed on the page that asks for it (`chrome: true`) and not 138 times. */
+const CHROME = "footer, [data-testid^='owner-assistant']";
+
+export type PressReport = { pressed: string[]; writes: string[]; doubled: string[]; missed: string[] };
+
+type Answer = { status: number; contentType?: string; body: Buffer };
+
+/** Holds every write for good and lists it; answers a repeated read from the first answer (the 120-a-minute limit). */
+async function holdEveryWrite(page: Page): Promise<string[]> {
+  const sent: string[] = [];
+  const reads = new Map<string, Answer>();
+  await page.route("**/api/**", async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== "GET") {
+      if (COUNTERS.test(url.pathname)) return route.fulfill({ status: 204, body: "" });
+      sent.push(`${request.method()} ${url.pathname}${url.search} ${(request.postData() ?? "").slice(0, 200)}`.trim());
+      return; // never answered: the moment that matters is while the first one is out
+    }
+    const key = url.pathname + url.search;
+    if (!reads.has(key)) {
+      const answer = await route
+        .fetch()
+        .then(async (res) => ({ status: res.status(), contentType: res.headers()["content-type"], body: await res.body() }))
+        .catch(() => null);
+      if (!answer) return route.abort().catch(() => {}); // the page left before the answer
+      reads.set(key, answer);
+    }
+    return route.fulfill(reads.get(key)!).catch(() => {});
+  });
+  return sent;
+}
+
+/** In the page: the top dialog when one is open, else the page; and give its empty fields a value a server would accept. */
+const fillFields = () => {
+  const open = [...document.querySelectorAll<HTMLElement>("[role=dialog], dialog[open]")].filter((d) => d.checkVisibility());
+  const valueFor = (el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) => {
+    if (el instanceof HTMLSelectElement) return [...el.options].find((o) => o.value && !o.disabled)?.value;
+    const words = `${el.name} ${el.id} ${el.labels?.[0]?.innerText ?? ""}`;
+    if (el.type === "tel" || /phone|טלפון/i.test(words)) return "0501234567";
+    const byType: Record<string, string> = { email: "press-twice@example.com", number: "5", url: "https://example.com", password: "Press-twice-12345!" };
+    return byType[el.type] ?? (/numeric|decimal/.test(el.inputMode) ? "5" : "בדיקה של לחיצה כפולה");
+  };
+  for (const el of (open.at(-1) ?? document).querySelectorAll<HTMLInputElement>("input, textarea, select")) {
+    if (!el.checkVisibility() || el.disabled || el.readOnly || ["file", "hidden", "radio"].includes(el.type)) continue;
+    // Words that match nothing would empty the list whose buttons are to be pressed.
+    if (el.type === "search" || /search|filter|^q$|חיפוש|חפש|סינון/i.test(`${el.name} ${el.id} ${el.placeholder} ${el.ariaLabel} ${el.labels?.[0]?.innerText}`)) continue;
+    if (el.type === "checkbox") {
+      if (el.required && !el.checked) el.click();
+      continue;
+    }
+    const value = el.value ? undefined : valueFor(el);
+    if (value === undefined) continue;
+    // The setter of the element's own class: React hears a change it did not make itself.
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value);
+    for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }));
+  }
+};
+
+/**
+ * In the page: the buttons a finger can reach now (inside the top dialog when
+ * one is open), named without numbers and ids so a list's rows count as one;
+ * and press the one called `press`, `times` times.
+ */
+const buttons = async ([press, times, gap, skip, alike]: readonly [string | null, number, number, string, number]) => {
+  const plain = (text: string) => text.trim().replace(/[0-9a-f-]{8,}/g, "#").replace(/[\d.,]+/g, "#").replace(/\s+/g, " ").slice(0, 40);
+  const nameOf = (el: HTMLElement) => {
+    const place = el.parentElement?.closest<HTMLElement>("[data-testid]")?.dataset.testid ?? "";
+    return [plain(place), plain(el.dataset.testid ?? ""), plain(el.getAttribute("aria-label") || el.innerText || el.id)].join("|");
+  };
+  const open = [...document.querySelectorAll<HTMLElement>("[role=dialog], dialog[open]")].filter((d) => d.checkVisibility());
+  const top = open.at(-1);
+  const kinds = ["button", "[role=switch]", "[role=menuitem]", "input[type=checkbox]"].map((k) => `${k}:not(:disabled)`).concat("summary");
+  const inside = top ? kinds : ["main", "footer", "[role=menu]"].flatMap((place) => kinds.map((k) => `${place} ${k}`));
+  const found = new Map<string, HTMLElement>();
+  const perKind = new Map<string, number>();
+  for (const el of (top ?? document).querySelectorAll<HTMLElement>(inside.join())) {
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest(`[inert], [aria-hidden=true], .leaflet-container${skip}`)) continue;
+    const name = nameOf(el);
+    const [place, own, label] = name.split("|");
+    const kind = [place, own.replace(/[א-ת].*/, ""), label.split(" ")[0], el.className].join("|");
+    if (found.has(name) || (name !== press && (perKind.get(kind) ?? 0) >= alike)) continue;
+    perKind.set(kind, (perKind.get(kind) ?? 0) + 1);
+    found.set(name, el);
+  }
+  const target = press === null ? undefined : found.get(press);
+  for (let i = 0; target && i < times; i += 1) {
+    if (i > 0) await new Promise((done) => setTimeout(done, gap));
+    target.click();
+  }
+  return { names: [...found.keys()], pressed: Boolean(target) };
+};
+
+/** Frames, not a clock: the page has handled the presses and sent what it sends. */
+const frames = (page: Page, n: number) =>
+  page.evaluate(
+    (count) => new Promise<void>((done) => {
+      const tick = (left: number) => (left === 0 ? done() : requestAnimationFrame(() => tick(left - 1)));
+      tick(count);
+    }),
+    n,
+  );
+
+/** The names of the buttons on screen, once they have stopped changing. */
+async function settledNames(page: Page, n: number, skip: string): Promise<string[]> {
+  let last: string | null = null;
+  for (;;) {
+    await frames(page, n);
+    const { names } = await page.evaluate(buttons, [null, 0, 0, skip, ALIKE] as const);
+    if (names.join() === last) return names;
+    last = names.join();
+  }
+}
+
+class Presser {
+  readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [] };
+  private address = "";
+  private asked = false;
+
+  constructor(private readonly page: Page, private readonly path: string, private readonly sent: string[], private readonly skip: string) {
+    // A native confirm() covers the page, so a finger's second tap never reaches
+    // the button: the first question of a press is answered «yes», a second «no».
+    page.on("dialog", (d) => {
+      const leaving = d.type() === "beforeunload"; // «unsaved changes», when the next button gets a fresh page
+      const answer = this.asked && !leaving ? d.dismiss() : d.accept();
+      this.asked ||= !leaving;
+      answer.catch(() => {});
+    });
+  }
+
+  /** A fresh page with the buttons of `trail` pressed once each. */
+  async open(trail: string[]): Promise<string[]> {
+    // A press can still be leaving the page: then the page it went to is let in first.
+    await expect(async () => {
+      await this.page.waitForLoadState();
+      await this.page.goto(this.path);
+    }).toPass({ timeout: 30_000 });
+    let names = await settledNames(this.page, 15, this.skip);
+    this.address = this.page.url();
+    await this.page.evaluate(fillFields);
+    for (const step of trail) names = (await this.press(step, 1)) ?? names;
+    this.sent.length = 0;
+    return names;
+  }
+
+  /** The buttons after the press; null when it sent a write or left the page. */
+  async press(name: string, times: number): Promise<string[] | null> {
+    this.asked = false;
+    try {
+      const { pressed } = await this.page.evaluate(buttons, [name, times, GAP_MS, this.skip, ALIKE] as const);
+      if (times > 1 && pressed) this.report.pressed.push(name);
+      const names = await settledNames(this.page, 8, this.skip);
+      if (this.sent.length > 0 || this.page.url() !== this.address) return null;
+      await this.page.evaluate(fillFields);
+      return names;
+    } catch (error) {
+      if (/context was destroyed|navigation/i.test(String(error))) return null;
+      throw error;
+    }
+  }
+
+  /** Press `name` twice, note what left, and return the buttons on screen after it. */
+  async twice(name: string, isNew: (name: string) => boolean): Promise<string[] | null> {
+    this.sent.length = 0;
+    const now = await this.press(name, 2);
+    this.note(name);
+    // Two presses close what one opens (a row, a menu): once more, to see inside.
+    return now && !now.some(isNew) ? this.press(name, 1) : now;
+  }
+
+  private note(name: string): void {
+    for (const write of new Set(this.sent)) {
+      this.report.writes.push(write);
+      const times = this.sent.filter((w) => w === write).length;
+      if (times > 1) this.report.doubled.push(`«${name}» sent ${times}×: ${write}`);
+    }
+  }
+}
+
+export async function pressEveryButtonTwice(page: Page, path: string, { chrome = false } = {}): Promise<PressReport> {
+  const sent = await holdEveryWrite(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("cookieConsent", "essential");
+    window.open = () => null;
+  });
+  const presser = new Presser(page, path, sent, chrome ? "" : `, ${CHROME}`);
+  type Step = { name: string; trail: string[] };
+  const seen = new Set<string>();
+  const news = (names: string[] | null, trail: string[]): Step[] => {
+    const fresh = (names ?? []).filter((name) => !seen.has(name));
+    for (const name of fresh) seen.add(name);
+    return fresh.map((name) => ({ name, trail }));
+  };
+  let now: string[] | null = await presser.open([]);
+  const todo = news(now, []);
+  while (todo.length > 0) {
+    const { name, trail } = todo.shift()!;
+    if (!now?.includes(name)) {
+      now = await presser.open(trail);
+      todo.push(...news(now, trail)); // a part of the page that came after the first look
+    }
+    if (!now.includes(name)) {
+      presser.report.missed.push([...trail, name].join(" > "));
+      continue;
+    }
+    now = await presser.twice(name, (n) => !seen.has(n));
+    // What it opened goes first, while it is open.
+    if (trail.length < DEPTH) todo.unshift(...news(now, [...trail, name]));
+  }
+  return presser.report;
+}
