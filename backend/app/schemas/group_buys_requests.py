@@ -492,18 +492,23 @@ class ProducerNameChangeRequestCreate(BaseModel):
         return sanitize_text(v, max_length=500)
 
 
-class ProducerNameChangeRequestOut(BaseModel):
+class ProducerNameChangeRequestOwnerOut(BaseModel):
+    """What the business owner reads: no admin note."""
+
     id: UUID
     producer_id: UUID
     current_name: str
     requested_name: str
     reason: str | None = None
     status: str
-    admin_notes: str | None = None
     created_at: datetime
     reviewed_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ProducerNameChangeRequestOut(ProducerNameChangeRequestOwnerOut):
+    admin_notes: str | None = None
 
 
 class ProducerNameChangeRequestUpdate(BaseModel):

@@ -412,17 +412,16 @@ test.describe("/admin/producers — the risk badge", () => {
     row({ id: 3, name: "עסק צהוב", risk_score: 50, risk_reasoning: "תיאור קצר מאוד ואין תמונות." }),
     row({ id: 4, name: "עסק אדום", risk_score: 90, risk_reasoning: "שם גנרי, טלפון זר, קטגוריה רגישה." }),
   ];
-  const badge = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) }).locator("span[title]").filter({ hasText: /סיכון|אין מידע/ });
+  const badge = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) }).locator("span[title]").filter({ hasText: /סיכון/ });
 
-  // MT:ANALYTICS:28 — colour-coded by score: green ≤30 / yellow 31-70 / red >70 / grey «אין מידע» for null.
+  // MT:ANALYTICS:28 — colour-coded by score: green ≤30 / yellow 31-70 / red >70 / no badge for null.
   // (The "fresh signup + ~10 s" half is the Anthropic call — backend.) The risk column is md:table-cell,
   // so text and classes are asserted rather than visibility.
-  test("null → grey «אין מידע»; 20 → green; 50 → yellow; 90 → red, each with its score", async ({ page }) => {
+  test("null → no badge; 20 → green; 50 → yellow; 90 → red, each with its score", async ({ page }) => {
     await stubAdmin(page, { rows: RISK_ROWS });
     await page.goto("/he/admin/producers");
     await expect(page.getByRole("row", { name: /עסק אדום/ })).toBeVisible({ timeout: 15_000 });
-    await expect(badge(page, "עסק ללא ציון")).toHaveText("אין מידע");
-    await expect(badge(page, "עסק ללא ציון")).toHaveClass(/bg-background-alt/);
+    await expect(badge(page, "עסק ללא ציון")).toHaveCount(0);
     await expect(badge(page, "עסק ירוק")).toHaveText("סיכון נמוך (20)");
     await expect(badge(page, "עסק ירוק")).toHaveClass(/bg-primary\/20/);
     await expect(badge(page, "עסק צהוב")).toHaveText("סיכון בינוני (50)");
@@ -431,14 +430,13 @@ test.describe("/admin/producers — the risk badge", () => {
     await expect(badge(page, "עסק אדום")).toHaveClass(/bg-danger-100/);
   });
 
-  // MT:ANALYTICS:29 — the tooltip carries the full Hebrew reasoning, or «טרם דורג» when unscored.
-  test("the badge's tooltip is the reasoning text, or «טרם דורג» when there is none", async ({ page }) => {
+  // MT:ANALYTICS:29 — the tooltip carries the full Hebrew reasoning, (an unscored business has no badge).
+  test("the badge's tooltip is the reasoning text", async ({ page }) => {
     await stubAdmin(page, { rows: RISK_ROWS });
     await page.goto("/he/admin/producers");
     await expect(page.getByRole("row", { name: /עסק אדום/ })).toBeVisible({ timeout: 15_000 });
     await expect(badge(page, "עסק אדום")).toHaveAttribute("title", "שם גנרי, טלפון זר, קטגוריה רגישה.");
     await expect(badge(page, "עסק ירוק")).toHaveAttribute("title", "פרופיל מלא, טלפון ישראלי, קטגוריה רגילה.");
-    await expect(badge(page, "עסק ללא ציון")).toHaveAttribute("title", "טרם דורג");
   });
 });
 

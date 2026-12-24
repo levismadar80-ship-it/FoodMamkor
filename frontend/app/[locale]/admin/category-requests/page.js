@@ -199,7 +199,7 @@ export default function AdminCategoryRequestsPage() {
       {decided.length > 0 && (
         <FoldCard
           data-testid="category-requests-decided"
-          summary={<h2 className="font-semibold text-text">{t("category_requests.decided", { count: decided.length })}</h2>}
+          summary={<h2 className="font-semibold text-text">{t("category_requests.decided", { count: decided.reduce((sum, g) => sum + g.requests.length, 0) })}</h2>}
         >
           <AdminPagedList rows={decided} className="space-y-4">
             {(shown) => shown.map(renderGroup)}

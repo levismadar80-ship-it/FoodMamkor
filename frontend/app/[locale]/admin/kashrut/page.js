@@ -390,7 +390,7 @@ export default function AdminKashrutPage() {
         </Dialog>
       )}
       <div className="mt-8">
-      {/* MEH-4254: product package stamps — a product fact, not the badge below. */}
+      {/* MEH-4254: product package stamps — a product fact, not the badge above. */}
       <AdminPackagingStamps />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch

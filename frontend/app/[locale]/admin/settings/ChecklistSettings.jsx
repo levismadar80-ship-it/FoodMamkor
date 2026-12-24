@@ -295,6 +295,8 @@ export default function ChecklistSettings({ preload } = {}) {
               ) : (
               <div className="flex-1 space-y-2">
                 <Input
+                  // «עריכה» replaces itself with this field: put the cursor in it.
+                  autoFocus
                   label={t("item_label")}
                   value={item.label}
                   onChange={(e) => update(index, { label: e.target.value })}

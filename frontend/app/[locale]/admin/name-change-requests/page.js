@@ -84,7 +84,8 @@ export default function AdminNameChangeRequestsPage() {
       // ?status=pending, so a decided request no longer belongs to the list
       // being displayed. Leaving it would show a row the next reload won't.
       setRequests((prev) => prev.filter((r) => r.id !== requestId));
-      closeReject();
+      // Only this row's own window: another row's may be open with a typed note.
+      setRejecting((open) => (open?.id === requestId ? null : open));
       showToast.success(
         status === "approved" ? t("approved_toast") : t("rejected_toast")
       );
@@ -101,7 +102,7 @@ export default function AdminNameChangeRequestsPage() {
     <>
       <div className="space-y-6" dir="rtl">
         <div>
-          <PageTitle kind="tool">{t("title")}</PageTitle>
+          <PageTitle kind="tool" tabIndex={-1}>{t("title")}</PageTitle>
           <p className="text-muted text-sm mt-1">
             {t("subtitle", { count: requests.length })}
           </p>
@@ -186,7 +187,7 @@ export default function AdminNameChangeRequestsPage() {
                     </Button>
                     <Pressable
                       type="button"
-                      onClick={() => setRejecting(r)}
+                      onClick={() => (setNote(""), setRejecting(r))}
                       disabled={actionLoading === r.id}
                       className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
                       data-testid="name-change-reject"
@@ -203,7 +204,7 @@ export default function AdminNameChangeRequestsPage() {
       </div>
       {/* Outside the stack: `space-y` would push the overlay down 24px. */}
       {rejecting && (
-        <Dialog onClose={closeReject} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
+        <Dialog onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
           <h2 id="name-reject-title" className="text-lg font-semibold text-text mb-2">
             {t("reject_title", { name: rejecting.requested_name })}
           </h2>

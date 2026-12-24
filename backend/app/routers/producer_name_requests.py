@@ -25,6 +25,7 @@ from app.rate_limit import limiter
 from app.schemas.schemas import (
     ProducerNameChangeRequestCreate,
     ProducerNameChangeRequestOut,
+    ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate,
 )
 from app.utils.clock import utc_now
@@ -45,7 +46,7 @@ def _own_producer(user: User, db: Session) -> Producer:
 
 @router.post(
     "/producers/me/name-change-requests",
-    response_model=ProducerNameChangeRequestOut,
+    response_model=ProducerNameChangeRequestOwnerOut,
     status_code=201,
 )
 @limiter.limit("5/hour")
@@ -54,7 +55,7 @@ def request_name_change(
     body: ProducerNameChangeRequestCreate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> ProducerNameChangeRequestOut | ProducerNameChangeRequest:
+) -> ProducerNameChangeRequestOwnerOut | ProducerNameChangeRequest:
     """File a name-change request. The public name does not move here."""
     producer = _own_producer(user, db)
 
@@ -93,14 +94,14 @@ def request_name_change(
 
 @router.get(
     "/producers/me/name-change-requests",
-    response_model=list[ProducerNameChangeRequestOut],
+    response_model=list[ProducerNameChangeRequestOwnerOut],
 )
 @limiter.limit("60/minute")
 def list_own_name_change_requests(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> list[ProducerNameChangeRequestOut] | list[ProducerNameChangeRequest]:
+) -> list[ProducerNameChangeRequestOwnerOut] | list[ProducerNameChangeRequest]:
     """The owner's own history — so she can see a request is still pending."""
     producer = _own_producer(user, db)
     return (

@@ -493,7 +493,6 @@ duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
-duplicate	4	ביקורות
 duplicate	4	בעונה
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
@@ -532,6 +531,7 @@ duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
 duplicate	4	שתפו את מהמקור
+duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
@@ -568,7 +568,6 @@ duplicate	7	אישור
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סיסמה
-duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	אירועים
@@ -576,6 +575,7 @@ duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	סגירה
+duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
