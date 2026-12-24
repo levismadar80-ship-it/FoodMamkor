@@ -125,6 +125,11 @@ BILLING_NOTICES_OPEN: bool = False
 # the price page and terms §11 say so in the words Sapir approved.
 UNMARKED_ORDERS_COUNT: bool = False
 
+# May the customer say what happened with an order, and is she emailed when it
+# is marked «לא הגיע» (services/product_order_buyer_answer.py; Sapir,
+# 24/12/2026)? False = the page asks nothing, the route is 404, no email.
+BUYER_REPORTS_OPEN: bool = False
+
 # The first day after the launch period (Israel date). None = it still runs, so
 # every business is a launch joiner (§11 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.

@@ -4323,6 +4323,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
+          },
           "can_mark_sold_out": {
             "default": false,
             "title": "Can Mark Sold Out",
@@ -4867,6 +4872,20 @@
       },
       "BuyerOrderOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -4877,6 +4896,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -5240,6 +5276,51 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "BuyerReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "came",
+              "received",
+              "not_received",
+              "paid_more"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "BuyerReportIn",
         "type": "object"
       },
       "CartReminderOut": {
@@ -14569,6 +14650,20 @@
       },
       "OrderCreatedOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -14579,6 +14674,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -17947,6 +18059,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -61579,6 +61696,53 @@
           }
         ],
         "summary": "Stop Own Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/report": {
+      "post": {
+        "description": "MEH-3180: what happened with the order, in the buyer's words.",
+        "operationId": "report_own_order_product_orders_status_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Own Order",
         "tags": [
           "product-orders"
         ]

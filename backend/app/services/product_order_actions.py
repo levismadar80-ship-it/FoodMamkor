@@ -482,6 +482,10 @@ def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOr
         reopen_no_show(db, order, actor)
     except InvalidTransition as refused:
         raise _refused_move(refused) from refused
+    if order.buyer_answer == "came":
+        # MEH-3180: it answered the mark that is gone now.
+        order.buyer_answer = None  # type: ignore[assignment]
+        order.buyer_answer_at = None  # type: ignore[assignment]
     return order
 
 

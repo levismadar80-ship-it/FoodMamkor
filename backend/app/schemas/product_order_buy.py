@@ -256,6 +256,14 @@ class BuyerRefIn(BaseModel):
     order_id: UUID | None = None
 
 
+# MEH-3180: PRODUCT_ORDER_BUYER_ANSWERS, spelled out for the API contract.
+BuyerAnswer = Literal["came", "received", "not_received", "paid_more"]
+
+
+class BuyerReportIn(BuyerRefIn):
+    answer: BuyerAnswer
+
+
 class OrderLineOut(BaseModel):
     # MEH-3764: what «להזמין שוב» puts back in the cart. Null once the product
     # (or variant) was deleted — the line is then shown but cannot be re-added.
@@ -340,6 +348,10 @@ class BuyerOrderOut(_OrderOut):
     prepay_link: str | None = None
     # "advance" or "deposit" with a link (the button's «מראש» / «מקדמה»).
     prepay_timing: str | None = None
+    # MEH-3180: the answers this order takes now ([] = it asks nothing), and
+    # the one she gave.
+    answer_options: list[BuyerAnswer] = []
+    buyer_answer: BuyerAnswer | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -376,6 +388,8 @@ class BusinessOrderOut(_OrderOut):
     arrival_asked_at: datetime | None = None
     # Sapir 16/12: the buyer tapped «לא מסתדר לי»; None = not.
     arrival_cant_at: datetime | None = None
+    # MEH-3180: marked «לא הגיע», and the buyer says she came.
+    buyer_says_came: bool = False
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
