@@ -381,7 +381,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.fee_off": {
-    sha: "e5b536fd8db1",
+    sha: "3b5203b5afed",
     claims: [
       { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
       { says: "the shop stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -802,12 +802,11 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "342beddfb553",
+    sha: "a55419a1ae10",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
       { says: "a business that picks no plan goes on without a subscription, all tools open", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_goes_on_without_a_subscription" },
       { says: "a launch joiner has nothing to choose", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing" },
-      { says: "{percent} is the price list's number", check: () => pricingCopyValues().percent === String(currentPriceList().commission.paidBookingPercent) },
     ],
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.

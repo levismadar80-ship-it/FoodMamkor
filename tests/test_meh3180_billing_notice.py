@@ -269,7 +269,7 @@ def test_the_notice_names_the_prices_that_will_be_charged(
     assert account(client, owner)["prices"]["version"] == 2
 
 
-def test_every_email_says_what_the_commission_is_on():
+def test_notice_and_reminder_say_what_the_commission_is_on():
     """The shop is free and only what customers buy carries a commission: Sapir
     read «free» next to a commission and could not tell what it was on."""
     pl = pricing.PRICE_LISTS[1]
