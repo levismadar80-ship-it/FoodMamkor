@@ -28,7 +28,7 @@ function CounterStepRow({ stepKey, stepNumber, t }) {
         {stepNumber}
       </span>
       <div className="min-w-0 pt-[1mm]">
-        <p className="text-xl print:text-2xl font-bold leading-snug">{t(`step.${stepKey}`)}</p>
+        <p className="text-xl print:text-2xl font-bold leading-snug text-balance">{t(`step.${stepKey}`)}</p>
         {stepKey === "mark" && (
           <p className="text-base leading-snug text-fg-muted mt-[1.5mm]">{t("step.mark_no_show")}</p>
         )}

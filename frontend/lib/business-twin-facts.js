@@ -317,8 +317,8 @@ export function businessSections(p, locale, now) {
   ];
 }
 
-/** How many products the monthly check lists; the rest are a count and a link. */
-export const PRODUCTS_TO_CONFIRM = 8;
+/** «איסוף — שוק האיכרים» under the heading «איסוף עצמי» says it twice. */
+const PICKUP_WORD = /^(?:איסוף(?: עצמי)?|pick-?up)\s*[—–:-]\s*/i;
 
 /**
  * The same facts for the owner's monthly «הכול נכון?» page (MEH-4467): only
@@ -326,13 +326,12 @@ export const PRODUCTS_TO_CONFIRM = 8;
  * @param {any} p the business's detail payload
  * @param {"he" | "en"} locale
  * @param {Date} now
- * @returns {{ title: string, lines: string[], more: number }[]}
+ * @returns {{ title: string, lines: string[] }[]}
  */
 export function factsToConfirm(p, locale, now) {
   const t = translator(locale);
-  const products = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
-  const prices = products
-    .slice(0, PRODUCTS_TO_CONFIRM)
+  const prices = (p.products || [])
+    .filter((/** @type {any} */ x) => oneLine(x?.name))
     .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
   const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
@@ -340,10 +339,10 @@ export function factsToConfirm(p, locale, now) {
   const delivery = bare(deliveryLines(p, t));
   const pickup = `${t(`${DELIVERY}.pickup`)}: `;
   return [
-    { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))], more: 0 },
-    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !line.startsWith(pickup)), more: 0 },
-    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter((line) => line.startsWith(pickup)).map((line) => line.slice(pickup.length)), more: 0 },
-    { title: t(`${PRODUCTS}.heading`), lines: prices, more: products.length - prices.length },
-    { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean), more: 0 },
+    { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))] },
+    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !line.startsWith(pickup)) },
+    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter((line) => line.startsWith(pickup)).map((line) => line.slice(pickup.length).replace(PICKUP_WORD, "")) },
+    { title: t(`${PRODUCTS}.heading`), lines: prices },
+    { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean) },
   ].filter((group) => group.lines.length > 0);
 }

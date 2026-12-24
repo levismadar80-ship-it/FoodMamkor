@@ -233,7 +233,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
   if (!coverage_requests?.length) notYet.push("coverage_requests");
 
   return (
-    <div className="space-y-8 mb-10">
+    <div className="space-y-8 mb-8">
       {/* Row 1: the period switcher, then one number per windowed card. */}
       <div className="space-y-4">
       <div

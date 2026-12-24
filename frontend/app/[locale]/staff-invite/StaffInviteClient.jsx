@@ -23,6 +23,7 @@ import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
+import EmailAddress from "@/components/ui/EmailAddress";
 import { isolate } from "@/lib/bidi";
 import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
@@ -118,7 +119,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const invite = preview?.status === "ok" && preview.data ? preview.data : null;
   const title = invite ? t("title_named", { business: isolate(invite.business_name) }) : t("title");
   const intro = invite ? t("intro_named") : t("intro");
-  const email = invite && isolate(invite.invited_email);
+  const email = invite && <EmailAddress email={invite.invited_email} className="inline-block" />;
 
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
   const backHere = encodeURIComponent(getPathname({ href: "/staff-invite", locale }));
@@ -132,7 +133,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
         primary={{ label: tNav("login"), href: `/login?redirect=${backHere}`, testid: "staff-invite-login" }}
         secondary={{ label: t("register"), href: `/register?redirect=${backHere}`, testid: "staff-invite-register" }}
       >
-        <p className="mt-3 text-text break-words">{email ? t("guest_to", { email }) : t("guest")}</p>
+        <p className="mt-3 text-text break-words">{email ? t.rich("guest_to", { email: () => email }) : t("guest")}</p>
       </StatusPage>
     );
   }
@@ -159,7 +160,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       body={intro}
       primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
     >
-      {email && <p className="mt-3 text-text break-words">{t("sent_to", { email })}</p>}
+      {email && <p className="mt-3 text-text break-words">{t.rich("sent_to", { email: () => email })}</p>}
       {error && (
         <div className="mt-4" data-testid="staff-invite-error">
           <InlineMessage tone="error">{error}</InlineMessage>

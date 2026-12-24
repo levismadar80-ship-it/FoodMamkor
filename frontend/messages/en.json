@@ -8936,7 +8936,8 @@
           "messages": "Customer messages",
           "customers": "Customers"
         },
-        "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
+        "empty_title": "No orders yet",
+        "empty": "When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",
         "search": {
           "label": "Search orders",
@@ -12526,9 +12527,9 @@
     "title_named": "Join the team of {business}",
     "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
     "intro_named": "You are invited to help handle orders. You will see only the business's orders tab.",
-    "sent_to": "The invite to join was sent to {email}.",
+    "sent_to": "The invite to join was sent to <email></email>.",
     "guest": "To join, sign in with the account of the email address that got the link.",
-    "guest_to": "To join, sign in or create an account with {email}.",
+    "guest_to": "To join, sign in or create an account with the address the invite was sent to: <email></email>",
     "register": "Create an account",
     "accept": "Join the team",
     "invalid_title": "This link is no longer active",

@@ -47,7 +47,7 @@ describe("MEH-4137 the invite page names the invited address", () => {
     expect(api.post).toHaveBeenCalledWith("/staff-invites/preview", { token: TOKEN });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("מאפיית הכפר");
     expect(page).toHaveTextContent("o***@farm-example.com");
-    expect(page).toHaveTextContent(he.staff_invite.guest_to.split("{email}")[0].trim());
+    expect(page).toHaveTextContent(he.staff_invite.guest_to.split("<email>")[0].trim());
     expect(page).not.toHaveTextContent(he.staff_invite.guest);
   });
 

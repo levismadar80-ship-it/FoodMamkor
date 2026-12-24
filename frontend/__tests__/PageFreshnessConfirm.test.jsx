@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import FactRows from "@/app/[locale]/freshness/confirm/FactRows";
 import ConfirmClient from "@/app/[locale]/freshness/confirm/ConfirmClient";
 
 // Page freshness: the «כן, הכול נכון» landing from the monthly owner email.
@@ -93,5 +94,23 @@ describe("page freshness confirm page", () => {
     window.history.replaceState(null, "", "/he/freshness/confirm?token=secret");
     renderPage("secret");
     expect(window.location.search).toBe("");
+  });
+});
+
+describe("FactRows: a long group folds after three rows", () => {
+  const rows = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => `שורה ${i}`);
+  const show = (/** @type {number} */ n) => render(<dl><FactRows lines={rows(n)} shown={3} moreLabel="ועוד" /></dl>);
+
+  it.each([[1, 1], [4, 4]])("%i rows: all of them, no button", (n, seen) => {
+    show(n);
+    expect(screen.getAllByText(/^שורה/)).toHaveLength(seen);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("40 rows: three, then a tap opens the rest", () => {
+    show(40);
+    expect(screen.getAllByText(/^שורה/)).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "ועוד" }));
+    expect(screen.getAllByText(/^שורה/)).toHaveLength(40);
   });
 });

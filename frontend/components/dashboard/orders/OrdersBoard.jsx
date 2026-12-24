@@ -223,7 +223,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
-    return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
+    return <Empty icon={Basket} circle title={t("empty_title")} description={t("empty")} />;
   }
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];

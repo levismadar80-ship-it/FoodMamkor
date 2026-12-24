@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { buildBusinessMd } from "@/lib/agent-twins";
-import { factsToConfirm, PRODUCTS_TO_CONFIRM } from "@/lib/business-twin-facts";
+import { factsToConfirm } from "@/lib/business-twin-facts";
 
 const NOW = new Date("2026-12-22T10:00:00Z");
 const BASE = { slug: "farm", name: "משק", city: "אומץ", categories: [], availability_state: "accepting_orders" };
@@ -235,15 +235,13 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
 
   it("pickup places have a heading of their own, not «איסוף עצמי» on every row", () => {
     const place = (/** @type {string} */ label) => ({ kind: "pickup", label, city: "זכרון יעקב" });
-    const groups = facts({ offers_delivery: true, delivery_areas: [area("חדרה")], locations: [place("מרכז זכרון"), place("רמת צבי")] });
+    const groups = facts({ offers_delivery: true, delivery_areas: [area("חדרה")], locations: [place("איסוף — מרכז זכרון"), place("רמת צבי")] });
     expect(groups.map((g) => [g.title, g.lines.length])).toEqual([["משלוחים", 1], ["איסוף עצמי", 2]]);
-    expect(groups[1].lines.join()).not.toContain("איסוף עצמי");
+    expect(groups[1].lines.join()).not.toContain("איסוף");
   });
 
-  it("many products: the first ones and how many are left", () => {
-    const products = Array.from({ length: PRODUCTS_TO_CONFIRM + 3 }, (_, i) => product({ name: `מוצר ${i}` }));
-    const [group] = facts({ products });
-    expect(group.lines).toHaveLength(PRODUCTS_TO_CONFIRM);
-    expect(group.more).toBe(3);
+  it("many products: every one of them, the page folds the list", () => {
+    const products = Array.from({ length: 40 }, (_, i) => product({ name: `מוצר ${i}` }));
+    expect(facts({ products })[0].lines).toHaveLength(40);
   });
 });

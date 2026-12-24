@@ -23,7 +23,7 @@ export default function InsightsNotYet({ keys }) {
   return (
     <ul className="divide-y divide-border border-t border-border" data-testid="insights-not-yet">
       {keys.map((key) => (
-        <li key={key} className="py-4 text-sm text-fg-muted" data-testid={`insights-not-yet-${key}`}>
+        <li key={key} className="px-5 py-4 last:pb-0 text-sm text-fg-muted" data-testid={`insights-not-yet-${key}`}>
           {t(`${key}.empty`)}
         </li>
       ))}
