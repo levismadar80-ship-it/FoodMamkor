@@ -91,7 +91,7 @@ describe("/join/compare", () => {
     const cost = screen.getByTestId("join-compare-page-cost");
     // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
-    expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום מראש`);
+    expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום לפני שמתחילים לגבות`);
     // The commission is named here; its rates stay in the price list, the one place that prints them.
     expect(cost).toHaveTextContent(copy.cost.fee);
     expect(cost.textContent).not.toMatch(/%/);

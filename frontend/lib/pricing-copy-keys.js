@@ -27,6 +27,7 @@ export const PRICING_COPY_KEYS = Object.freeze([
   "join.compare_page.cost.fee",
   "join.compare_page.cost.link",
   "join.compare_page.cost.money",
+  "join.compare_page.cost.when",
   "join.compare_page.site.rows.cost.ours",
   "about_business.faq.cost.q",
   "about_business.faq.cost.a",

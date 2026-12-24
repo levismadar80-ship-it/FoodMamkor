@@ -185,7 +185,7 @@ function Comparison({ comparison, column, t, sampleLabel }) {
  */
 function Cost({ title, now, later, linkLabel, children }) {
   return (
-    <section className={`${WRAP} grid gap-6 py-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
+    <section className={`${WRAP} grid gap-6 pb-2 pt-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
       <div>
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
@@ -218,10 +218,7 @@ export default async function JoinComparePage({ params }) {
   // What will be charged, so the last price list and not the one in force today:
   // nobody pays during the launch (list 2, from 1/1/2027, has another percent).
   const pricingValues = pricingCopyValues(latestPriceList());
-  const later = [
-    tPricing("page.step3_body", pricingValues),
-    ...["fee", "early", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues)),
-  ];
+  const later = ["when", "fee", "early", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues));
   return (
     <div className="min-h-svh bg-background text-text">
       <div className={`${WRAP} pt-4 sm:pt-6`}>

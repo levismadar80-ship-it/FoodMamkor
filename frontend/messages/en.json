@@ -6344,6 +6344,7 @@
       "faq_title": "Questions businesses ask",
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
+        "when": "A commission will apply only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days before we start charging.",
         "fee": "Orders by WhatsApp, by phone or on your own site have no commission. You can also keep just the shop, without taking orders in it, for free.",
         "money": "Customers pay you directly. Once there is a commission, we send a summary of the orders before each charge.",
         "early": "Whoever joins during the launch pays a reduced commission in the first {earlyMonths} months of billing, with no subscription fee.",
