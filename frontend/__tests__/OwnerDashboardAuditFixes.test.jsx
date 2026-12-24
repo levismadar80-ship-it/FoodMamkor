@@ -112,7 +112,8 @@ describe("dashboard tab bar at phone width (MEH-2429 §10)", () => {
       </DashboardLayout>,
     );
     const tabs = ["overview", "edit", "insights", "tools"].map((k) => screen.getByTestId(`dashboard-tab-${k}`));
-    for (const tab of tabs) expect(tab.className).toMatch(/\bflex-1\b/);
+    // MEH-4467: shares follow label length; equal shares ran two words together at 320.
+    for (const tab of tabs) expect(tab.className).toMatch(/\bflex-auto\b/);
     // The row itself no longer scrolls horizontally on phones.
     expect(tabs[0].parentElement.className).not.toMatch(/overflow-x-auto/);
     const view = screen.getByTestId("dashboard-view-page");
