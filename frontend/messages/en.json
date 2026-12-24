@@ -6221,7 +6221,7 @@
         "table_title": "What changes when you also have a shop on Mehamakor?",
         "rows": {
           "audience": {
-            "topic": "Who is there",
+            "topic": "Who the audience is",
             "other": "Social media has a very wide audience",
             "ours": "People looking for food from local businesses"
           },
@@ -6327,7 +6327,7 @@
         },
         "steps_title": "How to start when you already have a site",
         "steps": {
-          "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. You check it and send it to us for approval, and then the shop goes live.",
+          "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. Send it to us for approval, and check and publish the products from the dashboard.",
           "photos": "Add photos. They don't move over from your site by themselves.",
           "main_link": "Choose where the main button leads: your site, WhatsApp or the phone."
         },
@@ -6355,9 +6355,9 @@
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
         "notice": "We will tell you in writing {noticeDays} days before we start charging.",
-        "early": "Joined during the launch period? For the first {earlyMonths} months of charging you pay only a {subPercent}% commission, with no subscription fee.",
+        "early": "Joined during the launch period? For the first {earlyMonths} months of charging you pay a {subPercent}% commission, with no subscription fee.",
         "later": "After that the commission is {percent}%, or {subPercent}% with a subscription of ₪{monthly} a month. The subscription is paid in a month without orders too.",
-        "base": "The commission is on product orders, and on paid sign-ups for workshops and events, received through Mehamakor. In a month when they total less than ₪{threshold} there is no commission. Orders by WhatsApp, by phone or on your own site have no commission either.",
+        "base": "The commission is only on what comes in through Mehamakor: product orders, group buy orders and surprise bags, and paid sign-ups for workshops and events. In a month when they total less than ₪{threshold} there is no commission. Orders by WhatsApp, by phone or on your own site have no commission either.",
         "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
       },
       "faq_leave": {
@@ -6367,7 +6367,7 @@
     },
     "compare": {
       "eyebrow": "Already selling on social media, by phone or at a market?",
-      "heading": "What an online shop on Mehamakor adds to what you already have",
+      "heading": "What does an online shop on Mehamakor add to what you already have?",
       "more_rows": "{count, plural, one {# more difference} other {# more differences}}",
       "full_link": "See the full comparison, also if you have a site",
       "col_social": "Social media, messages and phone",
@@ -6395,7 +6395,7 @@
         },
         "reviews": {
           "topic": "What customers say",
-          "social": "Comments scattered between posts",
+          "social": "In comments on posts, and on Facebook in page recommendations too",
           "page": "Customer reviews, together in your shop"
         },
         "open": {

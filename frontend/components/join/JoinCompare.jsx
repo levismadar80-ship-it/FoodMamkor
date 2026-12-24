@@ -56,9 +56,10 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   const shown = embedded ? rows : rows.slice(0, OPEN_ROWS);
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (
-    <ul className="flex flex-col gap-3">
+    // Inside /join's accordion card the topics are split by lines, not boxed again (24/12).
+    <ul className={embedded ? "divide-y divide-border" : "flex flex-col gap-3"}>
       {keys.map((key) => (
-        <li key={key} className="rounded-md border border-border bg-surface-card px-4 py-3" data-testid="join-compare-row">
+        <li key={key} className={embedded ? "py-4" : "rounded-md border border-border bg-surface-card px-4 py-3"} data-testid="join-compare-row">
           <p className="font-medium text-text mb-2">{t(`rows.${key}.topic`)}</p>
           <div className="grid grid-cols-2 gap-3 text-sm leading-relaxed">
             <div className="text-fg-muted">

@@ -813,7 +813,6 @@ join.compare.rows.orders.page 4004c4133006
 join.compare.rows.orders.topic 3e77e3d552a8
 join.compare.rows.prices.page 17ac35d3191b
 join.compare.rows.prices.topic 3c82fa760eb9
-join.compare.rows.reviews.social f6729ca9f206
 join.compare.rows.reviews.topic 67406f901cc7
 join.compare.rows.seen.page a398f25fe20a
 join.compare.rows.seen.topic d565b876628e

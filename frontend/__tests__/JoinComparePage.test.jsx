@@ -83,7 +83,7 @@ describe("/join/compare", () => {
     const cost = screen.getByTestId("join-compare-page-cost");
     // The numbers a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
-    expect(cost).toHaveTextContent(`עמלה של ${list.subscriberCommission.paidBookingPercent}% בלבד`);
+    expect(cost).toHaveTextContent(`עמלה של ${list.subscriberCommission.paidBookingPercent}%, בלי דמי מנוי`);
     expect(cost).toHaveTextContent(`העמלה היא ${list.commission.paidBookingPercent}%`);
     expect(cost.textContent).not.toMatch(/[{}]/);
     // The price answer and the sign-up button share a section, so the price link is named.

@@ -57,7 +57,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.social.delivery": { sha: "924f229e5514", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.order": { sha: "407e580633cc", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.table_title": { sha: "aa272e7183a8", noClaim: "a heading; the text under it carries the claims" },
-  "join.compare_page.social.rows.audience.topic": { sha: "9cca7beda8fa", noClaim: "a table heading" },
+  "join.compare_page.social.rows.audience.topic": { sha: "140009f422cd", noClaim: "a table heading" },
   "join.compare_page.social.rows.audience.other": { sha: "cdcca836780d", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.social.rows.audience.ours": { sha: "cf25b8b262fc", noClaim: "names who comes to a food directory; no feature is promised" },
   "join.compare_page.social.rows.found.topic": { sha: "2c985ecd7827", noClaim: "a table heading" },
@@ -166,6 +166,7 @@ export const COMPARE_CLAIMS = {
     sha: "2a44093baf58",
     claims: [
       { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
+      { says: "a pin in the town itself stands for it", check: "pytest:tests/test_meh2480_city_centroid.py::TestRegistrationTownOnly::test_town_only_creates_an_approximate_primary_branch" },
       { says: "the choice is a live tool of the page", check: () => hasFeature("map_precision") },
     ],
   },
@@ -248,7 +249,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.site.steps_title": { sha: "5c4a67dd03f6", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.site.steps.import": {
-    sha: "0d28aff22d11",
+    sha: "65d1d87d3c2e",
     claims: [
       { says: "the sign-up reads the site's details", check: "pytest:tests/test_meh297_signup_import.py::test_scan_returns_the_details_and_rows_and_needs_no_account" },
       { says: "Shopify products and prices", check: "pytest:tests/test_meh297_signup_import.py::test_shopify_list_wins_over_the_one_marked_up_product" },
@@ -296,10 +297,10 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.site.faq.shipping.q": { sha: "1d07ca9d5852", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.site.faq.shipping.a": {
-    sha: "5f6a66d7ca1f",
+    sha: "a1840ec1bd91",
     claims: [
-      { says: "a nationwide business comes up in a search for delivery to a city", check: "pytest:tests/test_has_delivery_filter.py::test_nationwide_only_matches" },
-      { says: "the option carries these words", check: () => JSON.stringify(he.dashboard).includes("משלוח לכל הארץ") },
+      { says: "a nationwide business comes up in a search for delivery to a city", check: "pytest:tests/test_delivery_exclusion.py::test_filter_returns_nationwide_producer_for_non_excluded_city" },
+      { says: "the option carries these words", check: () => he.dashboard.producer.delivery.delivery_nationwide === "משלוחים לכל הארץ" },
     ],
   },
   "join.compare_page.faq_title": { sha: "ad3a1c4a8887", noClaim: "a heading; the text under it carries the claims" },
@@ -319,7 +320,7 @@ export const COMPARE_CLAIMS = {
     ],
   },
   "join.compare_page.cost.early": {
-    sha: "5906603991ea",
+    sha: "35021c0c186c",
     claims: [
       { says: "{earlyMonths} and {subPercent} are the price list's numbers", check: () => VALUES.earlyMonths === String(latestPriceList().launchJoinerMonths) && VALUES.subPercent === String(latestPriceList().subscriberCommission.paidBookingPercent) },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
@@ -332,9 +333,11 @@ export const COMPARE_CLAIMS = {
     ],
   },
   "join.compare_page.cost.base": {
-    sha: "5833465dec20",
+    sha: "e6ed9298b633",
     claims: [
       { says: "product orders through the site count", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "each order of a closed group buy counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
+      { says: "a collected surprise bag counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRescueBag::test_a_collected_bag_counts_with_the_fixed_fee" },
       { says: "paid workshop sign-ups count", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
       { says: "an order the business typed in itself, by phone or WhatsApp, does not", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
       { says: "a month counts only from the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -357,13 +360,14 @@ export const COMPARE_CLAIMS = {
     ],
   },
   "join.compare.eyebrow": { sha: "42355a954963", noClaim: "a heading; the text under it carries the claims" },
-  "join.compare.heading": { sha: "251cd252fd95", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare.heading": { sha: "1ebb2c35ca73", noClaim: "a heading; the text under it carries the claims" },
   "join.compare.full_link": { sha: "2403e621e740", noClaim: "a link label" },
   "join.compare.col_social": { sha: "b56131f3aa15", noClaim: "a table heading" },
   "join.compare.rows.seen.social": { sha: "931b1b0d1e1a", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.rows.prices.social": { sha: "697d00bac0bf", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.rows.hours.social": { sha: "2e7088b61acd", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.rows.orders.social": { sha: "3b8765846216", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare.rows.reviews.social": { sha: "aea477ec020c", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.note": {
     sha: "414b8bf1169e",
     claims: [
