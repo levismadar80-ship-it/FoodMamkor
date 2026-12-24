@@ -376,10 +376,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
-      {/* MEH-4467: the deadline the sheet named is said again after sending. */}
+      {/* MEH-4467: the deadline the sheet named is said again after sending.
+          NBSP keeps date and hour on one line; the RLM stops the NBSP from
+          joining the two numbers into one left-to-right run. */}
       {view.cancel === "cancel" && order.cancel_until && (
         <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
-          {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)}\u00a0${hhmm(order.cancel_until)}` })}
+          {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)}\u00a0\u200f${hhmm(order.cancel_until)}` })}
         </p>
       )}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
