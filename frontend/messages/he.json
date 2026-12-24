@@ -10820,7 +10820,7 @@
       "pay_ahead": "לתשלום מראש: {price} ₪",
       "paid_ahead": "שולם מראש: {price} ₪",
       "pay_deposit": "מחיר הסל: {price} ₪ · את היתרה משלמים באיסוף",
-      "title_handed": "הסל נמסר."
+      "title_handed": "אספתם את הסל."
     },
     "review": {
       "title": "איך היה הסל?",

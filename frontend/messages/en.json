@@ -10826,7 +10826,7 @@
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
       "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
-      "title_handed": "The bag was handed over."
+      "title_handed": "You picked up the bag."
     },
     "review": {
       "title": "How was the bag?",
