@@ -312,6 +312,17 @@ describe("acting on the order", () => {
     expect(onChange).toHaveBeenCalled();
   });
 
+  it("a custom request's first quote replaces no sum (MEH-4467)", () => {
+    show(order({ status: "change_proposed", is_custom: true, items: [], estimated_total_agorot: 0, proposal: { slot_start: null, slot_end: null, total_agorot: 18000, note: "" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+  });
+
+  it("a day order moved to another day names the day she asked for (MEH-4467)", () => {
+    show(order({ status: "change_proposed", time_coordinated: true, proposal: { slot_start: "2026-11-22T07:00:00Z", slot_end: "2026-11-22T08:00:00Z", total_agorot: null, note: "" } }));
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום /);
+    expect(screen.getByTestId("order-proposal-was-time").textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
   it("a proposal that changes neither sum nor hour says nothing about before (MEH-4467)", () => {
     show(order({ status: "change_proposed", proposal: { slot_start: "2026-11-20T07:00:00Z", slot_end: "2026-11-20T08:00:00Z", total_agorot: null, note: "אין לנו קינמון" } }));
     expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();

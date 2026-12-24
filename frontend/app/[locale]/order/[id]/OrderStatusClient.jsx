@@ -137,8 +137,12 @@ function Proposal({ order, busy, onAccept, onCancel }) {
   const p = order.proposal;
   // MEH-4467: a new sum or hour says what it replaces, so she can judge it.
   const total = p.total_agorot === null ? null : p.total_agorot + (order.delivery_fee_agorot ?? 0);
-  const totalBefore = total !== null && total !== toPayAgorot(order) ? toPayAgorot(order) : null;
-  const asked = !order.time_coordinated && p.slot_start && order.slot_start && p.slot_start !== order.slot_start ? order.slot_start : null;
+  // A custom request had no price before this one, and an estimate is not a sum to quote back.
+  const priced = !order.is_custom && !estimateKind(order.items);
+  const totalBefore = priced && total !== null && total !== toPayAgorot(order) ? toPayAgorot(order) : null;
+  // A day order was asked for by day: only another day replaces it.
+  const moved = p.slot_start && order.slot_start && (order.time_coordinated ? dayLabel(p.slot_start, locale) !== dayLabel(order.slot_start, locale) : p.slot_start !== order.slot_start);
+  const asked = moved ? order.slot_start : null;
   // MEH-4293: a parcel's proposal names the dispatch day, not an hour.
   const kind = order.fulfilment === "shipping" ? "when_shipping" : order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
@@ -152,7 +156,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {asked && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-time">
           {t("instead_of", {
-            value: order.fulfilment === "shipping" ? dayLabel(asked, locale) : `${dayLabel(asked, locale)} · ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
+            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)} · ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
           })}
         </p>
       )}

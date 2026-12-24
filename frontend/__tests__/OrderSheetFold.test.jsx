@@ -11,7 +11,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold";
 const show = (count, fold = true) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheetFold count={count} fold={fold}><p>השורות</p></OrderSheetFold>
+      <OrderSheetFold count={count} products={count} fold={fold}><p>השורות</p></OrderSheetFold>
     </NextIntlClientProvider>,
   );
 

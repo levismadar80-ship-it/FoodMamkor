@@ -376,7 +376,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <OrderSheetFold count={Object.keys(picks).length} fold={!manual}>
+      <OrderSheetFold count={Object.keys(picks).length} products={new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size} fold={!manual}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
       {manual && <FreeLines lines={free} />}

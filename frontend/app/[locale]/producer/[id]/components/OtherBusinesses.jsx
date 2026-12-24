@@ -35,7 +35,8 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
   const t = useTranslations();
   // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): ONE row. Similar
   // businesses first (same category), then businesses in the area that the
-  // similar ones did not already show, up to RAIL_MAX cards. The two
+  // similar ones did not already show, up to RAIL_MAX cards (from md only
+  // the first three show, one row, MEH-4467). The two
   // thresholds stay: three similar, or four in the area, or no row at all.
   const showSimilar = similarProducers.length >= MIN_SIMILAR_BUSINESSES;
   const similar = showSimilar ? similarProducers : [];
