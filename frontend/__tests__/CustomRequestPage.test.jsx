@@ -144,12 +144,12 @@ describe("the custom request form", () => {
 
   it("a guest's tap keeps what she wrote and sends her to sign in, back to this page", () => {
     const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, pathname: "/he/producer/hagiva", search: "", assign });
+    vi.stubGlobal("location", { ...window.location, pathname: "/en/producer/hagiva", search: "", assign });
     try {
       open();
       fill({ "custom-request-text": "עוגת שוקולד ליום הולדת", "custom-request-guests": "12", "custom-request-name": "דנה" });
       fireEvent.click(screen.getByTestId("custom-request-photo-signin"));
-      expect(assign).toHaveBeenCalledWith(`/login?redirect=${encodeURIComponent("/producer/hagiva")}`);
+      expect(assign).toHaveBeenCalledWith(`/en/login?redirect=${encodeURIComponent("/en/producer/hagiva")}`);
       const stored = JSON.parse(sessionStorage.getItem("pending_action") ?? "null");
       expect(stored).toMatchObject({ type: "custom_request", producerId: PRODUCER, data: { text: "עוגת שוקולד ליום הולדת", guests: "12", name: "דנה" } });
       expect(stored.data).not.toHaveProperty("code");

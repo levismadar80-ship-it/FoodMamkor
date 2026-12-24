@@ -111,7 +111,8 @@ function isBarePath(node) {
 
 // MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss
 // of "/en" stayed in router.push() for ten more files, because nothing looked.
-// Blind spot: a path that arrives in a variable, and window.location.
+// Blind spot: a path that arrives in a variable, a router passed as a prop,
+// `location.href = `, and next/navigation's redirect().
 const localeRouter = {
   meta: {
     type: "problem",
@@ -119,6 +120,7 @@ const localeRouter = {
     schema: [],
     messages: {
       link: "next/link drops /en. Import Link from @/i18n/navigation.",
+      assign: "window.location adds no /en: an English reader lands on the Hebrew page. Use the router from @/i18n/navigation, or loginHrefBackHere() for the login page.",
       push: "next/navigation's router drops /en: an English reader lands on the Hebrew page. Import useRouter from @/i18n/navigation.",
     },
   },
@@ -131,6 +133,11 @@ const localeRouter = {
       },
       CallExpression(node) {
         const { callee } = node;
+        if (callee.type === "MemberExpression" && /^(assign|replace)$/.test(callee.property.name) && (callee.object.property ?? callee.object).name === "location") {
+          const [to] = node.arguments;
+          if (isBarePath(to) || to?.callee?.name === "loginLinkBackHere") context.report({ node, messageId: "assign" });
+          return;
+        }
         if (!plainRouter || callee.type !== "MemberExpression" || !/^(push|replace)$/.test(callee.property.name)) return;
         if (!/router$/i.test(callee.object.name ?? "")) return;
         if (isBarePath(node.arguments[0])) context.report({ node, messageId: "push" });

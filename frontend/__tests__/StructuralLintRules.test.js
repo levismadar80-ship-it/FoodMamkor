@@ -75,11 +75,14 @@ describe("structural/locale-router (MEH-4467)", () => {
     expect(found(`${plain}router.push(ok ? \`/admin/\${id}\` : "/admin");`)).toEqual(["push"]);
     expect(found(`${plain}router.push(producerPath({ slug, id }));`)).toEqual(["push"]);
     expect(found('import Link from "next/link";')).toEqual(["link"]);
+    expect(found('window.location.assign("/login");')).toEqual(["assign"]);
+    expect(found("window.location.assign(loginLinkBackHere());")).toEqual(["assign"]);
   });
 
   it("allows the locale-aware router, and a path that already settled its language", () => {
     expect(found(`${locale}router.push("/login");`)).toEqual([]);
     expect(found(`${plain}router.push(loginHrefBackHere());`)).toEqual([]);
+    expect(found("window.location.assign(loginHrefBackHere()); location.replace(url);")).toEqual([]);
     expect(found(`${plain}router.push(localizedHref); rows.push("/x");`)).toEqual([]);
   });
 });

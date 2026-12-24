@@ -42,7 +42,7 @@ import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
-import { loginLinkBackHere } from "@/lib/safe-redirect";
+import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
@@ -112,7 +112,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   // the form open (CustomRequestRow consumes the intent).
   const signInForPhoto = () => {
     setPendingAction(CUSTOM_REQUEST_INTENT, producer.id, customRequestDraft(form));
-    window.location.assign(loginLinkBackHere());
+    window.location.assign(loginHrefBackHere());
   };
 
   const submit = async (/** @type {any} */ e) => {

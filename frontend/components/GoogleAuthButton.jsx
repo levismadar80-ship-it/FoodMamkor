@@ -11,7 +11,7 @@ import { env } from "@/lib/env";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
 
-/** @param {{ onSuccess?: (credential: string) => void, onError?: (message: string) => void, termsAccepted?: boolean }} props */
+/** @param {{ onSuccess?: (credential: string, me: any) => void, onError?: (message: string) => void, termsAccepted?: boolean }} props */
 export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
   const { loginWithGoogle } = useAuth();

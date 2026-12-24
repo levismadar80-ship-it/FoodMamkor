@@ -16,7 +16,7 @@ import PasswordInput from "@/components/PasswordInput";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH, validateEmail } from "@/lib/validators";
-import { isReturnablePath, landingPath } from "@/lib/safe-redirect";
+import { isReturnablePath, landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -84,6 +84,8 @@ function RegisterPageBody() {
   // to an internal path via the MEH-810 helper (open-redirect guard). Missing/
   // empty/external → "/" (preserves prior hardcoded behavior).
   const redirectTo = landingPath(params.get("redirect"));
+  // MEH-4467: «already have an account» keeps where she was going, as /login does.
+  const passedRedirect = safeInternalRedirect(params.get("redirect"), "");
   const [form, setForm] = useState({ email: "", name: "", password: "" });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");
@@ -492,7 +494,7 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href="/login" data-testid="register-login-link" className="tap-area text-primary underline">
+          <Link href={passedRedirect ? `/login?redirect=${encodeURIComponent(passedRedirect)}` : "/login"} data-testid="register-login-link" className="tap-area text-primary underline">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>

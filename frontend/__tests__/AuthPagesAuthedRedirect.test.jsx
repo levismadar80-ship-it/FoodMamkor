@@ -41,7 +41,7 @@ vi.mock("@/lib/env", () => ({
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children }) => children,
+  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => <span />,
@@ -133,5 +133,19 @@ describe("RegisterClient — authenticated redirect (MEH-1489 chunk C)", () => {
     // name field label (real Input mock renders the label text)
     expect(screen.getByText("auth.register.consumer.fields.name")).toBeInTheDocument();
     expect(replaceMock).not.toHaveBeenCalled();
+  });
+});
+
+// MEH-4467: /login handed ?redirect= on to /register, and not the other way.
+describe("«already have an account» on /register", () => {
+  it.each([
+    ["redirect=%2Fmeshek%3Frt%3Dx", "/login?redirect=%2Fmeshek%3Frt%3Dx"],
+    ["", "/login"],
+    ["redirect=https%3A%2F%2Fevil.example", "/login"],
+  ])("?%s leads to %s", (query, href) => {
+    authState.user = null;
+    paramsRef.current = new URLSearchParams(query);
+    render(<RegisterClient />);
+    expect(screen.getByTestId("register-login-link").getAttribute("href")).toBe(href);
   });
 });
