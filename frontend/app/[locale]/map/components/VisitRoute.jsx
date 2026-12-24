@@ -118,7 +118,7 @@ export function VisitRouteRow({ producer, location = null }) {
   const { t, available, added, toggle } = useRouteToggle(producer, location);
   if (!available) return null;
   return (
-    <div className="mt-2 px-2 pb-2">
+    <div className="mt-3 px-3 pb-3">
       <Button
         variant={added ? "secondary" : "outlined"}
         size="sm"
