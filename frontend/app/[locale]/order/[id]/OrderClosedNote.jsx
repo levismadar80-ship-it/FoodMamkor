@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   OrderClosedNote
  * Purpose:  MEH-4467 — under the headline of a closed order: what happened
