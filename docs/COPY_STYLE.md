@@ -167,6 +167,14 @@ now fails a new `אימייל` in shipped copy.
 
 ---
 
+### English capitals (24/12/2026)
+
+English labels, headings and buttons are in sentence case: a capital only for the
+first word and for names («Sign in», «Bread & baking»). Names are Mehamakor,
+other companies, places, businesses, a legal document called by its title
+(Terms of Use, Privacy Policy, Accessibility Statement), and a button or tab
+quoted as it reads on the screen. Guard: `EnglishSentenceCase.test.jsx`.
+
 ## 4. RTL directional-arrow rule
 
 **LOCKED (Sapir, 2026-11-21, MEH-3665 — replaces the 2026-06-13 lock):** Hebrew

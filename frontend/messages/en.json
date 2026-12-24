@@ -14,9 +14,9 @@
     "about": "About",
     "favorites": "Favorites",
     "admin": "Admin",
-    "login": "Sign In",
+    "login": "Sign in",
     "register": "Sign up",
-    "add_business": "Add Your Business",
+    "add_business": "Add your business",
     "hub_near_home": "Close to home",
     "business_question": "Run a food business?",
     "mobile_label": "Mobile navigation",
@@ -39,15 +39,15 @@
       "rescue": "Surprise bags",
       "about": "About",
       "process": "Our process",
-      "faq_businesses": "FAQ for Businesses",
+      "faq_businesses": "FAQ for businesses",
       "guides": "Guides for businesses",
       "tools": "All the tools for businesses",
       "ai_manage_page": "Manage your shop with AI assistants",
       "ai_order": "Search and order with AI assistants",
       "developers": "Connect your AI assistant",
-      "add_business": "Add Your Business",
-      "login": "Sign In",
-      "terms": "Terms of Service",
+      "add_business": "Add your business",
+      "login": "Sign in",
+      "terms": "Terms of Use",
       "privacy_short": "Privacy",
       "accessibility": "Accessibility",
       "contact": "Contact us",
@@ -55,7 +55,7 @@
       "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
-      "brand_aria": "Mehamakor, Home page",
+      "brand_aria": "Mehamakor, home page",
       "brand_line": "Food from local businesses we've chosen, close to you, without searching for hours.",
       "instagram_aria": "Mehamakor's Instagram page (opens in new tab)",
       "facebook_aria": "Mehamakor's Facebook page (opens in new tab)",
@@ -525,10 +525,10 @@
     },
     "menu": {
       "settings": "Settings",
-      "dashboard": "My Dashboard",
-      "admin": "Admin Panel",
+      "dashboard": "My dashboard",
+      "admin": "Admin panel",
       "aria": "Menu for {name}",
-      "logout": "Sign Out",
+      "logout": "Sign out",
       "view_page": "View shop",
       "staff_orders": "Orders to handle"
     },
@@ -865,7 +865,7 @@
   },
   "home": {
     "hero": {
-      "title": "Real Food, Straight From the Source",
+      "title": "Real food, straight from the source",
       "subtitle": "Cakes, fruit, vegetables, oils and more, straight from the businesses",
       "greeting": {
         "shana_tova": "Shana tova",
@@ -1014,7 +1014,7 @@
       "grams": "{grams} g {name}"
     },
     "cta": {
-      "more_info": "More Info"
+      "more_info": "More info"
     },
     "aria": {
       "close": "Close"
@@ -1041,7 +1041,7 @@
   "category": {
     "cooking": "Cooking",
     "nutrition": "Nutrition",
-    "food_tour": "Food Tour",
+    "food_tour": "Food tour",
     "agriculture": "Agriculture",
     "tasting": "Tasting",
     "workshop": "Workshop",
@@ -1049,21 +1049,21 @@
   },
   "category_names": {
     "meat": "Meat",
-    "dairy": "Dairy & Cheese",
+    "dairy": "Dairy & cheese",
     "eggs": "Eggs",
-    "bread": "Bread & Baking",
+    "bread": "Bread & baking",
     "oil": "Oils",
     "veg": "Vegetables",
     "fruit": "Fruit",
-    "ferments": "Ferments & Pickles",
-    "prepared": "Ready-Made Foods",
-    "herbs": "Herbal Remedies & Supplements",
-    "care": "Natural Soaps",
-    "cosmetics": "Natural Cosmetics",
-    "candles": "Candles & Aromatics",
-    "drinks": "Wine, Beer & Drinks",
-    "spices": "Spices & Herbs",
-    "chocolate": "Artisan Chocolate & Sweets",
+    "ferments": "Ferments & pickles",
+    "prepared": "Ready-made foods",
+    "herbs": "Herbal remedies & supplements",
+    "care": "Natural soaps",
+    "cosmetics": "Natural cosmetics",
+    "candles": "Candles & aromatics",
+    "drinks": "Wine, beer & drinks",
+    "spices": "Spices & herbs",
+    "chocolate": "Artisan chocolate & sweets",
     "honey": "Honey",
     "fish": "Fish",
     "coffee": "Coffee",
@@ -2570,7 +2570,7 @@
       "no_results": "No data yet",
       "items_pending_label": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
       "items_pending_title": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
-      "brand_admin": "Mehamakor Admin"
+      "brand_admin": "Mehamakor admin"
     },
     "layout": {
       "nav": {
@@ -3799,7 +3799,7 @@
         "holiday_rosh_hashana": "Rosh Hashanah",
         "holiday_sukkot": "Sukkot",
         "holiday_chanuka": "Hanukkah",
-        "holiday_tu_bishvat": "Tu Bishvat",
+        "holiday_tu_bishvat": "Tu BiShvat",
         "holiday_purim": "Purim"
       },
       "tests": {
@@ -3842,7 +3842,7 @@
       "tabs": {
         "categories": "Categories",
         "about": "Vision page",
-        "terms": "Terms of service"
+        "terms": "Terms of Use"
       },
       "categories": {
         "name_placeholder": "Category name",
@@ -4701,8 +4701,8 @@
       "title": "What's on at local businesses",
       "subtitle": "Weekend after weekend, straight from the source",
       "subtitle_experiences": "Learn, taste, and discover at local businesses",
-      "eyebrow_events": "EVENTS · Close to home",
-      "eyebrow_experiences": "EXPERIENCES",
+      "eyebrow_events": "Events · Close to home",
+      "eyebrow_experiences": "Experiences",
       "h1_experiences": "Food experiences & workshops",
       "breadcrumb_events": "Events",
       "breadcrumb_experiences": "Experiences",
@@ -5092,7 +5092,7 @@
         "body_2": "A business without the badge was approved like everyone else, but we have not checked its documents."
       },
       "editors_pick": {
-        "heading": "Editors' Pick",
+        "heading": "Editors' pick",
         "body_1": "Every so often we mark a business we especially loved, for the quality of its products, its freshness, or a story worth knowing. It's our personal choice, after getting to know the business.",
         "list_lead": "Two things worth knowing:",
         "item_1": "you can't pay for this tag, not with premium, not in any other way.",
@@ -5600,7 +5600,7 @@
     "success_body": "We won't send this business's weekly summary any more. The numbers stay on your dashboard, under Insights, and you can turn the summary on again there.",
     "error_title": "This link is no longer active",
     "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
-    "cta_insights": "Go to Insights",
+    "cta_insights": "Go to insights",
     "cta_home": "Back to home"
   },
   "owner_email_unsubscribe": {
@@ -5672,7 +5672,7 @@
     "field_website_label": "Website",
     "field_reason_label": "What makes it special? (optional)",
     "field_suggester_name_label": "Your name (optional)",
-    "privacy_link": "Privacy policy",
+    "privacy_link": "Privacy Policy",
     "wants_update_label": "Let me know when the business joins",
     "submit": "Send recommendation",
     "success": "Thank you! We got your recommendation. We'll check it and reach out to the business.",
@@ -7259,10 +7259,10 @@
       "preview": "Search on Google and Maps, the same details everywhere, reviews, and one question to ChatGPT.",
       "terms": {
         "internal_links": "internal links",
-        "heading": "SEO, GEO and AI Visibility"
+        "heading": "SEO, GEO and AI visibility"
       },
       "term_tips": {
-        "geo": "GEO is everything done so that AI tools like ChatGPT find a business and mention it in their answers. SEO is the same for Google search; GEO is what comes after it. The result is called AI Visibility: how much the business shows up in AI answers.",
+        "geo": "GEO is everything done so that AI tools like ChatGPT find a business and mention it in their answers. SEO is the same for Google search; GEO is what comes after it. The result is called AI visibility: how much the business shows up in AI answers.",
         "internal_links": "Links between pages of the same site. They help Google see which pages belong together and find new ones.",
         "sitemap": "A file listing every page on the site and when each one changed. Search engines read it to find new pages fast.",
         "indexnow": "A way to tell search engines like Bing the moment a page changes, without waiting for them to come and check.",
@@ -10520,9 +10520,9 @@
       "recommend": "Recommend a business",
       "about": "About",
       "contact": "Contact us",
-      "terms": "Terms of use",
-      "privacy": "Privacy policy",
-      "accessibility": "Accessibility statement",
+      "terms": "Terms of Use",
+      "privacy": "Privacy Policy",
+      "accessibility": "Accessibility Statement",
       "rescue": "Surprise bags"
     }
   },
