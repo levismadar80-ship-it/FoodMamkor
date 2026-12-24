@@ -2,7 +2,7 @@
  * MEH-3055 — the dashboard's «סידור וקבוצות». 5-state: 0/1 products (no entry)
  * · many products × closed/open · 0 groups / groups.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -186,6 +186,7 @@ describe("ProductOrganizer", () => {
         resolve();
       });
       seen.observe(document.body, { childList: true, subtree: true });
+      onTestFinished(() => seen.disconnect());
     });
     screen.getByTestId("product-organizer-open").click();
     await tapped;

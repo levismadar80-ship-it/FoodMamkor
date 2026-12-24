@@ -110,7 +110,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   /** @type {[Product[], (p: Product[]) => void]} */
   const [order, setOrder] = useState(/** @type {Product[]} */ ([]));
   const orderRef = useRef(/** @type {Product[]} */ ([]));
-  const groupsRef = useRef(/** @type {Group[]} */ ([])); // the list as last saved, for the next save
+  const groupsRef = useRef(/** @type {Group[]} */ ([])); // the list as last read or saved, for the next save
   const groupSaves = useRef(/** @type {Promise<any>} */ (Promise.resolve()));
   // The last order the server accepted: what a failed save rolls back to.
   const confirmedRef = useRef(/** @type {Product[]} */ ([]));
