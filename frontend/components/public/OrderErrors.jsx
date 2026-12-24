@@ -37,7 +37,8 @@ export function SendError({ text }) {
  * @param {{ onRetry: () => void }} props */
 export function MenuFailed({ onRetry }) {
   const t = useTranslations("error");
-  return <Failed message={t("generic")} retry={t("retry")} onRetry={onRetry} testId="order-menu-failed" />;
+  const sheet = useTranslations("producer.detail.order_sheet");
+  return <Failed message={sheet("menu_failed")} retry={t("retry")} onRetry={onRetry} testId="order-menu-failed" />;
 }
 
 /** @param {{ message: string, retry: string, onRetry: () => void, testId: string }} props */
