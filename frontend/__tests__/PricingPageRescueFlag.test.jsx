@@ -67,8 +67,10 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
     const withBags = Object.keys(page).filter(
       (key) => !key.endsWith("_no_rescue") && BAG_WORDS[locale].test(page[key]),
     );
-    // The one whole line that is only about bags is dropped, the rest are swapped.
-    expect(withBags.sort()).toEqual([...RESCUE_COPY_KEYS, "fee_item_bag"].sort());
+    // The whole lines that are only about bags are dropped (the coming list's
+    // two in comingPrices, PricingNextList.test.jsx), the rest are swapped.
+    const dropped = ["fee_item_bag", "next_bagFee", "next_subBagFee"];
+    expect(withBags.sort()).toEqual([...RESCUE_COPY_KEYS, ...dropped].sort());
     for (const key of RESCUE_COPY_KEYS) {
       const twin = page[pricingCopyKey(key, false)];
       expect(twin, `${locale} ${key}_no_rescue`).toBeTypeOf("string");

@@ -14,7 +14,7 @@ import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
-import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
@@ -112,6 +112,7 @@ export default async function PricingPage({ params }) {
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
+  const coming = await comingPricesToday(bags);
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
@@ -213,6 +214,14 @@ export default async function PricingPage({ params }) {
               </div>
             </OptionCard>
           </div>
+          {/* Terms §11 «change»: a new list is on this page before it applies. */}
+          {coming && (
+            <div className={`${CARD} mt-4`} data-testid="pricing-next">
+              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("next_title", { from: coming.from })}</h3>
+              <p className="mb-3 leading-relaxed text-text/85">{t("next_lead")}</p>
+              <CheckList items={coming.lines.map(({ key, to, was }) => t(`next_${key}`, { to, was }))} />
+            </div>
+          )}
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
           </p>

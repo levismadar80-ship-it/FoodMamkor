@@ -12,7 +12,8 @@
  * History:  MEH-3180 (creation, 23/12/2026).
  */
 import { cacheLife } from "next/cache";
-import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
+import { israelToday } from "@/lib/israel-date";
+import { comingPrices, currentPriceList, pricingCopyValues } from "@/lib/pricing";
 
 /**
  * The ICU values of the list in force today. Re-read every 15 minutes, and a
@@ -25,4 +26,14 @@ export async function pricingCopyValuesToday() {
   "use cache";
   cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   return pricingCopyValues(currentPriceList());
+}
+
+/**
+ * What the next price list changes, or null when none is set (terms §11).
+ * @param {boolean} bagsOn `rescueBagsEnabled()`
+ */
+export async function comingPricesToday(bagsOn) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  return comingPrices(israelToday(), bagsOn);
 }

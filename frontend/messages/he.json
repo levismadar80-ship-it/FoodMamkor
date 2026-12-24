@@ -12064,7 +12064,21 @@
       "sub_more": "מתי המנוי משתלם",
       "fee_more": "על מה יש עמלה",
       "notes_title": "שאלות על התשלום",
-      "cta": "פותחים חנות"
+      "cta": "פותחים חנות",
+      "next_title": "מה משתנה במחירון מ-{from}",
+      "next_lead": "עד אז חלים המחירים שבעמוד הזה.",
+      "next_percent": "עמלה בלי מנוי: {to}% במקום {was}%",
+      "next_subPercent": "עמלה עם מנוי: {to}% במקום {was}%",
+      "next_monthly": "מנוי חודשי: {to} ₪ במקום {was} ₪",
+      "next_yearly": "מנוי שנתי: {to} ₪ במקום {was} ₪",
+      "next_threshold": "סכום ההזמנות בחודש שממנו יש עמלה: {to} ₪ במקום {was} ₪",
+      "next_bagFee": "עמלה על סל הפתעה בלי מנוי: {to} ₪ במקום {was} ₪",
+      "next_subBagFee": "עמלה על סל הפתעה עם מנוי: {to} ₪ במקום {was} ₪",
+      "next_disputeDays": "ימים לדווח על הזמנה שלא התקיימה: {to} במקום {was}",
+      "next_trialDays": "ימים בלי עמלה למי שמצטרף אחרי ההשקה: {to} במקום {was}",
+      "next_earlyMonths": "חודשים של מנוי במתנה למי שמצטרף בהשקה: {to} במקום {was}",
+      "next_noticeDays": "ימים מראש להודעה לפני החיוב הראשון: {to} במקום {was}",
+      "next_priceChangeDays": "ימים מראש להודעה על שינוי מחיר: {to} במקום {was}"
     }
   },
   "orders_guide": {

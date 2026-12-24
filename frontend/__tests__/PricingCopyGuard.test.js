@@ -62,6 +62,10 @@ function flatten(node, prefix = "", out = {}) {
 
 const MESSAGES = { he: flatten(he), en: flatten(en) };
 const isPricingKey = (key) => key.startsWith("pricing.") || PRICING_COPY_KEYS.includes(key);
+// «מנוי חודשי: {to} ₪ במקום {was} ₪»: a line about the coming price list. Its
+// two values are the two lists' own (lib/pricing.js comingPrices).
+const NEXT_LIST_VALUES = ["from", "to", "was"];
+const isNextListKey = (key) => key.startsWith("pricing.page.next_");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
 /** The check itself, as a function, so the self-test can feed it known input. */
@@ -112,12 +116,13 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   });
 
   it.each(["he", "en"])("%s: no number is hand-written into a pricing message", (locale) => {
-    const allowed = Object.keys(pricingCopyValues());
+    const listValues = Object.keys(pricingCopyValues());
     const keys = Object.keys(MESSAGES[locale]).filter(isPricingKey);
     expect(keys.length).toBeGreaterThan(PRICING_COPY_KEYS.length);
     for (const key of keys) {
       const text = MESSAGES[locale][key];
       expect(text.replace(/\{\w+\}/g, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      const allowed = isNextListKey(key) ? NEXT_LIST_VALUES : listValues;
       for (const name of placeholders(text)) {
         expect(allowed, `${locale} ${key} uses {${name}}`).toContain(name);
       }

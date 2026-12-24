@@ -12074,7 +12074,21 @@
       "sub_more": "When the subscription pays off",
       "fee_more": "What the commission applies to",
       "notes_title": "Questions about payment",
-      "cta": "Open a shop"
+      "cta": "Open a shop",
+      "next_title": "What changes in the price list from {from}",
+      "next_lead": "Until then the prices on this page apply.",
+      "next_percent": "Commission without a subscription: {to}% instead of {was}%",
+      "next_subPercent": "Commission with a subscription: {to}% instead of {was}%",
+      "next_monthly": "Monthly subscription: ₪{to} instead of ₪{was}",
+      "next_yearly": "Yearly subscription: ₪{to} instead of ₪{was}",
+      "next_threshold": "Monthly bookings from which there is a commission: ₪{to} instead of ₪{was}",
+      "next_bagFee": "Fee per surprise bag without a subscription: ₪{to} instead of ₪{was}",
+      "next_subBagFee": "Fee per surprise bag with a subscription: ₪{to} instead of ₪{was}",
+      "next_disputeDays": "Days to report a booking that did not take place: {to} instead of {was}",
+      "next_trialDays": "Days without commission if you join after the launch: {to} instead of {was}",
+      "next_earlyMonths": "Months of gift subscription if you join during the launch: {to} instead of {was}",
+      "next_noticeDays": "Days of notice before the first charge: {to} instead of {was}",
+      "next_priceChangeDays": "Days of notice before a price change: {to} instead of {was}"
     }
   },
   "orders_guide": {
