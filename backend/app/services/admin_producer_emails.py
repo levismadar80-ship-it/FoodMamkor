@@ -224,7 +224,9 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
     button = (
         f'<table align="center" cellpadding="0" cellspacing="0" '
         f'style="margin:0 auto 24px;">'
-        f'<tr><td style="background:#2e6853;border-radius:8px;">'
+        # mso-padding-alt: classic Outlook ignores the link's own padding.
+        f'<tr><td style="background:#2e6853;border-radius:8px;'
+        f'mso-padding-alt:14px 32px;">'
         f'<a href="{_html_escape(page_url)}" style="display:inline-block;'
         f"padding:14px 32px;color:#ffffff;font-size:16px;font-weight:bold;"
         f'text-decoration:none;direction:rtl;">'
