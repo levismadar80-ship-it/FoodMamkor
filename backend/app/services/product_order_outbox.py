@@ -1051,6 +1051,7 @@ def _closed_email(
 def _cancel_line(db: Session, order: ProductOrder) -> str:
     """«אפשר לבטל עד …»; "" once the deadline has passed."""
     from app.services.product_order_actions import cancel_until, cutoff_hours  # cycle
+
     until = cancel_until(order, cutoff_hours(db, order), utc_now())
     if until is None:
         return ""
