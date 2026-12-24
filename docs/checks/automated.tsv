@@ -1,0 +1,8 @@
+workflow	event	max_age_days	what_it_checks
+e2e.yml	schedule	2	כל טסטי הדפדפן, כולל סריקת הנגישות של העמודים
+golden-path.yml	schedule	8	מסלול מלא של כל סוג משתמש ב-staging
+backup-restore-verify.yml	schedule	8	הגיבוי באמת נפתח
+ios-safari-check.yml	pull_request	14	ספארי של אייפון בסימולטור, לפני כל גרסה
+dependency-audit.yml	schedule	8	חולשות בספריות
+codeql.yml	schedule	8	סריקת אבטחה של הקוד
+post-deploy-checks.yml	schedule	8	בדיקות על האתר החי

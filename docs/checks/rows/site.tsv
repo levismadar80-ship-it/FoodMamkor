@@ -1,0 +1,24 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	כל המסכים: טעינה	look	2	unchecked					
+state	כל המסכים: הטעינה נכשלה, עם כפתור ניסיון חוזר	look	2	unchecked					
+state	כל המסכים: בלי אינטרנט	look	2	unchecked					
+state	כל המסכים: שם ארוך מאוד	look	2	unchecked					
+state	כל המסכים: טקסט ב-200%	look	2	unchecked					
+state	כל המסכים: ערכה כהה	look	2	unchecked					
+state	כל המסכים: אנגלית	look	2	unchecked					
+site	קורא מסך אמיתי (VoiceOver, NVDA, TalkBack)	access	1	unchecked					לא נמצא תיעוד שנעשתה פעם
+site	יועץ נגישות מורשה	access	2	unchecked					לא נמצא תיעוד שנעשתה פעם
+site	בדיקת חדירה של איש מקצוע	security	1	unchecked					לא נמצא תיעוד שנעשתה פעם
+site	עורך דין עבר על התקנון והפרטיות	legal	1	unchecked					לא נמצא תיעוד שנעשתה פעם
+site	מקלדת של אייפון אמיתי	device	1	unchecked					הסימולטור לא מראה אותה
+site	אפליקציות מייל אמיתיות (Gmail, Outlook, Apple Mail)	device	1	unchecked					עד היום רק הדמיה
+site	וואטסאפ מגיע לטלפון אמיתי	device	1	unchecked					לא נמצא תיעוד שנעשתה פעם
+site	טלפון אנדרואיד אמיתי	device	2	unchecked					
+site	קריאת כל הטקסטים בעברית	text	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/05-hebrew.md		
+site	מהירות ותנועה בעמודים הראשיים	speed	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/06-speed.md		
+site	נגישות וטפסים, סבב סקילים	access	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/03-a11y-harden.md		
+site	פרטיות ואבטחה, סבב סקילים	security	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/07-privacy-security.md		
+site	הופעה בגוגל	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/08-seo.md		
+site	מסלולים של קונה מתחילתם ועד סופם	walk	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/09-journeys.md		
+site	מסלול של כל אחד מעשרת סוגי העסקים	walk	1	unchecked					
+site	תקנון, פרטיות ונגישות מול מה שהאתר עושה	legal	2	unchecked					יש תזכורת רבעונית, הבאה ב-2 בינואר

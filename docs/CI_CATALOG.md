@@ -78,7 +78,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על ה-batch של תור המיזוג (לא על כל push ל-PR, מ-MEH-4782), אחרי כל מיזוג ל-staging שנוגע בקוד, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
 | `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
-| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows, ותזכורת לדוח הכניסות. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 7 | לא | לא | thread תחזוקה | פעיל |
+| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows, ותזכורת לדוח הכניסות. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 8 | לא | לא | thread תחזוקה | פעיל |
 | `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
@@ -123,14 +123,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1852 (58%) · L1 1081 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1853 (58%) · L1 1083 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 121 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
 | L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1732 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1081 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1083 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
@@ -166,6 +166,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`business-types-guard.sh`](../scripts/checks/business-types-guard.sh) | FAIL a pull request that changes business-facing code (what an owner fills or a customer sees on a business page, an email or a card) and whose body has no `Business types:` line saying the change was walked through the ten business types in… | Repo guards |
 | [`bypass-scope-guard.sh`](../scripts/checks/bypass-scope-guard.sh) | Fail when a Playwright browser context sends the Vercel protection-bypass secret in extraHTTPHeaders, which hands it to every host the page loads (MEH-3607). | Repo guards |
 | [`changelog-branch-guard.sh`](../scripts/checks/changelog-branch-guard.sh) | Fail a CODE pull request that also carries docs/CHANGELOG.md or HANDOFF.md, so the MEH-1372 rule ("append-only logs go in their own docs-only PR") is a gate instead of a suggestion. | Repo guards |
+| [`checks-tracker-guard.sh`](../scripts/checks/checks-tracker-guard.sh) | Every page has a row in the record of what was checked (docs/checks/rows/), and a row says «passed» only with a date, a commit and evidence. | Repo guards |
 | [`ci-catalog-guard.sh`](../scripts/checks/ci-catalog-guard.sh) | Fail when docs/CI_CATALOG.md no longer matches .github/workflows/ plus docs/ci/catalog.tsv: a workflow with no row, a row for a file that is gone, or a stale generated table; and when a script in scripts/checks/ has no `Purpose:` line or is not executable… | Repo guards |
 | [`ci-gate-cancelled-selftest.sh`](../scripts/checks/ci-gate-cancelled-selftest.sh) | Prove that the CI gate still treats a cancelled job as the MEH-1907 fix says, against the text of the real workflow file. | Repo guards |
 | [`ci-gate-selftest.sh`](../scripts/checks/ci-gate-selftest.sh) | Prove that the CI gate still sorts failed, skipped and passed jobs as the MEH-1582 fix says, against the text of the real workflow file. | Repo guards |

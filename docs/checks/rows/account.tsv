@@ -1,0 +1,36 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/account-deleted	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/delivery-waitlist/host-confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/delivery-waitlist/unsubscribe	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/forgot-password	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/login	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/newsletter/confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/newsletter/unsubscribe	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/oauth/authorize	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/register	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/reset-password	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/settings	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/unsubscribe/cart-reminders	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/unsubscribe/order-copies	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/unsubscribe/owner	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/unsubscribe/weekly	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/verify-email	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+state	חשבון חסום	look	2	unchecked					
+state	יותר מדי ניסיונות התחברות	look	2	unchecked					
+state	החיבור פג באמצע טופס	look	2	unchecked					
+state	מחובר ופותח שוב התחברות או הרשמה	look	2	unchecked					
+state	הרשמה עם מייל קיים	look	2	unchecked					
+state	התחברות עם Google או Apple למייל קיים	look	2	unchecked					
+state	מייל לא אומת	look	2	unchecked					
+state	המייל הוחלף עכשיו	look	2	unchecked					
+state	הגדרות: שמירה הצליחה	look	2	unchecked					
+state	הגדרות: שמירה נכשלה	look	2	unchecked					
+state	הגדרות: סיסמה שגויה	look	2	unchecked					
+state	מחיקת חשבון: חלון וסירוב	look	2	unchecked					
+state	אפליקציות AI מחוברות: 0	look	2	unchecked					
+state	אפליקציות AI מחוברות: הרבה	look	2	unchecked					
+state	הזמנה נפתחה בחשבון לא נכון	look	2	unchecked					
+state	הזמנה שכבר נוצלה	look	2	unchecked					
+state	קוד בעלות: שגוי	look	2	unchecked					
+state	קוד בעלות: פג	look	2	unchecked					
+state	קוד בעלות: העמוד כבר שויך	look	2	unchecked					
