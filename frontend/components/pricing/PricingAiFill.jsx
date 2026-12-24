@@ -26,6 +26,7 @@ import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -196,6 +197,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
           {t("ai_fill.photo")}
         </Button>
+        <AiNotice kind="pricing_fill" testId="pricing-ai-notice" />
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
           {t(`ai_fill.${mode}_send`)}

@@ -33,6 +33,7 @@ import { useTranslations } from "next-intl";
 import { Camera, CaretDown, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -197,6 +198,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
             </Button>
           </div>
         )}
+        <AiNotice kind={photo ? "ai_fill_both" : "ai_fill_text"} testId={`form-fill-${form}-notice`} />
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>

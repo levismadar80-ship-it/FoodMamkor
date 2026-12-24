@@ -37,6 +37,7 @@ import { withSeen } from "@/lib/use-seen";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
+import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -400,6 +401,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           {error}
         </InlineMessage>
       )}
+
+      <AiNotice kind="experience" testId="recipe-collection-notice" />
 
       <div className="flex items-center gap-3">
         <Button

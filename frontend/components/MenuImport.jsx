@@ -34,6 +34,7 @@ import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReview from "@/components/MenuReview";
@@ -267,6 +268,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
       {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
     </>
   );

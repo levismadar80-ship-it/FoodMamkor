@@ -5544,7 +5544,7 @@
     },
     "reply_suggest": {
       "cta": "Suggest a reply",
-      "hint": "We'll write a draft from the review. The reply is sent only when you send it.",
+      "hint": "We'll draft a reply from the review, with Anthropic's AI. The reply is sent only when you send it.",
       "loading": "Writing a draft…",
       "preview_label": "Our draft. You can edit it before using it.",
       "use": "Use the draft",
@@ -6371,15 +6371,24 @@
     "heading": "Privacy Policy",
     "date_label": "Last updated: {date} · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
     "collection_notice": {
-      "chat": "What you write here is sent to Anthropic to draft the reply.",
+      "chat": "What you write here is sent to Anthropic's AI to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
-      "experience": "What you submit here is intended for publication on the site, after review.",
-      "event": "What you submit here is intended for publication on the site, after review.",
+      "experience": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
+      "event": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "category_request": "The request is sent to us for review and is not published on the site.",
       "newsletter": "Your email is used only to send the updates.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
-      "owner_chat": "What you write or attach here is sent to Anthropic to draft the reply."
+      "owner_chat": "What you write or attach here is sent to Anthropic's AI to draft the reply. To answer, it also reads your page details, reviews and orders, without customers' names.",
+      "ai_fill_text": "What you write here is sent to Anthropic's AI to fill in the details.",
+      "ai_fill_both": "What you write or attach here is sent to Anthropic's AI to fill in the details.",
+      "ai_fill_file": "What you attach here is sent to Anthropic's AI to fill in the details.",
+      "ai_suggest": "What you write here is sent to Anthropic's AI to suggest wording.",
+      "pricing_fill": "What you write or attach here is sent to Anthropic's AI to fill in the calculator. If you attach a customer's message, remove their name, phone and address first.",
+      "review": "Your review is published on the site after an automated check by AI (Anthropic).",
+      "reply": "Your reply is published on the site after an automated check by AI (Anthropic).",
+      "certificate": "The certificate photo is also read by Anthropic's AI, and a person on our team checks it.",
+      "stamp": "The photo of the stamp is sent to Anthropic's AI to read it."
     },
     "sections": {
       "operator": {
@@ -6485,7 +6494,7 @@
           "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b>: the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, experience and event listings, reviews and replies to them, and the photos attached to reviews), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu, price list or catalogue a business uploads: to read its products and prices; (5) what is written, pasted or attached in the helper tools in the business dashboard and in the pricing calculator, and what those tools read in order to answer the business: its page details, reviews of it without the reviewer's name, and order details (what was ordered, when, the total and the delivery city) without the customer's name, phone, address or notes: to fill in forms, suggest wording and answer. If a customer's message was pasted or attached there, it is sent too. The same goes for what we paste or attach when we prepare a page for a business; (6) a review a business asks us to suggest a reply to; (7) a photo of a certificate a business uploads, such as a kashrut certificate, or of a kashrut stamp on a package: to read what is printed on it; (8) search words that found no results: to find related words. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b>: to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b>: the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b>: an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
@@ -6497,7 +6506,7 @@
           "youtube": "<b>YouTube</b>: a video a business added to its page. The video loads only after a tap, in YouTube's privacy-enhanced mode, and then YouTube sees the device's IP address.",
           "hibp": "<b>Have I Been Pwned</b>: a public database of passwords leaked from other sites. When you choose a new password, we check that it is not in it. Only the first 5 characters of a hash of the password are sent, so the password itself is never sent anywhere."
         },
-        "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service, subject to each provider's terms of service and privacy policy.",
+        "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service. Railway, Vercel, Cloudflare, Resend, Meta, Anthropic, Sentry and PostHog process data on our behalf and have undertaken in writing, in a data processing agreement, to protect the data, delete it when the engagement ends and notify us of a security incident. The other providers on the list operate under their own terms of service and privacy policies.",
         "outro": "We do <b>not sell</b> your information to third parties for marketing purposes.",
         "legal": "We disclose information to authorities only when the law requires it, for example under a court order, or to prevent fraud or harm to users. Where the law allows, we will tell the person whose information was disclosed.",
         "sale": "If Mehamakor is sold or merges with another body, the information will pass to it only subject to this policy, and we will announce it in advance."
@@ -9878,7 +9887,7 @@
         "cost_labour_placeholder": "e.g. 25",
         "cost_calculator_link": "Not sure how much? Open the pricing calculator",
         "stamp_label": "Supervision on the package (optional)",
-        "stamp_help": "Is a supervising body printed on the package? Write its name as printed and upload a photo of the stamp. The kashrut details appear on the product after we check.",
+        "stamp_help": "Is a supervising body printed on the package? Write its name as printed and upload a photo of the stamp. The kashrut details appear on the product after a check.",
         "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",
         "stamp_upload_cta": "Upload a photo of the stamp",
         "stamp_status_pending": "In review",
@@ -10080,7 +10089,7 @@
       },
       "describe": {
         "cta": "Suggest a description",
-        "hint": "We'll write a suggestion from the product's name and price. Nothing is saved until you save the product.",
+        "hint": "We'll write a suggestion from the product's name and price, with Anthropic's AI. Nothing is saved until you save the product.",
         "loading": "Writing a suggestion…",
         "preview_label": "Our suggestion. You can edit it before using it.",
         "use": "Use this",
@@ -10453,7 +10462,7 @@
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
   },
   "chat": {
-    "opening": "Hi, I'm here to help! You can ask me how to register or how to find businesses. What would you like to know?",
+    "opening": "Hi, I'm Mehamakor's automated assistant, an AI. You can ask me how to sign up or how to find businesses. What would you like to know?",
     "prompts": {
       "register": "How do I register as a business?",
       "find_nearby": "How do I find businesses near me?",
@@ -10494,7 +10503,7 @@
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
       "panel_title": "Ask about {name}",
-      "opening": "You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
+      "opening": "I'm an AI. You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
       "prompts": {
         "hours": "When is the business open?",
         "delivery": "Where do they deliver?",
@@ -12545,7 +12554,7 @@
     "title": "Mehamakor assistant",
     "close": "Close the assistant",
     "log_label": "Conversation with the assistant",
-    "opening": "Hi, I'm the dashboard assistant. Ask me anything about your shop and signing up. I'll tell you the next step, and you can do it all here with me: fill in your details, add products and photos, and send your shop for review.",
+    "opening": "Hi, I'm the dashboard assistant, an AI. Ask me anything about your shop and signing up. I'll tell you the next step, and you can do it all here with me: fill in your details, add products and photos, and send your shop for review.",
     "prompts": {
       "next_step": "What's my next step?",
       "fill": "Can you help me fill in my business details?",
