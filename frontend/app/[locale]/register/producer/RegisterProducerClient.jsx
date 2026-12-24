@@ -945,8 +945,8 @@ function RegisterProducerPageBody({ routeKind }) {
         icon="seed"
         title={t("auth.register.producer.gate.producer_heading")}
         body={t("auth.register.producer.gate.producer_body")}
-        // Reuses the account-menu dashboard label (single owner, no new key).
-        primary={{ href: "/producer/dashboard", label: t("account.menu.dashboard") }}
+        // The same words as the button on both sign-up «done» screens.
+        primary={{ href: "/producer/dashboard", label: t("auth.register.producer.success.cta") }}
         testid="register-producer-gate"
       />
     );

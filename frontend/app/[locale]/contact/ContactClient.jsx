@@ -127,6 +127,23 @@ export default function ContactClient() {
     `${t("mailto_body_prefix")} ${form.name}\n${t("mailto_body_email")} ${form.email}\n\n${form.message}`
   )}`;
 
+  // The answer is the page: under the old title it read as one more block of it.
+  if (status === "success") {
+    return (
+      <section>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <DoneMessage
+            heading="page"
+            testId="contact-success"
+            title={t("success_title")}
+            body={t("success_message")}
+            secondary={{ label: t("success_send_another"), onClick: () => setStatus("idle") }}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
@@ -179,117 +196,108 @@ export default function ContactClient() {
             </p>
           </div>
 
-          {status === "success" ? (
-            <DoneMessage
-              testId="contact-success"
-              title={t("success_title")}
-              body={t("success_message")}
-              secondary={{ label: t("success_send_another"), onClick: () => setStatus("idle") }}
+          <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
+            {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
+                boxed recipe; value/onChange/required pass through unchanged). */}
+            <Input
+              id="contact-name"
+              type="text"
+              autoComplete="name"
+              label={t("field_name_label")}
+              value={form.name}
+              onChange={set("name")}
+              required
+              error={fieldErrors.name}
             />
-          ) : (
-            <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
-              {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
-                  boxed recipe; value/onChange/required pass through unchanged). */}
-              <Input
-                id="contact-name"
-                type="text"
-                autoComplete="name"
-                label={t("field_name_label")}
-                value={form.name}
-                onChange={set("name")}
+            <Input
+              id="contact-email"
+              type="email"
+              autoComplete="email"
+              label={t("field_email_label")}
+              value={form.email}
+              onChange={set("email")}
+              required
+              dir="ltr"
+              error={fieldErrors.email}
+            />
+            <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
+            {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
+                Sent in the POST body; the backend prepends «נושא: <label>». */}
+            <div>
+              <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
+                {t("topic_label")}
+              </label>
+              <Select inline size="md"
+                id="contact-topic"
+                data-testid="contact-topic"
+                value={form.topic}
+                onChange={set("topic")}
+                className="w-full min-h-touch"
+              >
+                {CONTACT_TOPICS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`topic_options.${key}`)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
+                {t("field_message_label")}{" "}
+                <span className="text-error" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <Textarea inline size="md"
+                id="contact-message"
+                value={form.message}
+                onChange={set("message")}
                 required
-                error={fieldErrors.name}
+                rows={5}
+                aria-invalid={fieldErrors.message ? true : undefined}
+                aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+                className="w-full resize-none py-2"
               />
-              <Input
-                id="contact-email"
-                type="email"
-                autoComplete="email"
-                label={t("field_email_label")}
-                value={form.email}
-                onChange={set("email")}
-                required
-                dir="ltr"
-                error={fieldErrors.email}
-              />
-              <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-              {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
-                  Sent in the POST body; the backend prepends «נושא: <label>». */}
-              <div>
-                <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
-                  {t("topic_label")}
-                </label>
-                <Select inline size="md"
-                  id="contact-topic"
-                  data-testid="contact-topic"
-                  value={form.topic}
-                  onChange={set("topic")}
-                  className="w-full min-h-touch"
-                >
-                  {CONTACT_TOPICS.map((key) => (
-                    <option key={key} value={key}>
-                      {t(`topic_options.${key}`)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
-                  {t("field_message_label")}{" "}
-                  <span className="text-error" aria-hidden="true">
-                    *
-                  </span>
-                </label>
-                <Textarea inline size="md"
-                  id="contact-message"
-                  value={form.message}
-                  onChange={set("message")}
-                  required
-                  rows={5}
-                  aria-invalid={fieldErrors.message ? true : undefined}
-                  aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                  className="w-full resize-none py-2"
-                />
-                {fieldErrors.message && (
-                  <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">
-                    {fieldErrors.message}
-                  </InlineMessage>
-                )}
-              </div>
-
-              {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11)
-                  — purpose + recipient of what is typed above, at the point of
-                  collection. The `privacy_notice` line under the submit button
-                  stays: it carries the consent wording, this carries the
-                  purpose. Copy derived from the five lines approved 02/09. */}
-              <CollectionNotice
-                message={tNotice("contact")}
-                linkLabel={tPrivacyLink("privacy_link")}
-                testId="contact-collection-notice"
-              />
-
-              {status === "error" && (
-                <InlineMessage as="div" variant="box" className="rounded-md p-3">
-                  <p>{errorMsg}</p>
-                  <ExternalLink
-                    href={mailtoHref}
-                    className="tap-area text-primary underline inline-block mt-2"
-                  >
-                    {t("open_mail_fallback")}
-                  </ExternalLink>
+              {fieldErrors.message && (
+                <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">
+                  {fieldErrors.message}
                 </InlineMessage>
               )}
+            </div>
 
-              <Button
-                type="submit"
-                disabled={status === "loading"}
-                variant="primary" size="lg" className="w-full"
-              >
-                {status === "loading" ? t("submit_loading") : t("submit")}
-              </Button>
+            {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11)
+                — purpose + recipient of what is typed above, at the point of
+                collection. The `privacy_notice` line under the submit button
+                stays: it carries the consent wording, this carries the
+                purpose. Copy derived from the five lines approved 02/09. */}
+            <CollectionNotice
+              message={tNotice("contact")}
+              linkLabel={tPrivacyLink("privacy_link")}
+              testId="contact-collection-notice"
+            />
 
-              <PrivacyNotice className="text-xs text-fg-muted text-center" />
-            </form>
-          )}
+            {status === "error" && (
+              <InlineMessage as="div" variant="box" className="rounded-md p-3">
+                <p>{errorMsg}</p>
+                <ExternalLink
+                  href={mailtoHref}
+                  className="tap-area text-primary underline inline-block mt-2"
+                >
+                  {t("open_mail_fallback")}
+                </ExternalLink>
+              </InlineMessage>
+            )}
+
+            <Button
+              type="submit"
+              disabled={status === "loading"}
+              variant="primary" size="lg" className="w-full"
+            >
+              {status === "loading" ? t("submit_loading") : t("submit")}
+            </Button>
+
+            <PrivacyNotice className="text-xs text-fg-muted text-center" />
+          </form>
         </div>
       </div>
     </section>

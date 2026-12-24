@@ -128,7 +128,8 @@
         "toggle_show": "Show password",
         "toggle_hide": "Hide password",
         "success_title": "Password updated",
-        "success_subtitle": "Redirecting you to the login page…",
+        "success_subtitle": "We'll take you to the login page in a moment.",
+        "success_cta": "Log in",
         "submit_updating": "Updating…",
         "submit": "Update password",
         "errors": {
@@ -462,10 +463,8 @@
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "We got your details. Now check your email",
-          "inbox_body": "If this address has no account yet, we sent it a verification message. Can't see it? Check your spam folder.",
-          "inbox_hint": "Still not there? Once you log in to the dashboard, you can send it again.",
-          "inbox_cta": "Log in to the dashboard",
-          "inbox_next": "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
+          "inbox_body": "We sent an email with the next step to the address you typed. You can go on to the dashboard before you open it.",
+          "inbox_hint": "Didn't get it? Check your spam folder. Once you log in, you can send it again or fix the address.",
           "back_home": "Back to home"
         },
         "description_placeholder": {
@@ -5637,7 +5636,7 @@
   },
   "contact": {
     "title": "Talk to us",
-    "subtitle": "Questions, ideas, or just hi. We'd love to hear",
+    "subtitle": "Questions, ideas, or just hi. We'd love to hear.",
     "whatsapp_label": "WhatsApp",
     "whatsapp_hours": "Available Sun–Thu 9:00–17:00",
     "email_label": "Email address:",

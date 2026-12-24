@@ -30,7 +30,6 @@ import CitySearch from "@/components/CitySearch";
 import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { trackEvent } from "@/lib/analytics";
@@ -94,7 +93,6 @@ export default function OwnBusinessRequestClient() {
     return (
       <section>
         <div className="max-w-2xl mx-auto px-4 py-16">
-          <SeedBurst variant="light" className="mb-2 !mx-0" />
           <DoneMessage
             heading="page"
             testId="own-request-success"

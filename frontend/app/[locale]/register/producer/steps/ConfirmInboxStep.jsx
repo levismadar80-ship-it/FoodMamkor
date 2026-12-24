@@ -15,8 +15,8 @@ export default function ConfirmInboxStep({ email, router, t }) {
       heading="step"
       testId="register-frame-confirm"
       title={t("auth.register.producer.success.inbox_title")}
-      // MEH-328: the «if there is no account yet» stays. The screen is the same for
-      // an address that already has an account, so it never says which.
+      // MEH-328: true of every address (a known one gets a mail too), so the
+      // screen never says whether an account exists.
       body={t("auth.register.producer.success.inbox_body")}
       // MEH-2920: login does not wait for the email link (auth.py login never
       // reads email_verified), so the screen offers the way that exists. This
@@ -24,7 +24,7 @@ export default function ConfirmInboxStep({ email, router, t }) {
       // to the dashboard — never router.push to a page that would bounce.
       primary={{
         href: `/login?redirect=${encodeURIComponent("/producer/dashboard")}`,
-        label: t("auth.register.producer.success.inbox_cta"),
+        label: t("auth.register.producer.success.cta"),
         testId: "register-confirm-dashboard-cta",
       }}
       secondary={{
@@ -33,14 +33,11 @@ export default function ConfirmInboxStep({ email, router, t }) {
         testId: "register-confirm-home",
       }}
     >
-      {email && <SentAddress email={email} />}
       <div className="grid gap-2">
-        {/* MEH-2492: say the next step up front — the link verifies, it does not log in. */}
-        <p className="text-text" data-testid="register-confirm-next-step">
-          {t("auth.register.producer.success.inbox_next")}
-        </p>
+        {/* No «תיקון» here: the business is already saved, and sending the form
+            again would open a second one. The line under it says where to fix. */}
+        {email && <SentAddress email={email} />}
         <p className="text-sm text-fg-muted">{t("auth.register.producer.success.inbox_hint")}</p>
-        <p className="text-sm text-fg-muted">{t("auth.register.producer.success.tier_trust")}</p>
       </div>
     </DoneMessage>
   );

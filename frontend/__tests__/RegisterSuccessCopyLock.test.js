@@ -123,15 +123,14 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 
 // MEH-2920 (Sapir delegated the wording, 13/11): the old line said the email
 // link comes first. Login never required it, so the screen described a barrier
-// that does not exist.
+// that does not exist. MEH-4467 (24/12): four paragraphs became two lines, and
+// «if there is no account yet» went, since it contradicted «you can go on now».
+// A known address gets a mail too (auth_register_producer.py), so the line is
+// true of every address and says nothing about an account (MEH-328).
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
-    expect(S_HE.inbox_next).toBe(
-      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את החנות שלכם. הקישור במייל מאמת את כתובת המייל.",
-    );
-    expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
-    );
+    expect(S_HE.inbox_body).toBe("שלחנו לכתובת שהקלדתם מייל עם הצעד הבא. אפשר להמשיך ללוח הבקרה גם לפני שפותחים אותו.");
+    expect(S_HE.inbox_hint).toBe("לא הגיע? בדקו בספאם. אחרי הכניסה לחשבון אפשר לשלוח אותו שוב או לתקן את הכתובת.");
+    expect(S_EN.inbox_body).toBe("We sent an email with the next step to the address you typed. You can go on to the dashboard before you open it.");
   });
 });
-

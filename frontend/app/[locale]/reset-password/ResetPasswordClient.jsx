@@ -145,6 +145,8 @@ function ResetPasswordForm() {
           heading="page"
           title={t("auth.passwordRecovery.reset.success_title")}
           body={t("auth.passwordRecovery.reset.success_subtitle")}
+          // The move to /login is a timer; the button is the way on when it stalls.
+          secondary={{ href: "/login?reset=1", label: t("auth.passwordRecovery.reset.success_cta") }}
         />
       </AuthSplitLayout>
     );

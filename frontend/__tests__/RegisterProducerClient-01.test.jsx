@@ -559,12 +559,12 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
   // whether the CTA exists, and it always did (as an outline button two blocks
   // below the founder signature, tied in weight with the WhatsApp share). What
   // Sapir hit was ordering and weight, so that is what this pins:
-  //   green next-box → dashboard CTA (primary solid) → share (secondary) →
-  //   signature → tier_trust
-  // Demonstrated failing against the old markup: `share before signature` and
-  // both class assertions go red (the old CTA was `border-2 … bg-transparent`
-  // and signature/tier_trust sat ABOVE the button row).
-  it("success screen puts the primary dashboard CTA directly under the next-steps box (MEH-2136)", async () => {
+  //   next steps → approval line → signature → dashboard CTA (primary solid)
+  //   → share (secondary). The two text lines moved above the buttons on
+  //   24/12 (MEH-4467): under them they read as leftovers.
+  // Demonstrated failing against the old markup: `signature before the CTA` and
+  // both class assertions go red (the old CTA was `border-2 … bg-transparent`).
+  it("success screen ends in the primary dashboard CTA, then the share (MEH-2136)", async () => {
     authState.user = { email: "p@example.com" };
     api.post.mockResolvedValue({ data: { access_token: "tok-123", whatsapp_sent: true } });
     await renderWizard();
@@ -585,8 +585,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
 
     expect(precedes(nextBox, cta), "next-steps box before the dashboard CTA").toBe(true);
     expect(precedes(cta, share), "dashboard CTA before the share").toBe(true);
-    expect(precedes(share, signature), "share before the founder signature").toBe(true);
-    expect(precedes(signature, tierTrust), "signature before the tier-trust line").toBe(true);
+    expect(precedes(tierTrust, signature), "approval line before the signature").toBe(true);
+    expect(precedes(signature, cta), "signature before the dashboard CTA").toBe(true);
 
     // Weight: the CTA is the only solid button (ui/Button primary since
     // MEH-4467's pills codemod); share stays outline.
@@ -596,8 +596,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
     expect(cta.className).toContain("w-full");
     // MEH-2827 PR 8: share is the generic outlined button, not WhatsApp-green.
-    expect(share.className).toContain("border-border");
-    expect(share.className).not.toContain("bg-primary");
+    expect(share.className).toContain("border-action-primary");
+    expect(share.className).not.toContain("bg-action-primary");
     expect(share.className).toContain("w-full");
     // MEH-2827 PR 8: the phone's share sheet, not a wa.me link.
     expect(document.querySelector('a[href^="https://wa.me/?text="]')).toBeNull();
