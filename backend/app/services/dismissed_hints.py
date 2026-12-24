@@ -33,7 +33,7 @@ CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
 ATTENTION_HINTS: tuple[str, ...] = ("attention:menu",)
 _ALLERGENS_PREFIX = "attention:allergens:"
 _ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
-# MEH-4467: «זה נכון» on a row that says the page contradicts itself
+# MEH-4467: «אין כאן טעות» on a row that says the page contradicts itself
 # (services/page_contradictions.py makes the key). The last part is made of
 # the words and numbers, so the row returns when one of them changes.
 _CHECK_RE = re.compile(

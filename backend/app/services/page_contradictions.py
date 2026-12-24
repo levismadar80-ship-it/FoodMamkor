@@ -36,7 +36,7 @@ QUOTE_MAX = 80
 
 class Contradiction(TypedDict):
     kind: Kind
-    # Tied to the words and numbers: «זה נכון» holds until one of them changes.
+    # Tied to the words and numbers: «אין כאן טעות» holds until one of them changes.
     key: str
     # price: the starting price as written. The others: the sentence.
     quote: str

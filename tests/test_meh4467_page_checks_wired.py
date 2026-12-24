@@ -1,5 +1,5 @@
 """MEH-4467: the contradiction check where it is used: the owner's «מה ממתין
-לטיפול», the admin app that builds drafts, and «זה נכון»."""
+לטיפול», the admin app that builds drafts, and «אין כאן טעות»."""
 
 from datetime import timedelta
 from types import SimpleNamespace as NS
