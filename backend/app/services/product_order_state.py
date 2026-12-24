@@ -222,6 +222,7 @@ def reopen_no_show(db: Session, order: ProductOrder, actor: Actor) -> ProductOrd
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     order.status = marked_from
     order.closed_at = None  # type: ignore[assignment]
+    outbox.forget_no_show(db, order)  # MEH-3180: a later mark owes its own
     event = ProductOrderEvent(
         order_id=order.id,
         from_status="no_show",

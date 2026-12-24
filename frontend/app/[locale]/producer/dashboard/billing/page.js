@@ -9,8 +9,9 @@
  *           (MEH-3180 stage 3, terms §11).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
- *           BillingTrackChoice.jsx), charge, or show monthly statements
- *           (stage 4).
+ *           BillingTrackChoice.jsx), charge, or hold the receipt details
+ *           (BillingReceiptDetails.jsx) or the monthly summaries
+ *           (BillingStatements.jsx, both in components/producer).
  * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
  *           that opens it); backend/app/services/billing_notice.py (the
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
@@ -29,10 +30,13 @@ import { formatDate } from "@/lib/format-date";
 import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } from "@/lib/generated/api.zod";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
+import { rescueBagsEnabled } from "@/lib/rescue";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
+import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
+import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Link from "@/components/ui/Link";
 
@@ -54,14 +58,29 @@ function NoticeState({ account, onSaved }) {
   const locale = useLocale();
   const until = /** @type {string} */ (account.choose_until);
   const startsOn = addDays(until, 1);
-  const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale) };
+  const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale), percent: account.prices.subscriber_booking_percent };
+  // Charged already: this notice is the end of a launch joiner's reduced rate.
+  const reducedEnds = account.state !== "notice";
+  const lead = reducedEnds ? "notice_lead_reduced_ends" : "notice_lead";
   return (
     <>
       <p className="mb-3 text-text" data-testid="billing-notice-lead">
-        {t(account.must_choose ? "notice_lead" : "notice_lead_joiner", dates)}
+        {t(account.must_choose ? lead : "notice_lead_joiner", dates)}
       </p>
+      {!reducedEnds && (
+        <p className="mb-3 text-text" data-testid="billing-counted">
+          {t("counted", { bags: rescueBagsEnabled() ? "on" : "off" })}
+        </p>
+      )}
       <Threshold account={account} />
-      <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+      {account.must_choose ? (
+        <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+      ) : (
+        <>
+          <TrackCard account={account} track="commission" startsOn={startsOn} />
+          <p className="mt-4 text-text" data-testid="billing-nothing-to-do">{t("no_choice_joiner")}</p>
+        </>
+      )}
     </>
   );
 }
@@ -105,6 +124,9 @@ function AccountState({ account, onSaved }) {
   return (
     <div data-testid="billing-content">
       {body}
+      {account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />}
+      {/* Nothing was ever charged at «launch», so there is no summary to read. */}
+      {charged && <BillingStatements />}
       <p className="mt-6 text-sm">
         <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
       </p>
@@ -139,7 +161,8 @@ export default function ProducerDashboardBillingPage() {
         <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="py-5" />
       ) : null}
       {read.loading && <SkeletonRows lines={2} label={t("loading_data")} testId="billing-loading" />}
-      {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
+      {/* Keyed: another account signing in never meets the last one's details. */}
+      {read.data && !read.error && !read.loading && <AccountState key={user.id} account={read.data} onSaved={read.setData} />}
     </DashboardPage>
   );
 }

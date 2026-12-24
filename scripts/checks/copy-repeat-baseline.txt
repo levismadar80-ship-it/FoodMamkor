@@ -67,7 +67,10 @@ pair	terms.sections.orders.p2
 pair	terms.sections.orders.p4
 pair	terms.sections.pricing.dispute
 pair	terms.sections.pricing.early
+pair	terms.sections.pricing.extra
+pair	terms.sections.pricing.receipts
 pair	terms.sections.pricing.launch
+pair	terms.sections.pricing.nochoice
 pair	terms.sections.pricing.scope
 pair	terms.sections.responsibility.body
 pair	terms.sections.service.body
@@ -164,9 +167,9 @@ sibling	orders_guide.after_steps.day_before.title	orders_guide.after_steps.day_b
 sibling	phone_verify.code_label	phone_verify.description
 sibling	phone_verify.reverify_title	phone_verify.description
 sibling	phone_verify.title	phone_verify.description
+sibling	pricing.page.fee_title	pricing.page.notice_body
 sibling	pricing.page.h1	pricing.page.free_lead
 sibling	pricing.page.notice_title	pricing.page.dispute_body
-sibling	pricing.page.notice_title	pricing.page.early_body
 sibling	pricing.page.step2_title	pricing.page.results_lead
 sibling	pricing.page.sub_title	pricing.page.early_body
 sibling	privacy.heading	privacy.meta_description

@@ -309,6 +309,8 @@ erDiagram
         timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
         timestamp arrival_asked_at "16/12: a reminder with the buttons went out"
         timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
+        string buyer_answer "MEH-3180: came received not_received paid_more"
+        timestamp buyer_answer_at "MEH-3180: when she wrote it"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"
@@ -464,7 +466,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready no_show_email"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -766,6 +768,7 @@ erDiagram
     producers ||--o{ billing_tracks : "track chosen (MEH-3180)"
     producers ||--o{ billing_statements : "one a month (MEH-3180)"
     producers ||--o{ billing_state_changes : "state history (MEH-3180)"
+    producers ||--o{ billing_receipt_details : "name, email, consent (MEH-3180)"
     billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
@@ -1337,6 +1340,8 @@ erDiagram
 > `billing_state_changes`, and `billable_events.item_date`. They outlive the
 > business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
+> `billing_receipt_details` (24/12/2026, migration `c4e7a1d9b3f6`): on whose name
+> receipts are issued, where they are emailed, and the dated consent.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

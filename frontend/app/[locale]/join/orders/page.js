@@ -13,6 +13,7 @@ import { ORDER_STYLE_IDS } from "@/lib/order-style";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
 
 /**
@@ -298,6 +299,7 @@ export default async function OrdersGuidePage({ params }) {
                 <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
                 <p className="mt-2 leading-relaxed text-text/85">
                   {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
+                  {key === "no_show" && SHARED.buyer_reports_open && ` ${tActions("no_show_contest")}`}
                 </p>
               </details>
             ))}

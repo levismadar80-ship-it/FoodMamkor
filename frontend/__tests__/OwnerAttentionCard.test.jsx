@@ -92,14 +92,14 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     renderCard({ ...none, unreplied_reviews: 1, billing_notice: { choose_until: "2027-05-01", waiting: true } });
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((r) => r.dataset.testid)).toEqual(["owner-attention-billing", "owner-attention-reviews"]);
-    expect(rows[0]).toHaveTextContent("עד 01.05.2027 צריך לבחור");
+    expect(rows[0]).toHaveTextContent("אפשר לבחור מסלול עד 01.05.2027");
     expect(within(rows[0]).getByRole("link", { name: "לבחירה" })).toHaveAttribute("href", "/producer/dashboard/billing");
   });
 
   it("a billing notice that asks nothing of her says when the commission starts", () => {
     renderCard({ ...none, billing_notice: { choose_until: "2027-05-01", waiting: false } });
     expect(screen.getByTestId("owner-attention-billing")).toHaveTextContent("מ-02.05.2027 מתחילה עמלה");
-    expect(screen.getByTestId("owner-attention-billing")).not.toHaveTextContent("צריך לבחור");
+    expect(screen.getByTestId("owner-attention-billing")).not.toHaveTextContent("לבחור מסלול");
   });
 
   // MEH-3430: no products yet → «העלו תפריט», for a business, never an organizer.

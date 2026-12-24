@@ -7,6 +7,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import SHARED from "@/lib/server-constants.json";
 import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
@@ -41,6 +42,17 @@ const SECTION_IDS = [
   "reviews",
   "ai_orders",
   "contact",
+];
+
+// Terms §11. «extra» and «receipts» are in force from the written notice that charging starts,
+// «unmarked» from the day an unmarked order counts (backend/app/pricing.py, MEH-3180).
+const PRICING_KEYS = [
+  "launch", "nochoice", "threshold", "scope",
+  ...(SHARED.billing_notices_open ? ["extra"] : []),
+  "dispute",
+  ...(SHARED.unmarked_orders_count ? ["unmarked"] : []),
+  "early", "trial", "cancel", "unpaid", "change",
+  ...(SHARED.billing_notices_open ? ["receipts"] : []),
 ];
 
 // MEH-4437: paragraph keys of the numbered sections 12–14 (Sapir approved 08/12/2026).
@@ -204,7 +216,7 @@ function renderBody(id, t, pricingValues) {
               ),
             })}
           </p>
-          {["launch", "nochoice", "threshold", "scope", "dispute", "early", "trial", "cancel", "unpaid", "change"].map((key) => (
+          {PRICING_KEYS.map((key) => (
             <p key={key} className="mb-3">
               {t(`sections.pricing.${key}`, v)}
             </p>

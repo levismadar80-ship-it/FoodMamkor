@@ -731,6 +731,7 @@
       "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
       "order_no_show_too_early": "You can mark «The customer did not come» only after the order time has passed",
       "order_no_show_shipping": "You can't mark «The customer did not come» on an order sent as a parcel",
+      "order_answer_closed": "This order can't be answered about right now",
       "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
@@ -860,7 +861,18 @@
       "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
       "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
       "billing_notice_already_sent": "The notice was already sent to this business, or is being sent right now.",
-      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again."
+      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again.",
+      "billing_report_closed": "This summary can't take a report. The last day has passed, or it has no commission.",
+      "billing_report_no_booking": "The booking isn't in this summary, or it was already cancelled.",
+      "billing_report_already_sent": "You already reported this booking.",
+      "billing_report_not_found": "The report wasn't found.",
+      "billing_report_already_answered": "This report was already answered.",
+      "billing_statement_not_found": "The summary was not found.",
+      "billing_receipt_details_closed": "Receipt details can't be filled in yet.",
+      "billing_receipt_consent_changed": "The wording changed since this page was opened. Refresh it and try again.",
+      "billing_statement_closed": "This summary is closed and can't be changed.",
+      "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
+      "billing_lower_too_much": "You can't take off more than what is left to pay."
     }
   },
   "home": {
@@ -4044,6 +4056,7 @@
         "order_confirmed": "Order confirmed",
         "order_ready": "Order ready",
         "order_closed": "Order closed",
+        "order_no_show": "Order marked as a no-show",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
@@ -4219,6 +4232,23 @@
         "phase_on": "Billing is on",
         "phase_off": "Billing is off, nothing charged"
       },
+      "signals": {
+        "title": "Worth a look",
+        "lead": "In the last {days, plural, one {day} other {# days}}. Every line may have a simple explanation, and this list does not change what is charged.",
+        "empty": "Nothing worth checking happened in the last {days, plural, one {day} other {# days}}.",
+        "load_error": "The list did not load.",
+        "accepted_orders": "{count, plural, one {Accepted one order in this period.} other {Accepted # orders in this period.}}",
+        "line": {
+          "cancelled_orders": "{count, plural, one {The business cancelled one order after accepting it.} other {The business cancelled # orders after accepting them.}}",
+          "no_shows": "{count, plural, one {One order was marked as a no-show.} other {# orders were marked as no-shows.}}",
+          "contested_no_shows": "{count, plural, one {In one order marked as a no-show, the customer answered that they came.} other {In # orders marked as no-shows, the customer answered that they came.}}",
+          "not_received": "{count, plural, one {In one order the customer answered that they did not receive it.} other {In # orders the customer answered that they did not receive them.}}",
+          "paid_more": "{count, plural, one {In one order the customer answered that they paid more than the order amount.} other {In # orders the customer answered that they paid more than the order amount.}}",
+          "received_though_cancelled": "{count, plural, one {The business cancelled one order, and the customer answered that they received it anyway.} other {The business cancelled # orders, and the customer answered that they received them anyway.}}",
+          "called_off_items": "{count, plural, one {One event or workshop was cancelled or deleted after people signed up.} other {# events or workshops were cancelled or deleted after people signed up.}} Sign-ups cancelled: {sign_ups}.",
+          "shares_contact": "The same phone or email is also listed for: {names}."
+        }
+      },
       "notice": {
         "button": "Billing notice",
         "confirm_title": "Send {name} the notice that billing starts?",
@@ -4228,8 +4258,51 @@
         "error": "The notice wasn't sent. Please try again.",
         "state": {
           "active": "Billing has started for this business.",
-          "page_only": "This business is on the “Just the shop” plan.",
+          "page_only": "The paid tools are closed for this business.",
           "unpaid": "There is an unpaid charge."
+        }
+      },
+      "statements": {
+        "reports_title": "Reports waiting for an answer",
+        "reports_empty": "No reports are waiting for an answer.",
+        "title": "Summaries sent to businesses",
+        "month": "Month",
+        "empty": "No summaries for this month.",
+        "load_error": "We couldn't load the summaries.",
+        "report_dates": "Counted on {counted}, in the {month} summary. Reported on {reported}.",
+        "report_reason": "The business wrote: {reason}",
+        "accept": {
+          "button": "Take it off",
+          "title": "Take the booking off the total?",
+          "body": "The booking comes off, and the business gets an email with your answer. This can't be undone."
+        },
+        "reject": {
+          "button": "Keep it",
+          "title": "Keep the booking in the total?",
+          "body": "The order stays in the calculation, and the business gets the answer by email. This cannot be undone."
+        },
+        "answer_label": "Answer to the business",
+        "answer_send": "Send answer",
+        "text_missing": "Write an explanation.",
+        "amount_wrong": "Enter an amount above zero and no more than the amount due.",
+        "save_error": "The change wasn't saved. Try again.",
+        "status": {
+          "draft": "Not sent yet. We'll try again tomorrow.",
+          "sent": "Sent. Closes for payment after {until}.",
+          "sent_open": "Sent. A report is waiting for your answer.",
+          "due": "Closed, waiting for payment.",
+          "paid": "Paid.",
+          "unpaid": "Not paid.",
+          "nothing_due": "Nothing to pay."
+        },
+        "lowered": "{amount} was taken off.",
+        "lower": {
+          "button": "Lower the amount",
+          "title": "Lower the summary of {name}?",
+          "body": "To pay now: {total}. It can only go down, and this can't be undone.",
+          "amount": "How much to take off (₪)",
+          "reason": "Reason",
+          "confirm": "Lower the amount"
         }
       }
     },
@@ -6404,7 +6477,8 @@
           },
           "business": {
             "label": "Business details (for sellers):",
-            "value": "Business name, description, address, categories, delivery areas, social links."
+            "value": "Business name, description, address, categories, delivery areas, social links.",
+            "receipts": "From a business that pays the site, also the registered name of the business and the email for receipts."
           },
           "outreach": {
             "label": "Contact details of businesses that have not joined yet:",
@@ -6436,7 +6510,8 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business can also send whoever hands the orders over a link to one day's list. A pickup host sees the first name, the pickup code, what was ordered and how much is left to pay. A driver sees the name, phone, address, what was ordered and how much is left to pay. The link stops working 24 hours after the last handover on the list. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business can also send whoever hands the orders over a link to one day's list. A pickup host sees the first name, the pickup code, what was ordered and how much is left to pay. A driver sees the name, phone, address, what was ordered and how much is left to pay. The link stops working 24 hours after the last handover on the list. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off.",
+            "answer": "When you answer on the order page whether you received the order, we keep your answer and when you gave it, to check whether the order took place. The business sees it only if it marked that you did not come and you answered that you did. When you delete your account, the answer is deleted."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -6444,7 +6519,7 @@
           },
           "business_billing": {
             "label": "Billing a business:",
-            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when."
+            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when, the monthly summaries and the reports about orders that did not happen."
           },
           "payments": {
             "label": "Payments:",
@@ -6553,7 +6628,9 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. {billing} One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
+        "billing": "Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires.",
+        "billing_receipts": "Billing records of the business, including the registered name and the email for receipts, are kept after the account is deleted, for seven years from the end of the tax year, as the law requires."
       },
       "minors": {
         "title": "8. Minors",
@@ -6645,16 +6722,19 @@
       "pricing": {
         "title": "11. Prices and payment for businesses",
         "free": "Joining the site and the business page are free. The prices of the paid tools are published on <pricinglink>the price list</pricinglink>.",
-        "launch": "During the launch period businesses are not charged. A business is charged only after written notice, {noticeDays} days ahead. A business may choose to keep the page only, without paid tools: the page stays on the site free, with no time limit, also after the notice.",
+        "launch": "During the launch period businesses are not charged. A business is charged only after written notice, {noticeDays} days ahead. The page stays on the site free, with no time limit, also after the notice and also if the business stops taking paid bookings through the site.",
         "scope": "The commission applies only to bookings recorded in the site's tools. Direct contact between a business and its customers, on WhatsApp, by phone or by email, is not charged. Customers pay the business directly. The commission is a payment from the business to the site for using the tools, and does not change the section «Nature of the service»: the site is not a party to the transaction between a business and its customers.",
+        "extra": "For an order recorded in the site's tools, the business charges only the amount shown in it, including an update by weight or a change the customer approved. The business will not demand an extra payment for what was already ordered. It may sell the customer more products that the customer asked for.",
         "dispute": "Once a month, before the charge, the business receives a summary of the bookings that were counted. The business may tell us, within {disputeDays} days of receiving the summary, about a booking that did not take place. Such a booking is not charged until it is checked, and if it did not take place it is removed from the charge.",
+        "unmarked": "If the business confirmed a product order and, after its time, did not mark whether it was handed over, it is sent an email reminder. If it does not mark it within 48 hours of the reminder, not counting Shabbat and holidays, the order is treated as handed over. Until that month's summary is closed for payment, it can still mark that the customer did not come or cancel the order, and the order is then taken out of the calculation.",
         "early": "A business that registered on the site before the end of the launch period receives the reduced-commission subscription without a subscription fee, for the first {earlyMonths} months in which it is charged, with no need to choose a track. During this time it pays the reduced commission that subscribers pay, as published on the price list (currently {subPercent}% of a paid booking). {noticeDays} days before the period ends, the business will be notified in writing and will choose a track. The launch period lasts until the site starts charging businesses. Its end date will be published on the price list {priceChangeDays} days ahead.",
         "change": "Despite the section «Changes to these terms», a change to the price list is published on the price list and sent in writing to businesses, and takes effect only {priceChangeDays} days after the notice. A yearly subscription keeps the price it was bought at until it renews.",
         "threshold": "A business is charged a commission only for a calendar month in which the paid bookings recorded in the site's tools totalled ₪{threshold} or more. A free registration is not counted.",
-        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on. On the page-only track the page itself is free, but paid bookings recorded in the site's tools, including product orders from the page, carry the commission paid by a business without a subscription, as published on the price list. On this track too, the commission applies only to a month in which paid bookings reached the amount set in this section.",
+        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a monthly subscription and a yearly subscription, with a subscription fee and a lower commission on bookings; and «No subscription», with a commission on bookings and no subscription fee. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then moves to the «No subscription» track, and all the site's tools stay open to it. Bookings already made go ahead as usual, and direct contact with customers carries on. In this section, «paid bookings» include product orders, group-buy orders and paid sign-ups recorded in the site's tools.",
         "trial": "A business that registers on the site after the end of the launch period is not charged a commission in its first {trialDays} days on the site, and is not asked for a payment method in that period.",
         "cancel": "A subscription can be cancelled at any time. A monthly subscription stays in force until the end of the paid month. When a yearly subscription is cancelled, the share of the full months that remain is refunded.",
         "unpaid": "If a charge is not paid by the date stated on it, the business is sent a reminder. If the charge is not settled within {unpaidDays} days of the day the reminder was sent, the business cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site until it is, but keeps receiving order requests from its page. The page stays on the site, customers can still sign up for registrations and join group buys opened earlier, and bookings already made go ahead as usual. A business that disputes a charge may write about it to the address in the «Contact» section before the settling date passes. The undisputed part is settled by the end of the {unpaidDays} days from the reminder. The site answers about the disputed amount in writing within {unpaidDays} days of receiving the request, and until then the amount is not treated as owed. If the amount is found wrong, it is corrected or cancelled. If it is found correct, it can be settled up to {unpaidDays} days after the answer, and a further request about the same charge does not postpone that date. This right is in addition to the right to report, before the charge, a booking that did not take place (see the paragraph on the monthly summary).",
+        "receipts": "A receipt will be issued for every payment a business makes to the site. It will be sent by email if the business agreed to that, and otherwise by post. For a sale to a customer, the business is the one that issues a receipt or an invoice, as the law requires. The site does not issue them.",
         "vat": "Prices include VAT, if it applies."
       },
       "orders": {
@@ -7641,7 +7721,7 @@
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
         "rescue_cta": "Manage",
-        "billing": "Choose by {until} how to continue when the commission starts",
+        "billing": "Choose your track by {until}",
         "billing_info": "From {start} there will be a commission on paid bookings",
         "billing_cta": "Choose"
       },
@@ -9021,6 +9101,7 @@
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
+          "no_show_contest": "If the customer tells us they came, this time won't count.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
           "undo_no_show": "Undo «The customer did not come»",
@@ -9405,6 +9486,7 @@
         "arrival_confirmed": "Confirmed on WhatsApp they are coming to pick up",
         "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
         "arrival_unanswered": "No answer yet to the WhatsApp reminder",
+        "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -9599,32 +9681,90 @@
       "billing": {
         "title": "Your plan",
         "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
-        "notice_lead": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
-        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
+        "notice_lead": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
+        "notice_lead_reduced_ends": "Your reduced commission ({percent}%) ends on {until}, inclusive. Until then, choose how to go on from {start}.",
+        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
+        "counted": "Your shop stays free. The commission is only on paid orders customers place with you through Mehamakor: products, group buys{bags, select, on {, surprise bags} other {}} and paid sign-ups for an event, a workshop or an experience.",
         "legend": "How would you like to continue?",
         "track": {
           "monthly": "Monthly subscription",
           "yearly": "Yearly subscription",
-          "commission_reduced": "Reduced commission"
+          "commission_reduced": "Reduced-commission subscription, as a gift"
         },
         "hint": {
           "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
-          "yearly": "{price} a year, plus a commission of {commission}.",
-          "commission": "{commission}, with no subscription fee.",
-          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
-          "page_only": "The shop itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
+          "yearly": "{price} a year, plus a commission of {commission}. The subscription fee is also paid if there are no bookings.",
+          "commission": "A commission of {commission}, and no subscription fee. In a month with no bookings you pay nothing.",
+          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. A month without commission doesn't count. Before the reduced commission ends we'll email you, and you'll choose how to continue."
         },
-        "no_choice": "If you don't choose by {until}, you'll move to the “Just the shop” plan, with a {percent}% commission on paid bookings.",
+        "no_choice": "If you don't choose by {until}, you'll go on without a subscription, with a {percent}% commission on paid bookings. All the tools stay open.",
         "pick_first": "Choose one of the options.",
         "save": "Save my choice",
         "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
         "save_error": "Your choice wasn't saved. Please try again.",
-        "running_since": "From {start}",
-        "threshold": "In a month in which paid bookings through the site did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
+        "running_since": "Your plan from {start}",
+        "threshold": "In a month in which paid bookings through Mehamakor add up to less than {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
         "all_prices": "All prices",
         "load_error": "We couldn't load your plan.",
-        "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",
-        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}"
+        "no_choice_joiner": "There is nothing you need to do.",
+        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}",
+        "receipts": {
+          "title": "Receipt details",
+          "intro": "You will get a receipt after every payment to Mehamakor. Before the first payment, please fill in whose name it is issued to and where to send it.",
+          "name": "The registered name of the business",
+          "name_hint": "The name registered with the Tax Authority. For an exempt dealer (osek patur) it is usually your first and last name.",
+          "email": "Email for receipts",
+          "email_hint": "You can enter the email of whoever handles your accounts.",
+          "consent": "We agree to get receipts from Mehamakor by email, as a computerized document and not on paper.",
+          "save": "Save details",
+          "by_mail": "Prefer not to get receipts by email? <contact>Write to us</contact> before the first payment.",
+          "saved": "Receipts are issued to <name></name> and sent to <email></email>. You agreed to receipts by email on {date}.",
+          "change": "Change details",
+          "name_missing": "Please fill in the registered name of the business.",
+          "email_invalid": "Please fill in a valid email address.",
+          "consent_missing": "To get receipts by email, please check the box to agree.",
+          "save_error": "The details were not saved. Please try again."
+        },
+        "statements": {
+          "title": "Monthly summaries",
+          "not_a_receipt": "This summary is not a receipt. A receipt will be sent after the payment.",
+          "status": {
+            "draft": "This summary wasn't sent yet.",
+            "sent": "You haven't been charged yet.",
+            "due": "This is the final amount. You haven't been charged yet.",
+            "paid": "Paid.",
+            "unpaid": "Not paid yet.",
+            "nothing_due": "Nothing to pay for this month."
+          },
+          "report_until": "Is there a booking here that didn't take place? You can report it until {until}, inclusive.",
+          "counted": "{count, plural, =0 {No paid bookings were counted} one {# paid booking} other {# paid bookings}}",
+          "commission": "Commission",
+          "fee": "Subscription fee",
+          "lowered": "Taken off",
+          "total": "Total to pay",
+          "under": "This month's bookings came to less than {amount}, so there is no commission.",
+          "show": "Show bookings",
+          "hide": "Hide bookings",
+          "no_bookings": "No bookings to show.",
+          "counted_on": "Counted on {date}",
+          "row_commission": "Commission: {amount}",
+          "cancelled": "The order was cancelled and will not be charged.",
+          "report": {
+            "open": "You reported that this booking didn't take place. We're checking, and won't charge for it until we answer.",
+            "accepted": "We checked, and the booking was taken off.",
+            "rejected": "We checked, and the booking stays."
+          },
+          "answer": "Our answer: {answer}",
+          "report_open": "This didn't take place",
+          "report_title": "Report that this booking didn't take place?",
+          "report_body": "We won't charge for it until we check. If it didn't take place, it comes off the total. We'll answer by email.",
+          "reason": "What happened?",
+          "reason_hint": "No need to write the customer's name or phone.",
+          "reason_missing": "Write briefly what happened.",
+          "report_send": "Send report",
+          "report_error": "The report wasn't sent. Try again.",
+          "load_error": "We couldn't load the summaries."
+        }
       }
     },
     "page_preview": {
@@ -11941,11 +12081,12 @@
       "counted_title": "What counts as a booking",
       "counted_body": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed, a product order that was handed over and a surprise bag that was collected. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "counted_body_no_rescue": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed and a product order that was handed over. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
+      "counted_unmarked": "An order you confirmed and did not mark counts toward the commission two days after an email reminder, not counting Shabbat and holidays. You can correct it until the monthly summary closes.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose moves to “Just the shop”: the shop and product orders go on, and you cannot open a new paid sign-up or group buy.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose goes on without a subscription. All the tools stay open.",
       "early_title": "If you join during the launch period",
-      "early_body": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
-      "early_body_no_rescue": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body": "For the first {earlyMonths} months in which you pay commission, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body_no_rescue": "For the first {earlyMonths} months in which you pay commission, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "dispute_title": "If a booking that did not happen was counted",
       "dispute_body": "Before each charge we send a summary of the bookings. You have {disputeDays} days from receiving it to write to us, and we do not charge for that booking until we have checked.",
       "change_title": "If the price list changes",
@@ -11970,6 +12111,7 @@
       "sub_example": "For product orders and sign-ups, the subscription pays off from ₪{breakEven} a month. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
       "fee_note": "In a month with less than ₪{threshold} there is no commission. From that amount up, the commission is on all of the month's orders. For example: on ₪{monthBelow} you pay nothing, and on ₪{monthAbove} you pay ₪{monthAboveFee}.",
+      "fee_off": "Prefer no commission? You can stop taking orders and paid sign-ups through Mehamakor at any time, and your shop stays free.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
@@ -11978,15 +12120,24 @@
       "step2_body": "You can take paid orders and sign-ups through Mehamakor, or keep just the shop. Your choice.",
       "step3_title": "A commission only after written notice",
       "step3_body": "A commission applies only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days ahead.",
-      "stay_title": "Just the shop",
-      "stay_price": "No fixed payment",
-      "stay_body": "Your shop stays live, for free, and customers keep ordering products in it and contacting you directly. You cannot open a new paid sign-up or group buy. Orders already placed go ahead as usual.",
-      "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through Mehamakor add up to ₪{threshold} or more. Prefer no commission on product orders? You can turn them off at any time, and your shop stays.",
       "sub_more": "When the subscription pays off",
       "fee_more": "What the commission applies to",
-      "stay_more": "What continues and what closes",
       "notes_title": "Questions about payment",
-      "cta": "Open a shop"
+      "cta": "Open a shop",
+      "coming_title": "What changes in the price list from {from}",
+      "coming_lead": "Until then the prices do not change. A yearly subscription bought before that date keeps its prices until it renews.",
+      "coming_percent": "Commission without a subscription: {to}% instead of {was}%",
+      "coming_subPercent": "Commission with a subscription: {to}% instead of {was}%",
+      "coming_monthly": "Monthly subscription: ₪{to} instead of ₪{was}",
+      "coming_yearly": "Yearly subscription: ₪{to} instead of ₪{was}",
+      "coming_threshold": "Monthly bookings from which there is any commission: ₪{to} instead of ₪{was}",
+      "coming_bagFee": "Commission without a subscription on each surprise bag picked up: ₪{to} instead of ₪{was}",
+      "coming_subBagFee": "Commission with a subscription on each surprise bag picked up: ₪{to} instead of ₪{was}",
+      "coming_disputeDays": "Days to write to us about a booking that did not take place, from receiving the monthly summary: {to} instead of {was}",
+      "coming_trialDays": "First days without commission, if you join from this date and after the launch: {to} instead of {was}",
+      "coming_earlyMonths": "Months of gift subscription, if you join from this date and still during the launch: {to} instead of {was}",
+      "coming_noticeDays": "How many days ahead we tell you before the first charge: {to} instead of {was}",
+      "coming_priceChangeDays": "How many days ahead we tell you about a change in the price list: {to} instead of {was}"
     }
   },
   "orders_guide": {
@@ -12285,6 +12436,24 @@
     "expired": "The business didn't answer in time, so the request was cancelled. You were not charged.",
     "handed": "Handed over. Enjoy.",
     "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
+    "no_show_ask": "The business marked that you didn't come to receive the order.",
+    "answer": {
+      "ask_no_show": "Did you come? You can tell Mehamakor:",
+      "ask_received": "Did you receive the order?",
+      "ask_cancelled": "The business cancelled the order. Did you receive it anyway?",
+      "pick_came": "I came, but didn't receive the order",
+      "pick_received": "Yes, I received it",
+      "pick_received_no_show": "I came and received the order",
+      "pick_not_received": "I didn't receive it",
+      "pick_paid_more": "I received it, and paid more than the order's total",
+      "private": "The business does not see your answer.",
+      "private_no_show": "The business will see that you wrote you came.",
+      "said_no_show": "We noted that you came, and the business sees it. This order won't stop you from ordering on the site.",
+      "said_received": "Thank you, we noted that you received the order.",
+      "said_not_received": "We noted that you didn't receive the order. To find out what happened, you can contact the business.",
+      "said_paid_more": "We noted that you paid more than the order's total. To find out why, you can contact the business.",
+      "change": "Change the answer"
+    },
     "business_note": "What the business wrote: {note}",
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "change": "Change the order",
@@ -13514,5 +13683,12 @@
         "reviews": "reviews"
       }
     }
+  },
+  "billing_kind": {
+    "event_registration": "Event sign-up",
+    "experience_registration": "Workshop sign-up",
+    "group_buy_order": "Group buy order",
+    "rescue_bag": "Surprise bag",
+    "product_order": "Product order"
   }
 }

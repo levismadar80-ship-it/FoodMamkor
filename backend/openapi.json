@@ -81,6 +81,239 @@
         "title": "AccountDeleteRequest",
         "type": "object"
       },
+      "AdminBillingAnswerIn": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "answer": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accept",
+          "answer"
+        ],
+        "title": "AdminBillingAnswerIn",
+        "type": "object"
+      },
+      "AdminBillingLowerIn": {
+        "properties": {
+          "amount_agorot": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "type": "string"
+          },
+          "seen_total_agorot": {
+            "title": "Seen Total Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_agorot",
+          "reason",
+          "seen_total_agorot"
+        ],
+        "title": "AdminBillingLowerIn",
+        "type": "object"
+      },
+      "AdminBillingReportOut": {
+        "properties": {
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reported_on": {
+            "format": "date",
+            "title": "Reported On",
+            "type": "string"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "business",
+          "month",
+          "kind",
+          "name",
+          "counted_at",
+          "value_agorot",
+          "reason",
+          "reported_on"
+        ],
+        "title": "AdminBillingReportOut",
+        "type": "object"
+      },
+      "AdminBillingStatementOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports",
+          "business"
+        ],
+        "title": "AdminBillingStatementOut",
+        "type": "object"
+      },
+      "AdminBillingStatementsOut": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "statements",
+          "reports"
+        ],
+        "title": "AdminBillingStatementsOut",
+        "type": "object"
+      },
       "AdminChecklistItemIn": {
         "description": "One item in a full-list PUT.\n\n`id` is optional: present = update that row, absent = create a new item.\nThat is what lets the settings screen add, edit and reorder in one request\nwithout a separate POST — the admin drags three rows and saves once.\n\nThere is deliberately NO delete. Retirement is `active: false`, and the DB\nenforces it (`producer_review_checks.item_id` is ON DELETE RESTRICT), so a\ndelete endpoint would only ever produce a 500 on any item with history.",
         "properties": {
@@ -2700,8 +2933,7 @@
               "enum": [
                 "monthly",
                 "yearly",
-                "commission",
-                "page_only"
+                "commission"
               ],
               "type": "string"
             },
@@ -2710,6 +2942,20 @@
           },
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
+          },
+          "receipt_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReceiptDetailsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipts_open": {
+            "title": "Receipts Open",
+            "type": "boolean"
           },
           "reduced_rate": {
             "title": "Reduced Rate",
@@ -2732,8 +2978,7 @@
                 "enum": [
                   "monthly",
                   "yearly",
-                  "commission",
-                  "page_only"
+                  "commission"
                 ],
                 "type": "string"
               },
@@ -2764,7 +3009,9 @@
           "reduced_rate",
           "track",
           "track_starts_on",
-          "prices"
+          "prices",
+          "receipts_open",
+          "receipt_details"
         ],
         "title": "BillingAccountOut",
         "type": "object"
@@ -3050,6 +3297,471 @@
         "title": "BillingPricesOut",
         "type": "object"
       },
+      "BillingReceiptDetailsIn": {
+        "properties": {
+          "consent": {
+            "const": true,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "consent_version": {
+            "maxLength": 20,
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "maxLength": 200,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consent",
+          "consent_version"
+        ],
+        "title": "BillingReceiptDetailsIn",
+        "type": "object"
+      },
+      "BillingReceiptDetailsOut": {
+        "properties": {
+          "consented_on": {
+            "format": "date",
+            "title": "Consented On",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consented_on"
+        ],
+        "title": "BillingReceiptDetailsOut",
+        "type": "object"
+      },
+      "BillingReportIn": {
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "reason"
+        ],
+        "title": "BillingReportIn",
+        "type": "object"
+      },
+      "BillingReportOut": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "answer"
+        ],
+        "title": "BillingReportOut",
+        "type": "object"
+      },
+      "BillingSignalRowOut": {
+        "description": "What there is to look at about one business. Counts, never a customer;\nnone of them proves anything by itself.",
+        "properties": {
+          "accepted_orders": {
+            "title": "Accepted Orders",
+            "type": "integer"
+          },
+          "called_off_items": {
+            "title": "Called Off Items",
+            "type": "integer"
+          },
+          "called_off_sign_ups": {
+            "title": "Called Off Sign Ups",
+            "type": "integer"
+          },
+          "cancelled_orders": {
+            "title": "Cancelled Orders",
+            "type": "integer"
+          },
+          "contested_no_shows": {
+            "title": "Contested No Shows",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_shows": {
+            "title": "No Shows",
+            "type": "integer"
+          },
+          "not_received": {
+            "title": "Not Received",
+            "type": "integer"
+          },
+          "paid_more": {
+            "title": "Paid More",
+            "type": "integer"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "received_though_cancelled": {
+            "title": "Received Though Cancelled",
+            "type": "integer"
+          },
+          "shares_contact_with": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shares Contact With",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "accepted_orders",
+          "cancelled_orders",
+          "no_shows",
+          "contested_no_shows",
+          "not_received",
+          "paid_more",
+          "received_though_cancelled",
+          "called_off_items",
+          "called_off_sign_ups",
+          "shares_contact_with"
+        ],
+        "title": "BillingSignalRowOut",
+        "type": "object"
+      },
+      "BillingSignalsOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingSignalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "rows"
+        ],
+        "title": "BillingSignalsOut",
+        "type": "object"
+      },
+      "BillingStatementDetailOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingStatementRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports",
+          "rows"
+        ],
+        "title": "BillingStatementDetailOut",
+        "type": "object"
+      },
+      "BillingStatementOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports"
+        ],
+        "title": "BillingStatementOut",
+        "type": "object"
+      },
+      "BillingStatementRowOut": {
+        "description": "One counted booking: its item and date, never who booked.",
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "counted_at",
+          "quantity",
+          "value_agorot",
+          "commission_agorot",
+          "cancelled",
+          "report"
+        ],
+        "title": "BillingStatementRowOut",
+        "type": "object"
+      },
       "BillingSummaryOut": {
         "properties": {
           "bookings": {
@@ -3140,8 +3852,7 @@
             "enum": [
               "monthly",
               "yearly",
-              "commission",
-              "page_only"
+              "commission"
             ],
             "title": "Track",
             "type": "string"
@@ -3780,6 +4491,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
+          },
           "can_mark_sold_out": {
             "default": false,
             "title": "Can Mark Sold Out",
@@ -4324,6 +5040,20 @@
       },
       "BuyerOrderOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -4334,6 +5064,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -4697,6 +5444,51 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "BuyerReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "came",
+              "received",
+              "not_received",
+              "paid_more"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "BuyerReportIn",
         "type": "object"
       },
       "CartReminderOut": {
@@ -14026,6 +14818,20 @@
       },
       "OrderCreatedOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -14036,6 +14842,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -17404,6 +18227,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -37937,6 +38765,193 @@
         ]
       }
     },
+    "/admin/billing/reports/{report_id}/answer": {
+      "post": {
+        "operationId": "admin_answer_billing_report_admin_billing_reports__report_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBillingAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Answer Billing Report",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/signals": {
+      "get": {
+        "description": "MEH-3180: what is worth a look. It binds nobody.",
+        "operationId": "admin_billing_signals_admin_billing_signals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSignalsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Signals",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/statements": {
+      "get": {
+        "operationId": "admin_billing_statements_admin_billing_statements_get",
+        "parameters": [
+          {
+            "description": "YYYY-MM (Israel month)",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{4}-[0-9]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "YYYY-MM (Israel month)",
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBillingStatementsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Statements",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/statements/{statement_id}/lower": {
+      "post": {
+        "description": "Take an amount off a sent summary, with a written reason. Never adds.",
+        "operationId": "admin_lower_billing_statement_admin_billing_statements__statement_id__lower_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBillingLowerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Lower Billing Statement",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/categories": {
       "get": {
         "operationId": "list_categories_admin_admin_categories_get",
@@ -53175,6 +54190,190 @@
         ]
       }
     },
+    "/producers/me/billing/receipt-details": {
+      "post": {
+        "description": "On whose name the caller's receipts are issued and where they are sent.",
+        "operationId": "save_billing_receipt_details_producers_me_billing_receipt_details_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReceiptDetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Billing Receipt Details",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements": {
+      "get": {
+        "operationId": "my_billing_statements_producers_me_billing_statements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BillingStatementOut"
+                  },
+                  "title": "Response My Billing Statements Producers Me Billing Statements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Statements",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements/{statement_id}": {
+      "get": {
+        "operationId": "my_billing_statement_producers_me_billing_statements__statement_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStatementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Statement",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements/{statement_id}/reports": {
+      "post": {
+        "description": "Report a booking that did not take place. Once per booking.",
+        "operationId": "report_billed_booking_producers_me_billing_statements__statement_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStatementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Billed Booking",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/producers/me/billing/summary": {
       "get": {
         "description": "The caller's own business only — the id comes from the session, never the URL.",
@@ -60739,6 +61938,53 @@
           }
         ],
         "summary": "Stop Own Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/report": {
+      "post": {
+        "description": "MEH-3180: what happened with the order, in the buyer's words.",
+        "operationId": "report_own_order_product_orders_status_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Own Order",
         "tags": [
           "product-orders"
         ]

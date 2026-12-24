@@ -44,6 +44,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4443
+from app import pricing  # MEH-3180
 from app.config import settings
 from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
@@ -97,6 +98,8 @@ from app.services.product_order_copy import (  # MEH-4467
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
     READY_BODY,
+    NO_SHOW_BODY,
+    NO_SHOW_SUBJECT,
     READY_SUBJECT,
     RECEIVED_BODY,
     RECEIVED_SUBJECT,
@@ -144,6 +147,8 @@ STALE_AFTER = timedelta(hours=6)
 BATCH = 20
 # MEH-3624: a day after the hand-over the buyer has had time to eat it.
 REVIEW_REQUEST_AFTER = timedelta(hours=24)
+# MEH-3180: time for the business to undo a «לא הגיע» tapped by mistake.
+NO_SHOW_EMAIL_AFTER = timedelta(hours=1)
 
 _WA_PARAM_MAX_LEN = 200
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
@@ -185,7 +190,13 @@ def _option_label(option: dict) -> str:  # type: ignore[type-arg]
 
 
 # The kinds that are an email to the buyer, whatever their row says.
-_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
+_BUYER_EMAIL_KINDS = (
+    "review_request",
+    "received",
+    "closed_email",
+    "ready_email",
+    "no_show_email",  # MEH-3180
+)
 
 _BUSINESS_KINDS = (
     "new_order",
@@ -277,7 +288,29 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         # business, not to us: the site sends her nothing. Only her own
         # cancel, through the link the business chose to send her, is owed.
         return
-    _owe_for_move(db, order, to_status, actor_kind, note, as_utc(now or utc_now()))
+    moved_at = as_utc(now or utc_now())
+    if to_status == "no_show":
+        _owe_no_show(db, order, moved_at)
+        return
+    _owe_for_move(db, order, to_status, actor_kind, note, moved_at)
+
+
+def _owe_no_show(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-3180: she hears that she is marked «לא הגיע». By email only, so not
+    a guest, who has no address on file: her order page says it."""
+    if pricing.BUYER_REPORTS_OPEN and order.user_id is not None:
+        _owe(db, order, "no_show_email", ("email",), now + NO_SHOW_EMAIL_AFTER)
+
+
+def forget_no_show(db: Session, order: ProductOrder) -> None:
+    """The mark was undone: its email is not owed, and a later mark owes a new
+    one an hour after itself (one row per order and kind). One that was already
+    sent stays: she knows, and the page says the rest."""
+    db.query(ProductOrderNotification).filter(
+        ProductOrderNotification.order_id == order.id,
+        ProductOrderNotification.kind == "no_show_email",
+        ProductOrderNotification.outcome != "sent",
+    ).delete(synchronize_session=False)
 
 
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
@@ -1047,6 +1080,35 @@ def _closed_email(
     )
 
 
+def _no_show_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-3180: she is marked «לא הגיע», and where to say it is wrong."""
+    # Imported here: product_order_create -> product_order_state -> this module.
+    from app.services.product_order_buyer_answer import contests_no_show
+    from app.services.product_order_create import NO_SHOW_LIMIT, NO_SHOW_WINDOW
+
+    if not pricing.BUYER_REPORTS_OPEN:  # closed since the mark
+        return "switched_off"
+    if contests_no_show(order):
+        return "answered"
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    # Hebrew has a word for «twice».
+    times = {2: "פעמיים"}.get(NO_SHOW_LIMIT, f"{NO_SHOW_LIMIT} פעמים")
+    body = NO_SHOW_BODY.format(
+        business_name=name,
+        day=_day(order.slot_start),
+        link=link,
+        times=times,
+        days=NO_SHOW_WINDOW.days,
+    )
+    subject = NO_SHOW_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_no_show"))
+
+
 def _confirmed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -1191,6 +1253,7 @@ def _compose(
             "received": _received_email,
             "closed_email": _closed_email,
             "ready_email": _ready_email,
+            "no_show_email": _no_show_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
@@ -1240,6 +1303,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
+    "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email")

@@ -3,11 +3,14 @@ Module:   billing (router)
 Purpose:  Billing summaries (MEH-3181): a business sees what it got through the
           site this month; the admin sees who passed the results threshold.
           MEH-3180: the admin sends a business its written notice, and the
-          business chooses a track. Nothing here charges anyone.
+          business chooses a track and says where its receipts go. Nothing
+          here charges anyone.
 Touches:  billable_events, producers (read only, via services/billing_summary);
-          the notice and the track via services/billing_notice.
+          the notice and the track via services/billing_notice; the receipt
+          details via services/billing_receipt_details.
 Does NOT: write the ledger (services/billing_ledger.py), take payment, or
-          return personal data — counts and amounts only.
+          say who booked — counts and amounts only. The caller's own receipt
+          name and address are returned to the caller alone.
 Related:  app/schemas/billing.py · app/services/billing_summary.py
 History:  MEH-3181 (creation, 2026-11-14) · MEH-3180 (the notice and the track,
           2026-12-23).
@@ -34,15 +37,20 @@ from app.schemas.billing import (
     BillingAccountOut,
     BillingNoticeOut,
     BillingOverviewOut,
+    BillingReceiptDetailsIn,
+    BillingSignalsOut,
     BillingSummaryOut,
     BillingTrackIn,
 )
 from app.services import (
     billing_notice,
+    billing_receipt_details,
+    billing_signals,
     billing_summary,
     billing_track,
     product_order_month,
 )
+from app.services.billing_statement import YEARLY_MONTHS, add_months
 from app.services.billing_summary import Month
 from app.services.capabilities import billing_state
 from app.services.producer_queries import business_not_found
@@ -97,6 +105,17 @@ def admin_billing_overview(
     return billing_summary.overview(db, _month(month))
 
 
+@router.get("/admin/billing/signals", response_model=BillingSignalsOut)
+@limiter.limit("60/minute")
+def admin_billing_signals(
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3180: what is worth a look. It binds nobody."""
+    return billing_signals.signals(db)
+
+
 # ---------- MEH-3180 stage 3: the notice and the track ----------
 
 
@@ -104,10 +123,14 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
     track, starts_on = billing_track.current_track(db, producer) or (None, None)
-    prices = pricing.price_list_on(israel_today())
+    prices = billing_track.price_list_for(db, producer.id, israel_today())
     if notice:
         prices = pricing.PRICE_LISTS[notice.price_list_version]
-    elif row and row.track == "yearly":  # keeps its price until it renews
+    elif (
+        row
+        and row.track == "yearly"
+        and israel_today() < add_months(row.starts_on, YEARLY_MONTHS)
+    ):  # keeps the price it was bought at for the year that was paid
         prices = pricing.PRICE_LISTS[row.price_list_version]
     return {
         "state": billing_state(db, producer.id),
@@ -121,6 +144,8 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
         "track": track,
         "track_starts_on": starts_on,
         "prices": vars(prices),
+        "receipts_open": billing_receipt_details.asked_for(db, producer.id),
+        "receipt_details": billing_receipt_details.shown(db, producer.id),
     }
 
 
@@ -170,6 +195,39 @@ def choose_billing_track(
                 "המחירים השתנו מאז שהעמוד נפתח. רעננו אותו ובחרו שוב.",
             ),
         ) from None
+    return _account(db, producer)
+
+
+@router.post("/producers/me/billing/receipt-details", response_model=BillingAccountOut)
+@limiter.limit("20/hour")
+def save_billing_receipt_details(
+    request: Request,
+    body: BillingReceiptDetailsIn,
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """On whose name the caller's receipts are issued and where they are sent."""
+    producer = _own_producer(user, db)
+    user_id: Any = user.id
+    try:
+        billing_receipt_details.save_receipt_details(db, producer, body, user_id)
+    except billing_receipt_details.NotAskedYet:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "billing_receipt_details_closed",
+                "עוד אי אפשר למלא פרטים לקבלות.",
+            ),
+        ) from None
+    except billing_receipt_details.ConsentChanged:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "billing_receipt_consent_changed",
+                "הנוסח השתנה מאז שהעמוד נפתח. רעננו אותו ונסו שוב.",
+            ),
+        ) from None
+    db.commit()
     return _account(db, producer)
 
 

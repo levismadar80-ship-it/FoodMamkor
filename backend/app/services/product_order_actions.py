@@ -459,6 +459,7 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
     _move(db, order, "no_show", actor, None)
+    billing_ledger.take_back_product_order(db, order.id)
     return order
 
 
@@ -481,6 +482,10 @@ def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOr
         reopen_no_show(db, order, actor)
     except InvalidTransition as refused:
         raise _refused_move(refused) from refused
+    if order.buyer_answer == "came":
+        # MEH-3180: it answered the mark that is gone now.
+        order.buyer_answer = None  # type: ignore[assignment]
+        order.buyer_answer_at = None  # type: ignore[assignment]
     return order
 
 
@@ -490,6 +495,8 @@ def business_simple_move(
     """decline, ready, cancel: a move with at most a note."""
     order = lock_order(db, order_id)
     _move(db, order, to_status, actor, note)
+    if to_status == "cancelled":
+        billing_ledger.take_back_product_order(db, order.id)
     clear_proposal(order)
     return order
 
