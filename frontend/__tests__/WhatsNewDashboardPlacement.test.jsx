@@ -65,6 +65,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (p) => <span {...p} />, // the availability card of a business on a break
   ClipboardText: (p) => <span {...p} />, // ChangesRequestedBanner
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
   ChatText: (p) => <span {...p} />,
