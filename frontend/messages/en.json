@@ -1915,7 +1915,6 @@
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
     "form": {
-      "heading_edit": "Edit recipe",
       "heading_create": "Publish new recipe",
       "title_label": "Recipe name",
       "description_label": "Short description",
