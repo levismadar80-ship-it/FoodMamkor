@@ -80,7 +80,7 @@ class EventCreate(BaseModel):
     price: int = 0
     # MEH-4423: «מחיר בפנייה» — the API then stores price 0 (never «חינם»).
     price_on_request: bool = False
-    max_participants: int | None = None
+    max_participants: int | None = Field(default=None, ge=0)  # MEH-4467
     registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
     # MEH-4082: «האירוע חוזר כל שבוע» — the last date; one event per week from
@@ -166,7 +166,7 @@ class EventUpdate(SeenMixin):
     category: str | None = None
     price: int | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
-    max_participants: int | None = None
+    max_participants: int | None = Field(default=None, ge=0)  # MEH-4467
     registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None

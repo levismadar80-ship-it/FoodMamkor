@@ -1,0 +1,92 @@
+"""
+Module:   test_meh4467_db_drift
+Purpose:  A database shaped like staging was on 23/12/2026 comes out of the
+          revision with the shape the migrations build, and one that already
+          has that shape is left as it is.
+Touches:  the test database only, in one rolled-back transaction.
+Related:  backend/alembic/versions/20261224_0000_e5a9c3d7f1b4_meh4467_db_drift.py
+History:  MEH-4467 (creation)
+"""
+
+import pytest
+from _meh4467_alembic_ops import TestOps, load_revision
+from sqlalchemy import text
+
+from app.database import engine
+
+revision = load_revision("20261224_0000_e5a9c3d7f1b4_meh4467_db_drift.py")
+TABLES = ("category_requests", "producer_whatsapp_clicks", "producers")
+TABLES += ("search_queries", "users")
+
+# What staging held that the migrations do not build.
+DRIFT = (
+    "DROP INDEX ix_producer_whatsapp_clicks_user_id",
+    "DROP INDEX ix_users_email_verify_token",
+    "DROP INDEX ix_users_last_active_at",
+    "CREATE INDEX idx_category_requests_status ON category_requests (status)",
+    "CREATE INDEX idx_producers_lat_lng ON producers (lat, lng)",
+    "CREATE UNIQUE INDEX ix_producers_slug ON producers (slug)",
+    "ALTER TABLE producers ALTER COLUMN availability_status SET DEFAULT 'available'",
+    "ALTER TABLE producers ALTER COLUMN delivery_nationwide SET DEFAULT false",
+    "ALTER TABLE producers ALTER COLUMN has_physical_location SET DEFAULT true",
+    "ALTER TABLE producers ALTER COLUMN kashrut_badges SET DEFAULT '{}'",
+    "ALTER TABLE producers ALTER COLUMN offers_delivery SET DEFAULT false",
+    "ALTER TABLE producers ALTER COLUMN primary_contact_method SET DEFAULT 'whatsapp'",
+    "ALTER TABLE producers ALTER COLUMN opening_hours TYPE text",
+    "ALTER TABLE search_queries ALTER COLUMN id SET DEFAULT gen_random_uuid()",
+    "ALTER TABLE search_queries ALTER COLUMN results_count SET DEFAULT 0",
+    "ALTER TABLE search_queries ALTER COLUMN searched_at SET DEFAULT now()",
+    # An index build that was cut short: there by name, used by nothing.
+    "UPDATE pg_index SET indisvalid = false "
+    "WHERE indexrelid = 'ix_users_reset_token'::regclass",
+)
+
+
+def _shape(conn) -> set[tuple]:
+    params = {"t": list(TABLES)}
+    columns = conn.execute(
+        text(
+            "SELECT table_name, column_name, data_type, column_default, is_nullable "
+            "FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND table_name = ANY(:t)"
+        ),
+        params,
+    )
+    indexes = conn.execute(
+        text(
+            "SELECT c.relname, pg_get_indexdef(i.indexrelid), i.indisvalid "
+            "FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+            "WHERE i.indrelid::regclass::text = ANY(:t)"
+        ),
+        params,
+    )
+    return {tuple(r) for r in columns} | {tuple(r) for r in indexes}
+
+
+@pytest.fixture
+def conn(db, monkeypatch):
+    db.commit()  # the session holds no lock while the shape changes
+    with engine.connect() as c:
+        trans = c.begin()
+        monkeypatch.setattr(revision, "op", TestOps(c))
+        try:
+            yield c
+        finally:
+            trans.rollback()
+
+
+def test_a_drifted_database_gets_the_shape_of_the_migrations(conn):
+    built = _shape(conn)
+    for statement in DRIFT:
+        conn.execute(text(statement))
+    # 4 indexes missing or broken, 3 extra, 9 defaults, 1 type.
+    assert len(_shape(conn) - built) == 1 + 3 + 9 + 1
+    revision.upgrade()
+    assert _shape(conn) == built
+
+
+def test_a_database_with_that_shape_is_left_alone(conn):
+    built = _shape(conn)
+    revision.upgrade()
+    revision.upgrade()
+    assert _shape(conn) == built

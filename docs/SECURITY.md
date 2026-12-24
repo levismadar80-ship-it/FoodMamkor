@@ -55,7 +55,7 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
 - **Cookie names (ASVS 5.0 V3.3.1, MEH-4467):** every cookie the API sets is
   named `__Secure-…`, so a browser refuses one planted from a plain-http page:
   `__Secure-Refresh` (`app/auth.py`), `__Secure-Fgp`,
-  `__Secure-SignupMarker`. The old names `refresh_token` and `signup_marker`
+  `__Secure-SignupMarker`, `__Secure-order_phone`. The old names `refresh_token` and `signup_marker`
   are still read until 28/02/2027, so nobody was signed out by the rename.
   `tests/test_meh4467_secure_cookie_names.py` fails on an unprefixed name.
 

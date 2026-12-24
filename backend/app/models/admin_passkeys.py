@@ -28,9 +28,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.models.utc_datetime import UpdatedAt
 
 
-class AdminPasskey(Base):
+class AdminPasskey(UpdatedAt, Base):
     """One registered passkey of an admin account.
 
     `credential_id` is the authenticator's own id and is unique across the
@@ -71,7 +72,7 @@ class AdminPasskey(Base):
     last_used_at = Column(DateTime(timezone=True), nullable=True)
 
 
-class AdminRecoveryCode(Base):
+class AdminRecoveryCode(UpdatedAt, Base):
     """One one-time recovery code, stored as a hash. `used_at` set = spent."""
 
     __tablename__ = "admin_recovery_codes"

@@ -24,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.models.product_orders import OrderBuyerColumns
 from app.utils.clock import utc_now
@@ -33,7 +33,7 @@ PRODUCT_ORDER_REPEAT_STATES = ("active", "stopped")
 PRODUCT_ORDER_REPEAT_STOPPED_BY = ("customer", "business", "system")
 
 
-class ProductOrderRepeat(OrderBuyerColumns, Base):
+class ProductOrderRepeat(UpdatedAt, OrderBuyerColumns, Base):
     """One weekly repeat. `last_slot_start` is the slot of the latest week it
     made or skipped (naive UTC); the next week is 7 Israel days after it, at
     the same Israel time. `skipped_in_row` counts weeks that could not be made

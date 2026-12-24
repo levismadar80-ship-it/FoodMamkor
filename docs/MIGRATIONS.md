@@ -397,5 +397,11 @@ def upgrade() -> None:
 
 **CHECK על אורך טקסט (MEH-4443, revision `87f92b7a76b5`, 21/12).** ה-CHECK נוסף `NOT VALID`, ואחר כך כל אחד עובר `VALIDATE` רק אם אין שורה שמורה מעל הגבול. שורה ישנה ארוכה מדי לא מפילה את ה-deploy: ה-CHECK שלה נשאר `NOT VALID` (בודק שורות חדשות ומעודכנות בלבד) וה-log של ה-migration כותב «left NOT VALID». אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_len'`; שורה שחזרה מקצרים ביד ומריצים `VALIDATE CONSTRAINT`. גבול חדש שווה תמיד לגבול הגדול ביותר ש-API מקבל לאותה עמודה (`tests/test_meh4443_text_length_checks.py`).
 
+**CHECK על מחירים וכמויות (MEH-4467, revision `f4d8b1e6a3c9`, 23/12).** אותה דרך בדיוק: `NOT VALID`, ואז `VALIDATE` רק כשאין שורה שמורה שעוברת את הכלל. אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_amounts'`. עמודת מחיר, עמלה או כמות חדשה מקבלת CHECK באותו revision (`tests/test_meh4467_amount_checks.py`).
+
+**מסד שנולד לפני Alembic (MEH-4467, revision `e5a9c3d7f1b4`, 24/12).** ה-staging נבנה ב-`create_all` ורק אחר כך סומן ב-baseline, ולכן נשארו בו ארבעה אינדקסים חסרים, שלושה מיותרים, תשעה ערכי ברירת מחדל וסוג עמודה אחד שהקוד לא מכיר. ה-revision מביא כל מסד לצורה שה-migrations בונות, ועל מסד שכבר בצורה הזאת הוא לא עושה דבר. ה-CI בודק מסד חדש, ולכן הוא לא רואה הבדל כזה במסד חי.
+
+**תאריך לטבלה שכבר יש בה שורות (MEH-4467, revision `a6d2f8b4c1e7`, 24/12).** קודם `ADD COLUMN` בלי default, ואחריו `SET DEFAULT now()`. כך שורה ישנה נשארת NULL ורק שורה חדשה מקבלת תאריך. `ADD COLUMN … DEFAULT now()` היה כותב בכל שורה ישנה את יום ה-deploy. במודל משתמשים ב-`CreatedAt` / `UpdatedAt` (`backend/app/models/utc_datetime.py`), ו-upsert של Core קובע את `updated_at` בעצמו, כי הוא לא מריץ `onupdate`.
+
 * ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
 * ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.

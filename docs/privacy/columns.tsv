@@ -14,12 +14,14 @@ admin_audit_log.id	identity	admin action log: which admin did what, and when
 admin_audit_log.ip	technical	IP address of the admin action
 admin_audit_log.target_id	identity	admin action log: which admin did what, and when
 admin_audit_log.target_type	identity	admin action log: which admin did what, and when
+admin_audit_log.updated_at	identity	admin action log: which admin did what, and when
 admin_checklist_items.active	not-personal	text of the admin review checklist; no person
 admin_checklist_items.hint	not-personal	text of the admin review checklist; no person
 admin_checklist_items.id	not-personal	text of the admin review checklist; no person
 admin_checklist_items.label	not-personal	text of the admin review checklist; no person
 admin_checklist_items.position	not-personal	text of the admin review checklist; no person
 admin_checklist_items.updated_at	not-personal	text of the admin review checklist; no person
+admin_checklist_items.created_at	not-personal	text of the admin review checklist; no person
 admin_passkeys.aaguid	technical	an admin's sign-in passkey
 admin_passkeys.backup_eligible	technical	an admin's sign-in passkey
 admin_passkeys.backup_state	technical	an admin's sign-in passkey
@@ -32,14 +34,17 @@ admin_passkeys.public_key	technical	an admin's sign-in passkey
 admin_passkeys.sign_count	technical	an admin's sign-in passkey
 admin_passkeys.transports	technical	an admin's sign-in passkey
 admin_passkeys.user_id	technical	an admin's sign-in passkey
+admin_passkeys.updated_at	technical	an admin's sign-in passkey
 admin_recovery_codes.code_hash	technical	an admin's hashed recovery codes
 admin_recovery_codes.created_at	technical	an admin's hashed recovery codes
 admin_recovery_codes.id	technical	an admin's hashed recovery codes
 admin_recovery_codes.used_at	technical	an admin's hashed recovery codes
 admin_recovery_codes.user_id	technical	an admin's hashed recovery codes
+admin_recovery_codes.updated_at	technical	an admin's hashed recovery codes
 admin_settings.key	not-personal	site-wide settings
 admin_settings.updated_at	not-personal	site-wide settings
 admin_settings.value	not-personal	site-wide settings
+admin_settings.created_at	not-personal	site-wide settings
 ai_visibility_runs.claude_calls	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
 ai_visibility_runs.created_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
 ai_visibility_runs.error	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
@@ -54,12 +59,16 @@ ai_visibility_runs.summary	business	an AI-visibility test run of a business: the
 ai_visibility_runs.updated_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
 alembic_lineage.recorded_at	not-personal	migration bookkeeping
 alembic_lineage.revision	not-personal	migration bookkeeping
+alembic_lineage.created_at	not-personal	migration bookkeeping
+alembic_lineage.updated_at	not-personal	migration bookkeeping
 alert_log.alert_type	technical	log of the alerts a user was sent
 alert_log.channel	technical	log of the alerts a user was sent
 alert_log.id	technical	log of the alerts a user was sent
 alert_log.producer_id	technical	log of the alerts a user was sent
 alert_log.sent_at	technical	log of the alerts a user was sent
 alert_log.user_id	technical	log of the alerts a user was sent
+alert_log.created_at	technical	log of the alerts a user was sent
+alert_log.updated_at	technical	log of the alerts a user was sent
 billable_events.base_amount_agorot	business	a business's billable activity
 billable_events.created_at	business	a business's billable activity
 billable_events.fee_agorot	business	a business's billable activity
@@ -74,6 +83,7 @@ billable_events.quantity	business	a business's billable activity
 billable_events.source_id	business	a business's billable activity
 billable_events.status	business	a business's billable activity
 billable_events.voided_at	business	a business's billable activity
+billable_events.updated_at	business	a business's billable activity
 billing_adjustments.amount_agorot	business	a correction to a business's monthly statement and its reason
 billing_adjustments.answer	messages	free text a business or an admin wrote about a charge; it may name a customer
 billing_adjustments.answered_at	business	a correction to a business's monthly statement and its reason
@@ -148,6 +158,8 @@ categories.is_system	not-personal	category list
 categories.name	not-personal	category list
 categories.requires_license	not-personal	category list
 categories.slug	not-personal	category list
+categories.created_at	not-personal	category list
+categories.updated_at	not-personal	category list
 category_requests.admin_notes	business	a business's request for a new category
 category_requests.created_at	business	a business's request for a new category
 category_requests.examples	business	a business's request for a new category
@@ -156,16 +168,19 @@ category_requests.producer_id	business	a business's request for a new category
 category_requests.requested_name	business	a business's request for a new category
 category_requests.reviewed_at	business	a business's request for a new category
 category_requests.status	business	a business's request for a new category
+category_requests.updated_at	business	a business's request for a new category
 cities.created_at	not-personal	list of towns
 cities.id	not-personal	list of towns
 cities.lat	not-personal	list of towns
 cities.lng	not-personal	list of towns
 cities.name_he	not-personal	list of towns
+cities.updated_at	not-personal	list of towns
 contact_messages.created_at	ugc	a message sent through the contact form
 contact_messages.email	ugc	a message sent through the contact form
 contact_messages.id	ugc	a message sent through the contact form
 contact_messages.message	ugc	a message sent through the contact form
 contact_messages.name	ugc	a message sent through the contact form
+contact_messages.updated_at	ugc	a message sent through the contact form
 delivery_areas.city	business	where a business delivers
 delivery_areas.delivery_day	business	where a business delivers
 delivery_areas.delivery_days	business	where a business delivers
@@ -179,6 +194,8 @@ delivery_areas.order_cutoff_day	business	where a business delivers
 delivery_areas.order_cutoff_time	business	where a business delivers
 delivery_areas.producer_id	business	where a business delivers
 delivery_areas.zone_name	business	where a business delivers
+delivery_areas.created_at	business	where a business delivers
+delivery_areas.updated_at	business	where a business delivers
 delivery_waitlist.city	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.city_key	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.created_at	identity	email and town of someone waiting for delivery to their town
@@ -190,6 +207,7 @@ delivery_waitlist.notified_at	identity	email and town of someone waiting for del
 delivery_waitlist.producer_id	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.user_id	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.wants_to_host	identity	email and town of someone waiting for delivery to their town
+delivery_waitlist.updated_at	identity	email and town of someone waiting for delivery to their town
 email_events.created_at	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.detail	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.event_type	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
@@ -199,6 +217,7 @@ email_events.recipient_domain	messages	a delivery event Resend reported for an e
 email_events.resend_email_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.svix_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_events.user_id	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
+email_events.updated_at	messages	a delivery event Resend reported for an email we sent (delivered, bounced, clicked); no address or content, only the recipient's domain and the account id; purged after 30 days (MEH-3839)
 email_log.created_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.error	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
@@ -224,6 +243,7 @@ email_outbox.send_after	messages	an email we send; address and content are clear
 email_outbox.sent_at	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.subject	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.to_email	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
+email_outbox.updated_at	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 events.category	business	an event a business publishes
 events.city	business	an event a business publishes
 events.created_at	business	an event a business publishes
@@ -244,6 +264,7 @@ events.producer_id	business	an event a business publishes
 events.registration_method	business	an event a business publishes
 events.registration_url	business	an event a business publishes
 events.title	business	an event a business publishes
+events.updated_at	business	an event a business publishes
 experiences.address	business	an experience or workshop a host publishes
 experiences.admin_feedback	business	an experience or workshop a host publishes
 experiences.by_arrangement	business	an experience or workshop a host publishes
@@ -301,6 +322,7 @@ favorite_share_links.user_id	favorites_share	whose saved businesses the link sho
 favorites.created_at	cookies	a business a user saved
 favorites.producer_id	cookies	a business a user saved
 favorites.user_id	cookies	a business a user saved
+favorites.updated_at	cookies	a business a user saved
 group_buy_commits.created_at	orders	a user joining a group buy
 group_buy_commits.group_buy_id	orders	a user joining a group buy
 group_buy_commits.id	orders	a user joining a group buy
@@ -313,6 +335,7 @@ group_buy_waitlist.id	orders	a user on a full group buy's waitlist
 group_buy_waitlist.offered_at	orders	a user on a full group buy's waitlist
 group_buy_waitlist.quantity	orders	a user on a full group buy's waitlist
 group_buy_waitlist.user_id	orders	a user on a full group buy's waitlist
+group_buy_waitlist.updated_at	orders	a user on a full group buy's waitlist
 group_buys.allergens	business	a group buy a business publishes
 group_buys.below_goal_notified_at	business	a group buy a business publishes
 group_buys.city	business	a group buy a business publishes
@@ -344,6 +367,7 @@ group_buys.refunded_notified_at	business	a group buy a business publishes
 group_buys.status	business	a group buy a business publishes
 group_buys.title	business	a group buy a business publishes
 group_buys.unit	business	a group buy a business publishes
+group_buys.updated_at	business	a group buy a business publishes
 holiday_campaigns.approved_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.approved_by	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.body	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
@@ -356,6 +380,7 @@ holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule
 holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.updated_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_hours_reminders.created_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
 holiday_hours_reminders.opted_out_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
 holiday_hours_reminders.producer_id	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
@@ -369,6 +394,7 @@ home_product_ratings.home_product_id	ugc	a rating of a neighbour's home product
 home_product_ratings.id	ugc	a rating of a neighbour's home product
 home_product_ratings.stars	ugc	a rating of a neighbour's home product
 home_product_ratings.user_id	ugc	a rating of a neighbour's home product
+home_product_ratings.updated_at	ugc	a rating of a neighbour's home product
 home_product_whatsapp_clicks.clicked_at	cookies	a click to contact a neighbour seller
 home_product_whatsapp_clicks.home_product_id	cookies	a click to contact a neighbour seller
 home_product_whatsapp_clicks.id	cookies	a click to contact a neighbour seller
@@ -376,6 +402,8 @@ home_product_whatsapp_clicks.rated	cookies	a click to contact a neighbour seller
 home_product_whatsapp_clicks.rating_sent	cookies	a click to contact a neighbour seller
 home_product_whatsapp_clicks.rating_token	cookies	a click to contact a neighbour seller
 home_product_whatsapp_clicks.user_id	cookies	a click to contact a neighbour seller
+home_product_whatsapp_clicks.created_at	cookies	a click to contact a neighbour seller
+home_product_whatsapp_clicks.updated_at	cookies	a click to contact a neighbour seller
 home_products.allergens	ugc	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
 home_products.available_until	ugc	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
 home_products.category	ugc	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
@@ -406,6 +434,7 @@ home_products.title	ugc	the disabled neighbour-listing feature (router unmounted
 home_products.unit	ugc	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
 home_products.user_id	identity	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
 home_products.zip_code	identity	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
+home_products.updated_at	ugc	the disabled neighbour-listing feature (router unmounted since MEH-1406); legacy rows only
 inbound_messages.body	messages	a WhatsApp message sent to us: number and text
 inbound_messages.bot_replied	messages	a WhatsApp message sent to us: number and text
 inbound_messages.bot_replied_at	messages	a WhatsApp message sent to us: number and text
@@ -415,6 +444,8 @@ inbound_messages.human_replied	messages	a WhatsApp message sent to us: number an
 inbound_messages.id	messages	a WhatsApp message sent to us: number and text
 inbound_messages.meta_message_id	messages	a WhatsApp message sent to us: number and text
 inbound_messages.received_at	messages	a WhatsApp message sent to us: number and text
+inbound_messages.created_at	messages	a WhatsApp message sent to us: number and text
+inbound_messages.updated_at	messages	a WhatsApp message sent to us: number and text
 kashrut_badge_requests.badge_code	business	a business's kashrut badge request
 kashrut_badge_requests.cert_url	business	a business's kashrut badge request
 kashrut_badge_requests.created_at	business	a business's kashrut badge request
@@ -424,11 +455,13 @@ kashrut_badge_requests.notes	business	a business's kashrut badge request
 kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
+kashrut_badge_requests.updated_at	business	a business's kashrut badge request
 newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
+newsletter_subscribers.updated_at	identity	a newsletter subscriber's email
 outbound_messages.created_at	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_code	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_message	messages	a WhatsApp message we send: number and delivery state
@@ -467,21 +500,28 @@ phone_otp_tokens.id	technical	a one-time code that verifies a business phone
 phone_otp_tokens.phone	technical	a one-time code that verifies a business phone
 phone_otp_tokens.producer_id	technical	a one-time code that verifies a business phone
 phone_otp_tokens.used	technical	a one-time code that verifies a business phone
+phone_otp_tokens.updated_at	technical	a one-time code that verifies a business phone
 producer_analytics_daily.day	not-personal	anonymous daily counts per business page
 producer_analytics_daily.id	not-personal	anonymous daily counts per business page
 producer_analytics_daily.producer_id	not-personal	anonymous daily counts per business page
 producer_analytics_daily.views_search_unique	not-personal	anonymous daily counts per business page
 producer_analytics_daily.views_unique	not-personal	anonymous daily counts per business page
 producer_analytics_daily.whatsapp_clicks	not-personal	anonymous daily counts per business page
+producer_analytics_daily.created_at	not-personal	anonymous daily counts per business page
+producer_analytics_daily.updated_at	not-personal	anonymous daily counts per business page
 producer_categories.category_id	business	a business's categories
 producer_categories.position	business	a business's categories
 producer_categories.producer_id	business	a business's categories
+producer_categories.created_at	business	a business's categories
+producer_categories.updated_at	business	a business's categories
 producer_contact_clicks.clicked_at	cookies	a click to contact a business
 producer_contact_clicks.id	cookies	a click to contact a business
 producer_contact_clicks.ip_hash	technical	hashed IP address
 producer_contact_clicks.method	cookies	a click to contact a business
 producer_contact_clicks.producer_id	cookies	a click to contact a business
 producer_contact_clicks.user_id	cookies	a click to contact a business
+producer_contact_clicks.created_at	cookies	a click to contact a business
+producer_contact_clicks.updated_at	cookies	a click to contact a business
 producer_faqs.answer	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
 producer_faqs.created_at	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
 producer_faqs.id	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
@@ -517,6 +557,7 @@ producer_name_change_requests.reason	business	a business's request to change its
 producer_name_change_requests.requested_name	business	a business's request to change its name
 producer_name_change_requests.reviewed_at	business	a business's request to change its name
 producer_name_change_requests.status	business	a business's request to change its name
+producer_name_change_requests.updated_at	business	a business's request to change its name
 producer_offers.created_at	business	an offer a business publishes
 producer_offers.expires_at	business	an offer a business publishes
 producer_offers.headline	business	an offer a business publishes
@@ -558,14 +599,18 @@ producer_order_windows.start_time	business	a business's order hours
 producer_order_windows.weekday	business	a business's order hours
 producer_order_windows.location_id	business	a business's pickup point for these hours
 producer_order_windows.zone_name	business	a business's delivery zone for these hours
+producer_order_windows.updated_at	business	a business's order hours
 producer_page_views.city	cookies	a view of a business page
 producer_page_views.created_at	cookies	a view of a business page
 producer_page_views.id	cookies	a view of a business page
 producer_page_views.producer_id	cookies	a view of a business page
 producer_page_views.referrer	cookies	a view of a business page
 producer_page_views.viewer_ip_hash	technical	hashed IP address
+producer_page_views.updated_at	cookies	a view of a business page
 producer_recipe_products.product_id	business	a recipe-to-product link
 producer_recipe_products.recipe_id	business	a recipe-to-product link
+producer_recipe_products.created_at	business	a recipe-to-product link
+producer_recipe_products.updated_at	business	a recipe-to-product link
 producer_posts.body	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.created_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.expires_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
@@ -594,6 +639,8 @@ producer_review_checks.id	business	an admin's review of a business page
 producer_review_checks.item_id	business	an admin's review of a business page
 producer_review_checks.label_snapshot	business	an admin's review of a business page
 producer_review_checks.producer_id	business	an admin's review of a business page
+producer_review_checks.created_at	business	an admin's review of a business page
+producer_review_checks.updated_at	business	an admin's review of a business page
 producer_reviews.ai_moderation_status	ugc	a user's review of a business
 producer_reviews.body	ugc	a user's review of a business
 producer_reviews.created_at	ugc	a user's review of a business
@@ -607,6 +654,7 @@ producer_reviews.reply_at	ugc	a user's review of a business
 producer_reviews.source	ugc	a user's review of a business
 producer_reviews.stars	ugc	a user's review of a business
 producer_reviews.user_id	ugc	a user's review of a business
+producer_reviews.updated_at	ugc	a user's review of a business
 producer_staff.accepted_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.created_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.expires_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
@@ -619,11 +667,14 @@ producer_staff.role	orders	who a business invited to handle its orders (invited 
 producer_staff.status	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.token_hash	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.user_id	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
+producer_staff.updated_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_whatsapp_clicks.city	cookies	a click on a business's WhatsApp button
 producer_whatsapp_clicks.clicked_at	cookies	a click on a business's WhatsApp button
 producer_whatsapp_clicks.id	cookies	a click on a business's WhatsApp button
 producer_whatsapp_clicks.producer_id	cookies	a click on a business's WhatsApp button
 producer_whatsapp_clicks.user_id	cookies	a click on a business's WhatsApp button
+producer_whatsapp_clicks.created_at	cookies	a click on a business's WhatsApp button
+producer_whatsapp_clicks.updated_at	cookies	a click on a business's WhatsApp button
 producers.address	business	a business page
 producers.admin_notes	business	a business page
 producers.ambassador	business	a business page
@@ -774,6 +825,7 @@ product_order_events.id	orders	a status change on an order
 product_order_events.note	orders	a status change on an order
 product_order_events.order_id	orders	a status change on an order
 product_order_events.to_status	orders	a status change on an order
+product_order_events.updated_at	orders	a status change on an order
 product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
@@ -789,6 +841,8 @@ product_order_items.unit_labour_agorot	business	the business's own cost for one 
 product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
+product_order_items.created_at	orders	a line in an order
+product_order_items.updated_at	orders	a line in an order
 product_order_notifications.attempts	orders	a notification about an order
 product_order_notifications.channel	orders	a notification about an order
 product_order_notifications.created_at	orders	a notification about an order
@@ -799,6 +853,7 @@ product_order_notifications.order_id	orders	a notification about an order
 product_order_notifications.outcome	orders	a notification about an order
 product_order_notifications.send_after	orders	a notification about an order
 product_order_notifications.sent_at	orders	a notification about an order
+product_order_notifications.updated_at	orders	a notification about an order
 product_order_phone_codes.attempts	orders	a code that verifies the phone given for an order
 product_order_phone_codes.code_hash	orders	a code that verifies the phone given for an order
 product_order_phone_codes.created_at	orders	a code that verifies the phone given for an order
@@ -806,6 +861,7 @@ product_order_phone_codes.expires_at	orders	a code that verifies the phone given
 product_order_phone_codes.id	orders	a code that verifies the phone given for an order
 product_order_phone_codes.phone	orders	a code that verifies the phone given for an order
 product_order_phone_codes.used_at	orders	a code that verifies the phone given for an order
+product_order_phone_codes.updated_at	orders	a code that verifies the phone given for an order
 product_orders.age_declared	orders	an order from a business
 product_orders.closed_at	orders	an order from a business
 product_orders.confirmed_at	orders	an order from a business
@@ -849,6 +905,7 @@ product_tags.created_at	business	a diet tag on a product a business lists
 product_tags.id	business	a diet tag on a product a business lists
 product_tags.product_id	business	a diet tag on a product a business lists
 product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
+product_tags.updated_at	business	a diet tag on a product a business lists
 product_option_groups.created_at	business	an add-on group a business offers on its dishes (MEH-4572)
 product_option_groups.id	business	an add-on group a business offers on its dishes (MEH-4572)
 product_option_groups.max_per_option	business	an add-on group a business offers on its dishes (MEH-4572)
@@ -926,6 +983,7 @@ registrations.session_date	registrations	a sign-up for an event or workshop
 registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
+registrations.updated_at	registrations	a sign-up for an event or workshop
 reports.created_at	ugc	a user's report about a business
 reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
 reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
@@ -940,10 +998,12 @@ reports.resolved_by	ugc	a user's report about a business
 reports.status	ugc	a user's report about a business
 reports.target_kind	not-personal	what a report is about: the business or one kind of item (MEH-4182)
 reports.target_title	ugc	title of the reported item, kept after the item is deleted (MEH-4182)
+reports.updated_at	ugc	a user's report about a business
 rescue_no_show_tombstones.created_at	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.email_hash	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.id	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.pickup_end	orders	hashed email and no-show dates, kept 30 days (retention section)
+rescue_no_show_tombstones.updated_at	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_offers.cancel_until	business	a surprise bag a business publishes
 rescue_offers.codes_sent_at	business	a surprise bag a business publishes
 rescue_offers.created_at	business	a surprise bag a business publishes
@@ -964,6 +1024,7 @@ rescue_offers.reason	business	a single item a business publishes (MEH-4421)
 rescue_offers.status	business	a surprise bag a business publishes
 rescue_offers.value_max_agorot	business	a surprise bag a business publishes
 rescue_offers.value_min_agorot	business	a surprise bag a business publishes
+rescue_offers.updated_at	business	a surprise bag a business publishes
 rescue_orders.cancelled_at	orders	a surprise-bag reservation
 rescue_orders.created_at	orders	a surprise-bag reservation
 rescue_orders.handed_at	orders	a surprise-bag reservation
@@ -983,6 +1044,7 @@ rescue_reviews.id	ugc	a review of a surprise bag
 rescue_reviews.order_id	ugc	a review of a surprise bag
 rescue_reviews.photo_url	ugc	a review of a surprise bag
 rescue_reviews.rating	ugc	a review of a surprise bag
+rescue_reviews.updated_at	ugc	a review of a surprise bag
 rescue_typical_items.allergens	business	what a business's surprise bag usually holds
 rescue_typical_items.created_at	business	what a business's surprise bag usually holds
 rescue_typical_items.id	business	what a business's surprise bag usually holds
@@ -993,6 +1055,8 @@ retired_slugs.producer_id	business	an old address of a business page
 retired_slugs.reason	business	an old address of a business page
 retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
+retired_slugs.created_at	business	an old address of a business page
+retired_slugs.updated_at	business	an old address of a business page
 review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
@@ -1005,14 +1069,18 @@ saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
 saved_items.item_type	cookies	an item a user saved
 saved_items.user_id	cookies	an item a user saved
+saved_items.updated_at	cookies	an item a user saved
 search_queries.id	cookies	a search typed on the site
 search_queries.query	cookies	a search typed on the site
 search_queries.results_count	cookies	a search typed on the site
 search_queries.searched_at	cookies	a search typed on the site
+search_queries.created_at	cookies	a search typed on the site
+search_queries.updated_at	cookies	a search typed on the site
 static_pages.body	not-personal	text of the site's static pages
 static_pages.slug	not-personal	text of the site's static pages
 static_pages.title	not-personal	text of the site's static pages
 static_pages.updated_at	not-personal	text of the site's static pages
+static_pages.created_at	not-personal	text of the site's static pages
 user_phone_otp_tokens.attempts	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.code	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.code_hash	technical	a one-time code that verifies a user's phone
@@ -1022,6 +1090,7 @@ user_phone_otp_tokens.id	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.phone	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.used	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.user_id	technical	a one-time code that verifies a user's phone
+user_phone_otp_tokens.updated_at	technical	a one-time code that verifies a user's phone
 users.apple_id	technical	sign-in and security data of the account
 users.avatar_url	identity	a user account
 users.city	identity	a user account
@@ -1055,6 +1124,7 @@ group_buy_commits.pickup_code	orders	a user joining a group buy; the only thing 
 group_buy_commits.handed_at	orders	when the business marked a group-buy order collected
 group_buy_commits.no_show_at	orders	when the business marked a group-buy order not collected
 users.group_buy_block_cleared_at	orders	when a group-buy no-show block was lifted
+users.updated_at	identity	a user account
 share_links.code_hash	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.created_at	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.created_by	not-personal	the admin account that made the short link (the founder's own account, never a customer or a business owner); SET NULL when that account goes (MEH-3896)
@@ -1062,8 +1132,11 @@ share_links.expires_at	not-personal	a short preview or claim link an admin made 
 share_links.id	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.producer_id	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.scope	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
+share_links.updated_at	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 rescue_orders.prepay_timing	orders	a surprise-bag reservation (the payment terms the business showed when it was made, MEH-3897)
+rescue_orders.updated_at	orders	a surprise-bag reservation
 group_buy_commits.prepay_timing	orders	a user joining a group buy (the payment terms the business showed when she joined, MEH-3897)
+group_buy_commits.updated_at	orders	a user joining a group buy
 product_order_repeats.created_at	orders	when the buyer asked for the order every week
 product_order_repeats.customer_name	orders	the buyer's name, copied to each week's order
 product_order_repeats.customer_phone	orders	the buyer's phone, copied to each week's order
@@ -1082,6 +1155,7 @@ product_order_repeats.state	orders	whether the weekly repeat still makes orders
 product_order_repeats.stopped_at	orders	when the weekly repeat was stopped
 product_order_repeats.stopped_by	orders	who stopped the weekly repeat (buyer, business or system)
 product_order_repeats.user_id	orders	the buyer's account, when she was logged in
+product_order_repeats.updated_at	orders	when the weekly order last changed
 product_order_slot_alerts.created_at	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.fulfilment	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.id	cookies	a signed-in user asked for one email when a full order time frees up
@@ -1096,6 +1170,7 @@ product_restock_requests.created_at	cookies	a signed-in user asked for one email
 product_restock_requests.id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.product_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
@@ -1103,6 +1178,7 @@ producer_customer_notes.producer_id	orders	the business that wrote the note
 producer_customer_notes.phone	orders	the customer's phone the note is about, as on her orders
 producer_customer_notes.note	orders	what the business wrote about the customer (e.g. an allergy); never shown to the buyer
 producer_customer_notes.updated_at	orders	when the business last changed the note
+producer_customer_notes.created_at	orders	when the business first wrote the note
 product_order_payments.id	orders	a payment a business logged on an order (MEH-3962)
 product_order_payments.order_id	orders	the order the payment belongs to
 product_order_payments.amount_agorot	orders	how much the buyer paid the business on that order
@@ -1149,6 +1225,7 @@ product_orders.time_coordinated	orders	an order from a business
 product_orders.handover_start	orders	an order from a business
 product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
+oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -1178,6 +1255,8 @@ catalog_sync_runs.items_skipped	not-personal	one run of a catalog sync: counts a
 catalog_sync_runs.truncated	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 catalog_sync_runs.snapshot_hash	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 catalog_sync_runs.error	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.created_at	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.updated_at	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 products.connection_id	business	a product a business lists: where it was synced from (MEH-4422)
 products.cost_materials_agorot	business	what one unit costs the business in materials and packaging; owner-only, never public
 products.cost_labour_agorot	business	what one unit of the owner's own work is worth to her; for a sole trader financial data about a person, so classed with the business's own data; owner-only, never public
@@ -1185,7 +1264,11 @@ products.external_id	business	a product a business lists: where it was synced fr
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
+products.created_at	business	a product a business lists
+products.updated_at	business	a product a business lists
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+product_variants.created_at	business	a product a business lists
+product_variants.updated_at	business	a product a business lists
 producer_order_destinations.id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.producer_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.channel	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
@@ -1219,6 +1302,8 @@ agent_usage_daily.server	not-personal	daily count of AI assistant calls, no pers
 agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.created_at	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.updated_at	not-personal	daily count of AI assistant calls, no person or request data
 producer_order_feeds.producer_id	business	the business whose private calendar link this is (MEH-3962)
 producer_order_feeds.token_hash	not-personal	sha256 of the calendar link's token; the token itself is never stored
 producer_order_feeds.created_at	business	when the business made the link
