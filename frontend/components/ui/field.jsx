@@ -43,7 +43,7 @@ export function fieldClasses({ size = "sm", invalid = false, block = true, tone 
     // Same fill, placeholder, transition and focus border as the md Input.
     `rounded-sm border ${tinted ? "bg-primary/5" : "bg-surface-card"} text-text`,
     FIELD_SIZES[size] || FIELD_SIZES.sm,
-    "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",
+    "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
     invalid ? "border-error" : `${restBorder} focus:border-primary`,
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
   ]

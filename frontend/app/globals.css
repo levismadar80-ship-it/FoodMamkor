@@ -9,12 +9,14 @@
 @tailwind utilities;
 
 /* MEH-4467: the hint inside an empty field. Tailwind's default grey (#9ca3af)
-   is 2.5:1 on our field colour, below WCAG AA; the shared inputs already used
-   fg-muted. In the base layer, so a placeholder: class on a field still wins. */
+   is 2.5:1 on our field colour, below WCAG AA. `muted` is 5.6:1 on white and
+   4.9:1 on cream: readable, yet lighter than typed text and than fg-muted
+   (7:1), which looked like a value already filled in. In the base
+   layer, so a placeholder: class on a field still wins. */
 @layer base {
   /* Same selector as the preflight rule it replaces: a bare ::placeholder loses to it. */
   input::placeholder,
-  textarea::placeholder { color: theme("textColor.fg-muted"); }
+  textarea::placeholder { color: theme("textColor.muted"); }
 }
 
 /* WhatsApp colour tokens — single source of truth. All #25D366 references

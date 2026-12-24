@@ -287,7 +287,7 @@ export default function AddressSearch({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted"
+          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-muted"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
