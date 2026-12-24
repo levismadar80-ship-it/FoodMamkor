@@ -17,6 +17,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -373,10 +374,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
       {user && !isAdmin && hasBusiness && (
         <div data-testid="claim-has-business" className="space-y-4">
           <p className="text-text">{t("has_business.body")}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <ActionRow className="gap-3">
             <PrimaryLink href="/producer/dashboard">{t("has_business.dashboard")}</PrimaryLink>
             <SwitchAccount onClick={logout}>{t("has_business.switch_account")}</SwitchAccount>
-          </div>
+          </ActionRow>
         </div>
       )}
 
