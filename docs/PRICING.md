@@ -66,6 +66,7 @@
 | הטקסט | המתג |
 |---|---|
 | `terms.sections.pricing.extra` (אין תשלום חובה מחוץ להזמנה) | `BILLING_NOTICES_OPEN` |
+| `terms.sections.pricing.receipts`, `privacy…business.receipts`, `privacy…retention.billing_receipts` (במקום `retention.billing`), `dashboard…billing.receipts` (קבלות) | `BILLING_NOTICES_OPEN` |
 | `terms.sections.pricing.unmarked`, `pricing.page.counted_unmarked` | `UNMARKED_ORDERS_COUNT` |
 | `privacy…orders.answer`, `no_show_contest`, `order_status.no_show_ask` | `BUYER_REPORTS_OPEN` |
 

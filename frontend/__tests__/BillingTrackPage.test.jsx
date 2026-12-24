@@ -51,6 +51,8 @@ const LAUNCH = {
   track: null,
   track_starts_on: null,
   prices: PRICES,
+  receipts_open: false,
+  receipt_details: null,
 };
 const NOTICE = {
   ...LAUNCH,

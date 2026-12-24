@@ -44,7 +44,7 @@ const SECTION_IDS = [
   "contact",
 ];
 
-// Terms §11. «extra» is in force from the written notice that charging starts,
+// Terms §11. «extra» and «receipts» are in force from the written notice that charging starts,
 // «unmarked» from the day an unmarked order counts (backend/app/pricing.py, MEH-3180).
 const PRICING_KEYS = [
   "launch", "nochoice", "threshold", "scope",
@@ -52,6 +52,7 @@ const PRICING_KEYS = [
   "dispute",
   ...(SHARED.unmarked_orders_count ? ["unmarked"] : []),
   "early", "trial", "cancel", "unpaid", "change",
+  ...(SHARED.billing_notices_open ? ["receipts"] : []),
 ];
 
 // MEH-4437: paragraph keys of the numbered sections 12–14 (Sapir approved 08/12/2026).

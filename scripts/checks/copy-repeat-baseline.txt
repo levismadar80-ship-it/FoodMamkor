@@ -68,6 +68,7 @@ pair	terms.sections.orders.p4
 pair	terms.sections.pricing.dispute
 pair	terms.sections.pricing.early
 pair	terms.sections.pricing.extra
+pair	terms.sections.pricing.receipts
 pair	terms.sections.pricing.launch
 pair	terms.sections.pricing.nochoice
 pair	terms.sections.pricing.scope

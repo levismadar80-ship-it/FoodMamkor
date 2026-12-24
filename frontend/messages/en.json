@@ -868,6 +868,8 @@
       "billing_report_not_found": "The report wasn't found.",
       "billing_report_already_answered": "This report was already answered.",
       "billing_statement_not_found": "The summary was not found.",
+      "billing_receipt_details_closed": "Receipt details can't be filled in yet.",
+      "billing_receipt_consent_changed": "The wording changed since this page was opened. Refresh it and try again.",
       "billing_statement_closed": "This summary is closed and can't be changed.",
       "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
       "billing_lower_too_much": "You can't take off more than what is left to pay."
@@ -6475,7 +6477,8 @@
           },
           "business": {
             "label": "Business details (for sellers):",
-            "value": "Business name, description, address, categories, delivery areas, social links."
+            "value": "Business name, description, address, categories, delivery areas, social links.",
+            "receipts": "From a business that pays the site, also the registered name of the business and the email for receipts."
           },
           "outreach": {
             "label": "Contact details of businesses that have not joined yet:",
@@ -6625,7 +6628,9 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. {billing} One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
+        "billing": "Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires.",
+        "billing_receipts": "Billing records of the business, including the registered name and the email for receipts, are kept after the account is deleted, for seven years from the end of the tax year, as the law requires."
       },
       "minors": {
         "title": "8. Minors",
@@ -6729,6 +6734,7 @@
         "trial": "A business that registers on the site after the end of the launch period is not charged a commission in its first {trialDays} days on the site, and is not asked for a payment method in that period.",
         "cancel": "A subscription can be cancelled at any time. A monthly subscription stays in force until the end of the paid month. When a yearly subscription is cancelled, the share of the full months that remain is refunded.",
         "unpaid": "If a charge is not paid by the date stated on it, the business is sent a reminder. If the charge is not settled within {unpaidDays} days of the day the reminder was sent, the business cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site until it is, but keeps receiving order requests from its page. The page stays on the site, customers can still sign up for registrations and join group buys opened earlier, and bookings already made go ahead as usual. A business that disputes a charge may write about it to the address in the «Contact» section before the settling date passes. The undisputed part is settled by the end of the {unpaidDays} days from the reminder. The site answers about the disputed amount in writing within {unpaidDays} days of receiving the request, and until then the amount is not treated as owed. If the amount is found wrong, it is corrected or cancelled. If it is found correct, it can be settled up to {unpaidDays} days after the answer, and a further request about the same charge does not postpone that date. This right is in addition to the right to report, before the charge, a booking that did not take place (see the paragraph on the monthly summary).",
+        "receipts": "A receipt will be issued for every payment a business makes to the site. It will be sent by email if the business agreed to that, and otherwise by post. For a sale to a customer, the business is the one that issues a receipt or an invoice, as the law requires. The site does not issue them.",
         "vat": "Prices include VAT, if it applies."
       },
       "orders": {
@@ -9702,8 +9708,26 @@
         "load_error": "We couldn't load your plan.",
         "no_choice_joiner": "There is nothing you need to do.",
         "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}",
+        "receipts": {
+          "title": "Receipt details",
+          "intro": "You will get a receipt after every payment to Mehamakor. Before the first payment, please fill in whose name it is issued to and where to send it.",
+          "name": "The registered name of the business",
+          "name_hint": "The name registered with the Tax Authority. For an exempt dealer (osek patur) it is usually your first and last name.",
+          "email": "Email for receipts",
+          "email_hint": "You can enter the email of whoever handles your accounts.",
+          "consent": "We agree to get receipts from Mehamakor by email, as a computerized document and not on paper.",
+          "save": "Save details",
+          "by_mail": "Prefer not to get receipts by email? <contact>Write to us</contact> before the first payment.",
+          "saved": "Receipts are issued to {name} and sent to {email}. You agreed to receipts by email on {date}.",
+          "change": "Change details",
+          "name_missing": "Please fill in the registered name of the business.",
+          "email_invalid": "Please fill in a valid email address.",
+          "consent_missing": "To get receipts by email, please check the box to agree.",
+          "save_error": "The details were not saved. Please try again."
+        },
         "statements": {
           "title": "Monthly summaries",
+          "not_a_receipt": "This summary is not a receipt. A receipt will be sent after the payment.",
           "status": {
             "draft": "This summary wasn't sent yet.",
             "sent": "You haven't been charged yet.",

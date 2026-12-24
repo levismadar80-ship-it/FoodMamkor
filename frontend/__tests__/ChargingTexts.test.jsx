@@ -55,6 +55,9 @@ afterEach(() => vi.doUnmock("@/lib/server-constants.json"));
 /** page, message key, the switch that shows it */
 const PLACES = /** @type {const} */ ([
   ["terms", "terms.sections.pricing.extra", "billing_notices_open"],
+  ["terms", "terms.sections.pricing.receipts", "billing_notices_open"],
+  ["privacy", "privacy.sections.data.items.business.receipts", "billing_notices_open"],
+  ["privacy", "privacy.sections.retention.billing_receipts", "billing_notices_open"],
   ["terms", "terms.sections.pricing.unmarked", "unmarked_orders_count"],
   ["pricing", "pricing.page.counted_unmarked", "unmarked_orders_count"],
   ["privacy", "privacy.sections.data.items.orders.answer", "buyer_reports_open"],
@@ -80,6 +83,14 @@ describe.each(["he", "en"])("%s: a sentence about charging", (locale) => {
     withSwitches({ [flag]: true });
     expect((await textOf((await PAGES[page]()).default, locale)).split(sentence)).toHaveLength(2);
   });
+});
+
+it.each(["he", "en"])("%s: billing records are «with no personal details» only while none are kept", async (locale) => {
+  const plain = message(locale, "privacy.sections.retention.billing");
+  withSwitches({});
+  expect(await textOf((await PAGES.privacy()).default, locale)).toContain(plain);
+  withSwitches({ billing_notices_open: true });
+  expect(await textOf((await PAGES.privacy()).default, locale)).not.toContain(plain);
 });
 
 it.each([true, false])("the price list's markdown follows the page (switch %s)", async (on) => {

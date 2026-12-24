@@ -102,7 +102,9 @@ function renderBody(id, t) {
               <li key={k}>
                 <strong>{t(`sections.data.items.${k}.label`)}</strong>{" "}
                 {t(`sections.data.items.${k}.value`)}
-                {/* MEH-3180: with the question on the order page (pricing.py BUYER_REPORTS_OPEN) */}
+                {/* MEH-3180: each with its switch in pricing.py: BILLING_NOTICES_OPEN
+                    (receipt details), BUYER_REPORTS_OPEN (the question on the order page) */}
+                {k === "business" && SHARED.billing_notices_open && ` ${t("sections.data.items.business.receipts")}`}
                 {k === "orders" && SHARED.buyer_reports_open && ` ${t("sections.data.items.orders.answer")}`}
               </li>
             ))}
@@ -191,7 +193,9 @@ function renderBody(id, t) {
         </>
       );
     case "retention":
-      return t("sections.retention.body");
+      return t("sections.retention.body", {
+        billing: t(SHARED.billing_notices_open ? "sections.retention.billing_receipts" : "sections.retention.billing"),
+      });
     case "minors":
       return t("sections.minors.body");
     case "changes":
