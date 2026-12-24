@@ -4,7 +4,7 @@ Module:   product_order_device
 Purpose:  Remember, for 30 days, that a GUEST proved her phone with a WhatsApp
           code on this device, so her next order to the same number asks for
           no code (MEH-3684).
-Touches:  the `__Secure-OrderPhone` response cookie; reads product_order_phone_codes,
+Touches:  the `__Secure-order_phone` response cookie; reads product_order_phone_codes,
           product_orders and the inbound WhatsApp messages. Writes only
           forget_phones, which ages the spent rows of a phone.
 Does NOT: hold a phone, a name or an order in the cookie: only the id of the
@@ -35,7 +35,7 @@ from app.services.email_link_token import read_link, sign_link
 from app.services.user_phone_verify import OPTOUT_KEYWORDS
 from app.utils.clock import utc_now
 
-COOKIE = "__Secure-OrderPhone"
+COOKIE = "__Secure-order_phone"
 # Counted from the code, never from a later order, so it does not renew itself.
 REMEMBER_FOR = timedelta(days=30)
 
