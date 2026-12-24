@@ -64,7 +64,7 @@ function AskFirstDialog({ asked, place, onClose }) {
     if (document.activeElement && document.activeElement !== document.body) return null;
     const el = place?.isConnected ? place : document.querySelector("main");
     if (el instanceof HTMLElement) {
-      if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });
     }
     return null;
