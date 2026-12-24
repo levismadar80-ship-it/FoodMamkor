@@ -23,8 +23,8 @@ answer: APPROVED only if the PR is still MODEL and the last verdict comment,
 report: every verdict since that date and what happened to the PR next, then
        three approved ones picked at random for Sapir to look at.
 
-It is an allowlist: a path no rule knows goes to Sapir. A file
-named OFF in SWITCH sends everything to Sapir, and so does a missing folder.
+It is an allowlist: a path no rule knows goes to Sapir. Unless
+the file SWITCH says «on», everything goes to Sapir.
 This script removes no label, approves nothing on GitHub and merges nothing.
 Steps: docs/ops/model-approval.md. Exit 0 when every PR is
 MODEL (or APPROVED), 1 when any is not, 2 when GitHub could not be read in full.
@@ -37,35 +37,45 @@ import sys
 from pathlib import Path
 
 REPO = "levismadar80-ship-it/foodmamkor"
-SWITCH = Path("/mnt/project-files/model-approval")
+SWITCH = Path("/mnt/project-files/model-approval/switch.txt")
 MAX_FILES = 100  # Vercel's hard rule: 100 changed files or more is never low risk
 
 # What a model may judge. First the paths; any other path goes to Sapir.
 ALLOWED = [
     r"frontend/(app|components|hooks)/.+\.(jsx?|tsx?|css)$",
     r"frontend/messages/[\w./-]+\.json$",
-    r"frontend/(__tests__|e2e)/",
-    r"tests/",
+    r"frontend/(__tests__|e2e)/.+\.(test|spec)\.[jt]sx?$",
+    r"tests/(.*/)?_?test_[^/]*\.py$",
     r"docs/(features|audits|qa|guides|release)/",
     r"docs/(FEATURES|DESIGN|CODE_INDEX|ADMIN|CI_CATALOG|COPY_BANK)\.md$",
     r"frontend/lib/[\w./-]+\.(jsx?|tsx?|json|cjs)$",
     r"frontend/components/CLAUDE\.md$",  # the catalog a new component must join
     r"frontend/public/.+\.(png|jpe?g|webp|avif|svg)$",
-    # Counts that only record the code; the ratchets themselves are held in CI.
-    r"scripts/checks/[\w-]*(baseline|budget)[\w-]*\.(json|txt|tsv)$",
 ]
 # Then the subjects that stay hers, wherever they sit in the paths above.
 HERS = [
-    ("money", r"billing|payment|deposit|commission|pric(e|ing)|refund|checkout|fees?\b|plans?\b"),
-    ("sign-in or security", r"auth|log-?in|register|sign-?up|password|passkey|session(?!s?field)|verif|otp|middleware|upload|claim|share-?link"),
-    ("terms or privacy", r"terms|privacy|cookie|consent|legal|accessibility-statement"),
-    ("messages to businesses or customers", r"whatsapp|e-?mails?\b|sms|push|newsletter|outreach"),
+    ("money", r"billing|payment|prepay|paid|money|deposit|commission|pric(e|ing)|refund|checkout|fees?(?![a-z])|plans?(?![a-z])"),
+    ("sign-in or security", r"auth|log-?in|sign-?(in|up|out)|register|password|passkey|session(?!s?field)|verif|otp|middleware|upload|claim|share-?link|captcha|turnstile"),
+    ("deleting or an account", r"delete|removal|account"),
+    ("terms or privacy", r"terms|privacy|cookie|consent|legal|accessibility-statement|analytics|sentry|replay|posthog|track(er|ing)"),
+    ("messages to businesses or customers", r"whatsapp|e-?mail|sms|push|newsletter|outreach"),
 ]
 TESTS = re.compile(r"^(tests/|frontend/(__tests__|e2e)/|docs/)")
+# A test that holds a rule is part of the rules, and those are hers.
+RULE_TEST = re.compile(r"guard|caps|route_access|meh3022|meh4454|meh4467|ledger|SiteClaims", re.I)
+CHECKS = re.compile(r"\bexpect[.(]|\bassert\b|\bpytest\.raises")
+SKIPS = r"\.(skip|only|todo|fixme|skipIf|fails)\b|pytest\.(skip|importorskip|mark\.(skip|xfail))|\bx(it|test|describe)\("
 ADDED_LINES = [
-    ("deletes something", r"method:\s*[\"']DELETE|\bapi\.delete\("),
+    ("deletes something", r"method:\s*[\"'`]DELETE|\b(api|axios|client)\.delete\("),
     ("raw HTML or a new outside script", r"dangerouslySetInnerHTML|<Script\b|<script\b|<iframe\b"),
-    ("a new setting", r"process\.env\."),
+    ("sends data somewhere", r"\bfetch\(|sendBeacon|XMLHttpRequest|new WebSocket|\bapi\.(post|put|patch)\("),
+    ("a new setting", r"process\.env\b"),
+]
+# Read in added and removed lines alike: taking such a line out is hers too.
+TOUCHED_LINES = [
+    ("words about money", r"₪|עמל|תשלום|לשלם|מחיר|החזר כספי|\b(fee|refund|payment|commission)\b"),
+    ("words about privacy or the law", r"פרטיות|תקנון|תנאי השימוש|צד שלישי|צדדים שלישיים|\b(privacy|consent|third part(y|ies))\b"),
+    ("asking before something final", r"\bconfirm\w*\(|ConfirmDialog|למחוק|מחיקה|לצמיתות"),
 ]
 PAGE = re.compile(r"^frontend/app/.*\b(page|route|layout)\.(jsx?|tsx?)$")
 
@@ -74,9 +84,11 @@ def path_reasons(status, path):
     if not any(re.match(p, path) for p in ALLOWED):
         return [f"a file no rule lets a model judge: {path}"]
     if TESTS.match(path):
-        return ["a test was deleted: " + path] if status == "removed" else []
+        if status == "removed":
+            return ["a test was deleted: " + path]
+        return ["a test that holds a rule: " + path] if RULE_TEST.search(path) else []
     out = [f"{name}: {path}" for name, rx in HERS if re.search(rx, path, re.I)]
-    if status == "added" and PAGE.match(path):
+    if status != "modified" and PAGE.match(path):
         out.append(f"a new page: {path}")
     if status == "removed":
         out.append(f"a removed file: {path}")
@@ -92,12 +104,18 @@ def reasons(files):
         names = {f["filename"], f.get("previous_filename") or f["filename"]}
         for name in sorted(names):
             out += path_reasons(f["status"], name)
-        if TESTS.match(f["filename"]):
-            continue
-        if f.get("patch") is None and f.get("changes") and f["filename"].endswith((".js", ".jsx", ".ts", ".tsx", ".json")):
+        code = f["filename"].endswith((".js", ".jsx", ".ts", ".tsx", ".json", ".py", ".css", ".cjs"))
+        if f.get("patch") is None and f.get("changes") and code:
             out.append(f"too big to read: {f['filename']}")
-        added = "\n".join(row[1:] for row in (f.get("patch") or "").splitlines() if row.startswith("+"))
+        rows = [r for r in (f.get("patch") or "").splitlines() if r[:1] in "+-"]
+        added = "\n".join(r[1:] for r in rows if r[0] == "+")
+        removed = "\n".join(r[1:] for r in rows if r[0] == "-")
+        if TESTS.match(f["filename"]):
+            weaker = len(CHECKS.findall(removed)) > len(CHECKS.findall(added)) or re.search(SKIPS, added)
+            out += [f"a test checks less: {f['filename']}"] if weaker else []
+            continue
         out += [f"{name}: {f['filename']}" for name, rx in ADDED_LINES if re.search(rx, added)]
+        out += [f"{name}: {f['filename']}" for name, rx in TOUCHED_LINES if re.search(rx, added + "\n" + removed, re.I)]
     return list(dict.fromkeys(out))
 
 
@@ -134,27 +152,36 @@ Say ASK HER if any of these is true, or if you are not sure:
 3. It touches money, a fee, the law, privacy, deleting, sign-in, or a message
    that a business or a customer receives, even if the file name does not say so.
 4. Something a user could do before is gone, or a default changed.
-5. There is no screenshot of the changed state at both widths.
+5. A screen changed and there is no screenshot of the changed state at both widths.
+   A change to tests or internal docs alone needs none.
 
 Say FIX if something is broken, cut off, unreadable, or not what the PR says.
 Say OK only if none of the above holds.
 
-Answer exactly:
+Answer exactly these three lines, with nothing before or after them, no bold
+and no code block:
 Model verdict: OK | FIX | ASK HER
 Commit: {sha}
 Why: <one or two sentences, naming the screen>
 """
 
 
-def switched_off(folder):
-    """Why no model may answer now, or ''. Not knowing counts as off."""
-    if not folder.is_dir():
-        return f"the off switch cannot be read ({folder})"
-    return "Sapir switched model approval off" if (folder / "OFF").exists() else ""
+def switched_off(switch):
+    """Why no model may answer now, or ''. Only the word «on» is on.
+
+    A word in a file and not a file that comes and goes: threads may not delete.
+    """
+    try:
+        word = switch.read_text(encoding="utf-8").strip()
+    except OSError:
+        return f"the switch cannot be read ({switch})"
+    return "" if word == "on" else "model approval is switched off"
 
 
 def not_approved(verdict, head):
     """Why the last verdict is no approval of this commit, or ''."""
+    if verdict and verdict[0] == "UNREADABLE":
+        return "the last verdict comment is not in the exact form, or was edited"
     if not verdict:
         return "no verdict from the project's account"
     if verdict[0] != "OK":
@@ -164,13 +191,17 @@ def not_approved(verdict, head):
     return ""
 
 
-def comments_of(n):
+def all_pages(path):
     out, page = [], 1
     while True:
-        got = api(f"issues/{n}/comments?per_page=100&page={page}")
+        got = api(f"{path}?per_page=100&page={page}")
         out, page = out + got, page + 1
         if len(got) < 100:
             return out
+
+
+def comments_of(n):
+    return all_pages(f"issues/{n}/comments")
 
 
 def run(cmd, numbers):
@@ -187,6 +218,8 @@ def run(cmd, numbers):
             code = 2
             continue
         why = reasons(files)
+        if pr["state"] != "open" or pr["base"]["ref"] != "staging":
+            why = ["not an open PR into staging"] + why
         if why:
             code = max(code, 1)
             more = f" (+{len(why) - 4} more)" if len(why) > 4 else ""
@@ -207,26 +240,40 @@ def run(cmd, numbers):
     return code
 
 
-def outcome(merged, held, later_changes, reverted):
+def outcome(verdict, pr, changed, reverted):
     """What happened to the PR after the model's verdict."""
     if reverted:
         return "reverted"
-    if later_changes:
-        return "changed after the verdict"
-    return "merged as judged" if merged else "held" if held else "waiting to merge"
+    if pr["merged"]:
+        if verdict != "OK":
+            return "merged without an OK from the model"
+        return "merged, changed after the verdict" if changed else "merged as judged"
+    if pr["state"] == "closed":
+        return "closed, not merged"
+    return "open, changed after the verdict" if changed else "open"
+
+
+VERDICT = re.compile(r"\s*Model verdict: (OK|FIX|ASK HER)[ \t]*\r?\nCommit: ([0-9a-f]{40})[ \t]*\r?\nWhy: [^\r\n]+\s*")
 
 
 def verdict_in(comments):
     """The last verdict from the project's account: (verdict, commit), or None.
 
-    The repo is public, so anyone can write a comment that looks like one.
+    The repo is public, so a stranger's comment is not read. The newest comment
+    that speaks of a verdict decides: when it is not in the exact form it
+    cancels an older OK. All threads post from one account, so this cannot tell
+    the judge from the author; the steps in the doc keep those two apart.
     """
     found = None
     for c in comments:
+        body = c["body"] or ""
         if c.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
             continue
-        m = re.search(r"^Model verdict: (OK|FIX|ASK HER)\s*$\s*^Commit: ([0-9a-f]{40})\s*$", c["body"] or "", re.M)
-        found = (m[1], m[2]) if m else found
+        if not re.search(r"model\W+verdict", body, re.I):
+            continue
+        m = VERDICT.fullmatch(body)
+        edited = c.get("updated_at") != c.get("created_at")
+        found = (m[1], m[2]) if m and not edited else ("UNREADABLE", "")
     return found
 
 
@@ -242,16 +289,17 @@ def report(since):
     counts, passed = {}, []
     try:
         hits = search(f'in:comments "Model verdict" updated:>={since}')
-        reverts = " ".join(f"{i['title']} {i['body']}" for i in search(f"revert in:title created:>={since}")["items"])
+        reverts = "\n".join(
+            f"{i['title']}\n{i['body']}" for i in search(f"revert in:title created:>={since}")["items"]
+            if i["title"].lower().startswith("revert"))
         for n in sorted(i["number"] for i in hits["items"]):
             found = verdict_in(comments_of(n))
             if not found:
                 continue
-            pr, commits = api(f"pulls/{n}"), api(f"pulls/{n}/commits?per_page=100")
-            at = next((i for i, c in enumerate(commits) if c["sha"] == found[1]), None)
-            later = at is None or any(len(c["parents"]) == 1 for c in commits[at + 1:])
-            held = any(label["name"] == "do-not-merge" for label in pr["labels"])
-            what = outcome(pr["merged"], held, later, bool(re.search(rf"#{n}\b", reverts)))
+            pr, commits = api(f"pulls/{n}"), all_pages(f"pulls/{n}/commits")
+            changed = not commits or commits[-1]["sha"] != found[1]
+            undone = re.search(rf"^(Revert .*\(#{n}\)|Reverts \S*#{n}\b)", reverts, re.M | re.I)
+            what = outcome(found[0], pr, changed, bool(undone))
             counts[what] = counts.get(what, 0) + 1
             passed += [n] if found[0] == "OK" else []
             print(f"#{n} {found[0]}: {what}")
@@ -289,26 +337,60 @@ def self_test():
                                            previous_filename="frontend/components/PaymentTiles.jsx")], True),
         ("a new delete call", [f("frontend/components/A.jsx", '@@\n+ api.delete(`/x/${id}`)')], True),
         ("a delete call taken out", [f("frontend/components/A.jsx", '@@\n- api.delete(`/x/${id}`)')], False),
+        ("account deletion", [f("frontend/components/AccountDeleteCard.jsx")], True),
+        ("a prepay button", [f("frontend/components/ui/PrepayButton.jsx")], True),
+        ("an email form", [f("frontend/components/EmailChangeForm.jsx")], True),
+        ("google sign-in", [f("frontend/lib/use-google-sign-in.js")], True),
+        ("money helper", [f("frontend/lib/money.js")], True),
+        ("a fee sentence", [f("frontend/messages/he.json", '@@\n+ "x": "עמלה של 5%"')], True),
+        ("data sent out", [f("frontend/components/A.jsx", '@@\n+ fetch("https://x.io")')], True),
+        ("a setting by key", [f("frontend/components/A.jsx", '@@\n+ process.env["K"]')], True),
+        ("a question before deleting taken out", [f("frontend/components/A.jsx", "@@\n- if (!confirm(t)) return")], True),
+        ("a test helper", [f("tests/conftest.py")], True),
+        ("a rule's own test", [f("tests/test_meh3022_resource_caps.py")], True),
+        ("a test with fewer checks", [f("tests/test_api.py", "@@\n- assert a == 1\n+ a")], True),
+        ("a skipped test", [f("frontend/__tests__/A.test.js", "@@\n+ it.skip('x')")], True),
+        ("a baseline", [f("scripts/checks/coverage-ratchet-baseline.json")], True),
+        ("a page made by a rename", [f("frontend/app/[locale]/x/page.jsx", status="renamed",
+                                         previous_filename="frontend/components/X.jsx")], True),
         ("a patch GitHub left out", [f("frontend/components/A.jsx", None)], True),
     ]
     bad = [name for name, files, hers in cases if bool(reasons(files)) != hers]
     sha, old = "a" * 40, "b" * 40
     note = {"body": f"Model verdict: OK\nCommit: {sha}\nWhy: fine", "author_association": "OWNER"}
+    ok = note["body"]
+    merged, still_open = {"merged": True, "state": "closed"}, {"merged": False, "state": "open"}
+
+    def after(body, **kw):
+        """The verdict when this comment follows an OK."""
+        return verdict_in([note, {**note, "body": body, **kw}])
+
     more = [
         ("a verdict is read", verdict_in([note]) == ("OK", sha)),
-        ("a mention is no verdict", verdict_in([{**note, "body": "Model verdict: OK, I think"}]) is None),
         ("a stranger's verdict is not read", verdict_in([{**note, "author_association": "NONE"}]) is None),
-        ("the last verdict counts", verdict_in([note, {**note, "body": note["body"].replace("OK", "FIX")}]) == ("FIX", sha)),
+        ("the last verdict counts", after(ok.replace("OK", "FIX")) == ("FIX", sha)),
+        *[(f"an odd later verdict cancels the OK: {name}", bool(not_approved(after(body), sha))) for name, body in (
+            ("bold", ok.replace("Model verdict: OK", "**Model verdict: FIX**")),
+            ("short commit", f"Model verdict: FIX\nCommit: {sha[:9]}\nWhy: x"),
+            ("no commit", "Model verdict: ASK HER."),
+            ("in a code block", f"```\n{ok}\n```"),
+            ("two in one", ok + "\n" + ok.replace("OK", "FIX")),
+        )],
+        ("an edited verdict does not count", bool(not_approved(after(ok, updated_at="later"), sha))),
+        ("another comment changes nothing", after("thanks") == ("OK", sha)),
         ("OK on the newest commit approves", not not_approved(("OK", sha), sha)),
         ("OK on an older commit does not", bool(not_approved(("OK", old), sha))),
         ("FIX does not", bool(not_approved(("FIX", sha), sha))),
         ("no verdict does not", bool(not_approved(None, sha))),
-        ("a missing switch folder is off", bool(switched_off(Path("/no/such/folder")))),
-        ("merged", outcome(True, False, False, False) == "merged as judged"),
-        ("a later change is said", outcome(True, False, True, False) == "changed after the verdict"),
-        ("a revert is said", outcome(True, False, False, True) == "reverted"),
+        ("a missing switch is off", bool(switched_off(Path("/no/such/switch.txt")))),
+        ("merged", outcome("OK", merged, False, False) == "merged as judged"),
+        ("a later change is said", "changed" in outcome("OK", merged, True, False)),
+        ("merged after a FIX is said", "without an OK" in outcome("FIX", merged, False, False)),
+        ("closed is said", outcome("OK", {"merged": False, "state": "closed"}, False, False).startswith("closed")),
+        ("open", outcome("OK", still_open, False, False) == "open"),
+        ("a revert is said", outcome("OK", merged, False, True) == "reverted"),
     ]
-    bad += [name for name, ok in more if not ok]
+    bad += [name for name, passed in more if not passed]
     for name in bad:
         print(f"self-test FAILED: {name}")
     print(f"self-test: {len(cases) + len(more) - len(bad)} of {len(cases) + len(more)} passed")

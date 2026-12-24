@@ -29,7 +29,8 @@ from her today still needs none.
 2. MODEL: start one fresh subagent on a stronger model than the author's
    (`model: fable`), with the text of `… brief <pr>`, the diff and the before
    and after screenshots. Never the author, never the author's opinion.
-3. Post its answer as it came, as one comment on the PR.
+3. Post its three lines as they came, as one comment on the PR with nothing
+   else in it. Never edit it: an edited or decorated verdict does not count.
 4. FIX: fix it, and run the model again on the new commit. ASK HER: ask her.
 5. OK: run `… answer <pr>`. Only when it prints APPROVED may the thread take
    off a `do-not-merge` label that was there for Sapir's look, and hand the PR
@@ -38,14 +39,28 @@ from her today still needs none.
 
 `answer` checks again that the PR is on the model's side, that the verdict was
 written from the project's own account and that it is about the newest commit. Any later push,
-a merge from staging too, needs a new verdict.
+a merge from staging too, needs a new verdict. GitHub does not check this after
+the label is gone, so a thread that pushes puts the label back first.
+
+## A new page or a new look (Sapir decides)
+
+A model gives an opinion here and never the approval. PR 7643 was approved from
+one long picture on 24/12 and withdrawn two minutes later, once it was seen on a
+phone. So, before the card reaches Sapir:
+
+1. The page starts from two different directions, not one that is polished.
+2. A page that explains a feature shows the real thing on its first screen.
+3. A model that did not build it looks at the screenshots and names the weakest
+   point. What it calls broken is fixed first.
+4. The card shows the phone screen by screen (390x844), next to a good page of
+   ours, with that weakest point in one line.
 
 ## What keeps it safe
 
-- **Off switch.** A file named `OFF` in `/mnt/project-files/model-approval/`
-  sends every PR to Sapir at once, in every thread. So does a thread that
-  cannot see that folder. Sapir says «תפסיק» and any thread creates it. A thread
-  also creates it itself after one serious mistake, and tells her.
+- **Off switch.** `/mnt/project-files/model-approval/switch.txt` holds one word.
+  Unless it is `on`, every PR goes to Sapir, in every thread; so does a thread
+  that cannot read it. Sapir says «תפסיק» and any thread writes `off`. A thread
+  also writes `off` itself after one serious mistake, and tells her.
 - **Every week** `… report <date>` lists the verdicts, which PRs changed or were
   reverted afterwards, and three approved ones picked at random. Sapir gets those three.
   First report: 31/12/2026.
