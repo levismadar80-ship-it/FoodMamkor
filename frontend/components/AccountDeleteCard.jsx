@@ -24,12 +24,13 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -45,12 +46,12 @@ const PAUSE_HREF = "/producer/dashboard#availability-heading";
 /** @param {{ onToken: (token: string) => void, onError: (message: string) => void }} props */
 function GoogleReauth({ onToken, onError }) {
   const t = useTranslations("auth.oauth");
+  const tError = useTranslations("error");
   // MEH-3690: our own button; the code swap hands back the Google ID token
   // that POST /auth/me/delete re-checks, as the rendered button's did.
   const { start, busy } = useGoogleCodeSignIn(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, {
     onIdToken: onToken,
-    // @ts-ignore — an axios error carries response.data.detail; anything else has none.
-    onError: (err) => onError(detailToMessage(err?.response?.data?.detail) || t("google_error")),
+    onError: (err) => onError(formErrorMessage(err, tError, t("google_error"))),
   });
   return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId="delete-reauth-google" />;
 }
@@ -59,26 +60,26 @@ function GoogleReauth({ onToken, onError }) {
 function AppleReauth({ onToken, label }) {
   const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
   useEffect(() => {
-    if (!clientId) return undefined;
+    if (!clientId) return;
     const script = document.createElement("script");
     script.src = APPLE_JS;
     script.async = true;
-    script.onload = () => {
+    script.addEventListener('load', () => {
       // @ts-ignore — AppleID is a global script.
-      window.AppleID?.auth.init({
+      globalThis.AppleID?.auth.init({
         clientId,
         scope: "name email",
-        redirectURI: env.NEXT_PUBLIC_APPLE_REDIRECT_URI || window.location.origin,
+        redirectURI: env.NEXT_PUBLIC_APPLE_REDIRECT_URI || globalThis.location.origin,
         usePopup: true,
       });
-    };
-    document.body.appendChild(script);
+    });
+    document.body.append(script);
     return () => script.remove();
   }, [clientId]);
   const signIn = async () => {
     try {
       // AppleID is a global script; its sign-in result is untyped.
-      const res = /** @type {any} */ (await window.AppleID?.auth.signIn());
+      const res = /** @type {any} */ (await globalThis.AppleID?.auth.signIn());
       if (res?.authorization?.id_token) onToken(res.authorization.id_token);
     } catch {
       // popup closed: nothing to do, the prompt stays on screen
@@ -100,14 +101,19 @@ function AppleReauth({ onToken, label }) {
 function useOwnBusinessName(/** @type {boolean} */ isOwner) {
   const [name, setName] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!isOwner) return;
     api
       .get("/producers/me")
       .then((/** @type {{ data: { name?: string } }} */ r) => setName(r.data?.name || ""))
       .catch(() => setFailed(true));
-  }, [isOwner]);
-  return { name, failed };
+  }, [isOwner, attempt]);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  return { name, failed, retry };
 }
 
 /** @param {{ isSuper: boolean }} props */
@@ -143,6 +149,7 @@ export default function AccountDeleteCard() {
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tOauth = useTranslations("auth.oauth");
+  const tErr = useTranslations("error");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -165,8 +172,8 @@ export default function AccountDeleteCard() {
     setError(null);
     try {
       await deleteAccount(body); // navigates to /account-deleted on success
-    } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tCommon("error_retry"));
+    } catch (/** @type {any} */ error_) {
+      setError(formErrorMessage(error_, tErr, tCommon("error_retry")));
       setLoading(false);
     }
   };
@@ -206,8 +213,13 @@ export default function AccountDeleteCard() {
           className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
-          {isOwner && business.failed && <InlineMessage size="xs">{tCommon("error_retry")}</InlineMessage>}
-          <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
+          {isOwner && business.failed && (
+            <InlineMessage data-testid="delete-business-failed">{t("business_load_failed")}</InlineMessage>
+          )}
+          {/* Nothing can be deleted before the business is known, so its error
+              stands alone: no fields that lead nowhere under it. */}
+          {!business.failed && (<>
+          <label htmlFor="danger-email" className="block text-sm font-medium text-text">
             {t("confirm_email_label")}
           </label>
           <Input
@@ -242,9 +254,10 @@ export default function AccountDeleteCard() {
               )}
             </div>
           )}
+          </>)}
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
-          <div className="flex gap-2">
-            {!provider && (
+          <ActionRow>
+            {!provider && !business.failed && (
               <Button
                 type="submit"
                 disabled={!emailMatch || !password || !businessReady || loading}
@@ -254,6 +267,9 @@ export default function AccountDeleteCard() {
                 {loading ? t("submit_deleting") : t("submit_cta")}
               </Button>
             )}
+            {business.failed && (
+              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
+            )}
             <Pressable
               type="button"
               onClick={close}
@@ -261,7 +277,7 @@ export default function AccountDeleteCard() {
             >
               {tCommon("cancel")}
             </Pressable>
-          </div>
+          </ActionRow>
         </form>
       )}
     </section>

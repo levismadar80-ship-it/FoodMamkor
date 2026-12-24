@@ -3,6 +3,7 @@
 
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import ActionRow from "@/components/ui/ActionRow";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -27,9 +28,9 @@ import Pressable from "@/components/ui/Pressable";
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
-  "min-h-touch w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 const SECONDARY =
-  "min-h-touch w-full sm:w-auto inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 function Action({ action, className }) {
   if (!action) return null;
@@ -90,10 +91,11 @@ export default function StatusPage({
           // are on screen (MEH-2835's data-chat-hide). A status page is short
           // and centred, so its buttons sit where the launcher floats: on the
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center" data-chat-hide="">
+          // ActionRow: two buttons side by side are one width (button-row rule).
+          <ActionRow className="mt-8 gap-3" data-chat-hide="">
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
-          </div>
+          </ActionRow>
         )}
       </div>
     </div>

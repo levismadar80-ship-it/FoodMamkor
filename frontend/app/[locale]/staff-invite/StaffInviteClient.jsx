@@ -22,18 +22,20 @@ import { useLocale, useTranslations } from "next-intl";
 import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 
 const ORDERS = "/producer/dashboard/orders";
 
 const noSubscription = () => () => {};
 const NOT_FOUND = 404;
+const FORBIDDEN = 403;
 // Design sweep 21/12: a token cut short (a link broken across lines in a mail
 // app) fails the server's length check with 422 and showed the join screen.
 // A token the server cannot even read is as dead as one it does not know.
@@ -88,20 +90,23 @@ function useInviteToken(tokenFromPath) {
 /** @param {{ tokenFromPath?: string | null }} props */
 export default function StaffInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("staff_invite");
+  const tError = useTranslations("error");
   const tA11y = useTranslations("a11y");
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
-  const { user, loading, refreshUser } = useAuth();
+  const { user, loading, authUnreachable, refreshUser, logout } = useAuth();
   const token = useInviteToken(tokenFromPath);
   const preview = useInvitePreview(token);
   const [busy, setBusy] = useState(false);
+  const [linkDied, setLinkDied] = useState(false);
+  const [otherAccount, setOtherAccount] = useState("");
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
   if (token === undefined || loading || (token && !preview)) {
     return <BrandLoader label={tA11y("loading")} testId="staff-invite-loading" />;
   }
-  if (!token || preview?.status === "gone") {
+  if (!token || linkDied || preview?.status === "gone") {
     return (
       <StatusPage
         testid="staff-invite-invalid"
@@ -121,6 +126,8 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
 
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
   const backHere = encodeURIComponent(getPathname({ href: "/staff-invite", locale }));
+  // MEH-4467: a session the server could not confirm is not a guest.
+  if (!user && authUnreachable) return <AuthUnreachableState />;
   if (!user) {
     return (
       <StatusPage
@@ -143,19 +150,46 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       await refreshUser();
       router.replace(ORDERS);
     } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
+      const status = /** @type {any} */ (err)?.response?.status;
+      // The link died while the page was open (used, withdrawn, expired).
+      if (status === NOT_FOUND) return setLinkDied(true);
+      const message = formErrorMessage(err, tError, t("error"));
       setBusy(false);
+      if (status === FORBIDDEN) return setOtherAccount(message);
+      setError(message);
     }
   };
 
+  // The invite belongs to one address: say which account is open now and offer
+  // the way to the other one, as /claim does. The token stays in this tab.
+  const switchAccount = async () => {
+    await logout();
+    router.replace(`/login?redirect=${backHere}`);
+  };
+
+  const join = { label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" };
+  const change = { label: t("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" };
+
+  // Joining from the wrong account fails every time, so the way out takes the
+  // place of the button that failed, and the reason takes the place of the intro.
   return (
     <StatusPage
-      testid="staff-invite-signed-in"
+      testid={otherAccount ? "staff-invite-other-account" : "staff-invite-signed-in"}
       icon={UsersThree}
       title={t("title")}
-      body={intro}
-      primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
+      body={otherAccount || intro}
+      bodyRole={otherAccount ? "alert" : undefined}
+      primary={otherAccount ? change : join}
+      secondary={otherAccount ? { href: "/", label: t("home") } : change}
     >
+      {user.email && (
+        <p className="mt-4 text-sm text-fg-muted break-words" data-testid="staff-invite-account">
+          {t.rich("signed_in_as", {
+            email: user.email,
+            addr: (chunks) => <bdi dir="ltr" className="font-medium text-text">{chunks}</bdi>,
+          })}
+        </p>
+      )}
       {error && (
         <div className="mt-4" data-testid="staff-invite-error">
           <InlineMessage tone="error">{error}</InlineMessage>

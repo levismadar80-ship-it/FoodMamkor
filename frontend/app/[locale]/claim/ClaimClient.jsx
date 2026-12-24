@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -17,6 +17,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -27,6 +28,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -65,6 +67,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {any} user */
+const hasAnyBusiness = (user) => Boolean(user && (user.producer_id || user.is_producer));
+
+/** @param {unknown} user @param {boolean} unreachable @param {string} view */
+const isClaimSessionUnknown = (user, unreachable, view) =>
+  !user && unreachable && [VIEW.CLAIMED, VIEW.READY].includes(view);
+
 export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
@@ -78,7 +87,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, logout, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, logout, refreshUser } = useAuth();
 
   // MEH-4467: the token is read where it lives, not copied into state by an
   // effect. The tab's stored token: null when there is none, undefined on the
@@ -223,7 +232,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
-      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }
@@ -282,7 +291,13 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   // One predicate for both the claimed view and the signed-in form below.
-  const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
+  const hasBusiness = hasAnyBusiness(user);
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // guest's «sign in» or «open an account».
+  if (isClaimSessionUnknown(user, authUnreachable, view)) {
+    return <AuthUnreachableState />;
+  }
 
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
@@ -359,10 +374,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
       {user && !isAdmin && hasBusiness && (
         <div data-testid="claim-has-business" className="space-y-4">
           <p className="text-text">{t("has_business.body")}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <ActionRow className="gap-3">
             <PrimaryLink href="/producer/dashboard">{t("has_business.dashboard")}</PrimaryLink>
             <SwitchAccount onClick={logout}>{t("has_business.switch_account")}</SwitchAccount>
-          </div>
+          </ActionRow>
         </div>
       )}
 
