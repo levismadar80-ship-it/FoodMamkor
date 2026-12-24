@@ -204,11 +204,41 @@ def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
     assert f"בתוך {HOURS_TO_MARK} שעות" in text["unmarked"]
 
 
+# «extra» and «unmarked» are added to §11 by a switch, not by a text edit, so
+# nothing else reminds whoever opens it to stamp a new TERMS_VERSION. Each row is
+# the last version WITHOUT the paragraph. A version bumped while the switch is
+# closed moves the row too; once the switch opens, the row stays where it is.
+LAST_VERSION_WITHOUT = {
+    "BILLING_NOTICES_OPEN": "2026-12-v7",
+    "UNMARKED_ORDERS_COUNT": "2026-12-v7",
+}
+
+
+def _versions_that_hide_a_paragraph(switches, version):
+    return [
+        name
+        for name, last_without in LAST_VERSION_WITHOUT.items()
+        if switches[name] == (version == last_without)
+    ]
+
+
 def test_a_new_terms_paragraph_goes_live_with_a_new_version():
-    """«extra» and «unmarked» are added to §11 by a switch, not by a text edit,
-    so nothing else reminds whoever opens it to stamp a new TERMS_VERSION."""
-    if pricing.BILLING_NOTICES_OPEN or pricing.UNMARKED_ORDERS_COUNT:
-        assert TERMS_VERSION != "2026-12-v7"
+    now = {name: getattr(pricing, name) for name in LAST_VERSION_WITHOUT}
+    assert _versions_that_hide_a_paragraph(now, TERMS_VERSION) == []
+
+
+def test_the_version_check_sees_each_switch_on_its_own():
+    one_open = {"BILLING_NOTICES_OPEN": True, "UNMARKED_ORDERS_COUNT": False}
+    check = _versions_that_hide_a_paragraph
+    assert check(one_open, "2026-12-v7") == ["BILLING_NOTICES_OPEN"]
+    # An unrelated bump while the other switch is closed must move its row.
+    assert check(one_open, "2027-01-v8") == ["UNMARKED_ORDERS_COUNT"]
+
+
+def test_the_unmarked_text_never_shows_before_the_count_can_run():
+    """The daily run stops while BILLING_NOTICES_OPEN is off (billing_month.py),
+    so the paragraph about the reminder and the count would not be true."""
+    assert pricing.BILLING_NOTICES_OPEN or not pricing.UNMARKED_ORDERS_COUNT
 
 
 # ---------- price list 1 is frozen ----------

@@ -69,6 +69,8 @@
 | `terms.sections.pricing.unmarked`, `pricing.page.counted_unmarked` | `UNMARKED_ORDERS_COUNT` |
 | `privacy…orders.answer`, `no_show_contest`, `order_status.no_show_ask` | `BUYER_REPORTS_OPEN` |
 
+`UNMARKED_ORDERS_COUNT` נדלק רק אחרי `BILLING_NOTICES_OPEN` (הספירה עצמה רצה רק איתו; יש על זה טסט). סימון «לא הגיע» שהלקוח חולק עליו לא נספר גם בסימון «לא הגיע אליכם» שבית העסק רואה.
+
 מי שמדליק מתג שמוסיף סעיף לתקנון מעלה גם את `TERMS_VERSION` (`tests/test_meh3413_terms11_enforcement.py` נכשל בלי זה), ומעדכן ביד את התאריך של `terms` ושל `privacy` ב-`frontend/lib/page-dates.json`: הטקסט כבר נמצא בקובץ, ולכן `page-dates-guard.sh` לא יראה שינוי.
 
 **מה כדאי לבדוק (החלטת ספיר 24/12/2026, כבוי):** רשימה בעמוד החיוב בניהול, של בתי עסק שקרה אצלם משהו שכדאי לבדוק: ביטולים אחרי אישור, «לא הגיע», תשובות של לקוחות, אירועים וסדנאות שבוטלו או נמחקו אחרי שנרשמו אליהם, טלפון או מייל משותפים. היא לא קובעת כלום, לא מורידה ולא מוסיפה עמלה, ולא חוסמת. הקוד: `backend/app/services/billing_signals.py`. היא מופיעה רק כש-`BILLING_NOTICES_OPEN` דלוק.
