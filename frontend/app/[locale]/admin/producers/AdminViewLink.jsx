@@ -22,37 +22,37 @@ const LOOK = "text-muted hover:text-primary text-xs";
 
 /** @param {{ producer: { id: string, slug?: string | null, status?: string, has_owner?: boolean | null } }} props */
 export default function AdminViewLink({ producer }) {
-  const t = useTranslations("admin.common");
+  const tCommon = useTranslations("admin.common");
   const tDraft = useTranslations("admin.producers.draft_preview");
 
   const openPreview = async () => {
     // Opened during the tap: a tab opened after the request is blocked.
-    const tab = window.open("", "_blank");
+    const tab = globalThis.open("", "_blank");
     try {
-      const r = await api.post(`/admin/producers/${producer.id}/preview-link`);
-      const parsed = ProducerClaimLinkSchema.safeParse(r.data);
+      const response = await api.post(`/admin/producers/${producer.id}/preview-link`);
+      const parsed = ProducerClaimLinkSchema.safeParse(response.data);
       if (!parsed.success) throw new Error("bad link");
       if (tab) {
         tab.opener = null;
         tab.location.href = parsed.data.url;
-      } else window.location.assign(parsed.data.url);
-    } catch (err) {
+      } else globalThis.location.assign(parsed.data.url);
+    } catch (error) {
       tab?.close();
-      showToast.error(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tDraft("error"));
+      showToast.error(detailToMessage(/** @type {any} */ (error)?.response?.data?.detail) || tDraft("error"));
     }
   };
 
   if (producer.status === "approved" && producer.slug) {
     return (
       <Link href={`/${producer.slug}`} target="_blank" className={LOOK}>
-        {t("view")}
+        {tCommon("view")}
       </Link>
     );
   }
   if (producer.status === "draft" && producer.has_owner === false) {
     return (
       <Pressable onClick={openPreview} className={LOOK}>
-        {t("view")}
+        {tCommon("view")}
       </Pressable>
     );
   }
