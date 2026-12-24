@@ -215,7 +215,7 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
     ]
     body = send.call_args_list[0].args[2]
     assert "איפה: הסניף בכרמל, הרצל 5, חיפה" in body
-    assert "מועד איסוף: יום שישי 4.12, 09:00–12:00" in body
+    assert "מועד איסוף: יום שישי, 04.12.2026, 09:00–12:00" in body
     assert "איסוף: בכניסה לחנות" in body
     # PRIVACY CONTRACT (group_buy_notifications): no participant address.
     assert "r1@example.com" not in body and "r2@example.com" not in body

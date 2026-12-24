@@ -19,6 +19,9 @@ from _test_group_buys_api__common import _contact_details_in  # noqa: F401
 from _test_group_buys_api__common import _make_group_buy  # noqa: F401
 from _test_group_buys_api__common import _producer_user  # noqa: F401
 from app.api_errors import detail_text
+from app.config import settings
+
+_OPEN_GROUPS = f"{settings.frontend_url}/group-buys"
 JOIN_SUBJECT_PREFIX = "מהמקור: ההצטרפות לקבוצה"
 
 
@@ -572,8 +575,9 @@ class TestCancelNotification:
         assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
-            'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה על ידי מאפיית הגליל.\n'
+            "הקבוצה שהצטרפתם אליה, «רכש קמח מלא», בוטלה על ידי מאפיית הגליל.\n"
             "לשאלות צרו קשר עם מאפיית הגליל.\n\n"
+            f"לקבוצות רכישה פתוחות: {_OPEN_GROUPS}\n\n"
             "בברכה,\nצוות מהמקור"
         )
         assert _contact_details_in(sent["body"]) == []

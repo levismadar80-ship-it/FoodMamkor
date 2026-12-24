@@ -192,3 +192,55 @@ def test_the_last_block_leaves_one_gap_above_the_edge():
     )
     assert "padding:8px 22px 2px;" in html
     assert html.count("margin:0 0 14px;") == 1  # the greeting, not the last block
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "slug", "path"),
+    [
+        ("producer", "approved", "meshek", "/producer/p-1"),
+        ("producer", "suspended", "meshek", ""),
+        ("organizer", "approved", "shuk", "/organizers/shuk"),
+        ("organizer", "approved", None, ""),
+    ],
+)
+def test_the_host_link_never_leads_to_a_page_that_is_not_there(
+    kind, status, slug, path
+):
+    """/producer/{id} answers 404 for an organizer and for a business off the site."""
+    from app.config import settings
+    from app.services.booking_cancellations import _host_url
+
+    host = SimpleNamespace(id="p-1", kind=kind, status=status, slug=slug, is_test=False)
+    item = SimpleNamespace(host=SimpleNamespace(producer=host))
+    assert _host_url(item) == (settings.frontend_url + path if path else "")
+    assert _host_url(SimpleNamespace(host=None)) == ""
+
+
+def test_the_two_waiting_list_mails_have_a_button_and_a_quiet_way_out():
+    from uuid import uuid4
+
+    from app.services import delivery_waitlist
+    from app.services.experience_interest import DateOpenedEmail, compose_date_opened
+
+    producer, entry = uuid4(), uuid4()
+    subject, body, html = delivery_waitlist._email_copy(
+        "משק <א>", "גדרה", producer, entry
+    )
+    assert subject == "המשלוחים של משק <א> מגיעים עכשיו גם לגדרה"
+    assert str(producer) in html
+    assert delivery_waitlist._unsubscribe_url(entry) in html
+    assert "משק &lt;א&gt;" in html and "משק <א>" not in html
+    assert "\nלהסרה מהעדכונים: " in body
+
+    mail = compose_date_opened(
+        DateOpenedEmail(
+            title="לחם",
+            host_name="משק",
+            date_text="יום שישי, 08.01.2027",
+            item_url="https://x.example/experiences/1",
+            remove_url="https://x.example/off",
+        )
+    )
+    assert "https://x.example/experiences/1" in mail.html
+    assert ">להסרה מהעדכונים</a>" in mail.html
+    assert "\nלהסרה מהעדכונים: https://x.example/off" in mail.body

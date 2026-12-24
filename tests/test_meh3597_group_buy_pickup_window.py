@@ -251,7 +251,7 @@ def test_the_change_email_says_set_changed_or_removed(monkeypatch):
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי, 04.12.2099, 10:00–13:00", "")
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "", "איסוף: מהטחנה\n", test_cause=True)
     assert "קבע מועד איסוף" in sent[0][0] and "איסוף: מהטחנה" in sent[0][0]
-    assert "המועד החדש: יום שישי, 04.12.2099, 10:00–13:00" in sent[1][0]
+    assert "\nמועד איסוף: יום שישי, 04.12.2099, 10:00–13:00\n" in sent[1][0]
     assert "הסיר את מועד האיסוף" in sent[2][0] and sent[2][1] is True
 
 

@@ -963,7 +963,14 @@ def update_experience_row(
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
-    if not after_item_edit(db, ex, before, background_tasks, is_test_item(ex)):
+    if not after_item_edit(
+        db,
+        ex,
+        before,
+        background_tasks,
+        is_test_item(ex),
+        old_meetings,  # type: ignore[arg-type]
+    ):
         # MEH-3898: a later meeting of a course changed → registrants told.
         notify_course_changed(
             db,

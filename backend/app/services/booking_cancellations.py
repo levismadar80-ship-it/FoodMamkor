@@ -67,6 +67,7 @@ from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services.email_dates import day_he, day_time_he
+from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
 
@@ -123,10 +124,14 @@ def _message(
 def _host_url(item: Event | Experience) -> str:
     """MEH-4467: the business's public page; "" for a host without one."""
     if isinstance(item, Event):
-        business_id = item.producer_id
+        host = item.producer
     else:
-        business_id = item.host.producer_id if item.host else None
-    return f"{settings.frontend_url}/producer/{business_id}" if business_id else ""
+        host = item.host.producer if item.host else None
+    if host is not None and host.kind == "organizer":  # no page without a slug
+        return f"{settings.frontend_url}/organizers/{host.slug}" if host.slug else ""
+    if not is_business_row(host, include_test=True):  # off the site: a 404
+        return ""
+    return f"{settings.frontend_url}/producer/{host.id}"
 
 
 def _kind_path(item: Event | Experience) -> str:
@@ -653,22 +658,21 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
 def _meeting_changes(
     old: list[dict[str, Any]], new: list[dict[str, Any]]
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """MEH-4467: (the new list, the meetings that are off). The same number of
-    meetings came and went → each new one names the one it replaces; otherwise
-    a new one is marked «מפגש חדש» and the ones that went are listed."""
+    """MEH-4467: (the new list, the meetings that are off). As many meetings as
+    before → meeting 2 names what meeting 2 was; otherwise a new one is marked
+    «מפגש חדש» and the ones that went are listed."""
 
     def line(m: dict[str, Any]) -> str:
         return f"{day_he(date.fromisoformat(str(m['date'])))}, {m['time']}"
 
     before, after = [line(m) for m in old], [line(m) for m in new]
-    gone = [x for x in before if x not in after]
-    added = [x for x in after if x not in before]
-    if len(gone) == len(added):
-        note = {a: f" (במקום {g})" for a, g in zip(added, gone, strict=True)}
-        gone = []
-    else:
-        note = dict.fromkeys(added, " (מפגש חדש)")
-    return tuple(x + note.get(x, "") for x in after), tuple(gone)
+    if len(before) == len(after):
+        pairs = zip(before, after, strict=True)
+        return tuple(a if a == b else f"{a} (במקום {b})" for b, a in pairs), ()
+    return (
+        tuple(x if x in before else f"{x} (מפגש חדש)" for x in after),
+        tuple(x for x in before if x not in after),
+    )
 
 
 def notify_course_changed(
@@ -678,9 +682,9 @@ def notify_course_changed(
     background_tasks: BackgroundTasks,
     test_cause: bool,
 ) -> int:
-    """MEH-3898: a course's meetings changed but its first one did not (a
-    moved first meeting is mailed by ``after_item_edit``): each registrant
-    gets the new list. Call only when that call sent nothing."""
+    """MEH-3898: a course's meetings changed: each registrant gets the new
+    list. ``after_item_edit`` calls it when the first meeting moved; the route
+    calls it when that call sent nothing."""
     new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
@@ -718,12 +722,13 @@ def item_state(item: Event | Experience) -> tuple[Any, Any, Any, Any]:
     )
 
 
-def after_item_edit(
+def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send context
     db: Session,
     item: Event | Experience,
     before: tuple[Any, Any, Any, Any],
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    old_meetings: list[dict[str, Any]] | None = None,
 ) -> int:
     """Call after the edit is applied, before the commit (MEH-3227 D1b):
     active → cancelled cancels the sign-ups; a new date or time on a live
@@ -736,7 +741,17 @@ def after_item_edit(
     moved = (item.event_date, item.event_time) != (old_date, old_time)
     # A past item moved forward: its registrants were for the old, past date.
     was_upcoming = bool(old_date and old_date >= israel_today())
-    if item.is_active and moved and was_upcoming:
+    if item.is_active and moved and was_upcoming and old_meetings:
+        # A meeting added before the first one replaces nothing (MEH-4467), so
+        # a course sends its list and not «{new} במקום {old}».
+        sent += notify_course_changed(
+            db,
+            item,  # type: ignore[arg-type]  # only an experience has meetings
+            old_meetings,
+            background_tasks,
+            test_cause,
+        )
+    if item.is_active and moved and was_upcoming and not sent:
         sent += notify_item_moved(
             db,
             item,
