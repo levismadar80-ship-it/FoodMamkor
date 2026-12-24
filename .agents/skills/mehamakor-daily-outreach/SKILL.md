@@ -123,7 +123,7 @@ description: "פניות לבתי עסק בשם מהמקור (וואטסאפ, א
 
 ## לשמור על הסקיל נכון
 
-- **בית אחד:** הסקיל והקבצים שלו חיים בריפו (`.agents/skills/mehamakor-daily-outreach/`). העותק בחשבון של ספיר הוא אותו SKILL.md בדיוק. שינוי: PR לריפו (עם `backfill-skill-hashes.sh`), ובאותו תור כרטיס `propose_skills` עם אותו SKILL.md, כדי ששני העותקים יישארו זהים. `bash scripts/skills/account-copy-check.sh` משווה ביניהם.
+- **בית אחד:** הסקיל והקבצים שלו חיים רק בריפו (`.agents/skills/mehamakor-daily-outreach/`). לא שומרים עותק בחשבון claude.ai ולא מציעים כרטיס `propose_skills` (ספיר מחקה את העותקים 24/12: הם התיישנו וסתרו את הריפו). שינוי: PR לריפו, עם `backfill-skill-hashes.sh`. `bash scripts/skills/account-copy-check.sh` נכשל אם חזר עותק לחשבון.
 - נוסח או תשובה חדשים נכנסים ל-`references/messages.md`, לא לכאן. כאן רק סדר העבודה והכללים הקבועים.
 - לקח שיחזור (משהו שנתקע בסבב) נכתב ככלל «אם X, עושים Y» במקום שלו, באותו שרשור. כלל חדש שסותר ישן מחליף אותו.
 - SKILL.md נשאר מתחת ל-500 שורות ומתחת ל-20KB; פירוט נוסף עובר לקובץ עזר.
