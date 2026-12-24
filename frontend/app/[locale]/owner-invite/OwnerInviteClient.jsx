@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { OwnerInvitePublicSchema } from "@/lib/api-responses";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -33,6 +33,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -104,7 +105,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-3675: the Google credential from a sign-in on THIS page. The
   // existing-account form sends it instead of an email code; the server
   // takes it only while it is a few minutes old.
@@ -263,7 +264,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setView(VIEW.INVALID);
         return;
       }
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || tErr("generic"));
+      setSubmitError(formErrorMessage(error, tErr, tErr("generic")));
     } finally {
       setSendingCode(false);
     }
@@ -325,7 +326,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setSubmitError(firstFailureMessage(detail.failures, tPasswordValidation));
         return;
       }
-      setSubmitError(detailToMessage(detail) || t("submit_error"));
+      setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }
@@ -374,6 +375,10 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       />
     );
   }
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // new-account form.
+  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
 
   return (
     <Shell

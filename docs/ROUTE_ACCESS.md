@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-570 routes. admin: 178 · verified business owner: 17 · business owner: 111 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 125
+576 routes. admin: 178 · verified business owner: 19 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 127
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -219,6 +219,12 @@
 | POST | `/auth/owner-invite/email-code` | anyone | 5 per 1 hour |
 | POST | `/auth/owner-invite/email-code-existing` | signed in | 5 per 1 hour |
 | GET | `/auth/owner-invite/{token}` | anyone | 30 per 1 hour |
+| GET | `/auth/owner-passkey` | business owner | — |
+| POST | `/auth/owner-passkey/login/options` | anyone | 30 per 1 minute |
+| POST | `/auth/owner-passkey/login/verify` | anyone | 10 per 1 minute |
+| POST | `/auth/owner-passkey/register/options` | verified business owner | 10 per 1 minute |
+| POST | `/auth/owner-passkey/register/verify` | verified business owner | 10 per 1 minute |
+| POST | `/auth/owner-passkey/{passkey_id}/delete` | business owner | 10 per 1 minute |
 | GET | `/auth/passkey` | admin | — |
 | POST | `/auth/passkey/login/recovery` | anyone | 5 per 1 minute |
 | POST | `/auth/passkey/login/verify` | anyone | 10 per 1 minute |

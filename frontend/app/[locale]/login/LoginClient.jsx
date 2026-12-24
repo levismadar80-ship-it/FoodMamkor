@@ -6,18 +6,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
+import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import PasskeyRecoveryPanel from "@/components/PasskeyRecoveryPanel"; // MEH-3305
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
+import PasskeyLoginButton from "@/components/PasskeyLoginButton"; // MEH-4467
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -125,6 +127,8 @@ function LoginPageBody() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // A blocked account cannot get past this form: say who to write to.
+  const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
@@ -167,6 +171,7 @@ function LoginPageBody() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setBlocked(false);
     const fd = new FormData(e.currentTarget);
     const emailValue = email || String(fd.get("email") ?? "");
     const passwordValue = password || String(fd.get("password") ?? "");
@@ -190,10 +195,17 @@ function LoginPageBody() {
     } catch (err) {
       // MEH-3305: the recovery-code panel takes over; nothing to show here.
       if (err instanceof PasskeyStepRequired) return;
-      setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setError(formErrorMessage(err, tError, tError("generic")));
+      setBlocked(isBlockedAccountError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  /** @param {string} message @param {unknown} [err] */
+  const oauthFailed = (message, err) => {
+    setError(message);
+    setBlocked(isBlockedAccountError(err));
   };
 
   const googleConfigured = !!env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -301,6 +313,12 @@ function LoginPageBody() {
         {/* MEH-3305: an admin whose passkey did not answer finishes here. */}
         {passkeyTicket && <PasskeyRecoveryPanel onSignedIn={(me) => router.push(landingFor(me))} />}
 
+        {/* Only where a business owner added this device; first, because it
+            is the quickest way in for her. */}
+        {!passkeyTicket && (
+          <PasskeyLoginButton onSuccess={(me) => router.push(landingFor(me))} onStart={() => oauthFailed("")} />
+        )}
+
         {/* Social-first auth (S9 locked order): Google → Apple, then "או". */}
         {!passkeyTicket && oauthAvailable && (
           <>
@@ -313,14 +331,14 @@ function LoginPageBody() {
                 <GoogleAuthButton
                   termsAccepted
                   onSuccess={() => router.push(redirectTo)}
-                  onError={(msg) => setError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               {appleConfigured && (
                 <AppleAuthButton
                   termsAccepted
                   onSuccess={() => router.push(redirectTo)}
-                  onError={(msg) => setError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               {/* Directly under the buttons it describes, before any other
@@ -483,7 +501,7 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {error}
+              {blocked ? <BlockedAccountMessage /> : error}
             </InlineMessage>
           )}
 

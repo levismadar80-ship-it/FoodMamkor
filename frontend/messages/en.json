@@ -107,7 +107,7 @@
         "title": "Reset password",
         "subtitle": "Enter the email you signed up with",
         "success_main": "✓ If the email exists in our system, a reset link will be sent",
-        "success_contact_prefix": "Didn't receive it? Contact us:",
+        "success_contact_prefix": "Nothing arrived? Check your spam folder, or contact us:",
         "email_placeholder": "Your email",
         "submit_sending": "Sending…",
         "submit": "Send reset link",
@@ -176,13 +176,16 @@
       "submit": "Sign in",
       "submitting": "One moment, signing in…",
       "reset_success": "Password updated successfully. You can sign in",
+      "passkey_cta": "Sign in without a password",
+      "passkey_last": "Last time",
       "or": "or",
       "no_account": "Don't have an account?",
       "register_cta": "Join →",
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
-      "oauth_terms": "By continuing with Google or Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>."
+      "oauth_terms": "By continuing with Google or Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
+      "blocked": "This account is blocked. To find out more, <contact>contact us</contact>."
     },
     "oauth": {
       "google_continue": "Continue with Google",
@@ -238,8 +241,8 @@
         },
         "email_sent": {
           "title": "Check your inbox",
-          "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
-          "hint": "Didn't get it? Check spam or try again in a minute.",
+          "body": "If the address isn't registered yet, a verification message was sent to it.",
+          "hint": "Nothing arrived? Check your spam folder, and the address for a typo.",
           "back_home": "Back to home"
         }
       },
@@ -514,6 +517,10 @@
       "submit": "Sign in with code",
       "back": "Back to sign in",
       "error": "The code was not accepted"
+    },
+    "sent_address": {
+      "label": "The address you entered:",
+      "edit": "Correct the address"
     }
   },
   "account": {
@@ -553,7 +560,7 @@
       "unauthorized": "Your session expired. Sign in again to continue.",
       "forbidden": "You don't have permission for this action.",
       "not_found": "Item not found.",
-      "rate_limited": "Too many attempts. Try again in a few minutes.",
+      "rate_limited": "Too many attempts. Try again later.",
       "server": "The server is unavailable right now. Try again in a moment.",
       "server_ref": "The server is unavailable right now. Try again in a moment. If it keeps happening, send us the incident code: {ref}",
       "guide": {
@@ -654,6 +661,7 @@
       "admin_passkey_too_many_attempts": "Too many attempts. You can try again in a few minutes.",
       "admin_passkey_unavailable": "Passkeys aren't available in this environment",
       "admin_passkey_verification_failed": "Verification failed. You can try again.",
+      "owner_passkey_unknown": "Sign-in without a password was removed from this device. You can sign in another way.",
       "admin_reject_unsubmitted_blocked": "You can't reject a business that hasn't been submitted for review",
       "admin_rejection_reason_unknown": "Unknown rejection reason",
       "admin_revoke_linked_to_business": "You can't remove the permission while the user is linked to a business. Disconnect the ownership first.",
@@ -711,7 +719,7 @@
       "order_destination_sample_unavailable": "A sample order can go only to a confirmed address that receives orders.",
       "order_destination_already_verified": "This address is already confirmed",
       "claim_phone_code_daily_cap": "We've already sent several codes for this business today. Try again tomorrow, or write to us.",
-      "claim_phone_code_wrong": "Wrong or expired code. Try again.",
+      "claim_phone_code_wrong": "The code is wrong or has expired. Check it, or ask for a new one.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
       "claim_no_phone": "This business has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
@@ -3997,6 +4005,7 @@
         "verify_email": "Email verification",
         "password_reset": "Password reset",
         "password_changed": "Password changed",
+        "passkey_changed": "Passwordless sign-in changed",
         "email_changed": "Email address changed",
         "duplicate_signup": "Sign-up with an existing email",
         "account_deleted": "Account deleted",
@@ -10210,9 +10219,36 @@
         "save_toast": "Password updated successfully",
         "error_fallback": "Error updating password",
         "submit_cta": "Update password",
-        "submit_saving": "Saving…"
+        "submit_saving": "Saving…",
+        "new_missing": "Choose a password that meets all the requirements",
+        "new_empty": "Enter a new password",
+        "confirm_empty": "Enter the new password again"
+      },
+      "owner_passkey": {
+        "heading": "Sign in without a password",
+        "body": "You sign in with a fingerprint, face recognition or your screen lock, and they stay on the device.",
+        "unnamed": "Unnamed device",
+        "added_on": "Added on {date}",
+        "remove": "Remove",
+        "remove_aria": "Remove {name}, {added}",
+        "remove_prompt": "Remove {name}? Your other devices and AI assistants will be signed out too.",
+        "remove_submit": "Remove the device",
+        "removed_note": "We removed {name}. Your other devices and AI assistants were signed out.",
+        "add": "Add this device",
+        "reauth_prompt": "Sign in again with {provider}, so we know this is your account.",
+        "proof_submit": "Continue",
+        "ready": "One more step: the device will ask for a fingerprint, face recognition or screen lock.",
+        "ready_cta": "Confirm on the device",
+        "added_note": "The device was added. Next time you can sign in from it without a password.",
+        "already_here": "This device was already added. You can sign in from it without a password.",
+        "add_failed": "We could not add the device. You can try again.",
+        "load_failed": "We could not load the list of devices.",
+        "unsupported": "This browser does not support signing in without a password.",
+        "no_proof": "To add a device, the account needs a password first.",
+        "no_proof_cta": "Set a password"
       },
       "connected_apps": {
+        "load_failed": "We couldn't load the list of assistants.",
         "heading": "Connected AI assistants",
         "body": "The assistants you connected can do only what you approved. Once disconnected, they can no longer act for you.",
         "scope_owner": "Manages {business}",
@@ -10232,7 +10268,8 @@
         "body": "You will be signed out on every other device, and AI assistants you connected will be disconnected. On this one you stay signed in.",
         "confirm_prompt": "Log out of all other devices?",
         "confirm_submit": "Yes, log out",
-        "confirm_submitting": "Logging out…"
+        "confirm_submitting": "Logging out…",
+        "done": "You are signed out on all your other devices"
       },
       "danger_zone": {
         "heading": "Delete account",
@@ -10246,7 +10283,8 @@
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
-        "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
+        "reauth_prompt": "To confirm the deletion, sign in again with {provider}.",
+        "business_load_failed": "We couldn't load your business details, and the account can't be deleted without them."
       }
     }
   },
@@ -10713,7 +10751,7 @@
   "qr_card": {
     "cta": "Scan to see our shop on Mehamakor",
     "cta_orders": "Scan to order",
-    "back": "Back to dashboard",
+    "back": "Back to Share",
     "formats": {
       "label": "What to print",
       "a6": "A6 card",
@@ -12531,7 +12569,9 @@
     "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
     "home": "Back to home",
-    "error": "We couldn't add you. You can try again."
+    "error": "We couldn't add you. You can try again.",
+    "signed_in_as": "Signed in as <addr>{email}</addr>.",
+    "switch_account": "Switch account"
   },
   "prepay": {
     "cta": "Pay",

@@ -111,3 +111,5 @@ GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[t
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711
+#
+# --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them

@@ -56,6 +56,9 @@ export const STAYS_ON_THE_DEVICE = [
   "theme",
   "cookieConsent",
   "mehamakor.orderRing",
+  // «added» or «last»: a business owner's passkey works here. Signing in again
+  // is when it is needed, so it outlives a sign-out; it names no account.
+  "mehamakor.passkey_device",
   "friday_mode_override",
   "favorite_hint_shown",
   "guest_favorites_signin_hint",

@@ -24,10 +24,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
-import { env } from "@/lib/env";
-import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
-import GoogleButton from "@/components/ui/GoogleButton";
+import { formErrorMessage } from "@/lib/errors";
+import { AppleReauth, GoogleReauth, PROVIDER_LABEL } from "@/components/IdentityReauth";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
@@ -35,79 +33,26 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-/** `user.oauth_provider` of /auth/me, by the name people know. */
-export const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
-const APPLE_JS =
-  "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
 // The availability switch lives on the dashboard home (dashboard/page.js).
 const PAUSE_HREF = "/producer/dashboard#availability-heading";
-
-/** @param {{ onToken: (token: string) => void, onError: (message: string) => void }} props */
-function GoogleReauth({ onToken, onError }) {
-  const t = useTranslations("auth.oauth");
-  // MEH-3690: our own button; the code swap hands back the Google ID token
-  // that POST /auth/me/delete re-checks, as the rendered button's did.
-  const { start, busy } = useGoogleCodeSignIn(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, {
-    onIdToken: onToken,
-    // @ts-ignore — an axios error carries response.data.detail; anything else has none.
-    onError: (err) => onError(detailToMessage(err?.response?.data?.detail) || t("google_error")),
-  });
-  return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId="delete-reauth-google" />;
-}
-
-/** @param {{ onToken: (token: string) => void, label: string }} props */
-function AppleReauth({ onToken, label }) {
-  const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
-  useEffect(() => {
-    if (!clientId) return undefined;
-    const script = document.createElement("script");
-    script.src = APPLE_JS;
-    script.async = true;
-    script.onload = () => {
-      // @ts-ignore — AppleID is a global script.
-      window.AppleID?.auth.init({
-        clientId,
-        scope: "name email",
-        redirectURI: env.NEXT_PUBLIC_APPLE_REDIRECT_URI || window.location.origin,
-        usePopup: true,
-      });
-    };
-    document.body.appendChild(script);
-    return () => script.remove();
-  }, [clientId]);
-  const signIn = async () => {
-    try {
-      // AppleID is a global script; its sign-in result is untyped.
-      const res = /** @type {any} */ (await window.AppleID?.auth.signIn());
-      if (res?.authorization?.id_token) onToken(res.authorization.id_token);
-    } catch {
-      // popup closed: nothing to do, the prompt stays on screen
-    }
-  };
-  return (
-    <Pressable
-      type="button"
-      onClick={signIn}
-      data-testid="delete-reauth-apple"
-      className="w-full bg-black text-white py-3 rounded-sm font-medium"
-    >
-      {label}
-    </Pressable>
-  );
-}
 
 /** The business that goes with the account, or null while loading/failed. */
 function useOwnBusinessName(/** @type {boolean} */ isOwner) {
   const [name, setName] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!isOwner) return;
     api
       .get("/producers/me")
       .then((/** @type {{ data: { name?: string } }} */ r) => setName(r.data?.name || ""))
       .catch(() => setFailed(true));
-  }, [isOwner]);
-  return { name, failed };
+  }, [isOwner, attempt]);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  return { name, failed, retry };
 }
 
 /** @param {{ isSuper: boolean }} props */
@@ -142,7 +87,7 @@ export default function AccountDeleteCard() {
   const t = useTranslations("settings.security.danger_zone");
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
-  const tOauth = useTranslations("auth.oauth");
+  const tErr = useTranslations("error");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -166,7 +111,7 @@ export default function AccountDeleteCard() {
     try {
       await deleteAccount(body); // navigates to /account-deleted on success
     } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tCommon("error_retry"));
+      setError(formErrorMessage(err, tErr, tCommon("error_retry")));
       setLoading(false);
     }
   };
@@ -206,7 +151,12 @@ export default function AccountDeleteCard() {
           className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
-          {isOwner && business.failed && <InlineMessage size="xs">{tCommon("error_retry")}</InlineMessage>}
+          {isOwner && business.failed && (
+            <div className="space-y-2" data-testid="delete-business-failed">
+              <InlineMessage size="xs">{t("business_load_failed")}</InlineMessage>
+              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
+            </div>
+          )}
           <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
             {t("confirm_email_label")}
           </label>
@@ -236,9 +186,9 @@ export default function AccountDeleteCard() {
               <p className="text-sm text-fg-muted">
                 {t("reauth_prompt", { provider: PROVIDER_LABEL[provider] || provider })}
               </p>
-              {provider === "google" && <GoogleReauth onToken={(id_token) => submit({ id_token })} onError={setError} />}
+              {provider === "google" && <GoogleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-google" />}
               {provider === "apple" && (
-                <AppleReauth onToken={(id_token) => submit({ id_token })} label={tOauth("apple_continue")} />
+                <AppleReauth onToken={(id_token) => submit({ id_token })} testId="delete-reauth-apple" />
               )}
             </div>
           )}

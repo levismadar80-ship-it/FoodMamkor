@@ -114,6 +114,17 @@ describe("/contact — topic select", () => {
   });
 });
 
+describe("/contact — a failed send is announced (sweep 24/12, 03#6)", () => {
+  it("the error box is an alert", async () => {
+    post.mockClear();
+    post.mockRejectedValueOnce(new Error("down"));
+    at("");
+    renderContact();
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.contact.open_mail_fallback);
+  });
+});
+
 describe("one whitelist, one set of words", () => {
   it("mirrors the backend CONTACT_TOPIC_LABELS keys", () => {
     const py = fs.readFileSync(path.resolve(__dirname, "../../backend/app/schemas/site.py"), "utf8");
