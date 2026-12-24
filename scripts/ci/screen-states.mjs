@@ -42,6 +42,10 @@ const NOISE = 8;
 // A state not started by then is named as not checked, so that the step's own limit
 // (8 minutes) never throws away what was already found.
 const DRAW_SECONDS = 330;
+// One picture is given up after this, and none runs past the last moment: a page that
+// never settles is a finding, and it must not take the other states with it.
+const PICTURE_SECONDS = 60;
+const LAST_SECONDS = 430;
 // Far enough ahead to be a real pause on any day this runs.
 const NEXT_WEEKS = new Date(Date.now() + 17 * 86400e3).toISOString().slice(0, 10);
 
@@ -164,7 +168,8 @@ export function report(shots, { compared, twins = [] }) {
       + (shut.length ? `- לא נפתחו בגרסה של ה-PR, ולא ידוע אם נפתחו לפניו: ${names(shut)}\n` : "");
   }
   const changed = by("read").length + by("like").length + by("over").length;
-  const lines = [`**מצבי מסך:** צולמו ${shots.length} תמונות, השתנו ${changed}, הקורא קיבל ${by("read").length}.`];
+  const unchecked = by("late").length + by("stale").length;
+  const lines = [unchecked && unchecked === shots.length ? "**מצבי מסך: לא נבדקו.**" : `**מצבי מסך:** צולמו ${shots.length - unchecked} תמונות, השתנו ${changed}, הקורא קיבל ${by("read").length}.`];
   if (by("like").length) lines.push(`- אותו שינוי בדיוק כמו בתמונה שנקראה: ${names(by("like"))}`);
   if (by("over").length) lines.push(`- השתנו ולא נקראו, מעבר ל-${MAX_READ}: ${names(by("over"))}`);
   if (by("broken").length) lines.push(`- לא נפתחו בגרסה של ה-PR, ולפניו כן: ${names(by("broken"))}`);
@@ -324,7 +329,13 @@ async function capture(names) {
 
     const shoot = async (origin, w, state) => {
       let unserved = null;
+      const asked = new Set();
+      const left = LAST_SECONDS * 1000 - (Date.now() - now);
+      if (left <= 0) return { late: true };
       const context = await w.browser.newContext({ locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce", serviceWorkers: "block", ...w.options });
+      let gaveUp = false;
+      // Closing the page is what ends a script that never answers.
+      const limit = setTimeout(() => { gaveUp = true; context.close().catch(() => {}); }, Math.min(left, PICTURE_SECONDS * 1000));
       try {
         await context.addInitScript((t) => {
           if (window.top !== window) return;
@@ -336,6 +347,7 @@ async function capture(names) {
           const api = u.pathname.slice("/api".length);
           const reply = (status, body) => route.fulfill({ status, contentType: "application/json", body }).catch(() => {});
           if (route.request().method() !== "GET") return reply(200, api === "/auth/refresh" ? JSON.stringify({ access_token: token }) : "{}");
+          asked.add(api);
           try {
             const { status, body } = await answer(api + u.search);
             if (status !== 200 && screen.needs.includes(api)) unserved = `${api} answered HTTP ${status}`;
@@ -351,18 +363,23 @@ async function capture(names) {
         await page.goto(origin + screen.route, { waitUntil: "load", timeout: 60000 });
         await page.locator(screen.ready).first().waitFor({ timeout: 20000 });
         const png = await steady(page);
+        // A state is written into these answers: one the page did not ask for is not in the picture.
+        unserved ||= screen.needs.filter((api) => !asked.has(api)).map((api) => `${api} was never asked for`)[0] || null;
         return unserved ? { unserved, error: unserved } : { png };
       } catch (e) {
+        if (gaveUp && left < PICTURE_SECONDS * 1000) return { late: true };
+        if (gaveUp && !unserved) return { unserved, error: `the page did not settle in ${PICTURE_SECONDS} seconds` };
         return { unserved, error: unserved || e.message.split("\n")[0].slice(0, 200) };
       } finally {
-        await context.close();
+        clearTimeout(limit);
+        await context.close().catch(() => {});
       }
     };
 
     const one = async (w, [name, state]) => {
-      if (Date.now() - now > DRAW_SECONDS * 1000) {
-        return { screen: screenName, route: screen.route, name, width: w.width, head: null, base: null, compared: Boolean(OLD_URL), diff: false, late: true };
-      }
+      const late = { screen: screenName, route: screen.route, name, width: w.width, head: null, base: null, compared: Boolean(OLD_URL), diff: false, late: true };
+      const timeLeft = () => Date.now() - now <= DRAW_SECONDS * 1000;
+      if (!timeLeft()) return late;
       const pair = async () => {
         const head = await shoot(HEAD_URL, w, state);
         const base = OLD_URL ? await shoot(OLD_URL, w, state) : {};
@@ -373,7 +390,8 @@ async function capture(names) {
       };
       let got = await pair();
       // A late photo or a slow answer is not a change: what differs is drawn again.
-      if (got.cut || got.head.error || got.base.error) got = await pair();
+      if (timeLeft() && (got.cut || got.head.error || got.base.error)) got = await pair();
+      if (got.head.late || got.base.late) return late;
       const { head, base, cut } = got;
       const shot = {
         screen: screenName, route: screen.route, name, width: w.width, browser: w.browser.browserType().name(), height: w.options.viewport.height,

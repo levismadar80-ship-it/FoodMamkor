@@ -501,7 +501,7 @@ jobs:
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
             comment=$(tail -n +2 <<<"$out")
           fi
-          if grep -qs '^\*\*מצבי מסך: לא נבדקו' "$OUT_DIR/states.md"; then desc="screen states not checked, see the comment; $desc"; fi
+          if grep -qs 'לא נבדקו' "$OUT_DIR/states.md"; then desc="screen states not checked, see the comment; $desc"; fi
           if [ -s "$OUT_DIR/states.md" ]; then comment=$(printf '%s\n\n%s' "$comment" "$(cat "$OUT_DIR/states.md")"); fi
           echo "Visual review: $state — $desc"
           now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)

@@ -95,6 +95,11 @@ test("a state the time ran out for is named", () => {
   assert.match(report(list, { compared: true }), /לא נבדקו, כי נגמר הזמן: a 390/);
 });
 
+test("when no state was checked the first line says so, not «0 changed»", () => {
+  const list = decide([{ name: "a", width: 390, compared: true, late: true }, { name: "b", width: 390, compared: true, unserved: true }]);
+  assert.match(report(list, { compared: true }), /^\*\*מצבי מסך: לא נבדקו\.\*\*/);
+});
+
 test("states that come out as one picture are named: their setup may have stopped working", () => {
   assert.deepEqual(sameLooking([shot("a", { whole: "1" }), shot("b", { whole: "1" }), shot("b", { whole: "1", width: 1280 })]), ["a = b (390)"]);
 });
