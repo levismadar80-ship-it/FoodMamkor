@@ -103,9 +103,15 @@ describe("admin AI-visibility page", () => {
     expect(row.textContent).toContain("אפשר להריץ אותה שוב");
     expect(row.textContent).toContain("נעצרה באמצע");
     expect(row.textContent).not.toContain("interrupted");
-    expect(screen.getByTestId("ai-visibility-run-gemini").textContent).toContain(
-      "ולא החזיר אף תשובה",
-    );
+    // The run broke off before its rates were worked out: that says nothing
+    // about whether the model answered.
+    expect(screen.queryByTestId("ai-visibility-run-gemini")).toBeNull();
+  });
+
+  it("a run where no model answered says so", async () => {
+    apiMock.runs = [run({ status: "failed", error: "no answers", models: {} })];
+    renderPage();
+    expect(await screen.findByTestId("ai-visibility-run-gemini")).toHaveTextContent("ולא החזיר אף תשובה");
   });
 
   it("a start with one model over its daily limit says so", async () => {

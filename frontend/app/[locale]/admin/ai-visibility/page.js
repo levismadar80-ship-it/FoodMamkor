@@ -169,7 +169,7 @@ export default function AdminAiVisibilityPage() {
       </section>
 
       {loadFailed ? (
-        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={load} />
+        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={() => { setLoadFailed(false); load(); }} />
       ) : null}
 
       {data ? (
@@ -207,9 +207,10 @@ export default function AdminAiVisibilityPage() {
                   )}
                 </p>
                 <ul className="text-fg-muted">
-                  {/* The rates are worked out when the run ends. Until then
-                      a model has no rate, which is not «no answers». */}
-                  {(run.status === "done" || run.status === "failed" ? modelLines(run) : []).map((line) => (
+                  {/* The rates are worked out when a run ends well. A run in
+                      progress, or one that broke off, has none: that is not
+                      «no answers». */}
+                  {(run.status === "done" || run.error === "no answers" ? modelLines(run) : []).map((line) => (
                     <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
                       {line.pct === null
                         ? t("model_line_no_answers", { model: line.model, calls: line.calls })

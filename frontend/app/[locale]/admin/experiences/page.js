@@ -35,7 +35,10 @@ export default function AdminExperiencesPage() {
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that
   // an effect calls; `reload` after a write.
   const list = useAdminList("/admin/experiences", { params: { status: tab } });
-  const { rows, loading } = list;
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
     ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
     : "";
@@ -135,14 +138,18 @@ export default function AdminExperiencesPage() {
         ))}
       </div>
 
+      {list.error && !loading && (
+        <AdminLoadError testId="admin-experiences-load-error" message={error} onRetry={() => load()} />
+      )}
+
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
-      ) : error ? (
-        <AdminLoadError testId="admin-experiences-load-error" message={error} onRetry={() => load()} />
       ) : rows.length === 0 ? (
-        <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
-          {t("experiences.empty")}
-        </div>
+        !list.error && (
+          <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
+            {t("experiences.empty")}
+          </div>
+        )
       ) : (
         // MEH-2426: overflow-x-auto, not -hidden — between md and lg the six
         // columns can still outgrow the card, and -hidden clipped the actions

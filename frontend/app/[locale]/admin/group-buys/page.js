@@ -45,8 +45,10 @@ export default function AdminGroupBuysPage() {
     keepPreviousData: true,
   });
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.data === undefined ? null : list.rows;
-  const loadErrorText = list.error
+  const items = list.data === undefined || (list.error && list.validating) ? null : list.rows;
+  // The rows are not kept under the error: keepPreviousData may hold another
+  // filter's rows. «נסו שוב» shows the loading rows.
+  const loadErrorText = list.error && !list.validating
     ? detailToMessage(list.error.response?.data?.detail) || t("group_buys.load_error")
     : "";
   const load = list.reload;

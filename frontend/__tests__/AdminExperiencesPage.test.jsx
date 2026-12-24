@@ -179,6 +179,14 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
+  it("an approve that lands while the next read fails keeps the rows, with the error above", async () => {
+    await renderWith([PENDING]);
+    apiMock.state.getError = new Error("down");
+    fireEvent.click(screen.getByRole("button", { name: X.actions.approve }));
+    expect(await screen.findByTestId("admin-experiences-load-error")).toBeInTheDocument();
+    expect(screen.getByText(PENDING.title)).toBeInTheDocument();
+  });
+
   it("a load failure surfaces the backend detail  with a retry, never the empty state", async () => {
     apiMock.state.getError = { response: { data: { detail: "אין הרשאה" } } };
     await renderWith([]);
