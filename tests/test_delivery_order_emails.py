@@ -50,6 +50,7 @@ def _send(db, monkeypatch, kind, **over):
 def test_the_delivery_fee_follows_the_items(db, monkeypatch, kind):
     subject, body = _send(db, monkeypatch, kind, **DELIVERY)
     lines = body.split("\n")
+    assert lines.count("דמי משלוח: 29 ₪") == 1
     fee = lines.index("דמי משלוח: 29 ₪")
     assert lines[fee - 1].startswith("2 × חלה · ")
     assert "29 ₪" in text_to_html(subject, body)
