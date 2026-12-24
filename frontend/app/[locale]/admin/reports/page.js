@@ -104,7 +104,7 @@ export default function AdminReportsPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-24 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{r.producer_name}</h3>
                         {r.auto_flagged && (

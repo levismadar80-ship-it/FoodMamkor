@@ -77,7 +77,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
   return (
     <section className="mt-6 bg-surface border border-border rounded-lg p-4" data-testid="my-orders-guest-link">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="font-semibold text-text">{t("title")}</p>
+        <p className="min-w-24 flex-1 font-semibold text-text">{t("title")}</p>
         <Button
           variant={open ? "ghost" : "outlined"}
           size="sm"

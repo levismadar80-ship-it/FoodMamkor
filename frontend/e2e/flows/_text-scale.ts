@@ -4,8 +4,8 @@
  *           (the root font grows, the screen does not) and say what no longer
  *           fits: a control past either side of the screen, a page that
  *           scrolls sideways and what stretches it, a column squeezed
- *           to a few letters, and the words of two controls in one row
- *           drawn over each other.
+ *           to a few letters, and the words (or the icon) of two
+ *           controls in one row drawn over each other.
  * Does NOT: read a control inside a row that scrolls sideways (scrolling
  *           reaches it), a map's pins, a control hidden from everyone, or one
  *           clipped to 1px for screen readers.
@@ -27,7 +27,7 @@ export type TextScaleReading = {
   wide: string[];
   /** Text in a column so narrow that a word breaks in the middle. */
   squeezed: string[];
-  /** Two controls of one row whose words cover each other. */
+  /** Two controls of one row whose words or icons cover each other. */
   overlapping: string[];
 };
 
@@ -121,6 +121,8 @@ export function readTextScale(page: Page): Promise<TextScaleReading> {
           if (w > 2 && h > 2) out.push(new DOMRect(l, t, w, h));
         }
       }
+      // A control with no words is its icon; a photo is not one, it carries buttons by design.
+      if (!el.textContent?.trim()) for (const icon of el.querySelectorAll("svg")) if (seen(icon)) out.push(icon.getBoundingClientRect());
       return out;
     };
     const cover = (a: DOMRect, b: DOMRect) =>
@@ -129,7 +131,7 @@ export function readTextScale(page: Page): Promise<TextScaleReading> {
     // with what sits in the same bar.
     const bar = (el: Element) => ancestors(el).find((a) => ["fixed", "sticky"].includes(getComputedStyle(a).position)) ?? null;
     const drawn = [...document.querySelectorAll(CONTROLS)]
-      .filter((el) => el.textContent?.trim() && seen(el))
+      .filter(seen)
       .map((el) => ({ el, bar: bar(el), lines: lines(el) }));
     for (const [i, a] of drawn.entries()) {
       for (const b of drawn.slice(i + 1)) {
