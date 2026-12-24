@@ -55,18 +55,22 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
 # stays (the page behind it only cancels), as a quiet line at the end, not a
 # button.
 CANCEL_LABEL = "ביטול ההרשמה"
+OWNER_LIST_LABEL = "לרשימת הנרשמים"
+ITEM_LABEL = "לכל הפרטים"
+LEAVE_WAITLIST_LABEL = "יציאה מרשימת ההמתנה"
 
 
-def _quiet_link(url: str) -> str:
+def _quiet_link(url: str, label: str = CANCEL_LABEL) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;">'
         f'<a href="{e(url)}" style="color:#5c584f;text-decoration:underline;">'
-        f"{e(CANCEL_LABEL)}</a></td></tr>"
+        f"{e(label)}</a></td></tr>"
     )
 
 
 def _button(url: str, label: str) -> str:
+    """The label says what the tap opens, never the event's own name (MEH-4467)."""
     return (
         '<tr><td style="padding:16px 22px 24px;text-align:center;">'
         f"{button_table(url, label, primary=False)}</td></tr>"
@@ -169,7 +173,7 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
     if spots:
         rows_html += f"<br>\n<b>{e(spots)}</b>"
-    html = _shell(e(subject), rows_html, _button(m.manage_url, title))
+    html = _shell(e(subject), rows_html, _button(m.manage_url, OWNER_LIST_LABEL))
     return Mail(subject, body, html)
 
 
@@ -201,7 +205,7 @@ def send_owner_cancellation(
     subject = f'ביטול הרשמה ל-"{title}"'
     body = f"{subject}\n\nשם: {m.name}\n\n{m.manage_url}\n\nצוות מהמקור"
     e = html_escape
-    html = _shell(e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, title))
+    html = _shell(e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL))
     send_email(
         to,
         subject,
@@ -425,12 +429,16 @@ def compose_waitlist_confirmation(m: VisitorEmail) -> Mail:
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
         + f"\n\n{note}\n\nלפרטים: {m.item_url}\n"
-        f"יציאה מרשימת ההמתנה: {m.cancel_url}\n\nצוות מהמקור"
+        f"{LEAVE_WAITLIST_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in rows)
     rows_html += f"<br><br>\n{e(note)}"
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "יציאה מרשימת ההמתנה"))
+    # The button opens the event; leaving the list is the quiet line under it.
+    links = _button(m.item_url, ITEM_LABEL) + _quiet_link(
+        m.cancel_url, LEAVE_WAITLIST_LABEL
+    )
+    html = _shell(e(subject), rows_html, links)
     return Mail(subject, body, html)
 
 
@@ -460,7 +468,7 @@ def send_waitlist_offer(
     intro = f'התפנה מקום ב-"{title}" אצל {host}.'
     note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
     # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
-    outro = "יציאה מרשימת ההמתנה:"
+    outro = f"{LEAVE_WAITLIST_LABEL}:"
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
