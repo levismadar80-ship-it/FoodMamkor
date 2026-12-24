@@ -39,7 +39,9 @@ function openReads(page: Page): () => string[] {
   page.on("request", (r) => {
     if (r.method() === "GET" && new URL(r.url()).pathname.startsWith("/api/")) waiting.add(r);
   });
-  for (const end of ["requestfinished", "requestfailed"] as const) page.on(end, (r) => waiting.delete(r));
+  const answered = (r: Request) => void waiting.delete(r);
+  page.on("requestfinished", answered);
+  page.on("requestfailed", answered);
   return () => [...waiting].map((r) => new URL(r.url()).pathname);
 }
 
