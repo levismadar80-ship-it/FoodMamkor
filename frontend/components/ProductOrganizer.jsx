@@ -26,6 +26,7 @@ import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { rangePair } from "@/lib/bidi";
 import { withSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -822,6 +823,12 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
  * inside them. Closed, it is one line that says the hours or «כל היום».
  * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string }} props
  */
+/** «שעות הגשה: 08:00–12:00», the hours as one left-to-right run. @param {any} t @param {{ start: string, end: string }} hours */
+function groupHoursText(t, hours) {
+  const [start, end] = rangePair(hours.start, hours.end);
+  return t("group_hours_set", { start, end });
+}
+
 function GroupHours({ group, onSave, t }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
@@ -855,7 +862,7 @@ function GroupHours({ group, onSave, t }) {
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
-        {group.hours ? t("group_hours_set", { start: group.hours.start, end: group.hours.end }) : t("group_hours_none")}
+        {group.hours ? groupHoursText(t, group.hours) : t("group_hours_none")}
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">

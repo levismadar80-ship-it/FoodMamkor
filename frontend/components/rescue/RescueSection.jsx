@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Clock, MapPin } from "@phosphor-icons/react";
 
+import { rangePair } from "@/lib/bidi";
 import { bagDay, fetchOffers, israelTime, rescueBagsEnabled, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday from "@/lib/use-israel-today";
 import { RESCUE_SECTION_ID, rescueOfferPath } from "@/lib/producer-path";
@@ -139,6 +140,7 @@ function RescueOfferCard({ offer, day, t }) {
   const savingPct = worthA ? Math.round((1 - offer.price_agorot / worthA) * 100) : 0;
   const from = israelTime(offer.pickup_start);
   const until = israelTime(offer.pickup_end);
+  const pickup = rangePair(from, until);
   const address = offer.producer?.location_address;
   const typical = offer.typical_items?.length > 0 ? t("section.typical", { items: offer.typical_items.join(", ") }) : null;
   const title = item ? offer.item_name : typical;
@@ -202,7 +204,7 @@ function RescueOfferCard({ offer, day, t }) {
             <Clock aria-hidden="true" size={14} className="shrink-0" />
             {/* MEH-3585: say the day — the public list is today's bags
                 only, and a bare window reads as «every day». */}
-            {t(bagDay(offer.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "section.pickup_today", { from, until })}
+            {t(bagDay(offer.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "section.pickup_today", { from: pickup[0], until: pickup[1] })}
           </span>
         )
       }
