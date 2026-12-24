@@ -145,7 +145,7 @@ export default async function OrdersGuidePage({ params }) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm text-text/85">
+          <p className="mt-5 text-sm text-text/85 sm:max-w-none">
             {t.rich("fit", { link: (chunks) => <span className="whitespace-nowrap">{linkTo("/register/producer", "orders-guide-register")(chunks)}</span> })}
           </p>
           <p className="mt-5">
