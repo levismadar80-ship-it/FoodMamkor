@@ -187,17 +187,19 @@ function OrderAgain({ order, primary }) {
 function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-change-dialog";
+  // The cancel went through and only stopping the weekly repeat is left.
+  const onlyStop = order.status === "cancelled";
   const [scope, setScope] = useState(/** @type {import("./OrderChangeScope").ChangeScope} */ ("once"));
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
-        <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
-        {order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
+        {!onlyStop && <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>}
+        {!onlyStop && order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
           <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
-          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
+          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{t(onlyStop ? "change_retry" : "change_go")}</Button>
         </div>
       </div>
     </Dialog>
