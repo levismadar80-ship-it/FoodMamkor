@@ -147,7 +147,7 @@ function GroupBuyCard({ gb }) {
 
         {/* MEH-863 F11: dir="ltr" keeps ₪ + digits in order inside RTL. */}
         <div className="flex items-baseline gap-2 mt-1">
-          <span dir="ltr" className="text-2xl font-bold text-primary">
+          <span dir="ltr" className="text-2xl font-bold text-text">
             {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
           </span>
           <StruckPrice className="text-sm">{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>

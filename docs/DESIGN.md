@@ -208,7 +208,7 @@ components:
   input-divider:
     backgroundColor: "{colors.border}"
   price-tag:
-    textColor: "{colors.accent}"
+    textColor: "{colors.text}"
     typography: "{typography.label-md}"
 ---
 
@@ -281,8 +281,8 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   of introducing new state colors. Slightly deeper than `muted` for stronger
   recede without a color shift.
 - **Accent (`#896714`):** Warm gold (darkened from `#8B6914` for WCAG AA
-  small-text on cream — MEH-917). Used **sparingly** — prices, "premium"
-  highlights, pull-quotes. A second voice, never a second brand color.
+  small-text on cream — MEH-917). Used **sparingly** — small labels, borders,
+  "premium" highlights, pull-quotes. Never a price (Sapir 24/12/2026). A second voice, never a second brand color.
 - **Gold-on-dark (`#E7C88A`):** The gold voice for **dark green surfaces only**
   (`green-900` sheets/footers), where `accent` fails contrast (≈1.6:1 on
   `green-900`'s family). Same role as `accent`, lighter expression — numerals,
@@ -501,9 +501,15 @@ sheet) — but it only moves Hebrew glyphs, which had no brand face there before
 
 **Price form (MEH-3816, 21/12/2026).** Every price is the number, a no-break space (U+00A0), then the sign: «28 ₪», «1,250 ₪», never «28₪» or «₪28». It is the CLDR he-IL currency pattern, so it matches what `Intl.NumberFormat('he-IL', {style:'currency'})` prints, and the no-break space keeps the sign on the number's line. `formatPrice` in `lib/utils.js` writes it in code; `messages/he.json` writes it in copy; `__tests__/PriceFormNbsp.test.js` holds both. Emails and WhatsApp texts built in the backend are not covered yet.
 
+**Prices are the dark text colour (Sapir 24/12/2026).** Every price tag on the
+site is `text-text`, never gold or green: it is the number a buyer looks for,
+and gold on cream was only just over the contrast minimum. A price inside a
+coloured sentence («from 6 units, 12 ₪ each») or a button keeps that text's
+colour. Guard: `__tests__/PriceColorGuard.test.js`.
+
 **Price token (ADR-039, MEH-2804).** An event's price — on the event row and the
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),
-upright, bold, in the row's accent**, digits `dir="ltr"`, never `align-middle`.
+upright, bold, in `text`** (below), digits `dir="ltr"`, never `align-middle`.
 Free reads «כניסה חופשית» in the same token. Cormorant italic (`.font-english`)
 stays for **inline Latin** only — never for a number (its thin old-style
 italic figures read as «ɜı» and, on a phone, as a rendering fault). Since
@@ -690,7 +696,7 @@ separate file from SeedMark because it takes the Phosphor icon contract
    Never text, buttons, links or status. Contrast on cream: terracotta 3.5:1,
    sage 3.3:1, gold 2.3:1, sand 1.4:1 — not enough for text.
 2. **Green stays the only action colour.** Gold (`accent` `#896714`) stays for
-   prices and highlights.
+   small labels, borders and highlights; prices are `text`.
 3. **In a sequence, always the logo order:** green, terracotta, gold, sand, sage.
 4. **One colour moment per screen.**
 5. **On a dark surface, the on-dark set.**
@@ -986,8 +992,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     recipe/product/event image; image-only slots (no name) get the seed alone.
 - **Inputs:** white `surface`, `text` foreground, `control` edge, 8px
   radius. Dividers use the `border` token.
-- **Price tags / premium accents:** `accent` gold, used sparingly with
-  `label-md`. The save/like ("heart") affordance is **green or gold, never a red
+- **Price tags:** `text`, with `label-md`. **Premium accents:** `accent`
+  gold, used sparingly. The save/like ("heart") affordance is **green or gold, never a red
   fill** (BRAND.md §3; the brand has no red token — see Do's and Don'ts).
 - **Map near-me pill (`NearMePill`, MEH-970):** quiet floating pill on mobile
   `/map` — `Crosshair` glyph (`primary`) + "קרוב אליי" label, `surface` on a
@@ -1275,7 +1281,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** keep pure white (`surface`) only on top of the cream page — cards,
   modals, inputs. **Don't** use `#FFFFFF` as a page background.
 - **Do** use `primary` as the single action colour and `accent` gold only for
-  prices/premium. **Don't** use the seed colours for text, buttons, links or
+  small labels and premium highlights, never a price. **Don't** use the seed colours for text, buttons, links or
   status — they live only in the seed shape (*Seed layer*, MEH-2833).
 - **Do** express state with opacity-on-cream + `fg-muted`. **Don't** add
   state-color tokens.

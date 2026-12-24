@@ -484,9 +484,9 @@ export default function ProducerSections({
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
-                  <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
+                  <p className="text-text font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
-                  <p className="text-gold-deep font-bold mt-1">{signatureFreeTextPrice}</p>
+                  <p className="text-text font-bold mt-1">{signatureFreeTextPrice}</p>
                 ) : null}
                 <ProductDietPills product={signatureProduct} t={t} />
               </div>
@@ -606,10 +606,10 @@ export default function ProducerSections({
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}
                       {numericPrice && (
-                        <p className="text-accent font-medium mt-1"><ProductPrice product={product} /></p>
+                        <p className="text-text font-medium mt-1"><ProductPrice product={product} /></p>
                       )}
                       {freeTextPrice && (
-                        <p className="text-accent font-medium mt-1">{freeTextPrice}</p>
+                        <p className="text-text font-medium mt-1">{freeTextPrice}</p>
                       )}
                       {/* PR #3974 (Sapir 31/10): the card on the listing shows
                           «צמחוני +4», and the page never said WHICH products

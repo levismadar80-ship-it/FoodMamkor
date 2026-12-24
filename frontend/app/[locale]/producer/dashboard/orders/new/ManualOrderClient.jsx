@@ -107,7 +107,7 @@ function ManualOrderForm({ producer }) {
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
                   {product.price_min != null && (
-                    <p className="text-sm text-accent font-medium mt-0.5"><ProductPrice product={product} /></p>
+                    <p className="text-sm text-text font-medium mt-0.5"><ProductPrice product={product} /></p>
                   )}
                 </div>
                 <div className="shrink-0">

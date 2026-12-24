@@ -141,7 +141,7 @@ export default function AdminGroupBuysPage() {
                     </div>
 
                     <div className="flex items-center gap-4 text-sm mb-3">
-                      <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
+                      <span className="font-bold text-text">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
                       <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
                       <span className="text-fg-muted">|</span>
                       <span className="text-fg-muted">
