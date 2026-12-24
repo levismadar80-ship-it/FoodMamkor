@@ -12011,7 +12011,7 @@
     "customer_3_after": "The customer's phone is confirmed by a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
     "owner_title": "What you get",
     "owner_wa_label": "When an order waits for approval: a WhatsApp message, and an email",
-    "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 3\nTotal to pay: ₪92\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
+    "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 2\nTotal to pay: ₪55\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
     "owner_wa_after": "The message is always signed “the Mehamakor team”, and it never asks for a password. Tap the link and sign in to the site as usual.",
     "owner_nav": "Sign in and tap “Orders”",
     "owner_nav_alt": "The top row of the business screen, with Orders",
@@ -12046,7 +12046,7 @@
         "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
       }
     },
-    "after_wa": "Hello, your order from Sample Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪92. Payment is made directly with the business, not through the site.",
+    "after_wa": "Hello, your order from Sample Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪55. Payment is made directly with the business, not through the site.",
     "setup_title": "Getting started: 5 steps",
     "setup_lead": "Sign in and tap “Orders” in the top row. A list of what's missing is waiting there, and every step you finish gets a check mark.",
     "see": "What you'll see:",
