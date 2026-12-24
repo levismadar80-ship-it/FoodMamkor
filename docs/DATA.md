@@ -786,7 +786,9 @@ notice, `notice_days` ahead.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
   offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
   `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
-  first notice has `must_choose: false`. After the last day,
+  first notice has `must_choose: false`; the `joiner_end` notice, sent by the
+  daily run after its last reduced month was charged, has `must_choose: true`
+  while `state` stays `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
 - 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
@@ -796,6 +798,34 @@ notice, `notice_days` ahead.
 - The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
   festival) ends the notices whose last day passed and queues reminders 14 and
   3 days before the end.
+
+**Monthly summary and reports (MEH-3180 stage 4, `services/billing_month.py`,
+`services/billing_report.py`).** Terms §11 «dispute»: a summary before every
+charge, and `dispute_days` to report a booking that did not take place.
+- The daily job (`billing-month-daily`, 09:20 Israel, not on Shabbat or a
+  festival, nothing while `BILLING_NOTICES_OPEN` is False) writes a statement for
+  every finished month a business in `active` / `unpaid` has none for, emails it,
+  and closes it (`due`) after the last day to report, once no report is open. A
+  month with nothing to pay is `nothing_due` and gets no email. A summary that did
+  not leave stays `draft`, is counted again and retried the next day. At the close,
+  bookings cancelled since the summary come off; the total never rises.
+- 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
+  summaries, newest first, drafts left out.
+- 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
+  the counted bookings: item, date, value, commission and the report on it. No
+  personal data. Another business's id answers 404.
+- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
+  (60/hour, verified email). Once per booking, while the summary is `sent` and
+  until `report_until`, included; 409 otherwise. The admin gets a line in the
+  morning email.
+- 🔒 `GET /admin/billing/statements?month=` (60/minute) → `{ month, statements,
+  reports }`; `reports` are the open ones of every month, oldest first.
+- 🔒 `POST /admin/billing/reports/{id}/answer` `{ accept, answer }` (60/minute) →
+  204. Accepting voids the ledger row and lowers the total; the owner gets the
+  answer by email either way.
+- 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
+  seen_total_agorot }` (60/minute) → 204. Only lowers, only while `sent`; a second
+  press carries the old total and gets 409.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -809,7 +839,8 @@ on `/admin/billing`.
 **Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
 business would owe for one month by terms §11: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
-pure calculation with no reader yet; it stores and charges nothing. The price
+pure calculation; `services/billing_month.py` stores its result and nothing
+charges by it yet. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
 the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
@@ -840,8 +871,8 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 ```
 
 **Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
-and state changes are written by the notice and track routes below; statements
-and adjustments have no writer yet.
+and state changes are written by the notice and track routes; statements and
+adjustments by the monthly summary and its reports (above).
 All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
 same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
