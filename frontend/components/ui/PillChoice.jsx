@@ -35,7 +35,7 @@ const MUTED = "bg-surface text-fg-muted border-dashed border-border";
 const TILE =
   "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
-const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
+const STRIP = "flex gap-1.5 overflow-x-auto snap-x scroll-px-0.5 p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
 // Equal columns for a list of like options (the times of a day): every pill is
 // as wide as its column, so the rows line up whatever the digits. A column is
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.

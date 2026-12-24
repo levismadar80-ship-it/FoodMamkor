@@ -73,8 +73,12 @@ export const HomeCategoryGrid = forwardRef(
               15/12, Wolt, phone first). Desktop had it as a lone pill in a row
               of its own above the tiles; the full pass of 15/12 found that row
               orphaned, so desktop now ends the tile row the same way. */}
+          {/* p-1 keeps a lit tile's ring inside the scrollport; scroll-px-1 makes the
+              row rest at scroll 0. Without it the snap pulled the row by those
+              4px, and Chrome counted a 254px jump when the HTML arrived in
+              pieces (e2e/flows/64). -mx-1: the tiles keep the page's edge. */}
           <div role="group" aria-label={t("producers.filters.category_label")}
-            className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            className="-mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-3 overflow-x-auto p-1 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
