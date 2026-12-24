@@ -56,6 +56,7 @@ from app.services.product_order_copy import (
     BUSINESS_SUBJECT,  # MEH-3691
     REPEAT_PRICE_BUSINESS,
     REPEAT_PRICE_BUYER,
+    REPEAT_PRICE_BUYER_LATE,
     REPEAT_PRICE_WHY_WAITING,
 )
 from app.services.product_order_menu import auto_confirms
@@ -225,6 +226,14 @@ def _line_key(line: ProductOrderItem) -> tuple[Any, ...]:
     return (line.product_id, line.variant_id, tuple(picks))
 
 
+def _agreed_apart(order: ProductOrder) -> bool:
+    """The two sides agreed on a sum other than its lines' prices (a proposal
+    the buyer accepted), or a weighed total was set: its lines do not say what
+    was paid."""
+    final: Any = order.final_total_agorot
+    return final is not None and int(final) != int(order.estimated_total_agorot)
+
+
 def _earlier_weeks(db: Session, order: ProductOrder) -> list[ProductOrder]:
     """The weeks to compare with: the approved ones, newest first, then the
     order the buyer sent herself. A week that expired or was declined at a new
@@ -249,24 +258,42 @@ def price_change(db: Session, order: ProductOrder) -> PriceChange | None:
     week, or None: nothing did, or there is no earlier week. The one rule the
     automatic approval and the emails share.
 
-    Unit prices and the fee are compared, never the orders' totals: a product
-    that ran out is taken off an order and lowers its total, not its price."""
+    This week's basket is priced twice, at the earlier unit prices and fee and
+    at today's; the earlier orders' own totals are not read: a product that ran
+    out lowers a total, not a price. Changes that cancel out leave the buyer
+    paying the same, so they are no change. A week agreed at a sum of its own
+    teaches no price (a one-time discount is not the new price), except a
+    weighed one, whose unit prices still hold."""
     if order.repeat_id is None:
         return None
     weeks = _earlier_weeks(db, order)
     if not weeks:
         return None
+    fee = int(order.delivery_fee_agorot or 0)
+    after = fee + sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in order.items)
+    weeks = [w for w in weeks if not _agreed_apart(w) or _weighed(w)]
     known: dict[tuple[Any, ...], int] = {}
     for week in weeks:
         for line in week.items:
             known.setdefault(_line_key(line), int(line.unit_price_agorot))
-    fee = int(order.delivery_fee_agorot or 0)
-    after = fee + sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in order.items)
     if any(_line_key(line) not in known for line in order.items):
         return PriceChange(before=None, after=after)
     old_fee = int(weeks[0].delivery_fee_agorot or 0)
     before = old_fee + sum(known[_line_key(ln)] * int(ln.qty) for ln in order.items)
     return None if before == after else PriceChange(before=before, after=after)
+
+
+def _weighed(order: ProductOrder) -> bool:
+    return any(line.price_is_estimate for line in order.items)
+
+
+def _buyer_line(db: Session, order: ProductOrder) -> str:
+    """Offers to cancel this week only while the buyer still can."""
+    from app.services import product_order_actions as actions  # import cycle
+
+    if actions.buyer_can_cancel(order, actions.cutoff_hours(db, order), utc_now()):
+        return REPEAT_PRICE_BUYER
+    return REPEAT_PRICE_BUYER_LATE
 
 
 def _told_on_sending(db: Session, order: ProductOrder) -> bool:
@@ -282,11 +309,11 @@ def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) ->
     """An order email's text with the changed price under its opening line, for
     the "buyer" or the "business"; unchanged when the price is."""
     change = price_change(db, order)
-    if change is None or change.before is None:
+    if change is None or change.before is None or _agreed_apart(order):
         return body
     if reader == "buyer" and _told_on_sending(db, order):
         return body
-    line = REPEAT_PRICE_BUYER if reader == "buyer" else REPEAT_PRICE_BUSINESS
+    line = _buyer_line(db, order) if reader == "buyer" else REPEAT_PRICE_BUSINESS
     line = line.format(
         before=shekels_text(change.before), after=shekels_text(change.after)
     )

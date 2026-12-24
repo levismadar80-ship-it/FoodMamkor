@@ -73,7 +73,13 @@ _SUM = " " + MARKET.currency_symbol
 REPEAT_PRICE_BUYER = (
     "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
     "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה את ההזמנה של השבוע, "
-    "או לעצור את ההזמנה הקבועה."
+    "או לעצור את ההזמנה הקבועה מהשבוע הבא."
+)
+# Approved, and the business's cancellation time has passed.
+REPEAT_PRICE_BUYER_LATE = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "את ההזמנה של השבוע כבר אי אפשר לבטל באתר. אם הסכום לא מתאים לכם, "
+    "אפשר לעצור בעמוד ההזמנה את ההזמנה הקבועה מהשבוע הבא."
 )
 REPEAT_PRICE_BUSINESS = (
     "זו הזמנה קבועה, והסכום שלה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + "."

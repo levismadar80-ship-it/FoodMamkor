@@ -16,7 +16,11 @@ import uuid
 
 import pytest
 
-from app.models.product_orders import ProductOrderEvent, ProductOrderNotification
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProductOrderEvent,
+    ProductOrderNotification,
+)
 from app.services import order_destination_outbox as copies
 from app.services import product_order_outbox as outbox
 from app.services import product_order_repeat as rep
@@ -103,6 +107,28 @@ def test_once_the_business_approved_the_new_price_weeks_go_on(client, db, flag_o
     apply_transition(db, _next_week(db, shop), "confirmed", Actor("business"))
     db.commit()
     assert _next_week(db, shop).status == "confirmed"
+
+
+def test_an_agreed_discount_does_not_teach_the_new_price(client, db, flag_on, sent):  # noqa: F811
+    """The buyer said yes to 56 once, not to 60 every week after it."""
+    shop = _auto_shop(db)
+    _started(client, db, shop, sent)
+    _price(db, shop.bread, 30)
+    week = _next_week(db, shop)
+    apply_transition(db, week, "confirmed", Actor("business"))
+    _changed(db, week, final_total_agorot=5600)
+    after = _next_week(db, shop)
+    assert after.status == "pending"
+    change = rep.price_change(db, after)
+    assert (change.before, change.after) == (5600, 6000)
+
+
+def test_a_first_order_at_an_agreed_sum_leaves_no_known_price(client, db, flag_on, sent):  # noqa: F811
+    shop = _auto_shop(db)
+    _changed(db, _started(client, db, shop, sent), final_total_agorot=5000)
+    made = _next_week(db, shop)
+    assert made.status == "pending"
+    assert rep.price_change(db, made).before is None
 
 
 def _changed(db, order, **over):
@@ -226,6 +252,27 @@ def test_approved_before_the_first_email_still_tells_the_buyer(client, db, flag_
     mails = _mails(db, monkeypatch, made)
     assert not any("נשלחה" in subject for subject in mails)
     assert "השתנה מ-56 ₪ ל-60 ₪." in _one(mails, "ההזמנה אושרה")
+
+
+@pytest.mark.parametrize(
+    ("over", "hours", "told", "offered"),
+    [({}, 168, True, False), ({"final_total_agorot": 5600}, 0, False, False)],
+    ids=["too-late-to-cancel", "agreed-at-the-old-sum"],
+)
+def test_the_approved_email_says_only_what_holds(  # noqa: PLR0913
+    client, db, flag_on, sent, monkeypatch, over, hours, told, offered  # noqa: F811
+):
+    _verified(db)
+    shop = _auto_shop(db)
+    _started(client, db, shop, sent)
+    _price(db, shop.bread, 30)
+    made = _next_week(db, shop)
+    apply_transition(db, made, "confirmed", Actor("business"))
+    db.get(ProducerOrderSettings, shop.producer.id).cancel_cutoff_hours = hours
+    _changed(db, made, **over)
+    body = _one(_mails(db, monkeypatch, made), "ההזמנה אושרה")
+    assert ("השתנה מ-56 ₪ ל-60 ₪." in body) is told
+    assert ("אפשר לבטל בעמוד ההזמנה" in body) is offered
 
 
 def test_the_buyer_is_told_once(client, db, flag_on, sent, monkeypatch):  # noqa: F811

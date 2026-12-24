@@ -12633,7 +12633,7 @@
   },
   "order_repeat": {
     "sheet_label": "Order this again every week",
-    "sheet_hint": "Every {day} at {time}. If the price changes, we'll email you. You can stop any time.",
+    "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",
     "status_active": "Weekly order: every {day} at {time}. Next week's order is sent to the business after this week's time.",
     "status_stopped": "The weekly order was stopped. No new order will be sent from it.",
