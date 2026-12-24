@@ -32,6 +32,8 @@ REPO = "levismadar80-ship-it/foodmamkor"
 SHOTS = os.environ.get("REVIEWER_EVAL_SHOTS", "/mnt/project-files/reviewer-eval/shots")
 BINARY = re.compile(r"\.(png|jpe?g|webp|gif|ico|woff2?|ttf|mp4|pdf|zip)$", re.I)
 COMMANDS = ".claude/commands"
+# Lines about the first review, not lines about a business's customer reviews or a preview.
+FIRST_REVIEW = re.compile(r"\breviewer\b|\brule[- ]5a\b|adversarial|\bfable\b|\bsonnet\b|\breview (?:found|round|finding)", re.I)
 
 
 def read(*parts):
@@ -58,8 +60,14 @@ def summary_of(body):
     m = re.search(r"^#+ *(?:Summary|What)\b.*?\n(.*?)(?=^#+ |\Z)", body.replace("\r", ""), re.S | re.M)
     if not m:
         raise ValueError("no Summary or What section: add the case by hand")
-    lines = [ln for ln in m.group(1).splitlines() if not re.search(r"review|adversarial|fable|sonnet", ln, re.I)]
+    lines = [ln for ln in m.group(1).splitlines() if not FIRST_REVIEW.search(ln)]
     return "\n".join(lines).strip()
+
+
+def tells_answer(case, text):
+    """True when a brief holds the start of the answer, or a phrase the answer quotes."""
+    answer = case.get("answer", "")
+    return any(p in text for p in [answer[:40], *re.findall(r"«([^»]{8,})»", answer)] if p)
 
 
 def variants(files):
@@ -122,7 +130,7 @@ def prepare_code(case, folder):
     if not head.startswith(case["head"]):
         raise ValueError(f"{case['id']}: the pull request's head moved from {case['head']}")
     tree = os.path.join(folder, "tree")
-    os.makedirs(tree)
+    os.makedirs(tree, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".tgz") as tmp:
         tmp.write(gh(f"tarball/{head}"))
         tmp.flush()
@@ -160,11 +168,14 @@ def prepare(out, names):
     os.makedirs(out, exist_ok=True)
     for case in chosen:
         folder = os.path.join(out, case["id"])
-        if os.path.exists(os.path.join(folder, "brief.md")):
-            print(f"{case['id']}: already prepared")
+        if any(os.path.exists(os.path.join(folder, f)) for f in ("findings.md", "answer.json")):
+            print(f"{case['id']}: already reviewed, left as it is. Use a new folder to run it again")
             continue
-        os.makedirs(folder)
+        # Built again each time: an old brief would measure the checklist as it was.
+        os.makedirs(folder, exist_ok=True)
         text = (prepare_code if case["type"] == "code" else prepare_visual)(case, folder)
+        if tells_answer(case, text):
+            sys.exit(f"{case['id']}: the brief gives away the answer; fix the case or summary_of()")
         with open(os.path.join(folder, "brief.md"), "w", encoding="utf-8") as f:
             f.write(text)
         print(f"{case['id']}: {folder}/brief.md ({len(text)} characters)")
@@ -174,14 +185,17 @@ def self_test():
     body = "<!-- x -->\n## Summary\n\nAdds a row.\nReviewer: fresh Sonnet found X\n\n## Rule 5a\nthe answer\n"
     checks = {
         "the first review never reaches the brief": summary_of(body) == "Adds a row.",
+        "a line on customer reviews stays": summary_of("## What\nRating from 3 reviews, in the preview\n") == "Rating from 3 reviews, in the preview",
         "the rule paragraph is found": "fresh reviewer" in rule_5a().replace("\n", " "),
         "ids are unique": len({c["id"] for c in cases()}) == len(cases()),
         "a clean case has no answer, every other has one": all(("answer" in c) == (c["set"] != "clean") for c in cases()),
         "a service gets the errors checklist": variants(["backend/app/services/a.py"]) == ["errors"],
         "a page gets no variant": variants(["frontend/app/[locale]/about/page.js"]) == [],
     }
-    leaked = [c["id"] for c in cases() if c.get("answer") and c["answer"][:40] in code_brief("/x", "t", "b", [])]
-    checks["no answer in a brief"] = not leaked
+    leaky = {"answer": "The count is stuck to the word: «הכל5 ועוד»."}
+    checks["a brief that tells the answer is seen"] = (
+        tells_answer(leaky, "it shows «הכל5 ועוד»") and tells_answer(leaky, leaky["answer"]) and not tells_answer(leaky, "chips"))
+    checks["no case text tells its answer"] = not any(tells_answer(c, c.get("body", "") + code_brief("/x", "t", "b", [])) for c in cases())
     for name, ok in checks.items():
         print(f"  [{'ok' if ok else 'XX'}] {name}")
     return 0 if all(checks.values()) else 1

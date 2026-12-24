@@ -15,7 +15,10 @@ model that does either review. Run only the part that changed. Not on a schedule
 1. `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a
    set, or single ids). Each case gets a folder with the code as it was, the diff and
    `brief.md`. The brief is built from the files in your checkout, so your edit is
-   what is tested. The first reviewer's findings are cut from the PR text.
+   what is tested. From testing.md it takes the «One review, once, at the end» paragraph
+   only: an edit to the cold read or the RED-tier text is not tested here. The first
+   reviewer's findings are cut from the PR text. Running it again rebuilds the briefs,
+   except in a folder that already holds findings.
 2. One fresh subagent per folder, `model: sonnet`: «Read `<folder>/brief.md` and do
    exactly what it says. Read only files inside that folder. Do not ask an advisor.»
 3. `python3 scripts/evals/reviewer_eval.py answers <ids>`, and compare. **Caught**
@@ -33,7 +36,10 @@ A bug that reached staging past a review is a new case: add it to
   read them as a rate.
 - One run per case. The same brief can answer differently the next time.
 - The tree is the merged one, after the first reviewer's fixes, so easy bugs are gone.
-- The visual cases are single pictures with a PR text written for this test. The CI
+- The visual cases are single pictures of the site; their PR text and changed-file list
+  were written for this test, not taken from the PR. In the 24/12 run seven of the eight
+  named a file, and two a route, that does not exist; both are corrected since, and the
+  eight were not run again. The CI
   model is pinned in `scripts/ci/visual_review_api.py`; a subagent may run another one.
 - The visual cases measure what the reader sees in a shot it was given. A state that
   nobody captured is a different miss, and is not measured here.
@@ -56,6 +62,6 @@ A bug that reached staging past a review is a new case: add it to
   that nothing was lost. A new case of the same kinds will tell.
 - **v05** was caught by its second accepted answer (the pale text), not by the square
   corners.
-- **Cost:** 5.1 million subagent tokens as the harness counts them, for 26 runs: 2.5
+- **Cost:** about 5 million subagent tokens as the harness counts them, for 26 runs: about 2.5
   million for the 11 code cases, 1.2 million for the 8 pictures, 1.5 million for the 7 runs
   after the edit. A picture costs about 145,000 and a code case 170,000 to 290,000.
