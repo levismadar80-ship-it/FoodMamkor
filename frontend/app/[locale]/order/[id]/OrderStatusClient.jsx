@@ -376,6 +376,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {/* MEH-4467: the deadline the sheet named is said again after sending. */}
+      {view.cancel === "cancel" && order.cancel_until && (
+        <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
+          {t("cancel_until", { cutoff: `${dayLabel(order.cancel_until, locale)} ${hhmm(order.cancel_until)}` })}
+        </p>
+      )}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
         <div className="flex flex-wrap gap-3" data-testid="order-actions">
           {canChangeOrder(order) && (

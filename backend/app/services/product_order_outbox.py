@@ -73,6 +73,7 @@ from app.services.product_order_copy import (  # MEH-4467
     CLOSED_EMAIL,
     CLOSED_LINK_LINE,
     CLOSED_NOTE_LINE,
+    CANCEL_UNTIL_LINE,
     CONFIRMED_BODY,
     CONFIRMED_SUBJECT,
     CUSTOM_NEW_BODY,
@@ -1047,6 +1048,16 @@ def _closed_email(
     )
 
 
+def _cancel_line(db: Session, order: ProductOrder) -> str:
+    """«אפשר לבטל עד …»; "" once the deadline has passed."""
+    from app.services.product_order_actions import cancel_until, cutoff_hours  # cycle
+    until = cancel_until(order, cutoff_hours(db, order), utc_now())
+    if until is None:
+        return ""
+    at = as_utc(until)
+    return CANCEL_UNTIL_LINE.format(cutoff=f"{_day(at)} {_hhmm(at)}")
+
+
 def _confirmed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -1065,6 +1076,7 @@ def _confirmed_email(
     body = CONFIRMED_BODY.format(
         business_name=name,
         facts=order_facts(order, pickup_place(db, order)),
+        cancel=_cancel_line(db, order),
         link=link,
         seller=seller,
     )

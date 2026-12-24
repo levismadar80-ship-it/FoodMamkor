@@ -59,8 +59,9 @@ REVIEW_REQUEST_BODY = (
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה.\n{facts}פרטי ההזמנה: {link}\n\n{seller}"
+    "{business_name} אישרו את ההזמנה.\n{facts}{cancel}פרטי ההזמנה: {link}\n\n{seller}"
 )
+CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 

@@ -8,8 +8,11 @@ order, not only before it (Consumer Protection Law §14ג: a written record).
   template's text cannot change without a new Meta approval.
 """
 
+from datetime import timedelta
+
 from app.models.product_orders import ProducerOrderSettings, ProductOrderNotification
 from app.services import product_order_outbox as outbox
+from app.services.product_order_actions import cancel_until
 from app.services.product_order_state import Actor, apply_transition
 from app.services.product_order_views import buyer_view
 from tests.conftest import make_user
@@ -107,3 +110,33 @@ def test_a_business_with_no_number_shows_none_on_the_order_page(db):
     db.commit()
     order = due_order(db, shop, "confirmed")
     assert buyer_view(db, order)["seller_id_number"] is None
+
+
+# MEH-4467: the cancel deadline is said again after sending.
+def test_the_confirmation_email_and_page_say_until_when_to_cancel(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    buyer = make_user(db, email="until-4467@example.com")
+    order = due_order(db, shop, "confirmed", user_id=buyer.id)
+    owe_now(db, order, *CONFIRMED_EMAIL)
+    outbox.dispatch_due(db)
+    assert "אפשר לבטל עד " in wire.mail[0][2]
+    view = buyer_view(db, order)
+    assert view["cancel_until"] is not None
+    assert view["cancel_until"] <= order.slot_start
+
+
+def test_no_deadline_once_packed_or_past(db):
+    shop = Shop(db)
+    order = due_order(db, shop, "confirmed")
+    start = order.slot_start
+    assert cancel_until(order, 2, start - timedelta(hours=3)) == start - timedelta(hours=2)
+    assert cancel_until(order, 2, start - timedelta(hours=1)) is None
+    order.status = "ready"
+    assert cancel_until(order, 2, start - timedelta(hours=3)) is None
+    order.status = "change_proposed"
+    order.proposed_slot_start = start + timedelta(days=1)
+    assert cancel_until(order, 2, start) == start + timedelta(hours=22)
+    order.time_coordinated, order.handover_start = True, None
+    assert cancel_until(order, 2, start) is None
+    db.rollback()

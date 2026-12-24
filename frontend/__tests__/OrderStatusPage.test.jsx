@@ -511,3 +511,19 @@ describe("a custom request (MEH-4389)", () => {
     expect(document.body.textContent).toContain("320\u00A0₪");
   });
 });
+
+// MEH-4467: the cancel deadline is said again after sending.
+describe("until when to cancel", () => {
+  it("shows the server's deadline on an open order, and on a proposed change", () => {
+    show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11 09:00.");
+  });
+
+  it("no line without a deadline, or once it can no longer be cancelled", () => {
+    show(order({ status: "confirmed", cancel_until: null }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+    cleanup();
+    show(order({ status: "confirmed", can_cancel: false, cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+  });
+});
