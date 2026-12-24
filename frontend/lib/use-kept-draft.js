@@ -24,6 +24,9 @@ import { onSignOut } from "@/lib/sign-out-cleanup";
 const drafts = new Map();
 // `from` of a draft whose form decides by itself what of it to use.
 const BY_FORM = "";
+/** Which open form keeps under a key: the last one opened.
+ * @type {Map<string, object>} */
+const holders = new Map();
 // Counts sign-outs: a form still open from before one no longer keeps.
 let round = 0;
 
@@ -72,24 +75,32 @@ export function useKeptDraft(key, start) {
   });
   // The newest value, so two changes in one event both count.
   const latest = useRef(value);
-  // The key whose text was sent or dropped: a photo or an AI answer that
-  // arrives after that must not bring the text back.
-  const dropped = useRef(/** @type {string | null} */ (null));
+  const dropped = useRef(false);
+  // A photo or an AI answer can arrive after the text was sent or dropped, or
+  // after the form was opened again: only the key's holder still keeps.
+  const [self] = useState(() => ({}));
   const set = useCallback((/** @type {any} */ change) => {
     latest.current = typeof change === "function" ? change(latest.current) : change;
-    if (dropped.current !== key && opened === round) drafts.set(key, { from, by, value: latest.current });
+    if (holders.get(key) === self && opened === round) drafts.set(key, { from, by, value: latest.current });
     setValue(latest.current);
-  }, [key, from, by, opened]);
+  }, [key, from, by, opened, self]);
   const forget = useCallback(() => {
-    dropped.current = key;
+    dropped.current = true;
+    holders.delete(key);
     drafts.delete(key);
   }, [key]);
+  useEffect(() => {
+    holders.set(key, self);
+    // A guest who signed in: from now on the text is hers alone.
+    const mine = drafts.get(key);
+    if (mine && mine.by === null) drafts.set(key, { ...mine, by });
+  }, [key, self, by]);
   // Next keeps a page she left alive (cacheComponents): coming back to it must
   // not show the text she sent or dropped.
   useEffect(() => {
-    dropped.current = null;
+    dropped.current = false;
     return () => {
-      if (dropped.current === null) return;
+      if (!dropped.current) return;
       latest.current = blank;
       setValue(blank);
     };

@@ -111,6 +111,22 @@ describe("a text that must not come back", () => {
     expect(open("a", { title: "", photo: "" }).result.current[0]).toEqual({ title: "עוגה", photo: "url" });
   });
 
+  it("a photo from the first opening, after the second one was sent or typed in", () => {
+    const old = open("a", { title: "", photo: "" });
+    act(() => old.result.current[1]((v) => ({ ...v, title: "ישן" })));
+    old.unmount();
+    const again = open("a", { title: "", photo: "" });
+    act(() => again.result.current[1]((v) => ({ ...v, title: "חדש" })));
+    act(() => old.result.current[1]((v) => ({ ...v, photo: "url" })));
+    again.unmount();
+    const third = open("a", { title: "", photo: "" });
+    expect(third.result.current[0].title).toBe("חדש");
+    act(() => third.result.current[2]());
+    act(() => old.result.current[1]((v) => ({ ...v, photo: "url" })));
+    third.unmount();
+    expect(open("a", { title: "", photo: "" }).result.current[0].title).toBe("");
+  });
+
   it("a change that lands after sign-out", () => {
     session.user = { id: "u1" };
     const view = open("a", "");
@@ -142,7 +158,11 @@ describe("a text that must not come back", () => {
     act(() => view.result.current[1]("x"));
     view.unmount();
     session.user = { id: "u1" };
-    expect(open("a", "").result.current[0]).toBe("x");
+    const hers = open("a", "");
+    expect(hers.result.current[0]).toBe("x");
+    hers.unmount();
+    session.user = { id: "u2" };
+    expect(open("a", "").result.current[0]).toBe("");
   });
 
   it("a page Next kept alive comes back empty after «ביטול», and keeps again", () => {

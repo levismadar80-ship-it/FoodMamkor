@@ -98,10 +98,12 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     setError("");
     try {
       const stored = await saveGroup(storedId, groupBodyFrom(draft, sizes));
-      forgetDraft();
+      if (!storedId) forgetDraft(); // from here on it is that group's text, not a new one's
       setStoredId(stored.id);
       onStored(stored);
-      onSaved(await linkGroup(stored.id, draft.productIds));
+      const linked = await linkGroup(stored.id, draft.productIds);
+      forgetDraft();
+      onSaved(linked);
       showToast.success(t("saved"));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));
