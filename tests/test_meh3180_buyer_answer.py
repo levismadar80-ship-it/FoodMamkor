@@ -304,25 +304,71 @@ def test_a_guest_or_a_closed_switch_owes_no_email(db, regular_user, monkeypatch)
     assert notices(db, marked(db, regular_user)) == []
 
 
-@pytest.mark.parametrize("why", ["undone", "contested"])
+def test_an_undone_mark_owes_no_email_and_a_later_mark_owes_its_own(db, regular_user):
+    order = marked(db, regular_user)
+    # The first one was already skipped when the business marks again.
+    make_due(db, order).outcome = "skipped"
+    db.commit()
+    actions.business_undo_no_show(db, order.id, BUSINESS)
+    db.commit()
+    assert notices(db, order) == []
+    actions.business_no_show(db, order.id, BUSINESS)
+    db.commit()
+    (row,) = notices(db, order)
+    assert row.outcome == "pending" and row.send_after > utc_now()
+
+
+def test_an_email_already_sent_is_not_sent_again(db, regular_user):
+    order = marked(db, regular_user)
+    row = make_due(db, order)
+    row.outcome, row.sent_at = "sent", utc_now()
+    db.commit()
+    actions.business_undo_no_show(db, order.id, BUSINESS)
+    db.commit()
+    actions.business_no_show(db, order.id, BUSINESS)
+    db.commit()
+    assert [n.outcome for n in notices(db, order)] == ["sent"]
+
+
+@pytest.mark.parametrize("why", ["contested", "switched off"])
 def test_no_email_about_a_mark_already_answered(db, regular_user, monkeypatch, why):
     wire = Wire(monkeypatch)
     order = marked(db, regular_user)
-    if why == "undone":
-        actions.business_undo_no_show(db, order.id, BUSINESS)
-    else:
+    if why == "contested":
         buyer_answer.record_answer(db, order.id, "came")
+    else:
+        monkeypatch.setattr(pricing, "BUYER_REPORTS_OPEN", False)
     make_due(db, order)
     outbox.dispatch_due(db)
     assert wire.mail == []
 
 
+@pytest.mark.parametrize("answer", OPTIONS["after"])
+def test_an_answer_given_before_the_mark_stays_private(client, db, flag_on, answer):
+    """The page promised «בית העסק לא רואה את התשובה»; a business must not
+    learn it by marking «לא הגיע»."""
+    shop = Shop(db)
+    order = ended_order(db, shop, "confirmed")
+    assert say(client, order, answer).status_code == 200
+    actions.business_no_show(db, order.id, BUSINESS)
+    db.commit()
+    assert business_order(client, shop, order)["buyer_says_came"] is False
+    counted = db.query(ProductOrder).filter(
+        ProductOrder.id == order.id, buyer_answer.uncontested()
+    )
+    assert counted.count() == 1
+    assert read(client, order)["buyer_answer"] is None  # she is asked again
+    assert say(client, order, "came").status_code == 200
+    assert business_order(client, shop, order)["buyer_says_came"] is True
+
+
+@pytest.mark.parametrize("answer", ["received", "not_received"])
 def test_what_she_said_before_the_mark_does_not_silence_it(
-    db, regular_user, monkeypatch
+    db, regular_user, monkeypatch, answer
 ):
     wire = Wire(monkeypatch)
     order = marked(db, regular_user, mark=False)
-    buyer_answer.record_answer(db, order.id, "not_received")
+    buyer_answer.record_answer(db, order.id, answer)
     actions.business_no_show(db, order.id, BUSINESS)
     make_due(db, order)
     outbox.dispatch_due(db)

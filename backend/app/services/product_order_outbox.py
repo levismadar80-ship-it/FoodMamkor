@@ -302,6 +302,17 @@ def _owe_no_show(db: Session, order: ProductOrder, now: datetime) -> None:
         _owe(db, order, "no_show_email", ("email",), now + NO_SHOW_EMAIL_AFTER)
 
 
+def forget_no_show(db: Session, order: ProductOrder) -> None:
+    """The mark was undone: its email is not owed, and a later mark owes a new
+    one an hour after itself (one row per order and kind). One that was already
+    sent stays: she knows, and the page says the rest."""
+    db.query(ProductOrderNotification).filter(
+        ProductOrderNotification.order_id == order.id,
+        ProductOrderNotification.kind == "no_show_email",
+        ProductOrderNotification.outcome != "sent",
+    ).delete(synchronize_session=False)
+
+
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     db: Session,
     order: ProductOrder,
@@ -1077,6 +1088,8 @@ def _no_show_email(
     from app.services.product_order_buyer_answer import contests_no_show
     from app.services.product_order_create import NO_SHOW_LIMIT, NO_SHOW_WINDOW
 
+    if not pricing.BUYER_REPORTS_OPEN:  # closed since the mark
+        return "switched_off"
     if contests_no_show(order):
         return "answered"
     address, link = _buyer_address(buyer), buyer_link(order)

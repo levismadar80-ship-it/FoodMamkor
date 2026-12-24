@@ -24,10 +24,13 @@ const ASK = new Map([
   ["cancelled", "ask_cancelled"],
 ]);
 
+const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
+
 /** @param {{ order: any, busy: boolean, onAnswer: (answer: string) => Promise<boolean> }} props */
 export default function OrderAnswer({ order, busy, onAnswer }) {
   const t = useTranslations("order_status.answer");
   const [changing, setChanging] = useState(false);
+  const [answered, setAnswered] = useState(false);
   /** @type {string[]} */
   const options = order.answer_options ?? [];
   if (options.length === 0) return null;
@@ -36,7 +39,8 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
   if (said && !changing) {
     return (
       <div className="space-y-2" data-testid="order-answer-said">
-        <p role="status" className="text-text">
+        {/* The buttons it replaces held the focus. */}
+        <p ref={answered ? focusIt : null} tabIndex={-1} role="status" className="text-text">
           {t(noShow && options.includes(said) ? "said_no_show" : `said_${said}`)}
         </p>
         {/* One answer only, already given: nothing to change it to. */}
@@ -49,7 +53,9 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
     );
   }
   const pick = async (/** @type {string} */ answer) => {
-    if (await onAnswer(answer)) setChanging(false);
+    if (!(await onAnswer(answer))) return;
+    setAnswered(true);
+    setChanging(false);
   };
   return (
     <div className="space-y-3" role="group" aria-labelledby="order-answer-ask" data-testid="order-answer">

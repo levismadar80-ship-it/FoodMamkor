@@ -21,7 +21,7 @@ History:  MEH-3180 (Sapir, 24/12/2026)
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, or_
@@ -90,8 +90,23 @@ def record_answer(db: Session, order_id: Any, answer: str) -> ProductOrder:
     return order
 
 
+def standing_answer(order: ProductOrder) -> str | None:
+    """Her answer, unless «לא הגיע» was marked after she gave it. That one
+    answered another question, and the page told her the business would not see
+    it: it must neither contest the mark nor stand in for a new answer."""
+    if order.buyer_answer is None:
+        return None
+    if str(order.status) == "no_show" and order.closed_at is not None:
+        said_at, marked_at = order.buyer_answer_at, order.closed_at
+        if as_utc(cast(datetime, said_at)) < as_utc(cast(datetime, marked_at)):
+            return None
+    return str(order.buyer_answer)
+
+
 def contests_no_show(order: ProductOrder) -> bool:
-    return str(order.status) == "no_show" and order.buyer_answer in CONTESTS_NO_SHOW
+    return str(order.status) == "no_show" and (
+        standing_answer(order) in CONTESTS_NO_SHOW
+    )
 
 
 def uncontested() -> ColumnElement[bool]:
@@ -99,4 +114,5 @@ def uncontested() -> ColumnElement[bool]:
     return or_(
         ProductOrder.buyer_answer.is_(None),
         ProductOrder.buyer_answer.notin_(CONTESTS_NO_SHOW),
+        ProductOrder.buyer_answer_at < ProductOrder.closed_at,
     )

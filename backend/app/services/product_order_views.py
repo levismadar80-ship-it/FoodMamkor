@@ -38,6 +38,7 @@ from app.services.product_order_actions import buyer_can_cancel
 from app.services.product_order_buyer_answer import (  # MEH-3180
     answer_options,
     contests_no_show,
+    standing_answer,
 )
 from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
@@ -360,7 +361,7 @@ class _BuyerFacts:
             "answer_options": answer_options(
                 order, self.closing.get(order.id), utc_now()
             ),
-            "buyer_answer": order.buyer_answer,
+            "buyer_answer": standing_answer(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "prepay_link": link,  # MEH-4199
