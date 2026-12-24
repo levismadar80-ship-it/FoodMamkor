@@ -105,7 +105,7 @@ export default function ManageEventsPage() {
       id: ev.id,
       url: `/events/${ev.id}`,
       message: t("toast_deleted"),
-      failed: t("action_error"),
+      failed: t("toast_delete_error"),
       after: () => setItems((list) => list.filter((other) => other.id !== ev.id)),
     });
   };

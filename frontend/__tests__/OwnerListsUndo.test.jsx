@@ -25,8 +25,8 @@ const three = (over = {}) => ["ראשון", "שני", "שלישי"].map((title, 
 
 const SCREENS = {
   recipes: { page: () => import("@/app/[locale]/producer/dashboard/recipes/page"), read: "/producers/me/recipes", url: "/producers/me/recipes/r2", toast: he.recipes.dashboard.toast_deleted, failed: he.recipes.dashboard.toast_delete_error },
-  events: { page: () => import("@/app/[locale]/producer/dashboard/events/page"), read: "/events/mine", url: "/events/r2", toast: OWNER.manage_events.toast_deleted, failed: OWNER.manage_events.action_error },
-  experiences: { page: () => import("@/app/[locale]/producer/dashboard/experiences/page"), read: "/experiences/mine", url: "/experiences/r2", toast: OWNER.manage_experiences.toast_deleted, failed: OWNER.manage_experiences.action_error },
+  events: { page: () => import("@/app/[locale]/producer/dashboard/events/page"), read: "/events/mine", url: "/events/r2", toast: OWNER.manage_events.toast_deleted, failed: OWNER.manage_events.toast_delete_error },
+  experiences: { page: () => import("@/app/[locale]/producer/dashboard/experiences/page"), read: "/experiences/mine", url: "/experiences/r2", toast: OWNER.manage_experiences.toast_deleted, failed: OWNER.manage_experiences.toast_delete_error },
 };
 
 const tick = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });

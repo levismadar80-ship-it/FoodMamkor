@@ -200,7 +200,7 @@ export default function ManageExperiencesPage() {
       id: ex.id,
       url: `/experiences/${ex.id}`,
       message: t("toast_deleted"),
-      failed: t("action_error"),
+      failed: t("toast_delete_error"),
       after: () => setItems((list) => list.filter((other) => other.id !== ex.id)),
     });
   };
