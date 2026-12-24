@@ -11,70 +11,39 @@ import { hydrated } from "./_hydrated";
  *           **Chunk D of 4.**
  * Does NOT: cover journey A (flows/29, merged), C (flows/30, merged), or B
  *           (Google OAuth — BLOCKED on a convention decision, see below).
- *           Does NOT assert the after-sign-in replay actually saves — that
- *           half is `covered-by-stub` and is NOT counted as covered (§stub
- *           boundary below).
+ *           The move of a guest's saves into the account (D3c) is
+ *           `covered-by-stub`: it proves nothing about obtaining a session
+ *           (§stub boundary below).
  * Touches:  GET/POST/DELETE /api/users/me/favorites*, GET /api/auth/me — all
  *           intercepted, none reached. The producer FEED is real
  *           (`pickProducer` → GET /api/producers), so the cards under test are
  *           real rows. No storageState fixture and no DEMO_* secret, so this
  *           runs on the default CI target — same posture as chunks A and C.
  * Related:  components/FavoriteButton.jsx (detail surface),
- *           components/ProducerCard.jsx:65-160 (CardHeart, card surface),
+ *           components/CardHeart.jsx (card surface),
  *           lib/favorites-cache.js (the SHARED cache both subscribe to),
- *           lib/pending-action.js + lib/post-login-action.js (two guest-intent
- *           stores — see the note on parallel mechanisms below),
+ *           lib/guest-favorites.js + lib/guest-favorites-merge.js (a guest's
+ *           saves in the browser, and their move to the account),
  *           app/[locale]/favorites/FavoritesClient.jsx.
- * History:  MEH-215 (creation, chunk D).
+ * History:  MEH-215 (creation, chunk D). MEH-4785 (a guest saves without an
+ *           account; D3 rewritten).
  *
- * ── D3 WAS CONVERTED. Read this before "fixing" it to match the card ────────
+ * ── D3: a guest's heart saves in the browser (MEH-4785) ─────────────────────
  *
- * The card's D3 says: logged out → tap ❤️ → redirect to
- * `/login?return_to=/producers` → after signing in, return and the favourite
- * is saved. **That flow was removed deliberately by MEH-1334** and asserting
- * it would red this spec against correct code. Recorded on the card
- * (comment, 12/08) before this file was written, so the next session does not
- * re-derive it.
- *
- * What the code does today, and it differs BY SURFACE — which is why D3 is two
- * tests and not one generalised "guest click":
- *
- *   CardHeart      (ProducerCard.jsx:100-112)  → a TOAST carrying a
- *                                                `/login?redirect=<path>` CTA.
- *                                                Intent → `post_login_action`.
- *   FavoriteButton (FavoriteButton.jsx:104-108) → an in-place
- *                                                `LoginPromptModal`.
- *                                                Intent → `pending_action`.
- *
- * Neither NAVIGATES on the tap, and neither calls the API. The card's
- * "redirect" premise is half-right for the card surface only: the `?redirect=`
- * URL exists, but as a link inside a toast the user may ignore.
- *
- * ── Two parallel mechanisms own "finish the guest's save" (reported, not fixed)
- *
- * `post_login_action` (drained by `replayPostLoginAction`, auth-context.js:32)
- * and `pending_action` (drained by FavoriteButton's own effect,
- * FavoriteButton.jsx:93-101) are separate stores with separate keys and
- * separate drains. They do not clobber each other, and a tap on ONE surface
- * replays exactly once — which is what D3 asserts here.
- *
- * The residual risk this spec does NOT cover: a guest who taps BOTH surfaces
- * for the same producer arms both stores, and "exactly once" then rests on an
- * ordering guard — the replay calls `setFavoritedLocal(id, true)` and
- * FavoriteButton's effect skips its toggle only if `isFavoritedCache(id)`
- * already reads true. Lose that race and one intent becomes two POSTs.
- * Asserting it needs the mocked-sign-in convention chunk B is blocked on, so
- * it is stated here and reported on the card rather than half-tested.
+ * The card's D3 said: logged out → tap → /login → back, saved. MEH-1334
+ * replaced the redirect with a sign-in prompt, and MEH-4785 removed the wall:
+ * both hearts (CardHeart, FavoriteButton) keep a guest's businesses in
+ * localStorage, /favorites lists them, and signing in moves them to the
+ * account. The sign-in prompt stays for a browser that keeps nothing; that
+ * case is in __tests__/GuestFavorites.test.jsx and flows/36.
  *
  * ── Stub boundary (ORDERS §1.5) ─────────────────────────────────────────────
  *
  * Every authenticated test below is signed in by STUB: a token written to
  * localStorage plus a mocked `/auth/me`. That is `covered-by-stub` — it
  * proves the favourites surfaces behave correctly GIVEN a session, and proves
- * nothing about obtaining one (chunk C owns that). The after-sign-in replay
- * is not exercised at all: D3 stops at the boundary — intent persisted, prompt
- * shown, zero API calls — and the replay itself stays uncovered until B's
- * convention is ratified by Sapir.
+ * nothing about obtaining one (chunk C owns that). D3c signs in the same way:
+ * the token is written between two loads of the same browser.
  *
  * ── Every D checkbox gets a verdict. Nothing is silently dropped ────────────
  *
@@ -97,10 +66,10 @@ import { hydrated } from "./_hydrated";
  *                                           cache. Fixed under MEH-2034; the
  *                                           count is now asserted live AND
  *                                           after a reload (removal persists).
- *  D3  guest tap → prompt, nothing saved    covered, BOTH surfaces
- *  D3  intent survives for after sign-in    covered (the STORE is asserted)
- *  D3  after signing in it is saved         **covered-by-stub → NOT COUNTED.**
- *                                           Boundary stated above.
+ *  D3  guest tap → saved in the browser     covered, BOTH surfaces, after a
+ *                                           reload, with zero account calls
+ *  D3  /favorites lists a guest's saves     covered (real GET per business)
+ *  D3  after signing in it is saved         covered (stubbed backend), D3c
  *
  * ── On mocking, because this directory's CLAUDE.md says "no mocks" ──────────
  * Same reasoning as flows/28, /29 and /30, not a new exception: what is under
@@ -240,6 +209,11 @@ async function stubSignedIn(page: Page) {
  * nested `producer` for the /favorites page row (FavoriteWithProducerSchema).
  */
 async function mockFavorites(page: Page, store: FavStore) {
+  // The «שיתוף» button on /favorites asks whether a link exists. The stub token is
+  // no session the backend knows, so the real answer is a 401 and a sign-out.
+  await page.route("**/api/users/me/favorites-share", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: null }) }),
+  );
   await page.route(/\/api\/users\/me\/favorites(?:\/|\?|$)/, async (route) => {
     const req = route.request();
     const method = req.method();
@@ -449,55 +423,43 @@ test.describe("MEH-215 journey D — favourites", () => {
     await expect(page.getByTestId("producer-card")).toHaveCount(0);
   });
 
-  test("D3a (guest, CARD): tap arms the intent and opens the sign-in prompt — and saves NOTHING", async ({
+  test("D3a (guest, CARD): two hearts stay filled after a reload, and /favorites lists both", async ({
     page,
   }) => {
-    // No stubSignedIn: this is a guest. The favourites routes are still
-    // mocked so that a call, if one were made, is COUNTED rather than
-    // silently 401'd by the real backend — the assertion is "zero calls",
-    // and it needs an instrument that would have recorded a call.
+    // No stubSignedIn: this is a guest. The favourites routes are still mocked
+    // so that a call, if one were made, is COUNTED rather than 401'd by the
+    // real backend.
     const store = newStore();
     await mockFavorites(page, store);
     await page.goto("/producers");
 
-    const heart = page.getByTestId("card-heart").first();
-    await expect(heart).toBeVisible();
-    // Server HTML until React owns it: a tap before that opens nothing
+    const hearts = page.getByTestId("card-heart");
+    // Server HTML until React owns it: a tap before that does nothing
     // (WebKit, runs 51006836868 and 51114406243).
-    await hydrated(heart, "the first card's heart");
-    const pathBefore = new URL(page.url()).pathname;
-    await heart.click();
+    await hydrated(hearts.first(), "the first card's heart");
+    for (const n of [0, 1]) {
+      await hearts.nth(n).click();
+      await expect(hearts.nth(n)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(page.getByRole("dialog"), "no sign-in wall on a save").toHaveCount(0);
 
-    // The prompt: the shared sign-in modal in place (CardHeart.jsx), the same
-    // one the detail heart opens (D3b). The card heart no longer fills for a
-    // guest, so the old «שמרתי» toast would have claimed a save that never
-    // happened.
-    await expect(page.getByRole("dialog")).toBeVisible();
-    expect(
-      new URL(page.url()).pathname,
-      "the tap must not navigate — the modal opens in place",
-    ).toBe(pathBefore);
+    await page.reload();
+    await expect(page.locator('[data-testid="card-heart"][aria-pressed="true"]')).toHaveCount(2);
 
-    // The intent survives for after sign-in (post_login_action.js:14-21).
-    const intent = await page.evaluate(() =>
-      window.sessionStorage.getItem("post_login_action"),
-    );
-    expect(intent, "the guest's intent must be armed for the replay").toMatch(
-      /^favorite:.+/,
-    );
+    await page.goto("/favorites");
+    expect(new URL(page.url()).pathname, "a guest is not sent to /login").toMatch(/\/favorites$/);
+    await expect(page.getByTestId("producer-card")).toHaveCount(2);
 
-    // Nothing was saved. This is the assertion the whole test exists for.
-    expect(
-      store.calls,
-      "a guest tap must not reach the favourites API at all",
-    ).toEqual([]);
+    // Taking one off the list removes its card, and it stays gone.
+    await page.getByTestId("card-heart").first().click();
+    await expect(page.getByTestId("producer-card")).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByTestId("producer-card")).toHaveCount(1);
 
-    // BOUNDARY (covered-by-stub, NOT counted): that signing in now replays
-    // this intent exactly once is NOT asserted here — it needs the mocked
-    // sign-in convention chunk B is blocked on.
+    expect(store.calls, "a guest must not reach the account's favourites API").toEqual([]);
   });
 
-  test("D3b (guest, DETAIL): tap opens the login modal and saves NOTHING", async ({
+  test("D3b (guest, DETAIL): the heart fills in place and survives a reload", async ({
     page,
     request,
   }) => {
@@ -509,34 +471,46 @@ test.describe("MEH-215 journey D — favourites", () => {
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
     await hydrated(heart, "the business page's heart");
-
-    // Captured BEFORE the click. Comparing page.url() to itself afterwards
-    // would be true no matter what the app did — the defect class this repo
-    // names as "an assertion entailed by its own surroundings".
+    // Captured BEFORE the click: comparing page.url() to itself afterwards
+    // would be true no matter what the app did.
     const pathBefore = new URL(page.url()).pathname;
     await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(new URL(page.url()).pathname, "the tap must not navigate").toBe(pathBefore);
 
-    // The prompt: an in-place modal, NOT a navigation (FavoriteButton.jsx:104-108).
-    await expect(page.getByRole("dialog")).toBeVisible();
-    expect(
-      new URL(page.url()).pathname,
-      "the tap must not navigate — the modal opens in place",
-    ).toBe(pathBefore);
+    await page.reload();
+    await expect(favHeart(page)).toHaveAttribute("aria-pressed", "true");
+    expect(store.calls, "a guest must not reach the account's favourites API").toEqual([]);
+  });
 
-    // A DIFFERENT store from the card surface — see the parallel-mechanisms
-    // note in the header. Asserting the shape catches a future unification
-    // that silently drops one of the two drains.
-    const raw = await page.evaluate(() =>
-      window.sessionStorage.getItem("pending_action"),
-    );
-    expect(raw, "the guest's intent must be armed for the replay").toBeTruthy();
-    const parsed = JSON.parse(raw as string);
-    expect(parsed.type).toBe("favorite");
-    expect(String(parsed.producerId)).toBe(String(producer.id));
+  test("D3c (guest signs in): the browser's saves move to the account, and the browser lets go of them", async ({
+    page,
+    request,
+  }) => {
+    const producer = await pickProducer(request, ANY_PRODUCER);
+    const store = newStore(producer);
+    await mockFavorites(page, store);
+    await page.goto(detailPath(producer));
+    const heart = favHeart(page);
+    await hydrated(heart, "the business page's heart");
+    await heart.click();
+    await expect(heart).toHaveAttribute("aria-pressed", "true");
+    expect([...store.ids]).toEqual([]);
 
-    expect(
-      store.calls,
-      "a guest tap must not reach the favourites API at all",
-    ).toEqual([]);
+    await stubSignedIn(page);
+    // Again, after stubSignedIn: its catch-all route would win over the first.
+    await mockFavorites(page, store);
+    await page.goto("/favorites");
+    await expect(page.getByTestId("producer-card")).toHaveCount(1);
+    expect([...store.ids], "the save reached the account").toEqual([String(producer.id)]);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("guest_favorites") ?? "[]"))
+      .toBe("[]");
+
+    // One move, not one per load.
+    await page.reload();
+    await expect(page.getByTestId("producer-card")).toHaveCount(1);
+    expect(store.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 });

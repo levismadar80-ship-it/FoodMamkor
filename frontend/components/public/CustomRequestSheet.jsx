@@ -12,7 +12,8 @@
  *           OrderSheetPhone.jsx; the photo is CustomRequestPhoto.jsx.
  * Related:  lib/custom-request.js (bounds, body, send), CustomRequestRow.jsx
  *           (opens it), app/[locale]/order/[id]/ (where it lands)
- * History:  MEH-4389 step 2ד (creation).
+ * History:  MEH-4389 step 2ד (creation); MEH-3684 no code for a guest whose
+ *           device proved the phone in the last 30 days.
  */
 
 import { useState } from "react";
@@ -39,9 +40,11 @@ import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
+import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
 
 const UNPROCESSABLE = 422;
@@ -101,7 +104,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   const [bounds] = useState(() => customDayBounds(leadDays, now));
   /** @param {Partial<ReturnType<typeof blankForm>>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
-  const verified = !codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone);
+  const known = useKnownPhone(form.phone, !me); // MEH-3684, as in OrderSheet
+  const verified = !codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone)));
   const delivery = form.fulfilment === "delivery";
 
   // A guest taps «צירוף תמונה»: keep what she wrote, sign in, come back to
@@ -120,6 +124,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
       const href = await sendCustomRequest(body);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
+      markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

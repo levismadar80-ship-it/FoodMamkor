@@ -74,6 +74,7 @@ export const CORE_NAMESPACES = [
   "cuisine",
   "error",
   "errors",
+  "favorites", // MEH-4785: a guest's heart on any business card (CORE_SUBTREES)
   "filter_axes",
   "filters", // MEH-3080: only its button (CORE_SUBTREES)
   "footer",
@@ -84,6 +85,7 @@ export const CORE_NAMESPACES = [
   "modals",
   "my_orders",
   "nav",
+  "opening_hours", // MEH-4300: only its heading (CORE_SUBTREES)
   "pricing",
   "privacy",
   "producer",
@@ -110,6 +112,7 @@ export const ROUTE_NAMESPACES = {
   "(whats-on)": [
     "badges",
     "common",
+    "empty_pages",
     "events",
     "experiences",
     "favorites",
@@ -193,18 +196,20 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/getting-found": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/getting-paid": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings", "whats_this"],
-  "about/for-businesses/guides/product-pricing": ["google_profile", "settings", "whats_this"],
+  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings", "whats_this"],
   // MEH-4519: the page's own guides.self_check keys under a `terms` subtree read as the `terms` namespace to the scope test.
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
-  "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours", "price_unit", "producer"],
+  "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
+  // lib/help-topics.js names FAQ paths of these three; the scope test reads a path as a read.
+  "help": ["group_buys", "help", "join", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
@@ -276,7 +281,7 @@ export const ROUTE_NAMESPACES = {
   "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail"],
   "freshness/confirm": ["page_freshness"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
-  "group-buys": ["badges", "common", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
+  "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "presence_check"],
@@ -285,8 +290,8 @@ export const ROUTE_NAMESPACES = {
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
-  "messages": ["sweep_tail"],
-  "my-orders": ["common", "home", "phone_verify", "rescue"],
+  "messages": [], // a redirect to /about#faq, draws nothing
+  "my-orders": ["common", "forms", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
@@ -340,7 +345,7 @@ export const ROUTE_NAMESPACES = {
   "register/organizer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
   "register/producer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
-  "rescue": ["common", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
+  "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings", "producer"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "common", "forms", "settings"],
@@ -401,7 +406,7 @@ export const ROUTE_NAMESPACES = {
   ],
   // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
   // the root ships only in part (CORE_SUBTREES).
-  "forgot-password": ["auth"],
+  "forgot-password": ["auth", "forms"],
   // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
   "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
   "login": ["auth"],
@@ -426,7 +431,11 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
-  common: ["aria.close", "breadcrumb"],
+  // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
+  common: ["aria.close", "breadcrumb", "skeleton"],
+  // MEH-4785: what a guest's heart says (lib/use-guest-heart.js); it sits on
+  // every business card, so on almost every page. ~1 KB of raw JSON.
+  favorites: ["button", "guest"],
   // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
   // discovery routes list all of `filters` for the panel itself.
   filters: ["button"],
@@ -439,6 +448,9 @@ export const CORE_SUBTREES = {
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
+  // MEH-4300: the header's search on a business page (BusinessQuickFind) is
+  // drawn above that page's own messages; it names the opening hours.
+  opening_hours: ["heading"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,
@@ -456,6 +468,7 @@ export const CORE_SUBTREES = {
     "detail.order_cart",
     "detail.order_sheet.close",
     "detail.sections.group_buys",
+    "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
   sweep_tail: ["layout", "event_new.crumb_dashboard"],

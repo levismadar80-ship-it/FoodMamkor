@@ -147,7 +147,7 @@ def test_an_unverified_upgrade_keeps_the_invite_until_the_address_is_proved(
     user.email_verify_token = one_time_secret.token_hash("dummy-verify-4138")
     user.email_verify_expires = utc_now() + timedelta(hours=1)
     db.commit()
-    r = client.get("/auth/verify-email", params={"token": "dummy-verify-4138"})
+    r = client.post("/auth/verify-email", json={"token": "dummy-verify-4138"})
     assert r.status_code == 200, r.text
     assert _pending(db) == 0
     assert client.get(INVITES, headers=shop.headers).json()["staff"] == []
@@ -162,7 +162,7 @@ def test_verifying_a_consumer_address_leaves_invites_alone(client, db, flag_on, 
     person.email_verify_token = one_time_secret.token_hash("dummy-verify-4138b")
     person.email_verify_expires = utc_now() + timedelta(hours=1)
     db.commit()
-    r = client.get("/auth/verify-email", params={"token": "dummy-verify-4138b"})
+    r = client.post("/auth/verify-email", json={"token": "dummy-verify-4138b"})
     assert r.status_code == 200, r.text
     assert _pending(db) == 1
 

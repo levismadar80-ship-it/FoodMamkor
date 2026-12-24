@@ -50,6 +50,9 @@ import {
  *     caller already knows. OPT-IN: omit it and the query is composed exactly
  *     as before, so all five existing consumers are byte-identical. Same
  *     opt-in shape as MiniMap's zoom/showNavigation (MEH-1808).
+ *   - hideNoResultsHint (optional, MEH-2944) — for a caller that shows its own
+ *     line for an address without coordinates, so the two don't say the same
+ *     thing twice. The «provider is down» line still shows.
  *
  * @param {{
  *   id: string,
@@ -61,6 +64,8 @@ import {
  *   className?: string,
  *   inputTestId?: string,
  *   city?: string,
+ *   "aria-describedby"?: string,
+ *   hideNoResultsHint?: boolean,
  * }} props
  */
 export default function AddressSearch({
@@ -73,6 +78,8 @@ export default function AddressSearch({
   className = "",
   inputTestId,
   city,
+  "aria-describedby": describedBy,
+  hideNoResultsHint = false,
 }) {
   const t = useTranslations("search.address_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
@@ -246,7 +253,7 @@ export default function AddressSearch({
           {label}
         </label>
       )}
-      <div className="flex items-center gap-2 bg-surface border border-border rounded-sm px-3 py-2 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
+      <div className="group flex items-center gap-2 bg-surface border border-control rounded-sm px-3 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
         <svg
           className="w-4 h-4 text-fg-muted shrink-0"
           fill="none"
@@ -280,17 +287,21 @@ export default function AddressSearch({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted"
+          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
           aria-autocomplete="list"
           aria-controls={listboxId}
+          aria-describedby={describedBy}
         />
         {loading && (
           <span
             aria-hidden="true"
-            className="text-xs text-fg-muted shrink-0"
+            data-testid="address-search-searching"
+            // MEH-2944: the list opens only while she is in the field, so once
+            // she has left it «…» promises nothing and reads as cut-off text.
+            className="hidden text-xs text-fg-muted shrink-0 group-focus-within:inline"
           >
             …
           </span>
@@ -347,7 +358,7 @@ export default function AddressSearch({
           returned nothing — never while loading, never below 3 chars, never on
           abort (those all reset providerIssue to null). A hint, not an error:
           no aria-invalid, no submit gating, free text still wins. */}
-      {providerIssue && !loading && (
+      {providerIssue && !loading && !(hideNoResultsHint && providerIssue === "empty") && (
         <p
           data-testid={
             providerIssue === "error"

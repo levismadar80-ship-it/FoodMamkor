@@ -13,8 +13,9 @@
 * `backend/app/routers/auth.py`
 * `backend/app/routers/auth_register_producer.py` — ‏`/auth/register/producer` ו-`/auth/register/producer/oauth` (הופרדו מ-`auth.py` ב-MEH-3293).
 * `backend/app/config.py` — ‏`JWT_SECRET_KEY` נדרש ב-production; חסר = `RuntimeError` באתחול.
+* `frontend/lib/session-verdict.js` — רק 401/403 שהשרת שלנו כתב (JSON עם `detail`) מוחק את החיבור. חסימה של Vercel היא 403 עם דף HTML, והחיבור נשאר (MEH-2467).
 * `frontend/lib/safe-redirect.js` — יעד חזרה בטוח אחרי התחברות.
-* `frontend/components/LoginPromptModal.jsx` + `frontend/components/LoginPromptGoogle.jsx` — החלונית «רוצה לשמור?» שאורחת רואה בשמירה / עדכונים / ביקורת / שריון סל / הצטרפות לקבוצת רכישה (MEH-3679): Google בתוך החלונית (נשארים בדף, והפעולה נגמרת לבד דרך `frontend/lib/pending-action.js`; כוונה שמורה חצי שעה, ויכולה לשאת טיוטה — כך טופס הבקשה האישית נפתח שוב עם מה שנכתב, MEH-4389), ו«היכנסו» ל-/login (MEH-3661).
+* `frontend/components/LoginPromptModal.jsx` + `frontend/components/LoginPromptGoogle.jsx` — החלונית «רוצה לשמור?» שאורחת רואה בשמירה (בלב של בית עסק רק כשהדפדפן לא יכול לשמור, MEH-4785) / עדכונים / ביקורת / שריון סל / הצטרפות לקבוצת רכישה (MEH-3679): Google בתוך החלונית (נשארים בדף, והפעולה נגמרת לבד דרך `frontend/lib/pending-action.js`; כוונה שמורה חצי שעה, ויכולה לשאת טיוטה — כך טופס הבקשה האישית נפתח שוב עם מה שנכתב, MEH-4389), ו«היכנסו» ל-/login (MEH-3661).
 * `backend/app/routers/auth_google_code.py` + `backend/app/services/google_code_exchange.py` — ‏`POST /auth/google/code`: הכפתור של Google שלנו שולח את הקוד החד-פעמי מהחלון של Google, והשרת מחליף אותו אצל Google ב-ID token, בודק שהוא הונפק ל-client שלנו ושהמייל מאומת, ומחזיר אותו. השרת לא מחבר אף אחד בשלב הזה: האתר שולח את ה-token לאותה כתובת שהשתמש בה קודם. דורש `GOOGLE_CLIENT_SECRET` (MEH-3690).
 * `frontend/components/ui/GoogleButton.jsx` + `frontend/lib/use-google-code-sign-in.js` — הכפתור «להמשיך עם Google» שלנו, בכל כניסה עם Google: `frontend/components/GoogleAuthButton.jsx` (התחברות, הרשמה, החלונית, דף הבעלות והזמנת בעלים), `frontend/components/ProducerOAuthButtons.jsx` (הרשמת עסק) ו-`frontend/components/AccountDeleteCard.jsx` (אימות לפני מחיקת חשבון). הוא מופיע יחד עם הדף, לחיצה פותחת את החלון של Google, והקוד שחוזר מוחלף ב-`POST /auth/google/code` ב-ID token שנשלח לאותה כתובת כמו קודם (`/auth/google`, `/auth/register/producer/oauth`, `/auth/me/delete`). הכפתור המצויר של Google לא נמצא יותר באתר (MEH-3690).
 * `preloadGsiWhenIdle` ב-`frontend/lib/use-google-sign-in.js` טוען את הסקריפט של Google מראש, מ-`frontend/components/LoginPromptModal.jsx`: רק לאורחת שאישרה את כל העוגיות (`hasFullCookieConsent`, כמו האנליטיקס). בלי אישור, הבקשה ל-Google יוצאת רק כשהיא פותחת את החלונית בעצמה (MEH-3744).
@@ -44,12 +45,14 @@
 * `tests/test_meh3975_claim_after_verify.py` · `frontend/__tests__/VerifyEmailReturnsToClaim.test.jsx` — הרשמה במייל מקישור השיוך חוזרת לשיוך אחרי האימות (MEH-3975).
 * `tests/test_meh3883_oauth_signup_race.py` — כניסה ראשונה עם Google / Apple (גם בהרשמת עסק) שמפסידה במרוץ על אותו מייל: אותו חשבון Google / Apple נכנס, כל השאר 409, אף פעם לא 500 (MEH-4227).
 * `tests/test_meh3690_google_code_exchange.py` — החלפת הקוד: טוקן של אפליקציה אחרת נדחה, מייל לא מאומת נדחה, בלי הסוד 503 (MEH-3690).
+* `tests/test_meh4467_request_origin.py` — אתר אחר לא יכול לנתק אותה או לאמת מייל בשמה, ואימות המייל נשלח ב-POST (MEH-4467).
 * `frontend/e2e/flows/_google-code-stub.ts` — תחליף ל-Google בבדיקות הדפדפן: החלון מחזיר קוד שהבדיקה בוחרת (MEH-3690).
 * `frontend/__tests__/SignInPagesForgetPassword.test.jsx` — התנתקות זורקת את כל העמודים שנשארו חיים ברקע (`frontend/components/ForgetOnSignOut.jsx`): בלי זה האימייל והסיסמה חיכו ב-/login למי שפתחה אותו אחריה. סשן שרק פג לא מוחק טופס באמצע.
 * `frontend/__tests__/use-google-sign-in.test.jsx` — טעינת הסקריפט של Google פעם אחת, וטעינה חוזרת אחרי כישלון (MEH-3690).
 * `frontend/__tests__/GoogleCodeSignIn.test.jsx` — הכפתור שלנו מופיע לפני שהסקריפט נטען, לחיצה פותחת את החלון, הקוד מוחלף, וסגירת החלון אינה שגיאה (MEH-3690).
 * `frontend/__tests__/GsiPreload.test.jsx` — טעינה מראש לאורחות בלבד (MEH-3744).
 * `frontend/__tests__/PrehydrationFlags.test.jsx` — הדגלים, חסימת השליחה הנייטיבית, וטופס ההתחברות ב-HTML של השרת.
+* `frontend/__tests__/AuthBootstrapTransient.test.jsx` · `frontend/__tests__/api-refresh-retry.test.js` — תקלת רשת, 5xx או חסימה של Vercel לא מנתקות; 401/403 של השרת שלנו כן (MEH-2467).
 * `frontend/__tests__/AuthHydrationNoFallback.test.jsx` — ההגדרה הראשונה של מצב ההתחברות לא מחזירה דף שעדיין בהידרציה למסך הטעינה (`startTransition` ב-`frontend/lib/auth-context.js`, MEH-3828).
 
 **מזהי רישום שזה מכסה.** `social_signup`.

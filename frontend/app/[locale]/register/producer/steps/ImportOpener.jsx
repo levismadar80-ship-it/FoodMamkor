@@ -7,7 +7,7 @@
  *           «כבר יש לכם אתר או תפריט?» with four ways in: a link to the
  *           business's own website, a photo or PDF of its menu, screenshots
  *           of its own Wolt store (MEH-4590, Sapir 22/12), or the one
- *           «נכין לכם טיוטה» request (/recommend?mine=1, Sapir 13/12: one
+ *           «נפתח לכם חנות אונליין» request (/recommend?mine=1, Sapir 13/12: one
  *           place and one wording for that help). «הרשמה רגילה» skips it.
  *           Nothing is read until the ownership box is ticked; after a read
  *           the owner sees her page as a preview (ImportPreview), not a form.
@@ -30,6 +30,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { Link } from "@/i18n/navigation";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
@@ -47,6 +48,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 const MAX_MENU_FILES = 5;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -54,6 +56,8 @@ const DRAFT_HREF = "/recommend?mine=1";
 
 /** @param {any} err @param {string} fallback */
 function importErrorText(err, fallback) {
+  const refused = robotRefusal(err);
+  if (refused) return refused;
   const status = err?.response?.status;
   if ([413, 415, 422, 429, 503].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
@@ -129,6 +133,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const ts = useTranslations("screenshot_import");
   const { url, consentedAt } = typed;
   const owner = consentedAt !== "";
+  const tMissing = useTranslations("forms.missing");
+  const missing = useMissingFields([{ id: "import-url", problem: !url.trim() && tMissing("site_link") }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // MEH-4590: leaving during a read (the phone's Back too): the answer that
@@ -143,6 +149,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   // screen comes back as it was, so the button must not come back spinning.
   useEffect(() => () => { readGen.current += 1; setBusy(false); }, [screen]);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const screenRef = useRef(/** @type {any} */ (null));
 
   const tick = (/** @type {boolean} */ checked) => {
     setTyped({ url, consentedAt: checked ? new Date().toISOString() : "" });
@@ -159,13 +166,16 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     return true;
   };
 
+  // One token per read, asked for on the screen she is looking at.
+  const robotCheck = () => humanCheck("signup_import", screenRef.current);
+
   const readSite = async () => {
-    if (needOwner() || !url.trim()) return;
+    if (missing.stop() || needOwner()) return;
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
-      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true });
+      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true }, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ScanOut.safeParse(res.data);
       const data = parsed.success ? parsed.data : null;
@@ -189,7 +199,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     try {
       const fd = await menuForm(files);
       if (!fd) throw { response: { status: 413 } };
-      const res = await api.post("/register/producer/import/read", fd);
+      const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ReadOut.safeParse(res.data);
       const found = parsed.success ? parsed.data.rows : [];
@@ -207,7 +217,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const readBatch = async (/** @type {File[]} */ batch) => {
     const fd = await menuForm(batch, "wolt");
     if (!fd) throw { response: { status: 413 } };
-    const res = await api.post("/register/producer/import/read", fd);
+    const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
     const parsed = ReadOut.safeParse(res.data);
     if (!parsed.success) throw new Error("shape");
     return parsed.data.rows;
@@ -252,17 +262,17 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "link") {
     return (
-      <form data-testid="import-link" className="space-y-4" noValidate
+      <form ref={screenRef} data-testid="import-link" className="space-y-4" noValidate
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
-        <Input type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
+        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
           placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={busy} disabled={busy || !url.trim()} data-testid="import-scan">
-            {busy ? t("scanning") : t("scan_cta")}
+          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
+            {t("scan_cta")}
           </Button>
           <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
         </div>
@@ -272,7 +282,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "menu") {
     return (
-      <section data-testid="import-menu" className="space-y-4">
+      <section ref={screenRef} data-testid="import-menu" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
         <p className="text-fg-muted text-center">{t("menu_body")}</p>
         {ownerBox}
@@ -280,10 +290,10 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" loading={busy} disabled={busy} data-testid="import-pick"
+          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-pick"
             leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
-            {busy ? t("reading") : t("file_cta")}
+            {t("file_cta")}
           </Button>
           <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
         </div>
@@ -293,7 +303,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "wolt") {
     return (
-      <section data-testid="import-wolt" className="space-y-4">
+      <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
@@ -301,10 +311,10 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" loading={busy} disabled={busy} data-testid="import-wolt-pick"
+          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-wolt-pick"
             leadingIcon={<Storefront size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
-            {busy ? t("reading") : ts("pick")}
+            {ts("pick")}
           </Button>
           <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
         </div>

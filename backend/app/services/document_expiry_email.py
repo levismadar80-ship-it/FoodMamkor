@@ -98,7 +98,7 @@ SUBJECT = "{doc} של {business} בתוקף עד {date}"
 BODY = (
     "שלום {business},\n\n"
     "לפי מה שרשום אצלנו, {doc} בתוקף עד {date}.\n"
-    "אחרי התאריך הזה, {badge} יורד מהעמוד מעצמו. "
+    "אחרי התאריך הזה, {badge} יורד מהחנות שלכם מעצמו. "
     "כדי שיישאר, העלו כאן את {new}:\n{link}\n\n"
     "צוות מהמקור"
 )
@@ -143,7 +143,7 @@ def previous_sending_day(today: date) -> date:
     return day
 
 
-def catch_up_since(db: Session, today: date) -> date:
+def catch_up_since(db: Session, today: date, kind: str = KIND) -> date:
     """MEH-4406 review: the day after which today's run covers reminders.
     Usually the previous sending day; earlier when the job missed sending days
     since its last email of this kind (one queued on day D covered up to D),
@@ -153,7 +153,7 @@ def catch_up_since(db: Session, today: date) -> date:
     floor = today - timedelta(days=MAX_GAP_DAYS)
     newest = (
         db.query(func.max(EmailOutbox.created_at))
-        .filter(EmailOutbox.kind == KIND)
+        .filter(EmailOutbox.kind == kind)
         .scalar()
     )
     last = floor if newest is None else max(floor, _kashrut_day(newest) or floor)

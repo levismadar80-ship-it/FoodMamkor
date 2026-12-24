@@ -3,7 +3,8 @@ Module:   billing_summary
 Purpose:  Read the billable-events ledger: what one business got through the
           site in a month, and — for the admin — which businesses passed the
           results threshold and for how many months in a row.
-Touches:  billable_events, producers (read only).
+Touches:  billable_events, producers, business_billing, billing_notices (read
+          only).
 Does NOT: write, charge or notify. A month is an ISRAEL calendar month.
           Voided rows are never counted.
 Related:  app/services/billing_ledger.py (the writer) · app/pricing.py ·
@@ -19,10 +20,11 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func
+from sqlalchemy import and_, case, func
 from sqlalchemy.orm import Session
 
-from app.models.billing import BILLABLE_KINDS, BillableEvent
+from app.models.billing import BILLABLE_KINDS, BillableEvent, BusinessBilling
+from app.models.billing_accounts import BillingNotice
 from app import pricing
 from app.models.models import Producer
 from app.pricing import PriceList, subscriber_fee_agorot
@@ -233,6 +235,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             Producer.id.in_(list(this_month))
         )
         names = {pid: name for pid, name in found}
+    notices = _notices(db, list(this_month))
     rows: list[dict[str, Any]] = [
         {
             "producer_id": pid,
@@ -244,6 +247,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             # What the month WOULD cost without a subscription. A month under
             # the threshold is not billed, so it would cost nothing.
             "would_pay_agorot": fee if value >= threshold else 0,
+            **_notice_facts(notices.get(pid)),
         }
         for pid, (bookings, value, fee) in this_month.items()
     ]
@@ -260,10 +264,39 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         "would_pay_total_agorot": sum(r["would_pay_agorot"] for r in rows),
         # "launch" = nothing is charged. The same word summarize() returns.
         "phase": pricing.BILLING_PHASE,
+        # MEH-3180: may the admin send the written notice? Off = no button.
+        "notices_open": pricing.BILLING_NOTICES_OPEN,
+        "notice_days": pricing.price_list_on(israel_today()).notice_days,
         "year": year_to_date(db, month, known=by_month),
         "history": history,
         "rows": rows,
     }
+
+
+def _notices(db: Session, ids: list[UUID]) -> dict[UUID, tuple[str, date | None]]:
+    """Billing state and last day to choose, for the businesses that have one."""
+    if not ids:
+        return {}
+    found = (
+        db.query(
+            BusinessBilling.producer_id, BusinessBilling.state, BillingNotice.ends_on
+        )
+        .outerjoin(
+            BillingNotice,
+            and_(
+                BillingNotice.producer_id == BusinessBilling.producer_id,
+                BillingNotice.kind == "start",
+            ),
+        )
+        .filter(BusinessBilling.producer_id.in_(ids))
+    )
+    return {pid: (state, ends_on) for pid, state, ends_on in found}
+
+
+def _notice_facts(found: tuple[str, date | None] | None) -> dict[str, Any]:
+    """MEH-3180: no row = the launch default, and no notice was sent."""
+    state, ends_on = found or ("launch", None)
+    return {"billing_state": state, "notice_ends_on": ends_on}
 
 
 def _would_pay(counts: dict[UUID, tuple[int, int, int]], threshold: int) -> int:
@@ -294,14 +327,14 @@ def year_to_date(
         if counts is None:
             counts = _bookings_by_business(db, cursor)
         income += _would_pay(counts, cursor.price_list().threshold_paid_bookings_agorot)
-    ceiling = pricing.EXEMPT_DEALER_CEILING_AGOROT
+    ceiling_year, ceiling = pricing.exempt_dealer_ceiling(month.year)
     percent = income * 100 // ceiling
     passed = [p for p in pricing.EXEMPT_DEALER_ALERT_PERCENTS if percent >= p]
     return {
         "year": month.year,
         "income_agorot": income,
         "ceiling_agorot": ceiling,
-        "ceiling_year": pricing.EXEMPT_DEALER_CEILING_YEAR,
+        "ceiling_year": ceiling_year,
         "percent": percent,
         # The highest warning level reached, 0 when none.
         "alert_percent": passed[-1] if passed else 0,

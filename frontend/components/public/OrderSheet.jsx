@@ -3,7 +3,7 @@
 /**
  * Module:   OrderSheet
  * Purpose:  The order request itself, opened from the order bar: how she
- *           gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account phone), a
+ *           gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account phone or this device proved it, MEH-3684), a
  *           note, the price with the delivery fee, the disclosure lines, and
  *           «שליחת הבקשה». On success the page moves to the order's status
  *           page, its token in the hash.
@@ -91,10 +91,13 @@ import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
+import { markOrderSent } from "@/lib/order-sent-mark";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
+import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
+import { useCityLabel } from "@/lib/place-names-context";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -140,6 +143,7 @@ const keepOpen = () => {};
  */
 export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
   const menu = updatedMenu?.base === initialMenu ? updatedMenu.menu : initialMenu;
@@ -207,7 +211,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
   const [codeAsked, setCodeAsked] = useState(false);
   // MEH-4200: the owner's own order asks no code, so the field shows none.
-  const verified = manual || (!codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone));
+  // MEH-3684: a guest who proved this phone on this device skips it too.
+  const known = useKnownPhone(form.phone, !signedIn && !manual && !inert);
+  const verified = manual || (!codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone))));
   // Auth can resolve after the sheet opened: fill what is still empty.
   useEffect(() => {
     if (!me) return;
@@ -244,10 +250,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
   // MEH-4191: two pickup points or more: she picks the point first, then sees
   // only its days and times. A kept point no longer offered is dropped.
-  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
+  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points, cityLabel) : [];
   const place = places.some((point) => point.id === form.place) ? form.place : "";
   // MEH-4231: one place or none to choose: the sheet still says where.
-  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations }) : null;
+  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations, cityLabel }) : null;
   // MEH-4207: a delivery is offered only at hours that reach her city, so a
   // business with zones or delivery days asks the city before the time.
   // The business adding an order she agreed by phone may pick any hour.
@@ -322,6 +328,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
+      if (!manual) markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

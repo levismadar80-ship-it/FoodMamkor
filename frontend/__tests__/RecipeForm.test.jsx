@@ -198,7 +198,7 @@ describe("RecipeForm — payload normalisation on submit", () => {
     fireEvent.submit(formEl());
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(1));
     expect(toastMock.success.mock.calls[0][0]).toBe(F.toast_published);
-    expect(F.toast_published).toBe("המתכון פורסם ומופיע בעמוד העסק");
+    expect(F.toast_published).toBe("המתכון פורסם ומופיע בחנות שלכם");
   });
 
   it("a non-numeric time becomes null rather than NaN", async () => {
@@ -431,6 +431,7 @@ describe("RecipeForm — edit mode", () => {
       servings: 6,
       image_url: "https://img.test/figs.jpg",
       product_ids: ["p2"],
+      seen: { cook_time_min: 60, description: "ריבה עונתית", image_url: "https://img.test/figs.jpg", ingredients: "תאנים, סוכר, לימון", instructions: "לבשל על אש נמוכה שעה.", prep_time_min: 15, product_ids: ["p2"], servings: 6, title: "ריבת תאנים" },
     });
     expect(apiMock.post).not.toHaveBeenCalled();
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: "r1", title: "updated" }));

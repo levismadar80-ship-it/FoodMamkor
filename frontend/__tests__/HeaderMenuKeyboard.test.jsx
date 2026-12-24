@@ -46,7 +46,7 @@ vi.mock("next-intl", () => {
     "nav.lang_switch_to_en": "Switch to English",
     "nav.add_business": "הוסיפו את העסק שלך",
     "nav.favorites": "מועדפים",
-    "account.menu.view_page": "צפייה בדף",
+    "account.menu.view_page": "צפייה בחנות שלכם",
     "account.menu.settings": "הגדרות",
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",

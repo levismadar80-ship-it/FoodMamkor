@@ -9,20 +9,20 @@ import { fieldClasses } from "@/components/ui/field";
 describe("ui/field — compact fields share one look and one wiring", () => {
   it("fieldClasses: size, error border, and block are the only moving parts", () => {
     expect(fieldClasses()).toBe(
-      "w-full rounded-sm border bg-surface-card text-text min-h-touch md:min-h-8 px-3 py-2 text-sm placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-border focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
+      "w-full rounded-sm border bg-surface-card text-text min-h-touch md:min-h-8 px-3 py-2 text-sm placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-control focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-background",
     );
     expect(fieldClasses({ size: "xs" })).toContain("px-2 py-1 text-sm");
     // MEH-4472: compact fields still reach the touch floor on a phone.
     expect(fieldClasses({ size: "xs" }).split(" ")).toEqual(expect.arrayContaining(["min-h-touch", "md:min-h-8"]));
     expect(fieldClasses({ invalid: true })).toContain("border-error");
-    expect(fieldClasses({ invalid: true })).not.toContain("border-border");
+    expect(fieldClasses({ invalid: true })).not.toContain("border-control");
     expect(fieldClasses({ block: false }).split(" ")).not.toContain("w-full");
   });
 
   it("Input md is untouched by the new props' defaults", () => {
     render(<Input label="שם" />);
     expect(screen.getByLabelText("שם").className).toBe(
-      "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-border focus:border-primary  ",
+      "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring border-control focus:border-primary  ",
     );
   });
 
@@ -58,7 +58,8 @@ describe("ui/field — compact fields share one look and one wiring", () => {
     expect(el.tagName).toBe("SELECT");
     expect(el).toBeRequired();
     expect(el.value).toBe("b");
-    expect(el.className).toBe(fieldClasses());
+    // the site's own arrow, and end padding that keeps the text off it
+    expect(el.className).toBe(`${fieldClasses()} select-caret pe-8`);
   });
 
   it("Select inline is bare; inline with a label gets the shell back", () => {

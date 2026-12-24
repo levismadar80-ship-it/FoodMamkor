@@ -30,7 +30,7 @@ def test_a_stolen_token_is_refused_without_the_cookie(client, db):
     login = client.post("/auth/login", json={"email": user.email, "password": PASSWORD})
     fingerprint, attributes = _cookie(login, "__Secure-Fgp")
     assert {"httponly", "secure"} <= attributes
-    assert {"httponly", "secure"} <= _cookie(login, "refresh_token")[1]
+    assert {"httponly", "secure"} <= _cookie(login, "__Secure-Refresh")[1]
     stolen = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
     def me(cookies=None):

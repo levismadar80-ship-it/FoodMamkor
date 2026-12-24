@@ -258,6 +258,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
         },
         "2026-09-21": { ranges: [], note: "יום כיפור" },
       },
+      seen: { special_hours: { "2026-08-01": { ranges: [] }, "2026-09-11": { note: "ערב ראש השנה", ranges: [{ close: "13:00", open: "09:00" }] }, "2026-09-21": { note: "יום כיפור", ranges: [] } } },
     });
   });
 
@@ -269,6 +270,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
     });
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       special_hours: { "2026-09-21": { ranges: [], note: "כיפור" } },
+      seen: { special_hours: { "2026-09-21": { note: "יום כיפור", ranges: [] } } },
     });
     expect(screen.getByTestId("special-hours-save-success")).toBeTruthy();
     // MEH-3770: 21/09 was already closed before this save — a note edit does not re-warn.
@@ -302,7 +304,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId("special-hours-save"));
     });
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { special_hours: null });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { special_hours: null, seen: { special_hours: { "2026-09-21": { note: "יום כיפור", ranges: [] } } } });
     expect(warnClosedDayOrders).not.toHaveBeenCalled(); // nothing closed, nothing to check
   });
 

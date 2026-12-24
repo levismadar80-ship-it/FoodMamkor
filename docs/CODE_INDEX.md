@@ -486,7 +486,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/user_phone_verify.py` | the send / confirm logic behind POST /users/me/verify-phone and /verify-phone/confirm, plus the two state changes the decision names: a phone change clears … |
 | `services/vacation_state.py` | Single source of truth for the AdminSetting-backed vacation mode state. Returns a 'tuple[bool, date \| None]' that both the admin-facing typed wrapper and the … |
 | `services/verification_status.py` | MEH-2520 — is a business's public verification signal still true today? |
-| `services/verify_session.py` | Build the reply of GET /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
+| `services/verify_session.py` | Build the reply of /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
 | `services/weekly_owner_summary.py` | Once a week, each live business owner gets a short email with the last 7 days of her page: views, WhatsApp clicks, other contact clicks and new saves to … |
 | `services/whatsapp.py` | WhatsApp Cloud API client (MEH-508). |
 | `services/whatsapp_template_bodies.py` | The exact body text of each WhatsApp template as submitted to Meta, one entry per template name. … |
@@ -612,7 +612,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy-pickup.js` | The group buy's pickup window as one line — «יום שישי, 5 בדצמבר, 09:00–13:00», or two dates when it spans days (MEH-3597). … |
 | `group-buy-progress.js` | MEH-2540: progress toward the group price, for the list card and the page. |
 | `group-buy-transitions.js` | MEH-2868 — which status a group buy may move to, from each status, as the server enforces it. … |
-| `guest-to-login-inline.js` | Send a visitor with no stored session from a signed-in-only page to /login before the page's JavaScript loads, instead of after it hydrates and the auth check … |
 | `guide-blocks.js` | MEH-3623: the three business guides each carried the same buildBlocks(): turn a page's block outline into the translated blocks GuideArticle renders. … |
 | `guide-dashboard-links.js` | Where each business guide points into the dashboard (a screenshot of the place + a link to it), and which 2–3 guides close it under «מדריכים נוספים». |
 | `guide-metadata.js` | MEH-3590: one generateMetadata for the three business guides — they were three copies, and the share image had to be added to each by hand. |
@@ -829,7 +828,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `watch-favorited.js` | MEH-3465: one business's saved state, now and on every change. FavoriteButton, ProducerUpdatesButton, ProducerHeader and ProducerCard each carried this … |
 | `webauthn.js` | The browser half of an admin passkey (MEH-3305): turn the server's JSON options into what 'navigator.credentials' takes, and the credential it returns back … |
 | `weekly-menu-share.js` | «מה יש השבוע»: the ready WhatsApp message a business sends to her customers, a group or her status. … |
-| `whats-new.js` | The «מה חדש» release list for business owners (MEH-3200): which versions have news for businesses, how many lines each has, and whether the owner has already … |
+| `whats-new.js` | The «מה חדש» release list for business owners (MEH-3200): which versions have news for businesses, how many lines each has, which area and tool each line … |
 | `whats-on-feeds.js` | The four public lists behind the home page's «מה קורה» strip, in one place: the browser's own read (components/HomeWhatsOn.jsx) and the server's seed … |
 | `whats-on-ssr.js` | Reads the «מה קורה» strip's lists on the server, so the home page draws the strip in its first HTML and nothing is inserted above the closing blocks after the … |
 | `wizard-step-numbers.js` | Turn a wizard's STEP enum into the numbers a user actually SEES. A step that is conditionally absent makes the enum value and the visible position diverge, … |
@@ -1211,7 +1210,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/LinkEverywhere.jsx` | MEH-3331 — «קישור אחד לכל מקום»: the places a business puts its page link once (Instagram bio, Facebook page button, Google profile, WhatsApp Business … |
 | `producer/MonthValueLine.jsx` | One line on the dashboard home: what the business got through the site this month, as bookings and their value (MEH-3194 point 1 — the value is shown before … |
 | `producer/NewToolPill.jsx` | The «חדש» pill on a «כלים» tile (or an «עריכה» hub tile, MEH-3723) whose tool arrived in a release of the last 14 days (MEH-3200 part 2, copy approved 14/11). … |
-| `producer/OrdersIntroCard.jsx` | «חדש: הזמנות מראש מהעמוד שלכם» — tells a business that on-site ordering exists and takes it to the «הזמנות» tab. … |
+| `producer/OrdersIntroCard.jsx` | «חדש: הזמנות מראש מהאתר שלכם» — tells a business that on-site ordering exists and takes it to the «הזמנות» tab. … |
 | `producer/OwnerAttentionCard.jsx` | «מה ממתין לטיפול» — the top of the dashboard home lists what is waiting for the owner right now, each row one tap from the tool that handles it (MEH-3108; … |
 | `producer/OwnerGuidesCard.jsx` | The «מדריכים» group on the dashboard's tools tab: one row per business guide, with its reading time. … |
 | `producer/OwnerWelcomeCard.jsx` | A one-time «ברוכים הבאים למהמקור» note from the founder (Sapir, MEH-3323) at the top of the dashboard home for a new business (≤ 30 days old), closed … |
@@ -1222,8 +1221,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/ToolGroupCard.jsx` | One «כלים» card for a group of tools (MEH-3669): «אירועים» holds events + experiences, «הזדמנויות» group buys + surprise bags — the same split the bottom nav … |
 | `producer/VanityLinkCard.jsx` | «האתר של העסק» — the business's short public link with «העתקה» and «שתפו» (the phone's own share sheet). |
 | `producer/WeeklySummaryToggle.jsx` | The owner's on/off for the weekly summary email, at the bottom of «תובנות» (MEH-3212). … |
-| `producer/WhatsNewCard.jsx` | «חדש במהמקור» — the top-of-home card that shows the newest release lines until the owner closes it or opens the archive (MEH-3200, placement א׳ chosen by … |
+| `producer/WhatsNewCard.jsx` | «חדש במהמקור» — the top-of-home card with the three newest updates, shown from a new release until the owner closes it or opens the archive (MEH-3200, … |
 | `producer/WhatsNewRow.jsx` | The fixed «מה חדש במהמקור» row above «צריכים עזרה?» on the dashboard home — the permanent way into the release archive, with a dot while the newest release is … |
+| `producer/WhatsNewUpdates.jsx` | The parts «מה חדש» is built from: a titled update (UpdateBody), the links to its tool (UpdateLinks) and one closed row per month with its lines grouped by … |
 | `producer/feed-post-draw.js` | <reference path="../../types/browser-globals.d.ts" /> |
 | `producer/print-kit/PrintKitLayouts.jsx` | The four things a business prints from /producer/dashboard/qr-card: the A6 card, an A4 poster, a folded table sign and a sheet of 12 round stickers. … |
 | `public/CustomRequestPhoto.jsx` | The optional photo of a custom request («תמונה לדוגמה»). Every buyer sees the same «צירוף תמונה» button. A signed-in buyer uploads with it; … |
@@ -1270,6 +1270,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/DashboardPage.jsx` | One shell for every dashboard page, in four templates. Each template fixes the width; all share the padding, the PageHeader and the gap between sections. … |
 | `ui/DateTimeField.jsx` | A date and a 24-hour clock time in one field, with the value an <input type="datetime-local"> gives («YYYY-MM-DDTHH:MM»), so the time never reads AM/PM … |
 | `ui/Dialog.jsx` | — אין כותרת — |
+| `ui/DisclosureRow.jsx` | One closed row of a list that opens in place: a name, an optional quiet line under it and a caret, on a native <details>, so find-in-page still opens it and … |
 | `ui/EmptyState.jsx` | — אין כותרת — |
 | `ui/FactLine.jsx` | The only way a fact line on the business page gets an icon, so every such icon has the same size, colour and spacing. … |
 | `ui/GoogleButton.jsx` | Our own «להמשיך עם Google» button (MEH-3690). Drawn by us, so it is on screen with the page or the modal — Google's rendered button arrived about a second … |
@@ -1466,7 +1467,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producers/holiday/[holidaySlug]/HolidayOffers.jsx` | «לקראת {name}» on a holiday page: events and group buys dated around the holiday (lib/holiday-offers.js picks them). … |
 | `[locale]/recommend/OwnBusinessRequestClient.jsx` | The form a business owner uses to ask for a sample page of her own business (/recommend?mine=1, linked from the /join draft card). … |
 | `[locale]/recommend/RecommendClient.jsx` | The public form a visitor uses to recommend a business that is not on Mehamakor yet. … |
-| `[locale]/recommend/RecommendFormParts.jsx` | The pieces the two /recommend forms share (the community recommendation and the business's own «הכינו לי עמוד» request): the page title, the honeypot field … |
+| `[locale]/recommend/RecommendFormParts.jsx` | The pieces the two /recommend forms share (the community recommendation and the business's own «הכינו לי אתר» request): the page title, the honeypot field … |
 | `[locale]/register/RegisterClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/RegisterProducerClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/registerProducerShared.js` | Constants and pure helpers of the business registration wizard. MEH-3294: moved verbatim out of RegisterProducerClient.jsx so the wizard and its step files … |

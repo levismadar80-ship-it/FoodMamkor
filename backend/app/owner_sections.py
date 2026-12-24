@@ -40,26 +40,26 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         "edit",
         f"{_D}/edit",
-        "עריכת העמוד",
-        "כל מה שמופיע בעמוד של העסק: תמונות ולוגו, תיאור העסק, קטגוריות, "
+        "עריכת החנות שלכם",
+        "כל מה שמופיע בחנות שלכם: תמונות ולוגו, תיאור העסק, קטגוריות, "
         "מיקומים ונקודות איסוף, מוצרים עם מחירים, שעות פתיחה ושעות להזמנות, "
         "משלוחים, דרכי יצירת קשר, תגים (טבעוני, ללא גלוטן, מילואימניקים), "
-        "רישיון עסק, כשרות, «מאחורי העסק» ושאלות נפוצות. כשהעמוד עוד ריק יש "
-        "בראשו «ספרו לנו על העסק» שממלא שדות מטקסט, וקריאת תפריט מתמונה "
+        "רישיון עסק, כשרות, «מאחורי העסק» ושאלות נפוצות. כשהחנות שלכם עוד ריקה יש "
+        "בראשה «ספרו לנו על העסק» שממלא שדות מטקסט, וקריאת תפריט מתמונה "
         "שמוסיפה מוצרים.",
     ),
     (
         "insights",
         f"{_D}/insights",
         "תובנות",
-        "כמה אנשים ראו את העמוד, לחצו על יצירת קשר, ועוקבים אחרי העסק.",
+        "כמה אנשים ראו את החנות שלכם, לחצו על יצירת קשר, ועוקבים אחרי העסק.",
     ),
     (
         "tools",
         f"{_D}/tools",
         "כלים",
         "כל הכלים במקום אחד: אירועים, חוויות, קבוצות רכישה, מתכונים, ביקורות, "
-        "הטבה, שיתוף העמוד וקוד QR.",
+        "הטבה, שיתוף החנות שלכם וקוד QR.",
     ),
     (
         "orders",
@@ -95,7 +95,7 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "פרופיל בגוגל",
         "חיבור לפרופיל העסק בגוגל ומשיכת הדירוג משם.",
     ),
-    ("share", f"{_D}/share", "שיתוף העמוד", "קישור לשיתוף, קוד QR ושלט להדפסה."),
+    ("share", f"{_D}/share", "שיתוף החנות שלכם", "קישור לשיתוף, קוד QR ושלט להדפסה."),
     (
         "offer",
         f"{_D}/offer",
@@ -113,13 +113,14 @@ RESCUE_KEY: Final = "rescue"
 # Sub-pages that are a step inside a screen above (the widget sends the
 # parent, frontend/lib/business-features.js DASHBOARD_SUBPAGES).
 NOT_A_SECTION: Final[dict[str, str]] = {
+    f"{_D}/billing": "opens only once billing starts (MEH-3180), from the overview",
     f"{_D}/events/new": "a form inside «אירועים»",
     f"{_D}/experiences/new": "a form inside «חוויות»",
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
     f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
     f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",
     f"{_D}/preview": "the owner's own page preview, reached from the tabs",
-    f"{_D}/qr-card": "a print view inside «שיתוף העמוד»",
+    f"{_D}/qr-card": "a print view inside «שיתוף החנות שלכם»",
     f"{_D}/rescue/counter-card": "a print view inside «סלי הפתעה»",
     f"{_D}/rescue/schedule": "a form inside «סלי הפתעה»",
 }

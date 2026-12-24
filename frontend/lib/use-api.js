@@ -35,6 +35,7 @@ import useSWR, { mutate as globalMutate } from "swr";
 
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { onSignOut } from "@/lib/sign-out-cleanup";
 
 /** @type {import("swr").SWRConfiguration} */
 const API_DEFAULTS = {
@@ -63,6 +64,19 @@ const API_DEFAULTS = {
 export function apiKey(path, { params, view, userId } = {}) {
   return [path, params ?? null, view ?? null, userId ?? null];
 }
+
+// MEH-4467: the answers read for the person who signed out leave this tab's
+// memory with her: a key with a user id (apiKey above), or a «/users/me» path
+// read without one. Public answers stay.
+/** @param {unknown} key */
+const isHers = (key) => {
+  if (!Array.isArray(key)) return false;
+  const [path, , , userId] = key;
+  return userId != null || String(path).startsWith("/users/me");
+};
+onSignOut(() => {
+  globalMutate(isHers, undefined, { revalidate: false });
+});
 
 /** @param {any} key @param {ApiOptions["transform"]} transform */
 async function fetchKey(key, transform) {

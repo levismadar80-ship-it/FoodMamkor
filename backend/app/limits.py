@@ -73,6 +73,8 @@ MAX_TESTIMONIAL_IMAGES = 10
 # MEH-4569: live updates a business shows on its page at once. Expired ones are
 # not counted; the retention purge deletes them 90 days after they expire.
 MAX_LIVE_POSTS = 10
+# MEH-3506: questions and answers a business writes for its page and the chat.
+MAX_FAQS = 10
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
 # show for the business description. Tighter than the sanitize ceilings in
 # schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
@@ -119,7 +121,9 @@ _CAP_DETAIL = {
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
     # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
-    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בחנות שלכם. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
+    # MEH-3506: the same 13/11 structure.
+    "faqs": f"אפשר להוסיף עד {MAX_FAQS} שאלות ותשובות. כדי להוסיף שאלה חדשה, צריך קודם למחוק אחת קיימת.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-4650: the 13/11 structure («אותו מבנה גם לשאר הסוגים»).
     "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
@@ -164,6 +168,7 @@ CAPS = {
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
     "posts": MAX_LIVE_POSTS,
+    "faqs": MAX_FAQS,
     "push_devices": MAX_PUSH_DEVICES,
 }
 
@@ -200,6 +205,7 @@ OWNED_TABLE_CAPS = {
     # MEH-4569: live ones; an expired post is deleted 90 days after expiry by
     # the daily retention purge (services/retention_purge.py).
     "producer_posts": "posts",
+    "producer_faqs": "faqs",  # MEH-3506
     # MEH-4650: one row per browser; a dead one is deleted when the push
     # service answers 404/410.
     "business_push_subscriptions": "push_devices",
@@ -233,11 +239,17 @@ OWNED_TABLE_EXEMPT = {
     "producer_analytics_daily": "one row per business per day, system-written",
     "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
     "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
+    "producer_unanswered_topics_monthly": "system-written counts, one row per business, month and topic of a closed list of ten (services/unanswered_topics.py); one visitor address adds at most one a day per topic (the in-memory limiter, so again after a deploy), and no question text is stored (MEH-3506)",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_item_clicks_daily": "system-written counts, one row per business, day and item; an item is only an existing non-draft product of that business or a photo in its gallery, both already capped, so rows per day are bounded (MEH-4623)",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
+    "billing_notices": "written by an admin's click or the daily run: one row per business, kind and subject (uq_billing_notices_once, MEH-3180)",
+    "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a choice made again before its first day rewrites that row, so an owner adds one row per notice; the route is 20/hour (MEH-3180)",
+    "billing_statements": "system-written: one row per business and month (uq_billing_statements_month, MEH-3180)",
+    "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); a refund or a change is written by an admin. No route writes it yet; the one that takes a business's words will carry its own cap (MEH-3180)",
+    "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
     "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",

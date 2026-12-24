@@ -9,11 +9,15 @@ History:  MEH-3181 (creation, 2026-11-14).
 
 from __future__ import annotations
 
+from datetime import date
 from uuid import UUID
 
 from typing import Literal
 
 from pydantic import BaseModel
+
+
+BillingStateName = Literal["launch", "notice", "active", "page_only", "unpaid"]
 
 
 class BillingKindOut(BaseModel):
@@ -52,6 +56,9 @@ class BillingOverviewRowOut(BaseModel):
     months_over_in_a_row: int
     # Plain commission the month would cost; 0 under the threshold.
     would_pay_agorot: int
+    # MEH-3180: where the business stands, and the last day of its notice.
+    billing_state: BillingStateName = "launch"
+    notice_ends_on: date | None = None
 
 
 class BillingHistoryMonthOut(BaseModel):
@@ -87,7 +94,56 @@ class BillingOverviewOut(BaseModel):
     start_billing_months: int
     would_pay_total_agorot: int
     phase: Literal["launch", "billing"]  # "launch" = nothing is charged
+    # MEH-3180: False = the notice button is not offered.
+    notices_open: bool = False
+    # How long after the email the commission starts (terms §11).
+    notice_days: int
     year: BillingYearOut
     # The month and the five before it, newest first.
     history: list[BillingHistoryMonthOut]
     rows: list[BillingOverviewRowOut]
+
+
+# ---------- MEH-3180 stage 3: the notice and the track ----------
+
+BillingTrackName = Literal["monthly", "yearly", "commission", "page_only"]
+
+
+class BillingPricesOut(BaseModel):
+    """The price list the business will be charged by."""
+
+    version: int
+    subscription_monthly_agorot: int
+    subscription_yearly_agorot: int
+    paid_booking_percent: float
+    subscriber_booking_percent: float
+    rescue_bag_fee_agorot: int
+    subscriber_bag_fee_agorot: int
+    threshold_paid_bookings_agorot: int
+    launch_joiner_months: int
+
+
+class BillingAccountOut(BaseModel):
+    state: BillingStateName
+    # Set while a notice runs; all None / empty otherwise.
+    choose_until: date | None
+    offered: list[BillingTrackName]
+    # The launch joiner's notice asks for nothing (terms §11 «early»).
+    must_choose: bool
+    # The commission is the launch joiner's (prices.subscriber_booking_percent).
+    reduced_rate: bool
+    # The track that runs, or the one chosen to start on `track_starts_on`.
+    track: BillingTrackName | None
+    track_starts_on: date | None
+    prices: BillingPricesOut
+
+
+class BillingTrackIn(BaseModel):
+    track: BillingTrackName
+    # The price list on the screen when the button was pressed.
+    price_list_version: int
+
+
+class BillingNoticeOut(BaseModel):
+    sent_on: date
+    ends_on: date

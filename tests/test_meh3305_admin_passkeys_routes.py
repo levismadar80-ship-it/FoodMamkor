@@ -227,14 +227,14 @@ def test_enroll_then_sign_in_with_the_passkey(client, db, passkeys_on):
     client.cookies.clear()
     r, body = _second_step(client, admin)
     assert "access_token" not in body
-    assert "refresh_token" not in r.headers.get("set-cookie", "")
+    assert "__Secure-Refresh" not in r.headers.get("set-cookie", "")
 
     r = client.post(
         "/auth/passkey/login/verify",
         json={"ticket": body["ticket"], "credential": device.get(body["options"])},
     )
     assert r.status_code == 200, r.text
-    assert "refresh_token" in r.headers.get("set-cookie", "")
+    assert "__Secure-Refresh" in r.headers.get("set-cookie", "")
     me = client.get("/auth/me", headers=_h(r.json()["access_token"]))
     assert me.status_code == 200 and me.json()["email"] == admin.email
 
@@ -458,7 +458,7 @@ def test_google_and_apple_sign_in_also_stop_at_the_passkey(
     assert r.status_code == 200, r.text
     assert r.json().get("passkey_required") is True
     assert "access_token" not in r.json()
-    assert "refresh_token" not in r.headers.get("set-cookie", "")
+    assert "__Secure-Refresh" not in r.headers.get("set-cookie", "")
 
 
 def test_at_most_ten_passkeys(client, db, passkeys_on):
@@ -584,13 +584,13 @@ def test_adding_a_passkey_signs_every_other_device_out(client, db, passkeys_on):
     assert me.status_code == 200 and me.json()["email"] == admin.email
     # The caller's own device: the new cookies carry it over. The refresh
     # cookie is scoped to /api/auth, so it travels here by hand.
-    new_refresh = r.cookies.get("refresh_token")
+    new_refresh = r.cookies.get("__Secure-Refresh")
     new_fp = r.cookies.get("__Secure-Fgp")
     assert new_refresh and new_fp
     fresh = TestClient(app, base_url="https://testserver")
     refreshed = fresh.post(
         "/auth/refresh",
-        cookies={"refresh_token": new_refresh, "__Secure-Fgp": new_fp},
+        cookies={"__Secure-Refresh": new_refresh, "__Secure-Fgp": new_fp},
     )
     assert refreshed.status_code == 200, refreshed.text
     me = fresh.get(

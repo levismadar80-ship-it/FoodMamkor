@@ -63,7 +63,6 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), delete: vi.fn(), get: vi
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/user-location", () => ({ useUserLocation: () => ({ coords: null }) }));
 vi.mock("@/lib/cloudinary", async (o) => ({
   ...(await o()),

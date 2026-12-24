@@ -1,6 +1,6 @@
 """
 Module:   test_meh4617_page_payoffs
-Purpose:  «מה עוד אפשר להוסיף לעמוד»: GET /producers/me/analytics returns
+Purpose:  «מה עוד אפשר להוסיף לחנות שלכם»: GET /producers/me/analytics returns
           `page_payoffs`, what the page is missing (gallery of 3+, a photo on
           every product, an owner photo), with site-wide WhatsApp taps per 100
           views only when each side has 20+ businesses with 30+ views and the

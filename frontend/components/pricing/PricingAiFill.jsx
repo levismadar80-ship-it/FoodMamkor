@@ -21,8 +21,10 @@
  *           (the same native <details> card).
  */
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
@@ -48,11 +50,12 @@ const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf"
 /**
  * The read: the draft, or a message to show. Rule 19: parsed before use.
  * @param {{ text: string, now: Record<string, number | null> }} body @param {T} t
+ * @param {Element | null} host
  * @returns {Promise<{ draft?: Record<string, unknown>, error?: string }>}
  */
-async function readText(body, t) {
+async function readText(body, t, host) {
   try {
-    const res = await api.post("/pricing/ai-fill", body);
+    const res = await api.post("/pricing/ai-fill", body, ...(await humanCheck("pricing_fill", host)));
     const parsed = PricingFillOut.safeParse(res.data);
     if (!parsed.success) return { error: t("ai_fill.failed") };
     return { draft: /** @type {Record<string, unknown>} */ (parsed.data.draft) };
@@ -62,18 +65,20 @@ async function readText(body, t) {
 }
 
 /**
- * A photo of the message → its text, or "" when it could not be read.
- * @param {File} file @returns {Promise<string>}
+ * A photo of the message → its text, or "" when it could not be read, with
+ * the server's words when it took the sender for a robot.
+ * @param {File} file @param {Element | null} host
+ * @returns {Promise<{ text: string, refused?: string | null }>}
  */
-async function readMessagePhoto(file) {
+async function readMessagePhoto(file, host) {
   try {
     const fd = new FormData();
     const blob = await shrinkMenuImage(file);
     fd.append("file", blob, blob === file ? file.name : "post.jpg");
-    const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd)).data);
-    return parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "";
-  } catch {
-    return "";
+    const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd, ...(await humanCheck("pricing_fill", host)))).data);
+    return { text: parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "" };
+  } catch (err) {
+    return { text: "", refused: robotRefusal(err) };
   }
 }
 
@@ -121,14 +126,20 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
   const [photoReading, setPhotoReading] = useState(false);
   // After the first answer the box is for questions and fixes.
   const [followUp, setFollowUp] = useState(false);
+  const tMissing = useTranslations("forms.missing");
   const mode = followUp ? "ask" : "fill";
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const host = () => fileRef.current?.parentElement ?? null;
 
   const read = async (source = text) => {
+    if (source.trim().length < TEXT_MIN) {
+      document.getElementById("pricing-ai-text")?.focus();
+      return setError(tMissing("text", { min: TEXT_MIN }));
+    }
     setError("");
     setOutcome(null);
     setReading(true);
-    const { draft, error: failed } = await readText({ text: source, now }, t);
+    const { draft, error: failed } = await readText({ text: source, now }, t, host());
     setReading(false);
     if (!draft) return setError(failed ?? t("ai_fill.failed"));
     const answer = typeof draft.answer === "string" ? draft.answer : null;
@@ -151,10 +162,10 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
     if (!file) return;
     setError("");
     setPhotoReading(true);
-    const found = await readMessagePhoto(file);
+    const { text: found, refused } = await readMessagePhoto(file, host());
     setPhotoReading(false);
     if (found) setText(found);
-    if (found.trim().length < TEXT_MIN) return setError(t("ai_fill.photo_failed"));
+    if (found.trim().length < TEXT_MIN) return setError(refused || t("ai_fill.photo_failed"));
     await read(found);
   };
 
@@ -169,24 +180,25 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
       </summary>
       <div className="space-y-3 px-3 pb-3">
         <Textarea
+          id="pricing-ai-text"
           label={t(`ai_fill.${mode}_label`)}
           placeholder={t(`ai_fill.${mode}_placeholder`)}
           rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
           disabled={photoReading}
           data-testid="pricing-ai-text"
         />
         <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
           data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
-        <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+        <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}
           leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
-          {photoReading ? t("ai_fill.photo_reading") : t("ai_fill.photo")}
+          {t("ai_fill.photo")}
         </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
-          {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
+        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
+          {t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>

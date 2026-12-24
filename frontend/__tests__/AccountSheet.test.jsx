@@ -42,6 +42,16 @@ describe("AccountSheet", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("on an iPhone tab, the add-to-home-screen row sits in the menu (Sapir 23/12)", () => {
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    try {
+      render(<AccountSheet {...baseProps()} />);
+      expect(screen.getByRole("button", { name: "modals.install_prompt.title" })).toBeInTheDocument();
+    } finally {
+      delete navigator.userAgent;
+    }
+  });
+
   it("guest state: shows the login row and hides logout", () => {
     render(<AccountSheet {...baseProps()} user={null} />);
     expect(
@@ -104,13 +114,12 @@ describe("AccountSheet", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("MEH-2982: a guest sees login, the business CTA and language — no favorites, no settings", () => {
+  it("MEH-4785: a guest sees login, favorites, the business CTA and language — no settings", () => {
     render(<AccountSheet {...baseProps()} user={null} />);
     const hrefs = screen
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/login", "/register/producer"]);
-    expect(screen.queryByText("nav.favorites")).not.toBeInTheDocument();
+    expect(hrefs).toEqual(["/login", "/favorites", "/register/producer"]);
     expect(screen.queryByText("account.menu.settings")).not.toBeInTheDocument();
   });
 

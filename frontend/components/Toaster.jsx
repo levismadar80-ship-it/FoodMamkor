@@ -3,8 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
-import { getToasts, subscribe } from "@/lib/toast";
+import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON_SIZE = 18;
 
@@ -76,6 +77,10 @@ export default function Toaster() {
         return (
         <div
           key={t.id}
+          onPointerEnter={() => holdToast(t.key)}
+          onPointerLeave={() => releaseToast(t.key)}
+          onFocus={() => holdToast(t.key)}
+          onBlur={() => releaseToast(t.key)}
           className={[
             "pointer-events-auto w-fit min-w-[16rem] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex items-center gap-3",
             "animate-[toast-in_200ms_ease-out]",
@@ -92,7 +97,19 @@ export default function Toaster() {
             </span>
           )}
           <span className="min-w-0 flex-1">{t.message}</span>
-          {t.action && (
+          {t.action?.onClick && (
+            <Pressable
+              onClick={() => {
+                closeToast(t.key);
+                t.action.onClick();
+              }}
+              className="-my-3 -me-3 min-h-touch px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              data-testid="toast-action"
+            >
+              {t.action.label}
+            </Pressable>
+          )}
+          {t.action?.href && (
             <Link
               href={t.action.href}
               className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"

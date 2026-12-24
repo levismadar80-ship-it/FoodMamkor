@@ -105,7 +105,7 @@ export const BUSINESS_FEATURES = [
   { id: "primary_cta", group: "contact", status: "live", tile: { icon: "ChatCircleText" }, codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx", "frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx", "frontend/components/BusinessChatAfterAnswer.jsx"] },
   { id: "wa_prefill", group: "contact", status: "live", tile: { icon: "PaperPlaneTilt" }, codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "product_wa", group: "contact", status: "live", codeRef: ["frontend/components/public/ProductSheet.jsx"] },
-  { id: "faq_answers", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/edit/page.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx", "frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx"] },
+  { id: "faq_answers", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/edit/page.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx", "frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/UnansweredTopics.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ReadyQuestions.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqConflict.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqStale.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqFromSite.jsx", "backend/app/routers/producer_faqs.py"] },
   { id: "delivery_areas", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx", "frontend/lib/delivery-coverage.js", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryTimeFields.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryDefaultTerms.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryFill.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryFromCatalog.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OrderLeadField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx"] },
   { id: "delivery_checker", group: "contact", status: "live", tile: { icon: "Truck" }, codeRef: ["frontend/components/DeliveryChecker.jsx"] },
   // MEH-3216: on-site ordering («בקשת הזמנה»). he/en copy approved word for word
@@ -137,9 +137,9 @@ export const BUSINESS_FEATURES = [
   { id: "standing_orders", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetRepeat.jsx", "frontend/components/dashboard/orders/OrderRepeatControl.jsx"] }, // MEH-4506
   { id: "restock_alerts", group: "return", status: "live", codeRef: ["frontend/components/public/RestockControl.jsx"] }, // MEH-4506
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
-  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
+  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/components/dashboard/RescueTab.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.
-  { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "backend/app/services/rescue_schedule.py"] },
+  { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "frontend/components/dashboard/RescueRoutineEditor.jsx", "backend/app/services/rescue_schedule.py"] },
 
   // ── trust ───────────────────────────────────────────────────────────────
   { id: "verified_badge", group: "trust", status: "live", tile: { icon: "ShieldCheck" }, codeRef: ["frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx"] },
@@ -213,6 +213,10 @@ export const DASHBOARD_SUBPAGES = {
   "/producer/dashboard/orders/preview": "/producer/dashboard/orders",
   "/producer/dashboard/orders/day": "/producer/dashboard/orders", // MEH-4201: the day sheet
   "/producer/dashboard/orders/new": "/producer/dashboard/orders", // MEH-4200
+  // MEH-3180: the track of the business once billing starts. Not a tool: the
+  // home's «מה ממתין לטיפול» row and the notice email open it while a written
+  // notice runs, and nothing links to it before one is sent.
+  "/producer/dashboard/billing": "/producer/dashboard",
   // MEH-3200: the «מה חדש» release archive — not a tool, a page about the
   // site itself. Reached from the home's top card and fixed row (1 tap).
   "/producer/dashboard/whats-new": "/producer/dashboard",
@@ -240,6 +244,7 @@ export const EDITOR_FILES_WITHOUT_TOOL = {
   "frontend/app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx": "UI helper: live preview inside the contact card (MEH-3999), part of primary_cta",
   "frontend/app/[locale]/producer/dashboard/edit/OrganizerCityCard.jsx": "organizers only, not shown to a business",
   "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx": "UI helper: the no-certificate switch inside KashrutCard (MEH-4476); feeds a filter, not a tool of its own",
+  "frontend/app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx": "UI helper: the save button the edit cards share, with its working and saved states",
 };
 
 /** The four cards above the tabs. */

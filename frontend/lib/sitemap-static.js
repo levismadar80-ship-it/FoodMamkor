@@ -33,6 +33,7 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   // MEH-875: secondary indexable landing routes (all under app/[locale]/).
   { path: "/about/process", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/help", priority: 0.5, changeFrequency: "monthly" },
   { path: "/about/for-businesses", priority: 0.5, changeFrequency: "monthly" },
   // MEH-1289: reader-facing "why local" editorial page.
   { path: "/about/why-local", priority: 0.5, changeFrequency: "monthly" },

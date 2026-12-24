@@ -73,7 +73,7 @@ concurrency:
   # pending code run of the same head, it finds nothing to reuse and runs
   # every leg itself, so no verdict is lost. A push still cancels the running
   # and pending runs of its PR: they test a head nobody will merge.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || 'code' }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}{1}', github.sha, github.event.action == 'edited' && '-body-edit' || '') || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
@@ -83,6 +83,19 @@ concurrency:
   # only a code event (opened, synchronize, reopened) cancels.
   cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
+# MEH-4440 (23/12/2026): Mergify rewrites the body of a batch PR whenever the
+# queue around it moves, and each rewrite is an `edited` run of the same tested
+# commit. On 23/12 batch #7323 had every check green at 10:55:51, and in that
+# second a waiting `edited` run posted a new, queued «Repo guards», so the batch
+# could not merge until runners were free again. The body of a batch is Mergify's
+# own text and its commit is unchanged, so such a run now does nothing: every
+# root job carries the same `if`, and all others need one of them. A skipped job
+# still posts a check under its name, and Mergify does not count a skipped check
+# as a success, so the three names it waits for (.mergify.yml) change on such a
+# run. A label on a batch still runs everything (`fixes-staging-red`), and the
+# edit has a concurrency lane of its own, so it never replaces a waiting label run.
+# Test: tests/test_meh4440_batch_body_edit.py.
+
 jobs:
   branch-name-gate:
     name: Branch name gate
@@ -90,7 +103,7 @@ jobs:
     # Skip for staging → main release PRs (MEH-1105): the head branch is always
     # `staging`, which cannot match the feature/meh-* convention by design.
     # Feature-branch enforcement (the grep below) is untouched.
-    if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') }}
+    if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     steps:
       - name: Assert branch name matches the locked convention (MEH-1141)
         env:
@@ -105,6 +118,7 @@ jobs:
 
   do-not-merge-gate:
     name: DO-NOT-MERGE marker gate
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
@@ -176,7 +190,8 @@ jobs:
           echo "No marker label. OK."
 
   repo-guards:
-    name: Repo guards
+    name: Repo guards${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -195,6 +210,7 @@ jobs:
 
   qa-artifacts-size:
     name: qa-artifacts size cap
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -250,18 +266,21 @@ jobs:
   # ─────────────────────────────────────────────
   changes:
     name: Paths filter
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-4226: 45, not 5 — on a label or body event the reuse step may wait up
     # to 35 minutes for the code run of the same commit (see that step).
     timeout-minutes: 45
     outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.stacks.outputs.frontend }}
+      backend: ${{ steps.stacks.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
       npm_deps: ${{ steps.filter.outputs.npm_deps }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       prior: ${{ steps.reuse.outputs.prior }}
+      # MEH-4782: «full» = the heavy legs run in this run (see step `tier`).
+      full: ${{ steps.tier.outputs.full }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -286,9 +305,20 @@ jobs:
               # that would have checked them (docs/ci/meh-1980-coverage-ratchet.patch.md §A0).
               - 'scripts/checks/lint-ratchet.mjs'
               - 'scripts/checks/lint-ratchet-baseline.tsv'
+              # MEH-4467: the same job runs the ESLint ratchet.
+              - 'scripts/checks/eslint-ratchet.mjs'
+              - 'scripts/checks/eslint-ratchet-baseline.tsv'
             backend:
               - 'backend/**'
               - 'tests/**'
+              # MEH-4467 (18/12): pytest files read the frontend dependency list
+              # and two docs trees (tests/test_privacy_recipients.py,
+              # tests/test_privacy_column_ledger.py, tests/test_db_schema_doc.py).
+              # #6758 dropped axios from frontend/package.json, pytest was skipped,
+              # and the stale ledger row turned staging red.
+              - 'frontend/package.json'
+              - 'docs/privacy/**'
+              - 'docs/DB_SCHEMA.md'
               # MEH-2486: the contract tool is covered by tests/ (pytest, incl.
               # --self-test) and by the static audit, both gated on this filter.
               # Without this line a PR touching only the tool skips both.
@@ -298,6 +328,68 @@ jobs:
               # reads every workflow's cron lines, tests/test_meh2952_is_test_guards.py
               # reads .github/scripts. So any .github change still runs the backend legs.
               - '.github/**'
+              # MEH-3694 (18/12): pytest also reads files outside backend/ and
+              # tests/. PR #6758 changed only frontend/package.json, pytest was
+              # skipped, and test_privacy_recipients.py went red on staging.
+              # Each line below is a file a test reads and a realistic PR can
+              # break; the test is named next to it. Measured by tracing every
+              # open() of a full pytest run (docs/ci/backend-filter-inputs.patch.md).
+              # Tests that walk ALL of frontend/ are not covered here (same doc,
+              # «Not covered»): adding frontend/** would run pytest on every UI PR.
+              - 'frontend/messages/*.json'              # 14 tests pin he/en strings, e.g. test_meh4210_consent_wording_pinned, test_privacy_recipients (privacy names)
+              - 'frontend/app/**/page.js*'              # test_site_pages_registry (backend page list = page files), test_owner_assistant (dashboard pages), test_privacy_column_ledger (privacy/page.js), test_public_cache_and_gzip (producers/page.jsx)
+              - 'frontend/app/sitemap.js'               # test_indexnow
+              - 'frontend/app/**/AdminDraftLinkAge.jsx'   # test_meh2496_claim_link_sent_at
+              - 'frontend/app/**/ImagesCard.jsx'          # test_meh2911_last_photo_guard
+              - 'frontend/lib/badges.js'                # test_meh4354_badge_registry
+              - 'frontend/lib/brand-profiles.js'        # test_meh297_admin_scan
+              - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete
+              - 'frontend/lib/dashboard-edit-anchors.js'  # test_owner_assistant
+              - 'frontend/lib/dietary-scope-conflict.js'  # test_meh3982_dietary_scope_conflict
+              - 'frontend/lib/owner-pages.js'           # test_owner_assistant
+              - 'frontend/lib/pricing.js'               # test_meh3179_pricing_mirror
+              - 'frontend/lib/product-price.js'         # test_meh2936_product_unit, test_meh3474_pack_unit, test_meh4423_price_units
+              - 'frontend/lib/producer-path.js'         # test_indexnow
+              - 'frontend/lib/site-region.js'           # test_meh4444_market
+              - 'frontend/lib/slug.js'                  # test_reserved_slugs_cover_site_routes
+              - 'frontend/lib/*.json'                   # ai-assistants, server-constants, signup-field-homes, static-routes, webmcp-search-tool (mirror tests)
+              - 'frontend/components/CategorySelector.jsx'   # test_shared_constants
+              - 'frontend/components/KashrutBadgeStrip.jsx'  # test_meh4354_badge_registry
+              - 'frontend/public/.well-known/**'        # test_meh2109_agent_site, test_meh2109_mcp_icons
+              - 'frontend/public/email-logo.png'        # test_email_logo
+              - 'frontend/public/logo-horizontal-he-no-tagline.svg'  # test_email_logo
+              - 'frontend/public/*.txt'                 # test_indexnow (IndexNow key file)
+              - 'frontend/tailwind.tokens.json'         # test_meh0000_email_frame
+              - 'frontend/Dockerfile'                   # test_meh4270_frontend_image
+              - 'docker-compose.yml'                    # test_meh4270_frontend_image
+              - '.env.example'                          # test_meh2134_approval_email_community
+              - '.railway/**'                           # test_meh3535_email_outbox
+              - 'frontend/e2e/golden/*.ts'              # test_golden_personas_seed (personas.ts), test_meh2952_is_test_guards (session.ts)
+              - 'docs/STATE_MACHINES.md'                # test_state_machines_doc_sync
+              - 'docs/ROUTE_ACCESS.md'                  # test_meh4454_route_access_map (generated)
+              - 'docs/ENVIRONMENT.md'                   # test_meh3598_env_map (generated)
+              - 'docs/JOBS.md'                          # test_meh3599_jobs_map (generated)
+              - 'docs/NOTIFICATIONS.md'                 # test_meh3594_notifications_map (generated)
+              - 'docs/CI_CATALOG.md'                    # test_ci_catalog (generated)
+              - 'docs/ARCHITECTURE.md'                  # test_meh3604_map_of_maps
+              - 'docs/DATA.md'                          # test_meh3604_map_of_maps
+              - 'docs/PRICING.md'                       # test_meh3179_pricing_mirror, test_meh3181_billing_summary
+              - 'docs/MIGRATIONS.md'                    # test_meh4275_migration_lock_timeout (runs the recipe in the doc)
+              - 'docs/analytics-events.tsv'             # test_meh4456_analytics_events
+              - 'docs/route-access-public.tsv'          # test_meh4454_route_access_map
+              - 'docs/env-registry.toml'                # test_meh4234_env_registry
+              - 'docs/mcp-tool-fingerprints.json'       # test_meh2109_mcp_contract
+              - 'docs/ci/*.tsv'                         # catalog.tsv, test-layers.tsv (test_ci_catalog)
+              - 'docs/data/retention.tsv'               # test_table_rules
+              - 'docs/release/action-map.md'            # test_action_map_complete
+              - 'docs/ops/recurring-checks.md'          # test_recurring_checks_drift
+              - 'frontend/e2e/webkit-core.txt'          # test_ci_catalog
+              - 'scripts/**/*.py'                       # script tests import a script by path (release/action_map, ci_catalog, test_related, code_index, mutation/*, ops/*, ios-sim/*, hooks/token_guard ...); test_meh3306 and test_meh2952 scan every .py here
+              - 'scripts/anonymize_restored_db.sql'     # test_restore_anonymize
+              - 'scripts/e2e/start-local-backend.sh'    # test_reset_staging
+              - 'scripts/checks/code-index-no-header-baseline.txt'  # test_meh3604_code_index
+              - '.claude/hooks/*.py'                    # test_agent_guardrails, test_pr_skills_gate, test_meh2952_is_test_guards
+              - '.claude/settings.json'                 # test_agent_guardrails (install_thread_settings reads it)
             # MEH-3694 (Sapir 22/11): only THIS file. The frontend/backend jobs
             # below are defined here, so an edit here can break them; an edit to
             # e2e.yml, staging-health.yml or any other workflow cannot. Before,
@@ -313,6 +405,60 @@ jobs:
             npm_deps:
               - 'frontend/package.json'
               - 'frontend/package-lock.json'
+      # MEH-4782 (Sapir 23/12, «2»: the expensive checks run only right before
+      # a PR enters staging; Mergify's two-step CI). The heavy legs (build, AI
+      # scan, pytest, vitest, seed coverage) run when the PR carries
+      # `merge-queue` or `run-e2e`, on every Mergify batch, on a release PR
+      # (base main) and on a manual run. An ordinary push to a PR without
+      # those labels runs only the light legs (guards, ruff, mypy, tsc, knip,
+      # env drift, audits). Nothing reaches staging without the heavy legs:
+      # the batch always runs them, and `Full checks` (a queue condition)
+      # is green only from a run that ran them.
+      - name: Which tier runs (light push, or full before the queue)
+        id: tier
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -uo pipefail
+          full=false
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            full=true
+          elif jq -e 'index("merge-queue") or index("run-e2e")' <<<"$LABELS" >/dev/null 2>&1; then
+            full=true
+          fi
+          echo "Tier: full=$full (event=$EVENT_NAME base=$BASE_REF head=$HEAD_REF labels=$LABELS)"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+      # MEH-4782: the batch and a release PR run every stack, whatever paths
+      # changed. The path lists above are kept by hand, and the tests read
+      # files outside them: pytest reads frontend/messages, docs/ and
+      # scripts/, vitest reads e2e/ and scripts/. A list that misses one
+      # skips a test that should have run, and CI gate (which reads the same
+      # list) calls it «not touched». Before anything lands on staging or
+      # main, nothing is decided by the list: build, pytest, vitest and the
+      # rest run, and CI gate enforces them.
+      - name: Which stacks run (all of them on the batch and a release PR)
+        id: stacks
+        env:
+          FE: ${{ steps.filter.outputs.frontend }}
+          BE: ${{ steps.filter.outputs.backend }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          # MEH-4467: repository variable BATCH_FULL_TESTS=off keeps the batch on
+          # the paths filter, for a private repo with a minutes budget.
+          BATCH_FULL_TESTS: ${{ vars.BATCH_FULL_TESTS }}
+        run: |
+          set -uo pipefail
+          if [ "${BATCH_FULL_TESTS:-}" = "off" ]; then HEAD_REF=""; fi
+          if [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            FE=true; BE=true
+            echo "Batch or release PR: every stack runs, whatever paths changed."
+          fi
+          echo "Stacks: frontend=$FE backend=$BE"
+          echo "frontend=$FE" >> "$GITHUB_OUTPUT"
+          echo "backend=$BE" >> "$GITHUB_OUTPUT"
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -326,11 +472,12 @@ jobs:
       - name: Reuse the code run of this commit (label / body events)
         id: reuse
         env:
-          FE: ${{ steps.filter.outputs.frontend }}
-          BE: ${{ steps.filter.outputs.backend }}
+          FE: ${{ steps.stacks.outputs.frontend }}
+          BE: ${{ steps.stacks.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
           NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
+          FULL: ${{ steps.tier.outputs.full }}
           EVENT_ACTION: ${{ github.event.action }}
           MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -371,6 +518,7 @@ jobs:
               { R_BUILD: leg("Frontend build (Next.js)"),
                 R_AI_SCAN: leg("AI artifact scan (build output)"),
                 R_PYTEST: leg("Backend tests (pytest)"),
+                R_PYTEST_FE_READERS: leg("Frontend-reading tests (pytest, no DB)"),
                 R_LINT_BACKEND: leg("Backend lint (ruff)"),
                 R_SEED_COVERAGE: leg("Seed coverage contract (MEH-1706)"),
                 R_BACKEND_MYPY: leg("Backend mypy (ratchet)"),
@@ -381,8 +529,13 @@ jobs:
                 R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
           }
           need=()
-          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
-          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
+          # MEH-4782: on a light run the heavy legs skip by tier, so reuse
+          # needs only the light ones (a body edit on a light PR must not wait
+          # for, or rerun, legs that never run there).
+          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_LINT_BACKEND R_BACKEND_MYPY); [ "$FULL" = "false" ] || need+=(R_PYTEST R_SEED_COVERAGE); fi
+          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_FRONTEND_KNIP R_FRONTEND_TSC); [ "$FULL" = "false" ] || need+=(R_BUILD R_AI_SCAN R_FRONTEND_VITEST); fi
+          # MEH-3694: the no-DB leg runs only on a frontend-only stack (its `if:`).
+          if [ "$FE" = "true" ] && [ "$BE" != "true" ] && [ "$WF" != "true" ]; then need+=(R_PYTEST_FE_READERS); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
           if [ "$NPM_DEPS" = "true" ]; then need+=(R_NPM_AUDIT); fi
           first_missing() {
@@ -454,7 +607,7 @@ jobs:
   build:
     name: Frontend build (Next.js)
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
@@ -524,7 +677,7 @@ jobs:
   ai-artifact-scan:
     name: AI artifact scan (build output)
     needs: [changes, build]
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
@@ -601,7 +754,7 @@ jobs:
   pytest-shard:
     name: Backend tests (pytest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
@@ -797,7 +950,7 @@ jobs:
   pytest:
     name: Backend tests (pytest)
     needs: [changes, pytest-shard]
-    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -881,6 +1034,62 @@ jobs:
           SMOKESHOW_GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
   # ─────────────────────────────────────────────
+  # JOB 2a: pytest-frontend-readers (MEH-3694, Sapir 18/12)
+  # Nine pytest files walk ALL of frontend/ source (new npm deps, outside
+  # hosts, env vars, ?from= tags, analytics events, module headers, test
+  # honesty …), so any UI PR can break them, while the `backend` filter keeps
+  # the full suite skipped on such a PR. This leg runs only those nine, with
+  # no Postgres: `--noconftest` skips tests/conftest.py, whose autouse
+  # fixtures build the schema; none of the nine uses a conftest fixture
+  # (measured 18/12: 61 passed in ~25 s with DATABASE_URL pointing at a
+  # closed port). When backend or workflows match, the full pytest leg runs
+  # these files anyway, so this one skips. The list and the reason:
+  # docs/ci/backend-filter-inputs.patch.md «Frontend-reading tests».
+  # ─────────────────────────────────────────────
+  pytest-frontend-readers:
+    name: Frontend-reading tests (pytest, no DB)
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true' && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      # DATABASE_URL points at a closed port on purpose: a test that starts
+      # needing the database fails here loudly instead of passing by luck.
+      - name: Run the nine frontend-reading tests (no database)
+        run: |
+          backend/.venv/bin/python -m pytest --noconftest \
+            tests/test_privacy_recipients.py \
+            tests/test_meh3604_code_index.py \
+            tests/test_meh4211_referrer_tags_allowlisted.py \
+            tests/test_meh4456_analytics_events.py \
+            tests/test_meh4459_launch_copy_blocker.py \
+            tests/test_meh3598_env_map.py \
+            tests/test_meh2952_is_test_guards.py \
+            tests/test_one_line_lists_guard.py \
+            tests/test_meh3295_test_honesty.py \
+            --tb=long --timeout=60
+        env:
+          PYTHONPATH: backend
+          SECRET_KEY: ci-test-secret-not-for-production
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/no-database
+
+  # ─────────────────────────────────────────────
   # JOB 2b: seed-coverage (MEH-1706 chunk C)
   # Runs backend/scripts/check_seed_coverage.py against the CI-local
   # Postgres, seeded from scratch. Catches code drift — a surface added
@@ -890,7 +1099,7 @@ jobs:
   seed-coverage:
     name: Seed coverage contract (MEH-1706)
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
 
@@ -1010,7 +1219,7 @@ jobs:
   # ─────────────────────────────────────────────
   env-drift:
     name: Env drift (.env.example)
-    if: ${{ (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    if: ${{ (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
 
@@ -1101,7 +1310,7 @@ jobs:
         run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Ratchet self-test (the comparator must still discriminate)
-        run: node ../scripts/checks/lint-ratchet.mjs --self-test
+        run: node ../scripts/checks/lint-ratchet.mjs --self-test && node ../scripts/checks/eslint-ratchet.mjs --self-test
 
       # MEH-4764: ESLint results cached by file content, on PR runs only
       # (measured locally: 292 s cold, 4 s warm). A merge-queue batch and a
@@ -1158,22 +1367,24 @@ jobs:
       - name: tsc ratchet (baseline frozen; only NEW errors fail)
         run: node scripts/tsc-ratchet.mjs
 
-  # MEH-2779: 3 parallel shards (`vitest --shard`, blob reporter); the
+  # MEH-2779: 4 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
   # and runs the coverage ratchet on the merged numbers. Measured 4–6/11/2026:
   # ~9 min as one job, most of it per-file jsdom setup (vitest.config.js,
   # MEH-1912), which is exactly the cost that splits across machines.
+  # 3 shards until 24/12/2026: with 1,731 test files shard 2 was cut twice at the
+  # 15 minute limit (04:46Z, 05:12Z) and shard 1 took 14.5 minutes.
   frontend-vitest-shard:
-    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
+    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }})
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # MEH-3453: 3 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
-        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || '[1, 2, 3]') }}
+        # MEH-3453: 4 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
+        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || '[1, 2, 3, 4]') }}
     defaults:
       run:
         working-directory: frontend
@@ -1193,11 +1404,11 @@ jobs:
       # more attempt, so one slow run does not drop five PRs; a test that
       # needed it is written to .vitest-flaky/ and gets a Linear card below.
       # A PR run keeps retry 0: the author still sees the flake red.
-      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} (with coverage — merged below)
+      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} (with coverage — merged below)
         env:
           VITEST_RETRY: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') && '1' || '0' }}
           VITEST_FLAKY_OUT: .vitest-flaky/flaky-${{ matrix.shard }}.json
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
       - name: Upload blob report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1221,7 +1432,7 @@ jobs:
   frontend-vitest:
     name: Frontend unit tests (vitest)
     needs: [changes, frontend-vitest-shard]
-    if: ${{ !cancelled() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     defaults:
@@ -1234,7 +1445,7 @@ jobs:
         working-directory: .
         run: |
           if [ "$R_SHARDS" != "success" ]; then
-            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/3)' jobs."
+            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/4)' jobs."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1256,7 +1467,7 @@ jobs:
           merge-multiple: true
       - name: Exactly one blob report per shard
         env:
-          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }}
+          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }}
         run: |
           set -euo pipefail
           ls -la .vitest-reports
@@ -1403,8 +1614,11 @@ jobs:
         working-directory: frontend
 
   ci-gate:
-    name: CI gate (required)
-    if: always()
+    name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # MEH-4782: `Full checks` must not trust a verdict this run only copied.
+    outputs:
+      stale: ${{ steps.stale.outputs.stale }}
     needs:
       - changes
       - do-not-merge-gate
@@ -1413,6 +1627,7 @@ jobs:
       - build
       - ai-artifact-scan
       - pytest
+      - pytest-frontend-readers
       - lint-backend
       - seed-coverage
       - env-drift
@@ -1507,6 +1722,7 @@ jobs:
           R_BUILD: ${{ needs.build.result }}
           R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
           R_PYTEST: ${{ needs.pytest.result }}
+          R_PYTEST_FE_READERS: ${{ needs.pytest-frontend-readers.result }}
           R_LINT_BACKEND: ${{ needs.lint-backend.result }}
           R_SEED_COVERAGE: ${{ needs.seed-coverage.result }}
           R_ENV_DRIFT: ${{ needs.env-drift.result }}
@@ -1522,6 +1738,8 @@ jobs:
           # commit and base were already measured by an earlier run.
           REUSE: ${{ needs.changes.outputs.reuse }}
           PRIOR: ${{ needs.changes.outputs.prior }}
+          # MEH-4782: false = a light run (no merge-queue / run-e2e label).
+          FULL: ${{ needs.changes.outputs.full }}
         run: |
           set -euo pipefail
           fail=0
@@ -1584,7 +1802,21 @@ jobs:
             fi
           }
 
-          echo "Stack touched -> frontend=$FRONTEND_TOUCHED backend=$BACKEND_TOUCHED workflows=$WORKFLOWS_TOUCHED"
+          # MEH-4782: on a light run the heavy legs did not run by design. They
+          # are not a pass: this run says so, `Full checks` stays absent, and
+          # Mergify does not queue the PR until a full run (merge-queue label)
+          # and its batch ran them. A heavy leg that did run and failed is red.
+          heavy() {
+            if [ "$FULL" != "false" ]; then check_ran "$1" "$2"; return; fi
+            case "$2" in
+              success) echo "  OK  $1: $2" ;;
+              skipped|missing|"") echo "  NOT RUN  $1: light run — runs when the PR gets merge-queue (or run-e2e), and on the batch" ;;
+              cancelled) echo "  SUPERSEDED $1: $2" ;;
+              *) echo "  FAIL $1: $2"; fail=1 ;;
+            esac
+          }
+
+          echo "Stack touched -> frontend=$FRONTEND_TOUCHED backend=$BACKEND_TOUCHED workflows=$WORKFLOWS_TOUCHED full=$FULL"
 
           if ! ok "$R_CHANGES"; then
             echo "::error::Paths-filter job did not succeed (result=$R_CHANGES) — cannot determine stack."
@@ -1596,7 +1828,7 @@ jobs:
           # Only success / failure was carried over; `missing` fails check_ran.
           if [ "$REUSE" = "true" ]; then
             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
-            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_PYTEST_FE_READERS R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
             done
           fi
@@ -1612,9 +1844,9 @@ jobs:
           # runs pytest and ruff; before this, neither was read.
           if [ "$BACKEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Backend stack touched (or workflows changed) — enforcing backend checks:"
-            check_ran "Backend tests (pytest)" "$R_PYTEST"
+            heavy "Backend tests (pytest)" "$R_PYTEST"
             check_ran "Backend lint (ruff)" "$R_LINT_BACKEND"
-            check_ran "Seed coverage contract (MEH-1706)" "$R_SEED_COVERAGE"
+            heavy "Seed coverage contract (MEH-1706)" "$R_SEED_COVERAGE"
             check_ran "Backend mypy (ratchet)" "$R_BACKEND_MYPY"
           else
             echo "Backend stack not touched — backend checks not enforced."
@@ -1645,13 +1877,22 @@ jobs:
 
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Frontend stack touched (or workflows changed) — enforcing frontend checks:"
-            check_ran "Frontend build (Next.js)" "$R_BUILD"
-            check_ran "AI artifact scan (MEH-449)" "$R_AI_SCAN"
+            heavy "Frontend build (Next.js)" "$R_BUILD"
+            heavy "AI artifact scan (MEH-449)" "$R_AI_SCAN"
             check_ran "Frontend Knip (ratchet)" "$R_FRONTEND_KNIP"
             check_ran "Frontend tsc strict (ratchet)" "$R_FRONTEND_TSC"
-            check_ran "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
+            heavy "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
           else
             echo "Frontend stack not touched — frontend checks not enforced."
+          fi
+
+          # MEH-3694: mirror the leg's own `if:`. On a frontend-only stack the
+          # full pytest leg is skipped, so the nine tests that read all of
+          # frontend/ must have run here. With backend or workflows touched
+          # the full suite ran them and this leg is `skipped` — not read.
+          if [ "$FRONTEND_TOUCHED" = "true" ] && [ "$BACKEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then
+            echo "Frontend-only stack — enforcing the frontend-reading pytest files:"
+            check_ran "Frontend-reading tests (pytest, no DB)" "$R_PYTEST_FE_READERS"
           fi
 
           if [ "$BACKEND_TOUCHED" != "true" ] && [ "$FRONTEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then
@@ -1664,3 +1905,52 @@ jobs:
           fi
 
           echo "CI gate passed."
+
+  # MEH-4782: the queue's proof that the heavy legs ran on this commit. A light
+  # run (no merge-queue / run-e2e label) leaves CI gate green on the light legs
+  # only, so CI gate alone no longer says «everything ran». This job runs only
+  # where the heavy legs had to run (a full run, or a run whose stack has no
+  # heavy leg: docs-only), and is green only when CI gate is. Elsewhere it
+  # skips, and a skipped check is not `check-success` for Mergify, so the PR
+  # is not queued until its full run passed (.mergify.yml queue_conditions).
+  full-checks:
+    # MEH-4440: a batch body edit runs nothing, so this required name must not
+    # be posted as skipped there (same suffix as CI gate and Repo guards).
+    name: Full checks${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    # Skips on a light run, and on a stale draft run whose CI gate only copied
+    # another run's verdict (that run may have been light, MEH-4178).
+    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
+    needs: [changes, ci-gate, build, ai-artifact-scan, pytest, seed-coverage, frontend-vitest]
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 2
+    steps:
+      - name: CI gate passed, and every heavy leg of the touched stack succeeded
+        env:
+          R_CI_GATE: ${{ needs.ci-gate.result }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
+          PRIOR: ${{ needs.changes.outputs.prior }}
+          FE: ${{ needs.changes.outputs.frontend }}
+          BE: ${{ needs.changes.outputs.backend }}
+          WF: ${{ needs.changes.outputs.workflows }}
+          R_BUILD: ${{ needs.build.result }}
+          R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
+          R_PYTEST: ${{ needs.pytest.result }}
+          R_SEED_COVERAGE: ${{ needs.seed-coverage.result }}
+          R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
+        run: |
+          set -uo pipefail
+          echo "CI gate: $R_CI_GATE"
+          [ "$R_CI_GATE" = "success" ] || exit 1
+          # CI gate counts a cancelled leg as «superseded», not failed. Here a
+          # cancelled or skipped heavy leg is not a pass (MEH-4782 review F2).
+          # On a label / body event the legs were read from the earlier run.
+          if [ "$REUSE" = "true" ]; then
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_SEED_COVERAGE R_FRONTEND_VITEST; do
+              printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
+            done
+          fi
+          fail=0
+          need() { if [ "$2" = "success" ]; then echo "  OK   $1"; else echo "  FAIL $1: $2"; fail=1; fi; }
+          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need pytest "$R_PYTEST"; need "seed coverage" "$R_SEED_COVERAGE"; fi
+          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need build "$R_BUILD"; need "AI scan" "$R_AI_SCAN"; need vitest "$R_FRONTEND_VITEST"; fi
+          exit $fail

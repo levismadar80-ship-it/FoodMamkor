@@ -47,7 +47,7 @@ from sqlalchemy.orm import Session
 from app.database import engine
 from app.market import MARKET
 from app.models import AgentUsageDaily, Producer, ProducerAgentDaily
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
 
@@ -214,18 +214,28 @@ def _write_producers(
     # one missing row would fail the whole batch, every minute, for ever.
     ids = list({producer_id for producer_id, _, _ in batch})
     alive = set(conn.execute(select(Producer.id).where(Producer.id.in_(ids))).scalars())
-    for (producer_id, kind, family), calls in batch.items():
-        if producer_id not in alive:
-            continue
-        stmt = insert(ProducerAgentDaily).values(
-            producer_id=producer_id, day=day, kind=kind, family=family, calls=calls
+    rows = [
+        {
+            "producer_id": producer_id,
+            "day": day,
+            "kind": kind,
+            "family": family,
+            "calls": calls,
+        }
+        for (producer_id, kind, family), calls in batch.items()
+        if producer_id in alive
+    ]
+    if not rows:
+        return
+    # One statement for the whole batch: one per business made a list answer
+    # of 20 businesses 20 round trips inside the caller's request.
+    stmt = insert(ProducerAgentDaily).values(rows)
+    conn.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["producer_id", "day", "kind", "family"],
+            set_={"calls": ProducerAgentDaily.calls + stmt.excluded.calls},
         )
-        conn.execute(
-            stmt.on_conflict_do_update(
-                index_elements=["producer_id", "day", "kind", "family"],
-                set_={"calls": ProducerAgentDaily.calls + calls},
-            )
-        )
+    )
 
 
 def flush_if_due(force: bool = False) -> None:
@@ -256,7 +266,11 @@ def flush_if_due(force: bool = False) -> None:
                     conn.execute(
                         stmt.on_conflict_do_update(
                             index_elements=["day", "server", "kind", "name"],
-                            set_={"calls": AgentUsageDaily.calls + calls},
+                            # An upsert does not run the column's onupdate.
+                            set_={
+                                "calls": AgentUsageDaily.calls + calls,
+                                "updated_at": utc_now(),
+                            },
                         )
                     )
                 if producers:

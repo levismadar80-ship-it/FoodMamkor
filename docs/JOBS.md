@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-30 server jobs · 18 GitHub Actions schedules.
+31 server jobs · 19 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -45,6 +45,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3079_weekly_owner_summary` | `_run_weekly_owner_summary_job` | cron `0 8 * * sun` (`WEEKLY_OWNER_SUMMARY_TZ`) | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) | weekly-owner-summary | backend/app/startup.py · _register_weekly_owner_summary | The scheduled Sunday run (MEH-3079); the catch-up calls _send_weekly_owner_summary directly with the missed fire time. |
 | `meh_3079_weekly_owner_summary_catchup` | `_send_weekly_owner_summary` | פעם אחת, אחרי עליית השרת | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) and `catchup_due(now)` (app.services.weekly_owner_summary.catchup_due) | — | backend/app/startup.py · _register_weekly_owner_summary | MEH-3079: Sunday-morning weekly summary email to business owners. |
 | `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 8 * * *` (`ADMIN_PENDING_REMINDER_TZ`) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-4148: the admin's morning digest at 08:00 Israel — everything deferred since the last one, plus businesses waiting 2+ business days. |
+| `meh_3180_billing_notice_daily` | `run_billing_notice_job` | cron `10 9 * * *` (`BILLING_NOTICE_TZ`) | תמיד | billing-notice-daily | backend/app/services/billing_notice.py · register_billing_notice | End the notices whose last day passed and remind the others. |
 | `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants; MEH-4416: freeze the final price of funded groups with price tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
 | `meh_3312_registration_reminder_daily` | `_run_registration_reminder_job` | cron `0 17 * * *` (`REGISTRATION_REMINDER_TZ`) | תמיד | registration-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3312: the evening-before reminder to on-site registrants. |
@@ -83,12 +84,13 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
-| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance + traffic report reminder, Monday 06:40 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
 | `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 22 3 * *` | monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
+| `release-check.yml` | Release check | `37 * * * *` | — |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | `23 * * * *` | — |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |
 | `uptime.yml` | Uptime probe | `*/30 * * * *` | — |

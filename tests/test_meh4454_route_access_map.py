@@ -5,9 +5,11 @@ The map is read from the MOUNTED app (`scripts/audit_public_endpoints.py`
 each route's whole dependency tree, so a sign-in check added deep inside a
 dependency counts.
 
-Two checks:
+Three checks:
   1. the doc equals what the app serves — a route added, removed or whose
      access changed shows up in the PR diff of the doc;
+  3. every such open write also says what stops a robot (MEH-4467, Sapir
+     23/12/2026: «איך היינו צריכים לתפוס את זה לפני»; OWASP API6:2023).
   2. every route that anyone may call AND that writes (anything but GET) has a
      written reason in docs/route-access-public.tsv. A new open write without
      one goes red; a row for a route that is no longer open goes red too.
@@ -71,28 +73,33 @@ def level_of(dep_names: set[str]) -> str:
     return PUBLIC
 
 
-def access_rows() -> list[dict]:
-    """One row per (method, path): the inventory's rows, plus the access
-    level read from every dependency name of the route."""
+def mounted_routes() -> dict[tuple[str, str], object]:
+    """(method, path) -> the APIRoute the app really serves."""
     from fastapi.routing import APIRoute  # noqa: PLC0415
 
-    audit = _audit()
-    app = audit._load_app()
-    deps: dict[tuple[str, str], set[str]] = {}
+    out: dict[tuple[str, str], object] = {}
 
     def collect(route, prefix: str = "") -> None:
         if type(route).__name__ == "_IncludedRouter":
             ctx = route.include_context
             for sub in route.original_router.routes:
                 collect(sub, prefix + (getattr(ctx, "prefix", "") or ""))
-            return
-        if isinstance(route, APIRoute):
-            names = set(audit._auth_deps_of(route))
+        elif isinstance(route, APIRoute):
             for method in route.methods - {"HEAD", "OPTIONS"}:
-                deps[(method, prefix + route.path)] = names
+                out[(method, prefix + route.path)] = route
 
-    for route in app.routes:
+    for route in _audit()._load_app().routes:
         collect(route)
+    return out
+
+
+def access_rows() -> list[dict]:
+    """One row per (method, path): the inventory's rows, plus the access
+    level read from every dependency name of the route."""
+    audit = _audit()
+    deps = {
+        key: set(audit._auth_deps_of(route)) for key, route in mounted_routes().items()
+    }
 
     rows = []
     for row in audit.inventory():
@@ -123,12 +130,67 @@ def read_reasons() -> dict[str, str]:
     for line in REASONS.read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
-        route, _, reason = line.partition("\t")
+        route, _, rest = line.partition("\t")
+        reason = rest.partition("\t")[0]
         assert len(reason.strip()) >= 20, (
             f"route-access-public.tsv: say why {route} is open"
         )
         assert route not in out, f"route-access-public.tsv: {route} twice"
         out[route] = reason.strip()
+    return out
+
+
+# Open writes that still wait for the robot check. Only goes down.
+SOON_CEILING = 0
+
+
+def read_bot_answers() -> dict[str, str]:
+    """The third column: route -> "checked" | "soon: <why>" | "no: <why>"."""
+    out: dict[str, str] = {}
+    for line in REASONS.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            cells = line.split("\t")
+            out[cells[0]] = cells[2].strip() if len(cells) > 2 else ""
+    return out
+
+
+def bot_answer_problems(answers: dict[str, str], checked: set[str]) -> list[str]:
+    """`checked` = the open writes whose handler really calls require_human."""
+    problems = []
+    for route, answer in sorted(answers.items()):
+        kind, _, why = answer.partition(":")
+        if kind == "bots checked":
+            if route not in checked:
+                problems.append(f"{route}: says checked, no require_human call")
+        elif route in checked:
+            problems.append(f'{route}: calls require_human, write "bots checked"')
+        elif kind not in ("bots soon", "bots no") or len(why.strip()) < 10:
+            problems.append(f"{route}: no answer to what stops a robot")
+    return problems
+
+
+def routes_calling_require_human() -> set[str]:
+    """Read from the source of the mounted handler: only a request with a
+    secret set could show it at run time, and each route needs its own valid
+    body (tests/test_meh4467_human_check.py does that for the checked ones)."""
+    import ast  # noqa: PLC0415
+    import inspect  # noqa: PLC0415
+    import textwrap  # noqa: PLC0415
+
+    out = set()
+    for key, route in mounted_routes().items():
+        handler = inspect.unwrap(route.endpoint)
+        tree = ast.parse(textwrap.dedent(inspect.getsource(handler)))
+        if any(
+            isinstance(n, ast.Call)
+            # called here, or handed to a thread: asyncio.to_thread(require_human, …)
+            and any(
+                isinstance(part, ast.Name) and part.id == "require_human"
+                for part in [n.func, *n.args]
+            )
+            for n in ast.walk(tree)
+        ):
+            out.add(f"{key[0]} {key[1]}")
     return out
 
 
@@ -183,6 +245,34 @@ def test_every_open_write_has_a_reason(rows: list[dict]) -> None:
     assert not stale, (
         f"route-access-public.tsv names routes that are not open writes: {stale}"
     )
+
+
+def test_every_open_write_says_what_stops_a_robot() -> None:
+    answers = read_bot_answers()
+    checked = routes_calling_require_human()
+    # Control: a walk that found nothing would pass everything else.
+    assert "POST /contact" in checked
+    problems = bot_answer_problems(answers, checked)
+    assert not problems, (
+        "docs/route-access-public.tsv, third column. Can a robot fill this "
+        "route, send messages through it or spend a budget? Then call "
+        'require_human (app/services/human_check.py) and write "bots checked". '
+        f'Otherwise "bots no: <why>": {problems}'
+    )
+    soon = [r for r, a in answers.items() if a.startswith("bots soon")]
+    assert len(soon) <= SOON_CEILING, (
+        f"{len(soon)} routes wait for the robot check, the ceiling is "
+        f"{SOON_CEILING} and only goes down: protect the new one now"
+    )
+
+
+def test_the_robot_answers_are_really_read() -> None:
+    good = {"POST /a": "bots checked", "POST /b": "bots no: reads only, no cost"}
+    assert bot_answer_problems(good, {"POST /a"}) == []
+    assert len(bot_answer_problems({"POST /a": ""}, set())) == 1
+    assert len(bot_answer_problems({"POST /a": "bots no:"}, set())) == 1
+    assert len(bot_answer_problems({"POST /a": "bots checked"}, set())) == 1
+    assert len(bot_answer_problems({"POST /b": good["POST /b"]}, {"POST /b"})) == 1
 
 
 def test_the_levels_are_read_from_the_whole_dependency_tree(rows: list[dict]) -> None:

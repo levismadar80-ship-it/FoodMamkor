@@ -3,11 +3,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Heart, HeartStraight } from "@phosphor-icons/react";
+import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { mergeGuestFavorites } from "@/lib/guest-favorites-merge";
 import { FavoriteWithProducerSchema } from "@/lib/api-responses";
 import {
   ensureFavoritesLoaded,
@@ -24,6 +24,9 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import RecipeCard from "@/components/public/RecipeCard";
 import SaveButton from "@/components/SaveButton";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
+import GuestFavorites from "./GuestFavorites";
+import FavoritesShare from "./FavoritesShare";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -127,7 +130,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // below, and Tailwind arbitrary values take no spaces.
         <div
           ref={panelRef}
-          className="vv-pin fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-14 sm:start-0 sm:w-72"
+          className="vv-pin enter-popover origin-bottom ltr:sm:origin-top-left rtl:sm:origin-top-right fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-14 sm:start-0 sm:w-72"
         >
           <AlertPrefsPanel
             producerId={fav.producer_id}
@@ -174,7 +177,7 @@ export default function FavoritesClient() {
   const today = useIsraelToday();
   // MEH-996: shared generic error copy for the failed-fetch state.
   const tError = useTranslations("error");
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, authUnreachable } = useAuth();
   const router = useRouter();
   const [favorites, setFavorites] = useState([]);
   // MEH-1359: one panel open at a time (EditAccordionCard precedent) — keeps two
@@ -198,14 +201,11 @@ export default function FavoritesClient() {
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      // MEH-2982: come back to /favorites after signing in, not to "/".
-      router.push(loginHrefBackHere());
-      return;
-    }
     if (user) {
-      api
-        .get("/users/me/favorites")
+      // MEH-4785: after what a guest saved here has reached the account, so
+      // the list read below includes it. Resolves at once with nothing to move.
+      mergeGuestFavorites(user)
+        .then(() => api.get("/users/me/favorites"))
         .then((r) => {
           // MEH-1713: Rule-19 gap — this response went straight to render
           // with no Zod parse at all, so a structurally broken payload
@@ -239,7 +239,7 @@ export default function FavoritesClient() {
         .catch(() => setLoadError(true))
         .finally(() => setLoading(false));
     }
-  }, [user, authLoading, router, attempt]);
+  }, [user, attempt]);
 
   useEffect(() => {
     if (!user) return;
@@ -420,7 +420,7 @@ export default function FavoritesClient() {
               (MEH-685 precedent: the favorites toast picked the same icon). */}
           <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
         </div>
-        <SectionHeading size="content" className="mb-2">
+        <SectionHeading size="tool" className="mb-2">
           {t("empty_title")}
         </SectionHeading>
         {/* MEH-1628: exactly ONE helper paragraph. The isFirstVisit tip block
@@ -466,7 +466,7 @@ export default function FavoritesClient() {
     if (items.length === 0) return null;
     return (
       <section aria-labelledby="favorites-h-past" data-testid="favorites-section-past">
-        <SectionHeading id="favorites-h-past" size="content" className="text-fg-muted mb-4">
+        <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
           {t("past_heading")}
         </SectionHeading>
         <div className="border-t border-border opacity-80">
@@ -488,7 +488,7 @@ export default function FavoritesClient() {
           type="button"
           onClick={handleSavedRetry}
           data-testid="favorites-saved-retry"
-          className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           {tError("retry")}
         </Pressable>
@@ -496,7 +496,12 @@ export default function FavoritesClient() {
     );
   }
 
-  if (authLoading || !user) return null;
+  // MEH-4785: signed out is a list of its own, kept in this browser. A session
+  // the server could not confirm is not «signed out»: her saves are in the
+  // account, so she gets a retry and not an empty guest list.
+  if (!authLoading && !user) {
+    return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : <GuestFavorites />;
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -504,12 +509,13 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">
-        <Heart size={24} weight="fill" className="text-primary" aria-hidden="true" />
-        {t("title")}
-      </PageTitle>
+      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
+      <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+      </div>
 
-      {loading || savedLoading ? (
+      {authLoading || loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
       ) : loadError ? (
         // MEH-1479: quiet error state (no red wash) + retry button under the
@@ -520,7 +526,7 @@ export default function FavoritesClient() {
             type="button"
             onClick={handleRetry}
             data-testid="favorites-retry"
-            className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {tError("retry")}
           </Pressable>
@@ -532,7 +538,7 @@ export default function FavoritesClient() {
           <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
             <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
           </div>
-          <SectionHeading size="content" className="mb-2">
+          <SectionHeading size="tool" className="mb-2">
             {t("empty_all_title")}
           </SectionHeading>
           <p className="text-fg-muted mb-6 max-w-md mx-auto">{t("empty_all_subtitle")}</p>
@@ -582,7 +588,7 @@ export default function FavoritesClient() {
                 .filter(([, body]) => body)
                 .map(([key, body]) => (
                   <section key={key} aria-labelledby={`favorites-h-${key}`} data-testid={`favorites-section-${key}`}>
-                    <SectionHeading id={`favorites-h-${key}`} size="content" className="mb-4">
+                    <SectionHeading id={`favorites-h-${key}`} size="tool" className="mb-4">
                       {t(`filter_${key}`)}
                     </SectionHeading>
                     {body}

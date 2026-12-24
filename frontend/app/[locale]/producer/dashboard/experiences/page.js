@@ -35,6 +35,9 @@ import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
+import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
+import useRevealRow from "@/lib/reveal-row";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -60,8 +63,7 @@ const SIGNUP_HINT_ID = "experience-signup-hint";
 
 /** An experience row shows the sign-up count field. */
 function showsSignupField(ex, today) {
-  const past = ex.status === "approved" && !ex.by_arrangement && ex.event_date < today;
-  return ex.status === "approved" && !past && ex.max_participants != null;
+  return ex.status === "approved" && ex.is_active && !experiencePast(ex, today) && ex.max_participants != null;
 }
 
 function SignupCountField({ ex, t, onSaved, label, max }) {
@@ -134,6 +136,7 @@ export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tReg = useTranslations("registration.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
+  const reveal = useRevealRow();
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
   const { allowed, items, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
@@ -148,10 +151,12 @@ export default function ManageExperiencesPage() {
     const next = !ex.is_active;
     setBusyId(ex.id);
     setItems((list) => list.map((e) => (e.id === ex.id ? { ...e, is_active: next } : e)));
+    reveal(ex.id); // it moves between the running rows and the closed section
     try {
       await api.put(`/experiences/${ex.id}`, { is_active: next });
     } catch (err) {
       setItems((list) => list.map((e) => (e.id === ex.id ? { ...e, is_active: ex.is_active } : e)));
+      reveal(ex.id);
       showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
     } finally {
       setBusyId(null);
@@ -172,6 +177,91 @@ export default function ManageExperiencesPage() {
   };
 
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);
+
+  const split = splitOwnerExperiences(items ?? [], today);
+
+  /** @param {any} ex @param {boolean} ended a plain row inside the closed section */
+  const renderRow = (ex, ended) => {
+    // MEH-1419: cancelled = the host toggled it off.
+    // MEH-2430: an approved experience whose date has passed read
+    // «מאושרת» with a «ביטול» button (staging 27/10, three from 09/2026).
+    // MEH-2840: in EVERY status, not only approved — a host who cancelled
+    // and then edited (→ pending) saw «ממתינה» and no sign it was off,
+    // and an admin approval does not switch it back on.
+    // MEH-4020: a by-arrangement workshop's date is a placeholder; it
+    // never ends by date.
+    const past = experiencePast(ex, today);
+    // The day the row is sorted by: the next meeting, not the first.
+    const day = experienceDay(ex, today);
+    const cancelled = !past && !ex.is_active;
+    const siteForm = ex.registration_method === "site_form";
+    return (
+    <li
+      key={ex.id}
+      data-owner-row={ex.id}
+      tabIndex={-1}
+      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
+    >
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="font-semibold text-text truncate">{ex.title}</h2>
+            {past ? (
+              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+                {t("badge_past")}
+              </span>
+            ) : cancelled ? null : (
+              // MEH-4467: cancelled shows one badge, «מבוטלת», below —
+              // «מאושרת» beside it read as two answers to one question.
+              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
+                {statusLabel(ex.status)}
+              </span>
+            )}
+            {cancelled && (
+              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+                {t("badge_inactive")}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-fg-muted mt-1">
+            {ex.by_arrangement
+              ? tWhen("when_by_arrangement")
+              : (!day && ex.recurring_schedule?.trim()) ||
+                formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+            {ex.city ? ` · ${ex.city}` : ""}
+          </p>
+        </div>
+        <ManageRowActions
+          t={t}
+          title={ex.title}
+          editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
+          duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
+          duplicateTestId={`duplicate-${ex.id}`}
+          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
+          onDelete={() => remove(ex)}
+          busy={busyId === ex.id}
+        />
+      </div>
+      {showsSignupField(ex, today) && (
+        <SignupCountField
+          ex={ex}
+          t={t}
+          label={siteForm || (ex.registered_count ?? 0) > 0 ? tReg("offline_label") : t("signed_up_label")}
+          max={Math.max(0, ex.max_participants - (ex.registered_count ?? 0))}
+          onSaved={(saved) =>
+            setItems((list) => list.map((e) => (e.id === ex.id ? { ...e, ...saved } : e)))
+          }
+        />
+      )}
+      {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
+      {/* Shown after a switch away too: earlier sign-ups still hold
+          seats, and the owner still needs their details. */}
+      {(siteForm || (ex.registered_count ?? 0) > 0) && (
+        <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} />
+      )}
+    </li>
+    );
+  };
 
   return (
     <DashboardPage
@@ -210,89 +300,12 @@ export default function ManageExperiencesPage() {
         />
       ) : (
         <>
-        {items.some((ex) => showsSignupField(ex, today)) && (
-          <p id={SIGNUP_HINT_ID} data-testid="experience-signup-hint" className="text-xs text-fg-muted mb-2">
-            {t("signed_up_hint")}
-          </p>
-        )}
-        <ul className="space-y-3">
-          {items.map((ex) => {
-            // MEH-1419: cancelled = the host toggled it off.
-            // MEH-2430: an approved experience whose date has passed read
-            // «מאושרת» with a «ביטול» button (staging 27/10, three from 09/2026).
-            // MEH-2840: in EVERY status, not only approved — a host who cancelled
-            // and then edited (→ pending) saw «ממתינה» and no sign it was off,
-            // and an admin approval does not switch it back on.
-            // MEH-4020: a by-arrangement workshop's date is a placeholder; it
-            // never ends by date.
-            const past = ex.status === "approved" && !ex.by_arrangement && ex.event_date < today;
-            const cancelled = !past && !ex.is_active;
-            const siteForm = ex.registration_method === "site_form";
-            return (
-            <li
-              key={ex.id}
-              className={`bg-surface border rounded-md p-4 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
-            >
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-semibold text-text truncate">{ex.title}</h2>
-                    {past ? (
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                        {t("badge_past")}
-                      </span>
-                    ) : cancelled ? null : (
-                      // MEH-4467: cancelled shows one badge, «מבוטלת», below —
-                      // «מאושרת» beside it read as two answers to one question.
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
-                        {statusLabel(ex.status)}
-                      </span>
-                    )}
-                    {cancelled && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
-                        {t("badge_inactive")}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-fg-muted mt-1">
-                    {ex.by_arrangement
-                      ? tWhen("when_by_arrangement")
-                      : formatEventDate(ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-                    {ex.city ? ` · ${ex.city}` : ""}
-                  </p>
-                </div>
-                <ManageRowActions
-                  t={t}
-                  title={ex.title}
-                  editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
-                  duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
-                  duplicateTestId={`duplicate-${ex.id}`}
-                  toggle={ex.status === "approved" && !past ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
-                  onDelete={() => remove(ex)}
-                  busy={busyId === ex.id}
-                />
-              </div>
-              {showsSignupField(ex, today) && (
-                <SignupCountField
-                  ex={ex}
-                  t={t}
-                  label={siteForm || (ex.registered_count ?? 0) > 0 ? tReg("offline_label") : t("signed_up_label")}
-                  max={Math.max(0, ex.max_participants - (ex.registered_count ?? 0))}
-                  onSaved={(saved) =>
-                    setItems((list) => list.map((e) => (e.id === ex.id ? { ...e, ...saved } : e)))
-                  }
-                />
-              )}
-              {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
-              {/* Shown after a switch away too: earlier sign-ups still hold
-                  seats, and the owner still needs their details. */}
-              {(siteForm || (ex.registered_count ?? 0) > 0) && (
-                <RegistrationsList kind="experiences" itemId={ex.id} count={ex.registered_count ?? 0} />
-              )}
-            </li>
-            );
-          })}
-        </ul>
+          {items.some((ex) => showsSignupField(ex, today)) && (
+            <p id={SIGNUP_HINT_ID} data-testid="experience-signup-hint" className="text-xs text-fg-muted mb-2">
+              {t("signed_up_hint")}
+            </p>
+          )}
+          <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
         </>
       )}
     </DashboardPage>

@@ -72,9 +72,20 @@ function mockOrders(rows) {
   get.mockImplementation((url) => {
     if (url.includes("typical-items")) return Promise.resolve({ data: { items: ["לחם"] } });
     if (url === "/producers/me/locations") return Promise.resolve({ data: locs });
-    return Promise.resolve({ data: rows });
+    if (url === "/producers/me/rescue/orders") return Promise.resolve({ data: rows });
+    return Promise.resolve({ data: [] });
   });
 }
+
+// MEH-4480: with something out today the bag's contents are a settings row,
+// closed until it is asked for; the optional publish fields are folded too.
+async function openItems() {
+  mockOrders([order()]);
+  render(<RescueTab />);
+  fireEvent.click(await screen.findByTestId("rescue-items-toggle"));
+  await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
+}
+const openMore = () => fireEvent.click(screen.getByTestId("rescue-publish-more"));
 
 // The pickup points arrive asynchronously; publishing before they have is
 // the no-location path, so the publish tests wait for them first.
@@ -124,21 +135,20 @@ describe("the order list", () => {
 });
 
 describe("«לא הגיע» and the pickup window", () => {
-  it("is DISABLED while the window is still open", async () => {
+  // MEH-4480: not on the row at all (it was a disabled button with a hover
+  // line, which a phone never shows).
+  it("is not offered while the window is still open", async () => {
     mockOrders([order()]);
     render(<RescueTab />);
-    const btn = await screen.findByTestId("rescue-order-noshow");
-    expect(btn.disabled).toBe(true);
-    // And it says why, rather than looking broken.
-    expect(btn.getAttribute("title")).toBe(lookup("rescue.dashboard.no_show_too_early"));
+    await screen.findByTestId("rescue-order-hand");
+    expect(screen.queryByTestId("rescue-order-noshow")).toBeNull();
   });
 
-  it("is ENABLED once the window has closed", async () => {
+  it("is offered once the window has closed", async () => {
     mockOrders([order({ pickup_end: new Date(Date.now() - 60_000).toISOString() })]);
     render(<RescueTab />);
     const btn = await screen.findByTestId("rescue-order-noshow");
     expect(btn.disabled).toBe(false);
-    expect(btn.getAttribute("title")).toBeNull();
   });
 
   it("marking a no-show posts to the no_show route", async () => {
@@ -180,7 +190,7 @@ describe("handing a bag over", () => {
   });
 
   it("a code that was already handed over is not re-handed", async () => {
-    mockOrders([order({ status: "handed", pickup_code: "0431" })]);
+    mockOrders([order({ status: "handed", pickup_code: "0431" }), order({ id: "o2", pickup_code: "0777" })]);
     render(<RescueTab />);
     await screen.findAllByTestId("rescue-order-row");
     fireEvent.change(screen.getByTestId("rescue-code-input"), { target: { value: "0431" } });
@@ -314,6 +324,7 @@ describe("publishing", () => {
   it("offers the six free-cancel cutoffs and defaults to half an hour", async () => {
     render(<RescueTab />);
     await pointsLoaded();
+    openMore();
     const select = screen.getByTestId("rescue-publish-cancel");
     expect(select.tagName).toBe("SELECT");
     expect([...select.options].map((o) => o.textContent)).toEqual([
@@ -333,6 +344,7 @@ describe("publishing", () => {
   it("sends the cutoff the business chose", async () => {
     render(<RescueTab />);
     await pointsLoaded();
+    openMore();
     fireEvent.change(screen.getByTestId("rescue-publish-cancel"), { target: { value: "120" } });
     fireEvent.click(screen.getByTestId("rescue-publish-tomorrow"));
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -342,6 +354,7 @@ describe("publishing", () => {
   it("sends a cutoff of 12 hours as 720 minutes before pickup (MEH-4023)", async () => {
     render(<RescueTab />);
     await pointsLoaded();
+    openMore();
     fireEvent.change(screen.getByTestId("rescue-publish-cancel"), { target: { value: "720" } });
     fireEvent.click(screen.getByTestId("rescue-publish-tomorrow"));
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -380,8 +393,7 @@ describe("publishing", () => {
 
 describe("the «בדרך כלל» editor", () => {
   it("loads what is stored and saves a trimmed list", async () => {
-    render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
+    await openItems();
     fireEvent.change(screen.getByTestId("rescue-items-input"), {
       target: { value: " לחם , חלה ,, בורקס " },
     });
@@ -390,13 +402,13 @@ describe("the «בדרך כלל» editor", () => {
       expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", {
         items: ["לחם", "חלה", "בורקס"],
         allergens: [],
+        seen: { items: ["לחם"] },
       }),
     );
   });
 
   it("MEH-2752: ticking an allergen sends it, in canonical order", async () => {
-    render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
+    await openItems();
     // Ticked out of order on purpose: the payload must still be canonical, so
     // the bag card and the product sheet read the same way.
     fireEvent.click(screen.getByTestId("rescue-allergen-sesame"));
@@ -408,8 +420,7 @@ describe("the «בדרך כלל» editor", () => {
   });
 
   it("MEH-2752: ticking nothing sends [], which the server stores as NULL", async () => {
-    render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
+    await openItems();
     fireEvent.click(screen.getByTestId("rescue-items-save"));
     // NOT omitted and NOT a claim of "no allergens" — the server turns [] into
     // NULL, which is "nothing declared". See backend/app/allergens.py.
@@ -420,9 +431,10 @@ describe("the «בדרך כלל» editor", () => {
     get.mockImplementation((url) =>
       url.includes("typical-items")
         ? Promise.resolve({ data: { items: ["לחם"], allergens: ["milk"] } })
-        : Promise.resolve({ data: [] }),
+        : Promise.resolve({ data: url === "/producers/me/rescue/orders" ? [order()] : [] }),
     );
     render(<RescueTab />);
+    fireEvent.click(await screen.findByTestId("rescue-items-toggle"));
     const milk = await screen.findByTestId("rescue-allergen-milk");
     await waitFor(() => expect(milk.getAttribute("aria-pressed")).toBe("true"));
     fireEvent.click(milk);
@@ -431,20 +443,68 @@ describe("the «בדרך כלל» editor", () => {
   });
 
   it("MEH-2752: the chips use the product sheet's Hebrew labels", async () => {
-    render(<RescueTab />);
+    await openItems();
     expect((await screen.findByTestId("rescue-allergen-sesame")).textContent).toBe("שומשום");
     expect(screen.getByTestId("rescue-allergen-gluten").textContent).toBe("גלוטן");
+  });
+
+  it("is not shown when what is stored could not be read, or a save would wipe it", async () => {
+    mockOrders([order()]);
+    const base = get.getMockImplementation();
+    get.mockImplementation((url) => (url.includes("typical-items") ? Promise.reject(new Error("500")) : base(url)));
+    render(<RescueTab />);
+    await screen.findByTestId("rescue-order-row");
+    expect(screen.queryByTestId("rescue-items-toggle")).toBeNull();
+    fireEvent.click(await screen.findByTestId("rescue-publish-open"));
+    expect(await screen.findByTestId("rescue-publish-today")).toBeTruthy();
+    expect(screen.queryByTestId("rescue-items-input")).toBeNull();
+  });
+});
+
+describe("the bag's contents inside the publish form (MEH-4480)", () => {
+  async function typeAndPublish(value) {
+    render(<RescueTab />);
+    await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
+    if (value) fireEvent.change(screen.getByTestId("rescue-items-input"), { target: { value } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+  }
+
+  it("a changed list is saved before the bag goes out", async () => {
+    await typeAndPublish("לחם, חלה");
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", { items: ["לחם", "חלה"], allergens: [], seen: { items: ["לחם"] } });
+    expect(put.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0]);
+  });
+
+  it("an unchanged list is not saved again", async () => {
+    await typeAndPublish("");
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("when the list cannot be saved, no bag goes out and the form says why", async () => {
+    put.mockRejectedValue({ response: { status: 422, data: { detail: "הרשימה ארוכה מדי" } } });
+    await typeAndPublish("חלה");
+    expect((await screen.findByTestId("rescue-tab-notice")).textContent).toBe("הרשימה ארוכה מדי");
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("rescue-items-input").value).toBe("חלה");
   });
 });
 
 describe("the empty day", () => {
-  it("says there are no reservations rather than showing an empty frame", async () => {
+  it("nothing out: the form is open and there is nothing to count or hand over", async () => {
     mockOrders([]);
     render(<RescueTab />);
-    expect(await screen.findByTestId("rescue-orders-empty")).toHaveProperty(
-      "textContent",
-      lookup("rescue.dashboard.orders_empty"),
-    );
+    expect(await screen.findByTestId("rescue-publish-today")).toBeTruthy();
+    for (const id of ["rescue-counters", "rescue-code-box", "rescue-today-card", "rescue-publish-open"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+  });
+
+  it("a bag out with no reservations says so in its card", async () => {
+    mockDay({ offers: [bag({ leftover: 0, pickup_start: new Date(Date.now()).toISOString(), pickup_end: new Date(Date.now() + HOUR).toISOString() })] });
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-orders-empty")).textContent).toBe(lookup("rescue.dashboard.orders_empty"));
     expect(screen.getByTestId("rescue-counter-reserved").textContent).toBe("0");
   });
 });
@@ -593,25 +653,6 @@ describe("what was not collected", () => {
     expect(put).toHaveBeenCalledWith("/producers/me/rescue/offers/b/donated", { qty: 0 });
   });
 
-  it("tells the business ahead of time where the box will appear while the window is open", async () => {
-    const later = new Date(Date.now() + 3600_000).toISOString();
-    mockDay({ offers: [bag({ leftover: 0, pickup_end: later })], points: ZICHRON });
-    render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-leftover-upcoming")).textContent).toBe(
-      lookup("rescue.dashboard.leftover_upcoming"),
-    );
-    expect(screen.queryByTestId("rescue-leftover")).toBeNull();
-  });
-
-  it("says nothing ahead of time on a day with no bags published", async () => {
-    mockDay({ offers: [], points: ZICHRON });
-    render(<RescueTab />);
-    await pointsLoaded();
-    await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/me/rescue/offers"));
-    await act(async () => {});
-    expect(screen.queryByTestId("rescue-leftover-upcoming")).toBeNull();
-  });
-
   it("looks the group up by the town of the exact pickup point, not an approximate one", async () => {
     mockDay({
       offers: [bag()],
@@ -668,8 +709,9 @@ describe("MEH-2730 each message sits next to what caused it", () => {
   });
 
   it("an unknown code is shown by the code box", async () => {
+    mockOrders([order()]);
     render(<RescueTab />);
-    await pointsLoaded();
+    await screen.findByTestId("rescue-order-row");
     fireEvent.change(screen.getByTestId("rescue-code-input"), { target: { value: "222" } });
     fireEvent.click(screen.getByTestId("rescue-code-submit"));
     const notice = await screen.findByTestId("rescue-tab-notice");
@@ -701,8 +743,7 @@ describe("MEH-2730 each message sits next to what caused it", () => {
 
   it("a failed «מה בדרך כלל בסל» save is shown in that box", async () => {
     put.mockRejectedValue({ response: { status: 500, data: {} } });
-    render(<RescueTab />);
-    await pointsLoaded();
+    await openItems();
     fireEvent.click(screen.getByTestId("rescue-items-save"));
     const notice = await screen.findByTestId("rescue-tab-notice");
     expect(notice.textContent).toBe(lookup("error.mapper.server"));
@@ -711,8 +752,10 @@ describe("MEH-2730 each message sits next to what caused it", () => {
 
   it("only one message is on screen at a time", async () => {
     post.mockRejectedValue({ response: { data: { detail: "סירוב" } } });
+    mockOrders([order()]);
     render(<RescueTab />);
     await pointsLoaded();
+    fireEvent.click(await screen.findByTestId("rescue-publish-open"));
     fireEvent.change(screen.getByTestId("rescue-code-input"), { target: { value: "222" } });
     fireEvent.click(screen.getByTestId("rescue-code-submit"));
     await screen.findByTestId("rescue-tab-notice");
@@ -728,7 +771,7 @@ describe("MEH-2730 each message sits next to what caused it", () => {
     fireEvent.click(await screen.findByTestId("rescue-order-hand"));
     const notice = await screen.findByTestId("rescue-tab-notice");
     expect(notice.textContent).toBe("ההזמנה כבר נמסרה");
-    expect(sectionOf(notice)).toBe("orders");
+    expect(screen.getByTestId("rescue-today-card").contains(notice)).toBe(true);
   });
 
   it("a refused «נמסרו בחינם» is shown in the leftover box", async () => {
@@ -743,8 +786,10 @@ describe("MEH-2730 each message sits next to what caused it", () => {
   it("an old message clears as soon as another box starts its request", async () => {
     let release;
     post.mockImplementation(() => new Promise((r) => { release = r; }));
+    mockOrders([order()]);
     render(<RescueTab />);
     await pointsLoaded();
+    fireEvent.click(await screen.findByTestId("rescue-publish-open"));
     fireEvent.change(screen.getByTestId("rescue-code-input"), { target: { value: "222" } });
     fireEvent.click(screen.getByTestId("rescue-code-submit"));
     await screen.findByTestId("rescue-tab-notice");
@@ -797,11 +842,16 @@ describe("MEH-2730 each message sits next to what caused it", () => {
 
   it("a refusal is an alert, a confirmation is a status", async () => {
     post.mockRejectedValueOnce({ response: { status: 403, data: { detail: "סירוב" } } });
+    mockOrders([order()]);
     render(<RescueTab />);
     await pointsLoaded();
+    fireEvent.click(await screen.findByTestId("rescue-publish-open"));
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
     expect((await screen.findByTestId("rescue-tab-notice")).getAttribute("role")).toBe("alert");
     put.mockResolvedValue({ data: { items: [] } });
+    // The list is edited in one place: closing the form brings its row back.
+    fireEvent.click(screen.getByTestId("rescue-publish-open"));
+    fireEvent.click(await screen.findByTestId("rescue-items-toggle"));
     fireEvent.click(screen.getByTestId("rescue-items-save"));
     await waitFor(() =>
       expect(screen.getByTestId("rescue-tab-notice").textContent).toBe(lookup("rescue.dashboard.items_saved")),
@@ -933,15 +983,15 @@ describe("cancelling today's bag", () => {
     await ask();
     post.mockRejectedValueOnce({ response: { status: 409, data: { detail: "זמן האיסוף חלף" } } });
     fireEvent.click(screen.getByTestId("rescue-offer-cancel-yes"));
-    const box = await screen.findByTestId("rescue-offer-cancel-box");
-    await waitFor(() => expect(box.textContent).toContain("זמן האיסוף חלף"));
+    const said = await screen.findByText("זמן האיסוף חלף");
+    expect(screen.getByTestId("rescue-today-card").contains(said)).toBe(true);
   });
 });
 
 // MEH-3593: the note moved to the pickup point; the rescue tab points there.
 describe("pickup instructions pointer (MEH-3593)", () => {
   it("links to the locations editor and sends no note with the items", async () => {
-    render(<RescueTab />);
+    await openItems();
     const pointer = await screen.findByTestId("rescue-pickup-note-pointer");
     expect(pointer.querySelector("a").getAttribute("href")).toContain("/producer/dashboard/edit#locations");
     fireEvent.click(await screen.findByTestId("rescue-items-save"));

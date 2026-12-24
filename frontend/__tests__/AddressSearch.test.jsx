@@ -52,11 +52,11 @@ const PLACE = {
   displayName: "שרה, זכרון יעקב",
 };
 
-function Harness({ onSelect }) {
+function Harness({ onSelect, ...rest }) {
   const [v, setV] = useState("");
   return (
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <AddressSearch id="addr" value={v} onChange={setV} onSelect={onSelect} />
+      <AddressSearch id="addr" value={v} onChange={setV} onSelect={onSelect} {...rest} />
     </NextIntlClientProvider>
   );
 }
@@ -316,5 +316,26 @@ describe("AddressSearch — city scoping + auto-open guard (MEH-2181)", () => {
     // Results refreshed (above) — but the dropdown must NOT have opened itself.
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("AddressSearch — hideNoResultsHint (MEH-2944)", () => {
+  const type = () => fireEvent.change(screen.getByRole("combobox"), { target: { value: "דרך הכרמים" } });
+
+  it("the «no suggestions» line shows by default and is dropped when the caller has its own", async () => {
+    autocompleteAddresses.mockResolvedValue([]);
+    const { rerender } = render(<Harness onSelect={vi.fn()} />);
+    type();
+    expect(await screen.findByTestId(HINT_TESTID, {}, { timeout: 2000 })).toBeInTheDocument();
+    // Same completed lookup, only the prop differs.
+    rerender(<Harness onSelect={vi.fn()} hideNoResultsHint />);
+    expect(screen.queryByTestId(HINT_TESTID)).toBeNull();
+  });
+
+  it("the «provider is down» line stays", async () => {
+    autocompleteAddresses.mockRejectedValue(rejection403());
+    render(<Harness onSelect={vi.fn()} hideNoResultsHint />);
+    type();
+    expect(await screen.findByTestId(DOWN_TESTID, {}, { timeout: 2000 })).toBeInTheDocument();
   });
 });

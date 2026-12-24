@@ -6,7 +6,7 @@ import he from "../messages/he.json";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 
 /**
- * MEH-4459 (Sapir 08/12): the «?» next to «האתר של העסק» says why sharing the
+ * MEH-4459 (Sapir 08/12): the «?» next to «החנות של העסק» says why sharing the
  * link helps and cites Google's own page. Rendered with the real Hebrew
  * catalog so a missing key or a wrong namespace fails here.
  */
@@ -30,7 +30,7 @@ describe("VanityLinkCard «?» — why share the link", () => {
     renderCard();
     fireEvent.click(screen.getByTestId("vanity-why"));
     const content = screen.getByTestId("vanity-why-content");
-    expect(content.textContent).toContain("גוגל מוצא עמודים דרך קישורים מאתרים אחרים.");
+    expect(content.textContent).toContain("גוגל מוצא עמודים דרך קישורים.");
     const source = screen.getByText("ככה גוגל מסביר את זה");
     expect(source.getAttribute("href")).toBe(
       "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he",

@@ -29,7 +29,6 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), delete: vi.fn(), get: vi
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/user-location", () => ({ useUserLocation: () => ({ coords: null }) }));
 vi.mock("@/lib/cloudinary", async (o) => ({
   ...(await o()),
@@ -183,6 +182,13 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     fireEvent.touchStart(links[0]);
     expect(prefetch).toHaveBeenCalledTimes(1);
     expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
+  });
+
+  it("a mouse resting anywhere on the card, not only on its links, fetches the whole page", async () => {
+    prefetch.mockClear();
+    render(<ProducerCard producer={producer([RAW])} />);
+    fireEvent.pointerEnter(screen.getByTestId("producer-card"), { pointerType: "mouse" });
+    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "full" }));
   });
 
   it("on the English site the prefetched page is the /en page the link opens", () => {

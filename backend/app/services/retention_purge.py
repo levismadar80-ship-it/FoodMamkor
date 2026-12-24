@@ -14,10 +14,12 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           bag's pickup_end (the no-show rule's own window).
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
+          MEH-3404: also `email_log`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
           MEH-4569: also `producer_posts`, 90 days after expires_at.
           MEH-4232: also `order_handover_links`, once expires_at passed.
           Owner MCP: also `oauth_grants` that can never act again.
+          MEH-4467: also `ended_sessions`, once expires_at passed.
           MEH-2638: `outreach_leads` declined or registered more than 180
           days ago are UPDATEd — the suggester's name, email and reason set
           to NULL, the lead kept; a second suggester's reason in `notes`
@@ -64,7 +66,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import ColumnElement, CursorResult, delete, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.models.email_events import EmailEvent  # MEH-3839
+from app.models.email_events import EmailEvent, EmailLog  # MEH-3839, MEH-3404
+from app.models.oauth import EndedSession  # MEH-4467
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
 from app.models.order_handover_links import OrderHandoverLink  # MEH-4232
@@ -94,6 +97,7 @@ logger = logging.getLogger(__name__)
 ALERT_LOG_RETENTION_DAYS = 30
 EMAIL_OUTBOX_RETENTION_DAYS = 30  # MEH-3535
 EMAIL_EVENTS_RETENTION_DAYS = 30  # MEH-3839
+EMAIL_LOG_RETENTION_DAYS = 30  # MEH-3404: the window /privacy promises
 # Refs MEH-4069: a signed-in buyer's server cart, 14 days after her last
 # change. The reminder reads 3-48 h and the browser forgets after 7 days.
 SAVED_CART_RETENTION_DAYS = 14
@@ -135,6 +139,7 @@ class PurgeResult:
     tombstones_deleted: int = 0
     email_outbox_deleted: int = 0
     email_events_deleted: int = 0
+    email_log_deleted: int = 0
     share_links_deleted: int = 0
     oauth_grants_deleted: int = 0
     suggesters_erased: int = 0
@@ -142,6 +147,7 @@ class PurgeResult:
     posts_deleted: int = 0
     saved_carts_deleted: int = 0
     handover_links_deleted: int = 0
+    ended_sessions_deleted: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -469,6 +475,14 @@ def run_purge(
         now - timedelta(days=EMAIL_EVENTS_RETENTION_DAYS),
     )
 
+    # MEH-3404: the row per sent email the admin screen lists, same window.
+    sent_log = _delete_in_batches(
+        db,
+        EmailLog,
+        EmailLog.created_at,
+        now - timedelta(days=EMAIL_LOG_RETENTION_DAYS),
+    )
+
     # MEH-3896: short preview / claim links, once even the renew window is over.
     share_links = _delete_in_batches(
         db,
@@ -498,6 +512,9 @@ def run_purge(
         db, OrderHandoverLink, OrderHandoverLink.expires_at, now
     )
 
+    # MEH-4467: every token of the session has expired by itself.
+    ended = _delete_in_batches(db, EndedSession, EndedSession.expires_at, now)
+
     grants = _purge_dead_oauth_grants(db, now)
     suggesters = _erase_old_suggesters(db, today)
     second_suggestions = _erase_old_second_suggestions(db, today)
@@ -513,6 +530,7 @@ def run_purge(
         tombstones,
         outbox,
         events,
+        sent_log,
         share_links,
         grants,
         suggesters,
@@ -520,6 +538,7 @@ def run_purge(
         posts,
         carts,
         handover_links,
+        ended,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

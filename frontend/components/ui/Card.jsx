@@ -74,7 +74,7 @@ export default function Card({
     <article
       onClick={interactive ? handleRootClick : undefined}
       className={[
-        "bg-surface-card overflow-hidden border flex flex-col rounded-none group transition-colors duration-base ease-quart",
+        "bg-surface-card overflow-hidden border flex flex-col rounded-none group transition-colors duration-fast ease-quart",
         active
           ? "border-primary ring-2 ring-primary"
           : `${borderRest} hover:border-primary`,

@@ -64,6 +64,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePat
 // this file rather than dragging the i18n navigation stack into a spec about
 // the hero's own layout.
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -407,4 +408,23 @@ it.each(["/producers", "/map"])("restores the committed query from %s before the
   } finally {
     window.history.replaceState(null, "", current);
   }
+});
+
+// MEH-4467: the place button is on the page before the saved-city offer is known.
+describe("HomeHero — a tap on the place button before the offer is ready", () => {
+  const hero = (savedCity, onPick) => <HomeHero discoveryEntry={{ onPick, savedCity }} />;
+  it.each([
+    ["applies the offered city", "חיפה", 1, 0],
+    ["opens the place dialog when no city is offered", null, 0, 1],
+  ])("%s, once, when it is", (_name, city, applied, opened) => {
+    const onPick = vi.fn();
+    const pickCity = vi.fn();
+    const { rerender } = render(hero({ city: null, ready: false, onPick: pickCity }, onPick));
+    fireEvent.click(screen.getByTestId("home-entry-location"));
+    expect(onPick).not.toHaveBeenCalled();
+    rerender(hero({ city, ready: true, onPick: pickCity }, onPick));
+    rerender(hero({ city, ready: true, onPick: pickCity }, onPick));
+    expect(pickCity).toHaveBeenCalledTimes(applied);
+    expect(onPick).toHaveBeenCalledTimes(opened);
+  });
 });

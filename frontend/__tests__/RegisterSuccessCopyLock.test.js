@@ -51,7 +51,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // it, and the duplicate cost a line of the one block that has to carry the
     // next action.
     expect(S_HE.body).toBe(
-      "השלב הבא: השלמת הפרופיל בלוח הבקרה ושליחה לבדיקה.",
+      "השלב הבא: השלמת החנות שלכם בלוח הבקרה ושליחה לבדיקה.",
     );
     // MEH-2136: the three items are the ones the submit gate actually blocks on
     // for a just-registered owner — photo, first product, WhatsApp verification.
@@ -59,8 +59,11 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // are already done and naming them here would re-open a settled step.
     // MEH-4320: the gate also blocks on email verification
     // (backend/app/services/submission_gate.py MISSING_EMAIL_VERIFIED), so it is named too.
+    // MEH-4467 (Sapir 23/12, on the real-screens report): a business that only
+    // delivers can leave the form with no location and no delivery area, and
+    // the dashboard asks for that first. So it is named, with «if not yet».
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -70,10 +73,10 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // English is a translation of it, not a separately-approved string.
     expect(S_EN.title).toBe("You're signed up. A few short items left");
     expect(S_EN.body).toBe(
-      "Next step: complete your profile in the dashboard and send it for review.",
+      "Next step: complete your shop in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });
@@ -124,10 +127,10 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
     expect(S_HE.inbox_next).toBe(
-      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את העמוד. הקישור במייל מאמת את כתובת המייל.",
+      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את החנות שלכם. הקישור במייל מאמת את כתובת המייל.",
     );
     expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
+      "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
     );
   });
 });

@@ -8,10 +8,13 @@ import { Link } from "@/i18n/navigation";
 import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * MEH-1048 (chunk 2) — one short review quote above the fold, linked to the
  * reviews section (#reviews).
+ * MEH-4467 (Sapir 23/12): the business page dropped it (the rating is by the
+ * name, the reviews have a tab); a rescue bag's page still shows it.
  *
  * Data: this eager-fetches page
  * 1 of the nested reviews endpoint (shared with ReviewsSection, MEH-3836) (≤10, newest-first) ONLY when the producer
@@ -21,7 +24,7 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
  * pill still shows). No sorting, no schema change (over-engineering guard).
  *
  * Does NOT: fetch/paginate the full reviews section — that stays in
- * ReviewsSection (IO-lazy). Related: ProducerHeader.jsx (mount point),
+ * ReviewsSection (IO-lazy). Related: RescueOfferPage.jsx (mount point),
  * backend reviews.py:149 (endpoint, PAGE_SIZE=10).
  */
 /**
@@ -88,7 +91,7 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
         {/* The quote text IS the link's accessible name so AT users hear the
             actual review; the nav purpose is an sr-only suffix instead of an
             aria-label (which would override — and hide — the quote). */}
-        <span className="line-clamp-2" data-testid="review-excerpt-text">{excerpt}</span>
+        <span className="line-clamp-2" data-testid="review-excerpt-text" lang={hebrewLang(excerpt)}>{excerpt}</span>
       </span>
       <span className="mt-2 flex items-center gap-1 text-xs text-fg-muted">
         {t("producer.detail.header.excerpt_footer")}

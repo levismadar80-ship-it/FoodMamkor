@@ -47,11 +47,11 @@ import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
-import { SkeletonBlock } from "@/components/Skeleton";
+import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
+import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
-import DashboardSearch from "@/components/producer/DashboardSearch";
 import Pressable from "@/components/ui/Pressable";
 
 // Tab order is the source of truth for the persistent nav (locked design
@@ -142,23 +142,17 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
+      <div data-top-bar="always" className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
         <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
           {TABS.map((tab) => (
-            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 py-3">
-              <SkeletonBlock as="div" className="h-5 w-12 sm:w-20 rounded-sm" />
+            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
+              {/* On a phone the real tab is an icon over a word: a taller row. */}
+              <SkeletonBlock as="div" className="h-[42px] sm:h-5 w-12 sm:w-20 rounded-sm" />
             </div>
           ))}
         </div>
       </div>
-      <div className="max-w-5xl mx-auto px-4 py-12 space-y-4">
-        <SkeletonBlock as="div" className="h-8 w-48 rounded-md" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <SkeletonBlock as="div" key={i} className="h-32 rounded-lg" />
-          ))}
-        </div>
-      </div>
+      <SkeletonDashboardShape />
     </div>
   );
 }
@@ -204,7 +198,8 @@ export default function ProducerDashboardLayout({ children }) {
     staff,
   });
   const titleTab = tabsFor(user, orders.visible).find((tab) => tabIsActive(tab, pathname));
-  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending);
+  // MEH-4467: a screen opened from a tab is named by its own heading.
+  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending, titleTab?.href !== pathname);
 
   // MEH-1599: 401 and 403 are DIFFERENT outcomes and must not share a branch.
   //   - unauthenticated (401) → /login, now carrying ?redirect= so she lands
@@ -222,6 +217,7 @@ export default function ProducerDashboardLayout({ children }) {
   const isUnreachable = !authLoading && !user && authUnreachable;
   const isUnauthenticated = !authLoading && !user && !authUnreachable;
   const isDenied = !authLoading && !!user && user.role !== "producer" && !staff;
+  const takesOver = useEntryPlaceholderShown(authLoading, pathname);
   // MEH-3526: staff have one screen; any other dashboard path goes there.
   const staffElsewhere = staff && !STAFF_PATHS.includes(pathname);
 
@@ -278,7 +274,9 @@ export default function ProducerDashboardLayout({ children }) {
   const newToolTabs = new Set(isOrganizer ? [] : [...newTools].map(dashboardTabForHref));
 
   return (
-    <div>
+    // loader-instant: on the page she entered by, the page's own placeholder
+    // takes over from DashboardChromeSkeleton, if she saw it.
+    <div className={takesOver ? "loader-instant" : undefined}>
       <nav
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header
@@ -287,6 +285,7 @@ export default function ProducerDashboardLayout({ children }) {
         // height, published by Header.jsx (MEH-1202); /admin's strip already
         // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
+        data-top-bar="always"
         className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
@@ -371,11 +370,6 @@ export default function ProducerDashboardLayout({ children }) {
           )}
         </div>
       </nav>
-      {/* MEH-4037: «מה תרצו לעשות?» on the home only — where she lands, above
-          the overview. Not for staff (one screen) or an organizer (no tools). */}
-      {pathname === "/producer/dashboard" && !staff && !isOrganizer && (
-        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} ordersTab={orders.visible} />
-      )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar
           menu is md+ only (Header.jsx UserMenu `hidden md:block`), and the

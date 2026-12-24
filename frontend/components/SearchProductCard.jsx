@@ -30,19 +30,21 @@ import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { MAX_LINES, setQty } from "@/lib/order-cart";
 import { showToast } from "@/lib/toast";
 import { useStoredValue } from "@/lib/use-client-store";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const THUMB_PX = 160;
 
 /** The card's body: photo, name, business, price. */
 function CardBody({ card }) {
   const t = useTranslations("producers.product_results");
+  const cityLabel = useCityLabel();
   return (
     <>
       <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />
       <span className="flex flex-1 flex-col gap-0.5 p-3">
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">{card.name}</span>
         <span className="text-xs text-fg-muted line-clamp-1" data-testid="search-product-business">
-          {card.producer_city ? t("business_in_city", { business: card.producer_name, city: card.producer_city }) : card.producer_name}
+          {card.producer_city ? t("business_in_city", { business: card.producer_name, city: cityLabel(card.producer_city) }) : card.producer_name}
         </span>
         <span className="mt-auto pt-1 text-sm font-semibold text-text">
           <ProductPrice product={card} />
@@ -96,7 +98,7 @@ export default function SearchProductCard({ card, demo = false }) {
     }
   };
   return (
-    <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card">
+    <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       {demo ? (
         <div className="flex flex-1 flex-col">
           <CardBody card={card} />

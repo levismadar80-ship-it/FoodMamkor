@@ -6,13 +6,14 @@ backend/mutation-survivors.txt.
 """
 
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
 from app import pricing
-from app.models.billing import BillableEvent
+from app.models.billing import BillableEvent, BusinessBilling
+from app.models.billing_accounts import BillingNotice
 from app.pricing import PRICE_LISTS
 from app.services import billing_summary
 from app.services.billing_summary import Month
@@ -155,7 +156,7 @@ def test_year_to_date_for_december_reads_twelve_months(db):
 def test_the_percent_and_the_highest_alert_reached(db, monkeypatch):
     # Kills `* 100 → / 100` and `* 101`, `>= p → > p`, `passed = None`,
     # `passed[-1] → [+1] / [-2]` and `if passed and False`.
-    monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILING_AGOROT", 10_000)
+    monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 10_000})
     # Three levels, so the last one passed differs from [+1] and [-2].
     monkeypatch.setattr(pricing, "EXEMPT_DEALER_ALERT_PERCENTS", (50, 70, 90))
     producer = make_producer(db)
@@ -242,3 +243,52 @@ def test_the_admin_view_judges_each_month_by_its_own_threshold(db, version_2):
     pay = {h["month"]: h["would_pay_total_agorot"] for h in may["history"]}
     assert (pay["2027-03"], pay["2027-05"]) == (6000, 0)
     assert may["year"]["income_agorot"] == 12000
+
+
+# ── the notice each business got (MEH-3180) ─────────────────────────────────
+
+
+def test_the_overview_says_which_state_and_which_last_day_each_business_has(
+    db, monkeypatch
+):
+    # Kills every mutant of _notices and _notice_facts, and of the lines that
+    # call them in overview (24/12/2026, 25 new survivors): the wrong business,
+    # the wrong kind of notice, a missing column, a renamed key.
+    notified, other_notice, no_notice, untouched = (
+        make_producer(db, name=name) for name in ("א", "ב", "ג", "ד")
+    )
+    for producer in (notified, other_notice, no_notice, untouched):
+        _row(db, producer, datetime(2026, 11, 10, 12, tzinfo=ISRAEL_TZ))
+    last_day, other_day = date(2027, 5, 1), date(2027, 6, 1)
+    for producer, state in (
+        (notified, "notice"),
+        (other_notice, "active"),
+        (no_notice, "page_only"),
+    ):
+        db.add(BusinessBilling(producer_id=producer.id, state=state))
+    for producer, kind, ends_on in (
+        (notified, "start", last_day),
+        (notified, "price_change", other_day),
+        (other_notice, "price_change", other_day),
+    ):
+        db.add(
+            BillingNotice(
+                producer_id=producer.id,
+                kind=kind,
+                sent_at=datetime(2027, 3, 2, tzinfo=ISRAEL_TZ),
+                ends_on=ends_on,
+                price_list_version=1,
+            )
+        )
+    db.commit()
+    monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    seen = billing_summary.overview(db, NOV)
+    assert seen["notices_open"] is True
+    assert sorted(
+        (r["name"], r["billing_state"], r["notice_ends_on"]) for r in seen["rows"]
+    ) == [
+        ("א", "notice", last_day),
+        ("ב", "active", None),
+        ("ג", "page_only", None),
+        ("ד", "launch", None),
+    ]

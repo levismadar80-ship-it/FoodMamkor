@@ -1,13 +1,16 @@
 """
 Module:   billing (router)
-Purpose:  Read-only billing summaries (MEH-3181): a business sees what it got
-          through the site this month; the admin sees who passed the results
-          threshold. Nothing here charges anyone.
-Touches:  billable_events, producers (read only, via services/billing_summary).
+Purpose:  Billing summaries (MEH-3181): a business sees what it got through the
+          site this month; the admin sees who passed the results threshold.
+          MEH-3180: the admin sends a business its written notice, and the
+          business chooses a track. Nothing here charges anyone.
+Touches:  billable_events, producers (read only, via services/billing_summary);
+          the notice and the track via services/billing_notice.
 Does NOT: write the ledger (services/billing_ledger.py), take payment, or
           return personal data — counts and amounts only.
 Related:  app/schemas/billing.py · app/services/billing_summary.py
-History:  MEH-3181 (creation, 2026-11-14).
+History:  MEH-3181 (creation, 2026-11-14) · MEH-3180 (the notice and the track,
+          2026-12-23).
 """
 
 from __future__ import annotations
@@ -18,13 +21,32 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
-from app.auth import require_admin, require_producer
+from app import pricing
+from app.api_errors import api_error_detail
+from app.auth import require_admin, require_producer, require_verified_producer
 from app.database import get_db
-from app.models import User
+from app.models import Producer, User
 from app.rate_limit import limiter
-from app.schemas.billing import BillingOverviewOut, BillingSummaryOut
-from app.services import billing_summary, product_order_month
+from app.routers.producer_me_weekly_summary import (
+    _own_producer,  # noqa: PLC2701 — the caller's own business, one lookup
+)
+from app.schemas.billing import (
+    BillingAccountOut,
+    BillingNoticeOut,
+    BillingOverviewOut,
+    BillingSummaryOut,
+    BillingTrackIn,
+)
+from app.services import (
+    billing_notice,
+    billing_summary,
+    billing_track,
+    product_order_month,
+)
 from app.services.billing_summary import Month
+from app.services.capabilities import billing_state
+from app.services.producer_queries import business_not_found
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 router = APIRouter(tags=["billing"])
 
@@ -73,3 +95,141 @@ def admin_billing_overview(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     return billing_summary.overview(db, _month(month))
+
+
+# ---------- MEH-3180 stage 3: the notice and the track ----------
+
+
+def _account(db: Session, producer: Any) -> dict[str, Any]:
+    notice: Any = billing_track.open_notice(db, producer.id)
+    row: Any = billing_track.running_track(db, producer.id)
+    track, starts_on = billing_track.current_track(db, producer) or (None, None)
+    prices = pricing.price_list_on(israel_today())
+    if notice:
+        prices = pricing.PRICE_LISTS[notice.price_list_version]
+    elif row and row.track == "yearly":  # keeps its price until it renews
+        prices = pricing.PRICE_LISTS[row.price_list_version]
+    return {
+        "state": billing_state(db, producer.id),
+        "choose_until": notice.ends_on if notice else None,
+        "offered": (
+            billing_track.offered_tracks(notice.kind, producer) if notice else ()
+        ),
+        "must_choose": bool(notice)
+        and billing_track.must_choose(notice.kind, producer),
+        "reduced_rate": billing_track.at_reduced_rate(db, producer, notice),
+        "track": track,
+        "track_starts_on": starts_on,
+        "prices": vars(prices),
+    }
+
+
+@router.get("/producers/me/billing/account", response_model=BillingAccountOut)
+@limiter.limit("60/minute")
+def my_billing_account(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return _account(db, _own_producer(user, db))
+
+
+@router.post("/producers/me/billing/track", response_model=BillingAccountOut)
+@limiter.limit("20/hour")
+def choose_billing_track(
+    request: Request,
+    body: BillingTrackIn,
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    producer = _own_producer(user, db)
+    user_id: Any = user.id
+    try:
+        billing_notice.record_choice(
+            db, producer, body.track, body.price_list_version, user_id
+        )
+    except billing_track.NoOpenNotice:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "billing_no_open_notice", "אין כרגע בחירה פתוחה, או שהמועד שלה עבר."
+            ),
+        ) from None
+    except billing_track.TrackNotOffered:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "billing_track_not_offered", "האפשרות הזאת לא זמינה לכם כרגע."
+            ),
+        ) from None
+    except billing_track.PriceListChanged:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "billing_prices_changed",
+                "המחירים השתנו מאז שהעמוד נפתח. רעננו אותו ובחרו שוב.",
+            ),
+        ) from None
+    return _account(db, producer)
+
+
+def _notice_refusal(exc: Exception) -> HTTPException:
+    """Why the notice did not go out, in words for the admin."""
+    if isinstance(exc, billing_notice.NoticesClosed):
+        detail = api_error_detail(
+            "billing_notices_closed", "שליחת הודעות על תחילת החיוב עדיין סגורה."
+        )
+    elif isinstance(exc, billing_notice.NotEligible):
+        detail = api_error_detail(
+            "billing_notice_not_eligible",
+            "אפשר לשלוח רק לבית עסק שמופיע באתר ועוד לא התחיל בחיוב.",
+        )
+    elif isinstance(exc, billing_notice.NoOwnerEmail):
+        detail = api_error_detail(
+            "billing_notice_no_owner",
+            "אין לבית העסק חשבון עם מייל מאומת, ולכן אין למי לשלוח.",
+        )
+    elif isinstance(exc, billing_notice.AlreadySent):
+        detail = api_error_detail(
+            "billing_notice_already_sent",
+            "ההודעה כבר נשלחה לבית העסק, או שהיא נשלחת ברגע זה.",
+        )
+    else:
+        return HTTPException(
+            status_code=502,
+            detail=api_error_detail(
+                "billing_notice_not_delivered",
+                "המייל לא יצא, וההודעה לא נרשמה. נסו שוב.",
+            ),
+        )
+    return HTTPException(status_code=409, detail=detail)
+
+
+@router.post(
+    "/admin/producers/{producer_id}/billing/notice", response_model=BillingNoticeOut
+)
+@limiter.limit("60/hour")
+def admin_send_billing_notice(
+    request: Request,
+    producer_id: UUID,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Send one business the written notice of terms §11. Once per business."""
+    producer = db.get(Producer, producer_id)
+    if producer is None:
+        raise business_not_found()
+    try:
+        notice: Any = billing_notice.send_start_notice(db, producer)
+    except (
+        billing_notice.NoticesClosed,
+        billing_notice.NotEligible,
+        billing_notice.NoOwnerEmail,
+        billing_notice.AlreadySent,
+        billing_notice.NotDelivered,
+    ) as exc:
+        raise _notice_refusal(exc) from None
+    return {
+        "sent_on": notice.sent_at.astimezone(ISRAEL_TZ).date(),
+        "ends_on": notice.ends_on,
+    }

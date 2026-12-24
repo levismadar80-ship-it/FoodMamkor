@@ -18,6 +18,7 @@ from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid  # MEH-2480
+from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
 from app.models import Producer, ProducerLocation, User
 import logging
@@ -512,6 +513,9 @@ def update_owner_location(
     # and a city edit on the row that is already primary move Producer.city.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    data = merge_row_edit(  # MEH-3625
+        db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
+    )
     patch = data.model_dump(exclude_unset=True)
     _check_location_text(db, user, loc, patch, background_tasks)
     # Same-city check ONLY when this update actually touches city or label —

@@ -93,6 +93,12 @@ describe("CitySearch passthrough (unit)", () => {
     expect(input.hasAttribute("aria-describedby")).toBe(false);
     expect(input.hasAttribute("aria-invalid")).toBe(false);
   });
+
+  it("a marked town is red on the screen too, not only announced (MEH-4467)", () => {
+    const box = (props) => withIntl(<CitySearch id="cs" label="עיר" value="" onChange={() => {}} useBackend={false} {...props} />).container.innerHTML;
+    expect(box({})).not.toContain("border-error");
+    expect(box({ "aria-invalid": true })).toContain("border-error");
+  });
 });
 
 describe("EventForm — the city error is associated only while it exists", () => {

@@ -570,7 +570,9 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
     const cardTop = await inlineCard.evaluate(
       (el) => el.getBoundingClientRect().top + window.scrollY,
     );
-    const parked = /translateY\(100%\)/;
+    // Its own height, plus the cookie banner's while that is up (the bar stands
+    // on the banner from md, so it has that much further to go).
+    const parked = /translateY\(calc\(100% \+ var\(--cookie-banner-h, 0px\)\)\)/;
 
     // Bring the inline card fully into view → the bar must park.
     await page.evaluate((y) => window.scrollTo(0, y), cardTop - 80);
