@@ -117,11 +117,12 @@ afterEach(() => {
 });
 
 const SENT_AT_KEY = "mehamakor.otp_sent_at";
+const storedSend = () => window.sessionStorage.getItem(SENT_AT_KEY);
 
 describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
   it("a successful send records the moment in sessionStorage", async () => {
     await sendOk();
-    const ts = Number(window.sessionStorage.getItem(SENT_AT_KEY));
+    const ts = Number(storedSend());
     expect(Number.isFinite(ts) && ts > 0).toBe(true);
   });
 
@@ -147,7 +148,7 @@ describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
     await sendOk();
     await typeCode("123456");
     expect(apiMock.post).toHaveBeenLastCalledWith(CONFIRM_URL, { code: "123456" });
-    expect(window.sessionStorage.getItem(SENT_AT_KEY)).toBeNull();
+    expect(storedSend()).toBeNull();
   });
 });
 
@@ -531,7 +532,7 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     render(<PhoneVerifyCard phone="0559937900" />);
     expect(screen.getByRole("status")).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
     // Only the end of the number is kept in the browser.
-    expect(window.sessionStorage.getItem(SENT_AT_KEY)).not.toContain("993");
+    expect(storedSend()).not.toContain("993");
   });
 
   it("a number changed since the send starts over, with no claim about the new number", async () => {
