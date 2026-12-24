@@ -38,7 +38,7 @@ export const DASHBOARD_PLACES = Object.freeze({
   images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },
   contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact.webp`, width: 748, height: 1272 },
   events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 792 },
-  // MEH-4203: the delivery days guide. Shot 3/12/2026 on staging as the demo
+  // MEH-4203: the delivery days guide. The order pictures were shot 3/12/2026 as the demo
   // owner; the order form with two staged pickup points (a route stub of the
   // preview menu) and «מה להכין» from the MEH-4201 preview with staged orders.
   locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations.webp`, width: 748, height: 1120 },
@@ -48,7 +48,7 @@ export const DASHBOARD_PLACES = Object.freeze({
   orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
   // MEH-4423: the getting-paid guide, shot as the demo owner with «מראש» picked (not saved) so the pay-ahead link field shows.
   payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-info.webp`, width: 748, height: 1626 },
-  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 580, height: 324 },
+  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 324 },
 });
 
 /**
