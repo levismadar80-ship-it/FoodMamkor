@@ -98,9 +98,9 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
               {eyebrow}
             </p>
           )}
-          <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}>{product.name}</p>
+          <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
           {lead && product.description && (
-            <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
+            <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
           <p className={lead ? "mt-1 font-bold text-gold-deep" : "mt-0.5 font-medium text-accent"}>
             {product.price_min != null
