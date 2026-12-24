@@ -286,7 +286,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                     // MEH-4467: two a row on a phone, glyph over the text, so 18
                     // categories no longer push «הצטרפו» far below the fold.
                     "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-[14px]",
-                    "rounded-2xl md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
+                    "rounded-lg md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
                     selected
                       ? "border-primary bg-green-50"
                       : capDisabled
