@@ -202,6 +202,23 @@ def test_an_order_sent_before_the_approval_is_kept_out_of_the_charged_days(
     assert (age > timedelta(days=4)) is counted_on_the_day_it_was_sent
 
 
+@pytest.mark.parametrize("approved", [True, False])
+def test_the_same_holds_when_the_track_starts_before_the_phase_moves(
+    client, db, flag_on, monkeypatch, approved
+):
+    """While billing is off, a business with no track keeps today's date."""
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "launch")
+    bakery = Shop(db)
+    order = stored_order(db, bakery, "ready", pickup_code="4821")
+    order.created_at = utc_now() - timedelta(days=5)
+    if approved:
+        _approve(db, bakery.producer.id, israel_today() - timedelta(days=1))
+    assert _hand_over(client, bakery, order).status_code == 200
+    (row,) = _rows(db)
+    age = utc_now() - row.occurred_at.replace(tzinfo=utc_now().tzinfo)
+    assert (age > timedelta(days=4)) is approved
+
+
 def test_a_group_order_and_a_bag_sent_before_the_approval_are_kept_out_too(db, shop):
     producer = make_producer(db)
     group = _make_group_buy(db, producer, status="funded")

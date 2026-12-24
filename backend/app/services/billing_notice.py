@@ -643,7 +643,7 @@ def record_choice(
             str(producer.name),
             str(row.track),
             starts,
-            pricing.PRICE_LISTS[int(row.price_list_version)],  # type: ignore[arg-type]
+            pricing.PRICE_LISTS[int(row.price_list_version)],
             joiner=joiner,
             approved_on=israel_today(),
             change_until=notice.ends_on if notice and not joiner else None,
