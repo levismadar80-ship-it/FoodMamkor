@@ -700,7 +700,7 @@ export async function placementChecks(page) {
       ["join", '[data-testid="join-cta"]'],
     ];
     const KEY_ACTION_LABEL =
-      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|מצטרפים|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
+      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|פותחים חנות|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
     const CONTROLS = 'a[href],button,[role="button"]';
     const REPEATED = 'li,tr,[role="listitem"],[role="row"],[role="option"]';
     const EXCLUDED = 'nav,[role="navigation"],[inert],[hidden],[aria-hidden="true"],[role="dialog"],dialog';

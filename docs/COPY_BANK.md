@@ -453,7 +453,7 @@
 | **Body (l2)** | `תקבלו עמוד משלכם: תמונות, סיפור, וקו ישיר ללקוחות.` |
 | **Body (l3)** | `חינם, בלי עמלות. נשמח להכיר.` |
 | **Previous body** | `מהמקור הוא הבית של בתי עסק מקומיים בישראל. כל עסק כאן נבחר אישית. עמוד מלא, תמונות, סיפור — שלכם. נשמח להכיר.` (MEH-605 single-`body` → 3-line split) |
-| **Button** | `מצטרפים` — the shared closing band's one button, same key as /join (`join.cta`). Sapir 08/11, MEH-2824: one band, one button site-wide |
+| **Button** | `פותחים חנות` — the shared closing band's one button, same key as /join (`join.cta`). Sapir 08/11, MEH-2824: one band, one button site-wide |
 | **Previous button** | `הוסיפו את העסק שלכם` (`home.cta.button`, retired in MEH-2824) |
 | **i18n keys** | `home.cta.heading` / `home.cta.body_l1` / `home.cta.body_l2` / `home.cta.body_l3` · button `join.cta` |
 | **Also used on** | `/about/for-businesses` closing band — title `home.cta.heading` (same key, not a copy), button `join.cta`, no body (Sapir 08/11, MEH-2824) |
@@ -793,7 +793,7 @@ multiple surfaces, lock it here so future copy edits stay consistent.
 | **Eyebrow** | `לבתי עסק מקומיים` — aligned with the approved footer tagline; zero partial-category |
 | **H1** | `העסק שלכם. עמוד משלו.` — why-first, editorial through what-you-get |
 | **Subhead** | `עמוד עם התמונות והסיפור שלכם, כל עסק נבחר אישית, ופנייה ישירה אליכם, בוואטסאפ או בערוץ שתבחרו — לקוחות מקומיים פוגשים את הסיפור שלכם.` (MEH-2305: the primary contact button is owner-selectable among 7 channels, `frontend/lib/contact-method.js:13-22`, so "direct WhatsApp contact" was not true for every business) — carries the softened editorial line; the discovery variant ("לקוחות שמחפשים בדיוק מה שאתם מכינים") is **forbidden** (marketplace framing) |
-| **CTA** | `מצטרפים` → `/register/producer` — the page's single CTA |
+| **CTA** | `פותחים חנות` → `/register/producer` — the page's single CTA |
 | **Trust hint** | `חינם להצטרף` — NOT "חינם לעולם"; zero premium mention anywhere on the page (MEH-617 model undecided) |
 | **i18n keys** | `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` |
 | **Status** | ⏳ MEH-995 |
@@ -880,10 +880,10 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.faq.a_customers` *(new)* | `אתם. כל פנייה מגיעה ישירות אליכם, והקשר נשאר שלכם גם אם תחליטו לעזוב.` |
 | `join.closing.heading` *(new)* | `מוסיפים עכשיו את בתי העסק הראשונים` |
 | `join.closing.line` *(new)* | `עמוד אחד עם כל הפרטים, והלקוח פונה ישירות אליכם.` |
-| closing button | `מצטרפים` — reuses `join.cta` |
+| closing button | `פותחים חנות` — reuses `join.cta` |
 | `join.meta_line` *(new)* | `חינם · כ-5 דקות · עולה תוך עד 3 ימי עסקים` — closing band and sticky bar (one key, two surfaces) |
 | `join.closing.question` *(new)* | `שאלה לפני?` + link `כתבו לנו` (reuses `join.draft.cta`) |
-| sticky bar button | `מצטרפים` — reuses `join.cta` |
+| sticky bar button | `פותחים חנות` — reuses `join.cta` |
 
 Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` · `join.how.*` (except step 3) · `join.prepare.*` · `join.faq.eyebrow` · `join.faq.q_cost` · `join.faq.all_link` · `business_features.groups.{g}.label` / `.lead`.
 
@@ -1317,7 +1317,7 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `join.faq.a_price` | `אתם. המחיר בעמוד הוא שלכם.` |
 | `join.faq.a_revenue` | `כרגע לא מרוויחים. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות שהגיעו דרך האתר, ורק מבית עסק שכבר רואה תוצאות. לא ממכירת מקום בראש הרשימה, לא מפרסומות ולא ממכירת מידע.` |
 | `about_business.faq.cost.a` | `העמוד שלכם חינם. בתקופת ההשקה גם כל הכלים חינם. כשההזמנות בתשלום שלכם דרך האתר יגיעו ל-{threshold} ₪ בחודש, אודיע לכם {noticeDays} יום מראש, בכתב, ואז תבחרו: מנוי של {monthly} ₪ לחודש עם עמלה מופחתת, או עמלה קטנה על כל הזמנה בלי מנוי. אם זה לא מתאים, העמוד נשאר שלכם בחינם.` |
-| `about_business.faq.revenue_model.a` | `כרגע לא מרוויחה. מהמקור הוא פרויקט צעיר, ואנחנו בונות אותו כי אנחנו מאמינות שאוכל מקומי צריך בית. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות, ורק מבית עסק שמהמקור כבר מביאה לו תוצאות. לא ממכירת מקום בראש הרשימה. כך אנחנו מרוויחות רק אם זה עובד בשבילכם.` |
+| `about_business.faq.revenue_model.a` | `כרגע לא מרוויחה. אנחנו בונות את מהמקור כי אנחנו מאמינות שאוכל מקומי צריך בית. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות, ורק מבית עסק שמהמקור כבר מביאה לו תוצאות. לא ממכירת מקום בראש הרשימה. כך אנחנו מרוויחות רק אם זה עובד בשבילכם.` |
 | `terms.sections.pricing.free` | `ההצטרפות לאתר ועמוד בית העסק ניתנים בחינם. המחירים של הכלים בתשלום מפורסמים ב<pricinglink>עמוד המחירון</pricinglink>.` |
 | `terms.sections.pricing.launch` | `בתקופת ההשקה לא נגבה תשלום מבתי העסק. חיוב של בית עסק יתחיל רק לאחר הודעה בכתב, {noticeDays} יום מראש. בית עסק רשאי לבחור להישאר עם העמוד בלבד, בלי כלים בתשלום: העמוד יישאר באתר בחינם, בלי הגבלת זמן, גם אחרי ההודעה.` |
 | `terms.sections.pricing.scope` | `העמלה חלה רק על הזמנות שנרשמו בכלים של האתר. קשר ישיר בין בית העסק ללקוחותיו, בוואטסאפ, בטלפון או במייל, אינו מחויב. התשלום של הלקוחות עובר ישירות לבית העסק. העמלה היא תשלום של בית העסק לאתר על השימוש בכלים, ואינה משנה את האמור בסעיף «מהות השירות»: האתר אינו צד לעסקה בין בית העסק ללקוחותיו.` |

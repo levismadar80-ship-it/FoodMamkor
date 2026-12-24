@@ -11,8 +11,7 @@
  * History:  MEH-53 (creation, on the dashboard home); MEH-2827 PR 8 («שתפו»);
  *           MEH-3064 (failed copy says so); MEH-3767 (moved from the home to
  *           «שיתוף», next to the QR card); MEH-4386 (titled «החנות של העסק»
- *           with one line saying the page is the website of a business that
- *           has none; «הזמנות» is named only when it takes site orders);
+ *           with one line under it, the same for every business since MEH-4467);
  *           MEH-4459 (a «?» next to the title says why sharing the link
  *           helps, with Google's own explanation as the source).
  */
@@ -35,8 +34,8 @@ import CopyLabel from "@/components/ui/CopyLabel";
 const GOOGLE_HOW_SEARCH_WORKS =
   "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he";
 
-/** @param {{ slug: string, takesOrders?: boolean }} props */
-export default function VanityLinkCard({ slug, takesOrders = false }) {
+/** @param {{ slug: string }} props */
+export default function VanityLinkCard({ slug }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
   const [copied, setCopied] = useState(false);
@@ -69,7 +68,7 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
         <WhyShare />
       </div>
       <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">
-        {t(takesOrders ? "hint_orders" : "hint")}
+        {t("hint")}
       </p>
       <div className="flex items-center gap-2 bg-green-50 rounded-md px-3 py-2 mb-3">
         <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>

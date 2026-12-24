@@ -68,5 +68,5 @@ export const ORDER_AND_PRICE_CLAIMS = {
       { says: "a free sign-up is not counted", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
     ],
   },
-  "pricing.page.cta": { sha: "205f50c98b53", noClaim: "a button label" },
+  "join.cta": { sha: "205f50c98b53", noClaim: "a button label" },
 };

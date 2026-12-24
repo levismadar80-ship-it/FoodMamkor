@@ -6,8 +6,8 @@ import he from "../messages/he.json";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 
 /**
- * MEH-2799 — the /join sticky «מצטרפים» bar. The rule it exists for: never two
- * «מצטרפים» on screen at once. The hero CTA owns the top, the closing band owns
+ * MEH-2799 — the /join sticky «פותחים חנות» bar. The rule it exists for: never two
+ * «פותחים חנות» on screen at once. The hero CTA owns the top, the closing band owns
  * the bottom, the bar owns only the stretch between them.
  *
  * The observer is driven by hand, so each case is a scroll position stated as
@@ -129,7 +129,7 @@ describe("visibility", () => {
 });
 
 describe("content", () => {
-  it("the meta line and one «מצטרפים» to the same target as the hero", () => {
+  it("the meta line and one «פותחים חנות» to the same target as the hero", () => {
     renderPage();
     heroPassed();
     closingFar();

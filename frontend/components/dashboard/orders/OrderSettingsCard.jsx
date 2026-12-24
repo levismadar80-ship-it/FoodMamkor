@@ -44,6 +44,7 @@ import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import ShippingSettings, { shippingBody, shippingForm } from "./ShippingSettings"; // MEH-4293
 import { Helped, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
+import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS,
 // via lib/server-constants.json): a choice above it is never offered.
@@ -135,6 +136,9 @@ export function toBody(form) {
 export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
+  const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
+    return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
+  };
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
@@ -186,16 +190,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <p className="text-sm text-fg-muted">{t("lead")}</p>
-      {/* MEH-3216: what ordering costs, said where it is switched on (copy
-          approved by Sapir 19/11). The rate lives in the terms, not here. */}
+      {/* MEH-3216: what ordering costs, said where it is switched on. During
+          the launch period it says what /join/orders says (MEH-4467); after it,
+          the commission line. The rate lives in the terms, not here. */}
       <p className="text-sm text-fg-muted" data-testid="orders-commission">
-        {t.rich("commission", {
-          link: (chunks) => (
-            <Link href="/terms#pricing" className="text-primary underline underline-offset-4">
-              {chunks}
-            </Link>
-          ),
-        })}
+        {SHARED.billing_phase === "launch"
+          ? t.rich("commission_launch", { noticeDays: currentPriceList().noticeDays, link: costLink(PRICING_PATH) })
+          : t.rich("commission", { link: costLink("/terms#pricing") })}
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />

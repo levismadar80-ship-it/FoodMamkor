@@ -118,7 +118,7 @@ export const GUIDE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.revenue_model.a": {
-    sha: "9985a05b6486",
+    sha: "fd4d28282594",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
@@ -126,6 +126,7 @@ export const GUIDE_CLAIMS = {
       },
     ],
   },
+  "about_business.faq.new_site.q": { sha: "8e3a907a211b", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.new_site.a": {
     sha: "4fc175e148e1",
     claims: [
@@ -528,6 +529,13 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a customer who contacted the business can leave a review", check: "pytest:tests/test_reviews.py::test_post_review_success" },
       { says: "reviews show on the page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+    ],
+  },
+  "guides.events_workshops.body.s0.i4": {
+    sha: "93a0ae1f182d",
+    claims: [
+      { says: "an experience the check approved goes live at once", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_real_approved_publishes_with_no_admin_line" },
+      { says: "anything short of a real approval waits for the team", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_short_of_real_approved_waits_for_admin" },
     ],
   },
   "guides.events_workshops.subtitle": {
