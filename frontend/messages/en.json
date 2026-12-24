@@ -6190,8 +6190,7 @@
     "demo": {
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your shop shows up in search on Mehamakor. If you turn on orders, customers can add it to the cart and send you an order.",
-      "product_name": "Chocolate chip cookies",
-      "product_city": "Haifa"
+      "product_name": "Chocolate chip cookies"
     },
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",

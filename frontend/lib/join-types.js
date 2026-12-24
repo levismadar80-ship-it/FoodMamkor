@@ -48,7 +48,7 @@ const WORKSHOPS = Object.freeze({
  */
 export const JOIN_TYPES = Object.freeze([
   { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], screen: { src: "/join/for/cakes-by-size.webp", width: 800, height: 1520 } },
-  { slug: "bakery", key: "bakery", categories: ["bread"], screen: { src: "/join/for/bakery-order-day.webp", width: 720, height: 1528 }, hero: "shop" },
+  { slug: "bakery", key: "bakery", categories: ["bread"], screen: { src: "/join/for/bakery-order-hour.webp", width: 720, height: 1523 }, hero: "shop" },
   { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], screen: { src: "/join/for/farm-delivery.webp", width: 716, height: 1344 } },
   { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], screen: { src: "/join/for/dairy-front.webp", width: 800, height: 1677 } },
   { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], screen: { src: "/join/for/pantry-by-size.webp", width: 800, height: 1280 } },

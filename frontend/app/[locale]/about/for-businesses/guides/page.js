@@ -64,7 +64,7 @@ const GROUP_SCREENS = {
   your_page: { src: "/join/shop/bakery-products.webp", width: 800, height: 556 },
   new_customers: { src: "/join/shop/visits.webp", width: 728, height: 872 },
   orders_payment: { src: "/join/for/delivery-yes.webp", width: 653, height: 464 },
-  more_ways: { src: "/join/group-buys/price-box.webp", width: 648, height: 754 },
+  more_ways: { src: "/join/group-buys/price-group.webp", width: 648, height: 754 },
 };
 const PHONE_GROUP = "your_page";
 
@@ -94,7 +94,7 @@ export default async function GuidesIndexPage({ params }) {
           <section
             key={group.key}
             data-testid={`guides-group-${group.key}`}
-            className="grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
+            className="grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
           >
             <div>
               {/* The group is the h2; each guide's title is an h3 under it. */}

@@ -1182,16 +1182,16 @@ export const SITE_CLAIMS = {
     ],
   },
   // /about for businesses, the questions
-  "join.features.media_alt.bakery": { sha: "e2d2ac6694e6", noClaim: "names what a picture shows" },
+  "join.features.media_alt.bakery": { sha: "46a7fe4668fd", noClaim: "names what a picture shows" },
   "join.features.media_alt.page": { sha: "be845b0aafc0", noClaim: "names what a picture shows" },
   "join.features.media_alt.found": { sha: "f4fa0a7a3261", noClaim: "names what a picture shows" },
-  "about_business.showcase.shop_alt": { sha: "f1ca14f978a7", noClaim: "names what a picture shows" },
+  "about_business.showcase.shop_alt": { sha: "058e4e4c0f78", noClaim: "names what a picture shows" },
   "about_business.showcase.products_alt": { sha: "5a5d71fc42b5", noClaim: "names what a picture shows" },
   "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_2_alt": { sha: "7c17454d99ef", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_3_alt": { sha: "263c5659b404", noClaim: "names what a picture shows" },
-  "group_buys_guide.owner_alt": { sha: "b34c3aaa9885", noClaim: "names what a picture shows" },
+  "group_buys_guide.owner_alt": { sha: "1673a97ab0f8", noClaim: "names what a picture shows" },
   "rescue_guide.hero_alt": { sha: "5ada21b923f0", noClaim: "names what a picture shows" },
   "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
@@ -1199,7 +1199,6 @@ export const SITE_CLAIMS = {
   "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
   "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
-  "join.demo.product_city": { sha: "f9deb3f8e7fb", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {
     sha: "2a66e6d191ec",
     claims: [
