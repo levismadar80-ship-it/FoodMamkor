@@ -335,7 +335,11 @@ class _BuyerFacts:
     def lapsed_proposal(self, order: ProductOrder) -> bool:
         """Expired because the buyer did not answer the business's change."""
         event = self.closing.get(order.id)
-        return order.status == "expired" and event is not None and event.from_status == "change_proposed"
+        return (
+            order.status == "expired"
+            and event is not None
+            and event.from_status == "change_proposed"
+        )
 
     def view(self, order: ProductOrder) -> dict[str, Any]:
         producer = self.producers.get(order.producer_id)

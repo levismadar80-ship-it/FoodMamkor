@@ -14,7 +14,9 @@ from tests.test_meh4066_buyer_order_emails import _buyer
     ("start", "lapsed"), [("change_proposed", True), ("pending", False)]
 )
 def test_the_buyer_view_says_whose_silence_ended_the_request(db, start, lapsed):
-    order = due_order(db, Shop(db), start, user_id=_buyer(db, f"{start}@example.com").id)
+    order = due_order(
+        db, Shop(db), start, user_id=_buyer(db, f"{start}@example.com").id
+    )
     apply_transition(db, order, "expired", SYSTEM)
     db.commit()
     assert buyer_view(db, order)["lapsed_proposal"] is lapsed
