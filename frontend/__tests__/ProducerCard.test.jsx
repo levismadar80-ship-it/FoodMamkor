@@ -999,14 +999,14 @@ describe("ProducerCard — heart (Phase C)", () => {
     expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "currentColor");
   });
 
-  it("guest tap opens sign-in without filling when the browser keeps nothing; it closes again", () => {
+  it("guest tap opens sign-in without filling when the browser keeps nothing; it closes again", async () => {
     const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
     blocked.mockRestore();
     expect(heart).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("dialog", { name: "התחברות" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "התחברות" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

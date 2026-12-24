@@ -117,11 +117,11 @@ describe.each([
     expect(accountCalls()).toEqual([]);
   });
 
-  it("blocked storage opens the sign-in prompt and claims no save", () => {
+  it("blocked storage opens the sign-in prompt and claims no save", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(heart("a"));
     press();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "false");
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -144,7 +144,7 @@ describe("moving to the account", () => {
     for (let i = 0; i < GUEST_FAVORITES_MAX; i += 1) addGuestFavorite(`b${i}`);
     render(<CardHeart producer={{ id: "extra" }} />);
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByText("close"));
     expect(readPendingAction()).toBeNull();
     fireEvent.click(screen.getByTestId("card-heart"));

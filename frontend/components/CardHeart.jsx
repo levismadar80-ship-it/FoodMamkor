@@ -5,12 +5,12 @@
  * Purpose: The favourite heart on a business card (the business page has its own FavoriteButton).
  */
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { HeartStraight } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
-import LoginPromptModal from "@/components/LoginPromptModal";
 import { playSaveBloom } from "@/lib/save-bloom";
 import { forgetGuestFavorites } from "@/lib/guest-favorites";
 import { useGuestHeart } from "@/lib/use-guest-heart";
@@ -18,7 +18,12 @@ import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
 import { setFavoritedLocal } from "@/lib/favorites-cache";
 import { watchFavorited } from "@/lib/watch-favorited";
+import { optionalChunk } from "@/lib/optional-chunk";
 import api from "@/lib/api";
+
+// Opens only when the browser could not keep a guest's save, so its code (and
+// the Google sign-in it brings) stays out of every list's first load (spec 60).
+const LoginPromptModal = dynamic(optionalChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false });
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
