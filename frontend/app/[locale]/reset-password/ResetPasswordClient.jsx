@@ -126,7 +126,10 @@ function ResetPasswordForm() {
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(formErrorMessage(err, tError, t("auth.passwordRecovery.reset.errors.generic")));
+        // Only a lost connection and a rate limit are named; the server's other
+        // words are not written for this screen.
+        const nameable = !err.response || status === 429;
+        setError(nameable ? formErrorMessage(err, tError, t("auth.passwordRecovery.reset.errors.generic")) : t("auth.passwordRecovery.reset.errors.generic"));
       }
     } finally {
       setLoading(false);
