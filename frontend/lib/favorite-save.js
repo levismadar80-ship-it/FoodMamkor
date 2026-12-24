@@ -5,7 +5,8 @@
  * Purpose:  The one place that saves and removes a favorite: a business, or an
  *           event / recipe / workshop («פריט שמור»). A heart fills at once,
  *           every other heart of the same thing follows, and all of them go
- *           back when the server refused.
+ *           back when the server refused. (The updates button waits for the
+ *           server before it fills.)
  * Touches:  /users/me/favorites/* and /users/me/saved/* (through the API), and
  *           the two in-memory lists, favorites-cache and saved-cache.
  * Does NOT: decide what a guest's tap does, count, or show a message: each
@@ -90,6 +91,7 @@ const HINT_KEY = "favorite_hint_shown";
 /** True once per browser: the first save gets the longer line that says where saved things are. */
 export function takeFirstSaveHint() {
   try {
+    // eslint-disable-next-line no-restricted-syntax -- read inside a click or submit handler, after the page is on screen
     if (localStorage.getItem(HINT_KEY)) return false;
     localStorage.setItem(HINT_KEY, "1");
     return true;
