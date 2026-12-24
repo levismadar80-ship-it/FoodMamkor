@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-23 — פחות טקסט על המסכים, וקישור לטיקטוק (PR #7322, #7335, #7345, #7390, #7434)
+
+**שורה אחת:** ‏ארבעה PRs ברכבות 34 ו-36; ‏#7434 (110 הסברים קצרים יותר) טיוטה עד שרכבת 36 ב-staging.
+
+**מה צריך לדעת לפני עבודה:** ‏הסבר מודפס של יותר מ-14 מילים נכשל ב-`help-length-guard.sh`; מאחורי `FieldHelpLabel` אין הגבלה. חמש השאלות לפני שמדפיסים הסבר, וארבע השאלות לקורא שלא כתב, ב-`docs/COPY_STYLE.md` §9. ארבע הודעות שגיאה בבקאנד זהות מילה במילה לטקסט במסך, ומשנים אותן יחד.
+
+**הצעד הבא:** ‏אחרי שרכבת 36 ב-staging: למזג את staging אל #7434, לבחור בעובדות של הרכבת (הזמנות מ-30 הימים האחרונים, הכי הרבה פניות למעלה, סיכה על המפה) בניסוח הקצר, ולסמן מוכן.
+
 ## 2026-12-23 — ניקיונות קוד (PR #7227, #7232, #7242, #7243)
 
 **שורה אחת:** ‏הרוב ב-staging דרך #7245; ארבעת ה-PRs שבכותרת מחזיקים רק את מה שבא אחרי הרכבת.
