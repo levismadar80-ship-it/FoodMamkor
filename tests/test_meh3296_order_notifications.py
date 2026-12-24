@@ -439,7 +439,7 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
     assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
     assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
-    assert "לאישור ההזמנה: " in body
+    assert "לאישור או לדחייה: " in body
     assert "/he/producer/dashboard/orders" in body
 
 

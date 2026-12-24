@@ -85,8 +85,9 @@ def frame(
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
     Hour ranges are kept in reading order here, for every email (MEH-4467).
     """
-    heading, rows_html, button_html, footer_html = map(
-        html_ranges_ltr, (heading, rows_html, button_html, footer_html)
+    heading, rows_html, button_html, footer_html = (
+        keep_prices(html_ranges_ltr(part))
+        for part in (heading, rows_html, button_html, footer_html)
     )
     # Nothing under the text (no button): it keeps its distance from the card's edge.
     below = 6 if button_html else 22
@@ -164,6 +165,15 @@ _ITEM_PRICE = re.compile(
     + r")$"
 )
 ITEM_IMAGE_SIZE = 48
+
+
+# A number and its currency sign, in text (never inside a tag's attribute).
+_PRICE = re.compile(r"(\d) (₪)(?![^<]*>)")
+
+
+def keep_prices(html: str) -> str:
+    """«180 ₪» never breaks before the sign, in every email (frame() runs it)."""
+    return _PRICE.sub("\\1\u00a0\\2", html)
 
 
 def keep_quantities(text: str) -> str:

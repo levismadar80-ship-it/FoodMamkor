@@ -276,10 +276,7 @@ def orderable_lines(
 
 
 def _items_text(lines: list[tuple[str, str, int]]) -> str:
-    shown = [
-        item_line_text(qty, name, None) if qty > 1 else name
-        for _, name, qty in lines[:SHOWN_ITEMS]
-    ]
+    shown = [item_line_text(qty, name, None) for _, name, qty in lines[:SHOWN_ITEMS]]
     more = len(lines) - SHOWN_ITEMS
     text = ", ".join(shown)
     return f"{text} ועוד {more}" if more > 0 else text

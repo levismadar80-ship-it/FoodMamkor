@@ -228,7 +228,7 @@ def test_an_item_shows_its_photo_and_its_price_apart():
     assert html.count('src="https://img.example/h.jpg"') == 1
     assert 'alt=""' in html  # decorative: the name is beside it
     assert ">חלה</td>" not in html and ">2\u00a0×\u00a0חלה</td>" in html
-    assert ">24 ₪</td>" in html and ">כ-30 ₪</td>" in html
+    assert ">24\u00a0₪</td>" in html and ">כ-30\u00a0₪</td>" in html
 
 
 def test_a_photo_that_is_not_https_is_dropped():

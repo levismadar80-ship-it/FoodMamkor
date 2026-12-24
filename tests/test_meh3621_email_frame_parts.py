@@ -48,3 +48,9 @@ def test_frame_asks_mail_apps_to_keep_it_light():
     head = html[: html.index("</head>")]
     assert '<meta name="color-scheme" content="light only">' in head
     assert '<meta name="supported-color-schemes" content="light only">' in head
+
+
+def test_a_price_never_breaks_before_its_sign() -> None:
+    html = frame("לתשלום 180 ₪", '<p title="45 ₪">סך הכול 1,200.50 ₪</p>')
+    assert "180\u00a0₪" in html and "1,200.50\u00a0₪" in html
+    assert 'title="45 ₪"' in html  # an attribute is left alone
