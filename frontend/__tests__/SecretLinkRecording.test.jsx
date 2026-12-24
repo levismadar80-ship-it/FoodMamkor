@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { replayAllowed } from "@/lib/sentry-replay-gate";
+import { redactClaimPath } from "@/lib/claim-token";
 
 /** No session recorder on a page whose address holds a secret (MEH-4467). */
 
@@ -30,6 +31,8 @@ const OTHER_SECRET_LINKS = [
   "/freshness/confirm?token=abc",
   "/order-destinations/verify?token=abc",
   "/order/5#t=abc",
+  "/p/some-farm?rt=abc",
+  "/register/producer?prefill=abc",
   "/order/handover#t=abc",
   "/login?redirect=%2Fdraft-preview%2Fabc123def456",
   "/login?redirect=%2Freset-password%3Ftoken%3Dabc",
@@ -52,4 +55,10 @@ describe("session recording on secret links", () => {
       expect(replayAllowed(address, true)).toBe(true);
     },
   );
+});
+
+describe("telemetry redaction of the same query links", () => {
+  it.each(["/p/some-farm?rt=abc123", "/register/producer?prefill=abc123"])("redacts %s", (address) => {
+    expect(redactClaimPath(address)).not.toContain("abc123");
+  });
 });

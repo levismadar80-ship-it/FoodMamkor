@@ -13,8 +13,9 @@
 
 // A path with a secret segment, or one of the pages whose link carries one.
 const SECRET_PATH = /\/(claim|owner-invite|staff-invite|registration|draft-preview|c|v|order)\/[^/?#]|\/favorites\/shared\/|\/verify-email(?:$|[/?#])/i;
-// reset-password, unsubscribe, newsletter, waitlist, freshness: `?token=`.
-const SECRET_QUERY = /[?&]token=/i;
+// `?token=` (reset-password, unsubscribe, newsletter, waitlist, freshness),
+// `?rt=` (review invite), `?prefill=` (a lead's name and phone).
+const SECRET_QUERY = /[?&](token|rt|prefill)=/i;
 
 /** @param {string} address  path with its query and hash */
 export function isSecretLink(address) {
