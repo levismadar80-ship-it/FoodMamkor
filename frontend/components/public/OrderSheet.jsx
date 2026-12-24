@@ -543,8 +543,6 @@ function sendLabel(quote, t, manual) {
 }
 
 function Disclosures({ producer, menu, deadline, locale, t, manual }) {
-  // The sign-up screens already own these words.
-  const tp = useTranslations("auth.register.consumer.terms");
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
   const cancel = deadline ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
@@ -552,6 +550,8 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
   const terms = [payment, cancel].filter(Boolean).join(" ");
+  // The sign-up screens already own these words.
+  const tp = useTranslations("auth.register.consumer.terms");
   return (
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
