@@ -12,6 +12,7 @@ Does NOT: commit, send anything, or ever fail the caller: a ledger error is
 Related:  app/models/billing.py · app/pricing.py ·
           routers/registrations.py (sign-up, cancel) ·
           routers/group_buys.py (fulfilled) · routers/rescue.py (handed) ·
+          services/billing_report.py (a reported booking) ·
           services/product_order_actions.py (product order handed, MEH-4320).
 History:  MEH-3179 (creation, 2026-11-14).
 """
@@ -245,6 +246,16 @@ def void(db: Session, *, kind: str, source_id: Any) -> None:
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
         logger.exception("billing ledger: could not void %s %s", kind, source_id)
         capture_background_exception(exc, task="billing_ledger.void")
+
+
+def void_reported(db: Session, event: Any) -> None:
+    """Void a row the business reported as not having taken place, after the
+    admin agreed (MEH-3180). Unlike the writers above it raises: the charge is
+    computed from it in the same transaction."""
+    if event.status == "counted":
+        event.status = "voided"
+        event.voided_at = _now()
+    db.flush()
 
 
 def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:

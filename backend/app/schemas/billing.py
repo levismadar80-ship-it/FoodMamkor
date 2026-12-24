@@ -14,7 +14,9 @@ from uuid import UUID
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.schemas import _min_letters_validator  # noqa: PLC2701 — MEH-555
 
 
 BillingStateName = Literal["launch", "notice", "active", "page_only", "unpaid"]
@@ -149,3 +151,100 @@ class BillingTrackIn(BaseModel):
 class BillingNoticeOut(BaseModel):
     sent_on: date
     ends_on: date
+
+
+# ---------- MEH-3180 stage 4: the monthly summary and a reported booking ----------
+
+BillingStatementStatusName = Literal[
+    "draft", "sent", "due", "paid", "unpaid", "nothing_due"
+]
+
+
+class BillingStatementOut(BaseModel):
+    id: UUID
+    month: str  # "YYYY-MM"
+    status: BillingStatementStatusName
+    bookings: int
+    value_agorot: int
+    threshold_agorot: int
+    commission_agorot: int
+    subscription_fee_agorot: int
+    # What was taken off after the summary was sent; never above 0.
+    adjustment_agorot: int
+    total_agorot: int
+    # The last day to report a booking; None before the email left.
+    report_until: date | None
+    can_report: bool
+    # Reports still waiting for the admin's answer.
+    open_reports: int
+
+
+class BillingReportOut(BaseModel):
+    status: Literal["open", "accepted", "rejected"]
+    reason: str
+    answer: str | None
+
+
+class BillingStatementRowOut(BaseModel):
+    """One counted booking: its item and date, never who booked."""
+
+    id: UUID
+    kind: str
+    name: str | None
+    counted_on: date
+    quantity: int
+    value_agorot: int
+    commission_agorot: int
+    # Cancelled, or taken off after a report, once the summary was out.
+    cancelled: bool
+    report: BillingReportOut | None
+
+
+class BillingStatementDetailOut(BillingStatementOut):
+    rows: list[BillingStatementRowOut]
+
+
+class BillingReportIn(BaseModel):
+    event_id: UUID
+    reason: str = Field(max_length=1000)
+
+    _letters = field_validator("reason")(_min_letters_validator)
+
+
+class AdminBillingStatementOut(BillingStatementOut):
+    business: str
+
+
+class AdminBillingReportOut(BaseModel):
+    id: UUID
+    business: str
+    month: str
+    kind: str
+    name: str | None
+    counted_on: date
+    value_agorot: int
+    reason: str
+    reported_on: date
+
+
+class AdminBillingStatementsOut(BaseModel):
+    month: str
+    statements: list[AdminBillingStatementOut]
+    # Of every month, oldest first.
+    reports: list[AdminBillingReportOut]
+
+
+class AdminBillingAnswerIn(BaseModel):
+    accept: bool
+    answer: str = Field(max_length=1000)
+
+    _letters = field_validator("answer")(_min_letters_validator)
+
+
+class AdminBillingLowerIn(BaseModel):
+    amount_agorot: int = Field(gt=0)
+    reason: str = Field(max_length=1000)
+    # The total on the screen when the button was pressed.
+    seen_total_agorot: int
+
+    _letters = field_validator("reason")(_min_letters_validator)

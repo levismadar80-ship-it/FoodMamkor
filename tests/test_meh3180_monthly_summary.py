@@ -1,0 +1,606 @@
+"""MEH-3180 stage 4: the monthly summary, a reported booking, and the close.
+
+Terms §11 «dispute»: a summary before every charge, dispute_days to report a
+booking that did not take place, and no charge for it until it is checked.
+Each test is that promise, or a way to charge a business wrongly.
+"""
+
+from datetime import date, datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
+
+from app import pricing
+from app.models.billing import BillableEvent, BusinessBilling
+from app.models.billing_accounts import (
+    BillingAdjustment,
+    BillingNotice,
+    BillingStatement,
+    BillingTrack,
+)
+from app.models.email_outbox import EmailOutbox
+from app.models.models import Producer
+from app.services import billing_month, billing_report
+from conftest import auth_header, make_producer, make_user
+
+BILLED_FROM = date(2027, 3, 1)
+SENT_ON = date(2027, 4, 1)  # a Thursday
+LAST_DAY = date(2027, 4, 15)
+VERSION = pricing.price_list_on(BILLED_FROM).version
+SHEKEL = 100
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    def set_to(day):
+        at = datetime(day.year, day.month, day.day, 8, tzinfo=timezone.utc)
+        for module in (billing_month, billing_report):
+            monkeypatch.setattr(module, "utc_now", lambda: at)
+            monkeypatch.setattr(module, "israel_today", lambda: day)
+
+    set_to(SENT_ON)
+    return set_to
+
+
+@pytest.fixture
+def mail(monkeypatch):
+    box = {"sent": [], "answer": "sent"}
+
+    def fake(to, subject, body, **kwargs):
+        box["sent"].append((to, subject, body))
+        return box["answer"]
+
+    monkeypatch.setattr(billing_month, "send_email_result", fake)
+    return box
+
+
+@pytest.fixture
+def switched_on(monkeypatch, clock, mail):
+    """The notices are open and everyone pays the full rate (5%)."""
+    monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
+
+
+def billed(db, name="משק הדגן", email="owner@farm.co.il", state="active"):
+    producer = make_producer(db, name=name)
+    producer.created_at = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    user = make_user(db, role="producer", email=email)
+    user.producer_id = producer.id
+    db.add(BusinessBilling(producer_id=producer.id, state=state))
+    db.add(
+        BillingNotice(
+            producer_id=producer.id,
+            kind="start",
+            price_list_version=VERSION,
+            sent_at=datetime(2026, 12, 30, tzinfo=timezone.utc),
+            ends_on=BILLED_FROM - timedelta(days=1),
+        )
+    )
+    db.commit()
+    return user
+
+
+@pytest.fixture
+def owner(db):
+    return billed(db)
+
+
+@pytest.fixture
+def admin(db):
+    return make_user(db, role="admin", email="boss@mehamakor.co.il")
+
+
+def book(db, owner, shekels, day=date(2027, 3, 10), status="counted"):
+    base = shekels * SHEKEL
+    row = BillableEvent(
+        producer_id=owner.producer_id,
+        producer_ref=owner.producer_id,
+        kind="product_order",
+        source_id=uuid4(),
+        occurred_at=datetime(day.year, day.month, day.day, 9, tzinfo=timezone.utc),
+        quantity=1,
+        base_amount_agorot=base,
+        fee_agorot=base * 5 // 100,
+        price_list_version=VERSION,
+        status=status,
+        voided_at=datetime(2027, 3, 12, tzinfo=timezone.utc)
+        if status == "voided"
+        else None,
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def run():
+    billing_month.run_billing_month_job()
+
+
+def statement(db, owner, month=BILLED_FROM):
+    db.expire_all()
+    return (
+        db.query(BillingStatement)
+        .filter_by(producer_id=owner.producer_id, month=month)
+        .one_or_none()
+    )
+
+
+def report(client, owner, statement_id, event_id, reason="אף אחד לא הגיע לאסוף"):
+    return client.post(
+        f"/producers/me/billing/statements/{statement_id}/reports",
+        json={"event_id": str(event_id), "reason": reason},
+        headers=auth_header(owner),
+    )
+
+
+def answer(client, admin, report_id, accept, text="דיברנו עם הלקוח ובדקנו"):
+    return client.post(
+        f"/admin/billing/reports/{report_id}/answer",
+        json={"accept": accept, "answer": text},
+        headers=auth_header(admin),
+    )
+
+
+def code(response):
+    return response.json()["detail"]["code"]
+
+
+@pytest.fixture
+def sent(db, owner, switched_on):
+    """March: three bookings, 1,500 ₪, 75 ₪ commission, told on 1/4."""
+    rows = [book(db, owner, s) for s in (800, 400, 300)]
+    run()
+    return statement(db, owner), rows
+
+
+# ---------- writing and sending ----------
+
+
+def test_while_the_switch_is_off_nothing_is_written(db, owner, clock, mail):
+    book(db, owner, 2000)
+    run()
+    assert statement(db, owner) is None
+    assert mail["sent"] == []
+
+
+def test_the_summary_is_emailed_before_anything_is_due(db, sent, mail):
+    row, _ = sent
+    assert (row.status, row.bookings, row.value_agorot) == ("sent", 3, 150000)
+    assert (row.commission_agorot, row.total_agorot) == (7500, 7500)
+    assert row.dispute_until == LAST_DAY
+    assert (LAST_DAY - SENT_ON).days == pricing.price_list_on(SENT_ON).dispute_days
+    [(to, subject, body)] = mail["sent"]
+    assert to == "owner@farm.co.il"
+    assert "מרץ 2027" in subject and "75 ₪" in subject
+    assert "עוד לא חויבתם" in body
+    assert "15/04/2027, כולל" in body
+
+
+def test_running_again_sends_nothing_more(db, sent, mail):
+    run()
+    assert len(mail["sent"]) == 1
+    assert db.query(BillingStatement).count() == 1
+
+
+def test_a_month_under_the_threshold_is_closed_with_no_email(
+    db, owner, switched_on, mail
+):
+    book(db, owner, 999)
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.total_agorot, row.sent_at) == ("nothing_due", 0, None)
+    assert mail["sent"] == []
+
+
+def test_a_summary_that_did_not_leave_starts_no_clock_and_is_tried_again(
+    db, owner, switched_on, mail, clock
+):
+    book(db, owner, 2000)
+    mail["answer"] = "failed"
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.sent_at, row.dispute_until) == ("draft", None, None)
+    mail["answer"] = "sent"
+    clock(date(2027, 4, 4))
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.dispute_until) == ("sent", date(2027, 4, 18))
+
+
+def test_a_draft_counts_again_before_it_is_told(db, owner, switched_on, mail):
+    kept, dropped = book(db, owner, 2000), book(db, owner, 1000)
+    mail["answer"] = "failed"
+    run()
+    dropped.status, dropped.voided_at = "voided", datetime.now(timezone.utc)
+    db.commit()
+    mail["answer"] = "sent"
+    run()
+    assert statement(db, owner).total_agorot == kept.fee_agorot
+
+
+def test_with_no_verified_owner_nothing_becomes_due(db, owner, switched_on, clock):
+    owner.email_verified = False
+    db.commit()
+    book(db, owner, 2000)
+    run()
+    clock(date(2027, 6, 1))
+    run()
+    assert statement(db, owner).status == "draft"
+
+
+@pytest.mark.parametrize("state", ["launch", "notice", "page_only"])
+def test_a_business_that_is_not_billed_gets_no_summary(db, switched_on, mail, state):
+    owner = billed(db, state=state)
+    book(db, owner, 2000)
+    run()
+    assert db.query(BillingStatement).count() == 0
+
+
+def test_missed_months_are_all_written_and_the_running_one_is_not(
+    db, owner, switched_on, clock
+):
+    book(db, owner, 2000, date(2027, 3, 10))
+    book(db, owner, 3000, date(2027, 4, 10))
+    book(db, owner, 4000, date(2027, 5, 2))
+    clock(date(2027, 5, 3))
+    run()
+    months = [m for (m,) in db.query(BillingStatement.month).order_by("month")]
+    assert months == [date(2027, 3, 1), date(2027, 4, 1)]
+
+
+def test_nothing_goes_out_on_shabbat(db, owner, switched_on, clock, mail):
+    book(db, owner, 2000)
+    clock(date(2027, 4, 3))
+    run()
+    assert mail["sent"] == []
+
+
+def test_one_business_that_fails_does_not_stop_the_next(db, owner, switched_on, mail):
+    # Two subscriptions that overlap are refused, not guessed.
+    for plan, start in (("yearly", date(2027, 3, 1)), ("monthly", date(2027, 3, 5))):
+        db.add(
+            BillingTrack(
+                producer_id=owner.producer_id,
+                track=plan,
+                starts_on=start,
+                ends_before=date(2028, 1, 1) if plan == "yearly" else None,
+                price_list_version=VERSION,
+                chosen_by="owner",
+            )
+        )
+    db.commit()
+    other = billed(db, name="המאפייה", email="bakery@farm.co.il")
+    book(db, owner, 2000)
+    book(db, other, 2000)
+    run()
+    assert statement(db, owner) is None
+    assert statement(db, other).status == "sent"
+
+
+def test_a_subscription_month_is_charged_the_fee_and_the_lower_rate(
+    db, owner, switched_on, mail
+):
+    db.add(
+        BillingTrack(
+            producer_id=owner.producer_id,
+            track="monthly",
+            starts_on=BILLED_FROM,
+            price_list_version=VERSION,
+            chosen_by="owner",
+        )
+    )
+    db.commit()
+    book(db, owner, 2000)
+    run()
+    row = statement(db, owner)
+    assert (row.commission_agorot, row.subscription_fee_agorot) == (6000, 4900)
+    assert "דמי מנוי: 49 ₪" in mail["sent"][0][2]
+
+
+def test_a_fee_with_no_booking_offers_no_report(db, owner, switched_on, mail):
+    db.add(
+        BillingTrack(
+            producer_id=owner.producer_id,
+            track="monthly",
+            starts_on=BILLED_FROM,
+            price_list_version=VERSION,
+            chosen_by="owner",
+        )
+    )
+    db.commit()
+    run()
+    [(_, _, body)] = mail["sent"]
+    assert "סך הכול לתשלום: 49 ₪" in body
+    assert "לדווח" not in body
+
+
+# ---------- the launch joiner's reduced months ----------
+
+
+def test_the_reduced_rate_does_not_end_without_a_notice(
+    db, owner, switched_on, monkeypatch
+):
+    monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", None)
+    for index in range(12):
+        db.add(
+            BillingStatement(
+                producer_id=owner.producer_id,
+                month=date(2026, index + 1, 1),
+                price_list_version=1,
+                bookings=1,
+                value_agorot=200000,
+                threshold_agorot=100000,
+                commission_agorot=6000,
+                subscription_fee_agorot=0,
+                total_agorot=6000,
+                uses_joiner_month=True,
+                status="paid",
+                sent_at=datetime(2027, 1, 1, tzinfo=timezone.utc),
+                dispute_until=date(2027, 1, 15),
+            )
+        )
+    book(db, owner, 2000)
+    run()
+    assert statement(db, owner).commission_agorot == 6000  # 3%
+    db.add(
+        BillingNotice(
+            producer_id=owner.producer_id,
+            kind="joiner_end",
+            price_list_version=VERSION,
+            sent_at=datetime(2027, 1, 20, tzinfo=timezone.utc),
+            ends_on=date(2027, 3, 31),
+        )
+    )
+    db.commit()
+    producer = db.get(Producer, owner.producer_id)
+    book(db, owner, 2000, date(2027, 4, 10))
+    april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
+    assert april.commission_agorot == 10000  # 5%
+
+
+# ---------- what the owner sees ----------
+
+
+def test_the_owner_sees_the_bookings_and_nothing_personal(client, owner, sent):
+    row, rows = sent
+    [listed] = client.get(
+        "/producers/me/billing/statements", headers=auth_header(owner)
+    ).json()
+    assert (listed["month"], listed["total_agorot"]) == ("2027-03", 7500)
+    detail = client.get(
+        f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
+    ).json()
+    assert [r["commission_agorot"] for r in detail["rows"]] and sum(
+        r["commission_agorot"] for r in detail["rows"]
+    ) == 7500
+    assert set(detail["rows"][0]) == {
+        "id",
+        "kind",
+        "name",
+        "counted_on",
+        "quantity",
+        "value_agorot",
+        "commission_agorot",
+        "cancelled",
+        "report",
+    }
+    assert len(detail["rows"]) == len(rows)
+
+
+def test_a_booking_cancelled_before_the_summary_is_not_in_it(
+    client, db, owner, switched_on
+):
+    book(db, owner, 2000)
+    book(db, owner, 500, status="voided")
+    run()
+    detail = client.get(
+        f"/producers/me/billing/statements/{statement(db, owner).id}",
+        headers=auth_header(owner),
+    ).json()
+    assert [r["value_agorot"] for r in detail["rows"]] == [200000]
+
+
+def test_a_draft_is_not_shown_to_the_owner(client, db, owner, switched_on, mail):
+    book(db, owner, 2000)
+    mail["answer"] = "failed"
+    run()
+    row = statement(db, owner)
+    headers = auth_header(owner)
+    assert client.get("/producers/me/billing/statements", headers=headers).json() == []
+    url = f"/producers/me/billing/statements/{row.id}"
+    assert client.get(url, headers=headers).status_code == 404
+
+
+def test_another_business_cannot_read_or_report(client, db, sent):
+    row, rows = sent
+    other = billed(db, name="שכן", email="other@farm.co.il")
+    url = f"/producers/me/billing/statements/{row.id}"
+    assert client.get(url, headers=auth_header(other)).status_code == 404
+    assert report(client, other, row.id, rows[0].id).status_code == 404
+    assert db.query(BillingAdjustment).count() == 0
+
+
+# ---------- reporting ----------
+
+
+def test_a_reported_booking_holds_the_charge_until_it_is_answered(
+    client, db, admin, owner, sent, clock
+):
+    row, rows = sent
+    clock(LAST_DAY)  # the last day counts
+    response = report(client, owner, row.id, rows[0].id)
+    assert response.status_code == 200, response.text
+    assert response.json()["open_reports"] == 1
+    clock(date(2027, 5, 2))
+    run()
+    assert statement(db, owner).status == "sent"
+    [waiting] = client.get(
+        "/admin/billing/statements?month=2027-03", headers=auth_header(admin)
+    ).json()["reports"]
+    assert answer(client, admin, waiting["id"], accept=False).status_code == 204
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.total_agorot) == ("due", 7500)
+
+
+def test_the_day_after_the_last_day_is_too_late(client, db, owner, sent, clock):
+    row, rows = sent
+    clock(LAST_DAY + timedelta(days=1))
+    assert code(report(client, owner, row.id, rows[0].id)) == "billing_report_closed"
+
+
+def test_a_booking_is_reported_once(client, owner, sent):
+    row, rows = sent
+    assert report(client, owner, row.id, rows[0].id).status_code == 200
+    again = report(client, owner, row.id, rows[0].id)
+    assert code(again) == "billing_report_already_sent"
+
+
+def test_only_a_booking_of_that_summary_can_be_reported(client, db, owner, sent):
+    row, _ = sent
+    later = book(db, owner, 100, date(2027, 4, 1))
+    other = billed(db, name="שכן", email="other@farm.co.il")
+    theirs = book(db, other, 100)
+    for event in (later, theirs):
+        refused = report(client, owner, row.id, event.id)
+        assert code(refused) == "billing_report_no_booking"
+
+
+def test_a_report_needs_words(client, owner, sent):
+    row, rows = sent
+    assert report(client, owner, row.id, rows[0].id, reason=" .. ").status_code == 422
+
+
+def test_the_admin_hears_about_a_report(client, db, owner, sent, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "admin_email", "boss@mehamakor.co.il")
+    row, rows = sent
+    report(client, owner, row.id, rows[0].id)
+    [line] = db.query(EmailOutbox).filter(EmailOutbox.kind == "admin_digest")
+    assert "משק הדגן" in line.body
+
+
+# ---------- the answer ----------
+
+
+def test_an_accepted_report_takes_the_booking_off(client, db, admin, owner, sent):
+    row, rows = sent
+    report(client, owner, row.id, rows[2].id)  # 300 ₪: the month stays over
+    waiting = db.query(BillingAdjustment).one()
+    assert answer(client, admin, waiting.id, accept=True).status_code == 204
+    row = statement(db, owner)
+    assert (row.adjustment_agorot, row.total_agorot) == (-1500, 6000)
+    assert db.get(BillableEvent, rows[2].id).status == "voided"
+    [email] = db.query(EmailOutbox).filter(EmailOutbox.kind == "billing_report_answer")
+    assert "ירדה מהחשבון" in email.body and "60 ₪" in email.body
+
+
+def test_a_report_that_brings_the_month_under_the_threshold_clears_it(
+    client, db, admin, owner, sent, clock
+):
+    row, rows = sent
+    report(client, owner, row.id, rows[0].id)  # 800 ₪ off, 700 ₪ left
+    answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
+    assert statement(db, owner).total_agorot == 0
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    assert statement(db, owner).status == "nothing_due"
+
+
+def test_a_report_is_answered_once(client, db, admin, owner, sent):
+    row, rows = sent
+    report(client, owner, row.id, rows[2].id)
+    waiting = db.query(BillingAdjustment).one().id
+    answer(client, admin, waiting, accept=True)
+    again = answer(client, admin, waiting, accept=True)
+    assert code(again) == "billing_report_already_answered"
+    assert statement(db, owner).total_agorot == 6000
+
+
+def test_only_an_admin_answers_or_lowers(client, db, owner, sent):
+    row, rows = sent
+    report(client, owner, row.id, rows[2].id)
+    waiting = db.query(BillingAdjustment).one().id
+    assert answer(client, owner, waiting, accept=True).status_code == 403
+    assert lower(client, owner, row.id, 500, 7500).status_code == 403
+    page = client.get("/admin/billing/statements", headers=auth_header(owner))
+    assert page.status_code == 403
+
+
+# ---------- lowering, and the close ----------
+
+
+def lower(client, who, statement_id, amount, seen):
+    return client.post(
+        f"/admin/billing/statements/{statement_id}/lower",
+        json={
+            "amount_agorot": amount,
+            "reason": "טעות שלנו בחישוב",
+            "seen_total_agorot": seen,
+        },
+        headers=auth_header(who),
+    )
+
+
+def test_the_admin_can_only_lower_and_a_second_press_does_nothing(
+    client, db, admin, owner, sent
+):
+    row, _ = sent
+    assert lower(client, admin, row.id, -500, 7500).status_code == 422
+    assert code(lower(client, admin, row.id, 7600, 7500)) == "billing_lower_too_much"
+    assert lower(client, admin, row.id, 500, 7500).status_code == 204
+    assert code(lower(client, admin, row.id, 500, 7500)) == "billing_statement_changed"
+    assert statement(db, owner).total_agorot == 7000
+
+
+def test_a_booking_cancelled_after_the_summary_is_not_charged(
+    client, db, admin, owner, sent, clock
+):
+    row, rows = sent
+    report(client, owner, row.id, rows[2].id)
+    answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
+    rows[1].status, rows[1].voided_at = "voided", datetime.now(timezone.utc)
+    db.commit()
+    # 800 ₪ are left: under the threshold, so nothing is due.
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.total_agorot) == ("nothing_due", 0)
+
+
+def test_a_reported_booking_is_not_taken_off_twice_at_the_close(
+    client, db, admin, owner, switched_on, clock
+):
+    rows = [book(db, owner, s) for s in (3000, 400, 300)]
+    run()
+    report(client, owner, statement(db, owner).id, rows[2].id)
+    answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
+    rows[1].status, rows[1].voided_at = "voided", datetime.now(timezone.utc)
+    db.commit()
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    assert statement(db, owner).total_agorot == rows[0].fee_agorot
+
+
+def test_closing_never_raises_what_the_business_was_told(db, owner, sent, clock):
+    book(db, owner, 5000)
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    row = statement(db, owner)
+    assert (row.status, row.total_agorot) == ("due", 7500)
+
+
+def test_a_closed_summary_does_not_change(client, db, admin, owner, sent, clock):
+    row, rows = sent
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    assert statement(db, owner).status == "due"
+    refused = lower(client, admin, row.id, 500, 7500)
+    assert code(refused) == "billing_statement_closed"
+
+
+def test_the_last_day_itself_does_not_close(db, owner, sent, clock):
+    clock(LAST_DAY)
+    run()
+    assert statement(db, owner).status == "sent"

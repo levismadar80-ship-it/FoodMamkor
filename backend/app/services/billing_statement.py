@@ -5,9 +5,9 @@ Purpose:  What one business owes for one calendar month, by terms §11: the
           commission, the subscription fee, and the free months. A pure
           calculation: the same input always gives the same statement.
 Touches:  nothing — no database, no clock, no network.
-Does NOT: charge, store or send anything, and nothing calls it yet
-          (MEH-3180 stage 1). It is not told about disputes: the caller passes
-          only the rows that stay.
+Does NOT: charge, store or send anything (services/billing_month.py does).
+          It is not told about disputes: the caller passes only the rows that
+          stay.
 Related:  app/pricing.py (every number) · app/services/billing_summary.py
           (Month) · docs/PRICING.md (the rules in words) · terms §11
           (frontend/messages/he.json «terms.sections.pricing»).
@@ -169,7 +169,8 @@ def _refuse_double_payment(account: Account, month: Month) -> None:
                 raise ValueError("a subscription overlaps the launch joiner's months")
 
 
-def _commission(account: Account, booking: Booking) -> int:
+def booking_commission(account: Account, booking: Booking) -> int:
+    """One booking's commission, in a month that passed the threshold."""
     day = booking.day()
     if account.billed_from is None or day < account.billed_from:
         return 0
@@ -207,7 +208,7 @@ def monthly_statement(
     pl = month.price_list()
     value = sum(b.base_amount_agorot for b in rows)
     over = value >= pl.threshold_paid_bookings_agorot
-    commission = sum(_commission(account, b) for b in rows) if over else 0
+    commission = sum(booking_commission(account, b) for b in rows) if over else 0
     subscription_fee = sum(s.fee_agorot(month) for s in account.subscriptions)
     return Statement(
         month=month.label(),

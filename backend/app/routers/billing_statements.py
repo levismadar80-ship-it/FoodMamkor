@@ -1,0 +1,212 @@
+"""
+Module:   billing_statements (router)
+Purpose:  The monthly billing summary (terms §11 «dispute»): a business reads
+          its summaries and reports a booking that did not take place; the
+          admin answers and may lower a charge.
+Touches:  billing_statements, billing_adjustments, billable_events (via
+          services/billing_report.py).
+Does NOT: charge anyone, or write a summary (services/billing_month.py). Does
+          NOT return personal data: a booking is its item and date.
+Related:  app/schemas/billing.py · app/routers/billing.py (the notice, the track)
+History:  MEH-3180 (stage 4, 2026-12-24).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
+
+from app.api_errors import api_error_detail
+from app.auth import require_admin, require_producer, require_verified_producer
+from app.database import get_db
+from app.models import User
+from app.rate_limit import limiter
+from app.routers.billing import (
+    _MONTH,  # noqa: PLC2701 — one shape for the month in every billing route
+    _month,  # noqa: PLC2701
+)
+from app.routers.producer_me_weekly_summary import (
+    _own_producer,  # noqa: PLC2701 — the caller's own business, one lookup
+)
+from app.schemas.billing import (
+    AdminBillingAnswerIn,
+    AdminBillingLowerIn,
+    AdminBillingStatementsOut,
+    BillingReportIn,
+    BillingStatementDetailOut,
+    BillingStatementOut,
+)
+from app.services import billing_report
+from app.services.billing_report import ReportRefused
+
+router = APIRouter(tags=["billing"])
+
+_REFUSALS = {
+    detail["code"]: detail
+    for detail in (
+        api_error_detail(
+            "billing_report_closed",
+            "אי אפשר לדווח על הסיכום הזה. המועד עבר, או שאין בו עמלה.",
+        ),
+        api_error_detail(
+            "billing_report_no_booking",
+            "ההזמנה לא נמצאת בסיכום הזה, או שהיא כבר בוטלה.",
+        ),
+        api_error_detail(
+            "billing_report_already_sent",
+            "כבר דיווחתם על ההזמנה הזאת.",
+        ),
+        api_error_detail(
+            "billing_report_not_found",
+            "הדיווח לא נמצא.",
+        ),
+        api_error_detail(
+            "billing_report_already_answered",
+            "כבר נשלחה תשובה על הדיווח הזה.",
+        ),
+        api_error_detail(
+            "billing_statement_closed",
+            "הסיכום כבר נסגר, ואי אפשר לשנות אותו.",
+        ),
+        api_error_detail(
+            "billing_statement_changed",
+            "הסכום השתנה מאז שהעמוד נפתח. רעננו ונסו שוב.",
+        ),
+        api_error_detail(
+            "billing_lower_too_much",
+            "אי אפשר להוריד יותר ממה שנשאר לתשלום.",
+        ),
+    )
+}
+
+
+def _refusal(exc: ReportRefused) -> HTTPException:
+    return HTTPException(
+        status_code=404 if exc.code == "billing_report_not_found" else 409,
+        detail=_REFUSALS[exc.code],
+    )
+
+
+def _own_statement(
+    db: Session, producer: Any, statement_id: UUID, *, lock: bool = False
+) -> Any:
+    statement = billing_report.own_statement(db, producer.id, statement_id, lock=lock)
+    if statement is None:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("billing_statement_not_found", "הסיכום לא נמצא."),
+        )
+    return statement
+
+
+@router.get(
+    "/producers/me/billing/statements", response_model=list[BillingStatementOut]
+)
+@limiter.limit("60/minute")
+def my_billing_statements(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    return billing_report.list_statements(db, _own_producer(user, db).id)
+
+
+@router.get(
+    "/producers/me/billing/statements/{statement_id}",
+    response_model=BillingStatementDetailOut,
+)
+@limiter.limit("60/minute")
+def my_billing_statement(
+    request: Request,
+    statement_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    statement = _own_statement(db, _own_producer(user, db), statement_id)
+    return billing_report.statement_detail(db, statement)
+
+
+@router.post(
+    "/producers/me/billing/statements/{statement_id}/reports",
+    response_model=BillingStatementDetailOut,
+)
+@limiter.limit("60/hour")
+def report_billed_booking(
+    request: Request,
+    statement_id: UUID,
+    body: BillingReportIn,
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Report a booking that did not take place. Once per booking."""
+    producer = _own_producer(user, db)
+    statement = _own_statement(db, producer, statement_id, lock=True)
+    try:
+        billing_report.report_booking(
+            db, producer, statement, body.event_id, body.reason
+        )
+    except ReportRefused as exc:
+        raise _refusal(exc) from None
+    return billing_report.statement_detail(db, statement)
+
+
+def _admin_page(db: Session, month: str | None) -> dict[str, Any]:
+    month_ = _month(month)
+    return {
+        "month": month_.label(),
+        "statements": billing_report.admin_statements(db, month_),
+        "reports": billing_report.list_open_reports(db),
+    }
+
+
+@router.get("/admin/billing/statements", response_model=AdminBillingStatementsOut)
+@limiter.limit("60/minute")
+def admin_billing_statements(
+    request: Request,
+    month: str | None = _MONTH,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return _admin_page(db, month)
+
+
+@router.post("/admin/billing/reports/{report_id}/answer", status_code=204)
+@limiter.limit("60/minute")
+def admin_answer_billing_report(
+    request: Request,
+    report_id: UUID,
+    body: AdminBillingAnswerIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    try:
+        billing_report.answer_report(
+            db, report_id, accept=body.accept, answer=body.answer
+        )
+    except ReportRefused as exc:
+        raise _refusal(exc) from None
+
+
+@router.post("/admin/billing/statements/{statement_id}/lower", status_code=204)
+@limiter.limit("60/minute")
+def admin_lower_billing_statement(
+    request: Request,
+    statement_id: UUID,
+    body: AdminBillingLowerIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    """Take an amount off a sent summary, with a written reason. Never adds."""
+    try:
+        billing_report.lower_statement(
+            db,
+            statement_id,
+            amount=body.amount_agorot,
+            reason=body.reason,
+            seen_total=body.seen_total_agorot,
+        )
+    except ReportRefused as exc:
+        raise _refusal(exc) from None
