@@ -39,7 +39,8 @@ const changedBy = (files) => {
   for (const [f, text] of Object.entries(files)) put(f, text);
   const since = changeReader(repo)(first);
   const hit = ROUTES.filter((r) => since.reason(r));
-  git("checkout", "-q", "--", ".");
+  git("add", "-A");
+  if (Object.keys(files).length) git("stash", "-q");
   return { hit, since };
 };
 
@@ -53,6 +54,13 @@ test("a change reaches only the pages that import it, layouts included", () => {
 test("a changed text reaches the pages that show it; no change reaches none", () => {
   assert.deepEqual(changedBy({ "frontend/messages/he.json": '{"cart":{"total":"b"}}' }).hit, ["/cart"]);
   assert.deepEqual(changedBy({}).hit, []);
+});
+
+test("a file read by path, not imported, reaches every page; a component on no page reaches none", () => {
+  assert.deepEqual(changedBy({ "frontend/i18n/request.js": "2" }).hit, ROUTES);
+  assert.deepEqual(changedBy({ "frontend/app/fonts/a.woff2": "2" }).hit, ROUTES);
+  assert.deepEqual(changedBy({ "frontend/components/Unused.jsx": "2" }).hit, []);
+  assert.deepEqual(changedBy({ "frontend/app/api/x/route.js": "2", "frontend/knip.json": "2" }).hit, []);
 });
 
 test("a server change is named, not judged; an unknown commit is never current", () => {
@@ -131,8 +139,13 @@ test("save: the same screen is not copied, a changed one is, an ignored area doe
   assert.equal(three.rows[0].result, "different");
   const four = await save(await shoot("<p>שלום</p><i>7</i>", "0,40,390,200"), at(4));
   assert.equal(four.rows[0].result, "same");
+  // Two names that differ only in Hebrew letters stay two pictures.
+  const both = await shoot("<p>x</p>");
+  for (const f of ["בית.png", "עגלה.png"]) writeFileSync(join(both, f), readFileSync(join(both, "p.png")));
+  writeFileSync(join(both, "index.tsv"), formatIndex(["בית.png", "עגלה.png"].map((file, i) => row({ file, route: `/t${i}`, taken: new Date().toISOString() }))));
+  assert.equal(new Set((await save(both, at(5))).rows.map((r) => r.file)).size, 2);
   // Each later row still opens a real file.
-  assert.equal(readStore(store).length, 4);
+  assert.equal(readStore(store).length, 6);
   assert.ok(readFileSync(readStore(store)[1].abs).length > 100);
   await assert.rejects(save(await shoot("<p>x</p>"), at(4)), /EEXIST/);
 });
@@ -157,17 +170,18 @@ test("save: a difference that a second shot does not repeat is no change; two sh
   assert.deepEqual([real.result, real.unstable], ["different", false]);
 });
 
-test("a sweep's rows: only the two shared widths, and a broken shot is marked for a retake", async () => {
+test("a sweep's rows: only the two shared widths, and a shot with a hole in it is not shared", async () => {
   const { indexRows } = await import("./discovery-sweep.mjs");
   const shot = (o) => ({ route: "/cart", path: "/cart", viewport: "390", shot: "/x/a.png", problems: [], ...o });
   const rows = indexRows([shot(), shot({ viewport: "768" }), shot({ viewport: "1280", problems: ["[WARN] Broken image: x"] }), shot({ shot: null })], { commit: "abc", local: true, taken: "t" });
-  assert.deepEqual(rows.map((r) => [r.width, r.file, /^retake/.test(r.note)]), [["390", "a.png", false], ["1280", "a.png", true]]);
+  assert.deepEqual(rows.map((r) => [r.width, r.file]), [["390", "a.png"]]);
 });
 
 test("a branch commit is refused, and the English home is not the business page", async () => {
-  const { refuseBranch } = await import("./screens.mjs");
+  const { refuseBranch, resolveCommit } = await import("./screens.mjs");
   assert.match(refuseBranch(repo, first), /not on origin\/staging/);
   git("update-ref", "refs/remotes/origin/staging", "HEAD");
   assert.equal(refuseBranch(repo, first), null);
+  assert.equal(resolveCommit("origin/staging", repo), git("rev-parse", "--short=9", "HEAD"));
   assert.equal(patternOf("/en", ["/", "/[slug]"]), null);
 });

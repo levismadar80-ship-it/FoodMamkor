@@ -4,7 +4,7 @@
 //           that already has a current picture, and a model reads only pictures
 //           that look different (Sapir 24/12/2026: 415 pictures were taken in the
 //           evening when one screen had changed since the morning).
-// Usage:    node scripts/qa/screens.mjs check [--routes /a,/b] [--viewer guest] [--data "local demo"]
+// Usage:    node scripts/qa/screens.mjs check [--routes /a,/b] [--viewer guest] [--data "live content"]
 //               before a capture: which pages have a current picture (and where
 //               it is), and which need a new one and why. Exit 0 always.
 //           node scripts/qa/screens.mjs save <folder>
@@ -19,7 +19,9 @@
 // Current:  the picture's commit is known, no change since reaches the page
 //           (imports, texts, styles: the graph of scripts/ci/e2e-select-specs.mjs),
 //           it is younger than MAX_DAYS, and its note does not start with «retake».
-// Does NOT: say a page was checked (docs/checks/rows does), open a page, or
+//           Signed-in pictures are of the demo accounts only.
+// Does NOT: see a change inside a map or an area marked data-screens-ignore;
+//           say a page was checked (docs/checks/rows does), open a page, or
 //           follow a backend change: it names one, and the reader decides.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -38,6 +40,8 @@ const MAX_DAYS = { "local demo": 30, other: 3 };
 const NOISE = 8;
 const ENTRY = /^frontend\/app\/.*\/(page|layout|template|loading|error|not-found)\.(jsx?|tsx?)$/;
 const TEST = /(^|\/)__tests__\/|\.(test|spec)\.|\.md$/;
+/** Never drawn on a page: tooling, types, and what answers a request without a screen. */
+const NOT_DRAWN = /^frontend\/(e2e|scripts|messages|types|eslint-rules|qa-artifacts)\/|^frontend\/[^/]+$|\.(d\.ts|stories\.[jt]sx?)$|^frontend\/app\/(.*\/)?(route|sitemap|robots|manifest|opengraph-image|twitter-image)\.[jt]sx?$/;
 const SEED = /^backend\/scripts\/_?seed/;
 
 export const storeDir = () => process.env.SCREENS_DIR || "/mnt/project-files/screens";
@@ -97,15 +101,21 @@ export function changeReader(repo) {
     let all = null;
     const why = new Map();
     const hit = (start, label) => {
+      let reached = false;
       for (const f of closure(start, rev)) {
+        if (/^frontend\/app\//.test(f) && (ENTRY.test(f) || NOT_DRAWN.test(f))) reached = true;
         if (GLOBAL_FILES.some((re) => re.test(f))) all ??= label;
         if (!ENTRY.test(f)) continue;
         const dir = posix.dirname(f);
         const own = /\/page\.[jt]sx?$/.test(f);
         for (const p of pages) if (p.dir === dir || (!own && p.dir.startsWith(dir + "/"))) if (!why.has(p.route)) why.set(p.route, label);
       }
+      // The graph sees imports only. A font, a build loader or the texts' own
+      // loader (i18n/request.js) is read by path and can change every page. A
+      // component nobody imports is on no page.
+      if (!reached && !/\.[jt]sx$/.test(start)) all ??= `${label} (no import leads to it, so any page may use it)`;
     };
-    for (const f of changed.filter((x) => x.startsWith("frontend/") && !/^frontend\/(e2e|scripts|messages)\//.test(x))) hit(f, f);
+    for (const f of changed.filter((x) => x.startsWith("frontend/") && (!NOT_DRAWN.test(x) || GLOBAL_FILES.some((re) => re.test(x)) && !x.startsWith("frontend/e2e/") && !x.startsWith("frontend/playwright")))) hit(f, f);
     if (changed.includes("frontend/messages/he.json")) {
       const keys = changedKeys(git(repo, "show", `${commit}:frontend/messages/he.json`), readFileSync(join(repo, "frontend/messages/he.json"), "utf8"));
       for (const f of files) {
@@ -144,7 +154,10 @@ export function plan({ routes, rows, since, viewer, data, now }) {
   const out = [];
   for (const route of routes) {
     for (const width of WIDTHS) {
-      const mine = rows.filter((r) => patternOf(r.route, routes.all ?? routes) === route && r.width === width && !r.state && (!viewer || r.viewer === viewer) && (!data || r.data === data));
+      const all = rows.filter((r) => patternOf(r.route, routes.all ?? routes) === route && r.width === width && !r.state && (!data || r.data === data));
+      // Not told whose view: the guest's, or for a page behind login the picture there is.
+      const who = viewer ?? (all.some((r) => r.viewer === "guest") ? "guest" : null);
+      const mine = all.filter((r) => !who || r.viewer === who);
       let reason = "no picture";
       let current = null;
       for (const r of [...mine].reverse()) {
@@ -212,6 +225,15 @@ export function refuseBranch(repo, commit) {
   }
 }
 
+/** A branch name moves; the row must keep the commit it meant. */
+export function resolveCommit(name, repo = ROOT) {
+  try {
+    return git(repo, "rev-parse", "--short=9", "--verify", `${name}^{commit}`).trim();
+  } catch {
+    return name;
+  }
+}
+
 /**
  * Copies what is new or looks different into a fresh folder of the store.
  * Returns the rows with `result`. `reshoot(row)` returns the path of a second
@@ -222,6 +244,7 @@ export function refuseBranch(repo, commit) {
 export async function save(from, { store = storeDir(), now = new Date(), reshoot = null } = {}) {
   const shot = parseIndex(readFileSync(join(from, "index.tsv"), "utf8")).filter((r) => r.route.startsWith("/") && existsSync(join(from, r.file)));
   if (!shot.length) throw new Error(`${from}/index.tsv names no picture that exists`);
+  for (const r of shot) r.commit = resolveCommit(r.commit);
   const bad = shot.find((r) => !r.commit || !r.data || !r.viewer || !(new Date(r.taken) > 0));
   if (bad) throw new Error(`index.tsv: ${bad.route} ${bad.width} needs viewer, data, commit and taken`);
   const stamp = now.toISOString();
@@ -234,7 +257,7 @@ export async function save(from, { store = storeDir(), now = new Date(), reshoot
   try {
     const page = await browser.newPage();
     await page.addScriptTag({ content: `window.changedRows = ${changedRows}` });
-    for (const r of shot) {
+    for (const [i, r] of shot.entries()) {
       const src = join(from, r.file);
       const old = known.filter((k) => same(k, r)).at(-1);
       const compare = (next, before) =>
@@ -253,7 +276,8 @@ export async function save(from, { store = storeDir(), now = new Date(), reshoot
         r.file = relative(dir, old.abs);
         continue;
       }
-      const base = r.file.replace(/\.[a-z]+$/i, "").replace(/[^\w.-]+/g, "_");
+      // The number keeps two names apart that differ only in Hebrew letters.
+      const base = `${i + 1}-` + r.file.replace(/\.[a-z]+$/i, "").replace(/[^\w.-]+/g, "_");
       r.file = base + (got.jpeg ? ".jpg" : extname(src));
       if (got.jpeg) writeFileSync(join(dir, r.file), Buffer.from(got.jpeg, "base64"));
       else copyFileSync(src, join(dir, r.file));
@@ -284,6 +308,12 @@ export function reportSave({ dir, rows }) {
   const of = (k) => rows.filter((r) => r.result === k);
   const line = (r) => `  ${r.result}  ${r.route} ${r.width} ${r.viewer}${r.state ? ` «${r.state}»` : ""}${r.where ? ` (${r.where})` : ""}${r.unstable ? " (unstable: two shots in a row differ, so this may not be a change; mark the moving part data-screens-ignore)" : ""}  ${join(dir, r.file)}`;
   return [`saved to ${dir}: ${of("same").length} look the same (do not open them), ${of("different").length} different, ${of("new").length} new.${of("same").length < rows.length ? " Open these:" : ""}`, ...rows.filter((r) => r.result !== "same").map(line)].join("\n");
+}
+
+/** The server files that changed after the current pictures were taken, or null. */
+export function serverNote(lines, since) {
+  const files = [...new Set(lines.filter((l) => l.current).flatMap((l) => since(l.current.commit).backend))];
+  return files.length ? `NOTE  ${files.length} server file(s) changed since; a page that shows their data needs a new picture: ${files.slice(0, 8).join(", ")}${files.length > 8 ? ", …" : ""}` : null;
 }
 
 // ── command line ──────────────────────────────────────────────────────────
@@ -317,8 +347,9 @@ async function main([cmd, ...rest]) {
     else console.log(`CAPTURE  ${l.route} ${l.width}  ${l.reason}`);
   }
   for (const r of unknown) console.log(`UNKNOWN  ${r}: no such page in docs/FEATURES.md`);
-  const backend = [...new Set(ok.flatMap((l) => since(l.current.commit).backend))];
-  if (backend.length) console.log(`NOTE  ${backend.length} server file(s) changed since; a page that shows their data needs a new picture: ${backend.slice(0, 8).join(", ")}${backend.length > 8 ? ", …" : ""}`);
+  if (!opt("--data")) console.log("Pictures of the demo data and of the real content both count; --data \"live content\" or --data \"local demo\" picks one.");
+  const note = serverNote(ok, since);
+  if (note) console.log(note);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

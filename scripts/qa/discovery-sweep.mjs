@@ -54,7 +54,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { changeReader, formatIndex, launchChromium, plan, readStore, refuseBranch, reportSave, save, storeDir } from "./screens.mjs";
+import { changeReader, formatIndex, launchChromium, plan, readStore, patternOf, refuseBranch, reportSave, resolveCommit, save, serverNote, storeDir } from "./screens.mjs";
 import { routesFromTable, routeRegExp, uncovered, normalisePath } from "./sweep-coverage.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -231,34 +231,35 @@ function changedRoutes() {
   return out.split("\n").map(routeOfPageFile).filter(Boolean);
 }
 
-/** What the pictures of a local server show: HEAD, unless the frontend has uncommitted edits. */
+/** What the pictures of a local server show: HEAD, unless the code has uncommitted edits. */
 function localCommit() {
   const git = (...x) => execFileSync("git", x, { cwd: ROOT, encoding: "utf8" }).trim();
-  return git("status", "--porcelain", "--", "frontend") ? null : git("rev-parse", "--short=9", "HEAD");
+  return git("status", "--porcelain", "--", "frontend", "backend") ? null : git("rev-parse", "--short=9", "HEAD");
 }
 
-const RETAKE = /Still loading|Broken image|NOT CHECKED/;
+/** A picture with a hole in it: not a picture of the page, so it is not shared. */
+const HOLE = /Still loading|Broken image|visual resource/;
+const hole = (r) => r.partial || r.problems.some((p) => HOLE.test(p));
 
 /** Rows for the shared set (screens.mjs) from a finished sweep. */
 export function indexRows(report, { commit, local, taken }) {
   return report
-    .filter((r) => r.shot && ["390", "1280"].includes(String(r.viewport)))
-    .map((r) => {
-      const why = r.problems.find((p) => RETAKE.test(p));
-      return { route: r.path, width: r.viewport, viewer: "guest", data: local ? "local demo" : "live content", commit, taken, file: basename(r.shot), ignore: r.ignore ?? "", note: why ? `retake: ${why.slice(0, 120)}` : "" };
-    });
+    .filter((r) => r.shot && ["390", "1280"].includes(String(r.viewport)) && !hole(r))
+    .map((r) => ({ route: r.path, width: r.viewport, viewer: "guest", data: local ? "local demo" : "live content", commit, taken, file: basename(r.shot), ignore: r.ignore ?? "", note: "" }));
 }
 
 /** Adds the sweep's pictures to the shared set, or says in one line why not. */
 async function shareShots(a, report, reshoot) {
   const skip = (why) => console.log(`pictures not added to the shared set: ${why}`);
   if (!existsSync(dirname(storeDir()))) return skip(`${dirname(storeDir())} is not on this machine`);
-  const commit = a.commit ?? (a.local ? localCommit() : null);
-  if (!commit) return skip(a.local ? "the frontend has uncommitted edits" : "name the commit this address runs with --commit");
+  const commit = a.commit ? resolveCommit(a.commit) : a.local ? localCommit() : null;
+  if (!commit) return skip(a.local ? "the code has uncommitted edits" : "name the commit this address runs with --commit");
   const no = refuseBranch(ROOT, commit);
   if (no) return skip(no);
   const rows = indexRows(report, { commit, local: a.local, taken: new Date().toISOString() });
-  if (!rows.length) return skip("no picture at 390 or 1280");
+  const holes = report.filter((r) => r.shot && hole(r)).length;
+  if (holes) console.log(`${holes} picture(s) not shared: still loading, too tall, or an image from another site was missing`);
+  if (!rows.length) return skip("no whole picture at 390 or 1280");
   writeFileSync(join(a.out, "index.tsv"), formatIndex(rows));
   console.log(reportSave(await save(a.out, { reshoot })));
 }
@@ -410,11 +411,20 @@ async function main() {
     routes = routes.filter((r) => ch.has(r));
     console.log(`--changed: ${routes.length} page file(s) changed vs origin/staging`);
   }
+  const known = [];
   if (a.stale) {
     const ask = Object.assign([...routes], { all });
-    const need = new Set(plan({ routes: ask, rows: readStore(storeDir()), since: changeReader(ROOT), viewer: "guest", data: a.local ? "local demo" : "live content" }).filter((l) => !l.current).map((l) => l.route));
+    const rows = readStore(storeDir());
+    const since = changeReader(ROOT);
+    const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
+    const need = new Set(lines.filter((l) => !l.current).map((l) => l.route));
+    // The pages that link to a sample may be skipped: the last picture's address is the sample.
+    for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
+    const note = serverNote(lines, since);
+    if (note) console.log(note);
     console.log(`--stale: ${need.size} of ${routes.length} page(s) need a new picture`);
     routes = routes.filter((r) => need.has(r));
+    if (!routes.length) return;
   }
   if (a.only) routes = routes.filter((r) => a.only.some((o) => o === r || routeRegExp(r).test(o)));
 
@@ -434,7 +444,7 @@ async function main() {
   const browser = await launchChromium(chromium, remote ? { args: ["--ssl-version-max=tls1.2"] } : {});
   const list = [];
   const report = [];
-  const hrefs = new Set();
+  const hrefs = new Set(known);
   const statics = routes.filter((r) => !r.includes("["));
   const dynamics = routes.filter((r) => r.includes("["));
 
@@ -480,15 +490,15 @@ async function main() {
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
         if (a.shots) {
-          // A map and a clock differ on every shot: not a change (screens.mjs save).
-          row.ignore = await page.$$eval(".leaflet-container, time, [data-screens-ignore]", (els) =>
+          // A map differs on every shot: not a change (screens.mjs save).
+          row.ignore = await page.$$eval(".leaflet-container, [data-screens-ignore]", (els) =>
             els.map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height)
               .map((b) => [b.left + scrollX, b.top + scrollY, b.width, b.height].map(Math.round).join(",")).join(";"));
           // A very tall page (an endless list) can fail a full-page shot:
           // fall back to the first screen, and measure either way.
           await page
             .screenshot({ path: shot, fullPage: true })
-            .catch(() => page.screenshot({ path: shot }))
+            .catch(() => page.screenshot({ path: shot }).then(() => { row.partial = true; }))
             .then(() => (row.shot = shot), (e) => row.problems.push(`[NO SHOT] ${String(e.message).split("\n")[0]}`));
         }
         const r = await screenChecks(page, `${vpName} ${path}`);

@@ -159,7 +159,7 @@ load only then (code.claude.com/docs/en/memory). So:
   check` says which already have a current picture in
   `/mnt/project-files/screens/`; only the rest are shot, and only pictures that
   look different are opened. What was checked on a page stays in
-  `docs/checks/rows`, not there.
+  the checks tracker, not there.
 - **One search per screen, the one that fits the page (23/12).** Two searches
   make the reader stop and choose. A page with a search of its own is listed in
   `frontend/lib/page-search.js` and the header leaves the site search out
