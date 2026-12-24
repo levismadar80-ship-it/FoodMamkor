@@ -210,7 +210,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
       expect(apiMock.put).toHaveBeenCalledWith(`/producers/me/products/${P2}/ordering`, expect.objectContaining({ is_orderable: true })),
     );
     fireEvent.click(screen.getByTestId("order-windows-save"));
-    await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: [FRI] }));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: [FRI], seen: { windows: [] } }));
     fireEvent.click(screen.getByTestId("orders-settings-save"));
     await waitFor(() =>
       expect(apiMock.put).toHaveBeenCalledWith(
@@ -229,7 +229,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await waitFor(() => expect(rows()).toHaveLength(3));
     apiMock.put.mockResolvedValue({ data: { windows: many } });
     fireEvent.click(screen.getByTestId("order-windows-save"));
-    await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: many }));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/producers/me/order-windows", { windows: many, seen: { windows: [SAVED_WINDOW] } }));
   });
 
   it("a set-up business's folded cards open for the draft", async () => {

@@ -13249,6 +13249,7 @@
     "save": "Save group",
     "saved": "Group saved",
     "save_failed": "The group was not saved. Try again.",
+    "links_conflict": "The group was saved, but the dishes were not: someone changed them. Close, reopen and tick again.",
     "delete": "Delete group",
     "delete_confirm": "Delete the group? It is removed from every dish. Orders already sent do not change.",
     "delete_yes": "Yes, delete",

@@ -45,6 +45,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
   const t = useTranslations("option_groups");
   const { data: library, error: loadError } = useKeyedRead(`option-groups:${productId}`, loadGroups);
   const [ticked, setTicked] = useState(() => new Set(linked.map((g) => g.id)));
+  const [opened, setOpened] = useState(() => linked.map((g) => g.id)); // MEH-3625
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,7 +65,12 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
     setSaving(true);
     setError("");
     try {
-      onSaved(await setDishGroups(productId, orderedIds(library ?? [], ticked)));
+      const saved = await setDishGroups(productId, orderedIds(library ?? [], ticked), opened);
+      // Another window's groups may have been kept: show what is stored.
+      const ids = saved.map((g) => g.id);
+      setOpened(ids);
+      setTicked(new Set(ids));
+      onSaved(saved);
       showToast.success(t("dish_saved"));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));

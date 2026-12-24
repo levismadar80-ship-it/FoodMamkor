@@ -38,6 +38,7 @@ import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
+import { useSeen } from "@/lib/use-seen";
 import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
@@ -137,6 +138,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
+  const opened = useSeen(settings); // MEH-3625: two windows on the same settings
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
   const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
@@ -166,7 +168,9 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     }
     setState({ busy: true });
     try {
-      onSaved(await saveSettings(body));
+      const stored = await saveSettings(opened.add(body));
+      opened.saved(body, { data: stored });
+      onSaved(stored);
       return setState({ saved: true });
     } catch (err) {
       setAdvanced(true); // the server's refusal may concern a field in there
