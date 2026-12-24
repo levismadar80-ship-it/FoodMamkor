@@ -44,7 +44,7 @@ export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
       <p
         id={testId}
         dir="ltr"
-        className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-words select-all"
+        className="max-w-none font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-words select-all"
         data-testid={testId}
       >
         {parts.map((part, i) => (

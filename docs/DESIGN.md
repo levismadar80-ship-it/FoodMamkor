@@ -743,7 +743,8 @@ English. Never `ch` or `max-w-prose` for text: `ch` is the width of a zero, and
 `max-w-[56ch]` gave Hebrew lines of 83 characters. A page that is all text
 (guide, story, terms, badges) also narrows its column with `max-w-read-page`,
 so headings and cards share the text's edge; a page with cards or tables keeps
-its width and puts `read-lines` (`globals.css`) on the column. Check:
+its width and puts `read-lines` (`globals.css`) on the column. Inside a box the text fills the
+box, or the box shrinks to it (`w-fit`), never an empty end. Check:
 `node scripts/qa/line-length.mjs --routes <file>`.
 
 Because the layout is RTL-first, always use **logical** spacing properties
