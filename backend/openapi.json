@@ -34595,6 +34595,20 @@
         "title": "ResetPasswordRequest",
         "type": "object"
       },
+      "ResetTokenCheckRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "ResetTokenCheckRequest",
+        "type": "object"
+      },
       "ReviewCreateNested": {
         "properties": {
           "body": {
@@ -47585,6 +47599,46 @@
           }
         },
         "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset-password/check": {
+      "post": {
+        "description": "404 unknown or used link, 410 expired, else {\"ok\": true}. Changes nothing.",
+        "operationId": "check_reset_token_auth_reset_password_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetTokenCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Reset Token",
         "tags": [
           "auth"
         ]

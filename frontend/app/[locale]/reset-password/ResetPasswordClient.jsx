@@ -8,6 +8,7 @@ import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
@@ -55,8 +56,15 @@ function ResetPasswordForm() {
     setPassword("");
     setConfirm("");
   });
+  // A dead link says so on arrival, not after two passwords were typed. Any
+  // other failure (network, limit) leaves the form; the submit checks again.
+  const link = useKeyedRead(token || null, () => api.post("/auth/reset-password/check", { token }));
+  const linkStatus = /** @type {any} */ (link.error)?.response?.status;
+  let deadLink = token ? null : "auth.passwordRecovery.reset.invalid_link";
+  if (linkStatus === 404) deadLink = "auth.passwordRecovery.reset.errors.invalid_token";
+  if (linkStatus === 410) deadLink = "auth.passwordRecovery.reset.errors.expired_token";
 
-  if (!token) {
+  if (deadLink) {
     return (
       <AuthSplitLayout
         testId="reset-password-page"
@@ -67,7 +75,7 @@ function ResetPasswordForm() {
           className="bg-danger-50 border border-danger-200 rounded-md p-4 grid gap-2"
         >
           <p className="text-danger-700 font-medium">
-            {t("auth.passwordRecovery.reset.invalid_link")}
+            {t(deadLink)}
           </p>
           <Link
             href="/forgot-password"
