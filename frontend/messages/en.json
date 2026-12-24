@@ -2060,7 +2060,7 @@
       "share_text": "Join me in a group buy: {title} in {city}\nhttps://mehamakor.co.il/group-buys/{id}",
       "share_default_region": "Israel",
       "errors": {
-        "cancel_failed": "Cancellation failed",
+        "cancel_failed": "We could not cancel your spot. Try again.",
         "action_failed": "That didn't work, please try again"
       },
       "toast_cancelled": "Your participation was cancelled",
@@ -2826,7 +2826,7 @@
       },
       "form": {
         "errors": {
-          "image_upload": "The upload failed. Try again.",
+          "image_upload": "Try again in a moment.",
           "images_failed": "{failed, plural, one {1 of {total} photos was not uploaded} other {# of {total} photos were not uploaded}}: {reason}",
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
           "save": "We could not save the business. Try again."
@@ -3000,7 +3000,7 @@
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
-        "error": "Could not create the link"
+        "error": "Could not create the link. Try again."
       },
       "draft_preview": {
         "title": "Preview link",
@@ -3012,7 +3012,7 @@
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
-        "error": "Could not create the link"
+        "error": "Could not create the link. Try again."
       },
       "review_link": {
         "title": "Review request link",
@@ -3027,12 +3027,12 @@
         "submit": "Publish the page",
         "publishing": "Publishing…",
         "published": "The page is live",
-        "error": "Could not publish the page",
+        "error": "Could not publish the page. Try again.",
         "screenshot_label": "Screenshot of the approval (optional)",
         "screenshot_uploading": "Uploading the screenshot…",
         "screenshot_attached": "Screenshot attached. View",
         "screenshot_remove": "Remove",
-        "screenshot_error": "Could not upload the screenshot",
+        "screenshot_error": "Could not upload the screenshot. Try again.",
         "screenshot_view": "Screenshot of the approval",
         "slug_needed": "This business has no English address yet. Check the suggestion below, edit it if needed, and publish again.",
         "slug_label": "Page address in English",
@@ -3085,7 +3085,7 @@
         "expires": "Valid until {date}",
         "link_shown_once": "The link is shown once only. If it is lost, send the invite again.",
         "cancel_invite": "Cancel invite",
-        "error": "We could not send the invite",
+        "error": "We could not send the invite. Try again.",
         "detach": {
           "button": "Detach owner",
           "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business stays live with all its content, and you can then invite the new owner. We'll email {email} about it.",
@@ -3093,7 +3093,7 @@
           "confirm": "Detach",
           "confirming": "Detaching…",
           "cancel": "Cancel",
-          "error": "We couldn't detach the owner"
+          "error": "We couldn't detach the owner. Try again."
         }
       },
       "status_label": {
@@ -3409,7 +3409,7 @@
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Recipe rejected",
-      "submit_error": "We could not send the decision about the recipe. Try again.",
+      "submit_error": "We could not save the decision about the recipe. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject recipe",
@@ -3463,7 +3463,7 @@
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Experience rejected",
-      "submit_error": "We could not send the decision about the experience. Try again.",
+      "submit_error": "We could not save the decision about the experience. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject experience",
@@ -3823,7 +3823,7 @@
         "intro": "The items you see when you review a business. A change takes effect right away. An item already ticked for a business can't be deleted, only retired.",
         "label_too_short": "Label too short. At least 3 letters",
         "save_error_gone": "One of the items no longer exists. Refresh the page",
-        "save_error": "Saving failed",
+        "save_error": "We could not save the checklist. Try again.",
         "move_up": "Move “{label}” up",
         "move_down": "Move “{label}” down",
         "new_item": "New item",
@@ -4572,7 +4572,7 @@
         "rejected": "Rejected"
       },
       "load_error": "Failed to load requests",
-      "update_error": "Failed to update the request",
+      "update_error": "We could not update the name request. Try again.",
       "approved_toast": "Name approved and updated",
       "rejected_toast": "Request rejected"
     },
@@ -4628,7 +4628,7 @@
       "approved_toast": "Approved. It now appears on the business page",
       "rejected_toast": "Screenshot rejected",
       "load_error": "Couldn't load the screenshots",
-      "update_error": "Couldn't update the screenshot",
+      "update_error": "We could not update the screenshot. Try again.",
       "view_label": "What to show",
       "view_pending": "Waiting for approval",
       "view_approved": "Live on pages",
@@ -4652,7 +4652,7 @@
       "reject": "Reject",
       "approved_toast": "The video was approved and is on the page",
       "rejected_toast": "The video was rejected",
-      "update_error": "The update failed",
+      "update_error": "We could not update the video. Try again.",
       "load_error": "Loading the videos failed"
     },
     "business_posts": {
@@ -9797,6 +9797,7 @@
         "price_too_high": "Price can't exceed 10,000 ₪",
         "price_max_below_min": "Max price must be higher than min price",
         "save_failed": "We could not save the product. Try again.",
+        "saved_not_shown": "The product was saved, but we could not show it here. Refresh the page.",
         "delete_failed": "We could not delete the product. Try again.",
         "load_failed": "We couldn't load your products",
         "image_autosave_failed": "The image uploaded but isn't saved yet. Click Save to retry",
@@ -11878,7 +11879,7 @@
     "submit": "Approve and go to the dashboard",
     "submit_publish": "Approve and publish the shop",
     "submitting": "Signing in…",
-    "submit_error": "We could not complete the sign-up",
+    "submit_error": "We could not complete the sign-up. Try again.",
     "existing": {
       "signed_in_as": "You're signed in as {email}. The shop will move to this account.",
       "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or write to us.",
