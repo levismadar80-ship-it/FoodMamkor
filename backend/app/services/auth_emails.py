@@ -19,6 +19,7 @@ from app.config import settings
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     button,
+    button_table,
     frame,
     greeting_html,
     heading_from_subject,
@@ -192,6 +193,9 @@ def send_welcome_email(
         ),
         preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
     )
+    dashboard_button = button_table(
+        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
+    )
     producer_html = frame(
         subject,
         greeting_html(greeting)
@@ -199,11 +203,7 @@ def send_welcome_email(
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהעמוד מאושר, נשלח מייל עם הקישור אליו.</p>
             <div style="text-align:center;margin:0 0 28px;">
-            <a href="{settings.frontend_url}/producer/dashboard"
-            style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;
-            font-size:15px;font-weight:bold;padding:14px 36px;border-radius:10px;">
-            ללוח הבקרה
-            </a>
+            {dashboard_button}
             </div>
         """,
         preheader="העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.",
