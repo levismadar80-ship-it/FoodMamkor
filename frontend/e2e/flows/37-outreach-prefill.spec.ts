@@ -2,7 +2,7 @@
  * MEH-2238 — the outreach prefill link, end to end.
  *
  * THE FLOW UNDER TEST, in Sapir's words: she picks a real business out of the
- * outreach spreadsheet, saves it as a lead, clicks «הכן פרופיל», and sends the
+ * outreach spreadsheet, saves it as a lead, clicks «קישור הרשמה», and sends the
  * copied link on WhatsApp. The owner taps it on her phone and lands on a
  * registration form that already knows who she is.
  *
@@ -313,7 +313,7 @@ test.describe("MEH-2238 — admin outreach list", () => {
     const lead = await createLead({ ...LEAD });
     const token = await mintToken(lead.id);
 
-    // The URL the «הכן פרופיל» button builds — admin/outreach/page.jsx:103.
+    // The URL the «קישור הרשמה» button builds — admin/outreach/page.jsx:103.
     // Read from the app's own construction; deliberately NOT re-derived from
     // the backend route, which lives under a different prefix entirely.
     const prefillUrl = `${baseURL}/register/producer?prefill=${token}`;

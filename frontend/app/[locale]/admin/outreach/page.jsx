@@ -36,7 +36,7 @@ import { SkeletonTable } from "@/components/Skeleton";
  *   1. Admin adds leads manually (city + category + name + phone/instagram).
  *   2. Each lead advances through a status pipeline: new → contacted →
  *      replied → registered (or declined).
- *   3. "הכן פרופיל" mints a single-use prefill token that pre-populates
+ *   3. "קישור הרשמה" mints a single-use prefill token that pre-populates
  *      the /register/producer form — prospect's only friction is a password.
  *   4. One WhatsApp message with the prefilled signup link (MEH-4407).
  *   5. Call-script modal shown before the admin picks up the phone.

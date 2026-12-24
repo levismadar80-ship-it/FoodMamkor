@@ -55,7 +55,7 @@ vi.mock("next-intl", () => {
     "admin.outreach.status.replied": "ענו",
     "admin.outreach.status.registered": "נרשמה",
     "admin.outreach.status.declined": "סירבה",
-    "admin.outreach.actions.prefill": "הכן פרופיל",
+    "admin.outreach.actions.prefill": "קישור הרשמה",
     "admin.outreach.actions.whatsapp": "וואטסאפ", // MEH-2837 PR 2
     "admin.outreach.actions.delete": "מחקי",
     "admin.outreach.confirm_delete": "למחוק את הליד הזה לצמיתות?",
@@ -265,17 +265,17 @@ describe("AdminOutreachPage", () => {
     api.post.mockResolvedValue({ data: {} });
   });
 
-  // MEH-3103: «הכן פרופיל» used to toast «הקישור הועתק» even when the copy
+  // MEH-3103: «קישור הרשמה» used to toast «הקישור הועתק» even when the copy
   // had failed (the rejection was swallowed). The toast now follows the copy.
-  describe("«הכן פרופיל» copy feedback", () => {
+  describe("«קישור הרשמה» copy feedback", () => {
     const setClipboard = (value) =>
       Object.defineProperty(navigator, "clipboard", { value, configurable: true });
     const mint = async () => {
       const api = (await import("@/lib/api")).default;
       api.post.mockResolvedValueOnce({ data: { ...sampleLead, prefill_token: "tok-1" } });
       render(<AdminOutreachPage />, { wrapper: FreshSwr });
-      await waitFor(() => screen.getByText("הכן פרופיל"));
-      fireEvent.click(screen.getByText("הכן פרופיל"));
+      await waitFor(() => screen.getByText("קישור הרשמה"));
+      fireEvent.click(screen.getByText("קישור הרשמה"));
     };
     beforeEach(() => {
       showToast.success.mockClear();
