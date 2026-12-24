@@ -97,6 +97,10 @@ DOCUMENT_EXPIRY_TZ = MARKET.time_zone
 # clock (services/billing_notice.py skips Shabbat and festivals).
 BILLING_NOTICE_CRON = "10 9 * * *"
 BILLING_NOTICE_TZ = MARKET.time_zone
+# MEH-3180 stage 4: the month's billing summary, 09:20, after the notices ended
+# (services/billing_month.py skips Shabbat and festivals).
+BILLING_MONTH_CRON = "20 9 * * *"
+BILLING_MONTH_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"

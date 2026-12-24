@@ -26,9 +26,10 @@ const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "tria
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
  * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
  * @param {Record<string, string>} v the list's copy values (lib/pricing-today.js)
+ * @param {ReturnType<typeof import("@/lib/pricing").comingPrices>} [coming] what the next list changes
  * @returns {string}
  */
-export function buildPricingMd(t, bagsOn, v) {
+export function buildPricingMd(t, bagsOn, v, coming = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
@@ -63,14 +64,18 @@ export function buildPricingMd(t, bagsOn, v) {
     "",
     ...list(feeItems),
     "",
-    `${say("fee_note")} ${say("fee_example")} ${say("fee_fit")}`,
+    `${say("fee_note")} ${say("fee_example")} ${say("fee_fit")} ${say("fee_off")}`,
     "",
-    `### ${say("stay_title")}: ${say("stay_price")}`,
-    "",
-    say("stay_body"),
-    "",
-    say("stay_note"),
-    "",
+    ...(coming
+      ? [
+          `### ${t("coming_title", { from: coming.from })}`,
+          "",
+          t("coming_lead"),
+          "",
+          ...coming.lines.map(({ key, to, was }) => `- ${t(`coming_${key}`, { to, was })}`),
+          "",
+        ]
+      : []),
     ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
     `## ${say("never_title")}`,
     "",

@@ -45,6 +45,8 @@ const FROM_THE_NOTICE = [
   "admin.billing.notice.",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
+  // The answer to a report on the monthly summary: it names no price.
+  "error.api.billing_report_closed",
 ];
 const isNoticeKey = (key) => FROM_THE_NOTICE.some((prefix) => key.startsWith(prefix));
 
@@ -60,6 +62,10 @@ function flatten(node, prefix = "", out = {}) {
 
 const MESSAGES = { he: flatten(he), en: flatten(en) };
 const isPricingKey = (key) => key.startsWith("pricing.") || PRICING_COPY_KEYS.includes(key);
+// «מנוי חודשי: {to} ₪ במקום {was} ₪»: a line about the coming price list. Its
+// two values are the two lists' own (lib/pricing.js comingPrices).
+const NEXT_LIST_VALUES = ["from", "to", "was"];
+const isNextListKey = (key) => key.startsWith("pricing.page.coming_");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
 /** The check itself, as a function, so the self-test can feed it known input. */
@@ -110,12 +116,13 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   });
 
   it.each(["he", "en"])("%s: no number is hand-written into a pricing message", (locale) => {
-    const allowed = Object.keys(pricingCopyValues());
+    const listValues = Object.keys(pricingCopyValues());
     const keys = Object.keys(MESSAGES[locale]).filter(isPricingKey);
     expect(keys.length).toBeGreaterThan(PRICING_COPY_KEYS.length);
     for (const key of keys) {
       const text = MESSAGES[locale][key];
       expect(text.replace(/\{\w+\}/g, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      const allowed = isNextListKey(key) ? NEXT_LIST_VALUES : listValues;
       for (const name of placeholders(text)) {
         expect(allowed, `${locale} ${key} uses {${name}}`).toContain(name);
       }
@@ -126,9 +133,11 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const keys = (locale) => Object.keys(MESSAGES[locale]).filter(isNoticeKey).sort();
     expect(keys("he").length).toBeGreaterThan(FROM_THE_NOTICE.length);
     expect(keys("en")).toEqual(keys("he"));
+    // «=0 {…}» picks a plural form; the reader never sees that digit.
+    const written = (text) => text.replace(/=\d+ (?=\{)/g, "");
     const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
     for (const key of keys("he")) {
-      for (const locale of ["he", "en"]) expect(MESSAGES[locale][key], `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
       expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
     }
   });
@@ -168,7 +177,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["terms.sections.pricing.trial", ["trialDays"]],
     ["terms.sections.pricing.threshold", ["threshold"]],
     ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
-    ["pricing.page.stay_note", ["threshold"]],
+    ["pricing.page.notice_body", ["noticeDays"]],
     ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);

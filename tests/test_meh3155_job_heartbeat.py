@@ -14,6 +14,7 @@ import pytest
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
+    billing_month,
     billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
@@ -238,6 +239,12 @@ JOBS = [
         job_heartbeat.BILLING_NOTICE_CRON,
     ),
     (
+        "run_billing_month_job",
+        "billing-month-daily",
+        "crontab",
+        job_heartbeat.BILLING_MONTH_CRON,
+    ),
+    (
         "_run_product_order_jobs",
         "product-orders-tick",
         "interval",
@@ -305,6 +312,7 @@ def _job(func_name: str):
     """A job is a startup function, or (MEH-3933) its own module's."""
     for module in (
         startup,
+        billing_month,
         billing_notice,
         product_order_repeat_job,
         cart_reminder_job,
