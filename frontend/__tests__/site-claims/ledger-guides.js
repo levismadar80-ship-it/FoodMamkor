@@ -736,4 +736,52 @@ export const GUIDE_CLAIMS = {
       { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
     ],
   },
+  "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
+  "process.matrix.intro": {
+    sha: "c48c94f799f5",
+    claims: [
+      { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
+  "process.matrix.groupA_desc": {
+    sha: "52257295e792",
+    claims: [
+      { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
+  "process.matrix.groupB_desc": {
+    sha: "cd98ac9bad68",
+    claims: [
+      { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.matrix.catB.oils.doc": {
+    sha: "34469f4e9a5c",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.catB.spices.doc": {
+    sha: "f24227f14293",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "badges.kosher.tooltip": {
+    sha: "80bf7c8c64d5",
+    claims: [
+      { says: "the badge goes on only through a certificate an admin approved", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_admin_grant_turns_the_badge_on_with_the_printed_date" },
+    ],
+  },
+  "badges.kosher.tooltip_dated": {
+    sha: "924eb636efde",
+    claims: [
+      { says: "the date is the day our team checked the certificate", check: "vitest:__tests__/TransparencySources.test.jsx::shows the check date when the admin stamped one" },
+    ],
+  },
 };
