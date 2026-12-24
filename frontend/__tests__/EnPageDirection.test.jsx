@@ -6,7 +6,7 @@
  * What only a real engine computes is in e2e/flows/39-en-locale-direction.spec.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ESLint, Linter } from "eslint";
 import { NextIntlClientProvider } from "next-intl";
 import plugin from "../eslint-rules/page-direction.mjs";
@@ -36,7 +36,7 @@ function setScroll(row, scrollLeft) {
   for (const [k, value] of Object.entries({ scrollWidth: 1000, clientWidth: 500, scrollLeft })) {
     Object.defineProperty(row, k, { value, configurable: true });
   }
-  act(() => { fireEvent.scroll(row); });
+  fireEvent.scroll(row);
 }
 
 const fade = (row, side) => row.style.getPropertyValue(`--chip-fade-${side}`);
