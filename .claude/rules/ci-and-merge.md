@@ -310,7 +310,7 @@ The batch and a release PR also ignore the path lists: every stack runs
 whatever changed (step `stacks`), because tests read files the lists miss
 (pytest reads `frontend/messages`, `docs/`, `scripts/`).
 `Full checks` (pr-checks.yml) is green only on a full run (or a docs-only
-run, which has no heavy leg) whose `CI gate` passed; it is a queue condition,
+PR run, which has no heavy leg) whose `CI gate` passed; it is a queue condition,
 so the light green never queues a PR. CodeQL runs on the batch, staging pushes
 and weekly; the E2E burn-in and `Paths filter` of e2e.yml only with
 `merge-queue` or `run-e2e`. Before the label, run the tests the change touches

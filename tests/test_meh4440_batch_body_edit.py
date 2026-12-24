@@ -1,7 +1,7 @@
 """
 Module:   test_meh4440_batch_body_edit
 Purpose:  a body edit on a Mergify batch PR starts no PR Checks job and does
-          not replace the two checks the queue waits for (MEH-4440, 23/12/2026).
+          not replace the three checks the queue waits for (MEH-4440, 23/12/2026).
 Touches:  reads .github/workflows/pr-checks.yml and .mergify.yml.
 Does NOT: run GitHub Actions: it evaluates the root jobs' `if` and `name`
           expressions with a small stand-in for the operators they use.
