@@ -25,7 +25,7 @@ export function setViewer(next) {
   if (next === undefined) return;
   const run = waiting;
   waiting = [];
-  run.forEach((fn) => fn());
+  for (const fn of run) fn();
 }
 
 /**
@@ -46,4 +46,9 @@ export function whenViewerKnown(fn) {
  */
 export function internalMark(producerId) {
   return viewer?.role === "admin" || ownsBusiness(viewer, producerId) ? { internal: true } : {};
+}
+
+/** An owner or an admin: not someone who may join as a business. */
+export function viewerHasBusinessRole() {
+  return viewer?.role === "producer" || viewer?.role === "admin";
 }

@@ -3,7 +3,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { useAuth } from "@/lib/auth-context";
+import { viewerHasBusinessRole } from "@/lib/viewer";
 
 /**
  * Module:   join/JoinLink
@@ -20,14 +20,12 @@ import { useAuth } from "@/lib/auth-context";
  *   placement: a short fixed slug, such as "join-hero".
  */
 export default function JoinLink({ href, placement, onClick, children, ...rest }) {
-  const { user } = useAuth();
-  // An owner or admin is not someone joining.
-  const joining = user?.role !== "producer" && user?.role !== "admin";
   return (
     <Link
       href={href}
       onClick={(/** @type {import("react").MouseEvent} */ e) => {
-        if (placement && joining) trackEvent("join_cta_clicked", { placement });
+        // An owner or an admin is not someone joining.
+        if (placement && !viewerHasBusinessRole()) trackEvent("join_cta_clicked", { placement });
         onClick?.(e);
       }}
       {...rest}

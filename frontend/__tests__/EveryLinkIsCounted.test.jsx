@@ -18,8 +18,6 @@ import he from "../messages/he.json";
 
 const trackEvent = vi.fn();
 vi.mock("@/lib/analytics", () => ({ trackEvent: (...a) => trackEvent(...a) }));
-let user = null;
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user, loading: false }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
 
 import CoverageRequestCta from "@/components/CoverageRequestCta";
@@ -80,7 +78,6 @@ const sent = (name) => trackEvent.mock.calls.filter((c) => c[0] === name).map((c
 beforeEach(() => {
   localStorage.clear();
   trackEvent.mockReset();
-  user = null;
   globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true }));
   setViewer(null);
 });
@@ -100,7 +97,7 @@ describe("the clicks", () => {
   it.each([[null, 1], [{ role: "consumer" }, 1], [{ role: "producer" }, 0], [{ role: "admin" }, 0]])(
     "a join link pressed by %o is counted %i time(s)",
     (who, times) => {
-      user = who;
+      setViewer(who);
       render(<JoinLink href="/register/producer" placement="x">join</JoinLink>);
       fireEvent.click(screen.getByText("join"));
       expect(sent("join_cta_clicked")).toHaveLength(times);
