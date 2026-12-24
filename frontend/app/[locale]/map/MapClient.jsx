@@ -13,11 +13,13 @@ import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { chipsFromQuery, discoveryFulfillmentMode, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
@@ -48,6 +50,8 @@ import { MARKET } from "@/lib/site-region";
 import DiscoverySort from "@/components/DiscoverySort";
 import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { useCityLabel } from "@/lib/place-names-context";
+import { SkeletonBlock } from "@/components/Skeleton";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -55,10 +59,10 @@ const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
 // no backend radius param, no extra fetch (staging is sparse — a handful of
 // producers, trivial to scan). Empty-near-me fallback view = the MEH-932
-// producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
+// producer-band default ([32.28, 35.02] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+// MEH-4443: the market table's /map default (Israel: [32.28, 35.02], zoom 8).
 const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
 const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
@@ -118,6 +122,7 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
 export default function MapPage({ initialChipGate = null }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   // Self-contained hook (zero cross-hook inputs after 11a).
   const hints = useFirstVisitHints();
 
@@ -379,7 +384,7 @@ export default function MapPage({ initialChipGate = null }) {
   // one into the search box — and that is already the stated reason the pick
   // becomes a sort origin (MEH-2014 PR 2, below). Panning is the same answer
   // to the same intent, so the two paths stop disagreeing.
-  // The MEH-932 producer-band default ([32.4, 34.95] zoom 8,
+  // The MEH-932 producer-band default ([32.28, 35.02] zoom 8,
   // MapComponent.jsx:297-305) still governs the INITIAL view; it is only
   // displaced once the visitor has said where she is.
   // A GPS origin is NOT touched here: handleGpsClick and goToMyLocation
@@ -437,6 +442,8 @@ export default function MapPage({ initialChipGate = null }) {
     filters.handleCityFilter(city);
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
+  const pickCity = (city) => { setUserCity(city); handleCitySearchSubmit(city); };
+  const savedCityOffered = useSavedCityOffer(userCity, pickCity);
   const handleGpsClick = useCallback(async () => {
     if (gpsLoading) return;
     if (!canLocate()) {
@@ -635,7 +642,7 @@ export default function MapPage({ initialChipGate = null }) {
   // One label for the chip and the MEH-2525 live region, so they cannot drift.
   const originLabel = userLoc
     ? userLoc.source === SOURCE_CITY
-      ? t("map.client.sort.origin_city", { city: userLoc.city })
+      ? t("map.client.sort.origin_city", { city: cityLabel(userLoc.city) })
       : t("map.client.sort.origin_gps")
     : "";
   const originChip = () =>
@@ -692,6 +699,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
   const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
   const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  useNoteChosenWay(discoveryFulfillmentMode(filters.chipState));
   const canSearchMapArea = !scopedDelivery && discoveryFulfillmentMode(filters.chipState) !== "delivery";
   const categoryIds = discovery.categoryIds.length
     ? discovery.categoryIds
@@ -729,7 +737,7 @@ export default function MapPage({ initialChipGate = null }) {
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
-      label={t("home.search.delivery_scope", { city: filters.urlCity })}
+      label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
@@ -756,8 +764,9 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? filters.urlCity || null : undefined}
+      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
+      savedCity={singleRow ? savedCityOffered : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
@@ -771,7 +780,7 @@ export default function MapPage({ initialChipGate = null }) {
       // button, so the city line of the desktop shell sits above the row.
       tabletCity={singleRow ? (
         <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
       ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
@@ -1043,7 +1052,7 @@ export default function MapPage({ initialChipGate = null }) {
               {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
                   left the desktop row for this dialog. */}
               <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1061,9 +1070,9 @@ export default function MapPage({ initialChipGate = null }) {
                     MEH-1054. Without it the desktop list read
                     «אין בתי עסק מקומיים באזור» over its own skeleton cards. */}
                 {feed.loading ? (
-                  <span
+                  <SkeletonBlock
                     data-testid="map-list-count-skeleton"
-                    className="skeleton-box rounded-lg inline-block"
+                    className="rounded-lg inline-block"
                     style={{ width: "120px", height: "12px" }}
                     aria-hidden="true"
                   />
@@ -1078,7 +1087,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: mapRegion })}</p>
+                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none
@@ -1228,7 +1237,7 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}

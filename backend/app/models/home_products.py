@@ -59,9 +59,9 @@ class HomeProduct(Base):
     zip_code = Column(String(20), nullable=True)
     phone = Column(String(20))  # for WhatsApp redirect
     available_until = Column(UtcDateTime, nullable=True)  # expiry date
-    is_active = Column(Boolean, default=True, server_default="true")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     is_hidden = Column(
-        Boolean, default=False, server_default="false"
+        Boolean, nullable=False, default=False, server_default="false"
     )  # auto-hidden by 3 negative ratings
     # --- expanded fields (docs/archive/FIXES_V2.md fix 2) ---
     category = Column(String(50), nullable=True)  # e.g. "בשר ועוף" / "דגים" / "ירקות"
@@ -71,7 +71,7 @@ class HomeProduct(Base):
     storage_type = Column(String(30), nullable=True)
     allergens = Column(Text, nullable=True)  # "חיטה, ביצים, חלב..."
     kosher = Column(String(30), nullable=True)  # values: "כשר" / "לא כשר" / "לא ידוע"
-    is_organic = Column(Boolean, default=False, server_default="false")
+    is_organic = Column(Boolean, nullable=False, default=False, server_default="false")
     unit = Column(String(30), nullable=True)  # e.g. "ק״ג" / "יח׳" / "ליטר" / "מנות"
     delivery_method = Column(String(30), nullable=True)  # pickup / delivery / both
     location_notes = Column(Text, nullable=True)  # "ליד הסופר, כניסה מהחנייה"
@@ -113,8 +113,8 @@ class HomeProductWhatsAppClick(Base):
         index=True,  # MEH-4443 step C: FK index
     )
     clicked_at = Column(UtcDateTime, default=utc_now)
-    rating_sent = Column(Boolean, default=False, server_default="false")
-    rated = Column(Boolean, default=False, server_default="false")
+    rating_sent = Column(Boolean, nullable=False, default=False, server_default="false")
+    rated = Column(Boolean, nullable=False, default=False, server_default="false")
     rating_token = Column(String(100), unique=True, nullable=True)
 
     user = relationship("User")

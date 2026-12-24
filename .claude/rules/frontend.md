@@ -65,6 +65,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | WhatsApp link | `utils.js` | `getWhatsAppHref`, `getWhatsAppChatHref` (no prefilled text) |
 | A business's contact button (href, label) | `contact-method.js` | `getPrimaryContactHref`, `getPrimaryContactLabel` |
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
+| The icon of a contact channel (business page, map card, the owner's fields) | `channel-icons.js` | `CHANNEL_ICONS` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
 | The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
@@ -82,6 +83,8 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 | Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step (Sapir 22/12) | `use-history-step.js` | `useHistoryStep` |
 | A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
+| A sideways swipe between photos, in the page's direction (/he: finger right = next) (MEH-4467) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
+| A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) (MEH-4467) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 
 ---
 
@@ -261,10 +264,15 @@ component under `app/[locale]/**/page` must be right on that second run:
   `scripts/checks/kept-page-motion-guard.sh` fails those two.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
-  `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it
-  moves itself (`fitBounds`, `setView`) with `animate: false`: Leaflet 1.9.4
-  ends a zoom from a 250 ms timer that reads the removed pane after Back
-  removed the map («e._leaflet_pos», MEH-4194).
+  `components/RemountWhenShown.jsx`. Never wrap a form in it. A file that
+  builds a map imports `lib/leaflet-zoom-teardown.js`: Leaflet 1.9.4 ends a
+  zoom from a 250 ms timer that reads the removed pane after the map is gone
+  («e._leaflet_pos», MEH-4300; its test fails a file that does not).
+- **A form that shows a «sent» message in its place uses
+  `useResetAfterSend`** (`lib/use-reset-after-send.js`): without it the next
+  visit opens on the old message, with no field. Kept on purpose: a step she
+  comes back to (a code, «check your inbox») and a standing status (on a
+  delivery waitlist, registered to an event).
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of
@@ -281,11 +289,26 @@ component under `app/[locale]/**/page` must be right on that second run:
   screen, `globals.css` hides the site footer and every `[data-after-page]`,
   so nothing below a loading page is drawn and then pushed. A loader inside a
   hidden kept-alive page does not count (`51-footer-waits-for-page.spec.ts`).
+- **Signing out drops every kept page** (`components/ForgetOnSignOut.jsx`, 23/12:
+  /login still held the last person's password). A component in the layout that
+  holds something personal goes inside it too, as the chat does; a module that
+  keeps it in a variable registers `onSignOut` (`lib/sign-out-cleanup.js`).
 - **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
   with the page, and must not read the next page's scroll or DOM as its own.
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame
   by frame after Back. To measure by hand: `bash scripts/local-frontend.sh`
   (a fresh build on :3108; it fails loudly if an old server keeps the port).
+
+## A page that waits for data before its first line fails the build (MEH-4085)
+
+Next checks every route that has no `export const instant = false`. A new page
+passes when it calls `setRequestLocale(locale)` before its first translation
+and reads the query string, cookies or uncached data inside `<Suspense>`.
+Add the marker only when that is not possible, or when the page reads the API
+at build time (only a 200 is cached, so an API hiccup would break the deploy).
+A Client Component page cannot export it: put it in a `layout.js` beside it.
+
+---
 
 ## After UI changes
 
@@ -344,7 +367,9 @@ Workflow rules that apply before UI code; numbers unchanged.
     real, including "don't add it"; (4) for each, where it lands in px and what
     it pushes down; (5) what comparable sites do, with sources; (6) earlier
     decisions on the same screen (e.g. MEH-912); (7) a recommendation. Sapir
-    picks, then code. Post-launch, add a PostHog click event on the feature.
+    picks, then code. A PR that adds a part to an existing screen lists the
+    whole screen's order in its body, `Screen order:` (docs/DESIGN.md
+    «Screen order», 23/12). Post-launch, add a PostHog click event on the feature.
     Precedent: MEH-2724 built under the hero before the study was asked for.
 
     ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)

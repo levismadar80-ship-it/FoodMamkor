@@ -1,5 +1,4 @@
-> **Status: DECISION — waits for Sapir (as-of 16/12/2026).** `.claude/settings.json`
-> is Sapir's to change (workflow rule 32, `Edit(.claude/settings.json)` is denied).
+> **Status: APPLIED 23/12/2026** by Sapir in `.claude/settings.json`, in PR #6716.
 > Register row: `advisor-security-guidance` in `docs/ci/patch-register.tsv`.
 
 # Advisor + security-guidance plugin in `.claude/settings.json` (MEH-4695)

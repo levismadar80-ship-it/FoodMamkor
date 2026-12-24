@@ -145,6 +145,28 @@
             "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/pr_skills_gate.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "_comment": "MEH-4467 token guard (Sapir 09/12, card 1+2+3): blocks a foreground wait inside the turn (sleep over 60 s, gh run watch, gh pr checks --watch, watch, a loop that polls CI) and the 4th CI-status read by one session in 10 min. Escape: '# wait-ok: <reason>' in the command, logged. Exit 2 = block. Fail-open.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/scripts/hooks/token_guard.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" bash"
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "_comment": "MEH-4467: records the model each subagent starts on, for the weekly usage report (scripts/usage/thread_usage_report.py). Never blocks.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/scripts/hooks/token_guard.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" agent"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -431,10 +453,18 @@
       "MultiEdit(package-lock.json)",
       "MultiEdit(pyproject.toml)",
       "MultiEdit(uv.lock)",
-      "MultiEdit(uv.lock)"
+      "MultiEdit(uv.lock)",
+      "Edit(scripts/hooks/**)",
+      "Write(scripts/hooks/**)",
+      "MultiEdit(scripts/hooks/**)"
     ]
   },
-  "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "ENABLE_CODE_SECURITY_REVIEW": "0"
+  },
+  "advisorModel": "opus",
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true
   }
 }

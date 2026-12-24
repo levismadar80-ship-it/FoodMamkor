@@ -394,6 +394,32 @@ def _sorted_unique(values: Any) -> list[str]:
     return sorted({str(v) for v in values or [] if v})
 
 
+def _listed_products(producer: Any) -> list[Any]:
+    """The products a customer can see: no drafts, nothing an admin hid."""
+    return [
+        p
+        for p in (getattr(producer, "products", None) or [])
+        if not getattr(p, "is_draft", False)
+        and getattr(p, "hidden_by_admin_at", None) is None  # MEH-3926
+    ]
+
+
+def _diet_tags(products: list[Any]) -> list[str]:
+    diet = {
+        tag: any(bool(getattr(p, column, False)) for p in products)
+        for tag, column in (
+            ("gluten_free", "is_gluten_free"),
+            ("lactose_free", "is_lactose_free"),
+            ("no_added_sugar", "is_no_added_sugar"),
+            ("vegan", "is_vegan"),
+            ("vegetarian", "is_vegetarian"),
+        )
+    }
+    # A vegan product is a vegetarian one too (MEH-1438).
+    diet["vegetarian"] = diet["vegetarian"] or diet["vegan"]
+    return sorted(tag for tag, on in diet.items() if on)
+
+
 def build_search_document(producer: Any) -> dict[str, Any]:
     """What a search engine would index for one business.
 
@@ -408,24 +434,7 @@ def build_search_document(producer: Any) -> dict[str, Any]:
     # _kosher_condition). kashrut_expires_at is carried for that; `verified`
     # is a hint only, re-read from verification_status before trusting it.
     """
-    products = [
-        p
-        for p in (getattr(producer, "products", None) or [])
-        if not getattr(p, "is_draft", False)
-        and getattr(p, "hidden_by_admin_at", None) is None  # MEH-3926
-    ]
-    diet = {
-        tag: any(bool(getattr(p, column, False)) for p in products)
-        for tag, column in (
-            ("gluten_free", "is_gluten_free"),
-            ("lactose_free", "is_lactose_free"),
-            ("no_added_sugar", "is_no_added_sugar"),
-            ("vegan", "is_vegan"),
-            ("vegetarian", "is_vegetarian"),
-        )
-    }
-    # A vegan product is a vegetarian one too (MEH-1438).
-    diet["vegetarian"] = diet["vegetarian"] or diet["vegan"]
+    products = _listed_products(producer)
     created_at = getattr(producer, "created_at", None)
     return {
         "id": str(producer.id),
@@ -439,7 +448,7 @@ def build_search_document(producer: Any) -> dict[str, Any]:
             for c in getattr(producer, "categories", None) or []
         ),
         "products": _sorted_unique(p.name for p in products),
-        "diet": sorted(tag for tag, on in diet.items() if on),
+        "diet": _diet_tags(products),
         "kashrut_badges": _sorted_unique(getattr(producer, "kashrut_badges", None)),
         "kashrut_verified": getattr(producer, "kashrut_verified_at", None) is not None,
         "kashrut_expires_at": _isoformat_or_none(

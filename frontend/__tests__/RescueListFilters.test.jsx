@@ -35,15 +35,18 @@ vi.mock("@/lib/use-israel-today", async (importOriginal) => {
 vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmit, onClear }) => (
   <div>
     <input data-testid="rescue-city-draft" value={value} onChange={(e) => onChange(e.target.value)} />
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     <button type="button" data-testid="rescue-city-suggestion" onClick={() => {
       onChange("חיפה");
       onSubmit("חיפה");
     }}>חיפה</button>
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     <button type="button" data-testid="rescue-city-clear" onClick={() => { onChange(""); onClear(); }}>ניקוי יעד</button>
   </div>
 ) }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
+    // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
     </a>
@@ -239,6 +242,19 @@ describe("shared mobile Rescue toolbar", () => {
     fireEvent.click(within(reopened).getByRole("button", { name: he.modals.location.clear_location }));
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     expect(trigger.textContent).toBe(he.home.location.choose_locality);
+  });
+  // MEH-3080 (Sapir 23/12): the header's city button offers the saved city, as on the other lists.
+  it("hands the header the saved city, and one tap filters by it", async () => {
+    localStorage.setItem("user_city", "חיפה");
+    fetchOffers.mockResolvedValue(MANY);
+    function Offer() {
+      const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
+      return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
+    }
+    render(<><Offer /><RescueList /></>);
+    fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    localStorage.removeItem("user_city");
   });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);

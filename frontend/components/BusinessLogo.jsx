@@ -14,8 +14,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 // Twice the largest size it is drawn at, for a sharp circle on a 2× screen.
 const LOGO_PX = 160;
 
-/** @param {{ url?: string | null, size?: number, className?: string }} props */
-export default function BusinessLogo({ url, size = 56, className = "" }) {
+/** @param {{ url?: string | null, size?: number, className?: string, loading?: "lazy" }} props */
+export default function BusinessLogo({ url, size = 56, className = "", loading }) {
   if (!url) return null;
   return (
     <Avatar
@@ -23,6 +23,7 @@ export default function BusinessLogo({ url, size = 56, className = "" }) {
       size={size}
       fit="contain"
       decorative
+      loading={loading}
       className={`bg-surface border border-border ${className}`}
       data-testid="business-logo"
     />

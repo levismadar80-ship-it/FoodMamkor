@@ -11,11 +11,6 @@ import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
 // verbatim. Double-geresh (התשכ״ח, אביב–יפו en-dash) intact in
@@ -120,6 +115,10 @@ function renderBody(id, t, pricingValues) {
             {t("sections.verified.verified_badge_title")}
           </h3>
           <p className="mb-3">{t("sections.verified.verified_badge_body")}</p>
+          <h3 className="font-semibold text-text mt-4 mb-2">
+            {t("sections.verified.certificates_title")}
+          </h3>
+          <p className="mb-3">{t("sections.verified.certificates_body")}</p>
           <h3 className="font-semibold text-text mt-4 mb-2">
             {t("sections.verified.declared_title")}
           </h3>

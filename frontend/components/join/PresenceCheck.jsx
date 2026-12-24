@@ -4,11 +4,11 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           up to twelve tap questions one per screen (lib/presence-flow.js
+ *           up to thirteen tap questions one per screen (lib/presence-flow.js
  *           skips those already answered), then the result (PresenceResult).
  *           The answers stay on this device; only a website link or a
  *           screenshot she chose to give is sent, to be read (PresenceOpening).
- * Touches:  PostHog only (`presence_check_completed`, through trackEvent,
+ * Touches:  PostHog only (`presence_check_answered`, `presence_check_completed`, through trackEvent,
  *           which sends nothing without cookie consent); localStorage through
  *           lib/presence-saved.js (an unfinished check, the last score).
  * Does NOT: score (lib/presence-check.js does). The intro is
@@ -141,7 +141,15 @@ export default function PresenceCheck() {
   const [step, setStep] = useState(INTRO);
   // Sapir 22/12: each question is a history entry, so the phone's own Back
   // returns to the previous question instead of leaving the check.
-  const stepTo = useHistoryStep({ key: "q", step, setStep });
+  const moveTo = useHistoryStep({ key: "q", step, setStep });
+  // Every button here can be tapped scrolled down (the opening screen is longer
+  // than a phone), so the next screen starts from its top. Scroll before the
+  // move: the entry being left keeps its scroll, and Back would restore it.
+  /** @param {number} next */
+  const stepTo = (next) => {
+    window.scrollTo({ top: 0 });
+    moveTo(next);
+  };
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const t = useTranslations("presence_check");
   // What the opening screen gave (MEH-4407 prefill); kept for Back to it.
@@ -170,11 +178,11 @@ export default function PresenceCheck() {
 
   /** @param {Record<string, string>} all */
   const finish = (all) => {
-    const { score, band } = scorePresence(all);
+    const { score, band, gaps } = scorePresence(all);
     setFinished(all);
     if (!scored.current) setPrevious(readScore());
     scored.current = true;
-    saveScore(score);
+    saveScore(score, gaps.map((g) => g.question));
     clearProgress();
     trackEvent("presence_check_completed", { score, band, prefilled: Object.keys(suggested).length });
   };
@@ -185,6 +193,8 @@ export default function PresenceCheck() {
     // and send the completion event twice.
     if (answeredStep.current === step) return;
     answeredStep.current = step;
+    // Which question, never the answer: shows where owners stop (MEH-4407).
+    trackEvent("presence_check_answered", { question: questionId });
     const next = { ...answers, [questionId]: answerId };
     setAnswers(next);
     const known = settledAnswers({ places, suggested }, next);
@@ -200,7 +210,6 @@ export default function PresenceCheck() {
     // Back from the result to change an answer: that check was finished, not left in the middle.
     if (nextStep < QUESTIONS.length && !scored.current) saveProgress({ step: nextStep, answers: next, start });
     stepTo(nextStep);
-    window.scrollTo({ top: 0 });
   };
 
   const restart = () => {
@@ -208,7 +217,6 @@ export default function PresenceCheck() {
     setStart(null);
     scored.current = false;
     stepTo(0);
-    window.scrollTo({ top: 0 });
   };
 
   /** @param {Start} given */

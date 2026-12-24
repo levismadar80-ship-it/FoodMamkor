@@ -142,7 +142,7 @@ const A11Y_FEATURE_KEYS = Object.keys(A11Y_HE.sections.features).filter((k) => k
 /**
  * Footer copyright-bar utility links (Footer.jsx utility list). Hrefs are page
  * decisions; labels come from the copy. Row 9 names four of these — מדיניות /
- * תנאי / נגישות / קשר — the page renders a fifth (`login`) today; asserted as
+ * תנאי / נגישות / קשר — the page renders `login` and `help` too; asserted as
  * rendered, drift recorded in docs/qa/conversion-progress.md.
  */
 const FOOTER_UTILITY = [
@@ -150,9 +150,11 @@ const FOOTER_UTILITY = [
   { key: "terms", href: "/terms" },
   { key: "privacy_short", href: "/privacy" },
   { key: "accessibility", href: "/accessibility" },
+  // The help page beside «צרו קשר»: both answer «I need help» (Refs MEH-4467).
+  { key: "help", href: "/help" },
   { key: "contact", href: "/contact" },
   // «המליצו על בית עסק» (MEH-2633) left this row for the «גלו» column on
-  // 13/11 (Sapir): the row is legal links + contact only. The count assertion
+  // 13/11 (Sapir): the row is legal links, help and contact only. The count assertion
   // below is what catches a link added back here.
 ] as const;
 
@@ -382,8 +384,8 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
 test.describe("manual › footer legal links (LEGAL)", () => {
   // MT:LEGAL:9 — Footer — גללי למטה — 4 לינקים: מדיניות / תנאי / נגישות / קשר.
   //   Asserted on /privacy (the footer is site-wide; FooterSlot.jsx only swaps it
-  //   on /map and the dashboard). The page renders FIVE utility links today —
-  //   the four the row names plus «כניסה לחשבון» — and «קשר» resolves to
+  //   on /map and the dashboard). The page renders SIX utility links today —
+  //   the four the row names plus «כניסה לחשבון» and «מרכז העזרה» — and «קשר» resolves to
   //   `/contact` (MEH-2832; it was `/about#contact` under MEH-1312). Asserted as rendered.
   test("copyright bar: the utility list carries every legal link with its locked label and href", async ({ page }) => {
     await gotoLegal(page, "privacy-page", "/privacy");

@@ -26,6 +26,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
+import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt";
 import api from "@/lib/api";
 import { useHydrated } from "@/lib/use-client-store";
 import { requestPushPermission, subscribeToPush } from "@/lib/push";
@@ -140,6 +141,7 @@ export default function OrdersPushRow() {
   const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
 
   const reading = on === null && !unavailable && !readFailed;
+  const iosTab = useIosBrowserTab();
 
   return (
     <div className="space-y-1" data-testid="orders-push-row" aria-busy={reading}>
@@ -163,6 +165,11 @@ export default function OrdersPushRow() {
       {unavailable && (
         <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
           {t("push_unavailable")}
+        </p>
+      )}
+      {unavailable && iosTab && (
+        <p className="text-sm text-fg-muted" data-testid="orders-push-ios-steps">
+          <IosAddToHomeSteps />
         </p>
       )}
       {failed && <InlineMessage tone="error">{t("push_save_error")}</InlineMessage>}

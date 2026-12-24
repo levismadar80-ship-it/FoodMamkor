@@ -205,10 +205,10 @@ def _email_copy(
     subject = f"{producer_name} מגיעים עכשיו גם ל{city}"
     body = (
         f"היי,\n\n"
-        f"ביקשתם שנעדכן כש{producer_name} יגיעו ל{city} — וזה קרה. "
+        f"ביקשתם שנעדכן כש{producer_name} יגיעו ל{city}, וזה קרה. "
         f"עכשיו אפשר להזמין:\n{_producer_url(producer_id)}\n\n"
         f"לא רוצים עדכונים על המשלוחים האלה? {_unsubscribe_url(entry_id)}\n"
-        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
     return subject, body
 
@@ -265,7 +265,13 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         try:
             # MEH-2952: is_business() above already drops a test row; the
             # flag is the send layer's own guard for the same rule.
-            send_email(entry.email, subject, body, test_cause=bool(producer.is_test))  # type: ignore[arg-type]
+            send_email(
+                entry.email,  # type: ignore[arg-type]
+                subject,
+                body,
+                test_cause=bool(producer.is_test),
+                kind="delivery_city_opened",
+            )
         except Exception as exc:  # noqa: BLE001 — defence only; see docstring
             logger.warning(
                 "delivery_waitlist: send failed for entry %s: %s", entry.id, exc
@@ -294,7 +300,7 @@ def _host_confirm_copy(
         f"אם זה אתם, אשרו בלחיצה, והמייל שלכם יועבר ל{producer_name} "
         f"כדי לתאם איתכם. אם לא ביקשתם, אפשר להתעלם מהמייל הזה.\n\n"
         f"מאשרים, אפשר להעביר: {_host_confirm_url(entry_id)}\n\n"
-        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
     return subject, body
 
@@ -314,7 +320,9 @@ def send_host_confirmation(
     subject, body = _host_confirm_copy(producer_name, city, entry_id)
     # MEH-2952: `test_cause` — the business or the signed-in visitor is a
     # seeded test row.
-    send_email(email, subject, body, test_cause=test_cause)
+    send_email(
+        email, subject, body, test_cause=test_cause, kind="delivery_host_confirm"
+    )
 
 
 HostConfirmVerdict = Literal["send", "already_sent", "limit_reached"]

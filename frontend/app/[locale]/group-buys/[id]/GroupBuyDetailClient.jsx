@@ -62,6 +62,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
 import PageTitle from "@/components/ui/PageTitle";
+import { useCityLabel } from "@/lib/place-names-context";
 const QTY_MAX = 100;
 const HTTP_NOT_FOUND = 404;
 
@@ -106,6 +107,7 @@ function clearDraftQuantity(gbId) {
 export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
+  const cityLabel = useCityLabel();
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
   // MEH-2827 PR 7: the price-tile labels the owner's form already uses, and
@@ -341,7 +343,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
   const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, addressLine(place.address, place.city)].filter(Boolean).join(" — ");
+  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
   if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
   const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
   const whereMap = placePin
@@ -375,7 +377,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // Instagram, Facebook… are inside it) — no WhatsApp-only link. The text is
   // the existing share_text minus its URL line; the URL goes ONLY as `url`, so
   // iOS shares a link card instead of a text blob.
-  const shareText = t("share_text", { title: gb.title, city: gb.city || t("share_default_region"), id })
+  const shareText = t("share_text", { title: gb.title, city: cityLabel(gb.city) || t("share_default_region"), id })
     .split("\n")
     .filter((line) => !/^https?:\/\//.test(line.trim()))
     .join("\n");
@@ -627,7 +629,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </div>
 
             <div className="mt-5">
-              <p className="text-sm text-fg-muted">{gb.city}</p>
+              <p className="text-sm text-fg-muted">{cityLabel(gb.city)}</p>
               <PageTitle kind="page" className="mt-1">{gb.title}</PageTitle>
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}

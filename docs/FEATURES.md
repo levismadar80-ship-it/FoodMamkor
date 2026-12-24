@@ -47,17 +47,17 @@ left in v1" vs "what's planned for v2".
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
 | `/p/[slug]` | Redirect stub to `/[slug]`, noindex |
 | `/business-gone` | Shown (via middleware rewrite) for a deleted business URL |
-| `/events` | Events hub tab: markets, farm days, workshops; date chips |
+| `/events` | Events hub tab: markets, farm days, workshops; date chips. With no events, or one or two and no filter, businesses to buy from on the spot follow (from 3 up) |
 | `/events/[id]` | Event page: details, add to calendar (ICS), registration |
-| `/experiences` | Community experiences / workshops hub tab |
+| `/experiences` | Community experiences / workshops hub tab. Empty: the owner's add button, then businesses to visit (these also follow one or two experiences) |
 | `/experiences/[id]` | Experience page |
-| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window |
+| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window. No bags: the alert line, then businesses to visit |
 | `/rescue/[offerId]` | One surprise bag: price vs worth, pickup window, map, what is usually inside, allergens, how pickup works, cancellation, reserve (MEH-3586) |
-| `/group-buys` | Group buys hub tab: join a group, progress to target |
+| `/group-buys` | Group buys hub tab: join a group, progress to target. No groups: the alert line, then «עכשיו בעונה» businesses |
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
-| `/categories` | All categories under their six department groups, tiles with a business count (MEH-4615) |
+| `/categories` | All categories in one grid, tiles with a business count (MEH-4615) |
 
 ### Visitors — account
 
@@ -70,10 +70,11 @@ left in v1" vs "what's planned for v2".
 | `/verify-email` | Email verification landing |
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags) |
-| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex |
+| `/favorites/shared/[token]` | MEH-4783: the live, view-only list of businesses behind a shared favourites link; no sign-in, no owner name, noindex |
+| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
 | `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
-| `/messages` | Messages between visitors and businesses |
+| `/messages` | Redirect to the shopper FAQ on `/about#faq`; the site has no inbox (23/12/2026) |
 | `/settings` | Profile, security, notifications, delete account |
 | `/registration/[token]` | Cancel an event registration from the confirmation email (noindex) |
 | `/newsletter/confirm` | Newsletter double opt-in: the link in the confirm email lands here (MEH-3300, #4636) |
@@ -101,7 +102,7 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 12 questions, a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
+| `/join/check` | Free presence check for business owners: 13 questions, a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
@@ -173,6 +174,7 @@ left in v1" vs "what's planned for v2".
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
 | `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server, plus sections for the customer and business-owner servers (linked from the footer); the documentation URL the connector directories link to (MEH-2109) |
+| `/help` | Help: questions of customers and of businesses in one place, with a search that also covers the owner guides |
 
 ### Admin (`/admin`, admin role only)
 
@@ -181,6 +183,7 @@ left in v1" vs "what's planned for v2".
 | `/admin` | Admin dashboard: pending queue counts, stats, health |
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180) |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
+| `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404) |
 | `/admin/copy` | Site copy: every string in `he.json` by group, with the screens that read it, search and a screen filter; read only (MEH-3672) |
 | `/admin/ai-visibility` | AI-visibility test: start a run of customer questions in Gemini and Claude for up to 10 businesses, follow its status and the month's calls against the hard limits |
 | `/admin/producers` | Businesses: search, approve, request changes, edit |
@@ -268,7 +271,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Producer dashboard (`/producer/dashboard`) — availability + favorites + quick links | `frontend/app/[locale]/producer/dashboard/page.js` |
 | ✅ | v1 | Toggle "available today" | `backend/app/routers/producer_me.py` |
 | ✅ | v1 | Add event from dashboard | `frontend/app/[locale]/producer/dashboard/events/new/page.js` |
-| ✅ | v1.5.1 | «מה חדש» for business owners (MEH-3200): a top card on the dashboard home while the newest release is unseen, a fixed row above «צריכים עזרה?», and an archive page; plus a one-time welcome card for a business ≤ 30 days old (its «שאלה?» line opens the shared support sheet — WhatsApp · email · form, `frontend/components/SupportContactSheet.jsx`, MEH-3720). Part 2: a «חדש» pill on a new «כלים» tile + a dot on the tab for 14 days, and once-only first-moment cards (first review / WhatsApp click / 100 views / first follower). Seen state in localStorage | `frontend/lib/whats-new.js`, `frontend/components/producer/WhatsNew*.jsx`, `frontend/app/[locale]/producer/dashboard/whats-new/page.js` |
+| ✅ | v1.5.1 | «מה חדש» for business owners (MEH-3200): a top card on the dashboard home while the newest release is unseen, a fixed row above «צריכים עזרה?», and an archive page (the three newest updates with a title and a link to the tool, the rest folded by month and grouped by area; the card shows three lines and a link to all, MEH-4467); plus a one-time welcome card for a business ≤ 30 days old (its «שאלה?» line opens the shared support sheet — WhatsApp · email · form, `frontend/components/SupportContactSheet.jsx`, MEH-3720). Part 2: a «חדש» pill on a new «כלים» tile + a dot on the tab for 14 days, and once-only first-moment cards (first review / WhatsApp click / 100 views / first follower). Seen state in localStorage | `frontend/lib/whats-new.js`, `frontend/components/producer/WhatsNew*.jsx`, `frontend/app/[locale]/producer/dashboard/whats-new/page.js` |
 | ❌ | v1 | Follow / unfollow producers — button removed (MEH-1363), endpoints removed (MEH-2370); interest is a favorite. `producer_followers` table dropped (MEH-2392) | — |
 
 ### Home cooks (`/neighbor`)

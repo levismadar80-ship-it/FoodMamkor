@@ -53,9 +53,18 @@ test.describe("«מתי?» discoverability (390px)", () => {
       await expect(choices.nth(i)).not.toBeChecked();
     }
     // First: above every switch, and on screen without a scroll.
-    const top = (await panel(page).getByTestId("order-date").boundingBox())!.y;
-    const firstSwitch = (await panel(page).getByRole("switch").first().boundingBox())!.y;
-    expect(top).toBeLessThan(firstSwitch);
+    // Both places are read in one step: a switch with no box at the second
+    // of two reads made the test die on null once in 375 runs (burn-in, 23/12).
+    await expect
+      .poll(() =>
+        panel(page).evaluate((el) => {
+          const when = el.querySelector('[data-testid="order-date"]');
+          const firstSwitch = el.querySelector('[role="switch"]');
+          if (!when || !firstSwitch) return "missing";
+          return when.getBoundingClientRect().y < firstSwitch.getBoundingClientRect().y ? "above" : "below";
+        }),
+      )
+      .toBe("above");
     await expect(panel(page).getByTestId("order-date")).toBeInViewport();
   });
 

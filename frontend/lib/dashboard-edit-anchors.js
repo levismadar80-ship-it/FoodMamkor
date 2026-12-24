@@ -40,6 +40,8 @@ export const ANCHOR_TO_KEY = {
   license: "license",
   // MEH-1167: kashrut-request card (badge request + cert photo + status).
   kashrut: "kashrut",
+  // MEH-4159: organic and olive-oil certificates, under the kashrut request.
+  certificates: "certificates",
   images: "images",
   // MEH-2058: LocationsEditor's own anchorId — was unregistered while the
   // now-deleted LocationCard (anchor "location", singular) sat beside it as
@@ -86,6 +88,7 @@ export const ANCHOR_TO_KEY = {
   "organizer-city": "organizerCity",
   // MEH-3035: «איך משלמים לעסק?» — in all three maps from birth (MEH-2262).
   "payment-info": "paymentInfo",
+  "faq": "faq", // MEH-3506
 };
 
 // Canonical section id per open-state key — hash aliases above scroll to the
@@ -104,10 +107,13 @@ export const KEY_TO_ANCHOR = {
   // "owner-story" (page.js:855).
   ownerStory: "owner-story",
   questions: "questions",
+  // MEH-3506: the «שאלות ותשובות» section inside the questions card.
+  faq: "faq",
   contact: "contact-channels",
   categories: "categories",
   license: "license",
   kashrut: "kashrut",
+  certificates: "certificates",
   images: "images",
   locations: "locations",
   products: "products",
@@ -151,6 +157,9 @@ export const KEY_TO_GROUP = {
   businessName: "profile",
   license: "trust",
   kashrut: "trust",
+  // MEH-4159: not a GROUP_MEMBERS entry: a certificate is an extra, so its
+  // absence never counts against the group's "{done}/{total}".
+  certificates: "trust",
   // MEH-2058: not a GROUP_MEMBERS entry (LocationsEditor was never part of
   // the hub's "{done}/{total}" count, before or after this chunk) — only
   // registered here so a #locations deep link resolves to the right group.
@@ -166,6 +175,8 @@ export const KEY_TO_GROUP = {
   // products → its own page under «כלים»).
   contact: "contact",
   questions: "contact",
+  // MEH-3506: a section of the questions card, not a card of its own.
+  faq: "contact",
   // MEH-2475: organizer-only card in the contact group (the only group she
   // shares with a business besides «profile»). Not a GROUP_MEMBERS entry —
   // her city was set at registration, so it is never an open step.
@@ -181,7 +192,8 @@ export const KEY_TO_GROUP = {
 // order window and special hours are sections of the one «שעות» card, the
 // same shape.
 export const OPEN_KEY_FOR = (key) => {
-  if (key === "license" || key === "kashrut") return "trust";
+  if (key === "license" || key === "kashrut" || key === "certificates") return "trust";
+  if (key === "faq") return "questions";
   if (key === "orderWindow" || key === "specialHours") return "hours";
   return key;
 };

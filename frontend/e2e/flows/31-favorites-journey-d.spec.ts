@@ -157,7 +157,7 @@ function favHeart(page: Page) {
 async function heartCanSave(page: Page, heart: Locator) {
   await hydrated(heart, "the business page's heart");
   await expect(
-    page.locator('button[aria-label="תפריט — יעל"]').first(),
+    page.locator('button[aria-label="תפריט של יעל"]').first(),
     "the page never learned who is signed in",
   ).toBeAttached();
 }
@@ -240,6 +240,11 @@ async function stubSignedIn(page: Page) {
  * nested `producer` for the /favorites page row (FavoriteWithProducerSchema).
  */
 async function mockFavorites(page: Page, store: FavStore) {
+  // The «שיתוף» button on /favorites asks whether a link exists. The stub token is
+  // no session the backend knows, so the real answer is a 401 and a sign-out.
+  await page.route("**/api/users/me/favorites-share", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: null }) }),
+  );
   await page.route(/\/api\/users\/me\/favorites(?:\/|\?|$)/, async (route) => {
     const req = route.request();
     const method = req.method();

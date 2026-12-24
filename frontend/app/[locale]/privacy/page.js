@@ -9,11 +9,6 @@ import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-475 PR-C4b/chunk-3: privacy policy i18n. SECTIONS-array shape
 // matches accessibility (chunk 2). Operator section (MEH-630) preserved
 // verbatim via dedicated leaf keys; double-geresh ״ + en-dash – + numeric
@@ -51,8 +46,8 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "business_billing", "messages"];
+const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "favorites_share", "registrations", "orders", "ai_connect", "payments", "business_billing", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
 // twilio was STALE (WhatsApp ships via Meta Cloud API, services/whatsapp.py);

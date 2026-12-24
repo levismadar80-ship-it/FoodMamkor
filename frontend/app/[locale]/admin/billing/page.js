@@ -15,6 +15,7 @@ import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
 import { formatAgorot } from "@/lib/money";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 
 /**
  * Module:   admin/billing/page
@@ -325,17 +326,21 @@ export default function AdminBillingPage() {
             <p>{t("billing.empty")}</p>
           </div>
         ) : (
-          <ul className="space-y-3" data-testid="admin-billing-rows">
-            {data.rows.map((/** @type {any} */ row) => (
-              <BusinessRow
-                key={row.producer_id}
-                row={row}
-                threshold={data.threshold_agorot}
-                noticesOpen={data.notices_open === true}
-                noticeDays={data.notice_days}
-              />
-            ))}
-          </ul>
+          <AdminPagedList rows={data.rows}>
+            {(shown) => (
+              <ul className="space-y-3" data-testid="admin-billing-rows">
+                {shown.map((/** @type {any} */ row) => (
+                  <BusinessRow
+                    key={row.producer_id}
+                    row={row}
+                    threshold={data.threshold_agorot}
+                    noticesOpen={data.notices_open === true}
+                    noticeDays={data.notice_days}
+                  />
+                ))}
+              </ul>
+            )}
+          </AdminPagedList>
         )}
       </section>
 

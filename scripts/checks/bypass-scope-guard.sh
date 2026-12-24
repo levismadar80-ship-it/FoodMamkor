@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a Playwright browser context sends the Vercel
+#           protection-bypass secret in extraHTTPHeaders, which hands it to
+#           every host the page loads (MEH-3607).
+#
 # bypass-scope-guard.sh — BLOCKING guard (MEH-3607) against sending the Vercel
 # protection-bypass secret to every host a page loads.
 #

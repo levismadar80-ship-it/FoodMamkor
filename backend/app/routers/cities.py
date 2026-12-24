@@ -31,11 +31,18 @@ from app.data.cities import (
     canonical_city,
     city_key,
 )
+from app.data.english_places import places_starting
 from app.database import get_db
 from app.models import DeliveryArea, Producer
 from app.models.models import City
 from app.rate_limit import limiter
-from app.schemas.cities_match import CitiesMatchIn, CitiesMatchOut
+from app.schemas.cities_match import (
+    CitiesMatchIn,
+    CitiesMatchOut,
+    CityCenterOut,
+    CityPoint,
+)
+from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
 
 router = APIRouter(tags=["cities"])
@@ -89,6 +96,8 @@ def _prefixes(clean: str) -> list[str]:
     # MEH-3867: and the stored old name of a city typed by its current one
     # («נוף הגליל» → the table's «נצרת עילית»).
     forms.update(_SEPARATOR_RUN.sub("%", a) for a in alias_sources(clean))
+    # MEH-3637: a town typed in English («Haif» → «חיפה»).
+    forms.update(_SEPARATOR_RUN.sub("%", p) for p in places_starting(clean))
     return sorted(f for f in forms if f)
 
 
@@ -155,7 +164,9 @@ def list_cities(
         # ISRAEL_CITIES, so they stay unreachable while the table is unseeded,
         # and a `%` in the query is a pattern there and a literal here. This
         # branch only runs before the official dataset is seeded.
-        static_prefixes = _direct_forms(clean) + alias_targets(clean)
+        static_prefixes = (
+            _direct_forms(clean) + alias_targets(clean) + places_starting(clean)
+        )
         static_cities = [
             # MEH-3867: compared on city_key, so a dash or a double space in
             # the query no longer misses (the same fold as the table path).
@@ -200,6 +211,23 @@ def list_cities(
         merged.remove(clean)
         merged.insert(0, clean)
     return merged[:MAX_RESULTS]
+
+
+@router.get("/cities/center", response_model=CityCenterOut)
+@limiter.limit("60/minute")
+def city_center(
+    request: Request,
+    name: str = Query(max_length=100),
+    db: Session = Depends(get_db),
+) -> CityCenterOut:
+    """MEH-2944: the town's centre, where the owner's map opens when her address
+    was not found, so she has a pin to drag. The same point `city_centroid`
+    stores for a location saved with no coordinates, so what she sees before
+    dragging is what saving without dragging gives her."""
+    found = city_centroid(db, name)
+    return CityCenterOut(
+        center=CityPoint(lat=found[0], lng=found[1]) if found else None
+    )
 
 
 def _known_cities_by_key(db: Session) -> dict[str, str]:

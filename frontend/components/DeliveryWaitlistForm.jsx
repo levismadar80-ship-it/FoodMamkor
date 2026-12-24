@@ -15,6 +15,7 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryWaitlistForm
@@ -52,6 +53,7 @@ const HOST_LINES = {
 // idle → open → (busy) → done; error keeps the form open with a message.
 export default function DeliveryWaitlistForm({ producer = null, city = "", describedBy = undefined }) {
   const t = useTranslations("group_buys.delivery.waitlist");
+  const cityLabel = useCityLabel();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const value = (city || "").trim();
@@ -122,7 +124,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             className="flex-shrink-0"
             aria-hidden="true"
           />
-          {t("done", { city: value })}
+          {t("done", { city: cityLabel(value) })}
         </p>
         {HOST_LINES[hostConfirm] && (
           <p
@@ -244,7 +246,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         data-testid="delivery-waitlist-host"
       >
         <span>
-          {t("host_label", { city: value })}
+          {t("host_label", { city: cityLabel(value) })}
           <span
             className="block text-xs text-fg-muted"
             data-testid="delivery-waitlist-host-hint"

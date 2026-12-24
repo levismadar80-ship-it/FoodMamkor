@@ -214,7 +214,7 @@ test.describe("images card", () => {
     const dt = await dataTransferWith(page, "photo.jpg", "image/jpeg");
     await zone(page).dispatchEvent("drop", { dataTransfer: dt });
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length, { message: "no PUT followed the upload" }).toBe(1);
-    expect(writes.find((w) => w.method === "PUT")!.body).toEqual({ images: [IMG, IMG2] });
+    expect(writes.find((w) => w.method === "PUT")!.body).toEqual({ images: [IMG, IMG2], seen: { images: [IMG] } });
   });
 });
 

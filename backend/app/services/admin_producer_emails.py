@@ -11,7 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
-from app.services.email_layout import frame
+from app.services.email_layout import frame, greeting_html
 from app.services.onboarding_followup import SITE_DOMAIN
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ def _rejection_reason_suffix(reason: str) -> str:
 
 # MEH-2134: LOCKED copy, approved by Sapir 20/08/2026, shipped verbatim.
 _APPROVED_COMMUNITY_BLOCK = (
-    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור — שווקים ואירועים "
+    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור: שווקים ואירועים "
     "לפני כולם, ומה חדש באתר. פעם-פעמיים בחודש, רק אנחנו כותבות שם, ואפשר "
     "לצאת בכל רגע:"
 )
@@ -56,9 +56,9 @@ _APPROVED_COMMUNITY_BLOCK = (
 # Labels only — the URL is appended on its own line beneath each, mirroring
 # the community block's `label:\n{url}` shape so all three read alike.
 _APPROVED_VIEW_PAGE_LABEL = "ככה עמוד העסק נראה ללקוחות:"
-_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים — לוח הבקרה:"
+_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים בלוח הבקרה:"
 _APPROVED_HTML_BUTTON_LABEL = "לצפייה בעמוד העסק"
-_APPROVED_HTML_DASHBOARD_LABEL = "לוח הבקרה — עדכון פרטים ומוצרים"
+_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון פרטים ומוצרים"
 
 
 def _approval_links(slug: str | None) -> tuple[str, str]:
@@ -245,10 +245,10 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
 
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
-        "היי,",
-        '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
+        f"העסק &quot;{safe_name}&quot; אושר במהמקור",
+        greeting_html("היי,")
+        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
         'margin:0 0 24px;direction:rtl;">'
-        f'העסק "{safe_name}" אושר במהמקור. '
         "עמוד העסק כבר מופיע באתר.</p>\n"
         f"{button}\n"
         '<p style="margin:0 0 24px;direction:rtl;">'
@@ -256,6 +256,7 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         'font-size:15px;text-decoration:underline;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_DASHBOARD_LABEL)}</a></p>\n"
         f"{community}\n",
+        preheader="עמוד העסק כבר מופיע באתר.",
     )
 
 
@@ -351,8 +352,9 @@ def _producer_rejected_html(
     )
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
-        f"שלום {safe_name},",
-        '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
+        f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
+        greeting_html(f"שלום {_single_line(name)},")
+        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
         'margin:0 0 24px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
         f"{reason_block}"
@@ -365,6 +367,7 @@ def _producer_rejected_html(
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
         f"{_html_escape(SITE_DOMAIN)}</p>\n",
+        preheader="תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.",
     )
 
 

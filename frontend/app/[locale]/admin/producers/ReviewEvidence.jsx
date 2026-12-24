@@ -33,6 +33,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import {
   ArrowSquareOut,
   IdentificationCard,
@@ -80,7 +81,7 @@ function EvidenceLink({ href, children }) {
     <ExternalLink
       href={href}
       newTab
-      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+      className="inline-flex min-h-touch md:min-h-0 items-center gap-1 text-xs text-primary hover:underline"
     >
       <ArrowSquareOut size={ICON} weight="bold" aria-hidden="true" />
       {children}
@@ -104,6 +105,7 @@ function Section({ icon: Icon, title, children }) {
 
 export default function ReviewEvidence({ producer }) {
   const t = useTranslations("admin.producers.review.evidence");
+  const labelOf = useBadgeCodeLabel();
   const [copied, setCopied] = useState(false);
 
   if (!producer) return null;
@@ -165,7 +167,7 @@ export default function ReviewEvidence({ producer }) {
         <Pressable
           type="button"
           onClick={copyName}
-          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          className="inline-flex min-h-touch md:min-h-0 items-center gap-1 text-xs text-primary hover:underline"
         >
           <CopyLabel copied={copied} label={t("copy_name")} copiedLabel={t("copied")} size={ICON} />
         </Pressable>
@@ -221,7 +223,7 @@ export default function ReviewEvidence({ producer }) {
               key={code}
               href={`/api/producers/${id}/kashrut-cert/${code}`}
             >
-              {t("certificate", { code })}
+              {t("certificate", { code: labelOf(code) })}
             </EvidenceLink>
           ))}
         </Section>

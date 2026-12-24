@@ -46,13 +46,14 @@ import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /** MEH-3080: how many businesses come before the trust band (one lg row). */
 const FIRST_ROW = 4;
@@ -171,6 +172,7 @@ export function HomeProducersGrid({
   afterFirstRow = null,
 }) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -307,7 +309,7 @@ export function HomeProducersGrid({
   // /producers already excluded its visible city chip for the same reason.
   const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length + Number(Boolean(filters.available_on));
   const mobileScope = cityActive
-    ? [cityActive, ...daysActive].join(" · ")
+    ? [cityLabel(cityActive), ...daysActive].join(" · ")
     : geoActive ? t("home.location.near_me") : undefined;
   const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, orderDate: filters.available_on, categoryIds: filters.category };
   const scopedListHref = discoveryListHref(transferableScope, chips);
@@ -317,7 +319,7 @@ export function HomeProducersGrid({
   const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
-    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : null),
+    locationLabel: cityLabel(cityActive) || (geoActive ? t("home.location.near_me") : null),
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length + Number(Boolean(filters.available_on)),
@@ -459,7 +461,7 @@ export function HomeProducersGrid({
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
-          scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
+          scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityLabel(cityActive) : t("home.search.delivery_scope", { city: cityLabel(cityActive) })) : undefined}
           expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
         </>}
         filter={<>
@@ -662,7 +664,7 @@ export function HomeProducersGrid({
                 {t("home.producers.day_empty_suggestion", {
                   day: daysActive.map((day) => t("home.producers.day_in", { day }))
                     .join(` ${t("home.producers.day_or")} `),
-                  city: filters.delivery_city,
+                  city: cityLabel(filters.delivery_city),
                 })}{" "}
                 <Pressable
                   type="button"
@@ -676,10 +678,9 @@ export function HomeProducersGrid({
           )}
           {!producers.length && !producersLoading && cityActive && chips.has_delivery && !chips.pickup_points && onFulfillmentChange && (
             <div className="mb-4 flex justify-center">
-              <Pressable type="button" onClick={() => onFulfillmentChange("pickup")}
-                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">
-                {t("home.location.try_pickup", { city: cityActive })}
-              </Pressable>
+              <Button variant="outlined" size="sm" onClick={() => onFulfillmentChange("pickup")}>
+                {t("home.location.try_pickup", { city: cityLabel(cityActive) })}
+              </Button>
             </div>
           )}
           {/* MEH-1487: region fallback — when a city filter returned 0 but the
@@ -694,11 +695,11 @@ export function HomeProducersGrid({
                     it is not. Cause-aware variant, region only. */}
                 {daysActive.length > 0
                   ? t("home.producers.region_fallback_header_days", {
-                      region: regionFallback.regionName,
+                      region: cityLabel(regionFallback.regionName),
                     })
                   : t("home.producers.region_fallback_header", {
-                      city: filters.delivery_city,
-                      region: regionFallback.regionName,
+                      city: cityLabel(filters.delivery_city),
+                      region: cityLabel(regionFallback.regionName),
                     })}
               </h3>
               <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
@@ -734,11 +735,11 @@ export function HomeProducersGrid({
                           <p className="text-sm text-fg-muted mt-1" data-testid="fallback-day-caption">
                             {captionDays.length > 0
                               ? t("home.producers.fallback_day_caption", {
-                                  city: filters.delivery_city,
+                                  city: cityLabel(filters.delivery_city),
                                   days: captionDays.join(" · "),
                                 })
                               : t("home.producers.fallback_day_caption_flexible", {
-                                  city: filters.delivery_city,
+                                  city: cityLabel(filters.delivery_city),
                                 })}
                           </p>
                         </>
@@ -777,7 +778,7 @@ export function HomeProducersGrid({
               ) : (
                 <Link
                   href={geoActive ? "/map" : scopedMapHref}
-                  className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
+                  className={buttonLook("primary", "lg")}
                 >
                   {t("home.producers.explore_map")}
                 </Link>

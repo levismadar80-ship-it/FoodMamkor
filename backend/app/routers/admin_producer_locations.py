@@ -28,6 +28,7 @@ from app.limits import enforce_cap
 from app.models import Producer, ProducerLocation, User
 from app.rate_limit import limiter
 from app.services import pickup_schedule  # MEH-3512
+from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.routers.producer_me import (
     ONE_PRIMARY_REQUIRED_DETAIL,
     PRIMARY_MUST_BE_BRANCH_DETAIL,
@@ -158,6 +159,9 @@ def admin_update_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected 
 ) -> ProducerLocation:
     # REUSES: producer_me_locations.py update_my_location.
     loc = _get_location_of(db, producer_id, location_id)
+    data = merge_row_edit(  # MEH-3625
+        db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
+    )
     patch = data.model_dump(exclude_unset=True)
     if "city" in patch or "label" in patch:
         _reject_same_city_without_label(

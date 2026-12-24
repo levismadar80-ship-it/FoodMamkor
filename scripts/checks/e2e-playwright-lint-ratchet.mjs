@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * Purpose:  Fail on any finding of eslint-plugin-playwright's recommended
+ *           rules in frontend/e2e (MEH-4707).
+ *
  * e2e-playwright-lint-ratchet — eslint-plugin-playwright's recommended rules
  * hold in frontend/e2e with zero findings (MEH-4707).
  *
@@ -38,9 +41,9 @@
  *
  * A NULL RESULT IS NOT A PASS
  * ---------------------------
- * Each run first lints four snippets that break a gated rule on purpose
+ * Each run first lints five snippets that break a gated rule on purpose
  * (a wait, a force option, a test with no expect, a sticky click with no
- * visibility wait) and requires ESLint to
+ * visibility wait, a bare mouse.wheel) and requires ESLint to
  * report each (the control), and fails if it linted fewer than MIN_FILES
  * files: a dead ESLint prints the same zero as a clean tree.
  *
@@ -125,6 +128,8 @@ function runEslint(targets) {
 export const CONTROL_FILE = "e2e/__lint-ratchet-control__.spec.ts";
 /** The house rule of eslint-rules/e2e-sticky.mjs (MEH-3880). */
 export const STICKY_RULE = "e2e-sticky/visible-before-click";
+/** MEH-4781: `mouse.wheel` throws in mobile WebKit. */
+export const WHEEL_RULE = "e2e-sticky/no-bare-wheel";
 /** PR #6576's shape: scroll, then click the sticky header's location button; `before` goes between the two. */
 export function stickySnippet(before) {
   return 'import { test, expect } from "@playwright/test";\ntest("c", async ({ page }) => {\n' +
@@ -137,6 +142,7 @@ export const CONTROLS = [
   { rule: "playwright/no-force-option", source: 'import { test, expect } from "@playwright/test";\ntest("c", async ({ page }) => {\n  await page.locator("a").click({ force: true });\n  await expect(page).toHaveTitle(/x/);\n});\n' },
   { rule: "playwright/expect-expect", source: 'import { test } from "@playwright/test";\ntest("c", async ({ page }) => {\n  await page.goto("/");\n});\n' },
   { rule: STICKY_RULE, source: stickySnippet("") },
+  { rule: WHEEL_RULE, source: stickySnippet("") },
 ];
 
 function lintStdin(source) {
@@ -192,6 +198,7 @@ async function selfTest() {
   check("sticky: a hard `await expect(place).toBeInViewport()` before the click is green", sticky("  await expect(place).toBeInViewport();\n") === 0);
   check("sticky: a `.not.toBeInViewport()` is not a wait", sticky("  await expect(place).not.toBeInViewport();\n") === 1);
   check("sticky: a wait on another locator is not this one's", sticky('  await expect(page.getByTestId("x")).toBeInViewport();\n') === 1);
+  check("sticky: a wait followed by a scrollPage() is void", sticky("  await expect(place).toBeInViewport();\n  await scrollPage(page, 300);\n") === 1);
   check("sticky: a wait followed by a scroll is void", sticky("  await expect(place).toBeInViewport();\n  await page.mouse.wheel(0, 300);\n") === 1);
   // PR #6794 review: four shapes the first version passed wrongly. The wait counts only when it is an
   // awaited statement of its own in the click's block, on the click's own locator, with no scroll after it.

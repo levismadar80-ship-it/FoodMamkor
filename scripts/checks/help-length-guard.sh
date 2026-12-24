@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Module:   help-length-guard
+# Purpose:  A NEW explanation longer than 14 words printed on a working screen
+#           (owner dashboard, admin, forms) instead of behind a «?». The logic
+#           and its self-test live in lib/help_length.py.
+# History:  MEH-4237 follow-up (Sapir 23/12/2026: «איך תמנע מזה לקרות שוב»).
+#
+# USAGE
+#   bash scripts/checks/help-length-guard.sh                    # self-test, then the gate
+#   bash scripts/checks/help-length-guard.sh --update-baseline  # shrink; refuses new lines without --accept-new
+#   bash scripts/checks/help-length-guard.sh --self-test        # fixtures only
+set -uo pipefail
+PY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/help_length.py"
+if [ "$#" -eq 0 ]; then
+  python3 "$PY" --self-test || exit 1
+fi
+exec python3 "$PY" "$@"

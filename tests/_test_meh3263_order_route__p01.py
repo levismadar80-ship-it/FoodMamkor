@@ -60,6 +60,7 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post(
             "/product-orders/phone-code", json={"producer_id": shop.id, "phone": PHONE}
         ),
+        client.post("/product-orders/phone-known", json={"phone": PHONE}),  # MEH-3684
         client.post(
             "/product-orders",
             json=valid_order_payload(shop, "2026-11-20T10:00:00Z", "123456"),

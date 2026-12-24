@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
       location: "מיקום או אזורי משלוח",
       email_verified: "אישור כתובת האימייל",
       // auth.verify (the site's own resend wording, MEH-3657)
-      sent: "✓ נשלח!",
+      sent: "✓ נשלח",
     };
     const raw = flat[key] ?? key;
     return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
@@ -291,7 +291,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(screen.getByTestId("completeness-open-details")).toHaveTextContent("פרטי העסק");
   });
 
-  it("email not confirmed (MEH-3660) → a 5th row, last; open once the rest is done, with a resend button", async () => {
+  it("email not confirmed (MEH-3660) → a 5th row, last and open, with a resend button", async () => {
     post.mockResolvedValue({});
     render(<ProfileCompletenessCard producer={{ ...draft, owner_email_verified: false }} />);
     expect(counter()).toBe("4 מתוך 5");
@@ -299,7 +299,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(keys.at(-1)).toBe("completeness-open-email_verified");
     fireEvent.click(screen.getByTestId("completeness-email-resend"));
     expect(post).toHaveBeenCalledWith("/auth/resend-verify");
-    expect(await screen.findByTestId("completeness-email-sent")).toHaveTextContent("✓ נשלח!");
+    expect(await screen.findByTestId("completeness-email-sent")).toHaveTextContent("✓ נשלח");
   });
 
   it("a failed resend shows why and keeps the button, so a second try sends again", async () => {
@@ -315,11 +315,11 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  it("email row with other rows missing → listed but closed; the first missing row is the open one", () => {
+  it("email row with other rows missing → open too: right after sign-up it is where the email is sent again", () => {
     render(<ProfileCompletenessCard producer={{ ...draft, images: [], owner_email_verified: false }} />);
     expect(counter()).toBe("3 מתוך 5");
-    expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image"]);
-    expect(screen.getByTestId("completeness-row-email_verified").dataset.done).toBe("false");
+    expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image", "completeness-open-email_verified"]);
+    expect(screen.getByTestId("completeness-email-resend")).toBeInTheDocument();
   });
 
   it("email confirmed (or Google signup) → no email row at all", () => {

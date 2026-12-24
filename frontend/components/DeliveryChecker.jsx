@@ -2,6 +2,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
@@ -16,10 +17,12 @@ import CitySearch from "@/components/CitySearch";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { locateCity, useCanLocate } from "@/lib/locate-city";
-import { readUserCity, useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- the offer sits in a row whose height is already held, so nothing below it moves
+import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryChecker
@@ -44,6 +47,8 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
  *           MEH-4017: «המיקום שלי» fills the city from the device location
  *           (lib/locate-city.js, shared with LocationModal) — Sapir 29/11
  *           lifts MEH-1536's «no geolocation» guard for this one button.
+ *           MEH-3080: the city of an earlier visit is one tap away («חיפה?»,
+ *           beside «המיקום שלי»); offered, never checked by itself (MEH-3857).
  */
 
 // MEH-1536: exact-city matching only — trimmed + case-insensitive. NO fuzzy
@@ -132,6 +137,7 @@ export default function DeliveryChecker({
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -167,6 +173,23 @@ export default function DeliveryChecker({
   const rememberFirstCity = (picked) => {
     if (!readUserCity()) saveCity(picked);
   };
+  const savedCity = useUserCityInRender();
+  const resultRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const checkSavedCity = () => {
+    requestRef.current += 1; // a location answer on its way must not replace this one
+    // Drawn before the lines below: they need the answer's real height.
+    flushSync(() => {
+      setLocating(false);
+      setGeoError("");
+      setCity(savedCity ?? "");
+      setChecked(savedCity ?? "");
+    });
+    // The button leaves with the tap; keep the keyboard's place on the answer,
+    // and lift it out from under the phone's fixed bottom bar (the page's
+    // scroll-padding knows that bar). No scroll when it is already in view.
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: "nearest" });
+  };
   const locateMe = async () => {
     const request = ++requestRef.current;
     setGeoError("");
@@ -199,7 +222,7 @@ export default function DeliveryChecker({
   return (
     // MEH-2592 C: a soft green band instead of a bordered card, a round field
     // (CitySearch's `pill`), and the label as the band's heading.
-    <div className="mb-6 rounded-lg bg-green-50 p-3.5" data-testid="delivery-checker">
+    <div className="mb-4 rounded-lg bg-green-50 p-3.5" data-testid="delivery-checker">
       <div
         data-testid="delivery-checker-input"
         className="[&_label]:text-base [&_label]:font-bold [&_label]:mb-2"
@@ -229,33 +252,52 @@ export default function DeliveryChecker({
         {/* MEH-4452: the server cannot know whether the browser can locate, so
             the button's place is held, unseen, until it can tell. Mounted only
             after hydration, it pushed the rest of the business page down 48px. */}
-        {geoAvailable ? (
-          <Button
-            variant="text"
-            size="sm"
-            onClick={locateMe}
-            loading={locating}
-            leadingIcon={<LocateMeIcon size={16} weight="bold" />}
-            className="mt-1 -ms-3"
-            data-testid="delivery-checker-locate"
-          >
-            {locating ? tGeo("geo_loading") : t("checker.my_location")}
-          </Button>
-        ) : (
-          <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">
-            <Button variant="text" size="sm" className="mt-1 -ms-3" tabIndex={-1}>
+        <div className="mt-1 flex items-center gap-2">
+          {geoAvailable ? (
+            <Button
+              variant="text"
+              size="sm"
+              onClick={locateMe}
+              loading={locating} loadingText={tGeo("geo_loading")}
+              leadingIcon={<LocateMeIcon size={16} weight="bold" />}
+              className="shrink-0 -ms-3"
+              data-testid="delivery-checker-locate"
+            >
               {t("checker.my_location")}
             </Button>
-          </div>
-        )}
+          ) : (
+            <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">
+              <Button variant="text" size="sm" className="shrink-0 -ms-3" tabIndex={-1}>
+                {t("checker.my_location")}
+              </Button>
+            </div>
+          )}
+          {savedCity && !city && (
+            <Button
+              variant="outlined"
+              size="sm"
+              onClick={checkSavedCity}
+              aria-label={tGeo("use_saved_city", { city: cityLabel(savedCity) })}
+              className="min-w-0"
+              data-testid="delivery-checker-saved-city"
+            >
+              <span className="flex min-w-0">
+                <span className="truncate">{cityLabel(savedCity)}</span>
+                <span className="shrink-0">?</span>
+              </span>
+            </Button>
+          )}
+        </div>
         {geoError && <InlineMessage tone="error" className="mt-1">{geoError}</InlineMessage>}
       </div>
 
       {/* aria-live so a screen-reader hears the verdict without moving focus.
           Always mounted (an element that appears cannot be announced reliably). */}
       <div
+        ref={resultRef}
+        tabIndex={-1}
         aria-live="polite"
-        className="mt-2.5 empty:mt-0"
+        className="mt-2.5 empty:mt-0 rounded-lg outline-none focus-ring"
         data-testid="delivery-checker-result"
         data-result={result?.status ?? "none"}
       >
@@ -272,7 +314,7 @@ export default function DeliveryChecker({
               ) : (
                 <XCircle size={18} className="text-fg-muted" aria-hidden="true" />
               )}
-              {t(VERDICT_KEY[result.status], { city: result.city })}
+              {t(VERDICT_KEY[result.status], { city: cityLabel(result.city) })}
             </p>
             {(day || price) && (
               <p className="mt-0.5 text-sm text-fg-muted ms-6">

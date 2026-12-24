@@ -43,7 +43,7 @@ vi.mock("next-intl", () => {
     // he.json:search.offer_scope — the group-buys scope.
     "search.offer_scope.groups_label": "חיפוש בקבוצות רכישה",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
-    "nav.footer.brand_aria": "מהמקור — דף הבית",
+    "nav.footer.brand_aria": "מהמקור, דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
     "nav.lang_switch_to_en": "Switch to English",
     "nav.add_business": "הוסיפו את העסק שלך",
@@ -54,7 +54,7 @@ vi.mock("next-intl", () => {
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
-    "account.menu.aria": "תפריט — {name}",
+    "account.menu.aria": "תפריט של {name}",
   };
   return {
     useLocale: () => "he",
@@ -169,7 +169,7 @@ describe("Header", () => {
   describe("logo link name (MEH-3412)", () => {
     it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
-      const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+      const link = screen.getByRole("link", { name: "מהמקור, דף הבית" });
       expect(link).toHaveAttribute("href", "/");
       // MEH-3080: the lockup is live text now (no image); it stays hidden from
       // the accessibility tree so the link's name is said once.
@@ -182,7 +182,7 @@ describe("Header", () => {
   it("uses one compact brand link on mobile home and public routes", () => {
     pathnameRef.current = "/";
     const { rerender } = render(<Header />);
-    const links = screen.getAllByRole("link", { name: "מהמקור — דף הבית" });
+    const links = screen.getAllByRole("link", { name: "מהמקור, דף הבית" });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveClass("w-touch");
     const symbol = screen.getByTestId("header-home-mobile-symbol");
@@ -223,6 +223,26 @@ describe("Header", () => {
     expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
   });
 
+  it("offers the page's saved city in the phone bar, and one tap applies it (MEH-3080)", () => {
+    pathnameRef.current = "/events";
+    const onPick = vi.fn();
+    const onLocation = vi.fn();
+    function PageToolbar({ city = null }) {
+      useMobileDiscoveryToolbar({ route: "/events", locationLabel: city, onLocation, savedCity: { city: "חיפה", ready: true, onPick } });
+      return null;
+    }
+    const { rerender } = render(<Header />);
+    // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
+    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality")).toHaveAttribute("data-saved-city-off");
+    rerender(<><Header /><PageToolbar /></>);
+    expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
+    fireEvent.click(screen.getByTestId("header-discovery-location"));
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
+    expect(onLocation).not.toHaveBeenCalled();
+    rerender(<><Header /><PageToolbar city="עכו" /></>);
+    expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^עכו$/);
+  });
+
   it("renders the business assistant button once, for every width", () => {
     // MEH-3080 review: it was rendered twice (one copy per breakpoint).
     pathnameRef.current = "/producer/1";
@@ -251,6 +271,19 @@ describe("Header", () => {
         const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
         expect(button).toMatch(/\sdisabled=""/);
       }
+    });
+
+    it.each(["/help", "/producer/dashboard", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
+      pathnameRef.current = path;
+      render(<><Header /><main><input type="search" aria-label="חיפוש בשאלות" /></main></>);
+      expect(screen.queryByTestId("header-search-mobile")).toBeNull();
+      const desktop = screen.getByTestId("header-search");
+      expect(desktop).toHaveClass("invisible");
+      expect(desktop).toHaveAttribute("aria-hidden", "true");
+      expect(desktop).toHaveAttribute("tabindex", "-1");
+      fireEvent.keyDown(document, { key: "/" });
+      expect(screen.getByRole("searchbox")).toHaveFocus();
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
     });
 
     it("off /producers, desktop and mobile search open the search sheet", async () => {
@@ -382,9 +415,10 @@ describe("Header", () => {
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
-        // Home draws its own bar (HomeHero); every other page has one, 44px high.
+        // Home draws its own bar (HomeHero); the owner's home has its
+        // own field (lib/page-search.js); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
-        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(path === "/" ? [] : [true]);
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/producer/dashboard"].includes(path) ? [] : [true]);
       },
     );
 
@@ -491,7 +525,7 @@ describe("Header", () => {
 
     it("renders the avatar button with the user's first initial", () => {
       render(<Header />);
-      const avatarBtn = screen.getByLabelText("תפריט — דנה");
+      const avatarBtn = screen.getByLabelText("תפריט של דנה");
       expect(avatarBtn).toBeInTheDocument();
       expect(avatarBtn.textContent).toContain("ד");
     });
@@ -504,7 +538,7 @@ describe("Header", () => {
 
     it("opens the dropdown on avatar click with favorites / settings / logout items", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.getByRole("menu")).toBeInTheDocument();
       expect(screen.getByText("מועדפים")).toBeInTheDocument();
       expect(screen.getByText("הגדרות")).toBeInTheDocument();
@@ -517,7 +551,7 @@ describe("Header", () => {
     // order is מועדפים → הגדרות. settings lands on plain /settings.
     it("consumer menu = favorites → settings → logout, links resolve", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.queryByText("צפייה בדף")).toBeNull();
       const favoritesLink = screen.getByText("מועדפים").closest("a");
       expect(favoritesLink.getAttribute("href")).toBe("/favorites");
@@ -530,14 +564,14 @@ describe("Header", () => {
 
     it("hides producer/admin items for plain consumers", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       expect(screen.queryByText("לוח הבקרה שלי")).toBeNull();
       expect(screen.queryByText("ממשק אדמין")).toBeNull();
     });
 
     it("התנתקות calls auth.logout and closes the dropdown", () => {
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — דנה"));
+      fireEvent.click(screen.getByLabelText("תפריט של דנה"));
       fireEvent.click(screen.getByText("התנתקות"));
       expect(mockLogout).toHaveBeenCalled();
       expect(screen.queryByRole("menu")).toBeNull();
@@ -551,7 +585,7 @@ describe("Header", () => {
     it.each(["draft", "pending", undefined])("producer with status %s: «צפייה בדף» → dashboard preview", (status) => {
       userRef.current = { id: "u1", name: "מיה", role: "producer", producer_id: "p-42", producer_status: status };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.getByText("צפייה בדף").closest("a").getAttribute("href")).toBe(
         "/producer/dashboard/preview",
       );
@@ -566,7 +600,7 @@ describe("Header", () => {
         producer_status: "approved", producer_kind: "organizer",
       };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
       expect(screen.queryByText("צפייה בדף")).toBeNull();
     });
@@ -577,7 +611,7 @@ describe("Header", () => {
     it("producer: dashboard first, profile → public /producer/[id], settings → /settings", () => {
       userRef.current = { id: "u1", name: "מיה", role: "producer", producer_id: "p-42", producer_status: "approved" };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.queryByText("ממשק אדמין")).toBeNull();
       const dashboardLink = screen.getByText("לוח הבקרה שלי").closest("a");
       expect(dashboardLink.getAttribute("href")).toBe("/producer/dashboard");
@@ -595,7 +629,7 @@ describe("Header", () => {
     it("admin sees ממשק אדמין in the dropdown", () => {
       userRef.current = { id: "u1", name: "אורית", role: "admin" };
       render(<Header />);
-      fireEvent.click(screen.getByLabelText("תפריט — אורית"));
+      fireEvent.click(screen.getByLabelText("תפריט של אורית"));
       expect(screen.getByText("ממשק אדמין")).toBeInTheDocument();
       expect(screen.queryByText("לוח הבקרה שלי")).toBeNull();
     });
@@ -728,7 +762,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
 
   it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
     const { container } = render(<Header />);
-    const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+    const link = screen.getByRole("link", { name: "מהמקור, דף הבית" });
     const mark = within(link).getByTestId("header-home-mobile-symbol");
     const lockup = within(link).getByTestId("header-logo-lockup");
     expect(mark.className.split(/\s+/)).toContain("md:hidden");

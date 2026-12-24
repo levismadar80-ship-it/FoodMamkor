@@ -133,6 +133,7 @@ const ROUTES = [
   // app/sitemap.js static list
   ["/map", () => import("@/app/[locale]/map/page"), p()],
   ["/about", () => import("@/app/[locale]/about/page"), p()],
+  ["/help", () => import("@/app/[locale]/help/page"), p()],
   ["/about/process", () => import("@/app/[locale]/about/process/page"), p()],
   ["/about/for-businesses", () => import("@/app/[locale]/about/for-businesses/page"), p()],
   ["/about/why-local", () => import("@/app/[locale]/about/why-local/page"), p()],
@@ -178,7 +179,6 @@ const ROUTES = [
   ["/join/check/s/[score]", () => import("@/app/[locale]/join/check/s/[score]/page"), p({ score: "62" })],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
-  ["/messages", () => import("@/app/[locale]/messages/page"), p()],
   ["/rescue", () => import("@/app/[locale]/rescue/page"), p()],
   ["/newsletter/unsubscribe", () => import("@/app/[locale]/newsletter/unsubscribe/page"), p()],
   ["/delivery-waitlist/unsubscribe", () => import("@/app/[locale]/delivery-waitlist/unsubscribe/page"), p()],
@@ -205,7 +205,7 @@ const ROUTES = [
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs
 // new or removed words, which this card does not allow. They stay as they
 // were, and this list is the only place they are excused.
-//   /about — «החזון שלנו — על מהמקור» / «About Mehamakor — our vision and
+//   /about — «החזון שלנו | על מהמקור» / «About Mehamakor — our vision and
 //   values»: the brand is inside the words, not a trailing suffix.
 const TITLE_STOPPED = new Set(["/about"]);
 // og/twitter titles whose WORDS already carry the brand («צרו קשר עם מהמקור»,

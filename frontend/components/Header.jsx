@@ -32,6 +32,7 @@ import { Sparkle } from "@phosphor-icons/react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
+import { pageHasOwnSearch } from "@/lib/page-search";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -66,6 +67,10 @@ const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/Heade
 // in the middle, and the account. Those pages are reached from the Footer
 // (and the map from «הצגה במפה» beside the business list); the phone keeps
 // them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
+/** Until the page hands over its own (it hydrates later), the city button holds
+ * both texts and globals.css shows the saved city from the first frame. */
+const SAVED_CITY_PENDING = { city: null, ready: false, onPick: () => {} };
+
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -182,6 +187,8 @@ export default function Header() {
   const locale = useLocale();
   const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
+  // One search per screen: the page shows its own, so the header has none.
+  const ownSearch = pageHasOwnSearch(pathname);
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
@@ -353,11 +360,14 @@ export default function Header() {
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.isContentEditable) return;
       e.preventDefault();
-      openSearchFromKey();
+      // The page's own field, where it has one (home opens the shared sheet).
+      const own = ownSearch ? document.querySelector('main input[type="search"]') : null;
+      if (own instanceof HTMLElement) own.focus();
+      else openSearchFromKey();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [ownSearch]);
 
   // MEH-907: the add-business CTA (and its MEH-669 producer/admin role-gate)
   // was removed from the Header — see the action-cluster comment below. The
@@ -555,12 +565,12 @@ export default function Header() {
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={searchActionLabel}
             aria-haspopup="dialog"
-            // On home the page's own bar docks here (HomeHero, Sapir 15/12):
-            // this one keeps its box so the row does not move, but is not
-            // painted or reachable.
-            className={`flex ${DESKTOP_SEARCH_CLASS} ${fromHome ? "invisible" : ""}`}
-            aria-hidden={fromHome || undefined}
-            tabIndex={fromHome ? -1 : undefined}
+            // On a page with its own search (home, whose bar docks here, and
+            // /help) this one keeps its box so the row does not move, but is
+            // not painted or reachable.
+            className={`flex ${DESKTOP_SEARCH_CLASS} ${ownSearch ? "invisible" : ""}`}
+            aria-hidden={ownSearch || undefined}
+            tabIndex={ownSearch ? -1 : undefined}
             disabled={!searchReady}
             data-testid="header-search"
           >
@@ -586,12 +596,14 @@ export default function Header() {
                 slid under the cart and out of a 375px screen. */}
             {/* One search bar on every page (Sapir 15/12): the same component
                 sits under the title on home and docks into this row on scroll,
-                so on home the header leaves it out (HomeHero renders it). */}
-            {!fromHome && (
+                so on home the header leaves it out (HomeHero renders it), as on
+                every page with a search of its own (lib/page-search.js). */}
+            {!ownSearch && (
               <DiscoverySearchBar className="md:hidden flex-1"
                 showLocation={hasDiscoveryArea}
                 locationTestId="header-discovery-location"
                 locationLabel={mobileToolbar?.locationLabel}
+                savedCity={mobileToolbar?.savedCity ?? SAVED_CITY_PENDING}
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
