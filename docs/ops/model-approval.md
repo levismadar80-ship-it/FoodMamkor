@@ -38,7 +38,8 @@ from her today still needs none.
    check, her own «wait») stays: rule 30 is otherwise unchanged.
 
 `answer` checks again that the PR is on the model's side, that the verdict was
-written from the project's own account and that it is about the newest commit. Any later push,
+written from the project's own account and that it is about the newest commit. Any later comment
+from that account cancels the OK, because it may be an objection. Any later push,
 a merge from staging too, needs a new verdict. GitHub does not check this after
 the label is gone, so a thread that pushes puts the label back first.
 

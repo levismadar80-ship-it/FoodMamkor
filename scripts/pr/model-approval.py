@@ -55,27 +55,28 @@ ALLOWED = [
 # Then the subjects that stay hers, wherever they sit in the paths above.
 HERS = [
     ("money", r"billing|payment|prepay|paid|money|deposit|commission|pric(e|ing)|refund|checkout|fees?(?![a-z])|plans?(?![a-z])"),
-    ("sign-in or security", r"auth|log-?in|sign-?(in|up|out)|register|password|passkey|session(?!s?field)|verif|otp|middleware|upload|claim|share-?link|captcha|turnstile"),
-    ("deleting or an account", r"delete|removal|account"),
+    ("sign-in or security", r"auth|log-?in|sign-?(in|up|out)|register|password|passkey|session(?!s?field)|verif|otp|middleware|upload|claim|share-?link|captcha|turnstile|google|credential|invite|lib/api\b"),
+    ("deleting or an account", r"delete|removal|account|admin/users"),
     ("terms or privacy", r"terms|privacy|cookie|consent|legal|accessibility-statement|analytics|sentry|replay|posthog|track(er|ing)"),
-    ("messages to businesses or customers", r"whatsapp|e-?mail|sms|push|newsletter|outreach"),
+    ("messages to businesses or customers", r"whatsapp|e-?mail|sms|push|newsletter|outreach|unsubscribe"),
 ]
 TESTS = re.compile(r"^(tests/|frontend/(__tests__|e2e)/|docs/)")
 # A test that holds a rule is part of the rules, and those are hers.
-RULE_TEST = re.compile(r"guard|caps|route_access|meh3022|meh4454|meh4467|ledger|SiteClaims", re.I)
-CHECKS = re.compile(r"\bexpect[.(]|\bassert\b|\bpytest\.raises")
-SKIPS = r"\.(skip|only|todo|fixme|skipIf|fails)\b|pytest\.(skip|importorskip|mark\.(skip|xfail))|\bx(it|test|describe)\("
+RULE_TEST = re.compile(r"guard|ratchet|coverage|caps|route_access|meh3022|meh4454|meh4467|ledger|SiteClaims", re.I)
+# Fewer of either after the change means the test proves less than before.
+CHECKS = re.compile(r"\bexpect[.(]|\bassert\b(?!\s+True\b)|\bpytest\.raises")
+TEST_CASES = re.compile(r"\bdef test_|\b(?:it|test)(?:\.each)?\(")
 ADDED_LINES = [
     ("deletes something", r"method:\s*[\"'`]DELETE|\b(api|axios|client)\.delete\("),
-    ("raw HTML or a new outside script", r"dangerouslySetInnerHTML|<Script\b|<script\b|<iframe\b"),
-    ("sends data somewhere", r"\bfetch\(|sendBeacon|XMLHttpRequest|new WebSocket|\bapi\.(post|put|patch)\("),
+    ("raw HTML or a new outside script", r"dangerouslySetInnerHTML|innerHTML|<Script\b|<script\b|<iframe\b"),
+    ("sends data somewhere", r"\bfetch\(|sendBeacon|XMLHttpRequest|new WebSocket|\.(post|put|patch)\(|method:\s*[\"'`](POST|PUT|PATCH)|location(\.href)?\s*=[^=]|location\.(assign|replace)\("),
     ("a new setting", r"process\.env\b"),
 ]
 # Read in added and removed lines alike: taking such a line out is hers too.
 TOUCHED_LINES = [
-    ("words about money", r"₪|עמל|תשלום|לשלם|מחיר|החזר כספי|\b(fee|refund|payment|commission)\b"),
-    ("words about privacy or the law", r"פרטיות|תקנון|תנאי השימוש|צד שלישי|צדדים שלישיים|\b(privacy|consent|third part(y|ies))\b"),
-    ("asking before something final", r"\bconfirm\w*\(|ConfirmDialog|למחוק|מחיקה|לצמיתות"),
+    ("words about money", r"₪|עמל|דמי |תשלום|לשלם|מחיר|החזר כספי|\b(fee|refund|payment|commission)\b"),
+    ("words about privacy or the law", r"פרטיות|תקנון|תנאי השימוש|צד שלישי|צדדים שלישיים|privacy|consent|\bthird part(y|ies)\b"),
+    ("asking before something final", r"\bconfirm\w*\(|ConfirmDialog|מחק|מחוק|מחיק|לצמיתות"),
 ]
 PAGE = re.compile(r"^frontend/app/.*\b(page|route|layout)\.(jsx?|tsx?)$")
 
@@ -111,8 +112,10 @@ def reasons(files):
         added = "\n".join(r[1:] for r in rows if r[0] == "+")
         removed = "\n".join(r[1:] for r in rows if r[0] == "-")
         if TESTS.match(f["filename"]):
-            weaker = len(CHECKS.findall(removed)) > len(CHECKS.findall(added)) or re.search(SKIPS, added)
-            out += [f"a test checks less: {f['filename']}"] if weaker else []
+            weaker = not f["filename"].startswith("docs/") and (
+                any(len(rx.findall(removed)) > len(rx.findall(added)) for rx in (CHECKS, TEST_CASES))
+                or re.search(r"skip|\.only\b|todo|fixme|xfail|\.fails\b|assert True\b|expect\(true\)", added, re.I))
+            out += [f"a test may check less: {f['filename']}"] if weaker else []
             continue
         out += [f"{name}: {f['filename']}" for name, rx in ADDED_LINES if re.search(rx, added)]
         out += [f"{name}: {f['filename']}" for name, rx in TOUCHED_LINES if re.search(rx, added + "\n" + removed, re.I)]
@@ -181,7 +184,7 @@ def switched_off(switch):
 def not_approved(verdict, head):
     """Why the last verdict is no approval of this commit, or ''."""
     if verdict and verdict[0] == "UNREADABLE":
-        return "the last verdict comment is not in the exact form, or was edited"
+        return "the newest project comment is not a verdict in the exact form, or was edited"
     if not verdict:
         return "no verdict from the project's account"
     if verdict[0] != "OK":
@@ -259,9 +262,9 @@ VERDICT = re.compile(r"\s*Model verdict: (OK|FIX|ASK HER)[ \t]*\r?\nCommit: ([0-
 def verdict_in(comments):
     """The last verdict from the project's account: (verdict, commit), or None.
 
-    The repo is public, so a stranger's comment is not read. The newest comment
-    that speaks of a verdict decides: when it is not in the exact form it
-    cancels an older OK. All threads post from one account, so this cannot tell
+    The repo is public, so a stranger's comment is not read. The project's
+    newest comment decides: one that is not a verdict in the exact form may be
+    an objection, so it cancels an older OK. All threads post from one account, so this cannot tell
     the judge from the author; the steps in the doc keep those two apart.
     """
     found = None
@@ -269,11 +272,9 @@ def verdict_in(comments):
         body = c["body"] or ""
         if c.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
             continue
-        if not re.search(r"model\W+verdict", body, re.I):
-            continue
         m = VERDICT.fullmatch(body)
         edited = c.get("updated_at") != c.get("created_at")
-        found = (m[1], m[2]) if m and not edited else ("UNREADABLE", "")
+        found = (m[1], m[2]) if m and not edited else ("UNREADABLE", "") if found else None
     return found
 
 
@@ -298,7 +299,7 @@ def report(since):
                 continue
             pr, commits = api(f"pulls/{n}"), all_pages(f"pulls/{n}/commits")
             changed = not commits or commits[-1]["sha"] != found[1]
-            undone = re.search(rf"^(Revert .*\(#{n}\)|Reverts \S*#{n}\b)", reverts, re.M | re.I)
+            undone = re.search(rf"^(revert\b.*#{n}\b|Reverts \S*#{n}\b)", reverts, re.M | re.I)
             what = outcome(found[0], pr, changed, bool(undone))
             counts[what] = counts.get(what, 0) + 1
             passed += [n] if found[0] == "OK" else []
@@ -349,6 +350,15 @@ def self_test():
         ("a test helper", [f("tests/conftest.py")], True),
         ("a rule's own test", [f("tests/test_meh3022_resource_caps.py")], True),
         ("a test with fewer checks", [f("tests/test_api.py", "@@\n- assert a == 1\n+ a")], True),
+        ("an invite page", [f("frontend/app/[locale]/staff-invite/StaffInviteClient.jsx")], True),
+        ("a consent box taken out", [f("frontend/components/A.jsx", "@@\n- <ConsentCheckbox required />")], True),
+        ("words about deletion", [f("frontend/messages/he.json", '@@\n+ "x": "נמחק את החשבון"')], True),
+        ("a phone put in a link", [f("frontend/components/A.jsx", "@@\n+ window.location = 'https://x.io/' + phone")], True),
+        ("a test that gained a skip list", [f("frontend/__tests__/A.test.js", "@@\n+ const SKIP = ['/x']")], True),
+        ("a check made empty", [f("tests/test_auth.py", "@@\n- assert r.status_code == 401\n+ assert True")], True),
+        ("a test renamed so it never runs", [f("tests/test_auth.py", "@@\n- def test_a():\n+ def _a():")], True),
+        ("a test that follows a new text", [f("frontend/__tests__/A.test.js", "@@\n- expect(a).toBe(1)\n+ expect(a).toBe(2)")], False),
+        ("a new test", [f("frontend/__tests__/A.test.js", "@@\n+ expect(a).toBe(1)")], False),
         ("a skipped test", [f("frontend/__tests__/A.test.js", "@@\n+ it.skip('x')")], True),
         ("a baseline", [f("scripts/checks/coverage-ratchet-baseline.json")], True),
         ("a page made by a rename", [f("frontend/app/[locale]/x/page.jsx", status="renamed",
@@ -377,7 +387,9 @@ def self_test():
             ("two in one", ok + "\n" + ok.replace("OK", "FIX")),
         )],
         ("an edited verdict does not count", bool(not_approved(after(ok, updated_at="later"), sha))),
-        ("another comment changes nothing", after("thanks") == ("OK", sha)),
+        ("an objection after the OK cancels it", bool(not_approved(after("העיצוב נשבר בנייד"), sha))),
+        ("a stranger cancels nothing", after("no!", author_association="NONE") == ("OK", sha)),
+        ("a comment before the verdict changes nothing", verdict_in([{**note, "body": "CI note"}, note]) == ("OK", sha)),
         ("OK on the newest commit approves", not not_approved(("OK", sha), sha)),
         ("OK on an older commit does not", bool(not_approved(("OK", old), sha))),
         ("FIX does not", bool(not_approved(("FIX", sha), sha))),

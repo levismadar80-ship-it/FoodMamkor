@@ -64,3 +64,22 @@ def test_answer_approves_only_the_judged_commit(tmp_path, monkeypatch, commit, c
     note = {"body": f"Model verdict: OK\nCommit: {commit}\nWhy: x", "author_association": "OWNER"}
     monkeypatch.setattr(model_approval, "comments_of", lambda n: [note])
     assert model_approval.run("answer", ["1"]) == code
+
+
+@pytest.mark.parametrize("title, body, what", [
+    ("revert(ui): drop the card (#12)", "", "reverted"),
+    ('Revert "feat: card (#12)"', "", "reverted"),
+    ("revert: the card", "Reverts x/y#12", "reverted"),
+    ("Revert the header", "found while testing #12", "merged as judged"),
+])
+def test_report_sees_a_revert_in_the_forms_the_repo_uses(monkeypatch, capsys, title, body, what):
+    sha = "a" * 40
+    found = [{"number": 12, "title": "feat: card", "body": ""}]
+    monkeypatch.setattr(model_approval, "search", lambda q: {
+        "total_count": 1, "items": [{"title": title, "body": body}] if "in:title" in q else found})
+    note = {"body": f"Model verdict: OK\nCommit: {sha}\nWhy: x", "author_association": "OWNER"}
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: [note])
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
+    assert model_approval.report("2026-12-24") == 0
+    assert f"#12 OK: {what}\n" in capsys.readouterr().out
