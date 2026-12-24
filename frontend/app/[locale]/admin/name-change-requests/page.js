@@ -216,7 +216,7 @@ export default function AdminNameChangeRequestsPage() {
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex gap-3 justify-end mt-4">
-            <Button type="button" variant="outlined" size="sm" onClick={closeReject}>
+            <Button type="button" variant="outlined" size="sm" className="min-h-touch md:min-h-8" onClick={closeReject}>
               {tc("common.cancel")}
             </Button>
             <Button
@@ -224,6 +224,7 @@ export default function AdminNameChangeRequestsPage() {
               variant="primary"
               size="sm"
               disabled={actionLoading === rejecting.id}
+              className="min-h-touch md:min-h-8"
               onClick={() => review(rejecting.id, "rejected", note.trim())}
               data-testid="name-change-reject-confirm"
             >
