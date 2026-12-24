@@ -26,7 +26,7 @@ import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import AdminMatchLine from "@/components/admin/AdminMatchLine";
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -122,7 +122,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
         <Button variant="secondary" size="sm" onClick={load}>{t("check")}</Button>
       )}
       {state.phase === "loading" && <SkeletonRows count={2} lines={2} label={t("loading")} />}
-      {state.phase === "error" && <InlineMessage>{t("load_error")}</InlineMessage>}
+      {state.phase === "error" && <ListLoadError inline message={t("load_error")} onRetry={load} testId="identity-matches-load-error" />}
       {state.phase === "ready" && state.matches.length === 0 && (
         <p className="text-sm" data-testid="identity-matches-empty">{t("empty")}</p>
       )}

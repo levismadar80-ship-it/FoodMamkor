@@ -77,9 +77,9 @@ export default function AdminCategoryRequestsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">
-          {t("category_requests.subtitle", { count: groups.length })}
-        </p>
+        {!loadFailed && (
+          <p className="text-muted text-sm mt-1">{t("category_requests.subtitle", { count: groups.length })}</p>
+        )}
       </div>
 
       {loadFailed && <AdminLoadError message={t("category_requests.load_error")} onRetry={retry} testId="category-requests-load-error" />}

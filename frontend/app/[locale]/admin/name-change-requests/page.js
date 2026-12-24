@@ -95,9 +95,9 @@ export default function AdminNameChangeRequestsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">
-          {t("subtitle", { count: requests.length })}
-        </p>
+        {!loadFailed && (
+          <p className="text-muted text-sm mt-1">{t("subtitle", { count: requests.length })}</p>
+        )}
       </div>
 
       {loadFailed && <AdminLoadError message={t("load_error")} onRetry={retry} testId="name-change-load-error" />}

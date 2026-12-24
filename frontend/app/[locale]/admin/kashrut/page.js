@@ -243,11 +243,15 @@ export default function AdminKashrutPage() {
         </Select>
       </div>
 
+      {/* Above the rows, not instead of them: a re-read that fails after a write keeps the table. */}
+      {list.error && (
+        <div className="mb-4">
+          <AdminLoadError message={t("kashrut.load_error")} onRetry={list.reload} testId="kashrut-load-error" />
+        </div>
+      )}
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
-      ) : list.error ? (
-        <AdminLoadError message={t("kashrut.load_error")} onRetry={list.reload} testId="kashrut-load-error" />
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 ? list.error ? null : (
         <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
       ) : (
         <AdminPagedList rows={rows} resetKey={statusFilter}>

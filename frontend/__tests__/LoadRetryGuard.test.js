@@ -15,7 +15,7 @@ import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
 const ROOT = path.resolve(__dirname, "..");
-const LOAD_ERROR = /לא הצלחנו לטעון|לא נטענ|טעינת .*נכשלה|החיפוש לא הצליח|שגיאה בטעינ/;
+const LOAD_ERROR = /לא הצלחנו לטעון|לא נטענ|טעינת .*נכשלה|החיפוש לא הצליח|הבדיקה לא הצליחה|שגיאה בטעינ/;
 const RETRY = /onRetry=|\bt\w*\("[\w.]*retry\w*"\)/;
 const REFRESH = /רענ/;
 

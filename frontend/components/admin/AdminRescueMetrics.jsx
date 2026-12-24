@@ -70,7 +70,7 @@ export default function AdminRescueMetrics() {
 
   if (state.kind === "loading" || state.kind === "off") return null;
   if (state.kind === "error") {
-    return <ListLoadError inline message={t("error")} onRetry={() => setAttempt((n) => n + 1)} testId="admin-rescue-metrics-error" />;
+    return <ListLoadError inline message={t("error")} onRetry={() => { setState({ kind: "loading" }); setAttempt((n) => n + 1); }} testId="admin-rescue-metrics-error" />;
   }
 
   return (

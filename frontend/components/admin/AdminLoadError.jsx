@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
@@ -29,10 +30,20 @@ import Pressable from "@/components/ui/Pressable";
  * `error.retry` are both existing approved strings, so this ships no new Hebrew
  * copy and needs no copy ruling.
  *
- * @param {{ onRetry?: () => void, testId?: string, message?: import("react").ReactNode }} props
+ * @param {{ onRetry?: () => unknown, testId?: string, message?: import("react").ReactNode }} props
  */
 export default function AdminLoadError({ onRetry, testId = "admin-load-error", message }) {
   const t = useTranslations();
+  const [busy, setBusy] = useState(false);
+  // Busy until the read answers, so a second failure is not a dead tap.
+  const retry = async () => {
+    setBusy(true);
+    try {
+      await onRetry?.();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div
       role="alert"
@@ -43,9 +54,11 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
       {onRetry && (
         <Pressable
           type="button"
-          onClick={onRetry}
+          onClick={retry}
+          disabled={busy}
+          aria-busy={busy}
           data-testid={`${testId}-retry`}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current disabled:opacity-60"
         >
           {t("error.retry")}
         </Pressable>

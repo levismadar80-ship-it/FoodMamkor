@@ -48,7 +48,7 @@ export default function AdminLicenceExpiry() {
   }, [attempt]);
 
   if (failed) {
-    return <ListLoadError inline message={t("error")} onRetry={() => setAttempt((n) => n + 1)} testId="admin-home-licences-error" />;
+    return <ListLoadError inline message={t("error")} onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} testId="admin-home-licences-error" />;
   }
   if (!rows || rows.length === 0) return null;
 

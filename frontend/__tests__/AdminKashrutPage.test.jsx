@@ -221,6 +221,17 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(screen.getByTestId("kashrut-load-error-retry")).toBeInTheDocument();
     expect(screen.queryByText(K.no_requests)).toBeNull();
   });
+
+  it("a re-read that fails after a write keeps the table under the error", async () => {
+    await renderWith([REQUEST]);
+    apiMock.state.getError = new Error("network");
+    fireEvent.click(screen.getByRole("button", { name: K.actions.reject }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "התעודה לא קריאה" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: K.reject_modal.submit }));
+    expect(await screen.findByTestId("kashrut-load-error")).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(1);
+  });
 });
 
 describe("AdminKashrutPage — «מאומת» is never derived from a self-declared payload (labels.md)", () => {
