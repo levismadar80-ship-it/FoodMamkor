@@ -314,7 +314,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`special-hours-add-range-${i}`}
-                      className="inline-flex items-center gap-1 self-start text-xs font-medium text-primary hover:text-primary-dark transition"
+                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark md:min-h-8"
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {tRange("add_range")}
