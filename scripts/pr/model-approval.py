@@ -160,6 +160,8 @@ Say ASK HER if any of these is true, or if you are not sure:
 
 Say FIX if something is broken, cut off, unreadable, or not what the PR says.
 Say OK only if none of the above holds.
+A PR comment section titled «הערה, לא חוסם: דף שנראה כללי» is a note from an
+automatic check. On its own it is no reason for FIX or ASK HER.
 
 Answer exactly these three lines, with nothing before or after them, no bold
 and no code block:

@@ -62,6 +62,11 @@ Screens that repair a fault she pointed at, new or not, come with one more line:
 where else on the site the same fault was looked for, what was found, and which
 screens or states were not seen (Sapir 24/12/2026, card).
 
+When the screen check's comment on the PR has the section «הערה, לא חוסם: דף
+שנראה כללי», every card to her about that PR carries it too, in one line per
+page. It is a note and never blocks (Sapir 24/12/2026, card); the judging model
+is told the same.
+
 ## What keeps it safe
 
 - **Off switch.** `/mnt/project-files/model-approval/switch.txt` holds one word.
