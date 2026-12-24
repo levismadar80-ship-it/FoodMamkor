@@ -16,6 +16,7 @@
  *           `producer.opening_hours` (MEH-1938).
  * History:  MEH-3483 (creation)
  */
+import { marketNational } from "@/lib/phone";
 
 /** Plain string fields, written as-is to PUT /producers/me. */
 const TEXT_FIELDS = [
@@ -42,9 +43,10 @@ const METHOD_CHANNEL = /** @type {Record<string, string>} */ ({
   instagram: "instagram", facebook: "facebook", external_order: "external_order_form",
 });
 
-/** Phones compare by digits: «050-1234567» is «0501234567». */
+/** Phones compare as numbers: «050-1234567», «0501234567» and «+972501234567» are one. */
+const phoneKey = (/** @type {any} */ v) => marketNational(v) ?? String(v ?? "").replace(/\D/g, "");
 const same = (/** @type {string} */ key, /** @type {any} */ a, /** @type {any} */ b) =>
-  key === "phone" ? String(a ?? "").replace(/\D/g, "") === String(b ?? "").replace(/\D/g, "") : a === b;
+  key === "phone" ? phoneKey(a) === phoneKey(b) : a === b;
 
 /** @param {any} profile */
 function primaryLocation(profile) {

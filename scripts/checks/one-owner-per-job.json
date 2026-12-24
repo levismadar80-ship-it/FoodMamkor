@@ -94,11 +94,7 @@
       "what": "distance between two coordinates (haversine)",
       "owner": "frontend/lib/distance.js",
       "signal": "Math\\.(atan2|asin)\\(\\s*Math\\.sqrt",
-      "known": [
-        {
-          "file": "frontend/lib/map-chips.js"
-        }
-      ]
+      "known": []
     },
     {
       "id": "combobox",
