@@ -145,6 +145,8 @@ function AboutMehamakor({ token }) {
         {t("title")}
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>
+      {/* Stays in the open: it says the business can ask to delete the page. */}
+      <p className="leading-relaxed mt-2">{t("built")}</p>
       <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
       {/* MEH-4370: only a short /v/ code claims; an old JWT link gets no button. */}
       {isClaimCode(token) && (
@@ -159,10 +161,9 @@ function AboutMehamakor({ token }) {
           </NavLink>
         </div>
       )}
-      {/* The store itself has to show on the first phone screen: how it was
-          built and what it costs are one tap away. */}
+      {/* The store itself has to show on the first phone screen: what it costs
+          is one tap away. */}
       <MoreDetails label={t("more")} testId="draft-preview-more">
-        <p className="leading-relaxed">{t("built")}</p>
         <PriceLine />
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/about">

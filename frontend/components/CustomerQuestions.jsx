@@ -180,7 +180,7 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         );
       })}
       {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
-      <GoogleDetailsCheck producer={producer} exceptDifference={standalone} />
+      <GoogleDetailsCheck producer={producer} exceptDifference />
     </>
   );
   // On its own the caller's FoldCard holds the title and the open state.
@@ -218,6 +218,8 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         </summary>
         {body}
       </details>
+      {/* A difference from Google is said in the open, never inside the closed row. */}
+      <GoogleDetailsCheck producer={producer} quiet className="mt-2" />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CaretDown, Check } from "@phosphor-icons/react/ssr";
+import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
@@ -226,15 +226,8 @@ export default async function OrdersGuidePage({ params }) {
           </ul>
         </section>
 
-        <section id="after" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-after">
-          {/* Read after deciding: one row until tapped, so the setup steps
-              below are not two screens further down. */}
-          <details className="group/after">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded focus-ring [&::-webkit-details-marker]:hidden">
-              <SectionHeading>{t("after_title")}</SectionHeading>
-              <CaretDown size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary transition-transform group-open/after:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <div className="mt-4 flex flex-col gap-4">
+        <section id="after" className="mb-12 flex flex-col gap-4 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-after">
+          <SectionHeading>{t("after_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t("after_intro")}</p>
           {/* MEH-4034: the steps in the order they happen, as in the dashboard's «מה הלקוחות מקבלים» */}
           <Timeline testId="orders-guide-after-steps">
@@ -245,8 +238,6 @@ export default async function OrdersGuidePage({ params }) {
               </TimelineStep>
             ))}
           </Timeline>
-            </div>
-          </details>
         </section>
 
         <section id="setup" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-setup">

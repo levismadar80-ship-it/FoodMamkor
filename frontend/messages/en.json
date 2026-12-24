@@ -7485,7 +7485,7 @@
             "i1": "Paste text and get a draft of a recipe, an event or your order settings. Every field has a «?» with a short explanation.",
             "i2": "Surprise bags can now be listed for tomorrow too, and customers get a reminder on the morning of pickup day.",
             "i3": "When you set a vacation or a closed day that has orders you already accepted, a message shows them.",
-            "i4": "The card for asking customers for a review now also appears at the top of the «Reviews» page.",
+            "i4": "The card for asking customers for a review now also appears on the «Reviews» page.",
             "i5": "The link to your shop and your QR code are now in one place, «Share», in the «Tools» tab.",
             "i6": "New category: «Cooked to order», for platters, salads and Shabbat meals.",
             "i7": "A fixed schedule for surprise bags: choose the days and times once, and the bag goes up on the site by itself. On a day with no food left over, skip it with one tap."
@@ -10645,7 +10645,7 @@
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
       "claim_cta": "Connect the shop to my account",
-      "more": "Price and more details",
+      "more": "More details",
       "who": "Who we are"
     },
     "invalid": {
@@ -11889,7 +11889,7 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "title": "This link is no longer active",
+      "title": "This invitation is no longer active",
       "body": "Write to us and we will send a new one.",
       "contact": "Contact us"
     }
