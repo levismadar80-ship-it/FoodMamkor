@@ -91,6 +91,20 @@ export default function Button({
   // the button and give the focus back when it is enabled again.
   const pressed = useRef(/** @type {HTMLButtonElement | null} */ (null));
   useEffect(() => {
+    if (!isDisabled || !pressed.current) return undefined;
+    // While it is disabled, a tap or a focus anywhere else means the person
+    // moved on: a resend button waiting out a minute must not grab them back.
+    const movedOn = (/** @type {Event} */ e) => {
+      if (e.target !== pressed.current) pressed.current = null;
+    };
+    document.addEventListener("pointerdown", movedOn, true);
+    document.addEventListener("focusin", movedOn, true);
+    return () => {
+      document.removeEventListener("pointerdown", movedOn, true);
+      document.removeEventListener("focusin", movedOn, true);
+    };
+  }, [isDisabled]);
+  useEffect(() => {
     if (isDisabled) return;
     const el = pressed.current;
     pressed.current = null;

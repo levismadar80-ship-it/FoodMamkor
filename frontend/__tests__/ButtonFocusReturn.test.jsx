@@ -42,4 +42,14 @@ describe("<Button> focus after loading", () => {
     view.rerender(ui(false));
     expect(document.activeElement).toBe(other);
   });
+
+  it("is forgotten once the person taps somewhere else while it waits", () => {
+    const { view, button } = pressed();
+    fireEvent.pointerDown(document.body);
+    const dropped = vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+    const focus = vi.spyOn(button, "focus");
+    view.rerender(ui(false));
+    expect(focus).not.toHaveBeenCalled();
+    dropped.mockRestore();
+  });
 });
