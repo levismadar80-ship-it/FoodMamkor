@@ -3953,8 +3953,8 @@
     },
     "emails": {
       "title": "Sent emails",
-      "subtitle": "Emails the site sent in the last 30 days: what, to whom, when and whether they arrived. The newsletter, WhatsApp and phone notifications are not listed here.",
-      "resend_hint": "\"Send again\" appears only next to emails that are still correct when sent again. Sign-in links, codes, reminders and summaries can't be sent again.",
+      "subtitle": "Emails the site sent in the last 30 days, and whether they arrived. No newsletter, WhatsApp or phone notifications.",
+      "resend_hint": "Sign-in links, codes, reminders, summaries and emails that are out of date can't be sent again.",
       "search_label": "Search by full email address or name",
       "search_placeholder": "Full email address or name",
       "filter": {
@@ -4292,7 +4292,7 @@
         }
       },
       "liquidity_title": "Contacts per business this week",
-      "liquidity_hint": "Page views and contact clicks in the last 7 days. Under each number: the 7 days before. Sorted from most contact clicks to fewest.",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. Under each number: the 7 days before. The business with the most contact clicks is first.",
       "liquidity_contacts": "{count, plural, one {# contact} other {# contacts}}",
       "liquidity_views": "{count, plural, one {# view} other {# views}}",
       "liquidity_no_owner": "no owner account",
@@ -8485,7 +8485,7 @@
       },
       "custom_questions": {
         "wa_heading": "Questions you answer on WhatsApp",
-        "subtitle": "For when the answer changes, such as what you have today. You write only the question, and whoever taps it in your shop sends it to you as a message. Up to {max}.",
+        "subtitle": "For questions whose answer changes. A customer who taps one in your shop sends it to you. Up to {max}.",
         "guidance": "When your delivery and payment details are filled in, your shop answers delivery and payment questions on its own.",
         "channel_notice": "This part shows in your shop only if WhatsApp is your main way to be contacted.",
         "placeholder_1": "e.g. What's in stock this week?",
@@ -8514,7 +8514,7 @@
       },
       "faq": {
         "heading": "Your questions and answers",
-        "intro": "What do customers keep asking you? Write the question and your answer. They show in your shop, and the chat assistant answers from them too. Up to {max}.",
+        "intro": "What do customers keep asking? Up to {max} answers, shown in your shop and in Mehamakor's chat.",
         "ready_label": "Pick a topic and we'll suggest a question you can change:",
         "question_label": "The question",
         "question_placeholder": "e.g. How far ahead should I order?",
