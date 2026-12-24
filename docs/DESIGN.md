@@ -1012,8 +1012,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Organizer cover — all photos (`GalleryViewAllButton`, MEH-3341):** the
   organizer page keeps `images[0]` as its cover; with **2+** photos the same gold
   «כל התמונות (N)» pill sits in the cover's bottom inline-END corner (the avatar
-  holds the start corner) and opens the shared `Lightbox`. **0** = green band,
-  **1** = cover only — no pill in either.
+  holds the start corner) and opens the shared `Lightbox`. **0** = no band (the avatar and share
+  sit on a plain row), **1** = cover only — no pill in either.
 - **Organizer contact = the business `ContactCard` (MEH-3459):** the organizer
   page renders the same card as the business page — the preferred channel as the
   big button, the others as the named circles. No ready-made questions: they

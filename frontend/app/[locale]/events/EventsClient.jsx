@@ -379,7 +379,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
   // heart and its link, so it steps aside while rows (or their skeletons) are
   // on screen. A screen with nothing in it keeps the chat: help is useful there.
-  const feedHasRows = busy || !(loadError || isZero);
+  const elsewhereShown = filteredToZero && !searchQuery && Boolean(serverRows?.length);
+  const feedHasRows = busy || !(loadError || isZero) || elsewhereShown;
   // Sapir 23/12/2026: one or two rows leave most of the page blank, so places
   // to visit follow them. The whole tab only: a filter is a narrower question.
   const fewRows = !busy && !loadError && !filtersActive && view === "list" && rows.length > 0 && rows.length <= FEW_ROWS;
@@ -645,7 +646,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             {serverRows?.length > 0 && (
               <section data-testid="events-elsewhere">
                 <SectionHeading size="content" className="leading-none pb-1.5">
-                  {isExp ? t("all_experiences_heading") : t("all_events_heading")}
+                  {isExp ? t("more_experiences_heading") : t("more_events_heading")}
                 </SectionHeading>
                 {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
                   <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />

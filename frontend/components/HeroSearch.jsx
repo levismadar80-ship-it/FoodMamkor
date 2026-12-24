@@ -385,7 +385,13 @@ export default function HeroSearch({
     } else if (row.kind === "product") {
       // The business page opens the product's own sheet for `?product=`.
       const { id, producer_id, producer_slug } = row.data;
-      router.push(`${producerPath({ slug: producer_slug, id: producer_id })}?product=${encodeURIComponent(id)}`);
+      const path = producerPath({ slug: producer_slug, id: producer_id });
+      const query = `?product=${encodeURIComponent(id)}`;
+      // Already on that business's page: a same-path push closes nothing and
+      // the page has read its `?product=`, so load it again.
+      const here = decodeURI(window.location.pathname);
+      if (here.endsWith(decodeURI(path))) window.location.assign(window.location.pathname + query);
+      else router.push(path + query);
     } else if (row.kind === "offer") {
       router.push(offerPath(row.data));
     } else if (row.kind === "category") {

@@ -99,6 +99,16 @@ function prefillValue(raw, cap) {
     .trim();
 }
 
+/** A host with a dot and no spaces: «אין לי» is not a website. */
+function looksLikeSite(url) {
+  if (/\s/.test(url)) return false;
+  try {
+    return /[^.]\.[^.]{2,}$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export default function RecommendClient() {
   const t = useTranslations("recommend");
   // REUSES contact's approved strings rather than adding copy: the submitting
@@ -129,6 +139,7 @@ export default function RecommendClient() {
   // 24/12/2026: our own message under an empty required field, in the page's
   // language, instead of the browser's bubble.
   const [missing, setMissing] = useState({ name: false, city: false });
+  const [badSite, setBadSite] = useState(false);
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
   const [thanked, setThanked] = useState(false);
@@ -136,7 +147,12 @@ export default function RecommendClient() {
   // fields were already emptied by the send).
   const sentRef = useResetAfterSend(() => setStatus("idle"));
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // Typing in a field takes its message away.
+  const set = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (field === "name") setMissing((prev) => ({ ...prev, name: false }));
+    if (field === "website") setBadSite(false);
+  };
 
   // Seeded in render, not via useSearchParams: that
   // hook would need a Suspense boundary in page.js, which is outside this
@@ -172,14 +188,25 @@ export default function RecommendClient() {
       e.currentTarget.querySelector(`#${id}`)?.focus();
       return;
     }
-    if (!hasContact) return;
+    if (!hasContact) {
+      e.currentTarget.querySelector("#recommend-instagram")?.focus();
+      return;
+    }
+
+    // `noValidate` also drops the browser's address check, and an address
+    // typed without a scheme («example.co.il») is a website too.
+    const site = form.website.trim();
+    const website = site && !/^https?:\/\//i.test(site) ? `https://${site}` : site;
+    const siteWrong = Boolean(site) && !looksLikeSite(website);
+    setBadSite(siteWrong);
+    if (siteWrong) {
+      e.currentTarget.querySelector("#recommend-website")?.focus();
+      return;
+    }
 
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      // An address typed without a scheme («example.co.il») is a website too.
-      const site = form.website.trim();
-      const website = site && !/^https?:\/\//i.test(site) ? `https://${site}` : site;
       await api.post("/business-suggestions", { ...form, website, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
       sentRef.current = true;
@@ -264,7 +291,10 @@ export default function RecommendClient() {
                 labelVisible
                 required
                 value={form.city}
-                onChange={(next) => setForm((prev) => ({ ...prev, city: next }))}
+                onChange={(next) => {
+                  setForm((prev) => ({ ...prev, city: next }));
+                  setMissing((prev) => ({ ...prev, city: false }));
+                }}
                 aria-invalid={missing.city || undefined}
                 aria-describedby={missing.city ? "recommend-city-error" : undefined}
               />
@@ -306,7 +336,9 @@ export default function RecommendClient() {
                   label={t("field_website_label")}
                   value={form.website}
                   onChange={set("website")}
-                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website}
+                  error={badSite ? t("error_website_invalid") : undefined}
+                  // Room for the «https://» added on send.
+                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
                 />
               </div>
               {/* The rule is about the GROUP — any one of the three satisfies

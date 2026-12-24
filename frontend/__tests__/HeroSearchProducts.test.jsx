@@ -53,4 +53,21 @@ describe("header search: product suggestions", () => {
     fireEvent.mouseDown(rows[0]);
     expect(push).toHaveBeenCalledWith("/beit-habad?product=p1");
   });
+
+  it("on that business's own page, loads it again instead of a same-path push", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname: "/beit-habad", assign });
+    render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
+    const input = screen.queryByRole("combobox", { hidden: true }) ?? screen.getByRole("textbox");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "שמן" } });
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+      await Promise.resolve();
+    });
+    fireEvent.mouseDown(screen.getAllByRole("option")[0]);
+    expect(assign).toHaveBeenCalledWith("/beit-habad?product=p1");
+    expect(push).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

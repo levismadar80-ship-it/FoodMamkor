@@ -55,6 +55,7 @@ vi.mock("next-intl", () => {
       "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
     "recommend.error_name_missing": "יש למלא את שם בית העסק",
     "recommend.error_city_missing": "יש למלא את העיר",
+    "recommend.error_website_invalid": "כתובת האתר לא תקינה",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -392,5 +393,35 @@ describe("MEH-3112 — signed in: only the recommender's own fields are prefille
     } finally {
       authState.user = null;
     }
+  });
+});
+
+describe("recommend form: focus and the website field", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const field = (label) => screen.getByRole("textbox", { name: new RegExp(`^${label}`) });
+  const type = (label, value) => fireEvent.change(field(label), { target: { value } });
+  const send = () => fireEvent.submit(screen.getByTestId("recommend-form"));
+
+  it("moves focus to the first missing field, then to the first contact field", () => {
+    render(<RecommendClient />);
+    send();
+    expect(field("שם בית העסק")).toHaveFocus();
+    type("שם בית העסק", "משק");
+    send();
+    expect(field("עיר")).toHaveFocus();
+    type("עיר", "חדרה");
+    send();
+    expect(field("אינסטגרם")).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("does not send words as a website", () => {
+    render(<RecommendClient />);
+    type("שם בית העסק", "משק");
+    type("עיר", "חדרה");
+    type("אתר", "אין לי");
+    send();
+    expect(screen.getByText("כתובת האתר לא תקינה")).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
