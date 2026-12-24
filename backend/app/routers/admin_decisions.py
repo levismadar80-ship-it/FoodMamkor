@@ -176,7 +176,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     # MEH-3535: the owner's email was queued inside _persist_approval.
 
-    # MEH-509 PR1: fire producer_approved_v1 WhatsApp template to the
+    # MEH-509 PR1: fire producer_approved_v2 WhatsApp template to the
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
     notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
@@ -433,7 +433,7 @@ def request_producer_changes(
     # MEH-3535: the email above is queued in this same commit.
     db.commit()
 
-    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v1,
+    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v2,
     # Meta-approved). Post-commit + fail-open — a Meta outage or missing phone
     # must never affect the 200; the function handles skip/raise internally.
     notify_producer_changes_requested(

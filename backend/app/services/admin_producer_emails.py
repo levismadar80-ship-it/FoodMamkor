@@ -107,7 +107,7 @@ def _producer_approved_body(name: str, slug: str | None) -> str:
 
     The community invite rides in THIS email rather than the registration
     form (just-in-time beats upfront, and the group is for *approved*
-    businesses) and rather than the `producer_approved_v1` WhatsApp template
+    businesses) and rather than the `producer_approved_v2` WhatsApp template
     (Meta approved it with one parameter and no buttons; adding a URL button
     means re-approval — MEH-509 PR1 got a 400 for exactly that).
 

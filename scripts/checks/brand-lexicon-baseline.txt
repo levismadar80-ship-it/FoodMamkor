@@ -113,12 +113,7 @@ backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_risk.py	marketplace	marketplace
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
-backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
-backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
