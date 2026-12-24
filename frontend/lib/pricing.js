@@ -108,7 +108,7 @@ export function currentPriceList() {
  * the price page before it applies.
  * @param {string} day `YYYY-MM-DD`, Israel
  */
-export function nextPriceList(day, lists = PRICE_LISTS) {
+function nextPriceList(day, lists = PRICE_LISTS) {
   return lists.find((pl) => pl.effectiveFrom > day) ?? null;
 }
 

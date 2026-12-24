@@ -83,7 +83,6 @@ def _booking(producer, kind=EVENT, source_id=None, quantity=1):
         source_id=source_id or uuid4(),
         quantity=quantity,
         base_amount_agorot=1000,
-        fee_agorot=50,
     )
 
 
