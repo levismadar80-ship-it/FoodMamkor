@@ -43,7 +43,7 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import FormFillBox from "@/components/FormFillBox";
@@ -605,10 +605,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               {t("cancel")}
             </Button>
           ) : (
-            <Link
-              href={cancelHref}
-              className="border border-border text-text px-6 py-3 rounded-sm hover:bg-green-50 transition"
-            >
+            <Link href={cancelHref} className={buttonLook("outlined", "lg")}>
               {t("cancel")}
             </Link>
           )}

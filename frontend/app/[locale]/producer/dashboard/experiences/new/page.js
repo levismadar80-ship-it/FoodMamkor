@@ -16,7 +16,7 @@ import DashboardPage from "@/components/ui/DashboardPage";
 // Creation now sits beside the list and the edit page it belongs with, and the
 // dashboard layout is the gate — no new auth code. /experiences/new 308s here
 // (next.config.js redirects()).
-// REUSES: producer/dashboard/events/new/page.js (crumb nav + heading shape),
+// REUSES: producer/dashboard/events/new/page.js (back link + heading shape),
 //         producer/dashboard/experiences/[id]/edit/page.js (guard + success).
 
 const LIST_HREF = "/producer/dashboard/experiences";
