@@ -57,16 +57,32 @@ describe.each([
 
 describe("/producers past the last page", () => {
   const load = () => import("@/app/[locale]/producers/page");
-  const page = (n) => {
-    serverFetch.mockResolvedValue(ok([]));
-    return load().then(({ generateMetadata }) => generateMetadata(props({}, { page: String(n) })));
+  const robots = async (n, headers) => {
+    serverFetch.mockResolvedValue({ ...ok([]), headers: new Headers(headers) });
+    const { generateMetadata } = await load();
+    return (await generateMetadata(props({}, { page: String(n) }))).robots;
   };
+  const NOINDEX = { index: false, follow: true };
 
-  it("is not indexed", async () => {
-    expect((await page(99)).robots).toEqual({ index: false, follow: true });
+  // 30 businesses, 24 on a page: page 2 is the last one.
+  it.each([
+    ["far past the end", 99, { "x-total-count": "30" }, NOINDEX],
+    ["the page after the last", 3, { "x-total-count": "30" }, NOINDEX],
+    ["page 2 of an empty catalogue", 2, { "x-total-count": "0" }, NOINDEX],
+    ["the last page", 2, { "x-total-count": "30" }, undefined],
+    ["no count header", 99, {}, undefined],
+    ["a count that is not a number", 99, { "x-total-count": "abc" }, undefined],
+  ])("%s", async (_case, n, headers, expected) => {
+    expect(await robots(n, headers)).toEqual(expected);
   });
 
-  it("leaves a real page indexable", async () => {
-    expect((await page(2)).robots).toBeUndefined();
+  it("changes nothing when the read fails", async () => {
+    // Only the page read fails; the category line has its own fallback.
+    serverFetch.mockImplementation(async (url) => {
+      if (String(url).includes("offset=")) throw new Error("down");
+      return ok([]);
+    });
+    const { generateMetadata } = await load();
+    expect((await generateMetadata(props({}, { page: "99" }))).robots).toBeUndefined();
   });
 });

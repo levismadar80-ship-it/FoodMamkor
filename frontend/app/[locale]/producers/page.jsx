@@ -56,10 +56,12 @@ async function fetchPage(page) {
     { next: { revalidate: CATALOG_REVALIDATE_SECONDS } },
   );
   if (!res.ok) throw new Error(`GET /producers ${res.status}`);
-  const total = Number(res.headers.get("x-total-count") || 0);
+  // `count` is null when the header is missing or unreadable: not the same as 0.
+  const raw = res.headers.get("x-total-count");
+  const count = raw && /^\d+$/.test(raw) ? Number(raw) : null;
   const items = await res.json();
   // MEH-3891: the cards need only the distinct delivery fees, not every city.
-  return { items: Array.isArray(items) ? slimCardList(items) : [], total };
+  return { items: Array.isArray(items) ? slimCardList(items) : [], total: count ?? 0, count };
 }
 
 /**
@@ -150,7 +152,9 @@ export async function generateMetadata(props) {
   // A page past the end has no businesses: keep it out of search. A failed
   // read says nothing about the end, so it changes nothing.
   const listed = page > 1 ? await fetchPage(page).catch(() => null) : null;
-  const pastEnd = Boolean(listed?.total) && page > Math.ceil(listed.total / PER_PAGE);
+  // An empty catalogue still has its page 1.
+  const count = listed?.count ?? null;
+  const pastEnd = count !== null && page > Math.max(1, Math.ceil(count / PER_PAGE));
 
   return {
     ...(pastEnd ? { robots: { index: false, follow: true } } : {}),
