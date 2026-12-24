@@ -251,7 +251,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
+            aria-expanded={expanded}
+            className="min-h-touch md:min-h-8 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>
