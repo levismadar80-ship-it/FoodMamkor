@@ -1,10 +1,13 @@
+---
+paths:
+  - "scripts/**"
+---
+
 # Scripts for recurring steps — run the script, not the steps
 
-A step a thread does again and again (open a PR, read CI, run the tests a change touches, sync with staging) has a
-script here, and a thread runs it instead of the hand steps. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
-
-Why: every hand step is a tool call whose output the model reads in full. A script does the same
-work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
+A step a thread does again and again has a script here, and a thread runs it
+instead of the hand steps (Sapir, 16/12/2026): one call that prints only what
+matters (a failure, a count, a link).
 
 ## The index
 

@@ -21,15 +21,9 @@ export nobody imports there fails the Knip dead-code ratchet.
 The last column is the guard that pins the owner or its look; some cover only
 part (noted in the row) — read the guard's header. Full rules: `docs/DESIGN.md`.
 `ComponentCatalogGuard.test.js` fails when a `ui/` file is missing from this table.
-A raw `<button>`, `<select>`, `<textarea>`, checkbox, radio, `<h1>`–`<h3>` or `<a>`
-outside `ui/` is an ESLint warning (`design-system/no-html-*`, local plugin
-`eslint-rules/design-system.mjs`, MEH-3829), and so is a field named only by its
-placeholder or read-only / always-disabled, and a colour in `style` that is not a CSS
-variable or `COLOR.*` (`no-raw-color-style`, MEH-4474). With the jsx-a11y recommended set,
-their totals are gated by `npm run lint:ratchet`: they may only go down.
-`ref=` on a component of this repo whose module never calls `forwardRef` is
-`react-runtime/ref-needs-forward-ref` (`eslint-rules/react-runtime.mjs`, MEH-4133),
-gated the same way at 0: under React 19 the ref replaces the component's own.
+Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
+`ref=` on a component with no `forwardRef` are ESLint findings whose totals may
+only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md`).
 
 | Need | Owner | Guard |
 |---|---|---|
@@ -162,26 +156,13 @@ for how a discovery screen should behave, Open Food Network is the first
 open-source reference, ideas only (AGPL-3.0, no code copied). Workflow rule 45.
 
 **Rule of two (MEH-3612).** When a second feature needs to show a concept another
-feature already shows (allergens, a pickup time, a price with the regular price
-struck through), move that display to `ui/` with a row here **in the same PR**,
-and make both features use it. Don't copy it and don't write it again in your own
-words. `clone-ratchet` catches only near-verbatim copies, so a rewrite in different
-words passes it; `scripts/checks/one-owner-per-job.sh` (15/12) catches it for the
-jobs listed in `scripts/checks/one-owner-per-job.json` (site search, location, map
-markers, overlays, copy, upload, …) by the API each job needs. A new shared job gets a
-row there. Industry practice is to extract on the third use; here a feature's
-display is usually written inside its own file, where nobody searching `ui/` finds
-it, so two uses is the trigger. Known copies to fold the next time one of them is
-touched (21/11):
-- Allergens: `public/ProductFacts.jsx:38` (reads `lib/allergens.js`) and
-  `offer-detail/AllergenSection.jsx:42` (its own `allergen_${code}` lookup).
-- Price with the regular price struck through: `rescue/BagRow.jsx:125`,
-  `HomeWhatsOn.jsx:533`, `app/[locale]/map/components/MapRescueRow.jsx`, and
-  the group-buy pages
-  (`app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx:293`,
-  `app/[locale]/group-buys/GroupBuysClient.jsx:105`).
-- Pickup time line: `rescue/BagRow.jsx:80`, `rescue/RescueSection.jsx:163` and
-  `app/[locale]/map/components/MapRescueRow.jsx`.
+feature already shows (allergens, a pickup time, a struck-through price), move
+that display to `ui/` with a row here **in the same PR**, and make both features
+use it. Don't copy it and don't write it again in your own words: `clone-ratchet`
+sees only near-verbatim copies. `scripts/checks/one-owner-per-job.sh` holds the
+jobs listed in `one-owner-per-job.json`; a new shared job gets a row there. Known
+copies to fold the next time one of them is touched:
+[notes](../../docs/rules-notes/frontend-components.md).
 
 **Say what you checked.** A PR that adds a file under `frontend/components`,
 `frontend/lib`, `frontend/hooks` or `backend/app/services` carries
@@ -240,13 +221,10 @@ when the line is missing.
 - **One i18n mechanism** (MEH-3139): `next-intl` only. The old
   `lib/language-context.js` (`useLanguage()`) and `lib/i18n-key-map.js` are
   deleted; `OneI18nMechanismGuard.test.js` fails if either comes back.
-- **Zod before consuming an API response** (workflow rule 19) — `safeParse()`
-  via `lib/schemas.js` (producer feeds, request side) or `lib/api-responses.js`
-  (every other response, taken from the generated `lib/generated/api.zod.js`
-  — never a hand-written field list, MEH-1748). Covers
-  the home grid, `/map` and `/favorites`, and each routes failure to its own
-  error state — the `showToast.info(error.issues[0].message)` form is
-  **request-side only** (`LocationsEditor.jsx:105`). Full rule:
+- **Zod before consuming an API response** (workflow rule 19): `safeParse()` via
+  `lib/schemas.js` (producer feeds, request side) or `lib/api-responses.js`
+  (every other response), never a hand-written field list. Each surface routes
+  failure to its own error state. Full rule:
   [.claude/rules/frontend.md](../../.claude/rules/frontend.md).
 - **RTL hook + allowlist** (`.claude/hooks/check-rtl.sh`): physical
   classes are blocked unless within ±1 line of an `rtl-ok` marker, or

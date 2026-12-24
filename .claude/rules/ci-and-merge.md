@@ -13,12 +13,10 @@ paths:
 
 # CI, PRs and merging: the full text
 
-Moved verbatim from `workflow.md` and `testing.md` on 20/12/2026 so that a
-session that opens no PR does not load it (Anthropic: a long always-loaded
-instruction file lowers adherence, code.claude.com/docs/en/memory). Each rule
-keeps its number and its one-line title where it was, with a pointer here.
+The full text of the rules that `workflow.md` and `testing.md` only name.
 **Read this file before you open a PR, read CI, arm or queue a merge, or close
-a PR.** It also loads by itself when a file above is read.
+a PR.** Measurements and stories:
+[history](../../docs/rules-history/2026-12-24/ci-and-merge.md).
 
 ---
 
@@ -63,15 +61,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
     Churn loop → add `merge-queue`; the queue tests on the current tip.
     **`bash scripts/merge-staging.sh` does the fetch and merge in one step
-    (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
-    key (`scripts/git-json-merge.mjs`), and `openapi.json` by regenerating it
-    after the merge. `lib/generated/` and the code index are not committed at
-    all (made at install / computed on demand, MEH-4440), so they never
-    conflict. A real conflict still stops it with git's own markers. If it
-    cannot regenerate (no backend venv), it says so and the branch is not
-    pushed until it is: CI does not catch an `openapi.json` that is stale
-    against the backend. GitHub's merge button and
-    Mergify ignore merge drivers, so this helps where the thread merges locally.
+    (MEH-4440)** and settles message JSON and `openapi.json` itself. A real
+    conflict still stops it with git's markers. If it cannot regenerate
+    `openapi.json` (no backend venv) it says so, and the branch is not pushed
+    until it is: CI does not catch a stale `openapi.json`.
 
 ---
 
@@ -116,9 +109,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
     ### 30b — the marker is a LABEL, not a sentence (MEH-1523)
 
-    `do-not-merge` is a GitHub **label**, the only marker
-    (the `do-not-merge-gate` job in `pr-checks.yml`, labels only). Draft = still in progress; the label =
-    ready, don't land. Prose in a body no longer reds anything.
+    `do-not-merge` is a GitHub **label**, the only marker (the
+    `do-not-merge-gate` job). Draft = still in progress; the label = ready,
+    don't land. Prose in a body reds nothing.
 
 ---
 
@@ -137,65 +130,54 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
-    «go merge» on staging merges).** The self-check, all five before the merge:
-    (1) `CI gate` + `Deploy gate` green on the head (since MEH-4782, 23/12,
-    a push without `merge-queue` runs only the light legs, so this green
-    covers guards, lint and types; build, pytest and vitest run when the
-    label goes on, and Mergify queues only after `Full checks` is green);
-    (2) one `[preview]` commit,
-    then screenshots of the Vercel preview (phone 390×844 WebKit + desktop 1280
-    Chromium; 375 / 1440 are equally accepted — this is the one home of the
-    screenshot sizes; with
-    the protection-bypass headers of testing.md) — if no preview arrives
-    (quota, cancelled, unreachable), from CC's own local production build, and
-    the PR says so. **Automatic (Topaz 18/12/2026):** on every ready PR, `.github/workflows/pr-screenshots.yml`
-    captures these two sizes of the most-affected pages from the PR's own
-    build, keeps one PR comment linking them (`scripts/ci/pr-screenshots.mjs`;
-    pick pages with a `Screenshot pages: /a, /b` body line) and posts the
-    status `PR screenshots` on the head (green only for a 2xx shot that ended
-    on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
-    real URL on that line; a page behind login, `/admin` or
-    `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
-    link goes on the `Screenshots:` line. A state no URL opens (a picked map
-    card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
-    reads every shot (`scripts/ci/visual-review.py`): is the changed screen
-    there, and what looks wrong; since 21/12 it also runs the visual checks
-    of `critique`, the design principles and `polish` (items 9 to 13,
-    defects only, never taste). Its open findings fail the status
-    `Visual review`, except a problem it marks older than the PR and says why
-    (listed, does not block, 22/12); a finding that is the design is answered with a
-    `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. It is paid, so it runs only once the PR
-    has the `merge-queue` label, or on a manual run with `pr`; until then the
-    status is pending (23/12). A reviewer that never answered fails
-    the status with its own error text (21/12). It runs over the Claude API
-    with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
-    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
-    are both queue conditions. A body that says any evidence is still
-    pending, or a UI PR whose Skills line says screenshot-review did not run,
-    fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
-    fails its own spec; (3) every reviewer / CI-bot comment newer than the last push
-    answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
-    answered; (5) every Hebrew string diffed against the card's approved table
-    (generic UI copy excepted, rule 22).
-    Then add the `merge-queue` label: Mergify squash-merges it when the
-    required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
-    «Merge queue»). The label goes on last, after all five and rules 39–40:
+    «go merge» on staging merges).** "Changes what users see" = any rendered
+    pixel or copy on any surface, `/admin` included; unsure → treat it as UI.
+    All five before the merge:
+    1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
+       green covers only the light legs («Required status checks» below).
+    2. Screenshots, phone 390×844 WebKit + desktop 1280 Chromium (375 / 1440
+       equally accepted; this is the one home of the sizes), read by CC.
+       `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
+       the PR's own build; its artifact link goes on the `Screenshots:` line.
+       If it can't, one `[preview]` commit and the Vercel preview (bypass
+       headers: testing.md), or CC's own local production build, and the PR
+       says so.
+       - Choose what is shot with body lines: `Screenshot pages: /a, /b` (a
+         dynamic page needs a real URL; `/admin` and `/producer/dashboard` are
+         shot as the staging demo account) and `Screenshot state: <route> click
+         <selector>` for a state no URL opens. The other steps are in the
+         header of `scripts/ci/pr-screenshots.mjs`.
+       - The status `PR screenshots` is green only for a 2xx shot that ended on
+         the asked page, in both browsers.
+       - `Visual review` (`scripts/ci/visual-review.py`): a Claude that did not
+         write the code reads every shot. It is paid, so it runs only with the
+         `merge-queue` label or by hand with `pr`; until then it is pending. An
+         open finding fails it, except one it marks older than the PR. A finding
+         that is the design gets a `Visual review answer: <why>` body line, then
+         the label is removed and added to run it again.
+       - Both statuses are queue conditions. A body that says evidence is
+         pending, or a UI PR whose Skills line says screenshot-review did not
+         run, fails `pr-evidence-guard.sh`. A VRT diff still fails its own spec.
+    3. Every reviewer / CI-bot comment newer than the last push answered.
+    4. A fresh reviewer subagent (rule 5a), every finding fixed or answered.
+    5. Every Hebrew string diffed against the card's approved table (generic UI
+       copy excepted, rule 22).
+
+    Then add the `merge-queue` label, last, after all five and rules 39–40:
     Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health`,
-    `Repo guards` and `Full checks` on the PR, then `E2E gate` and `Full
-    checks` on its batch), never the
-    reviewer or the screenshots. `do-not-merge` keeps a
-    PR out of the queue. Confirm the staging deploy is green, and report (card ·
-    PR · what changed · screenshots · next item). "Changes what users see" = any
-    rendered pixel or copy on any surface, `/admin` included; unsure → treat it
-    as UI. **Still gated:** staging → main only on Sapir's «go merge» via
+    `Repo guards`, `Full checks`, `PR screenshots`, `Visual review` on the PR,
+    `Workflow lint` or the migration checks when the diff has them,
+    then `E2E gate` and `Full checks` on its batch), never the reviewer.
+    `do-not-merge` keeps a PR out of the queue. Confirm the staging deploy is
+    green, and report (card · PR · what changed · screenshots · next item).
+    **Still gated:** staging → main only on Sapir's «go merge» via
     [RELEASE_CHECKLIST](../../docs/RELEASE_CHECKLIST.md); an Alembic revision
     waits for her OK; a `do-not-merge` label, a card or batch that says Sapir
     merges, or new copy not in an approved table still stops CC (rules 22, 30;
-    ADR-016 amendment). This adds to rule 23 (phone + desktop screenshots linked from the PR, not committed) and
-    replaces none of it. `scripts/checks/pr-evidence-guard.sh` checks the
-    evidence of rules 5a, 22, 23, 38, 40 + the security-review and Fable-reviewer lines is in the PR (blocking).
+    ADR-016 amendment). This adds to rule 23 and replaces none of it.
+    `scripts/checks/pr-evidence-guard.sh` (blocking) checks that the evidence of
+    rules 5a, 22, 23, 38, 40, the security-review line and the Fable-reviewer
+    line is in the PR.
 
 ---
 
@@ -208,7 +190,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     from the job log or the report. A count, a summary comment, or "not in the
     flaky list" is not (c). If the log can't be read, run the E2E once more and
     quote that run. If any of the three is missing, don't merge.
-    `--fail-on-flaky-tests` stays on; this never loosens the gate. A flake
+    `--fail-on-flaky-tests` stays on for PR runs (off on queue batches); this never loosens the gate. A flake
     with no card gets one before the merge (#4316).
 
 ---
@@ -217,19 +199,18 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     before it reaches staging, once per merge-queue batch (Sapir 13/12,
     MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
     `merge-queue` label; Mergify tests up to 5 queued PRs together on a
-    `mergify/merge-queue/*` draft PR, and `E2E gate` is a merge condition there
-    (`.mergify.yml`), so nothing merges without a full run. A red batch is
-    split until the PR that broke it leaves the queue. `run-e2e` stays as an
-    optional early run for a risky PR; `pr-evidence-guard.sh` no longer
-    requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
-    suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
-    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). On a `run-e2e` PR run the suite is cut to the specs the change can reach (MEH-4467, `scripts/ci/e2e-select-specs.mjs` with the route map of the last staging runs; anything it cannot place runs everything; `docs/ci/e2e-smart-select.patch.md`); a queue batch, staging, the nightly and a manual run always run it whole. When a batch is red, quote it as before — each shard's
-    `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
-    "E2E gate: success". **A gate that aggregated a SKIPPED run is not
-    evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
-    shadow job makes the run read `cancelled`). Rule 39 = when a red may be
-    passed; this = there must be a run at all. Unit-test-only PRs still need
-    the rule-5a reviewer.
+    `mergify/merge-queue/*` draft PR, where `E2E gate` is a merge condition. A
+    red batch is split until the PR that broke it leaves the queue.
+    - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
+      specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
+      PR starts no suite and no `E2E gate`. A batch, staging, the nightly and a
+      manual run always run it whole.
+    - When a batch is red, quote each shard's `N passed` / `N failed` /
+      `N flaky`, or the `✘` lines, never "E2E gate: success".
+    - **A gate that aggregated a SKIPPED run is not evidence** (MEH-2956). Read
+      per-JOB conclusions, not the run's.
+    - Rule 39 = when a red may be passed; this = there must be a run at all.
+      Unit-test-only PRs still need the rule-5a reviewer.
 
 ---
 
@@ -240,39 +221,27 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it
     (Sapir 22/12, card «כן, מעכשיו בלי לשאול»).
-    **Deciding whether staging is red is the hard half, and the obvious test
-    is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
-    Playwright reports `E2E gate: success`, so the newest green can mean
-    nothing ran. Read back through the staging runs (push, schedule and
-    dispatch only; release-PR runs are excluded, MEH-4175) to the last one whose
-    `Playwright E2E` jobs actually EXECUTED, and use that conclusion. A gap of
-    skips does not clear an earlier failure — it leaves the question open, and
-    an open question is not a green.
-    A run whose jobs can't be read is unverified, never assumed green.
-    `scripts/ci/staging_health.py decide` answers it this way (18/11), and the
-    required `Staging health` status posts it on every PR to staging
-    ([docs/ci/staging-health.patch.md](../../docs/ci/staging-health.patch.md),
-    applied; checked 20/11).
+    **Deciding whether staging is red:** "the latest staging run passed" is not
+    it, since a run that SKIPPED Playwright reports `E2E gate: success`. Read
+    back through the staging runs (push, schedule and dispatch only) to the last
+    one whose `Playwright E2E` jobs actually EXECUTED, and use that conclusion.
+    A gap of skips leaves the question open, and an open question, like a run
+    whose jobs can't be read, is not a green. `scripts/ci/staging_health.py
+    decide` answers it this way, and the required `Staging health` status posts
+    it on every PR to staging.
 
 ---
 
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Every label, unlabel and body
-    edit on a ready PR starts its own `PR Checks` run, and `run-e2e` added after
-    the first push cancels the E2E run already going. Measured 02/12: 2.2
-    `PR Checks` runs per commit, 52 of 100 E2E runs cancelled, 87 runs queued
-    behind the account's cap on concurrent GitHub-hosted jobs. So: open as a
-    draft; write the full body (every evidence line the guards read) and add
-    every label, `run-e2e` included; then mark it ready, which starts one full
-    run, E2E included: E2E skips on a draft since MEH-4226, so never wait for
-    an E2E result before marking ready, and the rule-40 quote is a body edit
-    after it. After that, edit the body or labels only when a guard asks for it, and
-    batch the edits. Since MEH-4173 a label or body event reuses the code run
-    of the same commit when staging has not moved since it (testing.md
-    «Required status checks»): about 7 light jobs instead of 24. After staging
-    moves, a late edit still re-runs everything. A run that started while the
-    PR was a draft copies the ready run's verdict instead of posting a red
-    over it (MEH-4178).
+    edit on a ready PR starts its own `PR Checks` run, and a late `run-e2e`
+    cancels the E2E run already going. So: open as a draft; write the full body
+    (every evidence line the guards read) and add every label, `run-e2e`
+    included; then mark it ready, which starts one run (only the light legs
+    without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
+    draft (MEH-4226), so never wait for an E2E result before marking ready; the
+    rule-40 quote is a body edit after it. After that, edit the body or labels
+    only when a guard asks for it, and batch the edits.
 
 ---
 
@@ -286,93 +255,71 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     thread runs it. Either way the check gets its row in
     `docs/ops/recurring-checks.md` in the same PR, and a check that is not
     there does not exist. A one-shot reminder for a thread's own follow-up
-    (`send_later`) is allowed. Why: on 16/12 two accounts held about 20
-    scheduled tasks, most paused, and nobody could say what existed; each run
-    spent model quota on work a script does for free (Google SRE «toil»).
-    No hook can block it here (project threads load no repo hooks,
-    security.md «Runtime guardrails in threads»). The weekly maintenance run
-    checks `recurring-checks.md` against `.github/workflows/` only
-    (its drift script); an Apps Script, a Worker or a
-    server job is matched to its row by the rule-5a reviewer alone.
+    (`send_later`) is allowed. No hook blocks it. The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only; an Apps
+    Script, a Worker or a server job is matched to its row by the rule-5a
+    reviewer alone.
 
 ---
 
 ## Required status checks + docs-only merge (MEH-716)
 
-**Two tiers since MEH-4782 (Sapir 23/12/2026, Mergify's two-step CI).** A push
-to a PR with neither `merge-queue` nor `run-e2e` runs the light legs only:
-guards, env drift, ruff, mypy, tsc, Knip, Deploy's lint and API contract, and
-the audits when a manifest changed. `CI gate` is green on those and prints the
-heavy legs (build, AI scan, pytest, vitest, seed coverage) as `NOT RUN`. The
-`merge-queue` or `run-e2e` label, a Mergify batch, a release PR and a manual
-run are full runs: every heavy leg runs and `CI gate` enforces it as before.
-The batch and a release PR also ignore the path lists: every stack runs
-whatever changed (step `stacks`), because tests read files the lists miss
-(pytest reads `frontend/messages`, `docs/`, `scripts/`).
-`Full checks` (pr-checks.yml) is green only on a full run (or a docs-only
-PR run, which has no heavy leg) whose `CI gate` passed; it is a queue condition,
-so the light green never queues a PR. CodeQL runs on the batch, staging pushes
-and weekly; the E2E burn-in and `Paths filter` of e2e.yml only with
-`merge-queue` or `run-e2e`. Before the label, run the tests the change touches
-locally (`python scripts/test_related.py`, `scripts/prepush.sh`).
+**Two tiers since MEH-4782 (Sapir 23/12/2026).** A push to a PR with neither
+`merge-queue` nor `run-e2e` runs the light legs only: guards, env drift, ruff,
+mypy, tsc, Knip, Deploy's lint and API contract, and the audits when a manifest
+changed. `CI gate` is green on those and prints the heavy legs (build, AI scan,
+pytest, vitest, seed coverage) as `NOT RUN`. The `merge-queue` or `run-e2e`
+label, a Mergify batch, a release PR and a manual run are full runs. A batch and
+a release PR also ignore the path lists and run every stack. `Full checks` is
+green only on a full run (or a docs-only PR run) whose `CI gate` passed, and is
+a queue condition, so the light green never queues a PR. CodeQL runs on the
+batch, staging pushes and weekly; the E2E burn-in only with `merge-queue` or
+`run-e2e`. Before the label, run the tests the change touches locally
+(`python scripts/test_related.py`, `scripts/prepush.sh`).
 
-`protect-staging` (ruleset 15240090) requires exactly two aggregators:
-`CI gate` and `Deploy gate`. Named jobs skip on docs/config-only diffs and a
-skipped leg still aggregates to success — docs-only PRs merge with no override
-and **don't poll E2E**. `Playwright E2E` runs on a PR whose diff touches the
-frontend or backend paths, or that carries the `run-e2e` label (MEH-2956 —
-until then label-only, MEH-2779; staging pushes always); a PR whose frontend
-files are all unit tests does not count as touching the frontend (MEH-3694).
-A workflow edit runs the frontend legs only when it is `pr-checks.yml` itself,
-the deploy legs only for `deploy.yml`, and the backend legs for any `.github/`
-change (pytest reads the crons). `Playwright E2E` carries no ruleset vote:
-the `E2E gate` aggregator is applied (`docs/ci/e2e-gate.patch.md`), and adding
-it to the ruleset was decided against (ADR-028, amendment 27/07). Since
-18/12/2026 only the Mergify queue merges to staging, and it does require
-`E2E gate` on its draft. An instruction like "wait for N green E2E runs" is
-enforced only by **not adding `merge-queue`** until it is checked. A release PR (base `main`) gets
-the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "Waiting for status / expected"
-right after a push = gates still registering; retry once. Re-measure any
-as-of claim here before acting on it.
+`protect-staging` (ruleset 15240090) requires exactly two aggregators: `CI gate`
+and `Deploy gate`. Named jobs skip on docs/config-only diffs and a skipped leg
+still aggregates to success, so docs-only PRs merge with no override and **don't
+poll E2E**. A workflow edit runs the frontend legs only when it is
+`pr-checks.yml` itself, the deploy legs only for `deploy.yml`, and the backend
+legs for any `.github/` change. `E2E gate` carries no ruleset vote (ADR-028,
+amendment 27/07); only the Mergify queue merges to staging, and it requires it.
+An instruction like "wait for N green E2E runs" is enforced only by **not adding
+`merge-queue`** until it is checked (a docs-only PR queues with no label: hold it
+as a draft or with `do-not-merge`). A release PR (base `main`) gets the same
+E2E run. "Waiting for status / expected" right after a push = gates still
+registering; retry once. Re-measure any as-of claim here before acting on it.
 
-**Label and body events reuse the code run (MEH-4173).** On `labeled`,
-`unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
-finished earlier `pr-checks.yml` run on the same head commit and the same base
-tip. When it has a success or failure for every leg this stack enforces in its tier (on a light run, MEH-4782, only the light legs)
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
-jobs skip and `CI gate` reads them from that run. A run whose own `Paths
-filter` failed is not read (MEH-4545: its skipped shards made the aggregators
-report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
-**Since MEH-4226 such an event waits for the code run instead of running beside
-it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
-filter` timeout 45) for the runs of the same commit that were created before
-it, and stops as soon as every leg has a result. A label or body run no longer
-cancels the one before it: it waits in the queue. If the PR head moves while it
-waits, it stops red on that old commit; the new push's run decides. Private
-mode never waits (one runner). **E2E skips on a draft PR (MEH-4226):**
-`ready_for_review` starts the suite, so on a draft no `E2E gate` is posted.
-**A run started while the PR was a draft does not overwrite the ready verdict
-(MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
-after the `ready_for_review` run (other concurrency group, MEH-1653). When the
-PR is ready by then, its `CI gate` copies the newest finished `CI gate` of a
-`pull_request` run of the same commit in which `Env drift` executed. A red is
-copied as red; a ready run still running, or none at all, means red until that
-run posts. So `Env drift` executing is load-bearing: it marks a run with the PR
-ready.
+**Label and body events reuse the code run (MEH-4173, MEH-4226).** On `labeled`,
+`unlabeled` and `edited`, the `reuse` step of `Paths filter` reads the verdict of
+an earlier run of the same head and base tip, waiting up to 35 minutes for one
+still running. If the PR head moves meanwhile, it stops red on the old commit and
+the new push's run decides. A verdict for every leg of the tier is copied;
+otherwise every leg runs. A run whose own `Paths filter` failed is not read.
+Private mode and Mergify batches never wait.
+
+**Drafts.** E2E skips on a draft, so no `E2E gate` is posted. A run that started
+while the PR was a draft, and finds it ready by then, copies the newest finished
+`CI gate` of a `pull_request` run of the same commit in which `Env drift`
+executed (MEH-4178), so `Env drift` executing is load-bearing: it
+marks a run with the PR ready. A red is copied as red, and no ready run yet means
+red until one posts.
+
 **Two CI modes (MEH-3453), decided per run** (private = private repo or
 `CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
 on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
-E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
-A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
-`run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
-batch runs the full E2E, WebKit core included. A body edit on a batch (Mergify
-rewrites it as the queue moves) starts no `PR Checks` job.
-Shard counts and schedules: `.github/workflows/e2e.yml`.
+E2E job and no `E2E gate` at all. That is the mode, not a broken trigger. A
+Mergify batch is treated as a ready `run-e2e` PR in both modes. Shard counts and
+schedules: `.github/workflows/e2e.yml`.
+
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging
 (public mode) and on every `run-e2e` PR (both modes). It is a leg of `E2E gate`
 and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
-non-voting. Add a spec to the list only after it was green on recent nights.
-In both modes the nightly skips (Chromium, WebKit and `E2E gate`) when the
-newest nightly or manual run on the same staging commit that executed the
-suite was green (MEH-3507); push runs do not count, and any probe error runs it.
+non-voting. Add a spec to the list only after it was green on recent nights. The
+nightly skips when the newest nightly or manual run on the same staging commit
+that executed the suite was green (MEH-3507).
+
+---
+
+**VRT-baseline regen (MEH-991) pushes with the VRT bot App token, which starts CI** (measured 21/12: commit f3a840f got 17 check runs). Only when `vrt-update.yml` warns it fell back to `GITHUB_TOKEN` does the PR need a follow-up push (merge staging).
