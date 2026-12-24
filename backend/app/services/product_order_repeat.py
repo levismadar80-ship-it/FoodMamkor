@@ -21,7 +21,9 @@ Related:  app/models/product_order_repeats.py, app/routers/product_order_buyer.p
 History:  MEH-3933 (creation, 27/11/2026); review round 1: a logged-in buyer
           only, no alcohol, a declined or unanswered week counts as skipped,
           weeks missed while the job was off are passed over, not counted;
-          MEH-4012 (no repeat for a product asked for over a week ahead)
+          MEH-4012 (no repeat for a product asked for over a week ahead);
+          Refs MEH-4467 (24/12/2026: price_change, a week at a new price waits
+          for the business and both sides' emails say the old and new sum)
 """
 
 import logging
@@ -39,14 +41,26 @@ from app.limits import enforce_cap
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProductOrder,
+    ProductOrderItem,
+    ProductOrderNotification,
+)
 from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import _local  # one Israel-clock owner
-from app.services.product_order_copy import BUSINESS_SUBJECT  # MEH-3691
+from app.services.product_order_copy import (
+    BUSINESS_SUBJECT,  # MEH-3691
+    REPEAT_PRICE_BUSINESS,
+    REPEAT_PRICE_BUYER,
+    REPEAT_PRICE_WHY_WAITING,
+)
+from app.services.product_order_menu import auto_confirms
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.money import shekels_text
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +88,10 @@ ALCOHOL_DETAIL = (
 )
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
+# The weeks the business approved, at the price they had (price_change). A few
+# are enough: an older one is read only for a line the newer ones do not hold.
+_APPROVED_WEEK_STATUSES = ("confirmed", "ready", "handed", "no_show")
+_WEEKS_COMPARED = 5
 _NOT_TAKING_REASON = "בית העסק לא מקבל כרגע הזמנות באתר"
 
 
@@ -183,6 +201,101 @@ def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat
     if repeat.state == "active":
         _stop(db, repeat, by, utc_now())
     return repeat  # type: ignore[no-any-return]
+
+
+# ---- the price since the last approved week -----------------------------------------
+
+
+@dataclass(frozen=True)
+class PriceChange:
+    """This week's basket at the last approved prices and at today's, delivery
+    included. `before` is None when a line has no earlier price to compare."""
+
+    before: int | None
+    after: int
+
+
+def _line_key(line: ProductOrderItem) -> tuple[Any, ...]:
+    """What was ordered, without its price: a dearer option is the same line."""
+    options: Any = line.options or []
+    picks = sorted(
+        (str(o.get("group", "")), str(o.get("name", "")), int(o.get("qty", 1) or 1))
+        for o in options
+    )
+    return (line.product_id, line.variant_id, tuple(picks))
+
+
+def _earlier_weeks(db: Session, order: ProductOrder) -> list[ProductOrder]:
+    """The weeks to compare with: the approved ones, newest first, then the
+    order the buyer sent herself. A week that expired or was declined at a new
+    price is left out, so that price does not become the known one."""
+    earlier = db.query(ProductOrder).filter(
+        ProductOrder.repeat_id == order.repeat_id,
+        ProductOrder.id != order.id,
+        ProductOrder.slot_start < order.slot_start,
+    )
+    approved = (
+        earlier.filter(ProductOrder.status.in_(_APPROVED_WEEK_STATUSES))
+        .order_by(ProductOrder.slot_start.desc())
+        .limit(_WEEKS_COMPARED)
+        .all()
+    )
+    first = earlier.order_by(ProductOrder.slot_start).first()
+    return approved if first is None else [*approved, first]
+
+
+def price_change(db: Session, order: ProductOrder) -> PriceChange | None:
+    """What changed in the price of a weekly order since the last approved
+    week, or None: nothing did, or there is no earlier week. The one rule the
+    automatic approval and the emails share.
+
+    Unit prices and the fee are compared, never the orders' totals: a product
+    that ran out is taken off an order and lowers its total, not its price."""
+    if order.repeat_id is None:
+        return None
+    weeks = _earlier_weeks(db, order)
+    if not weeks:
+        return None
+    known: dict[tuple[Any, ...], int] = {}
+    for week in weeks:
+        for line in week.items:
+            known.setdefault(_line_key(line), int(line.unit_price_agorot))
+    fee = int(order.delivery_fee_agorot or 0)
+    after = fee + sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in order.items)
+    if any(_line_key(line) not in known for line in order.items):
+        return PriceChange(before=None, after=after)
+    old_fee = int(weeks[0].delivery_fee_agorot or 0)
+    before = old_fee + sum(known[_line_key(ln)] * int(ln.qty) for ln in order.items)
+    return None if before == after else PriceChange(before=before, after=after)
+
+
+def _told_on_sending(db: Session, order: ProductOrder) -> bool:
+    """The buyer's «נשלחה» email went out and said it. It is dropped when the
+    order is answered first, and then «אושרה» is the one to say it."""
+    sent = db.query(ProductOrderNotification.id).filter_by(
+        order_id=order.id, kind="received", outcome="sent"
+    )
+    return sent.first() is not None
+
+
+def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) -> str:
+    """An order email's text with the changed price under its opening line, for
+    the "buyer" or the "business"; unchanged when the price is."""
+    change = price_change(db, order)
+    if change is None or change.before is None:
+        return body
+    if reader == "buyer" and _told_on_sending(db, order):
+        return body
+    line = REPEAT_PRICE_BUYER if reader == "buyer" else REPEAT_PRICE_BUSINESS
+    line = line.format(
+        before=shekels_text(change.before), after=shekels_text(change.after)
+    )
+    if reader == "business" and str(order.status) == "pending":
+        row = db.get(ProducerOrderSettings, order.producer_id)
+        if row is not None and auto_confirms(row):
+            line += REPEAT_PRICE_WHY_WAITING
+    opening, rest = body.split("\n", 1)
+    return f"{opening}\n{line}\n{rest}"
 
 
 def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> None:
