@@ -173,9 +173,10 @@ def test_a_cancel_offers_nothing_while_the_outside_count_fills_the_event(client,
     _join(client, ev, "a@example.com")
     _put(client, owner, ev, participants_count=1)
     _join(client, ev, "w@example.com", waitlist=True)
-    _put(client, owner, ev, participants_count=2)
     db.expire_all()
     item = db.get(Event, ev.id)
+    # Stored directly: the route itself lowers it to the one free place.
+    item.participants_count = 2
     reg = db.query(Registration).filter_by(email="a@example.com").one()
     reg.status = "cancelled"
     db.commit()
@@ -195,3 +196,22 @@ def test_the_offer_works_for_a_workshop_too(client, db, offers):
     tasks = BackgroundTasks()
     wl.offer_after_outside_drop(db, ex, tasks, before=2)
     assert [t.args[0] for t in tasks.tasks] == ["w@example.com"]
+
+
+def test_a_number_above_the_free_places_is_lowered_to_them(client, db, offers):
+    # Stored as 10 it would swallow the place the cancel frees.
+    owner, ev = _setup(db, max_participants=10)
+    _join(client, ev, "a@example.com", party_size=6)
+    out = _put(client, owner, ev, participants_count=10).json()
+    assert (out["participants_count"], out["spots_left"]) == (4, 0)
+
+
+@pytest.mark.parametrize("method,left", [("phone", 10), ("site_form", 0)])
+def test_another_signup_method_does_not_leave_the_page_full(client, db, method, left):
+    # The owner cannot see or edit the number there, so it closes nothing;
+    # back on the site's form it counts again.
+    owner, ev = _setup(db, max_participants=10)
+    _put(client, owner, ev, participants_count=10)
+    _put(client, owner, ev, registration_method="phone")
+    _put(client, owner, ev, registration_method=method)
+    assert client.get(f"/events/{ev.id}").json()["spots_left"] == left

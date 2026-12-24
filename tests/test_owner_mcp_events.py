@@ -206,6 +206,7 @@ def test_another_business_event_is_unreachable(client, db):
 def test_the_outside_signups_are_shown_and_saved(client, db):
     # MEH-4800: people who signed up off the site take places here too.
     _, event, token = _setup(client, db)
+    event.registration_method = "site_form"
     event.max_participants = 10
     db.commit()
     args = {"event_id": str(event.id), "participants_count": 6}
