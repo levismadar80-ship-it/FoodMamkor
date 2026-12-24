@@ -107,7 +107,7 @@ export default function HandoverLinkCard({ list }) {
       {until ? (
         <div className="space-y-2" data-testid="handover-link-active">
           <p className="text-sm text-text">{t("active", { day: dayLabel(until, locale), time: hhmm(until) })}</p>
-          <ActionRow>
+          <ActionRow className="[&>:only-child]:justify-self-start">
             {!url && <Button variant="outlined" size="sm" onClick={() => ask({ title: tAsk("link.remake_title"), body: tAsk("link.list_remake_body"), confirm: tFeed("remake"), danger: false, run: make })} disabled={busy} data-testid="handover-link-remake">{tFeed("remake")}</Button>}
             <Button variant="outlined" size="sm" onClick={() => ask({ title: tAsk("link.stop_title"), body: tAsk("link.list_body"), confirm: tFeed("stop"), run: stop })} disabled={busy} data-testid="handover-link-stop">{tFeed("stop")}</Button>
           </ActionRow>

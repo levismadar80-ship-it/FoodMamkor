@@ -377,8 +377,9 @@ export function OrderStatusView({ order, onChange, refOf }) {
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
-        <ActionRow data-testid="order-actions">
+        <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
           {canChangeOrder(order) && (
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           )}
