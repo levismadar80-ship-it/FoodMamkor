@@ -3766,10 +3766,10 @@
       "load_error": "Error loading settings. Try refreshing the page.",
       "sections": {
         "holiday": "Holiday window",
-        "holiday_tooltip": "The holiday shelf on the homepage appears by itself before each holiday. Here you can show it earlier.",
+        "holiday_tooltip": "The homepage holiday shelf opens by itself three weeks before each holiday and closes when it ends. Here you can show a holiday earlier. The shelf appears only when the holiday has at least three businesses.",
         "holiday_tooltip_label": "Holiday window info",
-        "holiday_hint": "Pick a holiday in the list and turn this on, and everyone who opens the homepage sees its shelf. Turn the switch off at the end.",
-        "holiday_active": "Holiday window active",
+        "holiday_hint": "Pick a holiday, turn this on and save. Everyone sees the shelf until you turn the switch off.",
+        "holiday_active": "Show the chosen holiday",
         "friday_mode": "Friday market mode",
         "friday_tooltip": "Turns on automatically from Thursday 18:00 to Friday 14:00. Prioritises businesses selling at markets.",
         "friday_tooltip_label": "Friday market mode info",
@@ -4505,8 +4505,8 @@
         "settings": {
           "q": "How do I turn on the holiday window, Friday market or vacation mode?",
           "steps": [
-            "“Holiday window”: the homepage holiday shelf appears by itself before each holiday. To show it earlier, pick a holiday in the list and turn the switch on, then turn it off at the end.",
-            "“Friday market mode” runs by itself from Wednesday 18:00 to Friday 14:00. The switch here is for testing only, in your browser only.",
+            "“Holiday window”: the homepage holiday shelf opens by itself three weeks before each holiday. To show a holiday earlier, pick it in the list, turn the switch on and save. The shelf stays until you turn the switch off.",
+            "“Friday market mode” runs by itself from Thursday 18:00 to Friday 14:00. The switch here is for testing only, in your browser only.",
             "“Vacation mode”: Mehamakor's WhatsApp sends an automatic vacation reply until the date you chose.",
             "The same screen edits the items of the pre-approval checklist."
           ]
