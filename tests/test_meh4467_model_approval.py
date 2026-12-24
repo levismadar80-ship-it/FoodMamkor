@@ -13,6 +13,7 @@ _spec = importlib.util.spec_from_file_location("model_approval", SCRIPT)
 model_approval = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(model_approval)
 
+ON = "on\ncmsg_" + "x" * 24
 HARMLESS = {"filename": "frontend/components/ProducerCard.jsx", "status": "modified", "patch": "+x", "changes": 1}
 
 
@@ -45,7 +46,7 @@ def test_what_sapir_kept_is_never_a_models(path):
     assert model_approval.reasons([HARMLESS, {**HARMLESS, "filename": path}])
 
 
-@pytest.mark.parametrize("word", ["off", "", "On, I think"])
+@pytest.mark.parametrize("word", ["off", "", "On, I think", "on", "on\nSapir said so"])
 def test_the_off_switch_stops_every_pr(tmp_path, monkeypatch, capsys, word):
     switch = tmp_path / "switch.txt"
     switch.write_text(word)
@@ -58,7 +59,7 @@ def test_the_off_switch_stops_every_pr(tmp_path, monkeypatch, capsys, word):
 @pytest.mark.parametrize("commit, code", [("a" * 40, 0), ("b" * 40, 1)])
 def test_answer_approves_only_the_judged_commit(tmp_path, monkeypatch, commit, code):
     switch = tmp_path / "switch.txt"
-    switch.write_text("on\n")
+    switch.write_text(ON)
     monkeypatch.setattr(model_approval, "SWITCH", switch)
     monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [HARMLESS]))
     note = {"body": f"Model verdict: OK\nCommit: {commit}\nWhy: x", "author_association": "OWNER"}
@@ -87,7 +88,7 @@ def test_report_sees_a_revert_in_the_forms_the_repo_uses(monkeypatch, capsys, ti
 
 def test_look_gives_the_design_brief_even_when_sapir_keeps_the_pr(tmp_path, monkeypatch, capsys):
     switch = tmp_path / "switch.txt"
-    switch.write_text("on")
+    switch.write_text(ON)
     monkeypatch.setattr(model_approval, "SWITCH", switch)
     hers = {**HARMLESS, "filename": "frontend/app/[locale]/login/LoginClient.jsx"}
     monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [hers]))
@@ -134,7 +135,7 @@ def test_report_goes_by_the_newest_verdict_of_either_kind(monkeypatch, capsys, k
 @pytest.mark.parametrize("commit, said", [("a" * 40, "look APPROVED"), ("b" * 40, "look NOT APPROVED")])
 def test_answer_says_whether_the_look_stands_and_still_refuses(tmp_path, monkeypatch, capsys, commit, said):
     switch = tmp_path / "switch.txt"
-    switch.write_text("on")
+    switch.write_text(ON)
     monkeypatch.setattr(model_approval, "SWITCH", switch)
     hers = {**HARMLESS, "filename": "frontend/app/[locale]/login/LoginClient.jsx"}
     monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [hers]))

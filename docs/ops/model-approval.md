@@ -12,8 +12,8 @@ OK is her approval. The right column still waits for her, and so does going live
 |---|---|
 | Every design, new pages and new looks too (Fable only) | A new term, marketing text, a page she did not ask for |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
-| Generic copy in buttons, errors and empty screens | The database, deleting, sign-in, security |
-| Tests and internal docs | Messages to businesses or customers |
+| Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site | The database, deleting, sign-in, security |
+| Tests and internal docs | Messages to businesses or customers; order totals; claims about a business (kosher, licence, allergens, reviews); admin screens |
 | | The rules, checks and CI themselves; the live site |
 
 `scripts/pr/model-approval.py check <pr>` decides the column from the changed
@@ -21,6 +21,10 @@ files and added lines. It is an allowlist: a path it does not know goes to
 Sapir, and no model overrides that. It answers for held PRs only (label
 `do-not-merge`, or screens about to be sent to her); a PR that needs no word
 from her today still needs none.
+
+Whoever puts `do-not-merge` on only for her look writes a line `Hold: look` in
+the PR body. Without it `answer` refuses, because nobody can tell why the label
+is there. A hold with one more reason does not get that line.
 
 ## Each held PR
 
@@ -79,13 +83,18 @@ model is told the same.
 
 ## What keeps it safe
 
-- **Off switch.** `/mnt/project-files/model-approval/switch.txt` holds one word.
-  Unless it is `on`, every PR goes to Sapir, in every thread; so does a thread
+- **Off switch.** `/mnt/project-files/model-approval/switch.txt` holds one word
+  and one id.
+  Unless it is `on`, with the id of her message on the second line, every PR goes
+  to Sapir, in every thread; so does a thread
   that cannot read it. Sapir says «תפסיק» and any thread writes `off`. A thread
   also writes `off` itself after one serious mistake, and tells her.
 - **Every week** `… report <date>` lists the verdicts, which PRs changed or were
   reverted afterwards, and three approved ones picked at random. Sapir gets those three.
   First report: 31/12/2026.
+- **On trust:** every thread posts from one account, so the script cannot tell a
+  judge from an author who typed the three lines. The judge is a fresh subagent,
+  always, and the weekly report shows her what was passed.
 - The model never edits its own rules. A change to them is a PR that waits for her.
 
 ## What this copies
