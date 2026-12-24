@@ -113,13 +113,13 @@ export function nextPriceList(day, lists = PRICE_LISTS) {
 }
 
 /** «2027-07-01» as «1.7.2027». */
-function shortDate(/** @type {string} */ iso) {
+function listDay(/** @type {string} */ iso) {
   const [year, month, day] = iso.split("-");
   return `${Number(day)}.${Number(month)}.${year}`;
 }
 
 // Every value of a list a business may read about, and its line in
-// `pricing.page` (`next_<key>`). PricingNextList.test.jsx fails when a value
+// `pricing.page` (`coming_<key>`). PricingNextList.test.jsx fails when a value
 // of the list has no line here.
 const SHOWN_VALUES = [
   "percent",
@@ -153,7 +153,7 @@ export function comingPrices(day, bagsOn, lists = PRICE_LISTS) {
   const lines = SHOWN_VALUES.filter((key) => was[key] !== to[key] && (bagsOn || !BAG_VALUES.includes(key))).map(
     (key) => ({ key, to: to[key], was: was[key] }),
   );
-  return lines.length > 0 ? { from: shortDate(next.effectiveFrom), lines } : null;
+  return lines.length > 0 ? { from: listDay(next.effectiveFrom), lines } : null;
 }
 
 /** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
@@ -199,7 +199,7 @@ export function pricingCopyValues(list = currentPriceList()) {
   const bigMonth = list.thresholdPaidBookingsPerMonth * 3;
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
-    asOf: shortDate(list.effectiveFrom),
+    asOf: listDay(list.effectiveFrom),
     examplePrice: String(list.exampleBookingPrice),
     exampleFee: String((list.exampleBookingPrice * list.commission.paidBookingPercent) / 100),
     monthly: String(list.subscription.monthly),

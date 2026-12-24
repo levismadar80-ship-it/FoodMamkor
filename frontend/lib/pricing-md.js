@@ -68,11 +68,11 @@ export function buildPricingMd(t, bagsOn, v, coming = null) {
     "",
     ...(coming
       ? [
-          `### ${t("next_title", { from: coming.from })}`,
+          `### ${t("coming_title", { from: coming.from })}`,
           "",
-          t("next_lead"),
+          t("coming_lead"),
           "",
-          ...coming.lines.map(({ key, to, was }) => `- ${t(`next_${key}`, { to, was })}`),
+          ...coming.lines.map(({ key, to, was }) => `- ${t(`coming_${key}`, { to, was })}`),
           "",
         ]
       : []),

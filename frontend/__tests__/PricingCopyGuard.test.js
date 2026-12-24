@@ -65,7 +65,7 @@ const isPricingKey = (key) => key.startsWith("pricing.") || PRICING_COPY_KEYS.in
 // «מנוי חודשי: {to} ₪ במקום {was} ₪»: a line about the coming price list. Its
 // two values are the two lists' own (lib/pricing.js comingPrices).
 const NEXT_LIST_VALUES = ["from", "to", "was"];
-const isNextListKey = (key) => key.startsWith("pricing.page.next_");
+const isNextListKey = (key) => key.startsWith("pricing.page.coming_");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
 /** The check itself, as a function, so the self-test can feed it known input. */

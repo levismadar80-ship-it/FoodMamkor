@@ -217,9 +217,13 @@ export default async function PricingPage({ params }) {
           {/* Terms §11 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
-              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("next_title", { from: coming.from })}</h3>
-              <p className="mb-3 leading-relaxed text-text/85">{t("next_lead")}</p>
-              <CheckList items={coming.lines.map(({ key, to, was }) => t(`next_${key}`, { to, was }))} />
+              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("coming_title", { from: coming.from })}</h3>
+              <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
+              <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
+                {coming.lines.map(({ key, to, was }) => (
+                  <li key={key}>{t(`coming_${key}`, { to, was })}</li>
+                ))}
+              </ul>
             </div>
           )}
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">

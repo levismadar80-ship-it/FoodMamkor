@@ -69,7 +69,7 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
     );
     // The whole lines that are only about bags are dropped (the coming list's
     // two in comingPrices, PricingNextList.test.jsx), the rest are swapped.
-    const dropped = ["fee_item_bag", "next_bagFee", "next_subBagFee"];
+    const dropped = ["fee_item_bag", "coming_bagFee", "coming_subBagFee"];
     expect(withBags.sort()).toEqual([...RESCUE_COPY_KEYS, ...dropped].sort());
     for (const key of RESCUE_COPY_KEYS) {
       const twin = page[pricingCopyKey(key, false)];

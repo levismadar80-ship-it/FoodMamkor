@@ -111,8 +111,8 @@ describe("/pricing.md", () => {
   const t = createTranslator({ locale: "he", namespace: "pricing.page", messages: he });
   it("carries the same lines, and none when no list waits", () => {
     const md = buildPricingMd(t, true, pricingCopyValues(NOW), comingPrices(DAY, true, [NOW, NEXT]));
-    expect(md).toContain(t("next_title", { from: "1.7.2028" }));
-    expect(md).toContain(`- ${t("next_monthly", { to: "59", was: "49" })}`);
-    expect(buildPricingMd(t, true, pricingCopyValues(NOW))).not.toContain(t("next_lead"));
+    expect(md).toContain(t("coming_title", { from: "1.7.2028" }));
+    expect(md).toContain(`- ${t("coming_monthly", { to: "59", was: "49" })}`);
+    expect(buildPricingMd(t, true, pricingCopyValues(NOW))).not.toContain(t("coming_lead"));
   });
 });
