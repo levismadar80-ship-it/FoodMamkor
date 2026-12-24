@@ -195,16 +195,18 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
     """The deadline to show the buyer after sending, or None when there is no
     true one: closed or packed, already passed, or the hour is still open (a
     day order moves the deadline when the hour is agreed)."""
-    if order.status == "confirmed":
-        start = agreed_start(order)
-    elif order.status in ("pending", "change_proposed"):
-        if order.time_coordinated and order.handover_start is None:
-            return None
-        start = agreed_start(order)
-        if order.status == "change_proposed" and order.proposed_slot_start:
-            start = order.proposed_slot_start  # type: ignore[assignment]
-    else:
+    if order.status not in ("pending", "change_proposed", "confirmed"):
         return None
+    if order.time_coordinated and order.handover_start is None:
+        return None
+    start = agreed_start(order)
+    # A day order's proposal already carries its hour (handover_start).
+    if (
+        order.status == "change_proposed"
+        and not order.time_coordinated
+        and order.proposed_slot_start
+    ):
+        start = order.proposed_slot_start  # type: ignore[assignment]
     if start is None:
         return None
     deadline = cancel_deadline(start, cutoff)

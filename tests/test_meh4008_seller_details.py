@@ -139,4 +139,7 @@ def test_no_deadline_once_packed_or_past(db):
     assert cancel_until(order, 2, start) == start + timedelta(hours=22)
     order.time_coordinated, order.handover_start = True, None
     assert cancel_until(order, 2, start) is None
+    # The agreed hour on the proposed day wins over that day's start.
+    order.handover_start = start + timedelta(days=1, hours=9)
+    assert cancel_until(order, 2, start) == start + timedelta(days=1, hours=7)
     db.rollback()
