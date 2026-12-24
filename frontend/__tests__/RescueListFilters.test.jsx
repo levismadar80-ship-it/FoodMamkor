@@ -180,8 +180,7 @@ describe("RescueList filters", () => {
   });
 
   it("a choice that the data moved away from: a «no match» line and the way back, never a blank", async () => {
-    const today = israelToday();
-    const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = dayAfterToday();
     const rows = [
       offer("1", { category_slug: "bread" }),
       { ...offer("2", { category_slug: "veg" }), date: tomorrow },
