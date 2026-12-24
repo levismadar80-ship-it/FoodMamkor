@@ -124,6 +124,12 @@ function RegisterPageBody() {
   // and the OWASP ack copy is unconditional ("if the email is free, …").
   const [emailSent, setEmailSent] = useState(false);
 
+  // Back from the inbox screen to the filled form, on the address.
+  const editAddress = () => {
+    flushSync(() => setEmailSent(false));
+    document.getElementById("register-email")?.focus();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const formElement = e.currentTarget;
@@ -294,7 +300,18 @@ function RegisterPageBody() {
           </div>
           <PageTitle kind="page" className="mb-2">{t("auth.register.consumer.email_sent.title")}</PageTitle>
           <p className="text-fg-muted text-sm mb-3">{t("auth.register.consumer.email_sent.body")}</p>
-          <p className="text-fg-muted text-xs mb-6">{t("auth.register.consumer.email_sent.hint")}</p>
+          <p className="text-fg-muted text-xs mb-4">{t("auth.register.consumer.email_sent.hint")}</p>
+          {/* MEH-4467: a typo is the usual reason no mail arrives. Back to the
+              form with everything still in it; a corrected address gets its own
+              mail. Shown for every address, so it says nothing about accounts. */}
+          <div className="mb-6 text-sm text-text" data-testid="register-sent-address">
+            <p className="break-words">
+              {t("auth.sent_address.label")} <bdi dir="ltr" className="font-medium">{form.email}</bdi>
+            </p>
+            <Button variant="text" size="sm" onClick={editAddress} data-testid="register-edit-address">
+              {t("auth.sent_address.edit")}
+            </Button>
+          </div>
           <Link href="/" data-testid="register-email-sent-home" className="block w-full border-2 border-primary-dark text-primary-dark bg-transparent py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-center">
             {t("auth.register.consumer.email_sent.back_home")}
           </Link>

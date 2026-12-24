@@ -2,6 +2,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import {
@@ -15,7 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
 import CitySearch from "@/components/CitySearch";
@@ -38,8 +39,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
+
+const WRONG_PASSWORD = 403;
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -444,6 +448,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
   // MEH-475 S2-a: card-scoped translator (security.common reserved for S2-b/c).
   const t = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
+  const tMissing = useTranslations("forms.missing");
   const tProfile = useTranslations("settings.profile");
   const [open, setOpen] = useState(false);
   const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
@@ -455,6 +460,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [currentError, setCurrentError] = useState(/** @type {string | null} */ (null));
 
   // Focus follows the row: the first field when the form opens, the button
   // when it closes (the control that had focus is gone by then).
@@ -470,21 +476,28 @@ function PasswordChangeCard({ isOAuth, provider }) {
     moveFocus.current = true;
     setCurrent(""); setNext(""); setConfirm(""); setNextOk(false);
     setError(null);
+    setCurrentError(null);
     setMessage(null);
     setOpen(nextOpen);
   };
 
   const mismatch = confirm.length > 0 && confirm !== next;
+  // MEH-4467: the button stays pressable and the press says what is missing.
+  const missing = useMissingFields([
+    { id: "sec-current", problem: !current && tMissing("password") },
+    { id: "pw-new", problem: !nextOk && t("new_missing") },
+    { id: "sec-confirm", problem: next !== confirm && t("mismatch_error") },
+  ]);
   // MEH-306: nextOk comes from <PasswordInput onValidityChange> (length OK
   // + breach not detected). Reuse (same_as_current) is enforced server-side
   // — no client check possible without exposing current_hash.
-  const canSave = !isOAuth && current.length >= 1 && nextOk && next === confirm && !mismatch;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSave) return;
+    if (isOAuth || missing.stop()) return;
     setSaving(true);
     setError(null);
+    setCurrentError(null);
     setMessage(null);
     try {
       await api.patch("/users/me/password", { current_password: current, new_password: next });
@@ -507,6 +520,11 @@ function PasswordChangeCard({ isOAuth, provider }) {
         // current_hash); PasswordInput shows a "נבדק בשרת" pending tile
         // pre-submit so the user knows the check happens here.
         setError(firstFailureMessage(detail.failures, tValidation));
+      } else if (status === WRONG_PASSWORD && typeof detail === "string" && !isBlockedAccountError(err)) {
+        // The one 403 with a plain sentence here is the wrong current password:
+        // it belongs on that field, not under the whole form.
+        flushSync(() => setCurrentError(detail));
+        document.getElementById("sec-current")?.focus();
       } else {
         setError(detailToMessage(detail) || t("error_fallback"));
       }
@@ -545,14 +563,19 @@ function PasswordChangeCard({ isOAuth, provider }) {
         {message && <InlineMessage tone="success" className="mt-3">{message}</InlineMessage>}
       </div>
 
-      {open && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
         {/* Current password */}
         <PasswordField
           id="sec-current"
           label={t("current_label")}
           required
+          autoComplete="current-password"
+          error={missing.of("sec-current") || currentError}
           value={current}
-          onChange={(e) => setCurrent(e.target.value)}
+          onChange={(e) => {
+            setCurrent(e.target.value);
+            setCurrentError(null);
+          }}
           showLabel={t("eye_show_current")}
           hideLabel={t("eye_hide_current")}
         />
@@ -577,6 +600,8 @@ function PasswordChangeCard({ isOAuth, provider }) {
             ariaLabel={tReset("password_aria")}
             showCurrentPasswordReuse={true}
             onValidityChange={setNextOk}
+            invalid={Boolean(missing.of("pw-new"))}
+            error={missing.of("pw-new")}
           />
         </div>
 
@@ -588,13 +613,11 @@ function PasswordChangeCard({ isOAuth, provider }) {
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            invalid={mismatch}
+            autoComplete="new-password"
+            error={mismatch ? t("mismatch_error") : missing.of("sec-confirm")}
             showLabel={t("eye_show_confirm")}
             hideLabel={t("eye_hide_confirm")}
           />
-          {mismatch && (
-            <InlineMessage size="xs" className="mt-1 text-right">{t("mismatch_error")}</InlineMessage>
-          )}
         </div>
 
         {error && <InlineMessage>{error}</InlineMessage>}
@@ -602,7 +625,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="submit"
-            disabled={!canSave || saving}
+            disabled={saving}
             variant="primary" size="lg"
           >
             {saving ? t("submit_saving") : t("submit_cta")}
@@ -628,6 +651,7 @@ function LogoutAllDevicesCard() {
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [done, setDone] = useState(false);
 
   const handleLogout = async () => {
     setLoading(true);
@@ -635,6 +659,7 @@ function LogoutAllDevicesCard() {
     try {
       await logoutAllDevices();
       setConfirming(false);
+      setDone(true);
     } catch {
       setError(tCommon("error_retry"));
     } finally {
@@ -652,12 +677,20 @@ function LogoutAllDevicesCard() {
         {!confirming && (
           <Pressable
             type="button"
-            onClick={() => setConfirming(true)}
+            onClick={() => {
+              setDone(false);
+              setConfirming(true);
+            }}
             className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
           >
             {t("heading")}
           </Pressable>
         )}
+      </div>
+
+      {/* Always mounted, so a screen reader announces the text when it lands. */}
+      <div aria-live="polite">
+        {done && <InlineMessage tone="success" className="mt-3">{t("done")}</InlineMessage>}
       </div>
 
       {confirming && (

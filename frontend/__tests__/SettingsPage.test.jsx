@@ -464,23 +464,32 @@ describe("SettingsPage", () => {
 
     const confirmBtn = screen.getByRole("button", { name: `${NS_DANGER}.submit_cta` });
     const emailField = screen.getByLabelText(`${NS_DANGER}.confirm_email_label`);
-    expect(confirmBtn).toBeDisabled();
+    const password = document.getElementById("danger-password");
+    // MEH-4467: the button stays pressable and the press says what is missing,
+    // so the gate is asserted on the request, not on `disabled`. The password
+    // is filled first: only the address can be what stops these two.
+    fireEvent.change(password, { target: { value: "example-pass-123" } });
+    fireEvent.click(confirmBtn);
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
 
     // MUST-NOT-FIRE. The old test went straight from empty to the correct
-    // value, so an implementation that enabled submit on ANY non-empty input
-    // would have passed it — and that is the whole failure this gate exists to
-    // prevent. A wrong address must leave the button disabled.
+    // value, so an implementation that let ANY non-empty input through would
+    // have passed it — and that is the whole failure this gate exists to
+    // prevent. A wrong address must send nothing.
     fireEvent.change(emailField, { target: { value: "someone-else@example.com" } });
-    expect(confirmBtn).toBeDisabled();
+    fireEvent.click(confirmBtn);
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    expect(emailField).toHaveAttribute("aria-invalid", "true");
 
-    // Case-insensitive, trimmed (page.jsx:689) — assert the real contract, not
-    // a byte-identical echo, or a future `.trim()` removal would go unnoticed.
+    // Case-insensitive, trimmed — assert the real contract, not a
+    // byte-identical echo, or a future `.trim()` removal would go unnoticed.
     fireEvent.change(emailField, { target: { value: `  ${consumer.email.toUpperCase()}  ` } });
-    // MEH-3248 (D15): the right email alone no longer arms it — the server
-    // also wants the password, so the button waits for one.
-    expect(confirmBtn).toBeDisabled();
-    fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pass-123" } });
-    expect(confirmBtn).not.toBeDisabled();
+    // MEH-3248 (D15): the right email alone is not enough — the server also
+    // wants the password.
+    fireEvent.change(password, { target: { value: "" } });
+    fireEvent.click(confirmBtn);
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    fireEvent.change(password, { target: { value: "example-pass-123" } });
 
     fireEvent.click(confirmBtn);
     await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledWith({ password: "example-pass-123" }));

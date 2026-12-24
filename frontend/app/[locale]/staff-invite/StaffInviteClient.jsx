@@ -91,18 +91,20 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("staff_invite");
   const tA11y = useTranslations("a11y");
   const tNav = useTranslations("nav");
+  const tClaim = useTranslations("claim.eligible");
   const locale = useLocale();
   const router = useRouter();
-  const { user, loading, authUnreachable, refreshUser } = useAuth();
+  const { user, loading, authUnreachable, refreshUser, logout } = useAuth();
   const token = useInviteToken(tokenFromPath);
   const preview = useInvitePreview(token);
   const [busy, setBusy] = useState(false);
+  const [linkDied, setLinkDied] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
   if (token === undefined || loading || (token && !preview)) {
     return <BrandLoader label={tA11y("loading")} testId="staff-invite-loading" />;
   }
-  if (!token || preview?.status === "gone") {
+  if (!token || linkDied || preview?.status === "gone") {
     return (
       <StatusPage
         testid="staff-invite-invalid"
@@ -146,9 +148,19 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       await refreshUser();
       router.replace(ORDERS);
     } catch (err) {
+      const status = /** @type {any} */ (err)?.response?.status;
+      // The link died while the page was open (used, withdrawn, expired).
+      if (status === NOT_FOUND) return setLinkDied(true);
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
       setBusy(false);
     }
+  };
+
+  // The invite belongs to one address: say which account is open now and offer
+  // the way to the other one, as /claim does. The token stays in this tab.
+  const switchAccount = async () => {
+    await logout();
+    router.replace(`/login?redirect=${backHere}`);
   };
 
   return (
@@ -158,7 +170,16 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       title={t("title")}
       body={intro}
       primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
+      secondary={{ label: tClaim("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" }}
     >
+      {user.email && (
+        <p className="mt-4 text-sm text-fg-muted break-words" data-testid="staff-invite-account">
+          {tClaim.rich("signed_in_as", {
+            email: user.email,
+            addr: (chunks) => <bdi dir="ltr" className="font-medium text-text">{chunks}</bdi>,
+          })}
+        </p>
+      )}
       {error && (
         <div className="mt-4" data-testid="staff-invite-error">
           <InlineMessage tone="error">{error}</InlineMessage>

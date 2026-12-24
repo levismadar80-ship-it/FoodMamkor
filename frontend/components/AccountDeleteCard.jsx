@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import Input from "@/components/ui/Input";
@@ -100,14 +101,19 @@ function AppleReauth({ onToken, label }) {
 function useOwnBusinessName(/** @type {boolean} */ isOwner) {
   const [name, setName] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!isOwner) return;
     api
       .get("/producers/me")
       .then((/** @type {{ data: { name?: string } }} */ r) => setName(r.data?.name || ""))
       .catch(() => setFailed(true));
-  }, [isOwner]);
-  return { name, failed };
+  }, [isOwner, attempt]);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  return { name, failed, retry };
 }
 
 /** @param {{ isSuper: boolean }} props */
@@ -143,6 +149,8 @@ export default function AccountDeleteCard() {
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tOauth = useTranslations("auth.oauth");
+  const tErr = useTranslations("error");
+  const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -151,13 +159,20 @@ export default function AccountDeleteCard() {
   const isOwner = Boolean(user?.producer_id);
   const business = useOwnBusinessName(isOwner && open);
 
+  const provider = user?.is_oauth ? user.oauth_provider : null;
+  const emailMatch = emailInput.trim().toLowerCase() === (user?.email || "").toLowerCase();
+  // MEH-4467: the button stays pressable and the press says what is missing.
+  // Only the business name still holds it back: its warning is not on screen yet.
+  const missing = useMissingFields([
+    { id: "danger-email", problem: !emailMatch && t("email_mismatch") },
+    { id: "danger-password", problem: !provider && !password && tMissing("password") },
+  ]);
+
   if (!user) return null;
   if (user.role === "admin" || user.is_super_admin) {
     return <AdminNotice isSuper={Boolean(user.is_super_admin)} />;
   }
 
-  const provider = user.is_oauth ? user.oauth_provider : null;
-  const emailMatch = emailInput.trim().toLowerCase() === (user.email || "").toLowerCase();
   const businessReady = !isOwner || business.name !== null;
 
   const submit = async (/** @type {Record<string, string>} */ body) => {
@@ -201,17 +216,25 @@ export default function AccountDeleteCard() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (emailMatch && businessReady && !provider) submit({ password });
+            if (provider || !businessReady || missing.stop()) return;
+            submit({ password });
           }}
+          noValidate
           className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
-          {isOwner && business.failed && <InlineMessage size="xs">{tCommon("error_retry")}</InlineMessage>}
+          {isOwner && business.failed && (
+            <div className="space-y-2" data-testid="delete-business-failed">
+              <InlineMessage size="xs">{t("business_load_failed")}</InlineMessage>
+              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
+            </div>
+          )}
           <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
             {t("confirm_email_label")}
           </label>
           <Input
             id="danger-email"
+            error={missing.of("danger-email")}
             type="email"
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
@@ -222,6 +245,7 @@ export default function AccountDeleteCard() {
           {!provider && (
             <PasswordField
               id="danger-password"
+              error={missing.of("danger-password")}
               label={tPw("current_label")}
               required
               value={password}
@@ -247,7 +271,7 @@ export default function AccountDeleteCard() {
             {!provider && (
               <Button
                 type="submit"
-                disabled={!emailMatch || !password || !businessReady || loading}
+                disabled={!businessReady || loading}
                 variant="danger"
                 size="sm"
               >

@@ -51,7 +51,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
           if (pathname !== "/login") router.push("/login");
           return;
         }
-        onError?.(detailToMessage(err.response?.data?.detail) || t("apple_error"));
+        onError?.(detailToMessage(err.response?.data?.detail) || t("apple_error"), err);
       }
     };
 

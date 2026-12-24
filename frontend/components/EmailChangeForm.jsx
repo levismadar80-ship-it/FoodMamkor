@@ -34,6 +34,7 @@ export default function EmailChangeForm() {
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
   const tMissing = useTranslations("forms.missing");
+  const tCommon = useTranslations("settings.security.common");
   const { updateProfile } = useAuth();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -79,6 +80,14 @@ export default function EmailChangeForm() {
     { id: "email-change-new", problem: !validateEmail(email) && tMissing(email.trim() ? "email_invalid" : "email") },
     { id: "email-change-password", problem: !password && tMissing("password") },
   ]);
+
+  const cancel = () => {
+    setOpen(false);
+    setEmail("");
+    setPassword("");
+    setError(null);
+    pendingFocus.current = "button";
+  };
 
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
@@ -155,9 +164,14 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button type="submit" size="sm" disabled={saving}>
-        {t("save")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={saving}>
+          {t("save")}
+        </Button>
+        <Button variant="outlined" size="sm" disabled={saving} onClick={cancel}>
+          {tCommon("cancel")}
+        </Button>
+      </div>
     </form>
   );
 }

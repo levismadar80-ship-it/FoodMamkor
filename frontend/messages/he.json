@@ -107,7 +107,7 @@
         "title": "איפוס סיסמה",
         "subtitle": "הזינו את המייל שאיתו נרשמתם",
         "success_main": "✓ אם המייל קיים במערכת, נשלח אליו קישור לאיפוס",
-        "success_contact_prefix": "לא קיבלת? צרו קשר:",
+        "success_contact_prefix": "לא הגיע? בדקו גם בספאם, או צרו קשר:",
         "email_placeholder": "כתובת המייל של החשבון",
         "submit_sending": "בשליחה…",
         "submit": "שלחו קישור לאיפוס",
@@ -182,7 +182,8 @@
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "התחברות עם Google מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
       "oauth_terms_apple": "התחברות עם Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
-      "oauth_terms": "התחברות עם Google או Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>."
+      "oauth_terms": "התחברות עם Google או Apple מהווה אישור על גיל 18 ומעלה והסכמה <tos>לתנאי השימוש</tos> ו<privacy>למדיניות הפרטיות</privacy>.",
+      "blocked_contact": "צרו קשר"
     },
     "oauth": {
       "google_continue": "להמשיך עם Google",
@@ -514,6 +515,10 @@
       "submit": "כניסה עם קוד",
       "back": "חזרה להתחברות",
       "error": "הקוד לא התקבל"
+    },
+    "sent_address": {
+      "label": "הכתובת שנכתבה:",
+      "edit": "תיקון הכתובת"
     }
   },
   "account": {
@@ -711,7 +716,7 @@
       "order_destination_sample_unavailable": "אפשר לשלוח הזמנה לדוגמה רק לכתובת שאישרו ושמקבלת הזמנות.",
       "order_destination_already_verified": "הכתובת הזאת כבר אושרה",
       "claim_phone_code_daily_cap": "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
-      "claim_phone_code_wrong": "קוד שגוי או שפג תוקפו. נסו שוב.",
+      "claim_phone_code_wrong": "הקוד שגוי או שפג תוקפו. בדקו שוב, או בקשו קוד חדש.",
       "claim_phone_code_needed": "הזינו את הקוד שקיבלתם בוואטסאפ.",
       "claim_no_phone": "לעסק הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
       "rescue_already_reviewed": "כבר דירגתם את הסל הזה",
@@ -10204,7 +10209,8 @@
         "save_toast": "הסיסמה עודכנה בהצלחה",
         "error_fallback": "שגיאה בעדכון הסיסמה",
         "submit_cta": "עדכנו סיסמה",
-        "submit_saving": "בשמירה…"
+        "submit_saving": "בשמירה…",
+        "new_missing": "בחרו סיסמה שעומדת בכל הדרישות"
       },
       "connected_apps": {
         "heading": "עוזרי AI מחוברים",
@@ -10226,7 +10232,8 @@
         "body": "תנותקו מהחשבון בכל שאר המכשירים, וגם עוזרי ה-AI שחיברתם ינותקו. במכשיר הזה תישארו מחוברים.",
         "confirm_prompt": "לצאת מכל המכשירים האחרים?",
         "confirm_submit": "כן, יציאה",
-        "confirm_submitting": "בהתנתקות…"
+        "confirm_submitting": "בהתנתקות…",
+        "done": "יצאתם מהחשבון בכל המכשירים האחרים"
       },
       "danger_zone": {
         "heading": "מחיקת חשבון",
@@ -10240,7 +10247,9 @@
         "pause_cta": "מעבר להפסקה",
         "admin_blocked": "חשבון של מנהלת מערכת לא נמחק מכאן. כדי למחוק אותו, האדמין הראשי צריך קודם להסיר את הרשאת הניהול.",
         "super_admin_blocked": "זה החשבון הראשי של האתר, ואי אפשר למחוק אותו.",
-        "reauth_prompt": "כדי לאשר את המחיקה, התחברו שוב עם {provider}."
+        "reauth_prompt": "כדי לאשר את המחיקה, התחברו שוב עם {provider}.",
+        "email_mismatch": "הכתובת לא זהה לכתובת של החשבון",
+        "business_load_failed": "לא הצלחנו לטעון את פרטי העסק, ובלעדיהם אי אפשר למחוק את החשבון."
       }
     }
   },

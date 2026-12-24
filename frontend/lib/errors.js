@@ -68,6 +68,21 @@ export function isUnverifiedEmailError(err) {
   return detail === EMAIL_UNVERIFIED_MESSAGE;
 }
 
+// What signing in answers for a blocked account (backend/app/routers/auth.py
+// login and refresh, backend/app/auth.py get_current_user): plain sentences
+// with no code, so they are matched word for word.
+const BLOCKED_ACCOUNT_MESSAGES = new Set(["המשתמש חסום", "חשבון חסום"]);
+
+/**
+ * MEH-4467: true when signing in failed because the account is blocked, so the
+ * form can say who to write to. Any other 403 (the robot check) is false.
+ * @param {any} err  axios error
+ * @returns {boolean}
+ */
+export function isBlockedAccountError(err) {
+  return err?.response?.status === 403 && BLOCKED_ACCOUNT_MESSAGES.has(err.response.data?.detail);
+}
+
 // MEH-1940: the same-town location 422. Backend returns
 // {code, message, params} — the MEH-1164 shape above — so the copy can be
 // rendered from messages/*.json instead of shipping a Hebrew sentence from the
