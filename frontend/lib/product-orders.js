@@ -47,12 +47,14 @@ const MAX_OPEN_PAGES = 10;
 const RANGE_PAGES = 100;
 const NOT_FOUND = 404;
 
-// The four lists of the tab (approved copy: מחכות לטיפול / מאושרות / היום /
-// הסתיימו). `today` is a time filter over the open statuses, not a status.
-export const LIST_KEYS = /** @type {const} */ (["waiting", "confirmed", "today", "done"]);
+// The board's lists. `proposed` waits for the customer's answer and is shown
+// only while it holds an order; `today` is a time filter over the open
+// statuses, not a status. `waiting` (the business has to answer) is not a list
+// of the board: it is the section above it (OrdersWaiting.jsx, Sapir 23/12).
+export const LIST_KEYS = /** @type {const} */ (["proposed", "confirmed", "today", "done"]);
 const GROUP_OF = {
   pending: "waiting",
-  change_proposed: "waiting",
+  change_proposed: "proposed",
   confirmed: "confirmed",
   ready: "confirmed",
   handed: "done",
@@ -69,24 +71,32 @@ export function israelDay(iso) {
   return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
+/** When an order is cancelled unless answered; one with no deadline is last. @param {any} order */
+function answerBy(order) {
+  return order.expires_at ? new Date(order.expires_at).getTime() : Number.MAX_SAFE_INTEGER;
+}
+
 /**
- * Split orders into the four lists. Each list keeps the API's order
- * (soonest slot first); «הסתיימו» is newest first.
+ * Split orders into «מחכות לטיפול» and the board's lists. Each list keeps the
+ * API's order (soonest slot first), except: `waiting` is by the time left to
+ * answer, the nearest first; «הסתיימו» is newest first. A waiting order is not
+ * in `today` too: its section stays on screen beside that list.
  * @param {any[]} orders
  * @param {Date} [now]
  * @returns {Record<string, any[]>}
  */
 export function groupOrders(orders, now = new Date()) {
   /** @type {Record<string, any[]>} */
-  const lists = { waiting: [], confirmed: [], today: [], done: [] };
+  const lists = { waiting: [], proposed: [], confirmed: [], today: [], done: [] };
   const today = israelDay(now.toISOString());
   for (const order of orders ?? []) {
     const group = GROUP_OF[/** @type {keyof typeof GROUP_OF} */ (order.status)];
     if (!group) continue;
     lists[group].push(order);
-    if (group !== "done" && israelDay(order.slot_start) === today) lists.today.push(order);
+    if (group !== "done" && group !== "waiting" && israelDay(order.slot_start) === today) lists.today.push(order);
   }
   lists.done.reverse();
+  lists.waiting.sort((a, b) => answerBy(a) - answerBy(b));
   return lists;
 }
 
@@ -446,8 +456,25 @@ export async function loadOrderHistory(orderId) {
   return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
-/** The slots a proposed change may move to (the business's own windows). */
+/**
+ * The slots a proposed change may move to (the business's own windows).
+ * Refs MEH-4467: the public menu of a hidden test business is a 404 to its
+ * owner, so a refused read asks the owner's own preview (the same slots).
+ */
 export async function offeredSlots(producerId) {
-  const { data } = await api.get(`/producers/${producerId}/order-menu`);
+  const { data } = await api
+    .get(`/producers/${producerId}/order-menu`)
+    .catch(() => api.get("/producers/me/order-menu/preview"));
   return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
+}
+
+/**
+ * A list read on its own (the calendar's range, a search), with every order
+ * answered since on the page's board in its new state: one approved in
+ * «מחכות לטיפול» must not stay below it as waiting, with a live «לאשר».
+ * @param {any[]} loaded @param {any[]} board
+ */
+export function withAnswers(loaded, board) {
+  const answered = new Map(board.filter((o) => o.status !== "pending").map((o) => [o.id, o]));
+  return loaded.map((o) => (o.status === "pending" && answered.get(o.id)) || o);
 }

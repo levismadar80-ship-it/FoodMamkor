@@ -13,7 +13,7 @@ import { setTestBusinessId, useTestBusinessIds } from "@/lib/use-test-business-i
  * Module:   TestBusinessToggle
  * Purpose:  «עסק בדיקה — מוסתר מהאתר» on the admin edit screen (MEH-2952
  *           chunk 4). On: the business leaves every public page and every
- *           send; off: it comes back exactly as it was (status untouched).
+ *           send (except an admin's own test order, docs/ADMIN.md); off: it comes back exactly as it was (status untouched).
  * Touches:  PUT /admin/test-businesses/{id} with `{ hidden }`.
  * Does NOT: Send the column name — the body key is `hidden`
  *           (tests/test_meh2952_is_test_guards.py guard 2, frontend).

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openInfoRow } from "../_info-rows";
 import { openDetail, pickProducer, watchPageErrors, type FeedProducer } from "./_producer-fixture";
 
 /**
@@ -18,7 +19,7 @@ import { openDetail, pickProducer, watchPageErrors, type FeedProducer } from "./
  * The assertion is only discriminating when a tile actually sits under the
  * button. With no tile there the button paints on top before AND after the
  * fix — the two-causes-for-one-green shape `.claude/rules/testing.md` names.
- * So every OSM tile is fulfilled with a solid magenta PNG, and the test waits
+ * So every tile of ours (MEH-953) is fulfilled with a solid magenta PNG, and the test waits
  * for a loaded tile whose box contains the button's centre before it reads the
  * button's pixels.
  */
@@ -27,7 +28,7 @@ import { openDetail, pickProducer, watchPageErrors, type FeedProducer } from "./
 // icon, grey border) comes near it, so a magenta pixel inside the button's box
 // can only be a tile painted over it.
 const TILE_RGB = [255, 0, 255] as const;
-// 1×1 PNG of TILE_RGB; Leaflet sizes every tile <img> to 256px, so it fills the
+// 1×1 PNG of TILE_RGB; Leaflet sizes every tile <img> to 512px, so it fills the
 // tile box. Inlined so the spec needs no image library.
 const TILE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4z/AfAAQAAf93FxdGAAAAAElFTkSuQmCC", "base64");
 
@@ -36,9 +37,12 @@ const HAS_LOCATION = {
   matches: (p: FeedProducer) => p.lat != null && p.lng != null,
 };
 
+const OWN_TILE = /img\.mehamakor\.co\.il\/tiles\//;
+
 /**
  * Zoom levels of the LOADED tiles under the centre of the button named `name`,
- * read off the tile URL (`/{z}/{x}/{y}.png`). Empty = nothing under it yet.
+ * read off the tile URL (`/{z}/{x}/{y}.webp`; a 512px tile's z is one less than the
+ * map's zoom). Empty = nothing under it yet.
  */
 async function tileZoomsUnderButton(page: Page, name: string): Promise<number[]> {
   return page.evaluate((label) => {
@@ -52,7 +56,7 @@ async function tileZoomsUnderButton(page: Page, name: string): Promise<number[]>
         const r = t.getBoundingClientRect();
         return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
       })
-      .map((t) => Number(/\/(\d+)\/\d+\/\d+\.png/.exec(t.src)?.[1]))
+      .map((t) => Number(/\/(\d+)\/\d+\/\d+\.webp/.exec(t.src)?.[1]) + 1)
       .filter((z) => Number.isFinite(z));
   }, name);
 }
@@ -154,10 +158,12 @@ test.describe("MiniMap — expand and close buttons paint above the tiles", () =
   test("expand button, then the overlay X before and after a zoom", async ({ page, request }) => {
     const producer = await pickProducer(request, HAS_LOCATION);
     const pageErrors = watchPageErrors(page);
-    await page.route(/tile\.openstreetmap\.org/, (route) =>
+    await page.route(OWN_TILE, (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     await openDetail(page, producer, pageErrors);
+    // On a phone the map waits in a closed row when the business has other rows (MEH-4467).
+    await openInfoRow(page, "location");
 
     const expand = page.getByRole("button", { name: "הגדלת המפה למסך מלא" });
     await expand.scrollIntoViewIfNeeded();

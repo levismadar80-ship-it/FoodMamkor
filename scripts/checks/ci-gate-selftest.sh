@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Prove that the CI gate still sorts failed, skipped and passed jobs
+#           as the MEH-1582 fix says, against the text of the real workflow
+#           file.
+#
 # ci-gate-selftest.sh — MEH-1582
 #
 # Proves that the `CI gate (required)` aggregation predicate in the PR-checks

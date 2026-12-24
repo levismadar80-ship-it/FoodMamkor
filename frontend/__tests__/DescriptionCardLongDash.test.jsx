@@ -84,6 +84,7 @@ describe("DescriptionCard long-dash offer", () => {
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         description: "דבש, מהכוורת",
         short_description: null,
+        seen: { description: `דבש ${DASH} מהכוורת` },
       }),
     );
   });
@@ -108,6 +109,7 @@ describe("DescriptionCard long-dash offer", () => {
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         description: `א ${DASH} ב`,
         short_description: "ג, ד",
+        seen: { description: `א ${DASH} ב`, short_description: `ג ${DASH} ד` },
       }),
     );
   });

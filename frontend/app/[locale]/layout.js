@@ -8,6 +8,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { MotionConfig } from "framer-motion";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
+import ForgetOnSignOut from "@/components/ForgetOnSignOut";
 import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4443
 import Header from "@/components/Header";
 import VerifyBanner from "@/components/VerifyBanner";
@@ -24,11 +25,16 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-inline";
+import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
+import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
+import OldBrowserNotice from "@/components/OldBrowserNotice";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
 import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
 import WebMcpTools from "@/components/WebMcpTools";
+import PlaceNamesProvider from "@/components/i18n/PlaceNamesProvider";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
@@ -43,6 +49,7 @@ import {
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
 import { RenderTimeProvider } from "@/lib/use-israel-today";
+import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
@@ -282,6 +289,10 @@ export default async function LocaleLayout({ children, params }) {
     // attributes only, not its children.
     <html lang={locale} dir={dir} className={FONT_VARIABLES} suppressHydrationWarning>
       <head>
+        {/* A phone too old to read our scripts keeps the flag and sees
+            OldBrowserNotice. Two scripts on purpose: see the lib's header. */}
+        <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_MARK_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CLEAR_SCRIPT }} />
         {/* MEH-2233: localStorage facts on <html> before the first paint, so
             the cookie banner and the login form can be in the server HTML. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
@@ -289,9 +300,15 @@ export default async function LocaleLayout({ children, params }) {
             byte. Must run before any chunk, so it is inline and first in
             <head>; PrehydrationInputReplay (end of <body>) replays it. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_CAPTURE_SCRIPT }} />
+        {/* MEH-4300: a tap on a phone number while the page is still arriving
+            waits for its end; the browser would drop the rest of the page. */}
+        <script dangerouslySetInnerHTML={{ __html: CALL_LINK_WHILE_LOADING_SCRIPT }} />
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
+        {/* MEH-4467: a tap on a marked button (a business photo) before React
+            runs is kept and pressed once the button works. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
@@ -330,6 +347,7 @@ export default async function LocaleLayout({ children, params }) {
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-skip-link focus:bg-primary focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           {tSweep("skip_to_main")}
         </a>
+        <OldBrowserNotice title={tSweep("old_browser_title")} body={tSweep("old_browser_body")} />
         {/* MEH-2233: not the whole catalog — admin/dashboard/server-only
             namespaces stay out of every page's payload (lib/client-messages.js). */}
         <NextIntlClientProvider messages={rootClientMessages(messages)}>
@@ -337,6 +355,8 @@ export default async function LocaleLayout({ children, params }) {
               by the Israel day. Without it a client component reads the clock
               while the page is prerendered and Next leaves it out of the HTML. */}
           <RenderTimeProvider at={renderedAt}>
+          {/* MEH-4467: town names in English on /en; null on /he, which pays nothing. */}
+          <PlaceNamesProvider names={placeNamesFor(locale)}>
           <AuthProvider>
             <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
@@ -363,14 +383,14 @@ export default async function LocaleLayout({ children, params }) {
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner />{children}</main>
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner /><ForgetOnSignOut>{children}</ForgetOnSignOut></main>
                 <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
                 <ApiErrorCopyBridge />
                 <CookieBanner />
                 <CustomCursor />
-                <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
+                <ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy /></Suspense></ForgetOnSignOut>
                 <InstallPrompt />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
@@ -384,6 +404,7 @@ export default async function LocaleLayout({ children, params }) {
               </SmoothScrollProvider>
             </NavSupplyProvider>
           </AuthProvider>
+          </PlaceNamesProvider>
           </RenderTimeProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}

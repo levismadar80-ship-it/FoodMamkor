@@ -15,6 +15,9 @@ import { fieldClasses, FieldShell } from "./field";
  * Related:  ui/field.jsx (look + shell), ui/Input.jsx.
  * History:  MEH-3136 (creation).
  *
+ * The arrow is the site's own (`.select-caret`, app/globals.css), not the
+ * browser's; the end padding keeps the text off it.
+ *
  * `inline` renders the bare <select> with no wrapper and no `w-full`, for a
  * control inside a row (the caller sets the width in `className`).
  *
@@ -58,7 +61,7 @@ export default function Select({
       required={required || undefined}
       aria-invalid={invalid || undefined}
       aria-describedby={message ? describedById : undefined}
-      className={`${fieldClasses({ size, invalid, block: !inline, tone })} ${className}`.trim()}
+      className={`${fieldClasses({ size, invalid, block: !inline, tone })} ${size === "xs" ? "select-caret select-caret-xs pe-7" : "select-caret pe-8"} ${className}`.trim()}
       {...rest}
     >
       {children}

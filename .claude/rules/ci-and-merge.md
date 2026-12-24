@@ -154,7 +154,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; other steps (`fill`, `type`, `drag`, `show`, `answer`), `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
@@ -343,7 +343,8 @@ on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
 E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
 A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
 `run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
-batch runs the full E2E, WebKit core included.
+batch runs the full E2E, WebKit core included. A body edit on a batch (Mergify
+rewrites it as the queue moves) starts no `PR Checks` job.
 Shard counts and schedules: `.github/workflows/e2e.yml`.
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging

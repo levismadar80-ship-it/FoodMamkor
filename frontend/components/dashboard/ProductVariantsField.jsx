@@ -25,6 +25,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
@@ -100,6 +101,7 @@ export function bodyFrom(rows) {
 export default function ProductVariantsField({ productId, variants = [], onSaved }) {
   const t = useTranslations("product_variants");
   const [rows, setRows] = useState(() => rowsFrom(variants));
+  const seen = useSeen({ variants }); // MEH-3625
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   /** @param {number} i @param {Partial<Row>} change */
@@ -119,8 +121,11 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
     setSaving(true);
     setError("");
     try {
-      const { data } = await api.put(`/products/${productId}/variants`, bodyFrom(rows));
+      const payload = bodyFrom(rows);
+      const res = await api.put(`/products/${productId}/variants`, seen.add(payload));
+      const { data } = res;
       setRows(rowsFrom(data.variants));
+      seen.open(data); // the rows now show the stored list, whoever saved it
       onSaved(data.variants);
       showToast.success(t("saved"));
     } catch (err) {

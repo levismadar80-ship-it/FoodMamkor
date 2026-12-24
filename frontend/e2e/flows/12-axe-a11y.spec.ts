@@ -1,11 +1,14 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
+import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
 
 /**
- * MEH-230 (4/7) — axe regression net: ZERO critical/serious on 6 routes
+ * MEH-230 (4/7) — axe regression net: ZERO critical/serious on every page
+ * of ../axe-routes.ts
  * (moderate/minor logged, not gated). Gate scope + ignore-rule rationale:
  * docs/audits/2026-06-13-a11y.md + docs/ACCESSIBILITY.md.
  */
@@ -60,8 +63,15 @@ function summarize(routeLabel: string, results: AxeResults) {
   }
 }
 
+const ownTests = new Set<string>();
+/** A page with its own readiness wait; see OWN_TEST in ../axe-routes.ts. */
+function own(route: string): string {
+  ownTests.add(route);
+  return route;
+}
+
 test.describe("axe a11y net (critical/serious = 0)", () => {
-  test("/", async ({ page }) => {
+  test(`${own("/")}`, async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -70,7 +80,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /").toEqual([]);
   });
 
-  test("/producers", async ({ page }) => {
+  test(`${own("/producers")}`, async ({ page }) => {
     await page.goto("/producers");
     await page.waitForLoadState("domcontentloaded");
     // Let client-fetched cards render so axe scans the loaded state, not an
@@ -85,7 +95,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /producers").toEqual([]);
   });
 
-  test("/producer/[id]", async ({ page }) => {
+  test(`${own("/producer/[id]")}`, async ({ page }) => {
     // MEH-1550: resolve the producer from the API, not from whichever card
     // renders first. The /producers feed is created_at DESC, so "first card"
     // moved onto a different business on every new approval (the MEH-1440
@@ -100,12 +110,18 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     const res = await page.request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
-    const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string }>);
+    const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string; lat?: number | null; lng?: number | null; has_physical_location?: boolean | null; locations?: unknown[] | null }>);
     if (producers.length === 0) {
       // test.skip(condition, ...) throws to abort the test — no return needed.
       test.skip(true, "No producers in the feed — staging DB may be empty");
     }
-    const target = [...producers].sort((a, b) => String(a.id).localeCompare(String(b.id)))[0];
+    // Among them, the business with the most points on its map (23/12): pins of
+    // close points are what covered each other, and most businesses have one.
+    const points = (p: { locations?: unknown[] | null }) => p.locations?.length ?? 0;
+    const target = producers
+      .filter((p) => p.lat != null && p.lng != null && p.has_physical_location !== false)
+      .sort((a, b) => points(b) - points(a) || String(a.id).localeCompare(String(b.id)))[0];
+    expect(target, "no business in the feed has a point on the map").toBeTruthy();
 
     await page.goto(`/producer/${target.id}`);
     await page.waitForLoadState("domcontentloaded");
@@ -119,12 +135,23 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
       `navigation failed — /producer/${target.id} rendered Next's error page, not a producer detail`,
     ).toHaveCount(0);
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
+    // The map's pins are part of the scan. The map arrives after the page, so a
+    // scan that did not wait saw them only sometimes (failed once and passed on
+    // retry, 23/12).
+    const pins = page.locator(".leaflet-container .leaflet-marker-icon");
+    // On a phone the map draws once its row is opened.
+    await openInfoRow(page, "location");
+    // No scrolling to it: the sticky header would then cover part of the map, and
+    // axe counts what lies under it as too small to press.
+    await expect(pins.first()).toBeVisible({ timeout: 20_000 });
+    // Opening the row scrolled to it; back to the top for the same reason.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const results = await analyze(page);
     summarize("/producer/[id]", results);
     expect(gateViolations(results), "critical/serious axe violations on /producer/[id]").toEqual([]);
   });
 
-  test("/map", async ({ page }) => {
+  test(`${own("/map")}`, async ({ page }) => {
     await page.goto("/map");
     await page.waitForLoadState("domcontentloaded");
     // Leaflet builds the map container in a useEffect; wait for it so axe scans
@@ -139,7 +166,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /map").toEqual([]);
   });
 
-  test("/login", async ({ page }) => {
+  test(`${own("/login")}`, async ({ page }) => {
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -148,7 +175,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /login").toEqual([]);
   });
 
-  test("/register", async ({ page }) => {
+  test(`${own("/register")}`, async ({ page }) => {
     await page.goto("/register");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -158,113 +185,89 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
   });
 });
 
-// MEH-921 — extend the MEH-230 net to the public guest routes surfaced by
-// the 2026-06-23 staging axe audit (the net previously covered only 6 routes, so
-// the contact/landmark/contrast backlog accumulated unguarded). Same gate.
-// These routes' remaining serious hits were link-in-text-block (now fixed +
-// gated, #1327) + color-contrast (still ignored) + landmark (moderate, not
-// gated), so they pass the gate. /contact graduated in the ratchet — its label
-// crit (#1322) + link-in-text (#1327) are fixed (post-merge axe = 0).
-//
-// MEH-1957 — /events and /search GRADUATE into the gate. Both were held out by
-// a named open defect; both defects are gone, measured before adding them
-// rather than assumed:
-//   /events  — held out for `aria-required-children` (critical, MEH-858
-//              tablist follow-up). Scanned populated (3 seeded events, 4 tabs,
-//              2 tablists rendered): 0 violations, mobile + desktop. Scanning
-//              it EMPTY would have proved nothing — an unrendered tablist
-//              cannot trip a children rule — so the seeded state is the one
-//              that counts.
-//   /search  — held out for `document-title` (serious). The route now titles
-//              itself «תוצאות חיפוש | מהמקור»: 0 violations, both viewports.
-// Both were re-verified red-by-construction (inject the old defect → the gate
-// fails; remove it → passes), so this is a graduation on evidence and not a
-// lifted quarantine. Runs pasted in the PR body.
-const EXTENDED_PUBLIC_ROUTES = [
-  "/contact",
-  "/events",
-  "/about",
-  "/about/process",
-  "/about/for-businesses",
-  "/about/for-businesses/guides",
-  "/about/for-businesses/guides/business-story",
-  "/accessibility",
-  "/terms",
-  "/privacy",
-  "/group-buys",
-  "/experiences",
-  "/forgot-password",
-  "/register/producer",
-];
+// A page on OWN_TEST counts as scanned in AxeRouteCoverage.test.js, so losing
+// its test here must fail and not go quiet.
+const untested = OWN_TEST.filter((route) => !ownTests.has(route));
+if (untested.length > 0) throw new Error(`axe-routes OWN_TEST names pages with no test here: ${untested.join(", ")}`);
 
-test.describe("axe a11y net — extended public routes (MEH-921)", () => {
-  for (const route of EXTENDED_PUBLIC_ROUTES) {
-    test(route, async ({ page }) => {
-      await page.goto(route);
-      await page.waitForLoadState("domcontentloaded");
-      // Graceful readiness: wait for an h1 if the route has one, but don't
-      // hard-fail as a 20s timeout when it doesn't (e.g. a form page) — axe
-      // still scans the rendered DOM, and a real failure reads as an axe
-      // violation, not a misleading locator timeout. Mirrors the /producers
-      // wait above.
-      // Conscious trade-off (vs the hard expect() on the 6 original routes):
-      // if one of these routes is removed it falls through to [slug] →
-      // notFound(), which today soft-404s to an axe-clean page (200) and would
-      // pass silently. A status guard can't catch it yet — see MEH-918:
-      // unmatched routes still return 200, so a removed route renders an
-      // axe-clean page. Tighten this wait to a hard assert once MEH-918 lands.
-      await page
-        .locator("h1")
-        .first()
-        .waitFor({ state: "visible", timeout: 20_000 })
-        .catch(() => {});
-      const results = await analyze(page);
-      summarize(route, results);
-      expect(
-        gateViolations(results),
-        `critical/serious axe violations on ${route}`,
-      ).toEqual([]);
-    });
-  }
-  // MEH-3351: the pages a business lands on at launch (outreach links point at
-  // /join, then /join/pricing). Written before the a11y net reached them and
-  // never scanned. Same gate, same ignores. /rescue is not here: the E2E build
-  // runs with NEXT_PUBLIC_RESCUE_BAGS_ENABLED off, so the page is a 404 there.
-  for (const [route, ready] of [
-    ["/join", "h1"],
-    ["/join/pricing", "h1"],
-    ["/join/orders", "h1"],
-    // MEH-4316: /join/rescue is off in the E2E build, like /rescue.
-    ["/join/group-buys", "h1"],
-    // MEH-4024: the full tool list, moved off /join.
-    ["/join/tools", "h1"],
-    // MEH-4407: the presence check (its intro; the result is a client step).
-    ["/join/check", "h1"],
-  ] as const) {
-    test(route, async ({ page }) => {
-      await page.goto(route);
-      await page.waitForLoadState("domcontentloaded");
-      await expect(page.locator(ready).first()).toBeVisible({ timeout: 20_000 });
-      const results = await analyze(page);
-      summarize(route, results);
-      expect(gateViolations(results), `critical/serious axe violations on ${route}`).toEqual([]);
+// MEH-921 → MEH-4467: every other page. Which pages, and why a page is left
+// out, is one list (../axe-routes.ts); AxeRouteCoverage.test.js fails a PR
+// whose new page is not in it. The measurements behind each earlier addition
+// (MEH-921, 1957, 3351, 3539) are in docs/ACCESSIBILITY.md and git history.
+
+/** The address to open: fixed, or built from the first stable row of a feed. */
+async function resolvePath(page: Page, entry: ScanEntry): Promise<string> {
+  if (!entry.api || !entry.href) return entry.path ?? entry.route;
+  const res = await page.request.get(entry.api);
+  expect(res.ok(), `GET ${entry.api} must respond 2xx`).toBeTruthy();
+  const rows = stableCatalog((await res.json()) as Array<{ id: string }>);
+  expect(rows.length, `${entry.api} has a row to open`).toBeGreaterThan(0);
+  return entry.href([...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]);
+}
+
+/** Map pins of one business may overlap (WCAG 2.5.8 «Essential»); nothing else may. */
+function withoutPins(results: AxeResults): AxeResults {
+  const violations = results.violations
+    .map((v) =>
+      v.id === "target-size"
+        ? { ...v, nodes: v.nodes.filter((n) => !n.html.includes("leaflet-marker-icon")) }
+        : v,
+    )
+    .filter((v) => v.nodes.length > 0);
+  return { ...results, violations };
+}
+
+/** Open the page, prove it is the page and not an error or a redirect, scan. */
+async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
+  const target = await resolvePath(page, entry);
+  const res = await page.goto(target);
+  // A page that moved or 404s would scan clean and prove nothing.
+  expect(res?.status(), `${target} answers 200`).toBe(200);
+  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // The title is up before the rows: scan the loaded page, not its skeleton.
+  await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
+  expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
+  const raw = await analyze(page);
+  const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;
+  summarize(label, results);
+  expect(gateViolations(results), `critical/serious axe violations on ${label}`).toEqual([]);
+}
+
+test.describe("axe a11y net — public pages", () => {
+  for (const entry of SCANNED.guest) {
+    test(entry.route, async ({ page }) => {
+      await expectCleanScan(page, entry, entry.route);
     });
   }
 });
 
-// MEH-3539 — the screens behind login were never scanned: the owner's
-// dashboard, the admin panel and the consumer's own pages. Same gate, same
-// ignores, one describe per role on that role's storageState (global-setup).
-// Baseline measured on staging 20/11/2026 before this block was added: 0
-// critical/serious on all eight routes, with a control (an injected unnamed
-// <button> → 1 `button-name` violation) proving axe ran on the rendered page.
-// Admin routes are scanned at the phone width too: «נבדק בנייד» covers /admin
-// (MEH-2426), and the mobile project runs this file.
-const AUTHED_ROUTES = {
-  producer: ["/producer/dashboard", "/producer/dashboard/edit", "/settings"],
-  admin: ["/admin", "/admin/producers", "/admin/reviews"],
-  consumer: ["/favorites", "/settings"],
-} as const;
+/**
+ * A run longer than the 15-minute access token (the burn-in opens every page
+ * three times on two sizes) used to refresh the session in every test, passed
+ * the 30-a-minute limit of /auth/refresh, and two admin pages never drew their
+ * title (23/12/2026, run 51414047865). So a refreshed session is kept for the
+ * next tests of this worker: the token and the cookies only, nothing else a
+ * page stored.
+ */
+type SessionState = Awaited<ReturnType<ReturnType<Page["context"]>["storageState"]>>;
+const refreshed: Partial<Record<string, SessionState>> = {};
+
+const tokenOf = (state: SessionState) =>
+  state.origins.flatMap((o) => o.localStorage).find((item) => item.name === "token")?.value;
+
+async function keepRefreshedSession(page: Page, role: string, fixture: string) {
+  const before = refreshed[role] ?? (JSON.parse(fs.readFileSync(fixture, "utf8")) as SessionState);
+  const now = await page.context().storageState();
+  const token = tokenOf(now);
+  if (!token || token === tokenOf(before)) return;
+  refreshed[role] = {
+    cookies: now.cookies,
+    origins: before.origins.map((o) => ({
+      ...o,
+      localStorage: o.localStorage.map((item) => (item.name === "token" ? { ...item, value: token } : item)),
+    })),
+  };
+}
 
 const AUTHED_PASSWORD_ENV = {
   producer: "DEMO_OWNER_PASSWORD",
@@ -272,7 +275,7 @@ const AUTHED_PASSWORD_ENV = {
   consumer: "DEMO_CONSUMER_PASSWORD",
 } as const;
 
-for (const role of Object.keys(AUTHED_ROUTES) as (keyof typeof AUTHED_ROUTES)[]) {
+for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASSWORD_ENV)[]) {
   test.describe(`axe a11y net — signed in as ${role} (MEH-3539)`, () => {
     // REUSES: flows/25-role-reachability.spec.ts skipUnlessProvisioned — skip
     // only when the fixture is missing AND the password is unset, so a set
@@ -283,28 +286,18 @@ for (const role of Object.keys(AUTHED_ROUTES) as (keyof typeof AUTHED_ROUTES)[])
         !process.env[AUTHED_PASSWORD_ENV[role]],
       `no ${fixture} and ${AUTHED_PASSWORD_ENV[role]} is unset — global-setup provisions no ${role} login here`,
     );
-    test.use({ storageState: fixture });
+    // Read for every test, so a session refreshed by an earlier one is used.
+    test.use({ storageState: async ({}, use) => use(refreshed[role] ?? fixture) });
 
-    for (const route of AUTHED_ROUTES[role]) {
-      test(route, async ({ page }) => {
-        await page.goto(route);
-        await page.waitForLoadState("domcontentloaded");
-        // Signed in, not bounced: a scan of /login would pass and prove nothing.
-        await expect(page).not.toHaveURL(/\/login(\/|$|\?)/);
-        await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
-        // The pages bounce to /login client-side, after domcontentloaded, and
-        // /login has its own <h1> — so re-check once the heading is up, and
-        // require the JWT the storageState injects (REUSES:
-        // flows/25-role-reachability.spec.ts assertAuthenticated, MEH-1599).
-        await expect(page).not.toHaveURL(/\/login(\/|$|\?)/);
+    for (const entry of SCANNED[role]) {
+      test(entry.route, async ({ page }) => {
+        // A bounced session lands on /login, which the address check in expectCleanScan()
+        // refuses; the JWT the storageState injects is the second proof
+        // (REUSES: flows/25-role-reachability.spec.ts assertAuthenticated).
+        await expectCleanScan(page, entry, `${role} ${entry.route}`);
         const token = await page.evaluate(() => localStorage.getItem("token"));
         expect(token, `${role} storageState must carry a JWT`).toBeTruthy();
-        const results = await analyze(page);
-        summarize(`${role} ${route}`, results);
-        expect(
-          gateViolations(results),
-          `critical/serious axe violations on ${route} (${role})`,
-        ).toEqual([]);
+        await keepRefreshedSession(page, role, fixture);
       });
     }
   });

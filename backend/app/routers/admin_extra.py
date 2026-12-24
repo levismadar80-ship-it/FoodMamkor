@@ -64,6 +64,7 @@ from app.services.admin_settings import (  # MEH-3538
     write_settings,
     write_vacation_mode,
 )
+from app.services.edit_conflict import merge_whole  # MEH-3625
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services.admin_category_writes import (  # MEH-3537
     create_category_row,
@@ -412,6 +413,9 @@ def update_static_page(
         page = StaticPage(slug=slug, title=data.title, body=data.body)
         db.add(page)
     else:
+        if data.seen:  # MEH-3625
+            db.refresh(page, with_for_update=True)
+            data = merge_whole(data, {"title": page.title, "body": page.body})
         page.title = data.title  # type: ignore[assignment]
         page.body = data.body  # type: ignore[assignment]
     db.commit()

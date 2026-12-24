@@ -23,6 +23,7 @@ import MapComponent from "@/components/MapComponent";
 import { CATEGORY_GROUP_STYLES, CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from "@/lib/category-registry";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (k) => k,
 }));
 

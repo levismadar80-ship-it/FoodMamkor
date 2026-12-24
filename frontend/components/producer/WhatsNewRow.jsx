@@ -7,7 +7,8 @@
  *           dashboard home — the permanent way into the release archive, with
  *           a dot while the newest release is unseen (MEH-3200, placement ג׳).
  * Does NOT: show release text (WhatsNewCard.jsx) or mark anything seen — the
- *           archive page does that when it opens.
+ *           archive page does that when it opens; or draw a card: it is a
+ *           row of the home's one closing list (MEH-4467).
  * History:  MEH-3200 (creation); MEH-3676 (logo before the title).
  */
 
@@ -29,7 +30,7 @@ export default function WhatsNewRow() {
   return (
     <div
       data-testid="whats-new-row"
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
+      className="py-3 flex items-center justify-between gap-3"
     >
       <div className="min-w-0">
         <p id="whats-new-row-title" className="font-semibold text-text text-sm flex items-center gap-2">

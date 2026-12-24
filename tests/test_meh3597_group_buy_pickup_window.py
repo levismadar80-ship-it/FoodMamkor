@@ -163,7 +163,7 @@ def test_pickup_text_in_israel_time_winter_summer_and_across_days():
 
 def test_the_funded_email_says_when_and_where(monkeypatch):
     sent = []
-    monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False: sent.append(body))
+    monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append(body))
     notes.notify_participant_funded("a@example.com", "קמח", "טחנה", "gb-1", "p-1", pickup="מועד איסוף: יום שישי 4.12, 09:00–13:00\n")
     assert "מועד איסוף: יום שישי 4.12, 09:00–13:00" in sent[0]
     notes.notify_participant_funded("a@example.com", "קמח", "טחנה", "gb-1", "p-1")
@@ -246,7 +246,7 @@ def test_after_the_deadline_only_the_pickup_time_can_change(client, db, monkeypa
 
 def test_the_change_email_says_set_changed_or_removed(monkeypatch):
     sent = []
-    monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False: sent.append((body, test_cause)))
+    monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append((body, test_cause)))
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי 4.12, 09:00–13:00", "איסוף: מהטחנה\n", first=True)
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי 4.12, 10:00–13:00", "")
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "", "איסוף: מהטחנה\n", test_cause=True)

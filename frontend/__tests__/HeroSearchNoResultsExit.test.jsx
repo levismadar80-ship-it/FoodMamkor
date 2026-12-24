@@ -45,6 +45,7 @@ vi.mock("next/navigation", () => ({
 // what makes the check discriminate; the prefixing itself is next-intl's job
 // and is tested upstream.
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} data-locale-aware="true" {...rest}>
       {children}

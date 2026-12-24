@@ -212,7 +212,7 @@ export default function PricingCalculator({ copy }) {
                   options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
                 <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT, ceiling: numberFormat("en-US").format(EXEMPT_DEALER_CEILING_ILS), ceilingYear: EXEMPT_DEALER_CEILING_YEAR })}</p>
-                <SourceLink href={EXEMPT_DEALER_URL} className="mt-1 inline-block" testId="pricing-vat-source">
+                <SourceLink href={EXEMPT_DEALER_URL} className="tap-area mt-1 inline-block" testId="pricing-vat-source">
                   {t("vat.source")}
                 </SourceLink>
               </div>

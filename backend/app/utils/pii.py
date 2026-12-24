@@ -71,6 +71,18 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # MEH-3962: the owner's private calendar feed, /calendar/orders/<token>.ics.
     # It never expires, so it must never reach Sentry.
     (re.compile(r"(/calendar/orders)/[\w-]{40,}"), r"\1/[token]"),
+    # MEH-4783: a shared favourites link, /shared-favorites/<token_urlsafe(16)>
+    # (API) and /favorites/shared/<…> (the page, seen in Referer). Exactly 22
+    # characters, so a build artifact's name stays.
+    (
+        re.compile(r"(/shared-favorites|/favorites/shared)/[\w-]{22}(?![\w-])"),
+        r"\1/[token]",
+    ),
+    # The same, percent-encoded inside a `redirect=` value (a Referer).
+    (
+        re.compile(r"(%2Ffavorites%2Fshared)%2F[\w-]{22}(?![\w-])", re.IGNORECASE),
+        r"\1%2F[token]",
+    ),
     # MEH-3526: /staff-invite/<token_urlsafe(32)> — the order-staff invite page.
     (re.compile(r"/staff-invite/[\w-]{40,}"), "/staff-invite/[token]"),
     # /registration(s)/<token_urlsafe(32)> — the sign-up cancel link.
