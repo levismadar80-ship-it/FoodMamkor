@@ -69,7 +69,7 @@
     "community-marketing": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "3b26550c4ad6ce6cdd081647c6a4b591adee683b75beea84c529d7cc8e5a926a"
+      "computedHash": "69f58518f93b0b04359581b99f6d0a1634e874a4e832ef8d1d4a56702db7a788"
     },
     "competitor-alternatives": {
       "source": "coreyhaines31/marketingskills",
@@ -154,7 +154,7 @@
     "hebrew-content-writer": {
       "source": "skills-il/localization",
       "sourceType": "github",
-      "computedHash": "9340c109907d2a98bdf1c147196151f338c2a5db8f6aad0610d73f2f4dc565a6"
+      "computedHash": "914c22d77fa9b6f07a9cd4ad11afd26063d26a32af1b565b2510cbcf4c3ddb9d"
     },
     "hebrew-document-generator": {
       "source": "skills-il/localization",
@@ -204,7 +204,7 @@
     "israeli-privacy-shield": {
       "source": "skills-il/security-compliance",
       "sourceType": "github",
-      "computedHash": "9ab8d4ea0ac633e3443b6b15ef10f34f3bffeaa18bcf9643bc4234e643276a1f"
+      "computedHash": "676f8ffcadcb0a81c42107e170e8b114b595d00ff8dbad2f5a2226901ad7c0f4"
     },
     "launch-strategy": {
       "source": "coreyhaines31/marketingskills",
@@ -279,7 +279,7 @@
     "pricing-strategy": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "1824e6199ba7bd1438325ff176c2973be08983fbadbf80fffc442d6ee41ab437"
+      "computedHash": "35477d7049a7eb4cbebb7747eb443cf811193c8483c9042e77237f54481f56ab"
     },
     "product-marketing-context": {
       "source": "coreyhaines31/marketingskills",
@@ -314,7 +314,7 @@
     "shabbat-aware-scheduler": {
       "source": "skills-il/localization",
       "sourceType": "github",
-      "computedHash": "6703bc46e517d6bc132b108754ca965c3bd19dd484586a6c9c5be575af38ab2d"
+      "computedHash": "b637bcfd41870f3f144235e58378883c86cc817a01e3da09d7b6c3710b8e6cd5"
     },
     "signup-flow-cro": {
       "source": "coreyhaines31/marketingskills",
@@ -369,7 +369,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "c299ce951547f10fa9f6480c8037e5bdab2018e5d72b5e7062d5121f24f0bfa0"
+      "computedHash": "6b38992c0f4c00d4edd1198aab491470d8749ee3a2fcdca551009fcd80fb6b0f"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -379,22 +379,22 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "1f67a3a3c23c10950d7434d3a671004ed448bedff528192f146382d82e88314f"
+      "computedHash": "e3dc0d2e2ba7aa3949ea418c14997b63ac4e3feb62e7ea8601e67e73fb9f4d7c"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "6471cd36ca966c6645189476110babd21ddbb44313d782a1a06dcf3d9bd731f0"
+      "computedHash": "7530e337c15071bcd6f55fa40afdb79d365d71fc3190af8c86d486fa4dc126fe"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "56922fe1225cb03134d5f8636e0787c9824f116fc4fce293ac337e04cdb7fe91"
+      "computedHash": "bcf797d89eb1f76957124a5e9545522aab7154a8a0b0cd4a9bd8ffe502cc79c6"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "8e71ebb0bb9f1ecc81dac5c71f10d6c885d50040d0d06c9e4e2de7adfa2530e1"
+      "computedHash": "a7f1185fe0349cf5f085adde2b3837f45c85f0d17a56de67587488b7c88e8525"
     },
     "screenshot-review": {
       "source": "local",
@@ -429,7 +429,7 @@
     "emil-design-eng": {
       "source": "emilkowalski/skills",
       "sourceType": "github",
-      "computedHash": "4f5e5dcd1c308938fcedfac5d6c76804df325fd958142be43b97008a593437d2"
+      "computedHash": "dd131db794cf1c65c2f2c375c5232e5630354e7ec76a43277d276d36d179b419"
     }
   }
 }

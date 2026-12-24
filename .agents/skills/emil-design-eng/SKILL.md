@@ -1,6 +1,6 @@
 ---
 name: emil-design-eng
-description: "Emil Kowalski's design engineering for how a UI component feels: press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path, drag. Use when building or reviewing a component's interactions. For adding motion to a whole feature, see animate."
+description: "Emil Kowalski's design engineering for how a UI component feels: press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path, drag. Use when building or reviewing a component's interactions and no narrower skill fits. For adding motion to a whole feature, see animate."
 ---
 
 # Design Engineering

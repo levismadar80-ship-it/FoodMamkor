@@ -1,6 +1,6 @@
 ---
 name: pricing-strategy
-description: "Decide what to charge and how to package it: tiers, freemium, trial, commission, price increase, willingness to pay. Use for \"how much should I charge\", \"pricing tiers\", \"monetization\". For the upgrade screen inside the product, see paywall-upgrade-cro."
+description: "Decide what to charge and how to package it: tiers, freemium, trial, value metric, price increase, willingness to pay. Use for \"how much should I charge\", \"pricing tiers\", \"monetization\". For the upgrade screen inside the product, see paywall-upgrade-cro."
 metadata:
   version: 1.1.0
 ---

@@ -1,6 +1,6 @@
 ---
 name: israeli-privacy-shield
-description: "Israeli privacy law (haganat pratiut) with Amendment 13 (tikun 13): consent, database registration, security, transfers abroad, breach notice, privacy policy. Use for anything that collects, keeps, sends or shows personal data. For AI model governance, see israeli-ai-compliance-kit."
+description: "Israeli privacy law (haganat pratiut) with Amendment 13 (tikun 13), and GDPR for Israeli companies: consent, database registration, security, transfers abroad, breach notice, privacy policy. Use for anything that collects, keeps, sends or shows personal data. For AI model governance, see israeli-ai-compliance-kit."
 license: MIT
 compatibility: No network required. Works with Claude Code, Claude.ai, Cursor.
 ---

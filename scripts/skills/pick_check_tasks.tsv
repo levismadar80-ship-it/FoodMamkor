@@ -2,7 +2,7 @@ in business registration, ask how customers' orders arrive and show what the car
 a custom-request form for buyers (cake to order), few fields, photo upload	form-cro,business-type-check
 a business signs up in three steps, not five	signup-flow-cro
 a business page names its events and workshops in JSON-LD	schema-markup
-תנסח שורה על הזמנות להודעה הראשונה לבתי עסק בלי מערכת הזמנות	mehamakor-daily-outreach,hebrew-human-comments
+תנסח שורה על הזמנות להודעה הראשונה לבתי עסק בלי מערכת הזמנות	mehamakor-daily-outreach
 require a business number before a business can take orders, by consumer law	israeli-ecommerce-compliance
 update the terms for refunds and surprise bags	israeli-ecommerce-compliance
 Hebrew names and addresses flip their order on the English order screen	hebrew-rtl-best-practices,hebrew-i18n

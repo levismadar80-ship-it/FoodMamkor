@@ -93,6 +93,7 @@ skill_md desc-block a ">
   $(text 200 x)";                           desc_case desc-block DESC-LONG
 skill_md desc-plain a "$(text 200 x)
   $(text 200 x)";   desc_case desc-plain DESC-LONG
+skill_md desc-none a x; sed -i 's/^description:/"description":/' "$TMP/desc-none/.agents/skills/a/SKILL.md"; desc_case desc-none DESC-NONE
 for i in $(seq 60); do skill_md desc-total "s$i" "$(text 349 x)"; done; desc_case desc-total DESC-TOTAL
 
 if [ "$fails" -ne 0 ]; then
@@ -111,4 +112,4 @@ if ! long=$(bash "$AUDIT" --desc-only "$REPO_ROOT" 2>&1); then
   echo "FAIL skills-layout-guard: skill descriptions are too long for the skill listing, which cuts their end (see above)"
   exit 1
 fi
-echo "skills-layout-guard: 17 self-test cases passed; all $(ls -1 .claude/skills | wc -l | tr -d ' ') skills locked, mounted at ../../.agents/skills/<name>, descriptions within the limits"
+echo "skills-layout-guard: 18 self-test cases passed; all $(ls -1 .claude/skills | wc -l | tr -d ' ') skills locked, mounted at ../../.agents/skills/<name>, descriptions within the limits"

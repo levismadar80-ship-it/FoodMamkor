@@ -1,6 +1,6 @@
 ---
 name: "hebrew-human-comments"
-description: "תגובות קצרות ו-DM בעברית בשם מהמקור שנשמעים כמו אדם, לא AI. להשתמש ב«תגובה לפוסט», «מה לכתוב לה», «תנסח הודעה», «תעני לה בדיירקט», צילום של פוסט או הודעה, וניסוח פנייה. Use for Hebrew social replies and DMs. לא לכיתוב לפוסט שלנו (mehamakor-instagram-posts) ולא לתסריט (hebrew-spoken-script)."
+description: "תגובות, תשובות ל-DM ו-DM ראשון בעברית (אינסטגרם, טיקטוק) בשם מהמקור, שיישמעו כמו אדם ולא AI. להשתמש ב«תגובה לפוסט», «מה לכתוב לה», «תנסח הודעה», «תעני לה בדיירקט». Use for Hebrew social replies and DMs. פנייה לבית עסק: קודם mehamakor-daily-outreach. לא לכיתוב לפוסט (mehamakor-instagram-posts) ולא לתסריט (hebrew-spoken-script)."
 ---
 
 # תגובות ו-DM בעברית שנשמעים אנושיים (מהמקור)

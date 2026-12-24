@@ -1,6 +1,6 @@
 ---
 name: hebrew-content-writer
-description: "Write or edit Hebrew text: site and UX copy, marketing, articles, emails; grammar, register and gendered address. Use for any new or changed Hebrew string and \"ktov b'ivrit\". For social replies and DMs, see hebrew-human-comments; for plurals and dates in code, see hebrew-i18n."
+description: "Write or edit Hebrew text: site and UX copy, marketing, articles, emails, Hebrew SEO; grammar, register and gendered address. Use for any new or changed Hebrew string and \"ktov b'ivrit\". For social replies and DMs, see hebrew-human-comments; for plurals and dates in code, see hebrew-i18n."
 license: MIT
 compatibility: No network required. Works with Claude Code, Claude.ai, Cursor.
 ---

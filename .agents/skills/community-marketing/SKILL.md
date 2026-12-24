@@ -1,6 +1,6 @@
 ---
 name: community-marketing
-description: "Build and run an online community that grows the product: Discord, Slack, forum, WhatsApp or Facebook group, ambassadors. Use for \"build a community\", \"community strategy\", \"brand advocates\". For rewards for bringing friends, see referral-program."
+description: "Build and run an online community that grows the product: Discord, Slack, forum, ambassadors, word of mouth. Use for \"build a community\", \"community strategy\", \"brand advocates\". For rewards for bringing friends, see referral-program."
 metadata:
   version: 1.0.0
 ---

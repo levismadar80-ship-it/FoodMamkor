@@ -11,6 +11,7 @@
 #   bash .claude/scripts/audit-skills.sh --self-test # scan bad-skill fixture
 #   bash .claude/scripts/audit-skills.sh --pass2b-only [ROOT] [TODAY_EPOCH]
 #                                                    # lock/layout check only (MEH-1055)
+#   bash .claude/scripts/audit-skills.sh --desc-only [ROOT]  # description limits only
 #
 # Exit codes:
 #   0 — clean (no critical findings, all skills allowlisted with valid verdict)
@@ -141,6 +142,8 @@ desc_text() {
 # description at about 500 characters, and what is lost is its end, where
 # "for X, see Y" sat, so near-identical skills could not be told apart. Run by
 # scripts/checks/skills-layout-guard.sh, a required check, like pass2b_check.
+#   [DESC-NONE]   no description read (missing, or a form this parser can't
+#                 measure, such as a quoted key): never a silent pass
 #   [DESC-LONG]   one description over DESC_HARD characters
 #   [DESC-TOTAL]  all descriptions together over DESC_TOTAL_MAX. A new skill
 #                 that does not fit: shorten others, or propose a removal.
@@ -154,6 +157,9 @@ desc_check() {
     name=$(basename "$(dirname "$md")")
     len=$(desc_text "$md" | LC_ALL=C.UTF-8 wc -m | tr -d '[:space:]')
     total=$((total + len))
+    if [ "$len" -eq 0 ]; then
+      printf '[DESC-NONE] %s — no `description:` line read. Write it as `description: ...` at the start of a frontmatter line\n' "$name"
+    fi
     if [ "$len" -gt "$DESC_HARD" ]; then
       printf '[DESC-LONG] %s — description is %d characters, the limit is %d: what it does and when to use it first, then the nearest similar skill (skills.md Pass 6)\n' "$name" "$len" "$DESC_HARD"
     fi
