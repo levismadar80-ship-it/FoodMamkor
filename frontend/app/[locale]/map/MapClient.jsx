@@ -557,7 +557,10 @@ export default function MapPage({ initialChipGate = null }) {
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
     withMap((api) => api.goToMyLocation(
-      () => setLocationModalOpen(true),
+      () => {
+        setGeoDenied(true);
+        setLocationModalOpen(true);
+      },
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
