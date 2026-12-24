@@ -91,7 +91,7 @@ function MissingStepText({ step }) {
 }
 
 /** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
-export function MissingStepLine({ step }) {
+export function MissingStepLine({ step, className = "mx-4 mt-2" }) {
   const failed = step === "failed";
   const Icon = failed ? Warning : Info;
   // REUSES: components/ui/InlineMessage.jsx — the one in-page message look.
@@ -101,7 +101,7 @@ export function MissingStepLine({ step }) {
       variant="box"
       data-testid="order-preview-missing"
       data-step={step}
-      className="flex items-start gap-2 rounded-md px-4 py-3 mx-4 mt-2 text-start"
+      className={`flex items-start gap-2 rounded-md px-4 py-3 text-start ${className}`}
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span><MissingStepText step={step} /></span>

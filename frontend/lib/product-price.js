@@ -2,7 +2,7 @@
 /**
  * Module:   product-price
  * Purpose:  What a product's price is per (MEH-2936): «80₪ לבקבוק»,
- *           «35₪–60₪ לק״ג», and for `unit` just the price, so a product that
+ *           «35–60 ₪ לק״ג», and for `unit` just the price, so a product that
  *           never chose a unit reads exactly as before. Rendered by
  *           components/ProductPrice.jsx on every product surface.
  * Does NOT: format shekels — that is lib/utils.js:formatPriceRange (MEH-1140).

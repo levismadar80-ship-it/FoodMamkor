@@ -338,10 +338,12 @@ export function factsToConfirm(p, locale, now) {
   // Nine pickup places say «איסוף עצמי» once, as their heading.
   const delivery = bare(deliveryLines(p, t));
   const pickup = `${t(`${DELIVERY}.pickup`)}: `;
+  // A shop with no pickup place saved says only «איסוף עצמי»: that is pickup too, not delivery.
+  const isPickup = (/** @type {string} */ line) => `${line}: `.startsWith(pickup);
   return [
     { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))] },
-    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !line.startsWith(pickup)) },
-    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter((line) => line.startsWith(pickup)).map((line) => line.slice(pickup.length).replace(PICKUP_WORD, "")) },
+    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !isPickup(line)) },
+    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter(isPickup).map((line) => line.slice(pickup.length).replace(PICKUP_WORD, "") || line) },
     { title: t(`${PRODUCTS}.heading`), lines: prices },
     { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean) },
   ].filter((group) => group.lines.length > 0);

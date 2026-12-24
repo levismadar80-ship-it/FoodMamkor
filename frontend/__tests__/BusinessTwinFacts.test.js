@@ -240,6 +240,16 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
     expect(groups[1].lines.join()).not.toContain("איסוף");
   });
 
+  it("a shop with no pickup place saved: its «איסוף עצמי» is pickup, never under deliveries", () => {
+    expect(facts({ pickup_points: true })).toEqual([{ title: "איסוף עצמי", lines: ["איסוף עצמי"] }]);
+  });
+
+  it("the plain-text twin carries no direction marks, the owner's page keeps them", () => {
+    const products = [product({ price_min: 35, price_max: 60 })];
+    expect(md({ products })).toContain("35–60 ₪");
+    expect(facts({ products })[0].lines[0]).toContain("\u206635–60\u2069");
+  });
+
   it("many products: every one of them, the page folds the list", () => {
     const products = Array.from({ length: 40 }, (_, i) => product({ name: `מוצר ${i}` }));
     expect(facts({ products })[0].lines).toHaveLength(40);

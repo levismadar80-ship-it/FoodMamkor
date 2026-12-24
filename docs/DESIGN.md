@@ -499,7 +499,7 @@ Latin and digits still get Cormorant. The change is global — it reaches every
 `.font-english` use (home, process, events, join, producer sign-up, account
 sheet) — but it only moves Hebrew glyphs, which had no brand face there before.
 
-**Price form (MEH-3816, 21/12/2026).** Every price is the number, a no-break space (U+00A0), then the sign: «28 ₪», «1,250 ₪», never «28₪» or «₪28». It is the CLDR he-IL currency pattern, so it matches what `Intl.NumberFormat('he-IL', {style:'currency'})` prints, and the no-break space keeps the sign on the number's line. `formatPrice` in `lib/utils.js` writes it in code; `messages/he.json` writes it in copy; `__tests__/PriceFormNbsp.test.js` holds both. Emails and WhatsApp texts built in the backend are not covered yet.
+**Price form (MEH-3816, 21/12/2026).** Every price is the number, a no-break space (U+00A0), then the sign: «28 ₪», «1,250 ₪», never «28₪» or «₪28». A range takes one sign, after both numbers: «35–60 ₪», isolated left to right (`formatPriceRange`). It is the CLDR he-IL currency pattern, so it matches what `Intl.NumberFormat('he-IL', {style:'currency'})` prints, and the no-break space keeps the sign on the number's line. `formatPrice` in `lib/utils.js` writes it in code; `messages/he.json` writes it in copy; `__tests__/PriceFormNbsp.test.js` holds both. Emails and WhatsApp texts built in the backend are not covered yet.
 
 **Price token (ADR-039, MEH-2804).** An event's price — on the event row and the
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),

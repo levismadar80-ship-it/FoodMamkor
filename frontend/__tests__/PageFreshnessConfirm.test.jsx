@@ -112,5 +112,7 @@ describe("FactRows: a long group folds after three rows", () => {
     expect(screen.getAllByText(/^שורה/)).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "ועוד" }));
     expect(screen.getAllByText(/^שורה/)).toHaveLength(40);
+    // The tapped button is gone: the focus moves to the first new row, not to <body>.
+    expect(document.activeElement?.textContent).toBe("שורה 3");
   });
 });
