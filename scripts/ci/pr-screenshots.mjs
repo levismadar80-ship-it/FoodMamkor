@@ -144,7 +144,7 @@ const STEPS = [
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
-  [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2], always: true })],
+  [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -407,7 +407,6 @@ async function holdRequests(page, path) {
 // Answers GETs to one path from the PR's line; returns the way to stop. JSON that
 // cannot be parsed fails the state here, not inside the page.
 async function answerRequests(page, { answer, json, always }) {
-  if (always && answer.includes("/auth/")) throw new Error("`pretend` cannot say who is signed in; use `as`");
   JSON.parse(json);
   const asked = (url) => url.pathname === answer;
   await page.route(asked, async (route) => {
