@@ -108,7 +108,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** @param {{ ctx: Ctx, eyebrow: string }} props */
 function GuideHeader({ ctx, eyebrow }) {
-  const { t, testId, ctaHref, linkTo } = ctx;
+  const { t, testId, ctaHref } = ctx;
   return (
     <header className="mb-8 text-center">
       <SeedMark size={48} className="mx-auto mb-4" />

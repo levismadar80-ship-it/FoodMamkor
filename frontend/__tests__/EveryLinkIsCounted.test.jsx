@@ -1,3 +1,4 @@
+/* eslint-disable design-system/no-html-anchor, security/detect-unsafe-regex, no-restricted-syntax -- a stand-in link, a pattern over our own files, and a read of what was saved */
 /**
  * MEH-4467 — a link that brings a business a customer, or us a business, says
  * so. A sweep on 24/12 found seven links to the sign-up form and two contact
