@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 
+import LoadFailedPage from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import ImageGallery from "@/components/ImageGallery";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -102,7 +103,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     setFromMap(new URLSearchParams(window.location.search).get("from") === MAP_REFERRER);
   }, []);
 
-  const { producer, loading, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
+  const { producer, loading, failed, retry, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
     params,
     fetchPath,
     initialProducer,
@@ -193,6 +194,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       </div>
     );
   }
+
+  if (failed) return <LoadFailedPage key="load-failed" testid="producer-load-failed" onRetry={retry} />;
 
   if (!producer) {
     return (

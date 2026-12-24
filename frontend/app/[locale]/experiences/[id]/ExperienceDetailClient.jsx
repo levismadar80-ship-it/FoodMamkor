@@ -27,6 +27,8 @@ import { contactHref } from "@/lib/contact-method";
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
@@ -113,6 +115,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const [ex, setEx] = useState(initialExperience);
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -120,11 +124,19 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       .get(`/experiences/${id}`)
       .then((r) => setEx(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialExperience) setNotFound(true);
+      .catch((error) => {
+        if (initialExperience) return;
+        if (isRefusal(error)) setNotFound(true);
+        else setFailed(true);
       })
       .finally(() => setLoading(false));
-  }, [id, initialExperience]);
+  }, [id, initialExperience, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
   // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
@@ -139,6 +151,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       <SkeletonDetail width="max-w-[1100px]" label={t("loading")} />
     );
   }
+
+  if (failed) return <LoadFailedPage testid="experience-load-failed" onRetry={retry} />;
 
   if (notFound || !ex) {
     return (

@@ -160,6 +160,30 @@ describe("structural/dialog-contract", () => {
   });
 });
 
+describe("structural/failed-is-not-missing", () => {
+  const R = "failed-is-not-missing";
+  const words = 'if (!event || !gb) show(t("not_found"));\n';
+  it.each([
+    // the four shapes found on 24/12: event, experience, OAuth consent, group buy
+    `${words}api.get("/e").catch(() => { if (!initial) setEvent(null); });`,
+    'api.get("/e").catch(() => { if (!initial) setNotFound(true); });',
+    'api.post("/c").catch(() => live && setCheck("invalid"));',
+    `${words}api.get("/g").then((r) => setGb(r.data), () => setGb(null));`,
+    'const a = !producer && t("invalid.title");\nread().catch(function () { setProducer(null); });',
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["missing"]);
+  });
+  it.each([
+    `${words}api.get("/e").catch((err) => { if (isRefusal(err)) setEvent(null); else setFailed(true); });`,
+    `${words}api.get("/e").catch(() => setFailed(true));`,
+    // the words are about something else: this block is simply left out
+    `${words}api.get("/side").catch(() => setSide(null));`,
+    `${words}api.get("/e").catch(() => setList([]));`,
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/no-route-push-state", () => {
   const R = "no-route-push-state";
   it.each([

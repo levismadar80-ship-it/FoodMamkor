@@ -79,8 +79,8 @@ describe("MEH-3199 — workshop page SSR", () => {
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("סדנת מחמצת — עודכן"));
   });
 
-  it("no server copy + refetch fails: the client «not found» (unchanged)", async () => {
-    api.get.mockRejectedValue(new Error("404"));
+  it("no server copy + the server answers 404: the client «not found»", async () => {
+    api.get.mockRejectedValue(Object.assign(new Error("404"), { response: { status: 404 } }));
     render(wrap(<ExperienceDetailClient />));
     await waitFor(() => expect(document.body.textContent).toContain(T.not_found));
   });

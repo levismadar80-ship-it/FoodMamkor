@@ -17,6 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -81,6 +83,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const today = useIsraelToday();
   const [event, setEvent] = useState(initialEvent);
   const [loading, setLoading] = useState(!initialEvent);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
   // Which owner the list answers: a new owner (client-side navigation) never
@@ -92,11 +96,19 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       .get(`/events/${id}`)
       .then((r) => setEvent(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialEvent) setEvent(null);
+      .catch((error) => {
+        if (initialEvent) return;
+        if (isRefusal(error)) setEvent(null);
+        else setFailed(true);
       })
       .finally(() => setLoading(false));
-  }, [id, initialEvent]);
+  }, [id, initialEvent, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const ownerId = event?.producer_id;
   const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
@@ -118,6 +130,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     // components/Skeleton.jsx so the route's loading.js draws the same frame.
     return <SkeletonEventDetail label={t("loading")} />;
   }
+
+  if (failed) return <LoadFailedPage testid="event-load-failed" onRetry={retry} />;
 
   if (!event) {
     return (

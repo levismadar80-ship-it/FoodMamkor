@@ -15,7 +15,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, isRefusal } from "@/lib/errors";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
@@ -65,7 +66,6 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 const QTY_MAX = 100;
-const HTTP_NOT_FOUND = 404;
 
 function clampQuantity(value) {
   const n = Math.floor(Number(value));
@@ -123,6 +123,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const { user, loading: authLoading } = useAuth();
   const [gb, setGb] = useState(initialGroupBuy);
   const [loading, setLoading] = useState(!initialGroupBuy);
+  const [failed, setFailed] = useState(false);
   // True once the browser's own read, with the visitor's sign-in, has ended.
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
@@ -175,6 +176,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       .then(
         (r) => {
           setGb(r.data);
+          setFailed(false);
           setReadAsVisitor(true);
         },
         // A failed refresh never blanks a page the server already drew, unless
@@ -182,10 +184,18 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         // also says nothing about whether she joined, so the buttons keep
         // waiting for the next refresh.
         (error_) => {
-          if (!initialGroupBuy || error_.response?.status === HTTP_NOT_FOUND) setGb(null);
+          if (isRefusal(error_)) {
+            setGb(null);
+            setFailed(false);
+          } else setFailed(true);
         },
       )
       .finally(() => setLoading(false));
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    load();
+  };
 
   useEffect(() => {
     load();
@@ -310,6 +320,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       <SkeletonDetail hero={false} width="max-w-6xl" label={t("loading")} />
     );
   }
+
+  // Only while there is nothing to show: a 30-second refresh that failed keeps
+  // the group on screen, and the next one that answers clears this by itself.
+  if (!gb && failed) return <LoadFailedPage testid="group-buy-load-failed" onRetry={retry} />;
 
   if (!gb) {
     return (

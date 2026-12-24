@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { LinkBreak } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import Link from "@/components/ui/Link";
 import { Link as NavLink } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
@@ -34,8 +36,9 @@ import BrandLoader from "@/components/BrandLoader";
  *           are hidden and the contact buttons do nothing) ·
  *           components/admin/DraftPreviewLinkPanel.jsx (where the link is made).
  *
- * Three states: loading → the page (valid link) | the dead-link page (expired,
- * published, claimed, deleted or mistyped — the server answers one 404 for all).
+ * Four states: loading → the page (valid link) | the dead-link page (expired,
+ * published, claimed, deleted or mistyped — the server answers one 404 for all) |
+ * «did not load» with a retry (no connection, 429, 5xx: the link may be fine).
  */
 // A draft has no experiences (they need an owner account) and no group buys.
 const NO_ACTIVITIES = { events: [], experiences: [], groupBuys: [] };
@@ -46,6 +49,8 @@ export default function DraftPreviewClient({ token }) {
   // undefined = loading, null = dead link, object = the draft.
   const [producer, setProducer] = useState(undefined);
   const [activities, setActivities] = useState(NO_ACTIVITIES);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,13 +69,23 @@ export default function DraftPreviewClient({ token }) {
         setActivities({ ...NO_ACTIVITIES, events });
         setProducer(page.data?.id ? page.data : null);
       })
-      .catch(() => {
-        if (!cancelled) setProducer(null);
+      .catch((error) => {
+        if (cancelled) return;
+        if (isRefusal(error)) setProducer(null);
+        else setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  if (failed) {
+    const retry = () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    };
+    return <LoadFailedPage testid="draft-preview-load-failed" onRetry={retry} />;
+  }
 
   if (producer === undefined) {
     return (
