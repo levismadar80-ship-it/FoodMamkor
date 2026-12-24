@@ -10645,6 +10645,7 @@
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
       "claim_cta": "Connect the shop to my account",
+      "more": "Price and more details",
       "who": "Who we are"
     },
     "invalid": {
@@ -11888,7 +11889,8 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "body": "This link is no longer valid. Write to us and we will send a new one.",
+      "title": "This link is no longer active",
+      "body": "Write to us and we will send a new one.",
       "contact": "Contact us"
     }
   },
