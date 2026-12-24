@@ -78,6 +78,7 @@ def rescue_on(monkeypatch):
         ("GET", "/producers/me/rescue/pilot-locations", None),
         ("GET", "/producers/me/posts", None),
         ("POST", "/producers/me/posts", {"body": "פתוחים השבוע"}),
+        ("POST", "/producers/me/faqs", {"question": "יש חניה?", "answer": "כן, ליד"}),
         ("GET", "/producers/me/recipes", None),
         ("POST", "/producers/me/recipes", RECIPE),
         ("GET", f"/producers/me/recipes/{SOME_ID}", None),
