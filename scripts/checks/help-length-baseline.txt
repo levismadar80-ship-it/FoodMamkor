@@ -153,6 +153,7 @@ error.api.slot_alert_cap	18
 error.mapper.server_ref	17
 events.form.fill.intro	17
 experiences.new.by_arrangement_hint	18
+experiences.new.subtitle	35
 favorites.share.intro	30
 favorites.share.intro_live	15
 favorites.share.scope	19
@@ -191,6 +192,7 @@ order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	24
 order_status.change_no_storage	16
+order_status.link_inactive	24
 order_status.no_show	15
 owner_email_unsubscribe.success_body	16
 page_fill.blocked	15
@@ -221,7 +223,6 @@ reviews.owner_empty_description	19
 screenshot_import.whatsapp_how	24
 screenshot_import.wolt_how	22
 search.address_search.provider_down_hint	19
-season_page.businesses_note	24
 season_page.owners_text	16
 settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	19

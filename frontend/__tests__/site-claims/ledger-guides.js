@@ -532,7 +532,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.events_workshops.body.s0.i4": {
-    sha: "2b5617311750",
+    sha: "316e8679856e",
     claims: [
       { says: "an experience the check approved goes live at once", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_real_approved_publishes_with_no_admin_line" },
       { says: "anything short of a real approval waits for the team", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_short_of_real_approved_waits_for_admin" },
