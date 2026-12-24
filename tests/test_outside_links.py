@@ -92,3 +92,9 @@ def test_only_a_page_that_is_gone_is_broken(opener, kind):
 def test_a_scan_that_found_nothing_is_an_error(monkeypatch):
     monkeypatch.setattr(outside_links, "links", lambda: {})
     assert outside_links.main([]) == 2
+
+
+def test_a_run_that_opened_nothing_is_an_error(monkeypatch):
+    monkeypatch.setattr(outside_links, "links", lambda: {"https://a.example": "x.js"})
+    monkeypatch.setattr(outside_links, "verdict", lambda url: ("unknown", "refused"))
+    assert outside_links.main([]) == 2

@@ -21,7 +21,9 @@ paths=(frontend/public/images/guides/dashboard frontend/public/join/orders)
 # Matches the allowed names (scripts/checks, workflow rule 3).
 branch="feature/meh-4407-weekly-pictures-$(date -u +%Y%m%d%H%M)"
 
-mapfile -t changed < <(git diff --name-only -- "${paths[@]}")
+if [ ! -f "$report" ]; then echo "::error::pictures: no report file at $report"; exit 1; fi
+# A picture taken for the first time is untracked, so git diff alone misses it.
+mapfile -t changed < <(git diff --name-only -- "${paths[@]}"; git ls-files --others --exclude-standard -- "${paths[@]}")
 if [ "${#changed[@]}" -eq 0 ]; then echo "pictures: nothing changed, no PR."; exit 0; fi
 
 body() { # <before sha> <after sha>
@@ -33,7 +35,9 @@ Some of our screens changed, so the pictures of them in the guides and on /join/
 |---|---|---|
 TXT
   for file in "${changed[@]}"; do
-    echo "| \`${file##*/}\` | <img src=\"$raw/$1/$file\" width=\"220\"> | <img src=\"$raw/$2/$file\" width=\"220\"> |"
+    local was="new picture"
+    if git cat-file -e "$1:$file" 2>/dev/null; then was="<img src=\"$raw/$1/$file\" width=\"220\">"; fi
+    echo "| \`${file##*/}\` | $was | <img src=\"$raw/$2/$file\" width=\"220\"> |"
   done
   printf '\n## What the script measured\n\n'
   cat "$report"
@@ -43,7 +47,10 @@ Skills: none fit — pictures retaken by a script, no code and no copy
 Business types: none — pictures of the demo business only
 Privacy: none — demo business and sample data only
 
+Real data: n/a — demo business, pictures only
+
 Refs MEH-4407
+Remaining: whoever looks at the pairs adds the Reviewer line; the check stays red until then
 TXT
 }
 

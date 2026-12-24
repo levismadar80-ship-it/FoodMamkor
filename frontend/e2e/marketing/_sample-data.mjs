@@ -128,7 +128,9 @@ export async function useSampleData(context, { moving = false } = {}) {
     await context.route((url) => pattern.test(url.pathname), async (route) => {
       if (route.request().method() !== "GET") return route.abort();
       const response = await route.fetch();
-      if (!response.ok()) return route.fulfill({ response });
+      // A page and its API route can share a path (/producers): only data is changed.
+      const isJson = (response.headers()["content-type"] ?? "").includes("application/json");
+      if (!response.ok() || !isJson) return route.fulfill({ response });
       return route.fulfill({ response, json: change(await response.json()) });
     });
   }

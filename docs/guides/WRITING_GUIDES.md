@@ -46,7 +46,7 @@
 - חלק סגור: `{ type: "details", key, list: { type: "ul" | "ol" | "p", key, count? } }`. הכותרת היא `body.<key>`, והתוכן הוא בלוק אחד (`components/GuideDetails.jsx`).
 - צילום מסך של מקום בלוח הבקרה נכנס אחרי הבלוק שמפנה אליו (`frontend/lib/guide-dashboard-links.js`).
 - צילום לא עושים ביד. מוסיפים שורה ל-`frontend/e2e/marketing/_site-pictures-list.mjs`, ו-`site-pictures.mjs` מצלם מבית העסק לדוגמה, בתאריך קבוע ועם מספרים רגילים. `SitePictures.test.js` נכשל על תמונה בלי שורה.
-- שם של כפתור או מסך כותבים בתוך «». `GuideQuotedNames.test.js` נכשל כשאין טקסט כזה באתר.
+- שם של כפתור או מסך כותבים בתוך «». `GuideQuotedNames.test.js` נכשל כשאין טקסט כזה באתר. כששני טקסטים באתר זהים ורק אחד מהם משתנה, הוא לא רואה.
 
 ## מקורות
 

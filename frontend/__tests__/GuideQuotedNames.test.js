@@ -4,6 +4,9 @@
  * (Sapir 24/12/2026, MEH-4407). So every name in «» in the guides, and every
  * button the AI helper names, is a text the site itself shows.
  *
+ * What it does not see: a name that two texts share. Renaming only one of them
+ * leaves the other, and the guide still passes.
+ *
  * DISCRIMINATION: rename a button in he.json and the guide that quotes it
  * fails, by its message key («a renamed button» below shows it).
  */

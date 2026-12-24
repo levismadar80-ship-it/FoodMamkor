@@ -111,7 +111,7 @@ def unanswered_tool(topics: list[str]) -> dict[str, Any]:
 # Submission-gate code → (what to tell her, where she fixes it).
 _MISSING: dict[str, tuple[str, str]] = {
     gate.MISSING_IMAGE: ("תמונה ראשית של העסק", f"{EDIT_PATH}#images"),
-    gate.MISSING_PRODUCT: ("מוצר או סדנה אחת לפחות", f"{EDIT_PATH}#products"),
+    gate.MISSING_PRODUCT: ("לפחות מוצר אחד או סדנה אחת", f"{EDIT_PATH}#products"),
     gate.MISSING_CATEGORY: ("קטגוריה", f"{EDIT_PATH}#categories"),
     gate.MISSING_LOCATION: (
         "מיקום (כתובת, נקודת איסוף, דוכן בשוק, חנות שמוכרת את המוצרים או ערי משלוח)",

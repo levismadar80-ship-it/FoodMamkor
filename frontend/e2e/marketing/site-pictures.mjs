@@ -85,7 +85,11 @@ async function signIn(context) {
   const token = await signInDemoOwner(page, BASE, PASSWORD);
   // What a customer reads is the owner's own preview of the same menu: the
   // demo business has ordering off on staging, so its public menu is empty.
-  const menu = await page.evaluate(async (t) => (await fetch("/api/producers/me/order-menu/preview", { headers: { authorization: `Bearer ${t}` } })).json(), token);
+  const menu = await page.evaluate(async (t) => {
+    const r = await fetch("/api/producers/me/order-menu/preview", { headers: { authorization: `Bearer ${t}` } });
+    if (!r.ok) throw new Error(`the order menu preview answered ${r.status}`);
+    return r.json();
+  }, token);
   await page.close();
   await context.addInitScript((t) => localStorage.setItem("token", t), token);
   return customerMenu(menu);

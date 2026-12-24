@@ -108,7 +108,12 @@ def main(argv: list[str] | None = None) -> int:
         if kind != "ok":
             print(f"{'BROKEN' if kind == 'broken' else 'NOT CHECKED'}: {url} ({why}) in {found[url]}")
     print(f"outside-links: {len(found)} links, {count['ok']} open, {count['broken']} broken, {count['unknown']} not checked")
-    return 1 if count["broken"] else 0
+    if count["broken"]:
+        return 1
+    if not count["ok"]:
+        print("ERROR: not one link could be opened, so this run says nothing about them")
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

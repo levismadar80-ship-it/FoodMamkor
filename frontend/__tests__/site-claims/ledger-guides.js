@@ -457,7 +457,7 @@ export const GUIDE_CLAIMS = {
     noClaim: "a section heading; the paragraph under it carries the claims",
   },
   "guides.business_story.body.s0.i4": {
-    sha: "88f9aef9e95e",
+    sha: "576eb5e9cadb",
     claims: [
       { says: "the description holds the number of letters the guide names", check: () => he.guides.business_story.body.s0.i4.includes(`${SHARED.business_description_max} תווים`) },
     ],
