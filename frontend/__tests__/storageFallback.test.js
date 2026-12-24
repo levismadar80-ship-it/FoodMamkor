@@ -52,10 +52,11 @@ describe("storage-fallback", () => {
   });
 
   // The order is the fix: a module above it that reads storage would throw first.
-  it("is the first module the browser entry loads", () => {
+  // Only Zod's setting is above it (ZodJitless.test.js), and Zod reads none.
+  it("loads before every module of the browser entry that could read storage", () => {
     const entry = readFileSync("instrumentation-client.js", "utf8");
-    const [first] = [...entry.matchAll(/^import .*$/gm)].map(([line]) => line);
-    expect(first).toBe('import "./lib/storage-fallback";');
+    const imports = [...entry.matchAll(/^import .*$/gm)].map(([line]) => line);
+    expect(imports.slice(0, 2)).toEqual(['import "./lib/zod-csp";', 'import "./lib/storage-fallback";']);
   });
 });
 
