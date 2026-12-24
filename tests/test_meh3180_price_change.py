@@ -184,7 +184,7 @@ def test_the_email_says_what_changes_and_when(db, owner, announced, mail):
     [(to, subject, body)] = mail["sent"]
     assert to == "owner@farm.co.il"
     assert "01/07/2028" in subject
-    assert "המחירים הקודמים חלים עד 30/06/2028, כולל" in body
+    assert "עד 30/06/2028, כולל, נשארים המחירים של היום" in body
     for line in (
         "עמלה בלי מנוי: 6% במקום 5%",
         "עמלה עם מנוי: 4% במקום 3%",
@@ -193,8 +193,8 @@ def test_the_email_says_what_changes_and_when(db, owner, announced, mail):
         "1,500 ₪ במקום 1,000 ₪",
     ):
         assert line in body
-    assert "ימים לדווח" not in body  # it did not change
-    assert "אתם בלי מנוי" in body
+    assert "ימים לכתוב לנו" not in body  # it did not change
+    assert "אתם בלי מנוי. העמלה שלכם תהיה 6% במקום 5%." in body
 
 
 def test_the_email_goes_out_once(db, owner, announced, mail):
@@ -241,10 +241,10 @@ def test_one_business_that_fails_does_not_stop_the_others(
     charged(db, name="מחלבה", email="dairy@farm.co.il")
     real = billing_price_change._own_words
 
-    def broken(db_, producer, starts):
+    def broken(db_, producer, *rest):
         if producer.name == "משק הדגן":
             raise RuntimeError("boom")
-        return real(db_, producer, starts)
+        return real(db_, producer, *rest)
 
     monkeypatch.setattr(billing_price_change, "_own_words", broken)
     assert tell(db) == 1
@@ -294,8 +294,8 @@ def test_a_list_already_replaced_is_skipped(db, owner, announced, mail, monkeypa
 @pytest.mark.parametrize(
     ("track", "words"),
     [
-        ("monthly", "יש לכם מנוי חודשי"),
-        ("yearly", "שומר על המחירים שלו עד 30/04/2029, כולל"),
+        ("monthly", "העמלה שלכם תהיה 4% במקום 3%. דמי המנוי יהיו 59 ₪ לחודש"),
+        ("yearly", "עד 30/04/2029, כולל, לא משתנה דבר"),
     ],
 )
 def test_a_subscriber_reads_what_applies_to_its_plan(db, announced, mail, track, words):
@@ -309,7 +309,7 @@ def test_a_launch_joiner_reads_that_the_reduced_rate_is_its_rate(
 ):
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", None)
     tell(db)
-    assert "דמי מנוי אתם לא משלמים" in mail["sent"][0][2]
+    assert "העמלה שלכם תהיה 4% במקום 3%. דמי מנוי לא תשלמו" in mail["sent"][0][2]
 
 
 def test_the_daily_run_sends_it(db, owner, announced, mail):

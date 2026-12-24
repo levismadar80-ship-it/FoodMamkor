@@ -82,12 +82,12 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
             _price_text(old.subscription_yearly_agorot),
         ),
         (
-            "סכום ההזמנות בחודש שממנו יש עמלה",
+            "סכום ההזמנות בחודש שרק ממנו ומעלה יש עמלה",
             _price_text(new.threshold_paid_bookings_agorot),
             _price_text(old.threshold_paid_bookings_agorot),
         ),
         (
-            "ימים לדווח על הזמנה שלא התקיימה",
+            "ימים לכתוב לנו על הזמנה שלא התקיימה, מקבלת הסיכום החודשי",
             str(new.dispute_days),
             str(old.dispute_days),
         ),
@@ -95,12 +95,12 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
     if _bags_on():
         lines += [
             (
-                "עמלה על סל הפתעה בלי מנוי",
+                "עמלה בלי מנוי על כל סל הפתעה שנאסף",
                 _price_text(new.rescue_bag_fee_agorot),
                 _price_text(old.rescue_bag_fee_agorot),
             ),
             (
-                "עמלה על סל הפתעה עם מנוי",
+                "עמלה עם מנוי על כל סל הפתעה שנאסף",
                 _price_text(new.subscriber_bag_fee_agorot),
                 _price_text(old.subscriber_bag_fee_agorot),
             ),
@@ -108,13 +108,22 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
     return [f"{what}: {to} במקום {was}" for what, to, was in lines if to != was]
 
 
-def _own_words(db: Session, producer: Any, starts: date) -> str:
-    """Which of the changes is about this business."""
+def _own_fee(old: int | float, new: int | float) -> str:
+    if old == new:
+        return f"העמלה שלכם לא משתנה: {_percent(new)}."
+    return f"העמלה שלכם תהיה {_percent(new)} במקום {_percent(old)}."
+
+
+def _own_words(
+    db: Session, producer: Any, starts: date, old: PriceList, new: PriceList
+) -> str:
+    """What changes for this business, with its own numbers."""
+    reduced = _own_fee(old.subscriber_booking_percent, new.subscriber_booking_percent)
     notice = billing_track.open_notice(db, producer.id)
     if billing_track.at_reduced_rate(db, producer, notice):
         return (
-            "קיבלתם מנוי עמלה מופחתת במתנה, ולכן אצלכם קובעת העמלה עם מנוי. "
-            "דמי מנוי אתם לא משלמים."
+            f"אצלכם: קיבלתם במתנה מנוי עמלה מופחתת. {reduced} "
+            "דמי מנוי לא תשלמו, ולפני שהמתנה תיגמר נודיע לכם."
         )
     row: Any = billing_track.running_track(db, producer.id)
     if row is None or (
@@ -123,19 +132,27 @@ def _own_words(db: Session, producer: Any, starts: date) -> str:
         return ""  # still choosing: every line may be about it
     if row.track == "yearly":
         end = Subscription("yearly", row.starts_on).end()
-        if end is not None and end > starts:
-            return (
-                "יש לכם מנוי שנתי, והוא שומר על המחירים שלו עד "
-                f"{_notice_day(end - timedelta(days=1))}, כולל. "
-                "עד אז לא משתנה אצלכם דבר."
-            )
-        return ""
-    if row.track == "monthly":
+        if end is None or end <= starts:
+            return ""
+        last = _notice_day(end - timedelta(days=1))
         return (
-            "יש לכם מנוי חודשי. דמי מנוי חדשים יחולו מהתשלום החודשי הראשון "
-            f"שיהיה ב-{_notice_day(starts)} או אחריו. אפשר לבטל את המנוי בכל רגע."
+            f"אצלכם: יש לכם מנוי שנתי, ולכן עד {last}, כולל, לא משתנה דבר. "
+            "אחרי התאריך הזה יחולו גם עליכם המחירים החדשים."
         )
-    return "אתם בלי מנוי, ולכן אצלכם קובעת העמלה בלי מנוי."
+    if row.track == "monthly":
+        price = ""
+        if old.subscription_monthly_agorot != new.subscription_monthly_agorot:
+            price = (
+                f"דמי המנוי יהיו {_price_text(new.subscription_monthly_agorot)} לחודש "
+                f"במקום {_price_text(old.subscription_monthly_agorot)}, מהתשלום "
+                f"החודשי הראשון שיהיה ב-{_notice_day(starts)} או אחריו. "
+            )
+        return (
+            f"אצלכם: יש לכם מנוי חודשי. {reduced} {price}"
+            "אפשר לבטל את המנוי בכל רגע, והוא נשאר פעיל עד סוף החודש ששולם."
+        )
+    plain = _own_fee(old.paid_booking_percent, new.paid_booking_percent)
+    return f"אצלכם: אתם בלי מנוי. {plain}"
 
 
 def build_price_change_email(
@@ -147,17 +164,18 @@ def build_price_change_email(
     own_part = f"{own}\n\n" if own else ""
     body = (
         f"שלום {business},\n\n"
-        f"מ-{day} משתנים המחירים של מהמקור לבתי עסק. "
-        f"המחירים הקודמים חלים עד {_notice_day(starts - timedelta(days=1))}, כולל.\n\n"
-        f"מה משתנה:\n{changes}\n\n"
+        f"מ-{day} משתנה מה שבתי עסק משלמים למהמקור. "
+        f"עד {_notice_day(starts - timedelta(days=1))}, כולל, נשארים המחירים של היום.\n\n"
         f"{own_part}"
-        "החנות שלכם נשארת בחינם. הזמנות שנספרו לפני "
-        f"{day} נשארות בעמלה הקודמת. אין צורך לעשות דבר.\n\n"
+        f"כל השינויים במחירון:\n{changes}\n\n"
+        f"החנות שלכם נשארת בחינם. על הזמנות שנספרו לפני {day} תשלמו את העמלה "
+        "הקודמת. אין צורך לעשות דבר. מי שלא רוצה את המחירים החדשים יכול להפסיק "
+        "בכל רגע לקבל הזמנות והרשמות בתשלום דרך מהמקור.\n\n"
         f"המחירון המלא: {settings.frontend_url}/he/join/pricing\n"
-        f"המסלול שלכם: {_choose_link()}\n\n"
+        f"המסלול שלכם היום: {_choose_link()}\n\n"
         "צוות מהמקור"
     )
-    return f"מהמקור: המחירים משתנים מ-{day}", body
+    return f"מהמקור: מ-{day} משתנה מה שבתי עסק משלמים", body
 
 
 # ---------- sending ----------
@@ -205,7 +223,7 @@ def _tell(db: Session, producer: Any) -> bool:
         logger.error("[BILLING-NOTICE] no owner email for a price change")
         return False
     subject, body = build_price_change_email(
-        str(producer.name), starts, lines, _own_words(db, producer, starts)
+        str(producer.name), starts, lines, _own_words(db, producer, starts, old, new)
     )
     ends_on = starts - timedelta(days=1)
     letter = _Letter(KIND, subject, body, ends_on, new.version, now, str(new.version))
