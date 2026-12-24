@@ -30,6 +30,7 @@ from app.schemas.admin_block import BlockImpactOut  # MEH-3375
 from app.schemas.schemas import UserRoleUpdate
 from app.services import (
     admin_audit,
+    admin_passkey,
     indexnow,  # MEH-2871
 )
 from app.services.account_guards import (
@@ -126,6 +127,10 @@ def change_user_role(
             ),
         )
     admin_audit.note(user, before={"role": target.role}, after={"role": data.role})
+    # A passkey never crosses the admin line, and neither does a session opened
+    # with one. Same commit as the role.
+    if target.role != data.role and admin_passkey.forget_all(db, target):
+        target.token_version = (target.token_version or 1) + 1  # type: ignore[assignment]
     target.role = data.role  # type: ignore[assignment]
     db.commit()
     return {"detail": "Role updated", "role": target.role}

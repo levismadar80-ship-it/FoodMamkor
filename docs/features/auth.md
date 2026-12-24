@@ -26,6 +26,7 @@
 * `backend/app/services/one_time_secret.py` — המקום היחיד שמייצר, שומר ובודק סוד חד-פעמי: קישור איפוס סיסמה, קישור אימות מייל, קוד טלפון וקוד הזמנת בעלים. במסד נשמר רק hash (MEH-4258).
 * `backend/app/routers/users_me.py` + `backend/app/services/email_change_guard.py` — שינוי מייל: דורש סיסמה, 5 סיסמאות שגויות לשעה לכל חשבון, ומנתק את שאר המכשירים (MEH-3104, MEH-3425).
 * **מפתח גישה לחשבון אדמין (MEH-3305).** `backend/app/services/admin_passkey.py` (בדיקות WebAuthn, כרטיס חד-פעמי, קודי שחזור), `backend/app/routers/admin_passkey.py` (‏`/auth/passkey/*`), `frontend/lib/webauthn.js`, `frontend/components/PasskeyRecoveryPanel.jsx` (שלב קוד השחזור ב-`/login`), `frontend/app/[locale]/admin/settings/PasskeySettings.jsx` (הוספה, הסרה, קודים). אדמין עם מפתח לא מקבל סשן מ-`/auth/login` / Google / Apple עד שהמפתח (או קוד) מאשר.
+* **כניסה בלי סיסמה לבעלי עסקים (MEH-4467, כבוי עד שהמסכים יעלו).** `backend/app/services/owner_passkey.py` (מי רשאי, בדיקת הכניסה, המתג `OWNER_PASSKEYS_ON`), `backend/app/routers/owner_passkey.py` (‏`/auth/owner-passkey/*`). הכניסה היא במפתח לבדו; הוספה והסרה דורשות סיסמה או כניסה טרייה עם Google / Apple. בדיקות: `tests/test_meh4467_owner_passkey.py`.
 
 **Flags.** ‏`WEBAUTHN_RP_ID` + `WEBAUTHN_ORIGIN` — ריקים = מפתח הגישה כבוי (מקומי, תצוגות vercel.app). ‏OAuth מושבת בחן כשה-client id לא מוגדר (`tests/test_oauth_unconfigured.py`).
 

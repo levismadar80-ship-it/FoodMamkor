@@ -60,7 +60,7 @@ from app.schemas.schemas import (
     UserOut,
     UserPhoneOtpConfirmIn,
 )
-from app.services import one_time_secret, user_phone_verify
+from app.services import one_time_secret, owner_passkey, user_phone_verify
 from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
@@ -73,6 +73,7 @@ from app.services.auth_emails import (
 )
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker_for_session
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -345,11 +346,13 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     user.password_changed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
     # MEH-4715: release the transaction before reloading on the checkout lane.
     await _commit_and_refresh(db, user)
+    passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     # MEH-306: Set-Cookie on the 204 response. Body stays empty (frontend
     # auth-context.js:145 contract preserved); fresh cookies arrive in the

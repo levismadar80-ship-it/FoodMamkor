@@ -382,19 +382,32 @@ def send_email_changed_notice(
     )
 
 
-def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
+def send_password_changed_notice(
+    email: str, test_cause: bool = False, *, passkeys: int = 0
+) -> None:
     """MEH-3591: tell the account's address that its password changed.
 
     Sent after a change from the profile and after a reset link was used.
     Google / GitHub / OWASP all send it: if the change was not hers, this is
     the only sign of it, and it says where to turn. No password, no token and
     no name in it (the same reasoning as send_email_changed_notice above).
+
+    `passkeys`: how many devices still sign in without the password. A new
+    password does not remove them, so the mail says so.
     """
     base = settings.frontend_url
+    still_in = (
+        "בחשבון מוגדרת גם כניסה בלי סיסמה, והיא עדיין פעילה. "
+        f"מספר המכשירים: {passkeys}.\n"
+        f"לרשימה ולהסרה: {base}/settings\n\n"
+        if passkeys
+        else ""
+    )
     body = (
         "שלום,\n\n"
         "הסיסמה בחשבון במהמקור שונתה עכשיו, "
         "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"
+        f"{still_in}"
         "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
         "אם לא, כדאי לבחור סיסמה חדשה מיד ולספר לנו.\n\n"
         f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
@@ -407,6 +420,35 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
         body,
         test_cause=test_cause,
         kind="password_changed",
+    )
+
+
+def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) -> None:
+    """Tell the account's address that a passkey was added or removed. If it was
+    not the owner, this mail is the only sign, and it says where to undo it."""
+    base = settings.frontend_url
+    what = (
+        "נוסף עכשיו מכשיר שאפשר להיכנס ממנו לחשבון במהמקור בלי סיסמה."
+        if added
+        else "הוסר עכשיו מכשיר שאפשר היה להיכנס ממנו לחשבון במהמקור בלי סיסמה, "
+        "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו."
+    )
+    body = (
+        "שלום,\n\n"
+        f"{what}\n\n"
+        "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        "אם לא, כדאי לבחור סיסמה חדשה, להסיר מכשירים לא מוכרים ולספר לנו.\n\n"
+        f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
+        f"לרשימת המכשירים: {base}/settings\n"
+        f"ליצירת קשר: {base}/contact\n\n"
+        "בברכה,\nצוות מהמקור"
+    )
+    send_email(
+        email,
+        "מהמקור - " + ("נוספה כניסה בלי סיסמה" if added else "הוסרה כניסה בלי סיסמה"),
+        body,
+        test_cause=test_cause,
+        kind="passkey_changed",
     )
 
 

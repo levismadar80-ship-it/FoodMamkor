@@ -56,6 +56,7 @@ from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services import resend_verify_cap  # MEH-2906
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
+from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
@@ -899,11 +900,15 @@ async def reset_password(
     user_id = user.id  # read before the commit expires the row (MEH-4715)
     await _commit_and_refresh(db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
+    passkeys = await run_db_worker_for_session(
+        db, owner_passkey_service.count, db, user
+    )
     # MEH-3591: the account's address hears about it, after the commit.
     background_tasks.add_task(
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
 
