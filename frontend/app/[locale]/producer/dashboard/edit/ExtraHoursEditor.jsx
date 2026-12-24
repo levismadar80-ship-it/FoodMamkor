@@ -123,7 +123,7 @@ function weekText(hours, tDays) {
         row.fromDay === row.toDay
           ? tDays(DAY_KEYS[row.fromDay])
           : `${tDays(DAY_KEYS[row.fromDay])}–${tDays(DAY_KEYS[row.toDay])}`;
-      return `${days} ${row.ranges.map((r) => `${r.open}–${r.close}`).join(", ")}`;
+      return `${days} ${row.ranges.map((r) => `\u2066${r.open}–${r.close}\u2069`).join(", ")}`;
     })
     .join(" · ");
 }

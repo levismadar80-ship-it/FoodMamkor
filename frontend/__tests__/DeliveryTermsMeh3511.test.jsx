@@ -114,7 +114,7 @@ describe("business page (MEH-3511)", () => {
     // Same row as every area (Sapir 20/11): towns titled, the zone a tag.
     expect(within(zone).getByTestId("area-zone-tag").textContent).toBe("גוש דן, אקספרס");
     expect(within(zone).getByTestId("area-fee").textContent).toBe("משלוח: 40\u00A0₪");
-    expect(within(zone).getByTestId("area-terms-time").textContent).toBe("מגיע תוך 1–2 ימי עסקים");
+    expect(within(zone).getByTestId("area-terms-time").textContent).toBe("מגיע תוך \u20661–2\u2069 ימי עסקים");
     expect(within(zone).getByTestId("area-terms-cutoff").textContent).toBe(
       "מקבלים הזמנות עד יום שני 12:00",
     );
@@ -128,7 +128,7 @@ describe("business page (MEH-3511)", () => {
       delivery_areas: [EXPRESS, { id: "h", city: "חיפה", delivery_day: "שלישי", min_order: 80 }],
     });
     const times = screen.getAllByTestId("area-terms-time");
-    expect(times.map((el) => el.textContent)).toEqual(["מגיע תוך 1–2 ימי עסקים"]);
+    expect(times.map((el) => el.textContent)).toEqual(["מגיע תוך \u20661–2\u2069 ימי עסקים"]);
     expect(screen.getAllByTestId("area-terms-cutoff")).toHaveLength(1);
   });
 });

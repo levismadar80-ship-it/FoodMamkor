@@ -522,8 +522,14 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
       <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
         <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          {label}
-          {tooltip && <InfoTooltip content={tooltip} />}
+          {tooltip ? label.slice(0, label.lastIndexOf(" ") + 1) : label}
+          {/* The ⓘ stays on the line of the last word, never alone on the next one. */}
+          {tooltip && (
+            <span className="whitespace-nowrap">
+              {label.slice(label.lastIndexOf(" ") + 1)}
+              <InfoTooltip content={tooltip} />
+            </span>
+          )}
         </span>
       </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
