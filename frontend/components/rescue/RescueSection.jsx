@@ -177,7 +177,10 @@ function RescueOfferCard({ offer, day, t }) {
       }
       price={price !== null ? t("row.price", { price }) : null}
       priceTestId="rescue-section-price"
-      worth={worth !== null ? t("row.price", { price: worth }) : null}
+      // A bag's worth is an estimate, so it is said in words; an item has a
+      // real regular price, so that one is struck (MEH-4467).
+      worth={worth !== null && item ? t("row.price", { price: worth }) : null}
+      worthNote={worth !== null && !item ? t("offer_page.worth_one", { min: worth }) : null}
       worthTestId="rescue-section-worth"
       saving={savingPct > 0 ? t("section.saving", { pct: savingPct }) : null}
       savingTestId="rescue-section-saving"

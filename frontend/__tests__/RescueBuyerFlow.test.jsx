@@ -27,7 +27,8 @@ function format(raw, values = {}) {
   return heFmt(raw, values);
 }
 
-// MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer.
+// MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer,
+// and puts a given element in place of a plain {name}.
 function rich(raw, values = {}) {
   const parts = [];
   const re = /<(\w+)>([^<]*)<\/\1>/g;
@@ -38,7 +39,9 @@ function rich(raw, values = {}) {
     last = m.index + m[0].length;
   }
   parts.push(raw.slice(last));
-  return parts;
+  return parts.flatMap((p) =>
+    typeof p === "string" ? p.split(/\{(\w+)\}/).map((x, i) => (i % 2 ? values[x] : x)) : [p],
+  );
 }
 
 // Strips the rich-text tags from a he.json value so a test can match its
@@ -384,7 +387,7 @@ describe("the row", () => {
     expect((await screen.findByTestId("rescue-row-stock")).textContent).toBe("נשאר 1");
   });
 
-  it("strikes the declared worth only when it is above the price", async () => {
+  it("says the declared worth in words, only when it is above the price", async () => {
     fetchOffers.mockResolvedValue([
       offer({ id: "a", value_min_agorot: 4500, value_max_agorot: 6000 }),
       offer({ id: "b", value_min_agorot: 1000 }),
@@ -392,8 +395,7 @@ describe("the row", () => {
     render(<RescueList />);
     const worth = await screen.findAllByTestId("rescue-row-worth");
     expect(worth).toHaveLength(1);
-    expect(worth[0].tagName).toBe("S");
-    expect(worth[0].textContent).toBe("45\u00A0₪");
+    expect(worth[0].textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
   });
 
   it("«עוד שעה» only when pickup opens within the hour", async () => {
@@ -484,14 +486,13 @@ describe("the business-page section — the bag card", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  // MEH-2713: the struck "worth" is the business's own LOW estimate, shown only
+  // MEH-2713: the "worth" is the business's own LOW estimate, shown only
   // when it is above the price — the same rule BagRow uses on the home page.
-  it("strikes through the declared worth only when it is above the price", async () => {
+  it("says the declared worth in words, only when it is above the price", async () => {
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 4500 })]);
     const { unmount } = render(<RescueSection producer={PRODUCER} />);
     const worth = await screen.findByTestId("rescue-section-worth");
-    expect(worth.tagName).toBe("S");
-    expect(worth.textContent).toBe("45\u00A0₪");
+    expect(worth.textContent).toBe("שווי משוער 45\u00A0₪");
     unmount();
 
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 1000 })]);

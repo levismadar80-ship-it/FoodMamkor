@@ -1184,7 +1184,6 @@ rescue_guide.setup_1_body fa9cc5ba43fe
 rescue_guide.setup_2 7cca5183a78f
 rescue_guide.setup_2_body 0ee8b4055fbc
 rescue_guide.setup_3 02d8d37f3c07
-rescue_guide.setup_3_body bb65578a6620
 rescue_guide.setup_4 42c92a641f4a
 rescue_guide.setup_4_body 78d44ba8d5ac
 rescue_guide.setup_lead 5a6cedb7cb81

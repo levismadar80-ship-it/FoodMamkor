@@ -138,8 +138,9 @@ export function walkingMinutes(distanceKm) {
 }
 
 /**
- * The struck-through "worth": the business's own LOW estimate, and only when
- * it is above the price — never a made-up discount. MEH-3586: one copy for
+ * The "worth": the business's own LOW estimate, and only when
+ * it is above the price — never a made-up discount. A bag's is said in words,
+ * an item's regular price is struck (RescueRowPrice.jsx, MEH-4467). MEH-3586: one copy for
  * BagRow, RescueSection and the bag page (each carried its own).
  *
  * @param {{ value_min_agorot?: number|null, price_agorot?: number }|null|undefined} offer

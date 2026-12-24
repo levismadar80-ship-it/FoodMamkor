@@ -51,7 +51,9 @@ describe("BagRow: a single item", () => {
     expect(where).toContain("הזמנה בוטלה");
     expect(screen.getByTestId("rescue-row-image").style.backgroundImage).toContain("cake.jpg");
     expect(screen.getByTestId("rescue-row-stock").textContent).toBe("נשאר 1");
-    expect(screen.getByTestId("rescue-row-worth")).toBeTruthy();
+    // A real regular price, so it is struck (a bag's worth is not).
+    expect(screen.getByTestId("rescue-row-worth").tagName).toBe("S");
+    expect(screen.getByTestId("rescue-row-worth-sr").textContent).toBe("שווי 140\u00A0₪, משלמים 80\u00A0₪");
   });
 
   it("a free-typed item with no reason shows only the business on the second line", () => {

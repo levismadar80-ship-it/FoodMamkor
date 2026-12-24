@@ -11,8 +11,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import OfferListMedia from "@/components/ui/OfferListMedia";
-import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
-import StruckPrice from "@/components/ui/StruckPrice";
+import { israelTime, walkingMinutes } from "@/lib/rescue";
+import RescueRowPrice from "@/components/rescue/RescueRowPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
@@ -67,8 +67,6 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const logo = useImageLoads(producer?.logo_url ? optimizeCloudinary(producer.logo_url, { width: 96 }) : null);
   if (!producer) return null;
 
-  const price = shekels(offer.price_agorot);
-  const worth = shekels(worthAgorot(offer));
   const from = israelTime(offer.pickup_start);
   const until = israelTime(offer.pickup_end);
   const soon = startsSoon(offer.pickup_start, now.getTime());
@@ -155,32 +153,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
             </span>
           )}
-          {price !== null && (
-            <span className="ms-auto md:ms-4 flex items-baseline gap-1.5">
-              {worth !== null && (
-                // aria-hidden: read aloud as two bare prices it says nothing
-                // useful; the price actually paid is the one announced.
-                <StruckPrice className="text-xs numeric" testId="rescue-row-worth">
-                  {t("row.price", { price: worth })}
-                </StruckPrice>
-              )}
-              <span
-                dir="ltr"
-                aria-hidden={worth !== null ? "true" : undefined}
-                className="font-headline-display font-bold text-primary numeric"
-                data-testid="rescue-row-price"
-              >
-                {t("row.price", { price })}
-              </span>
-              {/* MEH-3823: a screen reader hears «שווי 45 ₪, משלמים 15 ₪», not
-                  two bare prices. */}
-              {worth !== null && (
-                <span className="sr-only" data-testid="rescue-row-worth-sr">
-                  {t("row.worth_and_price", { worth: t("row.price", { price: worth }), price: t("row.price", { price }) })}
-                </span>
-              )}
-            </span>
-          )}
+          <RescueRowPrice
+            offer={offer}
+            testId="rescue-row"
+            className="ms-auto md:ms-4"
+            priceClass="font-headline-display font-bold text-primary numeric"
+          />
         </div>
       </div>
 

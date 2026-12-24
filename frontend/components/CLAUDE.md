@@ -83,7 +83,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A fact with its details behind a tap on a phone, open from lg: icon, h3 title, one line, whole-row toggle; no `children` = no toggle — the business page's delivery / pickup / hours / directions (MEH-4467) | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
-| Time-limited offer card (group buy, surprise bag): title + where, price + struck price, gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
+| Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
@@ -175,8 +175,8 @@ it, so two uses is the trigger. Known copies to fold the next time one of them i
 touched (21/11):
 - Allergens: `public/ProductFacts.jsx:38` (reads `lib/allergens.js`) and
   `offer-detail/AllergenSection.jsx:42` (its own `allergen_${code}` lookup).
-- Price with the regular price struck through: `rescue/BagRow.jsx:125`,
-  `HomeWhatsOn.jsx:533`, `app/[locale]/map/components/MapRescueRow.jsx`, and
+- Price with the regular price struck through: `rescue/RescueRowPrice.jsx` (one
+  item in the bag list and on the map; a bag's worth is words), `HomeWhatsOn.jsx:533`, and
   the group-buy pages
   (`app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx:293`,
   `app/[locale]/group-buys/GroupBuysClient.jsx:105`).
