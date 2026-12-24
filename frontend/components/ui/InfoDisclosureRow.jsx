@@ -72,8 +72,10 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
         {action && <div className="relative z-10 shrink-0 empty:hidden">{action}</div>}
       </div>
       {expandable && (
+        // ps-8: the details and their lines start under the title, not the
+        // icon, so an inner line never reads as the next row's line.
         // Ending on a «show more», whose tap area already holds the gap.
-        <div id={panelId} className={`pb-5 pt-1 has-[>div>[data-show-more]:last-child]:pb-1 lg:block ${open ? "" : "hidden"}`}>
+        <div id={panelId} className={`ps-8 pb-5 pt-1 has-[>div>[data-show-more]:last-child]:pb-1 lg:block ${open ? "" : "hidden"}`}>
           {children}
         </div>
       )}

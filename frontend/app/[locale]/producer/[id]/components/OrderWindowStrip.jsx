@@ -233,7 +233,7 @@ export function OrderWindowScheduleBlock({
   return (
     // MEH-2803: one labelled SET inside ProducerHoursSection's «שעות» section —
     // the section owns the heading; this owns its label and its card.
-    <div data-testid="hours-set" data-set={setKey}>
+    <div data-testid="hours-set" data-set={setKey} className={hasMergedRows && !expanded && upcoming.length === 0 ? "last:-mb-4" : undefined}>
       {/* MEH-4467: no frame, the hours already sit in a row of «משלוח, שעות
           והגעה»; since MEH-2809 both hours sets render through this block. */}
       <div
@@ -291,7 +291,7 @@ export function OrderWindowScheduleBlock({
               // (qa-meh1917-order-window.mjs P6 [deleted probe, docs/media-archive.md]), which is under the tap target.
               // The floor is explicit rather than tuned via padding so a future
               // font-size change cannot quietly drop it back under.
-              className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
             >
               {expanded ? t("hide_week") : t("show_week")}
               <CaretDown
@@ -526,7 +526,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           aria-expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          className="-mb-4 flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+          className="-mb-4 flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? tWindow("hide_week") : tWindow("show_week")}
           <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
