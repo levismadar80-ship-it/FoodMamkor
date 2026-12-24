@@ -125,7 +125,8 @@ test.describe("MEH-3887 a filtered home link does not swap its list", () => {
     // 1. The category row rests at scroll 0. A snap that pulls it (padding with no
     //    scroll-padding) is read by Chrome as a 254px jump of the tiles whenever
     //    the page's HTML arrives in pieces.
-    expect(await main(page).getByTestId("home-category-shelf").evaluate((el) => el.scrollLeft), "the category row is not pulled by its snap").toBe(0);
+    const row = await main(page).getByTestId("home-category-shelf").evaluate((el) => ({ scrolls: el.scrollWidth > el.clientWidth, at: el.scrollLeft }));
+    expect(row, "the category row scrolls, and its snap does not pull it").toEqual({ scrolls: true, at: 0 });
     // 2. The skeleton and the category row above it keep their place when the city
     //    chip fills its reserved row and when the list lands.
     expect(s.shifts.filter((x) => /\[home-(filter-pending|category-grid)\]/.test(x)), "the skeleton or the category row moved").toEqual([]);
