@@ -295,6 +295,7 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     openWeekly();
     await confirm();
     expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.change_repeat_failed);
+    expect(screen.getByRole("heading", { name: T.change_repeat_failed_title })).toBeInTheDocument();
     expect(screen.queryByTestId("order-change-scope")).toBeNull();
     expect(screen.getByTestId("order-change-confirm").textContent).toBe(T.change_retry);
     expect(push).not.toHaveBeenCalled();
