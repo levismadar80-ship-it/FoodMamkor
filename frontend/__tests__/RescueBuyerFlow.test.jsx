@@ -690,6 +690,12 @@ describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {
     expect(screen.queryByTestId("rescue-confirmation-price")).toBeNull();
   });
 
+  it("a handed deposit order no longer says the balance is still owed", () => {
+    const paid = order({ status: "handed", paid_at: new Date().toISOString() });
+    render(<RescueConfirmation order={paid} prepay={{ link: null, timing: "deposit" }} onCancel={() => {}} />);
+    expect(screen.queryByTestId("rescue-confirmation-price")).toBeNull();
+  });
+
   it("past the cancel cutoff the button is gone, the code stays", () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     render(<RescueConfirmation order={order({ cancel_until: past })} onCancel={() => {}} />);

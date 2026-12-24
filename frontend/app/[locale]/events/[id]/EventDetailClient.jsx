@@ -178,7 +178,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
   const isFull = event.max_participants != null && event.spots_left === 0;
-  const fewLeft = !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
+  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),

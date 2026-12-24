@@ -352,4 +352,9 @@ describe("few places left", () => {
     await renderEvent({ max_participants: 20, spots_left });
     expect(screen.getByTestId("event-info").textContent).toContain(key);
   });
+
+  it("a cancelled event does not count places left", async () => {
+    await renderEvent({ is_active: false, max_participants: 20, spots_left: 2 });
+    expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
+  });
 });

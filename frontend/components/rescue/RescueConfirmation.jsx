@@ -107,7 +107,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       </>
       )}
 
-      {price !== null && (!handed || paidConfirmed) && (
+      {price !== null && (!handed || (paidConfirmed && !payDeposit)) && (
         <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
           {t(payAhead ? (paidConfirmed ? "confirm.paid_ahead" : "confirm.pay_ahead") : payDeposit ? "confirm.pay_deposit" : "confirm.pay", { price })}
         </p>

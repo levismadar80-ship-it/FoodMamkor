@@ -512,6 +512,7 @@ export default function MapPage({ initialChipGate = null }) {
         // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
           closeSheet?.();
+          setGeoDenied(true);
           setLocationModalOpen(true);
         }
         // sortBy is deliberately NOT set: `value={effectiveSort}` is
