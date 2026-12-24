@@ -87,6 +87,21 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     expect(screen.getByTestId("owner-attention-orders")).toHaveTextContent("הזמנה אחת מחכה לאישור");
   });
 
+  // MEH-3180: the written billing notice, while it runs.
+  it("a billing notice: a choice that waits, then a line that only informs", () => {
+    renderCard({ ...none, unreplied_reviews: 1, billing_notice: { choose_until: "2027-05-01", waiting: true } });
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((r) => r.dataset.testid)).toEqual(["owner-attention-billing", "owner-attention-reviews"]);
+    expect(rows[0]).toHaveTextContent("עד 01.05.2027 צריך לבחור");
+    expect(within(rows[0]).getByRole("link", { name: "לבחירה" })).toHaveAttribute("href", "/producer/dashboard/billing");
+  });
+
+  it("a billing notice that asks nothing of her says when the commission starts", () => {
+    renderCard({ ...none, billing_notice: { choose_until: "2027-05-01", waiting: false } });
+    expect(screen.getByTestId("owner-attention-billing")).toHaveTextContent("מ-02.05.2027 מתחילה עמלה");
+    expect(screen.getByTestId("owner-attention-billing")).not.toHaveTextContent("צריך לבחור");
+  });
+
   // MEH-3430: no products yet → «העלו תפריט», for a business, never an organizer.
   it("0 products: the menu row, linking to the products card", () => {
     renderCard({ ...none, products: 0 });

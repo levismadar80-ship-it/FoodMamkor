@@ -34,11 +34,29 @@ HEADER = "x-human-check"
 MAX_TOKEN_LENGTH = 2048  # Cloudflare's documented maximum
 TIMEOUT_SECONDS = 5.0
 
-REFUSED_DETAIL = "לא הצלחנו לוודא שאתם לא רובוט, ולכן לא שלחנו כלום. נסו שוב"
+REFUSED_DETAIL = "לא הצלחנו לוודא שאתם לא רובוט, ולכן הפעולה לא בוצעה. נסו שוב"
 
 # The form a token was made for. The browser names it when it asks for the
 # token, so one from the newsletter cannot be spent on an order code.
-Form = Literal["order_phone_code", "contact", "newsletter", "business_suggestion"]
+Form = Literal[
+    "order_phone_code",
+    "contact",
+    "newsletter",
+    "business_suggestion",
+    "signup",
+    "business_signup",
+    "forgot_password",
+    "registration",
+    "category_request",
+    "delivery_waitlist",
+    "report",
+    "request_photo",
+    "signup_import",
+    "identity_check",
+    "access_request",
+    "pricing_fill",
+    "chat",
+]
 
 # Answers that are about us or about Cloudflare, never about the visitor.
 _OUR_KEY_IS_WRONG = frozenset({"missing-input-secret", "invalid-input-secret"})

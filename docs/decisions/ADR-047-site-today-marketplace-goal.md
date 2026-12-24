@@ -20,7 +20,7 @@ Say what is true today, and name the marketplace as the goal.
 
 - The word «מרקטפלייס» is used outward only as the goal, never as a description of today, and not in UI copy.
 - It becomes the description when both hold: a buyer can pay on the site through the regulated provider, after a lawyer cleared it; and at least half of the listed businesses, and no fewer than 30, take orders on the site. The numbers are a house threshold, not an industry rule. The switch itself needs a new ADR.
-- What does not change at any stage: a person approves every business, and money never buys ranking, exposure, a badge or verification (ADR-042 §7).
+- What does not change at any stage: a person approves every business, and money never buys ranking, exposure, a badge or verification (ADR-042 §7). **(Amended 23/12/2026, [ADR-030](./ADR-030-premium-tools-not-ranking.md) «Amendment»: a paid place is not sold today and may come later, marked «ממומן», after a new decision; badges, verification, approval and editorial choice stay never for money.)**
 - «מגזין» stays an internal word.
 - The sentence above is also the site's descriptor (`SITE_DESCRIPTION`), and the brand sentence drops «אישית»: «אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.» Sapir approved both word for word on 22/12/2026 (MEH-4779); the comma after «שבחרנו», in place of a long dash, the same evening (MEH-3652).
 - Sapir is the only founder (22/12/2026); «שתי המייסדות» (MEH-3323) is retired. The operator named in the terms and the privacy policy is a separate, legal question and is not changed here.

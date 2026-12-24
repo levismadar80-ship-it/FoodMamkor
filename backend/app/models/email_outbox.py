@@ -27,7 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -42,7 +42,7 @@ def _check_in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
-class EmailOutbox(Base):
+class EmailOutbox(UpdatedAt, Base):
     """A row is the promise; the dispatcher keeps it.
 
     The address and the content are stored because, unlike an order's

@@ -3,6 +3,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
@@ -234,6 +235,11 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
         // the live page: the pin element is a DIV with no alt attribute at all.
         // `title` is applied to any element (:7903) — measured present.
         title={label}
+        // On the small map every pin does what the expand button does, so the
+        // pins are not buttons of their own: two close points were two touch
+        // targets on top of each other (WCAG 2.5.8, axe target-size, MEH-4467).
+        // In the opened map each pin is reached by keyboard and shows its name.
+        keyboard={!onExpand}
       >
         <Tooltip
           direction="top"
@@ -552,10 +558,8 @@ export default function MiniMap({
       if (event.key !== "Tab") return;
       // Leaflet's own +/− links and the OSM attribution link are focusable and
       // live inside the overlay, so they are part of the loop by construction.
-      const focusables = overlayRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusables?.length) return;
+      const focusables = tabStops(overlayRef.current);
+      if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       // MEH-3271: focus that has left the overlay is pulled back in.

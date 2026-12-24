@@ -387,6 +387,13 @@ erDiagram
         datetime created_at
     }
 
+    ended_sessions {
+        uuid id PK "the sid claim of a signed-out session; no link to a person"
+        datetime expires_at "14d after the sign-out, then purged"
+        datetime created_at
+        datetime updated_at
+    }
+
     business_push_subscriptions {
         uuid id PK
         uuid producer_id FK "producers, CASCADE"

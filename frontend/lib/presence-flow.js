@@ -4,9 +4,9 @@
  * Purpose:  Which questions of the presence check a business is asked
  *           (MEH-4407, Sapir 23/12: one check that fits a business with a
  *           website and one without). The opening question «איפה לקוחות
- *           מוצאים אתכם היום?» answers «website» and marks others in advance;
- *           a business that is not on Google Maps is not asked about the
- *           photos there.
+ *           מוצאים אתכם היום?» answers some questions and marks others in
+ *           advance, and a question that cannot apply (photos on a Google
+ *           profile that does not exist) is not asked.
  * Does NOT: score (lib/presence-check.js) or draw (components/join/). A step
  *           is always an index in QUESTIONS, also when some are skipped, so a
  *           history entry means the same question whatever was picked.
@@ -38,20 +38,24 @@ export function togglePlace(places, place) {
  * @returns {Record<string, string>}
  */
 export function suggestFromPlaces(places) {
-  if (places.includes("none")) return { website: "no", maps: "no", details: "one_place", products: "no", faq: "no" };
+  if (places.includes("none")) return { website: "no", maps: "no", products: "no" };
   /** @type {Record<string, string>} */
   const out = {};
-  if (places.includes("site")) out.website = "yes";
-  else if (places.includes("social")) out.website = "social_only";
+  // «Our website» marks nothing: whether it reads well on a phone is hers to say.
+  if (places.includes("social") && !places.includes("site")) out.website = "social_only";
   if (places.includes("ordering")) out.ordering = "online";
   else if (places.includes("whatsapp")) out.ordering = "whatsapp";
   return out;
 }
 
+/** The picked places that show a business's details, so two of them can disagree. Maps has its own question. */
+const LISTINGS = ["site", "social", "ordering"];
+
 /**
- * Answers that need no question of their own: the website, when she said she
- * has one (and gave no link that says otherwise) or is not online, and the photos on a Google profile she says is not there
- * (or has no fixed place, so none is asked of her).
+ * Answers that need no question of their own (Sapir 23/12: a shorter check for
+ * each business): what she already said, or what cannot apply to her.
+ * Until she answers the maps question, what the opening screen marked there
+ * stands in, so the number of questions does not change under her.
  * @param {{ places: string[], suggested: Record<string, string> }} start
  * @param {Record<string, string>} answers
  * @returns {Record<string, string>}
@@ -59,9 +63,28 @@ export function suggestFromPlaces(places) {
 export function settledAnswers({ places, suggested }, answers) {
   /** @type {Record<string, string>} */
   const out = {};
-  if (places.includes("none")) out.website = "no";
-  else if (places.includes("site") && suggested.website === "yes") out.website = "yes";
-  if (answers.maps === "no" || answers.maps === "no_place") out.photos = "no_profile";
+  const offline = places.includes("none");
+  const maps = answers.maps ?? suggested.maps;
+  // Not there, or no fixed place to list: either way she has no card on Google Maps.
+  const noCard = maps === "no" || maps === "no_place";
+  if (offline) Object.assign(out, { website: "no", ai: "no", products: "no", faq: "no", updates: "no" });
+  // A business with a website is asked how it reads on a phone, so it is not settled.
+  else if (places.includes("social") && !places.includes("site")) out.website = "social_only";
+  // Wolt or another ordering site: customers already order online.
+  if (places.includes("ordering")) out.ordering = "online";
+  // A website or a page she tells us about only now is a place too; until she
+  // answers, it may be one, so the number of questions can shrink but not grow.
+  const toldLater = !places.includes("site") && !places.includes("social") && (out.website ?? answers.website) !== "no";
+  const picked = LISTINGS.filter((p) => places.includes(p)).length;
+  const listed = picked + (noCard ? 0 : 1) + (toldLater ? 1 : 0);
+  if (places.length > 0 && listed < 2) out.details = "one_place";
+  if (noCard) out.photos = "no_profile";
+  // The maps answer says how many reviews there are. «Under 20» counts as «5 to
+  // 20»: a shorter check, and either way the result says there are too few.
+  if (maps === "yes_reviews") out.reviews = "many";
+  else if (maps === "yes_few_reviews") out.reviews = "few";
+  else if (noCard && offline) out.reviews = "almost_none";
+  if ((out.reviews ?? answers.reviews) === "almost_none") out.replies = "none_yet";
   return out;
 }
 

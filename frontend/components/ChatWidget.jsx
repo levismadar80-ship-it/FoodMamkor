@@ -6,6 +6,7 @@ import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { INERT_PRESENT } from "@/lib/inert-attr";
@@ -375,14 +376,17 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
         .map(({ role, content }) => ({ role, content }));
       // MEH-3489: the page's business travels with the question.
       const payload = business ? { messages: apiMessages, producer_id: business.id } : { messages: apiMessages };
-      const res = await api.post("/chat", payload, { timeout: CHAT_TIMEOUT_MS });
+      const res = await api.post("/chat", payload, {
+        timeout: CHAT_TIMEOUT_MS,
+        ...(await humanCheck("chat", scrollRef.current))[0],
+      });
       const reply = res.data?.reply || t("fallback_reply");
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (e) {
       if (e.response?.status === 429) {
         setError(t("error_rate_limit"));
       } else {
-        setError(t("error_generic"));
+        setError(robotRefusal(e) || t("error_generic"));
       }
     } finally { setSending(false); }
   };

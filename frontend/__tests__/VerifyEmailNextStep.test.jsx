@@ -51,8 +51,8 @@ const assign = vi.fn();
 let realLocation;
 
 beforeEach(() => {
-  apiGet.mockReset().mockResolvedValue({ data: { ok: true } });
-  apiPost.mockReset().mockResolvedValue({});
+  apiGet.mockReset().mockResolvedValue({});
+  apiPost.mockReset().mockResolvedValue({ data: { ok: true } });
   assign.mockReset();
   realLocation = window.location;
   Object.defineProperty(window, "location", { configurable: true, value: { assign } });
@@ -71,7 +71,8 @@ describe("verify-email next step (MEH-2492)", () => {
     expect(cta).toHaveAttribute("href", "/login");
     expect(cta).toHaveTextContent("auth.verifyEmail.success_login_cta");
     expect(screen.getByText("auth.verifyEmail.success_login_subtitle")).toBeInTheDocument();
-    expect(apiGet).toHaveBeenCalledWith("/auth/verify-email", { params: { token: "tok-123" } });
+    // MEH-4467: the token goes in the body, never in a logged address.
+    expect(apiPost).toHaveBeenCalledWith("/auth/verify-email", { token: "tok-123" });
 
     await new Promise((r) => setTimeout(r, PAST_REDIRECT_MS));
     expect(assign).not.toHaveBeenCalled();
@@ -113,12 +114,16 @@ describe("verify-email next step (MEH-2492)", () => {
   // MEH-3087 — the link signs its holder in. With the old page each case
   // below ends on «כניסה להמשך» with nothing stored and no navigation.
   describe("link that returns a session (MEH-3087)", () => {
-    const withSession = (me) =>
-      apiGet.mockImplementation((url) =>
-        url === "/auth/verify-email"
-          ? Promise.resolve({ data: { detail: "ok", access_token: "acc-1", token_type: "bearer" } })
-          : me
+    const withSession = (me) => {
+      apiPost.mockImplementation((url) =>
+        Promise.resolve(
+          url === "/auth/verify-email"
+            ? { data: { detail: "ok", access_token: "acc-1", token_type: "bearer" } }
+            : {}
+        )
       );
+      apiGet.mockImplementation(() => me);
+    };
 
     beforeEach(() => {
       localStorage.clear();

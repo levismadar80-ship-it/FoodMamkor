@@ -9,6 +9,7 @@
  *           that merely expires: the same person is still there.
  * Related:  lib/auth-context.js `logout` (runs it).
  */
+import { captureException } from "./sentry-capture";
 
 /** @type {Set<() => void>} */
 const cleanups = new Set();
@@ -19,5 +20,12 @@ export function onSignOut(forget) {
 }
 
 export function runSignOutCleanups() {
-  for (const forget of cleanups) forget();
+  for (const forget of cleanups) {
+    try {
+      forget();
+    } catch (error) {
+      // The rest must still be forgotten, and the sign-out must still finish.
+      captureException(error);
+    }
+  }
 }

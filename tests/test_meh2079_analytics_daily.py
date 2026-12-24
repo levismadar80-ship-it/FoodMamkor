@@ -47,6 +47,9 @@ def test_the_table_carries_three_counts_and_a_day():
         "views_unique",
         "views_search_unique",
         "whatsapp_clicks",
+        # When the row was written and last changed (MEH-4467): not a person's.
+        "created_at",
+        "updated_at",
     }
     # A DATE, not a timestamp: the grain is an Israel calendar day, and a
     # timestamp here re-creates the MEH-1883 class of bug.
@@ -178,7 +181,7 @@ def test_nothing_reads_or_writes_it_in_chunk_a():
         # draft to its owner, the generic table loop re-points the owner's
         # rows to the draft. It neither counts nor rolls up anything.
         "backend/app/services/draft_merge_policy.py",
-        # MEH-4617: «מה עוד אפשר להוסיף לעמוד» reads the roll-up across ALL
+        # MEH-4617: «מה עוד אפשר להוסיף לחנות שלכם» reads the roll-up across ALL
         # approved businesses for a site-wide taps-per-100-views average. Not
         # a second per-business reader: the owner's own numbers still come
         # only through producer_insights.

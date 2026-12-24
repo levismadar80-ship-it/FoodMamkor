@@ -37,6 +37,17 @@ const OTHER_MEANING = {
   "search.offers.heading": "«הזדמנויות», the same word as the tab",
 };
 
+// MEH-3180: what an owner under a written notice reads, and the admin who sends
+// it. Their numbers come from the API, from the price list of THAT notice, which
+// may not be the list in force today, so lib/pricing.js must not supply them.
+// They still may not carry a written digit, and he and en use the same values.
+const FROM_THE_NOTICE = [
+  "admin.billing.notice.",
+  "dashboard.producer.attention.billing",
+  "dashboard.producer.billing.",
+];
+const isNoticeKey = (key) => FROM_THE_NOTICE.some((prefix) => key.startsWith(prefix));
+
 /** @returns {Record<string, string>} every string message, by dotted key */
 function flatten(node, prefix = "", out = {}) {
   for (const [key, value] of Object.entries(node)) {
@@ -54,7 +65,7 @@ const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
 /** The check itself, as a function, so the self-test can feed it known input. */
 function strayPricingKeys(messages, vocab) {
   return Object.entries(messages)
-    .filter(([key, text]) => vocab.test(text) && !isPricingKey(key) && !(key in OTHER_MEANING))
+    .filter(([key, text]) => vocab.test(text) && !isPricingKey(key) && !isNoticeKey(key) && !(key in OTHER_MEANING))
     .map(([key]) => key);
 }
 
@@ -108,6 +119,17 @@ describe("PricingCopyGuard (MEH-3166)", () => {
       for (const name of placeholders(text)) {
         expect(allowed, `${locale} ${key} uses {${name}}`).toContain(name);
       }
+    }
+  });
+
+  it("the billing-notice screens carry no written number, and the same values in he and en", () => {
+    const keys = (locale) => Object.keys(MESSAGES[locale]).filter(isNoticeKey).sort();
+    expect(keys("he").length).toBeGreaterThan(FROM_THE_NOTICE.length);
+    expect(keys("en")).toEqual(keys("he"));
+    const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
+    for (const key of keys("he")) {
+      for (const locale of ["he", "en"]) expect(MESSAGES[locale][key], `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
     }
   });
 

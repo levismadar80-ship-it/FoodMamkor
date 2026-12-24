@@ -2,7 +2,7 @@
 // messages, so the plural forms and the amounts are what the admin reads.
 // States: error · 0 businesses · 1 · many (5-state rule).
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -10,11 +10,17 @@ import en from "../messages/en.json";
 // A plain function, not vi.fn: vitest tracks a spy's returned promise, and a
 // rejected one then fails the test even though the page catches it.
 const { fetchState } = vi.hoisted(() => ({
-  fetchState: { calls: [], reply: () => Promise.resolve({ data: null }) },
+  fetchState: {
+    calls: [],
+    reply: () => Promise.resolve({ data: null }),
+    posts: [],
+    postReply: () => Promise.resolve({ data: null }),
+  },
 }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: (...args) => (fetchState.calls.push(args), fetchState.reply()),
+    post: (...args) => (fetchState.posts.push(args), fetchState.postReply()),
   },
 }));
 const get = {
@@ -46,6 +52,7 @@ const overview = (rows, extra = {}) => ({
   start_billing_months: 2,
   would_pay_total_agorot: rows.reduce((sum, r) => sum + r.would_pay_agorot, 0),
   phase: "launch",
+  notice_days: 60,
   // MEH-3189: the year-vs-ceiling block (BillingYearCard.test.jsx covers it).
   year: {
     year: 2026,
@@ -285,5 +292,58 @@ describe("AdminBillingPage (MEH-3182)", () => {
     expect(await screen.findByTestId("admin-billing-switch")).toHaveTextContent(
       he.admin.billing.switch_on_title,
     );
+  });
+});
+
+describe("the written billing notice (MEH-3180)", () => {
+  const notice = he.admin.billing.notice;
+  const showRows = async (rows, extra) => {
+    get.mockResolvedValue({ data: overview(rows, extra) });
+    show();
+    await screen.findByTestId("admin-billing-rows");
+  };
+  beforeEach(() => {
+    fetchState.posts.length = 0;
+  });
+
+  it("offers no button while the server keeps notices closed", async () => {
+    await showRows([row("מאפייה", true)], { notices_open: false });
+    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  });
+
+  it("asks before sending, sends to that business, and then says until when", async () => {
+    fetchState.postReply = () => Promise.resolve({ data: { sent_on: "2027-03-02", ends_on: "2027-05-01" } });
+    const bakery = row("מאפייה", true);
+    await showRows([bakery], { notices_open: true });
+    fireEvent.click(screen.getByTestId("billing-notice-open"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("לשלוח למאפייה הודעה");
+    expect(screen.getByRole("dialog")).toHaveTextContent("תתחיל אחרי 60 ימים");
+    expect(fetchState.posts).toEqual([]);
+    fireEvent.click(screen.getByTestId("billing-notice-send"));
+    expect(await screen.findByTestId("billing-notice-sent")).toHaveTextContent("עד 01.05.2027, כולל");
+    expect(fetchState.posts).toEqual([[`/admin/producers/${bakery.producer_id}/billing/notice`]]);
+    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  });
+
+  it("a refusal stays in the dialog and nothing reads as sent", async () => {
+    fetchState.postReply = () => Promise.reject({ response: { data: { detail: "המייל לא יצא" } } });
+    await showRows([row("מאפייה", true)], { notices_open: true });
+    fireEvent.click(screen.getByTestId("billing-notice-open"));
+    fireEvent.click(screen.getByTestId("billing-notice-send"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("המייל לא יצא");
+    expect(screen.queryByTestId("billing-notice-sent")).toBeNull();
+  });
+
+  it("a business already notified, or past it, has no button", async () => {
+    await showRows(
+      [
+        row("א", true, { billing_state: "notice", notice_ends_on: "2027-05-01" }),
+        row("ב", true, { billing_state: "page_only", notice_ends_on: "2027-05-01" }),
+      ],
+      { notices_open: true },
+    );
+    expect(screen.getByTestId("billing-notice-sent")).toBeInTheDocument();
+    expect(screen.getByText(notice.state.page_only)).toBeInTheDocument();
+    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
   });
 });

@@ -73,25 +73,23 @@ async function settle(page: Page, path: string, { phone = false } = {}) {
   // unset by design. The reserve this spec cares about is the one at the
   // footer, so read it at the end of the page, where nothing hides the
   // launcher. A reserve that never arrives there still times out and reds.
-  //
-  // MEH-4467 (24/12, #7352): the phone footer is shorter, so at the foot of
-  // /he/about its contact block (data-chat-hide) is still on screen and the
-  // launcher steps aside there too. The rule is therefore checked both ways:
-  // the reserve is set exactly when no data-chat-hide element is on screen.
   if (phone)
     await expect
       .poll(
-        () =>
-          page.evaluate(() => {
+        async () => {
+          // MEH-4467: with the shorter phone footer, the contact block of
+          // /he/about (data-chat-hide) is still on screen at the end of the
+          // page, so there the launcher stays aside and the reserve is unset.
+          const aside = await page.evaluate(() => {
             window.scrollTo(0, document.documentElement.scrollHeight);
-            const hider = [...document.querySelectorAll("[data-chat-hide]")].some((e) => {
-              const r = e.getBoundingClientRect();
-              return r.height > 0 && r.top < innerHeight && r.bottom > 0;
+            return [...document.querySelectorAll("[data-chat-hide]")].some((el) => {
+              const box = el.getBoundingClientRect();
+              return box.height > 0 && box.bottom > 0 && box.top < innerHeight;
             });
-            const reserve = getComputedStyle(document.documentElement).getPropertyValue("--chat-fab-clearance").trim();
-            return (reserve !== "") === !hider;
-          }),
-        { timeout: 10_000, message: "the chat reserve is set exactly when nothing on screen hides the launcher" },
+          });
+          return ((await rootVar(page, "--chat-fab-clearance")) === "") === aside;
+        },
+        { timeout: 10_000, message: "the reserve is set exactly when nothing on screen puts the launcher aside" },
       )
       .toBe(true);
   let last = -1;

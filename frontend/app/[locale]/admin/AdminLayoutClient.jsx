@@ -30,7 +30,8 @@ import {
   Lock,
   SignOut,
 } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import { useAuth } from "@/lib/auth-context";
 import { publicHome } from "@/lib/admin-host";
 import EmptyState from "@/components/ui/EmptyState";
@@ -133,6 +134,9 @@ function AdminShell({ children }) {
   const { user, loading, logout, authUnreachable } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // MEH-4467 (WCAG 2.4.2): every admin screen is named by its own heading; they
+  // all carried the home page's title.
+  useDashboardTitle(null, useLocale(), pathname, 0, true);
   // Per-queue counts for the sidebar badges + the queue filter. MEH-2359: the
   // whole `stats` object is kept — one number per queue (admin/queues.js), not
   // the old aggregate that summed six queues (incl. home_products, MEH-796)
@@ -329,7 +333,7 @@ function AdminShell({ children }) {
         {t(`layout.nav.${n.key}`)}
         {badgeCount !== null && (
           <span
-            className="bg-warning-400 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
+            className="bg-warning-200 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
             {...badgeProps(badgeCount)}
           >
             {badgeCount}
@@ -363,7 +367,7 @@ function AdminShell({ children }) {
         <span className="flex-1">{t(`layout.nav.${n.key}`)}</span>
         {badgeCount !== null && (
           <span
-            className="bg-warning-400 text-warning-900 text-2xs font-bold px-2 py-0.5 rounded-full leading-none"
+            className="bg-warning-200 text-warning-900 text-2xs font-bold px-2 py-0.5 rounded-full leading-none"
             {...badgeProps(badgeCount)}
           >
             {badgeCount}
@@ -437,7 +441,7 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div ref={stripBoxRef} className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
+      <div ref={stripBoxRef} data-top-bar="always" className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}

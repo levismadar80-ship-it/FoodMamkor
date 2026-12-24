@@ -169,6 +169,9 @@ export default function Footer({ year }) {
     // skeleton — and only for someone about to tap. prefetch={false} stays.
     { href: "/producers", label: t("nav.footer.producers"), intentPrefetch: true },
     { href: "/map", label: t("nav.map") },
+    // MEH-4785: a guest on a computer has no account menu, so this is her way
+    // back to what she saved.
+    { href: "/favorites", label: t("nav.favorites") },
     ...(showEvents ? [{ href: "/events", label: t("nav.footer.events") }] : []),
     // MEH-1918: data-gated — the experiences link joins "גלו" only once
     // /experiences has real supply (see lib/use-experiences-nav-gate.js). It
@@ -417,7 +420,7 @@ export default function Footer({ year }) {
                   placeholder={t("nav.footer.newsletter_placeholder")}
                   /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
                   className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
-                  style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+                  style={{ borderBottom: "1px solid rgba(255,255,255,0.55)", unicodeBidi: "plaintext" }}
                 />
                 <Pressable
                   type="submit"

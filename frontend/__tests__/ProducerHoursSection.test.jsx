@@ -15,6 +15,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -53,6 +54,7 @@ vi.mock("@/components/FadeInSection", () => ({
 }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
+import { ProducerHoursSection } from "@/app/[locale]/producer/[id]/components/OrderWindowStrip";
 
 const HOURS = he.producer.detail.hours ?? {};
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -231,6 +233,23 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(screen.queryByTestId("hours-raw")).toBeNull();
     expect(screen.getAllByRole("heading", { name: HOURS.heading })).toHaveLength(1);
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  // The daily list order (MEH-4467) put a business with this table in front of
+  // e2e spec 57: «היום» came in only after the page was drawn.
+  it("«היום» is in the server HTML, so it does not arrive after the first frame", () => {
+    expect(occurrences(renderToString(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <ProducerHoursSection
+          producer={{
+            id: 7,
+            name: "חוות",
+            order_window: { ...SEED_ORDER_WINDOW, saturday: range("09:00", "12:00") },
+            opening_hours: SEED_STORE,
+          }}
+        />
+      </NextIntlClientProvider>,
+    ), 'data-testid="hours-table-today-chip"')).toBe(1);
   });
 
   it("a day only one set is open: «סגור» in the other column", () => {

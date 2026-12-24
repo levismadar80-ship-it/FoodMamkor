@@ -121,7 +121,7 @@ _CAP_DETAIL = {
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
     # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
-    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בחנות שלכם. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     # MEH-3506: the same 13/11 structure.
     "faqs": f"אפשר להוסיף עד {MAX_FAQS} שאלות ותשובות. כדי להוסיף שאלה חדשה, צריך קודם למחוק אחת קיימת.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
@@ -245,8 +245,8 @@ OWNED_TABLE_EXEMPT = {
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
-    "billing_notices": "system-written: one row per business, kind and subject (uq_billing_notices_once, MEH-3180)",
-    "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a change closes it and opens one more. No route writes it yet; the one that will carries its own rate limit (MEH-3180)",
+    "billing_notices": "written by an admin's click or the daily run: one row per business, kind and subject (uq_billing_notices_once, MEH-3180)",
+    "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a choice made again before its first day rewrites that row, so an owner adds one row per notice; the route is 20/hour (MEH-3180)",
     "billing_statements": "system-written: one row per business and month (uq_billing_statements_month, MEH-3180)",
     "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); a refund or a change is written by an admin. No route writes it yet; the one that takes a business's words will carry its own cap (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",

@@ -97,8 +97,8 @@ jobs:
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.stacks.outputs.frontend }}
+      backend: ${{ steps.stacks.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,6 +123,23 @@ jobs:
             # contract audit are defined here; no other workflow can break them.
             workflows:
               - '.github/workflows/deploy.yml'
+      # MEH-4782: the batch and a release PR run every leg, whatever paths
+      # changed; the lists above are kept by hand (same step in pr-checks.yml).
+      - name: Which stacks run (all of them on the batch and a release PR)
+        id: stacks
+        env:
+          FE: ${{ steps.filter.outputs.frontend }}
+          BE: ${{ steps.filter.outputs.backend }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -uo pipefail
+          if [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            FE=true; BE=true
+          fi
+          echo "Stacks: frontend=$FE backend=$BE"
+          echo "frontend=$FE" >> "$GITHUB_OUTPUT"
+          echo "backend=$BE" >> "$GITHUB_OUTPUT"
 
   # ──────────────────────────────────────────────────────────────────
   # LINT — runs on every PR and every push to main/staging.

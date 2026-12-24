@@ -8,7 +8,7 @@ Purpose:  The one place that answers "what may this business do?" — so no
           `unpaid` cannot open NEW paid bookings; what exists carries on.
 Touches:  reads `business_billing` (one row) when billing is on; writes nothing.
 Does NOT: charge, decide prices (app/pricing.py), or move a business from one
-          state to another (the billing stage, MEH-3180). Does NOT close the
+          state to another (services/billing_track.py). Does NOT close the
           page, WhatsApp sign-up or free sign-up — those are never paid tools.
 Related:  app/pricing.py · the gallery cap is MAX_GALLERY_IMAGES in
           app/limits.py, the same for every plan (MEH-4229) ·
@@ -81,7 +81,7 @@ PAID_TOOL_ROUTES: Final = {
 SITE_FORM: Final = "site_form"
 PAID_TOOL_CLOSED_DETAIL: Final = (
     "הכלי הזה סגור כרגע להזמנות חדשות בתשלום. "
-    "הזמנות קיימות ממשיכות כרגיל, והעמוד נשאר פעיל."
+    "הזמנות קיימות ממשיכות כרגיל, והחנות שלכם נשארת פעילה."
 )
 
 

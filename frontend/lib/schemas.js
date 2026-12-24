@@ -389,6 +389,7 @@ export const ProducerListSchema = z.object({
   // is_available_today / availability_status pair from the API (chunks 1–2)
   // and from here (chunk 3); LegacyAvailabilityFieldsGone.test.js pins it.
   availability_state: z.string().nullable().optional(),      // → availability dot, ProducerCard.jsx:64
+  vacation_until: z.string().nullable().optional(),          // → the visit route's return date, VisitStopHours.jsx (MEH-4784)
   // MEH-2697: when the OWNER last confirmed her availability (ISO, tz-aware
   // UTC); null = never. Declared now so z.object does not strip it before the
   // «אושר ע״י בית העסק» tag that reads it ships.

@@ -4,9 +4,9 @@
 /**
  * Module:   PresenceActions
  * Purpose:  What an owner can do from the presence check result. The one
- *           place to act, `PresenceSignup`: open a page, or in the same card
+ *           place to act, `PresenceSignup`: open a shop, or in the same card
  *           (MEH-4407 v2, Sapir 13/12) the /join draft offer «אין זמן למלא
- *           טפסים? נכין לכם טיוטה», the same copy and the same request form
+ *           טפסים? נפתח לכם חנות אונליין», the same copy and the same request form
  *           (/recommend?mine=1, Sapir 13/12: one place, not a WhatsApp link
  *           of its own) — and sharing the result as a link whose preview
  *           image shows the score (/join/check/s/<score>).
@@ -18,7 +18,7 @@
  *           app/[locale]/join/check/s/[score]/page.js (the shared link) ·
  *           app/og/presence/[file]/route.js (its preview image).
  * History:  MEH-4407 v2 (creation); 23/12: signup and the draft offer are one
- *           card, two ways to the same page.
+ *           card, two ways to the same site.
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -46,6 +46,7 @@ function sharePath(locale, score) {
 export function PresenceSignup({ score, band, gaps }) {
   const t = useTranslations("presence_check.result");
   const tj = useTranslations("join.draft");
+  const tf = useTranslations("nav.footer");
   return (
     <section className="mt-12 overflow-hidden rounded-lg border border-primary text-center" data-testid="presence-cta-band">
       <div className="bg-primary px-5 py-8 text-white">
@@ -53,15 +54,16 @@ export function PresenceSignup({ score, band, gaps }) {
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
         <Link
           href="/register/producer"
-          className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`}
+          className={`${buttonLook("secondary", "lg")} w-full bg-surface-card hover:!bg-background active:!bg-background-alt sm:w-auto`}
           onClick={() => trackEvent("presence_check_cta", { score, band })}
           data-testid="presence-cta"
         >
           {t("cta")}
         </Link>
         {gaps.some((g) => DASHBOARD_GAPS.includes(g.question)) && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
+        <p className="mt-4"><Link href="/join/tools" className="tap-area text-sm text-white underline underline-offset-4" data-testid="presence-tools-link">{tf("tools")}</Link></p>
       </div>
-      {/* The /join draft card, word for word: one way to ask for a page, one form. */}
+      {/* The /join draft card, word for word: one way to ask for a site, one form. */}
       <div className="bg-surface-card px-5 py-6" data-testid="presence-help">
         <Heading level={3} className="mb-2">{tj("title")}</Heading>
         <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-fg-muted">{tj("body")}</p>

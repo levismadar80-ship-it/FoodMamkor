@@ -11,7 +11,8 @@ Does NOT: charge anyone (nothing is billed in the launch phase), own the
 Related:  frontend/lib/pricing.js (the site's copy) · docs/PRICING.md ·
           app/services/billing_ledger.py · app/services/billing_statement.py.
 History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
-          chosen by its date; fractional percents, 2026-12-23).
+          chosen by its date; fractional percents; the notice switch,
+          2026-12-23).
 """
 
 from __future__ import annotations
@@ -72,6 +73,27 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         price_change_notice_days=60,
         trial_days=90,
     ),
+    # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
+    # §11 «change» asks for price_change_notice_days of written notice. Nobody
+    # is charged yet, and the notice before billing starts (notice_days, §11
+    # «launch») names the prices of the list charged, so 3% is told in writing
+    # before anyone pays it. A change after billing starts has no such notice.
+    2: PriceList(
+        version=2,
+        effective_from="2027-01-01",
+        subscription_monthly_agorot=49 * AGOROT_PER_SHEKEL,
+        subscription_yearly_agorot=490 * AGOROT_PER_SHEKEL,
+        paid_booking_percent=5,
+        rescue_bag_fee_agorot=2 * AGOROT_PER_SHEKEL,
+        subscriber_booking_percent=3,
+        subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
+        threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        notice_days=60,
+        launch_joiner_months=12,
+        dispute_days=14,
+        price_change_notice_days=60,
+        trial_days=90,
+    ),
 }
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
@@ -84,6 +106,17 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
+# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# sent notice_days BEFORE the phase moves, so it has its own switch, and like
+# BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
+# change. False = the admin's button answers 409 and no email leaves.
+BILLING_NOTICES_OPEN: bool = False
+
+# The first day after the launch period (Israel date). None = it still runs, so
+# every business is a launch joiner (§11 «early»). Set once, with the date the
+# price page publishes price_change_notice_days ahead.
+LAUNCH_OVER_FROM: date | None = None
+
 # MEH-3180: known holes that cost nothing while nothing is charged and must be
 # closed before the switch moves. A test keeps BILLING_PHASE at "launch" while
 # this is not empty; remove a line only in the change that fixes it.
@@ -94,6 +127,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # the change that rewrites or gates every one of them;
     # tests/test_meh4459_launch_copy_blocker.py keeps it here while any remains.
     "launch-copy-still-promises-launch",
+    # The operator named in the terms and on /privacy, the licensed dealer
+    # behind the receipts and the payment provider's account must be the same
+    # person, and an accountant has to confirm that arrangement first
+    # (23/12/2026). Remove this line only once both hold.
+    "operator-name-matches-dealer-and-provider",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
     # voids sign-ups that did take place. The ledger row does not hold the
@@ -103,12 +141,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # «terms.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «launch»: billing starts only after written notice, notice_days
-    # ahead. Nothing records when (or whether) the notice was sent.
-    "terms11-notice-sent-record",
-    # §11 «nochoice»: no answer by the end of the notice → page only. Nothing
-    # writes business_billing.state (docs/STATE_MACHINES.md, "no writer").
-    "terms11-notice-expiry-to-page-only",
     # §11 «dispute»: a monthly summary before the charge, and dispute_days to
     # report a booking that did not happen. No email, no «disputed» status.
     "terms11-monthly-summary-and-dispute",
@@ -139,6 +171,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
+    # Who is a launch joiner is read from producers.created_at, and merging an
+    # admin's draft into an owner's page keeps the draft's date
+    # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
+    # would give or take the reduced rate by the wrong date.
+    "launch-joiner-date-after-draft-merge",
 )
 
 
