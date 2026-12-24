@@ -52,7 +52,7 @@ const TABS = ["details", "products", "delivery", "events", "owner", "badges", "o
 const TAB_PREFIX = "admin-edit";
 
 /** @param {{ value: string, tab: string, children: import("react").ReactNode }} props */
-function Panel({ value, tab, children }) {
+function EditTabPanel({ value, tab, children }) {
   return (
     <div
       role="tabpanel"
@@ -246,7 +246,7 @@ export default function EditProducerPage() {
         />
       </div>
       {draftImport.notice}
-      <Panel value="details" tab={tab}>
+      <EditTabPanel value="details" tab={tab}>
         {/* MEH-3483: the owner's «ספרו לנו על העסק», saved through the admin PUT;
             a save reloads the business and remounts the forms. */}
         <AdminAboutFieldHints producer={producer} />
@@ -261,8 +261,8 @@ export default function EditProducerPage() {
           onPrefillApplied={draftImport.onApplied}
           logoCandidate={draftImport.logoCandidate}
         />
-      </Panel>
-      <Panel value="products" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="products" tab={tab}>
         {/* MEH-2326: the catalogue the owner receives with the claim link. A
             draft; once she has claimed it the server answers 409, shown verbatim.
             MEH-4286: also a live page with no owner yet (e.g. published with
@@ -304,8 +304,8 @@ export default function EditProducerPage() {
             />
           </section>
         )}
-      </Panel>
-      <Panel value="delivery" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="delivery" tab={tab}>
         {/* MEH-3475: delivery day + minimum per city, order window, payment —
             the owner's own editors, saved through the admin PUT. */}
         <AdminDeliveryPaymentPanel
@@ -314,8 +314,8 @@ export default function EditProducerPage() {
           producer={producer}
           reportDirty={reportDirty}
         />
-      </Panel>
-      <Panel value="events" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="events" tab={tab}>
         {/* MEH-3873: the business's events, written on its behalf with consent. */}
         {/* MEH-4181: an ownerless draft's event needs no consent box — the
             business approves it with the page, at «פרסום העמוד». Same strict
@@ -330,8 +330,8 @@ export default function EditProducerPage() {
         <AdminBusinessPostsPanel producerId={String(id)} />
         {/* MEH-3506: the questions and answers it wrote, with an admin delete. */}
         <AdminBusinessFaqsPanel producerId={String(id)} />
-      </Panel>
-      <Panel value="owner" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="owner" tab={tab}>
         {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
             mechanism by state: an ownerless draft mints the /c/ claim link
             (MEH-2325), an approved or hidden page gets the owner invite
@@ -392,8 +392,8 @@ export default function EditProducerPage() {
             </ExternalLink>
           </p>
         )}
-      </Panel>
-      <Panel value="badges" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="badges" tab={tab}>
         {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /
             revoke-verified); the old checkbox in ProducerForm was removed in MEH-766. */}
         <AdminVerifiedPanel
@@ -414,12 +414,12 @@ export default function EditProducerPage() {
         />
         {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
         <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
-      </Panel>
-      <Panel value="orders" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="orders" tab={tab}>
         {/* MEH-4022: site orders on the business's behalf, with the owner's consent. */}
         <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
-      </Panel>
-      <Panel value="tools" tab={tab}>
+      </EditTabPanel>
+      <EditTabPanel value="tools" tab={tab}>
         {/* MEH-2312: catalog import from the business's existing store → drafts
             the admin approves. Any status: Sandra's page is approved and live. */}
         {/* MEH-4415: which platform the catalog lives on, from the website link. */}
@@ -444,7 +444,7 @@ export default function EditProducerPage() {
           status={producer.status}
           onMerged={() => setReloadKey((k) => k + 1)}
         />
-      </Panel>
+      </EditTabPanel>
     </div>
   );
 }

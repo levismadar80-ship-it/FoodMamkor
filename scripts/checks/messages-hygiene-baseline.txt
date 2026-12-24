@@ -179,6 +179,7 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
+duplicate	2	כלים
 duplicate	2	כמה זה עולה?
 duplicate	2	כשרות
 duplicate	2	כתובת
