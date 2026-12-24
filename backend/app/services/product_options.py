@@ -282,8 +282,8 @@ def update_group(group: ProductOptionGroup, body: ProductOptionGroupIn) -> None:
     of the names and prices (product_order_items.options)."""
     merged = merge_with_newer(body, group_dict(group), linked=OPTION_GROUP_LINKED)
     newer = body.model_fields_set - merged.model_fields_set
-    for field in {"name", "min_select", "max_select", "max_per_option"} - newer:
-        setattr(group, field, getattr(merged, field))
+    for name in {"name", "min_select", "max_select", "max_per_option"} - newer:
+        setattr(group, name, getattr(merged, name))
     if "options" not in newer:
         group.options = stored_options(merged.options, _options(group))  # type: ignore[assignment]
 
