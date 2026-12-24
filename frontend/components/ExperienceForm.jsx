@@ -723,8 +723,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           usualDays={form.recurring_schedule}
           onUsualDays={(v) => setField("recurring_schedule")({ target: { value: v } })}
         />
+        {/* MEH-4467: below 360px the two sit one under the other; side by
+            side «בחירת תאריך» wrapped inside its button. */}
         {!form.is_course && !form.by_arrangement && (
-          <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 md:gap-4 items-start">
             <DateField
               size="md"
               id="experience-date"

@@ -95,7 +95,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
       <p className="text-sm font-medium text-text">{t(keys.title)}</p>
       <p className="text-xs text-fg-muted">{t(keys.hint)}</p>
       {sessions.map((s, i) => (
-        <div key={i} className="flex items-center gap-2" data-testid="experience-session-row">
+        <div key={i} className="flex flex-wrap items-center gap-2" data-testid="experience-session-row">
           <DateField
             id={i === firstHalf && !s.date ? incompleteId : undefined}
             size="sm"
@@ -105,7 +105,8 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
             value={s.date}
             onChange={(v) => edit(i, "date")({ target: { value: v } })}
             disabled={held(s)}
-            className="flex-1 min-w-0"
+            // Below 360px the date has its own line: beside the time it wrapped.
+            className="grow basis-full min-[360px]:basis-0 min-w-0"
           />
           {/* MEH-3955: 24-hour selects; optional, since a half-filled row is
               what the form flags. */}
