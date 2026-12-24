@@ -7,8 +7,9 @@
  *           «לא הגיע», a link that stops working for whoever holds it. The
  *           action runs only from the confirm button. The dialog stays open,
  *           with its button loading, until the action has settled.
- * Does NOT: handle the action's errors (the caller's `run` shows them where it
- *           showed them before), or undo. For a delete that can be undone use
+ * Does NOT: know the action's own error. The caller's `run` shows it as a toast:
+ *           an inline line behind the dialog can be off a phone's screen. A
+ *           `run` that throws gets the site's general error toast. No undo: for a delete that can be undone use
  *           lib/use-undo-delete.js instead of a question.
  * Related:  components/ui/Dialog.jsx, __tests__/AskFirst.test.jsx.
  *
@@ -32,6 +33,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
+import { showErrorToast } from "@/lib/errors";
 
 /**
  * @typedef {{ title: string, body?: string, confirm: string, danger?: boolean,
@@ -42,6 +44,7 @@ import Heading from "@/components/ui/Heading";
 function AskFirstDialog({ asked, place, onClose }) {
   const t = useTranslations("settings.security.common");
   const tBack = useTranslations("dashboard.producer.orders.actions");
+  const tError = useTranslations("error");
   const titleId = useId();
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +52,8 @@ function AskFirstDialog({ asked, place, onClose }) {
     setBusy(true);
     try {
       await asked.run();
+    } catch (err) {
+      showErrorToast(err, tError);
     } finally {
       onClose();
     }

@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 
 // Why the buttons are not shown, per the server's mark_state ("open" shows them).
 /** @type {Record<string, string>} */
@@ -94,7 +95,8 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         : api.post(`/group-buys/${gb.id}/commits/${commitId}/no-show`));
       await load();
     } catch (error_) {
-      setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
+      // «לא הגיע» was asked in a dialog, so the list may be scrolled away: a toast.
+      (kind === "no-show" ? showToast.error : setError)(failMessage(error_));
       // Another tab may have marked it already: show what the server holds.
       await load(true);
     } finally {
