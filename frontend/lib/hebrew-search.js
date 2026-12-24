@@ -15,7 +15,7 @@ const MIN_LEN = 4;
 const REGULAR = Object.fromEntries(Object.entries(FINAL).map(([regular, final]) => [final, regular]));
 const MAX_VARIANTS = 10;
 /** The other number is not a suffix away (_IRREGULAR_FORMS on the server). @type {Record<string, string[]>} */
-const IRREGULAR = { "סדנאות": ["סדנה", "סדנת"], "שווקים": ["שוק"], "שוק": ["שווק"], "חלות": ["חלה"], "יינות": ["יין"], "יין": ["יינות"], "עופות": ["עוף"], "עוף": ["עופות"] };
+const IRREGULAR = { "סדנאות": ["סדנה", "סדנת"], "שווקים": ["שוק"], "שוק": ["שווק"], "חלות": ["חלה"], "יינות": ["יין"], "יין": ["יינות"], "עופות": ["עוף"], "עוף": ["עופות"], "שום": [] };
 
 /** @param {string} word */
 export const withoutPrefix = (word) => (word.length >= MIN_LEN && PREFIXES.includes(word[0]) ? word.slice(1) : word);
@@ -38,11 +38,15 @@ function numberForms(word) {
 }
 
 /**
- * The first letter was only assumed to be a prefix: «כריכים» is not «כ» + «ריכים», and «ריך» is in every «צריך».
+ * The first letter was only assumed to be a prefix: «כריכים» is not «כ» + «ריכים», and «ריך» is in every «צריך»;
+ * nor is «לימון» «ל» + «ימון» («אימונים»). So no form that adds or drops a final letter.
  * @param {string} bare
  */
-const bareNumberForms = (bare) =>
-  numberForms(bare).filter((form) => !(bare.endsWith("ים") && form.length === 3 && Object.hasOwn(REGULAR, form[2])));
+const bareNumberForms = (bare) => {
+  const ends = (/** @type {string} */ w) => Object.hasOwn(REGULAR, w.slice(-1));
+  if (bare.endsWith("ים")) return numberForms(bare).filter((form) => !ends(form));
+  return ends(bare) ? [] : numberForms(bare);
+};
 
 /** @param {string} word @returns {string[]} */
 export function wordForms(word) {

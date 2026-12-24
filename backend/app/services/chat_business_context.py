@@ -259,14 +259,27 @@ def next_opening(raw: str | None, now: datetime) -> str | None:
 
 # ---------- the asked city ----------
 
-_CITY_NAMES = sorted({*ISRAEL_CITIES, *CITY_ALIASES}, key=len, reverse=True)
+# «פ"ת» counts only with its quotes: without them it is «פת» (bread), and
+# «כ"ס» with a prefix is «מכס». So the short names are spelled out first.
+_SHORT_CITY_NAMES = {a: c for a, c in CITY_ALIASES.items() if '"' in a}
+_SHORT_CITY = re.compile(
+    rf"(?<![א-ת])([{_PREFIXES}]?)({'|'.join(_SHORT_CITY_NAMES)})(?![א-ת])"
+)
+_CITY_NAMES = sorted(
+    {*ISRAEL_CITIES, *CITY_ALIASES} - set(_SHORT_CITY_NAMES), key=len, reverse=True
+)
 
 
 def asked_city(question: str) -> str | None:
     """The one city the question names, as a word («בלוד» yes, «מלודיה» no).
     Two different cities → None: the model then reads the area list itself
     rather than a yes/no about only one of them."""
-    q = normalize(question)
+    q = normalize(
+        _SHORT_CITY.sub(
+            lambda m: m[1] + _SHORT_CITY_NAMES[m[2]],
+            re.sub("[״”“]|''", '"', question),
+        )
+    )
     found = [
         (start, end, canonical_city(name))
         for name in _CITY_NAMES

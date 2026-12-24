@@ -231,6 +231,7 @@ _IRREGULAR_FORMS = {
     "יין": ["יינות"],
     "עופות": ["עוף"],
     "עוף": ["עופות"],
+    "שום": [],  # «שומים» is inside «רשומים»
 }
 
 
@@ -273,14 +274,13 @@ def number_forms(word: str) -> list[str]:
 def _stripped_number_forms(stripped: str) -> list[str]:
     """Rule (f) on a word whose first letter was only assumed to be a prefix.
 
-    «כריכים» is not «כ» + «ריכים»: its 3-letter «ריך» would match every page
-    that says «צריך», so a 3-letter final form is left out here.
+    «כריכים» is not «כ» + «ריכים», nor «כריך» «כ» + «ריך»: «ריך» is inside
+    «צריך», «ריכים» inside «צריכים», and «לימון» would try «ימונים» of
+    «אימונים». So a form that adds or drops a final letter is left out here.
     """
-    return [
-        form
-        for form in number_forms(stripped)
-        if not (stripped.endswith("ים") and len(form) == 3 and form[-1] in _FINAL_TO_REGULAR)
-    ]
+    if stripped.endswith("ים"):
+        return [form for form in number_forms(stripped) if form[-1] not in _FINAL_TO_REGULAR]
+    return [] if stripped[-1] in _FINAL_TO_REGULAR else number_forms(stripped)
 
 
 def token_variants(token: str) -> list[str]:

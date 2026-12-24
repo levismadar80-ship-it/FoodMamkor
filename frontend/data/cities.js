@@ -63,7 +63,6 @@ export const CITY_ALIASES = {
   "כ\"ס": "כפר סבא",
   "ר\"ג": "רמת גן",
   "רמה\"ש": "רמת השרון",
-  "הרצליה פיתוח": "הרצליה",
   "פרדס חנה": "פרדס חנה-כרכור",
   "כרכור": "פרדס חנה-כרכור",
   // MEH-4158: a live row is stored with a space, so the sharon region missed it.

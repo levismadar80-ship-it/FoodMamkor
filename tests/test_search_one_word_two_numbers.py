@@ -8,6 +8,7 @@ bakeries «לחם» finds, and «ראשל"צ» or «פ"ת» found no business at
 import pytest
 
 from app.models import Product
+from app.services.chat_business_context import asked_city
 from app.services.natural_search import parse_query
 from app.utils.hebrew_search import token_variants
 from conftest import make_producer
@@ -52,6 +53,10 @@ def test_either_number_finds_a_product_named_in_the_other(
         ("מתנות", "מתן"),  # a person's name
         ("כריכים", "ריך"),  # inside «צריך»
         ("מים", "מימים"),
+        ("כריך", "ריכים"),  # inside «צריכים»
+        ("לימון", "ימונים"),  # inside «אימונים»
+        ("מלון", "לונים"),  # inside «בלונים»
+        ("שום", "שומים"),  # inside «רשומים»
     ],
 )
 def test_a_form_that_would_match_something_else_is_not_tried(word, never):
@@ -70,8 +75,23 @@ def test_a_form_that_would_match_something_else_is_not_tried(word, never):
         ('כ"ס', "כפר סבא"),
         ('ר"ג', "רמת גן"),
         ('רמה"ש', "רמת השרון"),
-        ("הרצליה פיתוח", "הרצליה"),
     ],
 )
 def test_a_short_city_name_is_a_city(typed, city):
     assert parse_query(f"חלה {typed}").city == city
+
+
+@pytest.mark.parametrize(
+    "question, city",
+    [
+        ('יש משלוח לפ"ת?', "פתח תקווה"),
+        ("יש משלוח לפ״ת?", "פתח תקווה"),
+        ("יש משלוח לת״א?", "תל אביב-יפו"),
+        ("יש לכם לפת?", None),
+        ("יש לכם פת לחם?", None),
+        ("כמה המכס?", None),
+        ("מה אפשר ללבש?", None),
+    ],
+)
+def test_the_chat_reads_a_short_city_name_only_with_its_quotes(question, city):
+    assert asked_city(question) == city
