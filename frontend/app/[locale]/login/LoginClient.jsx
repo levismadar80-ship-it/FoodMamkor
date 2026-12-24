@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
+import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
@@ -493,15 +494,7 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {blocked
-                ? t.rich("blocked", {
-                    contact: (chunks) => (
-                      <Link href="/contact" className="underline underline-offset-[5px]" data-testid="login-blocked-contact">
-                        {chunks}
-                      </Link>
-                    ),
-                  })
-                : error}
+              {blocked ? <BlockedAccountMessage /> : error}
             </InlineMessage>
           )}
 

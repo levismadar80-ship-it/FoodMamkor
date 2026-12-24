@@ -75,7 +75,7 @@ describe("sign-in", () => {
 
   it("a blocked account says so and links to the contact form", async () => {
     expect(await signIn(refused(403, "המשתמש חסום"))).toHaveTextContent("החשבון חסום. לבירור צרו קשר.");
-    expect(screen.getByTestId("login-blocked-contact")).toHaveAttribute("href", "/contact");
+    expect(screen.getByTestId("blocked-account-contact")).toHaveAttribute("href", "/contact");
   });
 
   it.each([
@@ -83,7 +83,7 @@ describe("sign-in", () => {
     ["the robot check", refused(403, { code: "human_check_failed", message: "x" })],
   ])("%s gets no contact link", async (_name, error) => {
     await signIn(error);
-    expect(screen.queryByTestId("login-blocked-contact")).toBeNull();
+    expect(screen.queryByTestId("blocked-account-contact")).toBeNull();
   });
 });
 
@@ -92,12 +92,12 @@ describe("the mail did not come", () => {
     show(<ForgotPasswordClient />);
     fireEvent.change(screen.getByTestId("forgot-email"), { target: { value: "dana@exmaple.com" } });
     fireEvent.click(screen.getByTestId("forgot-submit"));
-    expect(await screen.findByTestId("forgot-sent-address")).toHaveTextContent("dana@exmaple.com");
+    expect(await screen.findByTestId("sent-address")).toHaveTextContent("dana@exmaple.com");
     expect(screen.getByTestId("forgot-back-to-login")).toBeInTheDocument();
     // The server's answer block itself never carries the address: it must read
     // the same for a known and an unknown one.
     expect(screen.getByTestId("forgot-sent")).not.toHaveTextContent("dana@exmaple.com");
-    fireEvent.click(screen.getByTestId("forgot-edit-address"));
+    fireEvent.click(screen.getByTestId("sent-address-edit"));
     expect(screen.getByTestId("forgot-email")).toHaveValue("dana@exmaple.com");
     expect(screen.getByTestId("forgot-email")).toHaveFocus();
   });
@@ -111,11 +111,22 @@ describe("the mail did not come", () => {
     fireEvent.change(screen.getByTestId("register-password"), { target: { value: "long-enough-1" } });
     fireEvent.click(screen.getByTestId("register-terms"));
     fireEvent.submit(name.closest("form"));
-    expect(await screen.findByTestId("register-sent-address")).toHaveTextContent("dana@exmaple.com");
-    fireEvent.click(screen.getByTestId("register-edit-address"));
+    expect(await screen.findByTestId("sent-address")).toHaveTextContent("dana@exmaple.com");
+    fireEvent.click(screen.getByTestId("sent-address-edit"));
     expect(document.getElementById("register-email")).toHaveValue("dana@exmaple.com");
     expect(document.getElementById("register-email")).toHaveFocus();
     expect(document.getElementById("register-name")).toHaveValue("דנה");
+
+    // The same address again: no second mail exists for it, and a second
+    // request would break the first mail's link. Only a corrected one is sent.
+    fireEvent.submit(document.getElementById("register-email").closest("form"));
+    await screen.findByTestId("sent-address");
+    expect(auth.register).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("sent-address-edit"));
+    fireEvent.change(document.getElementById("register-email"), { target: { value: "dana@example.com" } });
+    fireEvent.submit(document.getElementById("register-email").closest("form"));
+    await waitFor(() => expect(auth.register).toHaveBeenCalledTimes(2));
+    expect(auth.register.mock.calls[1][0].email).toBe("dana@example.com");
   });
 });
 
@@ -137,6 +148,10 @@ describe("settings: changing the password", () => {
     expect(screen.getByText(S.password.new_empty)).toBeInTheDocument();
     expect(screen.getByText(S.password.confirm_empty)).toBeInTheDocument();
     expect(document.getElementById("sec-current")).toHaveFocus();
+    // Closed and opened again, the form starts quiet.
+    fireEvent.click(screen.getByRole("button", { name: S.common.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: S.password.heading }));
+    expect(screen.queryByText(S.password.new_empty)).toBeNull();
   });
 
   it("a wrong current password is said on that field, until it is retyped", async () => {
@@ -187,17 +202,6 @@ describe("deleting the account", () => {
     show(<AccountDeleteCard />);
     fireEvent.click(screen.getByRole("button", { name: S.danger_zone.delete_cta }));
   };
-
-  it("a wrong address or an empty password deletes nothing and says why", () => {
-    auth.user = CUSTOMER;
-    open();
-    fireEvent.change(document.getElementById("danger-email"), { target: { value: "other@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: S.danger_zone.submit_cta }));
-    expect(auth.deleteAccount).not.toHaveBeenCalled();
-    expect(screen.getByText(S.danger_zone.email_mismatch)).toBeInTheDocument();
-    expect(screen.getByText(he.forms.missing.password)).toBeInTheDocument();
-    expect(document.getElementById("danger-email")).toHaveFocus();
-  });
 
   it("an owner whose business did not load can retry, and still cannot delete before the warning", async () => {
     auth.user = { ...CUSTOMER, producer_id: "p1" };

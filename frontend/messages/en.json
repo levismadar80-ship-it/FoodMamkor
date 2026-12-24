@@ -239,8 +239,8 @@
         },
         "email_sent": {
           "title": "Check your inbox",
-          "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
-          "hint": "Nothing arrived? Check the address for a typo.",
+          "body": "If the address isn't registered yet, a verification message was sent to it.",
+          "hint": "Nothing arrived? Check your spam folder, and the address for a typo.",
           "back_home": "Back to home"
         }
       },
@@ -10256,7 +10256,6 @@
         "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
         "reauth_prompt": "To confirm the deletion, sign in again with {provider}.",
-        "email_mismatch": "This is not the address on the account",
         "business_load_failed": "We couldn't load your business details, and the account can't be deleted without them."
       }
     }

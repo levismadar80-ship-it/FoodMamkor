@@ -487,7 +487,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
     { id: "sec-current", problem: !current && tMissing("password") },
     { id: "pw-new", problem: !nextOk && t(next ? "new_missing" : "new_empty") },
     { id: "sec-confirm", problem: (!confirm && t("confirm_empty")) || (next !== confirm && t("mismatch_error")) },
-  ]);
+  ], { open });
   // MEH-306: nextOk comes from <PasswordInput onValidityChange> (length OK
   // + breach not detected). Reuse (same_as_current) is enforced server-side
   // — no client check possible without exposing current_hash.
@@ -614,10 +614,14 @@ function PasswordChangeCard({ isOAuth, provider }) {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="new-password"
-            error={mismatch ? t("mismatch_error") : missing.of("sec-confirm")}
+            invalid={mismatch}
+            error={mismatch ? undefined : missing.of("sec-confirm")}
             showLabel={t("eye_show_confirm")}
             hideLabel={t("eye_hide_confirm")}
           />
+          {mismatch && (
+            <InlineMessage size="xs" className="mt-1 text-right">{t("mismatch_error")}</InlineMessage>
+          )}
         </div>
 
         {error && <InlineMessage>{error}</InlineMessage>}

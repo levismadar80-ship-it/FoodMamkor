@@ -5,6 +5,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import SentAddress from "@/components/auth/SentAddress";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -96,14 +97,7 @@ export default function ForgotPasswordClient() {
               </Link>
             </p>
           </div>
-          <div className="text-sm text-text" data-testid="forgot-sent-address">
-            <p className="break-words">
-              {t("auth.sent_address.label")} <bdi dir="ltr" className="font-medium">{email}</bdi>
-            </p>
-            <Button variant="text" size="sm" className="!px-0" onClick={editAddress} data-testid="forgot-edit-address">
-              {t("auth.sent_address.edit")}
-            </Button>
-          </div>
+          <SentAddress email={email} onEdit={editAddress} buttonClassName="!px-0" />
           <p className="text-center text-sm text-fg-muted">
             <BackLink href="/login" data-testid="forgot-back-to-login" label={t("auth.passwordRecovery.forgot.back_to_login")} />
           </p>

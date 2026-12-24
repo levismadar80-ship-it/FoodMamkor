@@ -631,8 +631,8 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
     // the form with the address still in it, for the typo that is the usual
     // reason no mail arrives.
     await expect(page.getByTestId("forgot-back-to-login")).toBeVisible();
-    await expect(page.getByTestId("forgot-sent-address")).toContainText(VALID_EMAIL);
-    await page.getByTestId("forgot-edit-address").click();
+    await expect(page.getByTestId("sent-address")).toContainText(VALID_EMAIL);
+    await page.getByTestId("sent-address-edit").click();
     await expect(page.getByTestId("forgot-email")).toHaveValue(VALID_EMAIL);
     await expect(page.getByTestId("forgot-email")).toBeFocused();
   });

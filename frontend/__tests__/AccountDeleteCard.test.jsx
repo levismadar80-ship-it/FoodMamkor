@@ -85,16 +85,15 @@ describe("a password account sends its password (D15)", () => {
     expect(document.getElementById("danger-password")).toBeNull();
   });
 
-  it("open: email alone deletes nothing (MEH-4467: the press says so); with the password the body carries it", async () => {
+  it("open: email + password arm the submit, and the body carries the password", async () => {
     userRef.current = base;
     render(<AccountDeleteCard />);
     openCard();
     const submit = screen.getByRole("button", { name: `${NS}.submit_cta` });
     typeEmail();
-    fireEvent.click(submit);
-    expect(mockDelete).not.toHaveBeenCalled();
-    expect(document.getElementById("danger-password")).toHaveAttribute("aria-invalid", "true");
+    expect(submit).toBeDisabled();
     fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pw-123" } });
+    expect(submit).not.toBeDisabled();
     fireEvent.click(submit);
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith({ password: "example-pw-123" }));
   });

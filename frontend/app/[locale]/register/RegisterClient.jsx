@@ -1,11 +1,13 @@
 // @ts-check
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
+import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
+import SentAddress from "@/components/auth/SentAddress";
 import { useTranslations } from "next-intl";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
@@ -29,7 +31,7 @@ import { trackEvent } from "@/lib/analytics";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
 
 /**
@@ -98,7 +100,9 @@ function RegisterPageBody() {
   // MEH-2577: Google/Apple sit above the form now, so their failure renders
   // under them, not down by the email form's submit (below the fold on a
   // phone, where it read as an email-form error).
-  const [oauthError, setOauthError] = useState("");
+  const [oauthError, setOauthError] = useState(/** @type {import("react").ReactNode} */ (""));
+  /** @param {string} message @param {unknown} [err] */
+  const oauthFailed = (message, err) => setOauthError(isBlockedAccountError(err) ? <BlockedAccountMessage /> : message);
   // MEH-328 Chunk D: emailExistsError state removed. Backend returns an
   // identical 200 ack for new-email / password-collision / oauth-collision;
   // the legitimate owner finds out via the duplicate-attempt email.
@@ -124,7 +128,12 @@ function RegisterPageBody() {
   // and the OWASP ack copy is unconditional ("if the email is free, …").
   const [emailSent, setEmailSent] = useState(false);
 
-  // Back from the inbox screen to the filled form, on the address.
+  // The address the mail went to. Sending the same one again brings no second
+  // verification mail, and it breaks the sign-in of the first mail's link
+  // (services/verify_session.py), so that press only returns to the inbox screen.
+  const sentToRef = useRef("");
+
+  // MEH-4467: back from the inbox screen to the filled form, on the address.
   const editAddress = () => {
     flushSync(() => setEmailSent(false));
     document.getElementById("register-email")?.focus();
@@ -173,6 +182,10 @@ function RegisterPageBody() {
       fail(termsMessage, '[data-testid="register-terms"]');
       return;
     }
+    if (form.email.trim().toLowerCase() === sentToRef.current) {
+      setEmailSent(true);
+      return;
+    }
     setLoading(true);
     try {
       // MEH-328: register() returns the OWASP ack ({detail}); no token,
@@ -192,6 +205,7 @@ function RegisterPageBody() {
       // MEH-3661: the verification link brings her back here, not to "/".
       rememberReturnPath(redirectTo);
       trackEvent("consumer_signup_submitted", { method: "email", has_redirect: isReturnablePath(redirectTo) });
+      sentToRef.current = form.email.trim().toLowerCase();
       setEmailSent(true);
     } catch (err) {
       const status = err.response?.status;
@@ -301,17 +315,7 @@ function RegisterPageBody() {
           <PageTitle kind="page" className="mb-2">{t("auth.register.consumer.email_sent.title")}</PageTitle>
           <p className="text-fg-muted text-sm mb-3">{t("auth.register.consumer.email_sent.body")}</p>
           <p className="text-fg-muted text-xs mb-4">{t("auth.register.consumer.email_sent.hint")}</p>
-          {/* MEH-4467: a typo is the usual reason no mail arrives. Back to the
-              form with everything still in it; a corrected address gets its own
-              mail. Shown for every address, so it says nothing about accounts. */}
-          <div className="mb-6 text-sm text-text" data-testid="register-sent-address">
-            <p className="break-words">
-              {t("auth.sent_address.label")} <bdi dir="ltr" className="font-medium">{form.email}</bdi>
-            </p>
-            <Button variant="text" size="sm" onClick={editAddress} data-testid="register-edit-address">
-              {t("auth.sent_address.edit")}
-            </Button>
-          </div>
+          <SentAddress email={form.email} onEdit={editAddress} className="mb-6" />
           <Link href="/" data-testid="register-email-sent-home" className="block w-full border-2 border-primary-dark text-primary-dark bg-transparent py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-center">
             {t("auth.register.consumer.email_sent.back_home")}
           </Link>
@@ -386,14 +390,14 @@ function RegisterPageBody() {
                 <GoogleAuthButton
                   termsAccepted
                   onSuccess={() => oauthDone("google")}
-                  onError={(msg) => setOauthError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               {appleConfigured && (
                 <AppleAuthButton
                   termsAccepted
                   onSuccess={() => oauthDone("apple")}
-                  onError={(msg) => setOauthError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               <OAuthTermsLine

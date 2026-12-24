@@ -26,7 +26,6 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
-import { useMissingFields } from "@/lib/use-missing-fields";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import Input from "@/components/ui/Input";
@@ -150,7 +149,6 @@ export default function AccountDeleteCard() {
   const tCommon = useTranslations("settings.security.common");
   const tOauth = useTranslations("auth.oauth");
   const tErr = useTranslations("error");
-  const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -159,20 +157,13 @@ export default function AccountDeleteCard() {
   const isOwner = Boolean(user?.producer_id);
   const business = useOwnBusinessName(isOwner && open);
 
-  const provider = user?.is_oauth ? user.oauth_provider : null;
-  const emailMatch = emailInput.trim().toLowerCase() === (user?.email || "").toLowerCase();
-  // MEH-4467: the button stays pressable and the press says what is missing.
-  // Only the business name still holds it back: its warning is not on screen yet.
-  const missing = useMissingFields([
-    { id: "danger-email", problem: !emailMatch && t("email_mismatch") },
-    { id: "danger-password", problem: !provider && !password && tMissing("password") },
-  ]);
-
   if (!user) return null;
   if (user.role === "admin" || user.is_super_admin) {
     return <AdminNotice isSuper={Boolean(user.is_super_admin)} />;
   }
 
+  const provider = user.is_oauth ? user.oauth_provider : null;
+  const emailMatch = emailInput.trim().toLowerCase() === (user.email || "").toLowerCase();
   const businessReady = !isOwner || business.name !== null;
 
   const submit = async (/** @type {Record<string, string>} */ body) => {
@@ -216,10 +207,8 @@ export default function AccountDeleteCard() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (provider || !businessReady || missing.stop()) return;
-            submit({ password });
+            if (emailMatch && businessReady && !provider) submit({ password });
           }}
-          noValidate
           className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
@@ -234,7 +223,6 @@ export default function AccountDeleteCard() {
           </label>
           <Input
             id="danger-email"
-            error={missing.of("danger-email")}
             type="email"
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
@@ -245,7 +233,6 @@ export default function AccountDeleteCard() {
           {!provider && (
             <PasswordField
               id="danger-password"
-              error={missing.of("danger-password")}
               label={tPw("current_label")}
               required
               value={password}
@@ -271,7 +258,7 @@ export default function AccountDeleteCard() {
             {!provider && (
               <Button
                 type="submit"
-                disabled={!businessReady || loading}
+                disabled={!emailMatch || !password || !businessReady || loading}
                 variant="danger"
                 size="sm"
               >

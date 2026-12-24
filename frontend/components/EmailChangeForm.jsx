@@ -79,7 +79,7 @@ export default function EmailChangeForm() {
   const missing = useMissingFields([
     { id: "email-change-new", problem: !validateEmail(email) && tMissing(email.trim() ? "email_invalid" : "email") },
     { id: "email-change-password", problem: !password && tMissing("password") },
-  ]);
+  ], { open });
 
   const cancel = () => {
     setOpen(false);
