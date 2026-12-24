@@ -388,7 +388,7 @@ def revoke_kashrut_badge(
             status_code=409,
             detail=api_error_detail(
                 "kashrut_revoke_others_first",
-                "קודם מבטלים את שאר תגי הכשרות. הם תקפים רק עם תעודה מהרבנות.",
+                "קודם מבטלים את שאר תגי הכשרות, ורק אז את «כשר מרבנות». הם תקפים רק איתו.",
             ),
         )
 
