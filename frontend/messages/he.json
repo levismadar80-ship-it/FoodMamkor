@@ -186,8 +186,8 @@
     },
     "oauth": {
       "google_continue": "להמשיך עם Google",
-      "google_error": "שגיאה בהתחברות עם Google",
-      "apple_error": "שגיאה בהתחברות עם Apple",
+      "google_error": "לא הצלחנו להתחבר עם Google. נסו שוב.",
+      "apple_error": "לא הצלחנו להתחבר עם Apple. נסו שוב.",
       "apple_continue": "המשיכו עם Apple",
       "apple_continue_f": "המשיכי עם Apple",
       "producer_quick_signup": "הרשמה מהירה",
@@ -196,7 +196,7 @@
       "producer_already_account": "כבר יש חשבון במהמקור. היכנסו כדי לנהל אותו",
       "rate_limited": "יותר מדי ניסיונות, נסו בעוד דקה",
       "connection_failed": "לא הצלחנו להתחבר, נסו שוב",
-      "generic_error": "שגיאה בהתחברות"
+      "generic_error": "לא הצלחנו להתחבר. נסו שוב."
     },
     "register": {
       "consumer": {
@@ -1941,7 +1941,7 @@
       "toast_created": "המתכון נשלח לאישור",
       "toast_published": "המתכון פורסם ומופיע בחנות שלכם",
       "errors": {
-        "upload_image_failed": "שגיאה בהעלאת תמונה",
+        "upload_image_failed": "לא הצלחנו להעלות את תמונת המתכון. נסו שוב.",
         "rejected_default": "התוכן אינו עומד בקריטריונים שלנו"
       },
       "help": {
@@ -1981,7 +1981,7 @@
       "delete": "מחיקה",
       "delete_confirm": "למחוק את המתכון?",
       "toast_deleted": "המתכון נמחק",
-      "toast_delete_error": "שגיאה במחיקה"
+      "toast_delete_error": "לא הצלחנו למחוק את המתכון. נסו שוב."
     },
     "edit": {
       "back": "חזרה למתכונים",
@@ -2564,7 +2564,7 @@
       "back": "חזרה לפאנל הניהול",
       "back_to_dashboard": "לוח אדמין",
       "back_home": "חזרה לאתר",
-      "error_loading": "שגיאה בטעינת המידע",
+      "error_loading": "לא הצלחנו לטעון את הנתונים.",
       "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
       "no_data": "אין נתונים עדיין",
       "no_results": "אין נתונים עדיין",
@@ -2826,10 +2826,10 @@
       },
       "form": {
         "errors": {
-          "image_upload": "שגיאה בהעלאת תמונה",
+          "image_upload": "ההעלאה נכשלה. נסו שוב.",
           "images_failed": "{failed, plural, one {תמונה אחת מתוך {total} לא הועלתה} two {שתי תמונות מתוך {total} לא הועלו} other {# מתוך {total} תמונות לא הועלו}}: {reason}",
           "unsaved_sections": "יש שינויים שלא נשמרו: {sections}. שמרו כל חלק בכפתור «שמירה» שלו, ואז שמרו כאן.",
-          "save": "שגיאה בשמירה"
+          "save": "לא הצלחנו לשמור את בית העסק. נסו שוב."
         },
         "submit_create": "צור עסק",
         "submit_update": "שמרו שינויים",
@@ -3382,7 +3382,7 @@
         "rejected": "נדחו",
         "all": "הכל"
       },
-      "error_loading": "שגיאה בטעינת המתכונים",
+      "error_loading": "לא הצלחנו לטעון את המתכונים.",
       "empty": "אין מתכונים בסטטוס הזה",
       "columns": {
         "title": "כותרת",
@@ -3405,11 +3405,11 @@
         "reject": "דחי"
       },
       "approve_toast": "המתכון אושר ופורסם",
-      "approve_error": "שגיאה באישור",
+      "approve_error": "לא הצלחנו לאשר את המתכון. נסו שוב.",
       "validate_feedback": "יש למלא הערה",
       "changes_toast": "נשלחה בקשה לשינויים",
       "reject_toast": "המתכון נדחה",
-      "submit_error": "שגיאה בשליחה",
+      "submit_error": "לא הצלחנו לשלוח את ההחלטה על המתכון. נסו שוב.",
       "modal": {
         "changes_title": "בקשי שינויים",
         "reject_title": "דחי מתכון",
@@ -3434,7 +3434,7 @@
         "rejected": "נדחו",
         "all": "הכל"
       },
-      "error_loading": "שגיאה בטעינת החוויות",
+      "error_loading": "לא הצלחנו לטעון את החוויות.",
       "empty": "אין חוויות בסטטוס הזה",
       "columns": {
         "title": "כותרת",
@@ -3459,11 +3459,11 @@
         "view": "צפי"
       },
       "approve_toast": "החוויה אושרה",
-      "approve_error": "שגיאה באישור",
+      "approve_error": "לא הצלחנו לאשר את החוויה. נסו שוב.",
       "validate_feedback": "יש למלא הערה",
       "changes_toast": "נשלחה בקשה לשינויים",
       "reject_toast": "החוויה נדחתה",
-      "submit_error": "שגיאה בשליחה",
+      "submit_error": "לא הצלחנו לשלוח את ההחלטה על החוויה. נסו שוב.",
       "modal": {
         "changes_title": "בקשי שינויים",
         "reject_title": "דחי חוויה",
@@ -3590,7 +3590,7 @@
         "rejected": "נדחות",
         "revoked": "בוטלו"
       },
-      "load_error": "שגיאה בטעינת הבקשות",
+      "load_error": "לא הצלחנו לטעון את הבקשות לכשרות.",
       "no_requests": "אין בקשות",
       "approved_toast": "התג אושר",
       "rejected_toast": "בקשה נדחתה",
@@ -3784,7 +3784,7 @@
         "vacation_save": "שמרי מצב חופשה",
         "vacation_saved_on": "מצב חופשה הופעל עד {date}",
         "vacation_saved_off": "מצב חופשה בוטל",
-        "vacation_error": "שגיאה בשמירת מצב חופשה",
+        "vacation_error": "לא הצלחנו לשמור את מצב החופשה. נסו שוב.",
         "vacation_date_required": "חובה לציין תאריך חזרה כשמצב חופשה מופעל",
         "tests": "בדיקות חיבור",
         "categories": "ניהול קטגוריות",
@@ -3877,9 +3877,9 @@
     "category_requests": {
       "title": "בקשות קטגוריה",
       "subtitle": "קטגוריות שבתי עסק ביקשו להוסיף, מקובצות לפי שם. {count, plural, one {קבוצה אחת} two {שתי קבוצות} other {{count} קבוצות}}",
-      "load_error": "שגיאה בטעינה",
+      "load_error": "לא הצלחנו לטעון את הבקשות לקטגוריות.",
       "status_updated": "הסטטוס עודכן",
-      "update_error": "שגיאה בעדכון",
+      "update_error": "לא הצלחנו לעדכן את הבקשה. נסו שוב.",
       "empty": "אין בקשות קטגוריה עדיין",
       "request_one": "בקשה",
       "request_many": "בקשות",
@@ -3907,7 +3907,7 @@
       "title": "הודעות וואטסאפ שלא נמסרו",
       "subtitle": "7 הימים האחרונים: לקוחות שלא קיבלו את ההודעה",
       "empty": "אין הודעות שלא נמסרו ב-7 הימים האחרונים",
-      "load_error": "שגיאה בטעינת ההודעות",
+      "load_error": "לא הצלחנו לטעון את ההודעות.",
       "columns": {
         "phone": "מספר נמען",
         "kind": "סוג הודעה",
@@ -3933,7 +3933,7 @@
       "title": "יומן פעולות אדמין",
       "subtitle": "כל שינוי שנעשה מחשבון אדמין: מתי, מי, מה ועל מה. אי אפשר לערוך או למחוק שורה ביומן.",
       "empty": "עוד לא נרשמה אף פעולה.",
-      "load_error": "שגיאה בטעינת היומן",
+      "load_error": "לא הצלחנו לטעון את היומן.",
       "load_more": "הצגת פעולות קודמות",
       "deleted_actor": "חשבון שנמחק",
       "columns": {
@@ -4113,7 +4113,7 @@
       },
       "empty_open": "אין פוסטים שממתינים לפרסום.",
       "empty_done": "עוד אין פוסטים בהיסטוריה.",
-      "load_error": "שגיאה בטעינת הפוסטים",
+      "load_error": "לא הצלחנו לטעון את הפוסטים.",
       "deleted_business": "בית עסק שנמחק",
       "no_collab": "בלי תיוג",
       "view_post": "לפוסט",
@@ -4158,8 +4158,8 @@
         "cancelled": "בוטלה",
         "fulfilled": "הושלמה"
       },
-      "load_error": "שגיאה בטעינת נתונים",
-      "update_error": "שגיאה בעדכון סטטוס",
+      "load_error": "לא הצלחנו לטעון את הרכישות הקבוצתיות.",
+      "update_error": "לא הצלחנו לעדכן את הסטטוס. נסו שוב.",
       "all": "הכל",
       "empty": "אין קבוצות רכישה",
       "until": "עד {date}",
@@ -5836,7 +5836,7 @@
     "reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
     "submit": "שלחו דיווח",
     "cancel": "ביטול",
-    "error_generic": "שגיאה בשליחה",
+    "error_generic": "לא הצלחנו לשלוח את הדיווח. נסו שוב.",
     "success_title": "תודה על הדיווח",
     "success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
     "success_close": "סגור",
@@ -9790,8 +9790,8 @@
         "price_min_too_low": "המחיר חייב להיות לפחות 1 ₪",
         "price_too_high": "המחיר לא יכול לעבור 10,000 ₪",
         "price_max_below_min": "המחיר ב«עד» צריך להיות גבוה מהמחיר ב«מ-»",
-        "save_failed": "שגיאה בשמירת המוצר",
-        "delete_failed": "שגיאה במחיקת המוצר",
+        "save_failed": "לא הצלחנו לשמור את המוצר. נסו שוב.",
+        "delete_failed": "לא הצלחנו למחוק את המוצר. נסו שוב.",
         "load_failed": "לא הצלחנו לטעון את המוצרים",
         "image_autosave_failed": "התמונה הועלתה אבל עדיין לא נשמרה. לחצו שמירה כדי לנסות שוב",
         "top_product_failed": "לא הצלחנו לעדכן את המוצר המוביל. נסו שוב"
@@ -10168,8 +10168,8 @@
       "delete_aria": "מחקו מיקום",
       "edit_aria": "ערכו מיקום",
       "errors": {
-        "save_failed": "שגיאה בשמירת המיקום",
-        "delete_failed": "שגיאה במחיקת המיקום",
+        "save_failed": "לא הצלחנו לשמור את המיקום. נסו שוב.",
+        "delete_failed": "לא הצלחנו למחוק את המיקום. נסו שוב.",
         "same_city": {
           "labelled": "כבר יש ''{label}'' ב{city}.",
           "unlabelled": "כבר יש {kind} ב{city}.",
@@ -10202,7 +10202,7 @@
         "eye_show_confirm": "הציגו אימות סיסמה",
         "mismatch_error": "הסיסמאות לא זהות",
         "save_toast": "הסיסמה עודכנה בהצלחה",
-        "error_fallback": "שגיאה בעדכון הסיסמה",
+        "error_fallback": "לא הצלחנו לעדכן את הסיסמה. נסו שוב.",
         "submit_cta": "עדכנו סיסמה",
         "submit_saving": "בשמירה…"
       },

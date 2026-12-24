@@ -186,8 +186,8 @@
     },
     "oauth": {
       "google_continue": "Continue with Google",
-      "google_error": "Google sign-in failed",
-      "apple_error": "Apple sign-in failed",
+      "google_error": "We could not sign you in with Google. Try again.",
+      "apple_error": "We could not sign you in with Apple. Try again.",
       "apple_continue": "Continue with Apple",
       "apple_continue_f": "Continue with Apple",
       "producer_quick_signup": "Quick sign-up",
@@ -196,7 +196,7 @@
       "producer_already_account": "You already have a Mehamakor account. Sign in to manage it",
       "rate_limited": "Too many attempts, try again in a minute",
       "connection_failed": "We couldn't connect, please try again",
-      "generic_error": "Sign-in failed"
+      "generic_error": "We could not sign you in. Try again."
     },
     "register": {
       "consumer": {
@@ -1941,7 +1941,7 @@
       "toast_created": "Recipe sent for approval",
       "toast_published": "Recipe published in your shop",
       "errors": {
-        "upload_image_failed": "Image upload failed",
+        "upload_image_failed": "We could not upload the recipe photo. Try again.",
         "rejected_default": "Content does not meet our criteria"
       },
       "help": {
@@ -1981,7 +1981,7 @@
       "delete": "Delete",
       "delete_confirm": "Delete this recipe?",
       "toast_deleted": "Recipe deleted",
-      "toast_delete_error": "Delete failed"
+      "toast_delete_error": "We could not delete the recipe. Try again."
     },
     "edit": {
       "back": "Back to recipes",
@@ -2564,7 +2564,7 @@
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
-      "error_loading": "Error loading data",
+      "error_loading": "We could not load the data.",
       "error_generic": "Something went wrong. Try again in a moment.",
       "no_data": "No data yet",
       "no_results": "No data yet",
@@ -2826,10 +2826,10 @@
       },
       "form": {
         "errors": {
-          "image_upload": "Image upload error",
+          "image_upload": "The upload failed. Try again.",
           "images_failed": "{failed, plural, one {1 of {total} photos was not uploaded} other {# of {total} photos were not uploaded}}: {reason}",
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
-          "save": "Save error"
+          "save": "We could not save the business. Try again."
         },
         "submit_create": "Create business",
         "submit_update": "Save changes",
@@ -3382,7 +3382,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading recipes",
+      "error_loading": "We could not load the recipes.",
       "empty": "No recipes in this status",
       "columns": {
         "title": "Title",
@@ -3405,11 +3405,11 @@
         "reject": "Reject"
       },
       "approve_toast": "Recipe approved and published",
-      "approve_error": "Approval error",
+      "approve_error": "We could not approve the recipe. Try again.",
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Recipe rejected",
-      "submit_error": "Submission error",
+      "submit_error": "We could not send the decision about the recipe. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject recipe",
@@ -3434,7 +3434,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading experiences",
+      "error_loading": "We could not load the experiences.",
       "empty": "No experiences in this status",
       "columns": {
         "title": "Title",
@@ -3459,11 +3459,11 @@
         "view": "View"
       },
       "approve_toast": "Experience approved",
-      "approve_error": "Approval error",
+      "approve_error": "We could not approve the experience. Try again.",
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Experience rejected",
-      "submit_error": "Submission error",
+      "submit_error": "We could not send the decision about the experience. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject experience",
@@ -3590,7 +3590,7 @@
         "rejected": "Rejected",
         "revoked": "Revoked"
       },
-      "load_error": "Error loading requests",
+      "load_error": "We could not load the kashrut requests.",
       "no_requests": "No requests",
       "approved_toast": "Badge approved",
       "rejected_toast": "Request rejected",
@@ -3784,7 +3784,7 @@
         "vacation_save": "Save vacation mode",
         "vacation_saved_on": "Vacation mode enabled until {date}",
         "vacation_saved_off": "Vacation mode cancelled",
-        "vacation_error": "Failed to save vacation mode",
+        "vacation_error": "We could not save vacation mode. Try again.",
         "vacation_date_required": "A return date is required when vacation mode is on",
         "tests": "Connection tests",
         "categories": "Manage categories",
@@ -3877,9 +3877,9 @@
     "category_requests": {
       "title": "Category requests",
       "subtitle": "Categories that businesses asked to add, grouped by name. {count, plural, one {# group} other {# groups}}",
-      "load_error": "Error loading",
+      "load_error": "We could not load the category requests.",
       "status_updated": "Status updated",
-      "update_error": "Update error",
+      "update_error": "We could not update the request. Try again.",
       "empty": "No category requests yet",
       "request_one": "request",
       "request_many": "requests",
@@ -3907,7 +3907,7 @@
       "title": "Undelivered WhatsApp messages",
       "subtitle": "Last 7 days: customers who didn't receive the message",
       "empty": "No undelivered messages in the last 7 days, great",
-      "load_error": "Error loading messages",
+      "load_error": "We could not load the messages.",
       "columns": {
         "phone": "Recipient",
         "kind": "Message type",
@@ -3933,7 +3933,7 @@
       "title": "Admin audit log",
       "subtitle": "Every change made from an admin account: when, who, what and on what. Rows cannot be edited or deleted.",
       "empty": "No actions recorded yet.",
-      "load_error": "Could not load the log",
+      "load_error": "We could not load the log.",
       "load_more": "Show earlier actions",
       "deleted_actor": "Deleted account",
       "columns": {
@@ -4113,7 +4113,7 @@
       },
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
-      "load_error": "Could not load the posts",
+      "load_error": "We could not load the posts.",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",
@@ -4158,8 +4158,8 @@
         "cancelled": "Cancelled",
         "fulfilled": "Fulfilled"
       },
-      "load_error": "Error loading data",
-      "update_error": "Status update error",
+      "load_error": "We could not load the group buys.",
+      "update_error": "We could not update the status. Try again.",
       "all": "All",
       "empty": "No group buys",
       "until": "until {date}",
@@ -5842,7 +5842,7 @@
     "reason_placeholder": "Tell us what the issue is…",
     "submit": "Send report",
     "cancel": "Cancel",
-    "error_generic": "Submission error",
+    "error_generic": "We could not send the report. Try again.",
     "success_title": "Thanks for the report",
     "success_message": "We'll review the report within 3 business days.",
     "success_close": "Close",
@@ -9796,8 +9796,8 @@
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
         "price_max_below_min": "Max price must be higher than min price",
-        "save_failed": "Save error",
-        "delete_failed": "Delete error",
+        "save_failed": "We could not save the product. Try again.",
+        "delete_failed": "We could not delete the product. Try again.",
         "load_failed": "We couldn't load your products",
         "image_autosave_failed": "The image uploaded but isn't saved yet. Click Save to retry",
         "top_product_failed": "We couldn't update your top product. Please try again"
@@ -10174,8 +10174,8 @@
       "delete_aria": "Delete location",
       "edit_aria": "Edit location",
       "errors": {
-        "save_failed": "Failed to save location",
-        "delete_failed": "Failed to delete location",
+        "save_failed": "We could not save the location. Try again.",
+        "delete_failed": "We could not delete the location. Try again.",
         "same_city": {
           "labelled": "You already have ''{label}'' in {city}.",
           "unlabelled": "You already have a {kind} in {city}.",
@@ -10208,7 +10208,7 @@
         "eye_show_confirm": "Show confirm password",
         "mismatch_error": "Passwords do not match",
         "save_toast": "Password updated successfully",
-        "error_fallback": "Error updating password",
+        "error_fallback": "We could not update the password. Try again.",
         "submit_cta": "Update password",
         "submit_saving": "Saving…"
       },
