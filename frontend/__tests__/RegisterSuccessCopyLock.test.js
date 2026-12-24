@@ -63,7 +63,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // delivers can leave the form with no location and no delivery area, and
     // the dashboard asks for that first. So it is named, with «if not yet».
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון או סדנה, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -76,7 +76,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
       "Next step: complete your shop in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product or workshop, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });

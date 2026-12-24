@@ -446,7 +446,7 @@
         "success": {
           "title": "You're signed up. A few short items left",
           "body": "Next step: complete your shop in the dashboard and send it for review.",
-          "next": "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+          "next": "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product or workshop, verifying your WhatsApp number and verifying your email.",
           "next_organizer": "Finish these in your dashboard to send your page for review: at least one photo, a few words about the market or events (if you have not written them yet), at least one upcoming event, and WhatsApp number verification.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
@@ -6098,7 +6098,7 @@
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your shop",
-      "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
+      "step2_text": "In the dashboard you add a photo, add one product or one workshop, verify your phone and email, then press «Send for review».",
       "step3_title": "We check before your shop goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Your business is usually on the site within 3 business days of you sending it.",
       "step4_title": "Customers reach you directly",
@@ -10463,7 +10463,7 @@
       "approval_time": "How long does approval take?"
     },
     "answers": {
-      "register": "You register through a short form at /register/producer, and it is free. After registering you complete your shop in the dashboard (a photo, your first product), send it for review, and our team checks and approves your business, usually within 3 business days, and then it appears on the site.",
+      "register": "You register through a short form at /register/producer, and it is free. After registering you complete your shop in the dashboard (a photo, your first product or workshop), send it for review, and our team checks and approves your business, usually within 3 business days, and then it appears on the site.",
       "find_nearby": "There are two easy ways:\n\n1. /map: tap 'Near me' to see all the businesses around you, with filtering by category (meat, dairy, vegetables and so on).\n2. The home page: search by category or city.\n\nEvery business has a button for contacting it directly, usually WhatsApp, and sometimes phone or another channel the business chose"
     },
     "fallback_reply": "I couldn't understand the question. Could you rephrase it?",

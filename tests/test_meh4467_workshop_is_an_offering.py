@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from app.services import owner_assistant
+from app.routers.chat import SYSTEM_PROMPT
+from app.services import owner_assistant, pending_nudge
 from app.services.agent_gaps import agent_gaps
 from app.services.mcp_apps_admin import LABELS
 from app.services.submission_gate import MISSING_PRODUCT
@@ -56,3 +57,16 @@ def test_the_admin_card_says_what_the_owner_reads():
     messages = json.loads(HE.read_text(encoding="utf-8"))
     missing = messages["dashboard"]["producer"]["draft"]["missing"]
     assert LABELS["missing_product"] == missing["product"]
+
+
+def test_the_reminder_email_names_both():
+    line = pending_nudge._MISSING_ITEM_PRODUCT
+    assert "מוצר ראשון או סדנה" in line
+    assert "בלי מוצר אחד או סדנה אחת" in line
+
+
+def test_the_chat_says_the_same_on_the_button_and_in_the_prompt():
+    answer = json.loads(HE.read_text(encoding="utf-8"))["chat"]["answers"]["register"]
+    listed = "(תמונה, מוצר ראשון או סדנה)"
+    assert listed in answer
+    assert listed in SYSTEM_PROMPT
