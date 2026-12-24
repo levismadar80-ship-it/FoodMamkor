@@ -25,7 +25,8 @@ import Pressable from "@/components/ui/Pressable";
  *           so the copy says «אומרים בקופה» and stops there.
  * Related:  app/[locale]/rescue/[offerId]/RescueOfferAction.jsx (the bag page
  *           reserves, then renders this; MEH-3586)
- * History:  MEH-3897 (the business's «סמן כשולם»: `order.paid_at` swaps the
+ * History:  MEH-4467 (`order.prepay_timing`: a paid deposit keeps its balance) ·
+ *           MEH-3897 (the business's «סמן כשולם»: `order.paid_at` swaps the
  *           pay button for «בית העסק אישר…» and the price for «שולם מראש») ·
  *           MEH-2648 (creation) · MEH-2737 (cancel asks first; past the
  *           cutoff the terms say it can no longer be cancelled) · MEH-3704
@@ -71,9 +72,16 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // MEH-3897: a marked order drives the price line by itself — handed, or
   // after the business removed its link — so a paid bag never falls back to
   // «לשלם בקופה». Only a deposit keeps the counter line.
-  const deposit = prepay?.timing === "deposit";
+  // MEH-4467: once marked paid, the reservation's own terms decide, not what
+  // the business asks for today.
+  const timing = (paidConfirmed && order.prepay_timing) || prepay?.timing;
+  const deposit = timing === "deposit";
   const payDeposit = (hasPrepay || paidConfirmed) && deposit;
   const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && prepay?.timing === "advance"));
+  // MEH-4467: asked to pay ahead, and the business took its link away since.
+  // She may have paid already, so the line never asks for the whole price.
+  const payRest = order.status === "reserved" && !hasPrepay && !paidConfirmed && Boolean(order.prepay_timing);
+  const priceKey = payAhead ? (paidConfirmed ? "paid_ahead" : "pay_ahead") : payDeposit ? "pay_deposit" : payRest ? "pay_rest" : "pay";
   const when = from && until
     ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
     : null;
@@ -103,7 +111,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
 
       {price !== null && (
         <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
-          {t(payAhead ? (paidConfirmed ? "confirm.paid_ahead" : "confirm.pay_ahead") : payDeposit ? "confirm.pay_deposit" : "confirm.pay", { price })}
+          {t(`confirm.${priceKey}`, { price })}
         </p>
       )}
 
@@ -127,7 +135,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
           nothing left to pay for. */}
       {paidConfirmed && (
         <p className="mt-4 font-body-sm text-sm text-primary font-semibold" data-testid="rescue-paid-confirmed">
-          {t("confirm.paid_confirmed")}
+          {t(deposit ? "confirm.paid_deposit_confirmed" : "confirm.paid_confirmed")}
         </p>
       )}
       {showPrepay && (

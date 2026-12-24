@@ -37,6 +37,7 @@ from app.services.rescue_emails import (
     israel_hhmm,
     render_reservation_email,
 )
+from app.services.rescue_reads import order_timing
 from app.utils.clock import ISRAEL_TZ
 from app.services.address_line import address_line  # MEH-3959
 
@@ -129,6 +130,7 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
         pickup_note=location.pickup_note,
         prepay=prepay_from_info(location.producer.payment_info),  # MEH-3897
         paid=order.paid_at is not None,  # MEH-3897 «סמן כשולם»
+        timing=order_timing(order, location.producer),  # MEH-4467
     )
 
 

@@ -105,6 +105,25 @@ describe("the business's order row", () => {
   });
 });
 
+describe("a deposit on the business's order row (MEH-4467)", () => {
+  const paid = { prepay_timing: "deposit", paid_at: new Date().toISOString() };
+  it("the mark is about the deposit, not the whole bag", async () => {
+    serve([order({ prepay_timing: "deposit" })]);
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-order-mark-paid")).textContent).toBe("סמנו שהמקדמה התקבלה");
+  });
+  it("a marked deposit says the balance is still to collect", async () => {
+    serve([order(paid)]);
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ המקדמה התקבלה · את היתרה גובים באיסוף");
+  });
+  it("once handed, only that the deposit arrived", async () => {
+    serve([order({ ...paid, status: "handed", handed_at: new Date().toISOString() })]);
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-order-paid")).textContent).toBe("✓ המקדמה התקבלה");
+  });
+});
+
 describe("the buyer's confirmation", () => {
   const BIT = "https://www.bitpay.co.il/app/me/ABCD-1234";
   it("before the mark: the pay button, no confirmation line", () => {
@@ -140,5 +159,25 @@ describe("the buyer's confirmation", () => {
   it("a deposit stays a deposit after the mark: the rest is still paid at the counter", () => {
     render(<RescueConfirmation order={order({ paid_at: new Date().toISOString() })} prepay={{ link: BIT, timing: "deposit" }} />);
     expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · את היתרה משלמים באיסוף");
+    expect(screen.getByTestId("rescue-paid-confirmed").textContent).toBe("בית העסק אישר שהמקדמה התקבלה");
+  });
+
+  // MEH-4467: the reservation's own terms win over the business's settings of
+  // today, and a link taken away never brings the whole price back.
+  it.each([
+    ["the link was removed", { link: null, timing: null }],
+    ["the business now takes the whole price ahead", { link: BIT, timing: "advance" }],
+  ])("a paid deposit keeps the balance when %s", (_why, prepay) => {
+    render(<RescueConfirmation order={order({ paid_at: new Date().toISOString(), prepay_timing: "deposit" })} prepay={prepay} />);
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · את היתרה משלמים באיסוף");
+    expect(screen.getByTestId("rescue-paid-confirmed").textContent).toBe("בית העסק אישר שהמקדמה התקבלה");
+  });
+  it("a bag paid in full stays paid when the business now asks for a deposit", () => {
+    render(<RescueConfirmation order={order({ paid_at: new Date().toISOString(), prepay_timing: "advance" })} prepay={{ link: BIT, timing: "deposit" }} />);
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("שולם מראש: 15\u00A0₪");
+  });
+  it.each(["advance", "deposit"])("%s, not marked, the link removed: only what is not paid yet", (prepay_timing) => {
+    render(<RescueConfirmation order={order({ prepay_timing })} prepay={{ link: null, timing: null }} />);
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · באיסוף משלמים רק מה שעוד לא שולם");
   });
 });

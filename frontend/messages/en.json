@@ -10807,6 +10807,7 @@
     "confirm": {
       "title": "Your bag is reserved",
       "paid_confirmed": "The business confirmed your payment arrived",
+      "paid_deposit_confirmed": "The business confirmed your deposit arrived",
       "say_at_counter": "Say the code at pickup",
       "pay": "Pay at pickup: {price} ₪",
       "terms": "Free cancellation until {cancel_until} · if you miss two pickups within 30 days, you cannot reserve new bags for a while",
@@ -10821,7 +10822,8 @@
       "cancel_no": "No, keep it",
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
-      "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup"
+      "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
+      "pay_rest": "Bag price: {price} ₪ · at pickup, pay only what is not paid yet"
     },
     "review": {
       "title": "How was the bag?",
@@ -10875,6 +10877,9 @@
       "code_not_found": "No active reservation with that code.",
       "mark_paid": "Mark as paid",
       "paid": "✓ Paid",
+      "mark_deposit_paid": "Mark deposit received",
+      "paid_deposit": "✓ Deposit received",
+      "paid_deposit_rest": "✓ Deposit received · collect the rest at pickup",
       "unmark_paid": "Undo mark",
       "hand_over": "Confirm handover",
       "no_show": "Didn't show",
