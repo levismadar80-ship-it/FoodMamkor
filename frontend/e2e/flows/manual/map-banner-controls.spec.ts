@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { OWN_TILE, TILE_PNG } from "./_map-shared";
 
 /**
  * Spec:  manual/map-banner-controls (MEH-2517)
@@ -47,7 +48,7 @@ async function openMap(page: Page, consented: boolean) {
       }
     });
   }
-  await page.route(/tile\.openstreetmap\.org\//, (r) => r.fulfill({ status: 204, body: "" }));
+  await page.route(OWN_TILE, (r) => r.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }));
   await page.goto("/map");
   const shell = page.getByTestId("map-mobile-shell");
   const zoomIn = shell.locator(".leaflet-control-zoom-in");
@@ -171,7 +172,7 @@ test.describe("manual › /map does not move when the page hydrates (MEH-3820)",
     test(`${vp.width}x${vp.height} banner up: the map's box is the same before and after hydration`, async ({ page, browser }) => {
       const cold = await browser.newPage({ viewport: vp });
       await cold.route(/\/_next\/static\/chunks\/.*\.js(\?|$)/, (r) => r.abort());
-      await cold.route(/tile\.openstreetmap\.org\//, (r) => r.fulfill({ status: 204, body: "" }));
+      await cold.route(OWN_TILE, (r) => r.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }));
       await cold.goto("/map");
       await expect(cold.getByTestId("cookie-banner")).toBeVisible();
       // The banner sits outside the route's Suspense boundary, so it can be up

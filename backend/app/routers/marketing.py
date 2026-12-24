@@ -21,6 +21,7 @@ from app.config import settings
 from app.utils.clock import utc_now
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
+from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
@@ -195,6 +196,7 @@ def subscribe_newsletter(
     list gets no email (grandfathered) and the same answer, so the response
     never reveals who is subscribed.
     """
+    require_human(request, "newsletter")  # MEH-4467
     email = data.email.lower().strip()
     existing = (
         db.query(NewsletterSubscriber)
@@ -284,7 +286,7 @@ def _send_newsletter_confirm(email: str) -> None:
         ),
     )
     plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
-    send_email(email, subject, plain, html=html_body)
+    send_email(email, subject, plain, html=html_body, kind="newsletter_confirm")
 
 
 def _send_newsletter_welcome(email: str) -> None:
@@ -318,7 +320,9 @@ def _send_newsletter_welcome(email: str) -> None:
         f"לבטל הרשמה: {unsubscribe_url}\n"
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
-    send_email(email, "ברוכים הבאים למהמקור", plain, html=html_body)
+    send_email(
+        email, "ברוכים הבאים למהמקור", plain, html=html_body, kind="newsletter_welcome"
+    )
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -391,6 +395,7 @@ def unsubscribe_weekly_summary(
 def submit_contact(
     request: Request, data: ContactIn, db: Session = Depends(get_db)
 ) -> dict[str, Any]:
+    require_human(request, "contact")  # MEH-4467
     # MEH-1113: unify inbound routing — every submission carries a topic
     # (None → "general"). No DB column: the Hebrew label is prepended to the
     # stored message and used in the email subject so admins can eyeball the
@@ -482,4 +487,9 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         )
         return
     body = f"שם: {msg.name}\nמייל: {msg.email}\n\n{msg.message}"
-    send_email(recipient, f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}", body)
+    send_email(
+        recipient,
+        f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
+        body,
+        kind="contact_message",
+    )

@@ -6,16 +6,15 @@ import { HeartStraight } from "@phosphor-icons/react";
 import { afterStreamSettled } from "@/lib/stream-settled";
 import { useTranslations } from "next-intl";
 import api from "./api";
-import {
-  clearPendingAction,
-  readPendingAction,
-} from "./post-login-action";
+import { humanCheck } from "./human-check"; // MEH-4467
+import { isSessionVerdict } from "./session-verdict";
 import { showToast } from "./toast";
 import {
   ensureFavoritesLoaded,
   resetFavoritesCache,
-  setFavoritedLocal,
 } from "./favorites-cache";
+import { clearGuestFavorites } from "./guest-favorites"; // MEH-4785
+import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
@@ -29,41 +28,16 @@ export class PasskeyStepRequired extends Error {
     this.name = "PasskeyStepRequired";
   }
 }
-import { CONTACT_SESSION_KEY, DRAFT_KEY } from "./register-draft"; // MEH-2915
 import {
   USER_CITY_CHANGED_EVENT,
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
-import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
+import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
+import { runSignOutCleanups } from "./sign-out-cleanup";
 
 const AuthContext = createContext(null);
-
-/**
- * Drain the post-login action queue. Runs after every successful
- * authentication path (password login, register, Google, Apple) so a
- * guest "save" tap replays exactly once. Failures are swallowed — the
- * action is best-effort, never blocking the login flow.
- */
-async function replayPostLoginAction(t) {
-  const pending = readPendingAction();
-  if (!pending) return;
-  clearPendingAction();
-  if (pending.verb === "favorite" && pending.payload) {
-    try {
-      await api.post(`/users/me/favorites/${pending.payload}`);
-      setFavoritedLocal(pending.payload, true);
-      showToast.success(t("favoriteSaved"), {
-        icon: <HeartStraight size={18} weight="fill" />,
-      });
-    } catch {
-      // Best-effort — if the API rejects we don't re-show the heart;
-      // the next mount will read the real favorite state from the
-      // cache after ensureFavoritesLoaded resolves.
-    }
-  }
-}
 
 /** MEH-3718: the bootstrap state waits for the streamed reveal, then lands in a transition. */
 const publish = (/** @type {() => void} */ update) => afterStreamSettled(() => startTransition(update));
@@ -77,6 +51,9 @@ export function AuthProvider({ children }) {
   const [authUnreachable, setAuthUnreachable] = useState(false);
   // MEH-3305: the second step's ticket, while the login page asks for a code.
   const [passkeyTicket, setPasskeyTicket] = useState(null);
+  // Goes up on every deliberate sign-out: components/ForgetOnSignOut.jsx drops
+  // the pages still in memory, with what the last person typed in them.
+  const [signOutCount, setSignOutCount] = useState(0);
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -124,8 +101,9 @@ export function AuthProvider({ children }) {
           // login page with no 401 in any log. On a transient failure the
           // token stays and `user` stays null; the next request's 401 →
           // refresh path (lib/api.js) still lets the server decide.
-          const status = err?.response?.status;
-          if (status === 401 || status === 403) {
+          // MEH-2467: a 401/403 that Vercel answered itself (a bot challenge)
+          // is not a verdict either.
+          if (isSessionVerdict(err)) {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
             clearOrderAgainHint();
@@ -199,12 +177,32 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
   }, [user]);
 
+  // MEH-4785: what she saved as a guest moves to the account. Keyed on the
+  // user, so it runs after every way of signing in and also on a later page
+  // load that finds a save left behind (a dropped request, a tap made before
+  // the session was known). Keyed on the id: a profile edit must not re-run it.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    mergeGuestFavorites(user).then(({ moved, kept }) => {
+      if (kept) {
+        showToast.error(t("favoritesNotAllMoved"), { id: "favorites-moved" });
+        return;
+      }
+      if (!moved) return;
+      showToast.success(t("favoritesMoved"), {
+        id: "favorites-moved",
+        icon: <HeartStraight size={18} weight="fill" />,
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   const afterLogin = async (me) => {
     // The previous browser hint cannot follow a newly published identity.
     clearOrderAgainHint();
     setUser(me);
     ensureFavoritesLoaded();
-    await replayPostLoginAction(t);
     return me;
   };
 
@@ -250,12 +248,13 @@ export function AuthProvider({ children }) {
     return finishSignIn(res.data);
   };
 
-  const register = async (data) => {
+  /** @param {Record<string, any>} data @param {Element | null} [host] where a tick box may appear */
+  const register = async (data, host = null) => {
     // MEH-328 Chunk D: OWASP anti-enumeration — /auth/register now
     // returns an identical ack body for new-email / password-collision /
     // oauth-collision. No access_token, no auto-login. Caller is the
     // /register page which renders the inbox-check screen on any 200.
-    const res = await api.post("/auth/register", data);
+    const res = await api.post("/auth/register", data, ...(await humanCheck("signup", host)));
     return res.data;
   };
 
@@ -288,12 +287,11 @@ export function AuthProvider({ children }) {
     await api.post("/auth/me/delete", body);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: same reasoning as logout below, and more plainly so — an
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
+    clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -305,7 +303,6 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: an unfinished registration draft belongs to the session that
     // was signing out, not to whoever uses the device next — the resume
     // banner would otherwise offer one person's fill back to another.
@@ -316,12 +313,14 @@ export function AuthProvider({ children }) {
     // sitting in front of the wizard — a token that lapsed mid-fill would eat
     // her work, which is the opposite of what the draft is for. Signing out is
     // a deliberate "I am done here"; an expiry is not.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
+    clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
+    runSignOutCleanups();
     setUser(null);
+    setSignOutCount((count) => count + 1);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});
   };
@@ -377,6 +376,7 @@ export function AuthProvider({ children }) {
         cancelPasskeyStep,
         deleteAccount,
         logout,
+        signOutCount,
         updateProfile,
         changePassword,
         refreshUser,

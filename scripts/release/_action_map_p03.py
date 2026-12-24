@@ -474,7 +474,7 @@ EXTRAS: list[Extra] = [
         "neg-verify-expired",
         "negative",
         "expired email-verify token is refused",
-        [["GET /auth/verify-email"]],
+        [["POST /auth/verify-email"]],
         window=r"\b(400|410)\b",
         body=r"(?i)expir",
     ),

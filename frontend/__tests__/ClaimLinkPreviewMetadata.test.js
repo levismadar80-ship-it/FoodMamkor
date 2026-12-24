@@ -47,8 +47,8 @@ describe("claimMetadata (MEH-3403)", () => {
   it("names the business and shows its photo for a working token", async () => {
     fetchMock.mockReturnValue(ok({ name: "מאפיית הבוקר", image: CLOUD }));
     const m = await claimMetadata(Promise.resolve({ locale: "he", token: TOKEN }));
-    expect(m.title).toEqual({ absolute: "העמוד של מאפיית הבוקר במהמקור" });
-    expect(m.openGraph.title).toBe("העמוד של מאפיית הבוקר במהמקור");
+    expect(m.title).toEqual({ absolute: "החנות של מאפיית הבוקר במהמקור" });
+    expect(m.openGraph.title).toBe("החנות של מאפיית הבוקר במהמקור");
     expect(m.openGraph.description).toBe(he.seo.claim.description);
     expect(m.openGraph.images[0].url).toBe(
       "https://res.cloudinary.com/demo/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/v1/bakery.jpg",
@@ -64,7 +64,7 @@ describe("claimMetadata (MEH-3403)", () => {
   it("uses the English title on /en", async () => {
     fetchMock.mockReturnValue(ok({ name: "Morning Bakery", image: null }));
     const m = await claimMetadata(Promise.resolve({ locale: "en", token: TOKEN }));
-    expect(m.openGraph.title).toBe("Morning Bakery's page on Mehamakor");
+    expect(m.openGraph.title).toBe("Morning Bakery's shop on Mehamakor");
   });
 
   it("falls back to the site image when the business has no photo", async () => {
@@ -83,7 +83,7 @@ describe("claimMetadata (MEH-3403)", () => {
   it("never names a non-Cloudinary host as the card image", async () => {
     fetchMock.mockReturnValue(ok({ name: "מאפיית הבוקר", image: "https://evil.example/x.jpg" }));
     const m = await claimMetadata(Promise.resolve({ locale: "he", token: TOKEN }));
-    expect(m.openGraph.title).toBe("העמוד של מאפיית הבוקר במהמקור");
+    expect(m.openGraph.title).toBe("החנות של מאפיית הבוקר במהמקור");
     expect(m.openGraph.images[0].url).toBe("/og-image.jpg");
   });
 

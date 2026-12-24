@@ -29,6 +29,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
 import { detailToMessage } from "@/lib/errors";
+import { typedDir } from "@/lib/typed-dir";
 
 /**
  * Module:   RegisterClient
@@ -117,6 +118,7 @@ function RegisterPageBody() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const formElement = e.currentTarget;
     setError("");
     setOauthError(""); // a stale Google/Apple failure must not sit over a new attempt
 
@@ -170,7 +172,7 @@ function RegisterPageBody() {
         ...form,
         terms_accepted: agreedToTerms,
         ...(claimCode && { claim_code: claimCode }),
-      });
+      }, formElement);
       // MEH-3661: the verification link brings her back here, not to "/".
       rememberReturnPath(redirectTo);
       trackEvent("consumer_signup_submitted", { method: "email", has_redirect: isReturnablePath(redirectTo) });
@@ -400,12 +402,12 @@ function RegisterPageBody() {
             autoComplete="name"
             label={t("auth.register.consumer.fields.name")}
             value={form.name}
+            dir={typedDir(form.name)}
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
             required
             invalid={nameInvalid}
             error={nameInvalid && error !== nameMessage ? nameMessage : undefined}
-            dir="rtl"
           />
           <Input
             id="register-email"
@@ -490,7 +492,7 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href="/login" data-testid="register-login-link" className="text-primary underline">
+          <Link href="/login" data-testid="register-login-link" className="tap-area text-primary underline">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>

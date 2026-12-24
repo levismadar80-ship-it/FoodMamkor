@@ -24,11 +24,12 @@ from app.allergens import ALLERGEN_CODES
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.schemas import DELIVERY_DAYS, ProducerRandomOut
+from app.services.listing_delivery_filters import MAX_CITIES_PER_QUERY
 from app.services.producer_listing import (
-    MAX_CITIES_PER_QUERY,
     catalog_default_availability_condition,
     is_business,
 )
+from app.services.producer_queries import SORT_DAILY
 
 
 def validate_listing_sort(
@@ -36,10 +37,10 @@ def validate_listing_sort(
 ) -> None:
     """The sort 422s of GET /producers; the handler calls this first."""
     # MEH-1483: validate the sort axis explicitly (the router's manual-422
-    # pattern, cf. record_contact_click). None/"newest" = default created_at
-    # DESC; "rating" = avg_rating DESC nulls-last. An unknown value 422s rather
-    # than silently falling back to newest.
-    if sort is not None and sort not in ("newest", "rating", "distance"):
+    # pattern, cf. record_contact_click). None/"daily" = the order that changes
+    # each day; "newest" = created_at DESC; "rating" = avg_rating DESC
+    # nulls-last. An unknown value 422s rather than silently falling back.
+    if sort is not None and sort not in (SORT_DAILY, "newest", "rating", "distance"):
         raise HTTPException(status_code=422, detail="ערך מיון לא חוקי")
     # MEH-1829: distance ordering has no origin without both coordinates — a
     # 422 here, not a silent fall-back to newest, so the frontend's GPS gate

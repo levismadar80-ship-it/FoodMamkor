@@ -90,12 +90,14 @@ GROUP_BUY_TEXT_FIELDS = (
 LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
 RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 POST_TEXT_FIELDS = ("body",)  # MEH-4569: an update on the business page
+FAQ_TEXT_FIELDS = ("question", "answer")  # MEH-3506: always checked as a pair
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
     "group_buy": (GROUP_BUY_TEXT_FIELDS, "group_buy_content", "group_buys"),
     "location": (LOCATION_TEXT_FIELDS, "location_content", "locations"),
     "rescue_item": (RESCUE_ITEM_TEXT_FIELDS, "rescue_item_content", "rescue_items"),
     "post": (POST_TEXT_FIELDS, "post_content", "posts"),
+    "faq": (FAQ_TEXT_FIELDS, "faq_content", "faqs"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
@@ -125,6 +127,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "product_groups": "קבוצות מוצרים",
     "rescue_items": "שקית הצלה",
     "posts": "עדכונים",
+    "faqs": "שאלות ותשובות",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -133,6 +136,8 @@ REJECTED_DETAIL = "הטקסט אינו עומד בהנחיות הקהילה של
 _VALID = {"APPROVED", "FLAGGED", "REJECTED"}
 _FIELD_NAMES = {
     "body": "עדכון מבית העסק",  # MEH-4569
+    "question": "שאלה שלקוחות שואלים",  # MEH-3506
+    "answer": "התשובה של בית העסק",
     "description": "תיאור",
     "short_description": "תיאור קצר",
     "owner_bio": "מאחורי העסק",

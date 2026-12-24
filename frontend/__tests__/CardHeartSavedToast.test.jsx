@@ -61,7 +61,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 vi.mock("@/components/LoginPromptModal", () => ({ default: () => <div role="dialog" /> }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),
   isFavorited: (id) => favCache.ids.has(id),
@@ -132,11 +131,13 @@ describe("MEH-2526 · card heart saved toast", () => {
     expect(savedToastCalls()).toHaveLength(0);
   });
 
-  it("a guest tap opens the sign-in prompt without claiming a save", () => {
+  it("a guest save is not told to turn on updates: those need an account (MEH-4785)", () => {
+    localStorage.clear();
     render(<ProducerCard producer={producer} />);
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
     expect(savedToastCalls()).toHaveLength(0);
+    expect(toastSpy).toHaveBeenCalledWith("success", HE.favorites.button.saved_toast, expect.anything());
   });
 });

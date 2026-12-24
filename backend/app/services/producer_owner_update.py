@@ -26,12 +26,12 @@ from sqlalchemy.orm import Session
 from app.services.producer_queries import business_not_found
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
-from app.schemas.schemas import ProducerUpdate
+from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
-from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
+from app.services.cuisine_filter import clear_styles_off_category  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
     alert_after_edit,
@@ -46,6 +46,7 @@ from app.services.delivery_validation import (
     ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
+from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.dietary_scope_conflict import conflict_keys  # MEH-3982
 from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
@@ -62,6 +63,7 @@ from app.services.producer_me_writes import (
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.services.customer_questions import attach_customer_questions  # MEH-4463
+from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -300,6 +302,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
         raise business_not_found()
+    data = merge_business_edit(db, producer, data, ProducerOwnerOut)  # MEH-3625
 
     # MEH-1351: snapshot approvability BEFORE mutation — the review-ready ping
     # fires only on the false→true transition of a pending producer (below).
@@ -349,6 +352,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "primary_contact_method",
         "contact_email",
         "facebook",
+        "tiktok",
         "external_order_form",
         "reservation_url",  # MEH-4564
         "top_product_name",
@@ -439,7 +443,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
         # show it only beside admin-verified kashrut, so no re-review.
         "kashrut_dairy",
-        # MEH-4368: «סגנון מטבח» (CategoriesCard, prepared-food businesses).
+        # MEH-4368: «סגנון מטבח» (CategoriesCard, cooked-food categories).
         # Closed list + max 3 in ProducerUpdate; the owner's own declaration,
         # so no re-review.
         "cuisine_styles",
@@ -659,8 +663,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
             db.add(
                 ProducerCategory(producer_id=producer.id, category_id=cid, position=pos)
             )
-        # MEH-4368: the styles describe «מוצרים מוכנים»; they go with it.
-        clear_styles_without_prepared(db, producer, category_ids)
+        # MEH-4368: the styles go with the categories that have them.
+        clear_styles_off_category(db, producer, category_ids)
 
     db.commit()
     db.refresh(producer)
@@ -742,5 +746,6 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
 
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    attach_faqs(db, producer)  # MEH-3506, before the questions that read them
     attach_customer_questions(producer)  # MEH-4463
     return producer

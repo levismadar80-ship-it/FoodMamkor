@@ -42,7 +42,7 @@ describe("PackagingStampField", () => {
     renderField({});
     expect(screen.getByLabelText("השגחה על האריזה (לא חובה)")).toBeTruthy();
     expect(screen.getByPlaceholderText("לדוגמה: בד״ץ קהילת חב״ד בת חפר")).toBeTruthy();
-    expect(screen.getByText(/נבדוק את הצילום לפני שפרטי הכשרות יופיעו במוצר/)).toBeTruthy();
+    expect(screen.getByText(/פרטי הכשרות יופיעו במוצר אחרי שנבדוק/)).toBeTruthy();
     expect(screen.getByText("העלאת צילום החותמת")).toBeTruthy();
   });
 

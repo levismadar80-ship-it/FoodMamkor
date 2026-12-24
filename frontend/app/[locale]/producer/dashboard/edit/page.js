@@ -47,7 +47,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
-// MEH-1158: per-channel glyphs feed the header previews below.
+import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
 // MEH-1408: CaretLeft — the "back to all sections" link's inline-start indicator
 // (base points inline-start in LTR; rtl:rotate-180 flips it to inline-start in RTL).
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
@@ -55,14 +55,6 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import {
   Warning,
   CaretLeft,
-  WhatsappLogo,
-  Phone,
-  InstagramLogo,
-  EnvelopeSimple,
-  Globe,
-  FacebookLogo,
-  ClipboardText,
-  CalendarCheck,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -95,6 +87,7 @@ import HoursCard from "./HoursCard";
 import PaymentInfoEditor from "./PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
+import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572
 import { isDefaultDescription } from "@/lib/producer-completeness";
 // MEH-2155: same resolution the public page runs, so the card can show the
 // live list instead of an empty state that contradicts it.
@@ -112,25 +105,13 @@ import {
   OPEN_KEY_FOR,
 } from "@/lib/dashboard-edit-anchors";
 import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
+import { FaqCard } from "./cards/FaqCard"; // MEH-3506
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
-
-// MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
-// card's header preview (icon + existing channel_* label, no new i18n).
-const CHANNEL_ICONS = {
-  whatsapp: WhatsappLogo,
-  phone: Phone,
-  instagram: InstagramLogo,
-  email: EnvelopeSimple,
-  website: Globe,
-  facebook: FacebookLogo,
-  external_order: ClipboardText,
-  reservation: CalendarCheck, // MEH-4564
-};
-
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -396,10 +377,13 @@ function EditPageInner() {
   // #location on a delivery-only profile (card not mounted) is a silent no-op.
   // Deps deliberately EXCLUDE `group` (reads groupRef instead): a group change
   // must NOT re-run this and re-resolve a stale hash — that bounced "back to
-  // all sections" straight back into the group.
+  // all sections" straight back into the group. MEH-3506: nor may a save do it
+  // (it changes `profile`): a hash is followed once, and again only on a click.
+  const followedHashRef = useRef(/** @type {string | null} */ (null));
   useEffect(() => {
     if (!profile) return;
     const applyHash = () => {
+      followedHashRef.current = window.location.hash;
       const key = ANCHOR_TO_KEY[window.location.hash.replace(/^#/, "")];
       if (!key) return;
       const g = KEY_TO_GROUP[key];
@@ -424,7 +408,7 @@ function EditPageInner() {
           ?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     };
-    applyHash();
+    if (followedHashRef.current !== window.location.hash) applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
   }, [profile, router, pathname, groupRef]);
@@ -448,15 +432,15 @@ function EditPageInner() {
 
   if (!profile) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_data")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_data")} />
     );
   }
 
   // MEH-2460: the groups this owner may see. A group outside the set stays
   // hidden even when reached by ?group= directly.
   const isOrganizer = profile.kind === "organizer";
+  // Something she wrote herself: a WhatsApp question or an answered one (MEH-3506).
+  const hasOwnQuestions = (profile.custom_questions || []).length + (profile.faqs || []).length > 0;
   const visibleGroupKeys = isOrganizer ? ORGANIZER_GROUP_KEYS : GROUP_KEYS;
   // Review #3711 F2: a group outside the visible set resolves to the HUB, not
   // to "every group hidden" — `?group=products` or an `#products` deep link
@@ -532,7 +516,7 @@ function EditPageInner() {
   const contactFilled = contactBacking
     ? Boolean((profile[contactBacking] || "").trim())
     : true;
-  const ChannelIcon = CHANNEL_ICONS[primaryMethod] || WhatsappLogo;
+  const ChannelIcon = CHANNEL_ICONS[primaryMethod] || CHANNEL_ICONS.whatsapp;
   const previews = {
     images:
       (profile.images?.length ?? 0) > 0 ? (
@@ -593,7 +577,7 @@ function EditPageInner() {
       <PreviewEmpty />
     ),
     questions:
-      (profile.custom_questions || []).length > 0 ? undefined : <PreviewEmpty />,
+      hasOwnQuestions ? undefined : <PreviewEmpty />,
   };
 
   // MEH-1408: per-card "has content" signal — the SAME profile fields the
@@ -609,7 +593,7 @@ function EditPageInner() {
       (profile.owner_bio || "").trim() || profile.owner_photo_url
     ),
     license: Boolean(licenseRaw),
-    kashrut: (profile.kashrut_badges || []).length > 0,
+    kashrut: hasLiveKashrutBadge(profile),
     delivery:
       profile.has_physical_location !== false ||
       Boolean(profile.offers_delivery) ||
@@ -623,7 +607,7 @@ function EditPageInner() {
     // eslint-disable-next-line no-restricted-syntax -- MEH-3861: client-only, see the comment above
     specialHours: upcomingSpecialCount(profile.special_hours) > 0,
     contact: contactFilled,
-    questions: (profile.custom_questions || []).length > 0,
+    questions: hasOwnQuestions,
     // MEH-2930: the locations card counts as done once the business has store
     // hours — the same test the checklist runs (lib/producer-completeness.js) —
     // read off the editor's live list, so saving hours there moves the tile.
@@ -633,15 +617,12 @@ function EditPageInner() {
   // MEH-2155: the accordion header needs the same resolution the card body
   // shows, so the collapsed summary and the open list can never disagree. Only
   // the two counts are lifted — the header renders no labels, so it needs none.
-  const questionsSummary = (() => {
-    const { items, usesCustom, customCount } = resolveProducerQuestions(profile, {
-      // MEH-2602: the visitor's area, never the business's own city.
-      deliveryQuestion: tChips("delivery_to_my_area"),
-      orderingQuestion: tChips("ordering_q"),
-      paymentQuestion: tChips("payment_q"),
-    });
-    return { usesCustom, customCount, liveCount: items.length };
-  })();
+  const liveQuestionsCount = resolveProducerQuestions(profile, {
+    // MEH-2602: the visitor's area, never the business's own city.
+    deliveryQuestion: tChips("delivery_to_my_area"),
+    orderingQuestion: tChips("ordering_q"),
+    paymentQuestion: tChips("payment_q"),
+  }).items.length;
 
   // MEH-1408: hub-tile props per group — completion "{done}/{total}", the
   // next-step dot when the next step lands in this group, and up to two of the
@@ -684,7 +665,8 @@ function EditPageInner() {
     orderWindow: t("order_window.heading"),
     specialHours: t("special_hours.heading"),
     extraHours: tExtraHours("heading"),
-    questions: t("custom_questions.heading"),
+    questions: t("custom_questions.wa_heading"),
+    faq: t("faq.heading"), // MEH-3506
     paymentInfo: t("payment_info.heading"),
     // MEH-2475 (review #3728): the organizer's city card reports dirty state;
     // without a name the banner would flag unsaved work without saying where.
@@ -694,7 +676,7 @@ function EditPageInner() {
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 
@@ -727,6 +709,7 @@ function EditPageInner() {
           // MEH-2728: under the header AND the tab bar (DashboardLayoutClient.jsx
           // now sticks the tabs at --chrome-top; ~53px stacked below sm, ~45px
           // inline from sm). top-12 sat under the header, out of sight.
+          data-top-bar="always"
           className="sticky top-[calc(var(--chrome-top,82px)+3.5rem)] sm:top-[calc(var(--chrome-top,82px)+3rem)] z-10 bg-surface border border-primary rounded-md px-4 py-2 text-sm text-text flex flex-wrap items-center gap-x-2 gap-y-1 shadow-sm"
           role="status"
           data-testid="unsaved-banner"
@@ -1201,20 +1184,17 @@ function EditPageInner() {
           </EditAccordionCard>
         )}
 
-        {/* ⑦ MEH-210 Phase 2 — custom WhatsApp question chips */}
+        {/* ⑦ «שאלות נפוצות»: her own questions and answers (MEH-3506), then the
+            WhatsApp questions (MEH-210 Phase 2). */}
         <EditAccordionCard
           anchorId="questions"
-          title={t("custom_questions.heading")}
+          title={tChips("common_questions")}
           // MEH-2155: the summary used to read "עוד אין שאלות מותאמות" while
           // the public page was serving a full set of category defaults —
           // literally true about the custom field, and false about the page the
-          // card claims to describe. With no custom questions it now counts the
-          // items the page is ACTUALLY showing.
-          summary={
-            questionsSummary.usesCustom
-              ? tAcc("questions_summary", { count: questionsSummary.customCount })
-              : tAcc("questions_summary_defaults", { count: questionsSummary.liveCount })
-          }
+          // card claims to describe. It counts the items the page is ACTUALLY
+          // showing, whatever their kind (MEH-3506).
+          summary={tAcc("questions_summary", { count: liveQuestionsCount })}
           preview={previews.questions}
           open={openKey === "questions"}
           onToggle={() => toggleKey("questions")}
@@ -1224,7 +1204,19 @@ function EditPageInner() {
             onSave={(q) => setProfile((p) => p ? { ...p, custom_questions: q } : p)}
             reportDirty={reportDirty}
             primaryMethod={liveContactMethod}
-          />
+          >
+            {/* An organizer (T10) has no business page to answer questions on. */}
+            {!isOrganizer && (
+              <FaqCard
+                profile={profile}
+                onChange={(update) => setProfile((p) => (p ? { ...p, faqs: update(p.faqs || []) } : p))}
+                onTopicAnswered={(topic) => setProfile((p) => (p ? { ...p, unanswered_topics: (p.unanswered_topics || []).filter((row) => row.topic !== topic) } : p))}
+                onStillRight={(id) => setProfile((p) => (p ? { ...p, stale_faq_ids: (p.stale_faq_ids || []).filter((x) => x !== id) } : p))}
+                reportDirty={reportDirty}
+                active={openKey === "questions"}
+              />
+            )}
+          </CustomQuestionsCard>
         </EditAccordionCard>
 
         {/* MEH-3035 chunk 2 — how customers pay. Opt-in, like the order window:
@@ -1276,9 +1268,9 @@ function EditPageInner() {
           title={tAcc("hub_trust_card")}
           summary={[
             licenseSummary || t("license.summary_empty"),
-            (profile.kashrut_badges || []).length
+            hasLiveKashrutBadge(profile)
               ? tAcc("kashrut_has")
-              : tAcc("kashrut_none"),
+              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
           ].join(" · ")}
           preview={previews.license}
           recommended={licenseMissingForProfile(profile)}

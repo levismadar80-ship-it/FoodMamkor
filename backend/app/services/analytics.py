@@ -42,6 +42,7 @@ from sqlalchemy import and_, case, ColumnElement, distinct, func, tuple_
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.models.utc_datetime import market_wall_clock
 from app.config import settings
 from app.models import (
     ContactClick,
@@ -63,14 +64,14 @@ logger = logging.getLogger(__name__)
 
 
 def israel_day_of(time_col: Any) -> Function[Any]:
-    """The Israel calendar day a naive-UTC timestamp column falls in.
+    """The Israel calendar day an instant column falls in.
 
-    `created_at` is stored naive-UTC, so this needs the double `timezone()`:
-    label it UTC first, then convert. Israel is UTC+2/+3, so a plain
-    `func.date()` would bucket the 21:00–24:00 Israel window into the
-    previous day for a third of the year.
+    `market_wall_clock` converts by the column's own type (naive UTC or
+    timestamptz). Israel is UTC+2/+3, so a plain `func.date()` would bucket
+    the 21:00–24:00 Israel window into the previous day for a third of the
+    year.
     """
-    return func.date(func.timezone(MARKET.time_zone, func.timezone("UTC", time_col)))
+    return func.date(market_wall_clock(time_col, MARKET.time_zone))
 
 
 def unique_views_count(

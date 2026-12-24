@@ -33,7 +33,7 @@ import { useEventLinks } from "@/lib/preview-mode";
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
 //   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
-const EVENTS_PREVIEW = 3;
+const EVENTS_PREVIEW = 2;
 // MEH-2827 PR 7 (board FinalGroupBuyFlow, Sapir 08/11): two group buys, the
 // rest behind the same show-all text button the events use. Order unchanged.
 const GROUP_BUYS_PREVIEW = 2;
@@ -42,6 +42,7 @@ const GROUP_BUYS_PREVIEW = 2;
 // (MEH-3585 — the bag card uses it too); re-exported for the group-buy page.
 export { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/components/ui/SeedProgressMark";
 import { GroupBuyProgressMark } from "@/components/ui/SeedProgressMark";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 const noT = () => "";
 
@@ -90,7 +91,7 @@ function GroupBuyRow({ gb }) {
       lines={
         <>
           {gb.product_name && (
-            <p className="text-sm text-fg-muted" data-testid="group-buy-product-name">{gb.product_name}</p>
+            <p className="text-sm text-fg-muted" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>{gb.product_name}</p>
           )}
           {/* MEH-3585: where / how the goods arrive — the first thing a member
               needs before joining, and the bag card beside it shows its address.

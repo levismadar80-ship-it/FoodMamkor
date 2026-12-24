@@ -98,9 +98,9 @@ def test_the_verify_link_from_register_works_and_is_not_stored(client, db):
     user = db.query(User).filter(User.email == "verify1@example.com").one()
     assert user.email_verify_token == one_time_secret.token_hash(token)
 
-    r = client.get(f"/auth/verify-email?token={user.email_verify_token}")
+    r = client.post("/auth/verify-email", json={"token": user.email_verify_token})
     assert r.status_code == 404  # the hash is not a link
-    r = client.get(f"/auth/verify-email?token={token}")
+    r = client.post("/auth/verify-email", json={"token": token})
     assert r.status_code == 200, r.text
     db.refresh(user)
     assert user.email_verified is True
@@ -243,6 +243,8 @@ SECRET_COLUMNS = {
     "link from the lead row",
     "home_product_whatsapp_clicks.rating_token": "readable: retired feature, "
     "no writer; goes with the home_products drop",
+    "favorite_share_links.token": "readable: the user copies the same link "
+    "again later; it opens public business cards and names nobody (MEH-4783)",
     "group_buy_commits.pickup_code": "readable: shown to the buyer and the "
     "business at pickup",
     "product_orders.pickup_code": "readable: shown to the buyer and the business",

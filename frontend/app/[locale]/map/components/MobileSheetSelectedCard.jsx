@@ -8,6 +8,8 @@ import Pressable from "@/components/ui/Pressable";
 import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
 import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
+import { useCityLabel } from "@/lib/place-names-context";
+import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -47,6 +49,7 @@ export default function MobileSheetSelectedCard({
   onHeight,
 }) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   const rootRef = useRef(null);
 
   // MEH-0000: Escape closes the card. It lives HERE and not in MapClient
@@ -101,7 +104,7 @@ export default function MobileSheetSelectedCard({
   // MEH-1412 (MEH-1388 chunk 3): business name (in the card) + the CLICKED
   // location's label. Only shows when the tapped marker carried a label
   // (pickup / market_stand / named branch).
-  const locationLabel = selectedLocation?.label;
+  const locationLabel = cityLabel(selectedLocation?.label);
 
   // The compact card is always `active` here, so a tap on it navigates to the
   // profile. Pin re-tap does NOT deselect (useMapSync.handleMarkerClick always
@@ -155,7 +158,12 @@ export default function MobileSheetSelectedCard({
           producer={selectedProducer}
           location={selectedLocation}
           lead={<MapPickedCardActions producer={selectedProducer} part="contact" />}
-          actions={<MapPickedCardActions producer={selectedProducer} part="save" />}
+          actions={
+            <>
+              <VisitRouteTile producer={selectedProducer} location={selectedLocation} />
+              <MapPickedCardActions producer={selectedProducer} part="save" />
+            </>
+          }
         />
         {/* MEH-3824: the bag today, when there is one (price, window, link). */}
         <div className="empty:hidden px-2 pb-2">

@@ -317,6 +317,8 @@ class TestAdminOverview:
             "over_threshold",
             "months_over_in_a_row",
             "would_pay_agorot",
+            "billing_state",
+            "notice_ends_on",
         }
         mine = billing_summary.summarize(db, producer.id, NOV)
         assert (mine["bookings"], mine["value_agorot"]) == (4, 31500)

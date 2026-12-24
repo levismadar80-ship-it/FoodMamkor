@@ -39,6 +39,7 @@ from app.routers.menu_import import read_uploads
 from app.schemas.menu_import import MenuReadOut
 from app.schemas.signup_import import SignupScanIn, SignupScanOut
 from app.services import ai_budget
+from app.services.human_check import require_human  # MEH-4467
 from app.services.menu_reader import read_menu
 from app.services.site_scan import scan_site
 from app.services.store_products import products_for
@@ -100,6 +101,7 @@ async def scan_for_signup(
     request: Request,  # required by slowapi
     body: SignupScanIn,
 ) -> SignupScanOut:
+    await asyncio.to_thread(require_human, request, "signup_import")
     _require_consent(body.owner_confirmed, "link", body.url)
     # The fetch is blocking and can take seconds: off the event loop.
     out = await asyncio.to_thread(_scan_site_for_signup, body.url)
@@ -124,6 +126,7 @@ async def read_for_signup(
     # MEH-4590: a closed list, never a URL — the screenshots are the only input.
     source: Literal["wolt"] | None = Form(None),
 ) -> MenuReadOut:
+    await asyncio.to_thread(require_human, request, "signup_import")
     _require_consent(owner_confirmed, source or "menu", f"{len(files)} files")
     payload = await read_uploads(files, _TOO_BIG)
     if not ai_budget.allow_share("signup-menu", SIGNUP_MENU_READS_PER_DAY):

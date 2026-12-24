@@ -6,6 +6,7 @@ import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import SavedCityPlace, { savedCityOffer } from "@/components/SavedCityOffer";
+import { useCityLabel } from "@/lib/place-names-context";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -53,16 +54,18 @@ const WIDE_SEARCH_CLASS =
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
- *   searchDisabled?: boolean, wide?: boolean,
+ *   wide?: boolean,
  *   savedCity?: import("@/components/SavedCityOffer").SavedCity,
  * }} props
  * savedCity: the city of an earlier visit, offered as «חיפה?» while no place is
  *   chosen; one tap applies it (components/SavedCityOffer.jsx).
+ * Both buttons carry data-replay-tap: a tap before React runs is kept
+ * (lib/prehydration-tap-inline.js), so neither is disabled until then.
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
-  toolbar, reserveFilter = false, filterTestId, searchDisabled = false, wide = false, savedCity,
+  toolbar, reserveFilter = false, filterTestId, wide = false, savedCity,
 }) {
   const t = useTranslations();
   // One empty label on every page and both widths (review 15/12: the phone
@@ -70,14 +73,16 @@ export default function DiscoverySearchBar({
   // אליי», or nothing; the empty state is decided here only.
   const empty = t("home.location.choose_locality");
   const { offered, pending } = savedCityOffer(savedCity, locationLabel);
+  const cityLabel = useCityLabel();
+  const offeredName = offered ? cityLabel(offered) : null;
   const place = locationLabel || empty;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
     <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
       data-mobile-discovery-cluster="">
       {showLocation && (
-        <Pressable type="button" aria-haspopup={offered ? undefined : "dialog"} data-testid={locationTestId}
-          aria-label={offered ? t("modals.location.use_saved_city", { city: offered }) : placeName}
+        <Pressable type="button" data-replay-tap="" aria-haspopup={offered ? undefined : "dialog"} data-testid={locationTestId}
+          aria-label={offered ? t("modals.location.use_saved_city", { city: offeredName }) : placeName}
           onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true });
             if (offered) savedCity?.onPick(offered);
@@ -86,18 +91,16 @@ export default function DiscoverySearchBar({
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
-          <SavedCityPlace place={place} offered={offered} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
+          <SavedCityPlace place={place} offered={offeredName} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
         </Pressable>
       )}
       <Pressable
+        data-replay-tap=""
         onClick={(event) => onSearch(event.currentTarget)}
         aria-label={searchAriaLabel || undefined}
         aria-haspopup="dialog"
         className={`flex h-11 flex-1 ${wide ? WIDE_SEARCH_CLASS : COMPACT_SEARCH_CLASS}`}
         data-testid={searchTestId}
-        // MEH-4710: the server draws the button before its handler exists;
-        // a tap then would do nothing, so it stays disabled until hydration.
-        disabled={searchDisabled}
       >
         <SearchPillContent label={searchLabel} quiet={!wide} iconEnd={wide} context={searchContext} />
       </Pressable>

@@ -609,6 +609,34 @@ def _normalize_instagram(value: str | None) -> str | None:
     return stripped or None
 
 
+# MEH-4564: a TikTok page, typed as a handle or pasted as any TikTok link. One
+# address is stored, so the page can use it as it is. A short link the app's
+# «copy link» gives (vm. / vt. / tiktok.com/t/…) holds no name, so it is kept.
+_TIKTOK_PAGE_RE = re.compile(
+    r"^(?:https?://)?(?:www\.|m\.)?tiktok\.com/@([\w.]{1,30})(?:[/?#].*)?$",
+    re.IGNORECASE | re.ASCII,
+)
+_TIKTOK_SHORT_RE = re.compile(
+    r"^(?:https?://)?((?:vm|vt)\.tiktok\.com/\w{1,40}|(?:www\.)?tiktok\.com/t/\w{1,40})/?(?:[?#].*)?$",
+    re.IGNORECASE | re.ASCII,
+)
+# Without «@» a dot reads as a site address (hasade.co.il), not a handle.
+_TIKTOK_HANDLE_RE = re.compile(r"^(?:@([\w.]{1,30})|(\w{1,30}))$", re.ASCII)
+
+
+def _tiktok_validator(value: str | None) -> str | None:
+    stripped = (value or "").strip()
+    if not stripped:
+        return None
+    short = _TIKTOK_SHORT_RE.match(stripped)
+    if short:
+        return f"https://{short.group(1)}/"
+    page = _TIKTOK_PAGE_RE.match(stripped) or _TIKTOK_HANDLE_RE.match(stripped)
+    if not page:
+        raise ValueError("כתבו את שם המשתמש בטיקטוק, או הדביקו קישור לעמוד הטיקטוק")
+    return f"https://www.tiktok.com/@{next(g for g in page.groups() if g)}"
+
+
 def _url_scheme_validator(value: str | None) -> str | None:
     # MEH-1626 chunk 3 (item 3): empty/whitespace now normalises to None, not
     # "". The old "" return existed only so a cleared dashboard field would not
@@ -985,12 +1013,11 @@ MAX_PRODUCER_CATEGORIES = 5  # MEH-2925: 3 → 5 (Sapir, D5a 11/11)
 # MEH-1577: upper bound for producers.delivery_fee / free_delivery_above.
 # Both are Postgres INTEGER (max 2147483647), and without a ceiling a larger
 # value clears the Pydantic layer and raises NumericValueOutOfRange at flush —
-# a 500 on a path whose whole design (no DB CHECK, see migration c7e2a4b91f38)
-# is to return a clean 422 instead. ₪1,000,000 is orders of magnitude above any
-# real delivery fee or free-delivery threshold, so it blocks the overflow AND
-# catches an extra-zero typo, while staying a product cap rather than a
-# storage-limit leak. Same posture as MAX_PRODUCER_CATEGORIES above: Pydantic
-# layer only, no DB CHECK.
+# a 500 on a path whose whole design is to return a clean 422 instead.
+# ₪1,000,000 is orders of magnitude above any real delivery fee or free-delivery
+# threshold, so it blocks the overflow AND catches an extra-zero typo, while
+# staying a product cap rather than a storage-limit leak. The DB CHECK of
+# MEH-4467 behind it refuses negatives and has no ceiling.
 MAX_DELIVERY_MONEY = 1_000_000
 
 
@@ -1206,6 +1233,7 @@ from app.schemas.registration import (  # noqa: E402
     ProducerRegistrationResponse as ProducerRegistrationResponse,
     RegisterAck as RegisterAck,
     ResetPasswordRequest as ResetPasswordRequest,
+    VerifyEmailRequest as VerifyEmailRequest,
     Token as Token,
     UserRegister as UserRegister,
 )
@@ -1245,6 +1273,7 @@ from app.schemas.site import (  # noqa: E402
     NewsletterIn as NewsletterIn,
     NewsletterConfirmIn as NewsletterConfirmIn,
     NewsletterUnsubscribeIn as NewsletterUnsubscribeIn,
+    EmailLogListOut as EmailLogListOut,
     OutboundMessageAdminOut as OutboundMessageAdminOut,
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,

@@ -109,15 +109,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, cancelSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
     delete: vi.fn(),
   },
   toastSpy: vi.fn(),
-  enqueueSpy: vi.fn(),
-  cancelSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -138,10 +136,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
-vi.mock("@/lib/post-login-action", () => ({
-  enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
-  cancelFavoriteOnLogin: (...args) => cancelSpy(...args),
-}));
 
 vi.mock("@/components/LoginPromptModal", async () => {
   const { default: Pressable } = await import("@/components/ui/Pressable");
@@ -212,7 +206,6 @@ beforeEach(() => {
   apiMock.post.mockReset().mockResolvedValue({ data: {} });
   apiMock.delete.mockReset().mockResolvedValue({ data: {} });
   toastSpy.mockClear();
-  enqueueSpy.mockClear();
   favCache.ids = new Set();
   window.sessionStorage.clear();
   window.localStorage.clear();
@@ -977,7 +970,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     await waitFor(() => expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true"));
     authState.user = null;
     view.rerender(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId("card-heart-glyph").querySelector("[data-ink]")).toHaveAttribute("fill", "none");
   });
 
@@ -999,8 +992,7 @@ describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
-    expect(heart).not.toHaveAttribute("aria-pressed");
-    expect(heart).toHaveAttribute("aria-haspopup", "dialog");
+    expect(heart).toHaveAttribute("aria-pressed", "false");
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
@@ -1023,15 +1015,15 @@ describe("ProducerCard — heart (Phase C)", () => {
     expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "currentColor");
   });
 
-  it("guest tap opens sign-in without filling; dismissal cancels the intended save", () => {
+  it("guest tap opens sign-in without filling when the browser keeps nothing; it closes again", async () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
-    expect(heart).not.toHaveAttribute("aria-pressed");
-    expect(screen.getByRole("dialog", { name: "התחברות" })).toBeVisible();
-    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+    blocked.mockRestore();
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByRole("dialog", { name: "התחברות" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(cancelSpy).toHaveBeenCalledWith("producer-1");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

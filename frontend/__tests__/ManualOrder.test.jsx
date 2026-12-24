@@ -18,6 +18,7 @@ vi.mock("@/lib/auth-context", () => {
   return { useOptionalAuth: () => auth };
 });
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded";
@@ -102,6 +103,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(body).not.toHaveProperty("repeat_weekly");
     // The token goes to the tab in memory, never into the address bar.
     expect(push).toHaveBeenCalledWith("/producer/dashboard/orders");
+    expect(takeOrderSent("orders")).toBe(false); // the flower is the buyer's
     expect(peekAddedOrder()).toEqual({ id: ORDER, token: TOKEN });
   });
 
@@ -197,22 +199,22 @@ describe("the board after an add", () => {
   beforeEach(() => act(() => new Promise((r) => setTimeout(r, 5))));
 
   it("opens the list that holds the order just added", () => {
-    const waiting = row("0c000000-0000-4000-8000-00000000000c", "pending", "site");
+    const proposed = row("0c000000-0000-4000-8000-00000000000c", "change_proposed", "site");
     const { rerender } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
     act(() => rememberAddedOrder({ id: ORDER, token: TOKEN }));
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
     // She may move on: picking another list is not undone.
-    fireEvent.click(screen.getByTestId("orders-tab-waiting"));
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
   });
 });

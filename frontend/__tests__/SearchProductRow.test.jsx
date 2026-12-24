@@ -1,7 +1,7 @@
 // Product results on the search page (14/12/2026): the row above the
 // businesses on /producers?q=, and «הוספה» then a − n + counter on the business's saved cart.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -77,6 +77,11 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     expect(await screen.findByRole("heading", { name: T.heading })).toBeTruthy();
     expect(screen.getAllByTestId("search-product-card")).toHaveLength(1);
+    // The photo flies to the bag from this card (lib/fly-to-cart.js).
+    const flyRow = within(screen.getByTestId("search-product-card"));
+    expect(screen.getByTestId("search-product-card").dataset.cartFly).toBe("");
+    expect(flyRow.getByTestId("order-add")).toBeTruthy();
+    expect(flyRow.getByTestId("product-thumb")).toBeTruthy();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });

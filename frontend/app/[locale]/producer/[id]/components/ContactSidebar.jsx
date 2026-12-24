@@ -29,11 +29,10 @@ export default function ContactSidebar({ producer, isVacation }) {
     };
     const observer = new ResizeObserver(updateStickyFit);
     observer.observe(stack);
-    // The header and section tabs publish live offsets on the root. Their
-    // height can change without resizing either this stack or the viewport.
+    // The header publishes its live height on the root. It can change without
+    // resizing either this stack or the viewport.
     const root = document.documentElement;
-    const chromeOffsets = () =>
-      [root.style.getPropertyValue("--chrome-top"), root.style.getPropertyValue("--section-nav-h")].join("|");
+    const chromeOffsets = () => root.style.getPropertyValue("--chrome-top");
     let chrome = chromeOffsets();
     const chromeObserver = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
       const next = chromeOffsets();
@@ -54,8 +53,8 @@ export default function ContactSidebar({ producer, isVacation }) {
 
   return (
     <aside className="hidden lg:block" data-testid="contact-sidebar">
-      {/* MEH-4547: below the header and the section tab bar, which now sticks on desktop too. */}
-      <div ref={stackRef} className="lg:data-[sticky-fit]:sticky lg:top-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px)_+_16px)]">
+      {/* Below the header only: the section tabs stick in the main column, beside this card (23/12). */}
+      <div ref={stackRef} className="lg:data-[sticky-fit]:sticky lg:top-[calc(var(--chrome-top,82px)_+_16px)]">
         {/* MEH-1649: the MEH-1600 closed-state context line used to mount here,
             directly above the card. It rendered as text floating on the cream
             background, detached from the "שליחת הודעה" button it explains

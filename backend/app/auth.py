@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import math
 import secrets
@@ -7,17 +8,21 @@ from uuid import UUID
 
 import bcrypt
 import structlog
-from fastapi import BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from joserfc import jwt as jose_jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import OctKey
 from joserfc.jwt import JWTClaimsRegistry
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.models import User
+from app.models.oauth import EndedSession
+from app.sentry import capture_background_exception
 from app.services import admin_audit
 from app.utils.clock import utc_now
 
@@ -31,9 +36,24 @@ BCRYPT_ROUNDS = 12
 # DO NOT drop the [:72] or reject >72 bytes — breaks existing long-password
 # logins (MEH-2220 ruling, option א).
 BCRYPT_MAX_BYTES = 72
+# MEH-4467 (ASVS 5.0 V6.2.8): a NEW hash of a password over 72 bytes (37 Hebrew
+# letters) covers all of it. It is bcrypt over a digest, stored with this
+# prefix; a stored hash without the prefix keeps the 72-byte rule above.
+# DO NOT rehash an old row at login: only its first 72 bytes were checked, so a
+# mistyped ending would become the password.
+LONG_PASSWORD_PREFIX = "long-v1:"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 logger = structlog.get_logger(__name__)
+
+
+def _invalid_token() -> HTTPException:
+    """The one 401 for a token that is broken, expired, replaced or ended."""
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="אסימון לא תקין",
+        headers=_INVALID_TOKEN_HEADERS,
+    )
 
 
 def _bcrypt_secret(password: str) -> bytes:
@@ -45,9 +65,22 @@ def _bcrypt_secret(password: str) -> bytes:
     return secret[:BCRYPT_MAX_BYTES]
 
 
+def _long_secret(password: str) -> bytes:
+    """44 ASCII bytes that depend on every byte of the password. Base64, since
+    a raw digest can hold a NUL. Our own prefix is inside the digest, so a list
+    of plain SHA-256 password digests leaked elsewhere cannot be tried."""
+    # guard-ok: the quoted text is a fixed public label, not a credential
+    digest = hashlib.sha256(b"mehamakor-long-password:" + password.encode("utf-8"))
+    return base64.b64encode(digest.digest())
+
+
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt(rounds=BCRYPT_ROUNDS)
-    return bcrypt.hashpw(_bcrypt_secret(password), salt).decode("ascii")
+    secret = _bcrypt_secret(password)  # refuses a NUL byte, long or short
+    if len(password.encode("utf-8")) > BCRYPT_MAX_BYTES:
+        hashed = bcrypt.hashpw(_long_secret(password), salt)
+        return LONG_PASSWORD_PREFIX + hashed.decode("ascii")
+    return bcrypt.hashpw(secret, salt).decode("ascii")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
@@ -57,6 +90,9 @@ def verify_password(plain: str, hashed: str) -> bool:
     # No account-specific timing: the answer is the same for every account.
     if "\x00" in plain:
         return False
+    if hashed.startswith(LONG_PASSWORD_PREFIX):
+        stored = hashed.removeprefix(LONG_PASSWORD_PREFIX)
+        return bcrypt.checkpw(_long_secret(plain), stored.encode("ascii"))
     return bcrypt.checkpw(_bcrypt_secret(plain), hashed.encode("ascii"))
 
 
@@ -65,7 +101,10 @@ def _jwt_key() -> OctKey:
 
 
 def create_access_token(
-    user_id: UUID, token_version: int = 1, fingerprint_hash: str | None = None
+    user_id: UUID,
+    token_version: int = 1,
+    fingerprint_hash: str | None = None,
+    session_id: UUID | None = None,
 ) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
@@ -85,10 +124,15 @@ def create_access_token(
     # in get_current_user (15-min TTL window for pre-MEH-327 tokens).
     if fingerprint_hash is not None:
         payload["userFingerprint"] = fingerprint_hash
+    # MEH-4467: which sign-in session this token belongs to; a logout ends it.
+    if session_id is not None:
+        payload["sid"] = str(session_id)
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
-def create_refresh_token(user_id: UUID, token_version: int) -> str:
+def create_refresh_token(
+    user_id: UUID, token_version: int, session_id: UUID | None = None
+) -> str:
     """MEH-326: issue a 14-day refresh token. Same HS256 + JWT_SECRET_KEY
     as access tokens (one secret to rotate). Carried in an HttpOnly cookie
     set by every login/register endpoint and by /auth/refresh on rotation.
@@ -103,6 +147,8 @@ def create_refresh_token(user_id: UUID, token_version: int) -> str:
         "tv": token_version,
         "scope": "refresh",
     }
+    if session_id is not None:  # MEH-4467: see create_access_token
+        payload["sid"] = str(session_id)
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
@@ -343,11 +389,7 @@ def _validate_access_scope(claims: dict[str, Any]) -> None:
     # the deploy. This mirrors the MEH-206 fail-open pattern below.
     scope = claims.get("scope")
     if scope is not None and scope != "access":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def _check_password_change_invalidation(user: User, claims: dict[str, Any]) -> None:
@@ -377,11 +419,7 @@ def _check_token_version(user: User, claims: dict[str, Any]) -> None:
     # this column was added (no `tv` claim) are still accepted.
     tv = claims.get("tv")
     if tv is not None and tv != user.token_version:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def _check_fingerprint(request: Request, claims: dict[str, Any]) -> None:
@@ -399,11 +437,7 @@ def _check_fingerprint(request: Request, claims: dict[str, Any]) -> None:
             "[auth] fingerprint mismatch — possible token sidejacking",
             extra={"user_id": claims.get("sub"), "has_cookie": cookie_fp is not None},
         )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def get_current_user(
@@ -426,17 +460,9 @@ def get_current_user(
         JWTClaimsRegistry().validate(token_obj.claims)
         user_id = token_obj.claims.get("sub")
         if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="אסימון לא תקין",
-                headers=_INVALID_TOKEN_HEADERS,
-            )
+            raise _invalid_token()
     except JoseError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
     _validate_access_scope(token_obj.claims)
 
@@ -453,6 +479,8 @@ def get_current_user(
     _check_password_change_invalidation(user, token_obj.claims)
     _check_token_version(user, token_obj.claims)
     _check_fingerprint(request, token_obj.claims)
+    if is_ended(db, token_obj.claims):  # MEH-4467: she signed out
+        raise _invalid_token()
 
     # Feed the admin DAU chart — throttled to at most 1 write per 5 min.
     _maybe_bump_last_active(db, user)
@@ -594,3 +622,107 @@ def require_verified_producer(user: User = Depends(require_producer)) -> User:
             detail=_EMAIL_UNVERIFIED_DETAIL,
         )
     return user
+
+
+# ---------------------------------------------------------------------------
+# The refresh cookie (MEH-4467): the one place that names, writes, reads and
+# deletes it. The `__Secure-` prefix (ASVS 5.0 V3.3.1) makes a browser refuse
+# a cookie of this name from a plain-http page.
+# ---------------------------------------------------------------------------
+REFRESH_COOKIE = "__Secure-Refresh"
+# LEGACY(2027-02-28, MEH-4467): people signed in before the rename hold the
+# cookie under this name for up to 14 days after the release. Then the read
+# below, both deletes and this constant go.
+LEGACY_REFRESH_COOKIE = "refresh_token"
+
+# Path is part of a cookie's identity: a delete with another path is a no-op.
+_REFRESH_PATH = "/api/auth"
+
+
+def _delete_refresh(response: Response, name: str) -> None:
+    response.delete_cookie(
+        name, path=_REFRESH_PATH, httponly=True, secure=True, samesite="lax"
+    )
+
+
+def set_refresh_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE,
+        value=token,
+        max_age=settings.refresh_token_expire_days * 24 * 3600,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        path=_REFRESH_PATH,
+    )
+    # A browser that still holds the old name must not keep a second, older
+    # session next to the new one.
+    _delete_refresh(response, LEGACY_REFRESH_COOKIE)
+
+
+def read_refresh_cookie(request: Request) -> str | None:
+    """The new name wins; the old one is read only when the new is absent."""
+    return request.cookies.get(REFRESH_COOKIE) or request.cookies.get(
+        LEGACY_REFRESH_COOKIE
+    )
+
+
+def delete_refresh_cookie(response: Response) -> None:
+    _delete_refresh(response, REFRESH_COOKIE)
+    _delete_refresh(response, LEGACY_REFRESH_COOKIE)
+
+
+# ---------------------------------------------------------------------------
+# Ending one sign-in session on the server (MEH-4467, ASVS 5.0 V7.4.1). Every
+# use of a token asks `is_ended`: get_current_user above and the refresh route.
+# Table: models/oauth.py EndedSession; services/retention_purge.py deletes the
+# expired rows. A person's other devices are users.token_version's job.
+# ---------------------------------------------------------------------------
+def session_id_of(claims: dict[str, Any]) -> UUID | None:
+    """The token's `sid`. LEGACY(2027-02-28, MEH-4467): None is a token from
+    before sessions had an id; after this date a refresh token without one can
+    be refused (the last of them expired 14 days after the release)."""
+    sid = claims.get("sid")
+    return UUID(sid) if sid else None
+
+
+def is_ended(db: Session, claims: dict[str, Any]) -> bool:
+    sid = session_id_of(claims)
+    return (
+        sid is not None
+        and db.query(EndedSession.id).filter(EndedSession.id == sid).first() is not None
+    )
+
+
+def end_presented_session(request: Request, db: Session) -> None:
+    """End the session whose refresh cookie this request carries, if any.
+
+    The row outlives every token of the session: a copy may have been rotated
+    after the presented one, so the count starts now, not at its own `exp`, and
+    a day is added for a refresh that is running at this moment.
+
+    A failure is reported and swallowed: she still gets signed out of her
+    browser (logout), or signed in (login). Call it when the request's own
+    writes are committed: it commits, and rolls back on failure.
+    """
+    cookie = read_refresh_cookie(request)
+    claims = decode_refresh_token(cookie) if cookie else None
+    sid = session_id_of(claims) if claims else None
+    if sid is None:
+        return
+    now = utc_now()
+    try:
+        db.execute(
+            insert(EndedSession)
+            .values(
+                id=sid,
+                expires_at=now + timedelta(days=settings.refresh_token_expire_days + 1),
+                created_at=now,
+                updated_at=now,
+            )
+            .on_conflict_do_nothing(index_elements=["id"])
+        )
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        capture_background_exception(exc, task="end_presented_session")

@@ -118,7 +118,7 @@ router = APIRouter(tags=["producer-claim"])
 # wrong scope, deleted draft). Telling them apart would let anyone probe which
 # producer ids exist.
 _LINK_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר לבקש מאיתנו קישור חדש."
-_ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
+_ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 
 # MEH-2322 residual risks, accepted and written down rather than discovered:
 # - The link is a bearer credential: ANY signed-in account with a verified
@@ -348,11 +348,11 @@ _PHONE_CODE_NEEDED = api_error_detail(
 )
 _PHONE_CODE_DAILY_CAP = api_error_detail(
     "claim_phone_code_daily_cap",
-    "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
+    "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
 )
 _NO_PHONE = api_error_detail(
     "claim_no_phone",
-    "לעמוד הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
+    "לעסק הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
 )
 
 
@@ -563,7 +563,7 @@ def claim_producer(
     if user.role == "admin":
         raise HTTPException(
             status_code=403,
-            detail="מנהלת מערכת לא יכולה לקבל עמוד של בית עסק. היכנסי עם חשבון אחר.",
+            detail="חשבון ניהול לא יכול לקבל חנות של בית עסק. נכנסים עם חשבון אחר.",
         )
     if user.producer_id or user.is_producer:
         raise HTTPException(status_code=409, detail="לחשבון הזה כבר יש בית עסק רשום")
@@ -649,6 +649,7 @@ def claim_producer(
             _producer_approved_body(p_name, producer.slug),  # type: ignore[arg-type]
             html=_producer_approved_html(p_name, producer.slug),  # type: ignore[arg-type]
             test_cause=p_test,
+            kind="producer_approved",
         )
         return ProducerClaimOut(producer_id=p_id, status=producer.status)
     background_tasks.add_task(

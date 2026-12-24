@@ -46,6 +46,9 @@ import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusV
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { takeOrderSent } from "@/lib/order-sent-mark";
+import { playSaveBloom } from "@/lib/save-bloom";
+import useOrderLive from "@/lib/use-order-live";
 import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
@@ -220,12 +223,19 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const locale = useLocale();
   const router = useRouter();
   const view = statusView(order);
+  const canReview = order.status === "handed" && Boolean(order.review_url);
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
   const inFlight = useRef(false);
+  // The order was sent a moment ago, from the sheet: the logo's flower opens
+  // once over «נשלחה». Drawn over the page, so nothing here moves.
+  const dotRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
+  useEffect(() => {
+    if (takeOrderSent(order.id)) playSaveBloom(dotRef.current, { variant: "flower" });
+  }, [order.id]);
   /** @returns {Promise<boolean>} whether the action went through */
   const run = async (/** @type {(ref: object) => Promise<any>} */ action, keepOpen = false) => {
     if (inFlight.current) return false;
@@ -290,7 +300,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </div>
       </div>
       {/* MEH-4119: where the order is, in four steps. */}
-      <OrderProgress status={order.status} fulfilment={order.fulfilment} />
+      <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
@@ -366,20 +376,28 @@ export function OrderStatusView({ order, onChange, refOf }) {
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
-      {canChangeOrder(order) && !view.proposal && (
-        <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
-      )}
-      {view.cancel === "cancel" && !view.proposal && (
-        <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
+      {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
+        <div className="flex flex-wrap gap-3" data-testid="order-actions">
+          {canChangeOrder(order) && (
+            <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
+          )}
+          {view.cancel === "cancel" && (
+            <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
+          )}
+        </div>
       )}
       {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       {/* MEH-3620: the business's verified-review link, sent only once handed. */}
-      {order.status === "handed" && order.review_url && (
-        <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-          {t("write_review")}
-        </Button>
+      {(canReview || canOrderAgain(order)) && (
+        <div className="flex flex-wrap gap-3" data-testid="order-next">
+          {canReview && (
+            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+              {t("write_review")}
+            </Button>
+          )}
+          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
+        </div>
       )}
-      {canOrderAgain(order) && <OrderAgain order={order} primary={!(order.status === "handed" && order.review_url)} />}
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
       {state.changing && (
@@ -457,12 +475,33 @@ export default function OrderStatusClient({ orderId }) {
   // business read counts as answered: the block then shows nothing.
   const business = useOrderBusiness(order?.producer_id ?? null);
   const auth = /** @type {any} */ (useOptionalAuth());
-  const ready = Boolean(order) && !business.isLoading && !auth?.loading;
+  const answered = Boolean(order) && !business.isLoading && !auth?.loading;
+  // Once shown it stays: after a business read that failed, the block below
+  // asks again when it appears, SWR says «loading», and the page went back to
+  // its loader for a moment.
+  const [shownId, setShownId] = useState(/** @type {string | null} */ (null));
+  if (answered && shownId !== orderId) setShownId(orderId);
+  const ready = Boolean(order) && (answered || shownId === orderId);
+
+  // The business answered while the page is open: the page changes by itself,
+  // and a screen reader hears the new headline.
+  const [news, setNews] = useState("");
+  useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
+    if (fresh.status !== order.status) setNews(t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) }));
+    setOrder(fresh);
+  });
+
+  // Her own cancel or accept: the last news is over.
+  const showOwn = (/** @type {any} */ next) => {
+    setNews("");
+    setOrder(next);
+  };
 
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
       <PageTitle kind="tool">{t("title")}</PageTitle>
+      <p role="status" className="sr-only" data-testid="order-news">{news}</p>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
       {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
       {!ready && !failed && (
@@ -470,7 +509,7 @@ export default function OrderStatusClient({ orderId }) {
           <Skeleton count={2} testId="order-status-loading" />
         </div>
       )}
-      {ready && <OrderStatusView order={order} onChange={setOrder} refOf={() => /** @type {object} */ (ref.current)} />}
+      {ready && <OrderStatusView order={order} onChange={showOwn} refOf={() => /** @type {object} */ (ref.current)} />}
     </div>
   );
 }

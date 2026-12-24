@@ -77,7 +77,9 @@ def send_below_goal_emails(
         "בברכה,\nצוות מהמקור"
     )
     for to in emails:
-        send_email(to, subject, body, test_cause=test_cause)
+        send_email(
+            to, subject, body, test_cause=test_cause, kind="group_buy_below_goal"
+        )
 
 
 def notify_below_goal(

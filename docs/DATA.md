@@ -57,6 +57,7 @@
 | 33 | `saved_carts` | Refs MEH-4069: a signed-in buyer's cart at one business, mirrored from the browser (`picks` = the browser's line key → qty). One row per buyer × business (UNIQUE), at most 30 per buyer (409). An empty cart deletes it; so does an order sent since. `reminded_at` = the one reminder email went. Kept only while she has a live consent; purged 14 days after `updated_at` (`retention_purge.py`). CASCADE with the account and the business | `SavedCart` |
 | 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. CASCADE with the account | `CartReminderConsent` |
 | 35 | `producer_item_clicks_daily` | MEH-4623: how often visitors opened each product (its sheet) and each gallery photo on one business's page. One row per business × Israel day × kind (product / photo) × item; `item` is the product id or a 16-hex hash of the photo URL, never the URL. Bots, the owner and admins are not counted, and only the business's own items. Rows go with the business (CASCADE); read by the owner's insights card «מה מעניין אצלכם» | `ProducerItemClickDaily` |
+| 36 | `producer_unanswered_topics_monthly` | MEH-3506: how many times customers asked the site chat about a topic one business's page does not answer. One row per business × Israel month × topic of a closed list. Counts only: no question, visitor or time of day. Cleared for a topic when the business answers it; rows go with the business (CASCADE) | `ProducerUnansweredTopicMonthly` |
 
 > **MEH-1388 — `producer_locations` (multi-location, 2026-07-21):** moves the map from one-pin-per-business to one-marker-per-location. Columns: `id` · `producer_id` (FK CASCADE) · `kind` (`branch`\|`pickup`\|`market_stand`, CHECK) · `label` · `city` · `address` · `lat` · `lng` · `opening_hours` · `phone` · `is_primary` · `location_precision` (`exact`\|`approximate`, CHECK) · `created_at`/`updated_at`. **MEH-3512 (20/11, `a3d5f7b9c1e2`):** `pickup_days` (`varchar[]`, the `DELIVERY_DAYS` names; NULL/[] = «בתיאום», renders as before) · `order_cutoff_day` + `order_cutoff_time` (the point's own «מקבלים הזמנות עד», day and HH:MM together or neither; NULL = the business `order_window`). **MEH-3593 (21/11, `f2b4d6e8a0c3`):** `pickup_note` (`text`, «הוראות איסוף» for the point; see the MEH-3593 note below). Emitted on the public `ProducerLocationOut` and the owner `ProducerLocationOwnerOut`, written by the owner and admin location CRUD (`schemas/order_cutoff.py` → Hebrew 422). The page shows «איסוף ביום…», the cutoff and «האיסוף הבא» under the point (`components/PickupSchedule.jsx`). **Expand-Contract** (ADR-007, chunk 1 `MEH-1395`): a `primary` row is backfilled from `Producer.lat/lng/city`; the old producer columns stay as a mirror during overlap. **Serialization (chunk 2 `MEH-1402`):** `ProducerListOut.locations[]` / `ProducerDetailOut.locations[]` emit `{kind, label, city, lat, lng, is_primary, precision}` plus `opening_hours` + `phone` since MEH-1509 (public — only the street `address` is withheld per MEH-829; the owner-facing `ProducerLocationOwnerOut` on the CRUD includes it). The business page renders a pickup / market-stand row's hours and, since MEH-2477, its phone as a tap-to-call link (`DeliveryBlock.jsx` `PickupRow`). **Geo (chunk 2):** "near me" distance = `MIN(Haversine)` over a correlated scalar subquery on `producer_locations`, with a `COALESCE` fallback to the producer's own `lat/lng` during the Expand overlap — **removed in MEH-1938 chunk 5a (02/09): rows are the only source, `ProducerListOut.lat/lng` are derived from the `is_primary` row (or null), the owner `PUT /producers/me` ignores `city/lat/lng`, and `producers.lat/lng` carry a `LEGACY(…, MEH-4083)` marker ahead of the chunk-5b drop**; BOTH the list query and the count query stay `DISTINCT` on `producer.id` so a multi-location business counts as **one** result, not N (the historic `_build_base_queries` trap). A delivery-only producer that has a `pickup` location now reappears on the map (controlled reversal of the MEH-213 delivery-only filter); a zero-location delivery-only producer stays hidden. **Map (chunk 3 `MEH-1412`):** per-location markers (pickup/market_stand = a secondary outline), a pickup-layer toggle (removed from /map 13/11/2026 at Sapir's call; pickup pins always draw), a location-label tooltip, and a cluster badge that counts **unique businesses** (dedup by `producerId`), not markers. **Owner CRUD (chunk 4a `MEH-1421`):** `GET/POST/PUT/DELETE /producers/me/locations` (see the API section) with an IDOR ownership 403, a single-primary invariant, and a same-city-label rule. Admin sees a read-only name/city dedup badge on `/admin/producers`; since MEH-3408 `GET /admin/producers` also returns `ProducerAdminOut.dup_name` / `dup_phone`, counted over every business in every status (`services/producer_duplicates.py`, one 2-column query), so the badge fires on a shared phone and on a twin outside the loaded filter. No PostGIS (Haversine in raw SQL, per DEPLOYMENT.md). **Town-only coordinates (MEH-2480, 28/10):** when a location is written with a `city` but no `lat/lng` — at registration (`create_primary_branch_location`) or on the owner `POST`/`PUT` — the server fills the town's seeded centre from `cities.lat/lng` (`services/city_centroid.py`, exact `name_he` first, then `city_key`) and stamps `location_precision='approximate'`. Explicit coordinates are never touched; an unknown town or a delivery-only registration (`has_physical_location=false`) still writes no row. This is how a business passes the submission gate's location requirement with no address provider at all.
 
@@ -86,6 +87,8 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
+> **MEH-3180 (2026-12-23) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» says that a business on the page-only track still pays the commission on paid bookings made through the site, product orders included, above the monthly threshold. The billing code already did this. No re-consent screen, as with v3–v6.
+>
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
 > **MEH-2080 chunk 2 (2026-10-29) — OAuth signup from /register records the consent.** `GoogleAuthRequest` / `AppleAuthRequest` gained an **optional** `terms_accepted: bool = False`. `/register` forwards its checkbox to both buttons (read when the provider answers, not at mount); `/auth/google` and `/auth/apple` stamp `terms_accepted_at` + `TERMS_VERSION` only when it is `True` — new or existing user, same as `register_producer`. An absent/`False` flag writes nothing and erases nothing, so `/login` (no checkbox) is unchanged and its new accounts stay NULL (the honest state; a sign-in-time consent banner would need new copy). Owners are covered elsewhere: Step 2 of `/register/producer` and `/producer-claim` both stamp it, so `/auth/register/producer/oauth` step-0 is deliberately left alone.
@@ -130,6 +133,8 @@
 >
 > **MEH-4443 (21/12/2026, revision `87f92b7a76b5`):** eight free-text `Text` columns also carry a database CHECK at the largest length their API schema accepts: `producer_reviews.body` 500 and `.reply` 1000, `rescue_reviews.comment` 500, `product_orders.note` and `.proposal_note` 500, `product_order_events.note` 500, `reports.reason` 500, `contact_messages.message` 5100 (5000 typed + the stored «נושא:» prefix). `char_length` counts characters, as `max_length` does. So a writer that skips the schema (a script, an import) cannot store more. The API never reaches them, so a hit is an IntegrityError (500), a bug in the new writer. Columns with an uncapped writer (opening hours, admin notes, static pages) or a composed value (delivery address) have none. `tests/test_meh4443_text_length_checks.py` holds the limits equal to the schemas.
 
+> **MEH-4467 (23/12/2026, revision `f4d8b1e6a3c9`):** a negative price, fee, order minimum or quantity, and a star rating outside 1 to 5, are refused by the database too. One CHECK per table, `ck_<table>_amounts`, on the 13 tables that had none; the exact rule is on each table's `CHECK` line in [DB_SCHEMA.md](./DB_SCHEMA.md). The schemas already refused these with a 422, except an event's `max_participants`, which now has `ge=0` (0 stays legal). `tests/test_meh4467_amount_checks.py` fails on a new amount column with no CHECK.
+
 > **MEH-1255 (2026-07-17):** delivery-exclusion mode ("משלוחים לכל הארץ חוץ מ:"). `producers.delivery_excluded_cities` (`TEXT[] NOT NULL DEFAULT '{}'`, migration `e7c4b1f95a2d`) holds the cities a nationwide-delivery producer does NOT ship to (ShipperHQ include/exclude zone model). CHECK `delivery_excluded_requires_nationwide` (`delivery_nationwide OR delivery_excluded_cities = '{}'`) keeps it empty unless nationwide — the sibling of `delivery_nationwide_xor_cities`. Schema (`ProducerUpdate`/`ProducerAdminCreate`) validators reject an exclusion list without nationwide; partial-update effective-state (list sent alone, or nationwide switched off over a stored list) is guarded in the routers (`app/services/delivery_validation.py`) so it 422s instead of a DB CHECK 500 — detail `{code: "excluded_requires_nationwide", message: "ערים מוחרגות אפשריות רק עם משלוחים לכל הארץ", params: {}}` since MEH-1943 chunk 3 (its MEH-1879 sibling: `nationwide_requires_delivery`, and since MEH-3977 `location_mode_required`); the owner DeliveryCard and admin ProducerForm resolve the code to `dashboard.producer.delivery.errors.<code>` (`lib/delivery-errors.js`, whose code list is generated from the three `*_DETAIL` dicts into `frontend/lib/server-constants.json`). **Public** — `ProducerListOut`/`ProducerDetailOut` carry `delivery_excluded_cities` so `DeliveryBlock` renders "משלוחים לכל הארץ (למעט …)". **Consumer filter:** `GET /producers?delivery_city=X` (`producer_listing.py`) switched from an inner `JOIN delivery_areas` to `EXISTS (…) OR (delivery_nationwide AND NOT X = ANY(delivery_excluded_cities))` — a nationwide producer now matches any city except its exclusions (previously nationwide producers were never returned by the city filter, their `delivery_areas` being empty by the XOR).
 
 > **MEH-1291 (2026-07-18):** producer freshness signal. `producers.updated_at` (`TIMESTAMP WITH TIME ZONE`, **nullable**, migration `a3f1c9d2e4b7`, Chunk A) is stamped by the model-level `onupdate=func.now()` (`models.py`) on every real producer UPDATE — owner edits (`producer_me.py:update_my_producer`) and admin edits (`admin.py:admin_update_producer`), both of which load the ORM object + `setattr` + `commit` (a bulk `update()` execute would skip the stamp — no such path exists on producers). **No `server_default`, NO backfill** (ADR-007 Expand-only): the column stays NULL for producers never edited since the migration, so the public "עודכן לאחרונה: {חודש שנה}" line renders nothing for them (honest signal). **Public** — `ProducerDetailOut` (Chunk B) carries `updated_at` read-only; since MEH-4455 (08/12) `ProducerListOut` carries it too (the detail inherits it), so `frontend/app/sitemap.js` emits it as `<lastmod>` on business pages — a NULL emits none. Rendered as a modest month-year footnote at the page end (`ProducerSections.jsx`, `frontend/lib/format-date.js` → he-IL/en-US).
@@ -152,8 +157,11 @@
 
 > **MEH-4478 (2026-12-10) — place features:** `producer_locations.place_features` (`varchar(30)[]`, nullable, Alembic `e7c1a5d9b3f2`, expand-only). What a visitor finds at the place, declared by the business: a closed list `app.constants.PLACE_FEATURES` (`dine_in`, `takeaway`, `outdoor_seating`, `kid_friendly`, `dogs_allowed`, `accessible_entrance`, `accessible_parking`, `accessible_restroom`), checked by `ProducerLocationCreate` / `ProducerLocationUpdate` (an unknown key is 422 in Hebrew; kept once each, in the list's order; `[]` clears). Read on `ProducerLocationOwnerOut` and on the public `ProducerLocationOut`.
 
+> **MEH-4564 follow-up (2026-12-23) — TikTok page:** `producers.tiktok` (String 200, nullable, Alembic `a5c7e1d9b3f4`, expand-only). Owner-writable on `PUT /producers/me` and admin-writable. A handle or any TikTok link is stored as `https://www.tiktok.com/@name` (a short app link is kept); anything else is a 422. Public on `ProducerDetailOut` and the organizer page. `"tiktok"` joins the `POST /producers/{id}/contact-click` methods; it is a link only, not in `CONTACT_METHODS`.
+
 > **MEH-4564 (2026-12-10) — table-booking link:** `producers.reservation_url` (String 500, nullable, Alembic `d4b8e2f6a1c3`, expand-only). Owner-writable on `PUT /producers/me` and admin-writable; http(s) only and never a Mehamakor link (same guards as `external_order_form`). Public on `ProducerDetailOut`. `"reservation"` joins `app.constants.CONTACT_METHODS` (last in the fallback order) and the `POST /producers/{id}/contact-click` methods.
 
+> **MEH-3625 (2026-12-23) — two people editing one record:** no migration, no response change. The edit routes of a business (owner and admin), product, location, event and workshop accept an optional `seen`: the values the form was opened with, as its GET sent them (at most 100 keys). Per field, under a lock (`services/edit_conflict.py`): changed only by the other editor → kept; changed by both, or two halves of one linked group (coordinates, a phone and its label, a date and its hours) → 409 `{code: "edit_conflict", message}` and nothing is saved. A body without `seen` (one-field toggles, the AI connector) saves as before. A workshop date that has started is not a change. The routes that take a whole list or object follow the same rule, compared as a unit: product variants (`PUT /products/{id}/variants`), menu groups (`PUT …/product-groups`), the bag list (`PUT /producers/me/rescue/typical-items`), recipes, static pages, the review checklist and `PUT /admin/settings` (its `seen` is a key of the body). Whether and where a business delivers (the switches, cities, zones and excluded cities) is one linked group; the fee, minimum and lead time compare on their own. Special hours ignore dates that passed and the ranges of «as usual» dates. Not covered (saved as before): one-field switches, product order (its own 409) and group-buy settings (they send only what changed).
 > **MEH-3999 (2026-11-29) — no link back to Mehamakor:** the owner `PUT /producers/me` answers 422 `{code: "own_page_link", message, params: {field}}` (Hebrew) when `website` or `external_order_form` is set to a NEW link whose host is `mehamakor.co.il` / `mehamakor.online` or a subdomain (`services/own_page_link.py`). A value already stored (compared stripped) still saves; the admin `PUT /admin/producers/{id}` is not checked. No schema change.
 > **MEH-4077 (2026-11-30) — the duplicate-business check on two more paths:** no route, schema or response change. `POST /producers` (a signed-in user creates a draft; route deleted by MEH-4139) and the owner `PUT /producers/me` now queue the same one admin email as signup and submit-for-review (`services/business_identity.py` → `queue_identity_alerts`, moments `create` / `edit`; `create` left with the route, MEH-4139). The owner's own account (`PATCH /users/me`, phone or email) counts too, since a business's identity includes its accounts. The edit looks only when the body carries a contact field (`CONTACT_FIELDS`: phone, secondary_phone, contact_email, instagram, website, facebook) and names only businesses that did not match before the save (`skip_ids`). None blocks the caller; a failed lookup is logged, rolls back only its own savepoint, and the write stands. `scripts/checks/identity-check-guard.sh` fails a new `Producer(` construction under `backend/app` that is not paired with a file running the check. Pinned by `tests/test_meh4077_identity_create_edit.py`.
 
@@ -204,6 +212,8 @@
 
 > **MEH-4222 (2026-12-03) — the store folds into «איסוף עצמי»:** `GET /producers?pickup_points=true` now matches a pickup / market-stand row **or** `_on_site_condition` (a walk-in store). With a delivery city or `near_city` the store arm is city-scoped too (`Producer.city` or the primary location's city). The `on_site` chip left home, /producers and /map; `?on_site=true` still answers for old links. The card tag reads «חנות». So `offers_pickup` is no longer the exact twin of `?pickup_points=true`: a store with no pickup row is in the filter with `offers_pickup = false` (`tests/test_meh2598_on_site_filter.py::test_pickup_also_matches_walk_in_stores`).
 
+> **MEH-4786 (2026-12-23) — site orders collected at the main address count as pickup:** `GET /producers?pickup_points=true` also matches a business that takes site orders (`site_orders_condition`) with pickup hours tied to no point (or whole-day mode with no pickup hours), no pickup point, and a main address (`store_condition.home_pickup_condition`; city-scoped like the store arm). `offers_pickup` says the same on the listing, `/users/me/favorites`, the business page and `/producers/me` (`product_order_menu.attach_home_pickup`); `pickup_points` in the payload still means "has a pickup point".
+
 > **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). **Follow-up 29/11:** the business also needs one product the order menu lists (`product_order_menu.menu_product_clause`: not a draft, orderable, priced, no alcohol unless `alcohol_licensed`), the same clause the menu route uses, so «להזמנה» never leads to a list with nothing to add. The order-menu route itself still answers on `takes_orders` alone. `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
 
 > **MEH-2109 (2026-12-13) — map pin in MCP results:** each `search_businesses` result carries `lat` / `lng` from `ProducerListOut` (the primary `producer_locations` row as the site's map shows it, so an approximate point stays on its ~1 km grid), rounded to 5 decimals, or null. The MCP Apps view pins them on its fullscreen map. `search_events` results carry the event's own `lat` / `lng`, and `search_rescue_bags` results the pickup point only when it is exact (`rescue_reads._exact_pin`, the bag page's rule; the list route's schema drops them). No migration.
@@ -218,13 +228,15 @@
 >
 > **MEH-4074 (2026-12-22) — «מתי?», every way to receive:** `GET /producers?available_on=YYYY-MM-DD` keeps the businesses a customer can receive from on that Israel date: a delivery day (for the city, on the same `delivery_areas` row), a pickup day, opening hours that weekday, or an open site-order slot (`services/available_on.py`). Each row carries `date_match`: `"day"`, or `"arrangement"` for a business that stated no day, which comes last under every sort and across pages. A business whose stated days all miss is left out, and so is one that is closed, on vacation or not open yet on that date. A business that takes site orders answers from its slots (and its store hours), not from its delivery areas. On a date past how far ahead it takes orders, it is `"arrangement"` when it hands over on that weekday. A vacation is read against the asked date, so a business that is back by then is listed. The cutoff and festival rule is `next_handover.offered_on`. A delivery filter asks about delivery only, `pickup_points` about pickup and stores only; `near_city`, `delivery_city` and `delivery_cities` scope the places. Same 422 range as `order_date`, whose own meaning (site orders only, used by the MCP tool) is unchanged. No migration.
 
-> **MEH-1645 (2026-07-27):** consumer delivery-day filter. `GET /producers?delivery_day=` accepts ONE canonical Hebrew day (`schemas.DELIVERY_DAYS` — the MEH-1644 vocabulary; anything else 422 `יום משלוח לא מוכר`). **v1 semantics:** only EXPLICIT `delivery_areas` rows with a matching day count — nationwide producers and day-less rows ("בתיאום מראש") are excluded from day filtering (integrity of "משלוח ביום X" over recall). With `delivery_city` the city+day must match on the SAME row — a single EXISTS (`producer_listing._delivery_day_condition`), which REPLACES the `_delivery_city_condition` (its nationwide OR-branch is deliberately dropped when a day is present; the MEH-1487 shared helper is untouched). Home UI: progressive-disclosure day-pill row beside the ActiveFilterChip (renders only while a city filter is active — never a primary chip), chip label "משלוח ל{city} · יום {day}", `?day=` deep-link (city-guarded: a day-only URL drops the day — invisible-filter guard), and a zero-result "הסרת סינון היום" suggestion above the region fallback.
+> **MEH-1645 (2026-07-27):** consumer delivery-day filter. `GET /producers?delivery_day=` accepts ONE canonical Hebrew day (`schemas.DELIVERY_DAYS` — the MEH-1644 vocabulary; anything else 422 `יום משלוח לא מוכר`). **v1 semantics:** only EXPLICIT `delivery_areas` rows with a matching day count — nationwide producers and day-less rows ("בתיאום מראש") are excluded from day filtering (integrity of "משלוח ביום X" over recall). With `delivery_city` the city+day must match on the SAME row — a single EXISTS (`listing_delivery_filters._delivery_day_condition`), which REPLACES the `_delivery_city_condition` (its nationwide OR-branch is deliberately dropped when a day is present; the MEH-1487 shared helper is untouched). Home UI: progressive-disclosure day-pill row beside the ActiveFilterChip (renders only while a city filter is active — never a primary chip), chip label "משלוח ל{city} · יום {day}", `?day=` deep-link (city-guarded: a day-only URL drops the day — invisible-filter guard), and a zero-result "הסרת סינון היום" suggestion above the region fallback.
 
 > **MEH-2459 (2026-10-28) — `producers.kind` (ADR-036):** `VARCHAR(20) NOT NULL DEFAULT 'producer'`, CHECK `producer_kind_values` (`producer`\|`organizer`), migration `f1a2b3c4d5e6`. An **organizer** (markets / events, sells nothing) is a `producers` row, not a new entity — `events.producer_id` is NOT NULL. One predicate, `producer_listing.is_business()` = `status='approved' AND kind='producer'`, is composed by every business surface: `GET /producers` (list, `?q=`, geo), `/producers/count` · `/cities` · `/random` · `/by-slug/{slug}` (organizer → 404) · `/producers/{id}` (public 404; owner/admin 200), `GET /search`, `GET /stats`, `cities.py`, public experiences/recipes joins, the dashboard city rank, admin stats/analytics/map pins. **Not** applied to `GET /events` / `/events/upcoming` (organizer events are the point) or the admin queue (`ProducerAdminOut.kind`, «מארגן» chip). `POST /admin/producers/{id}/grant-verified` → **409** for an organizer (never «מאומת»). Serialized as `ProducerListOut.kind`; `EventOut` gains `owner_kind` (`producer`\|`organizer`) + `owner_slug` for the event card's owner link (chunk 3).
 >
 > **MEH-2465 (2026-10-28) — existence-only gates closed:** endpoints that used to check only that the row exists now refuse or skip `kind='organizer'`: `POST /favorites/{id}` → 404, `GET /favorites` skips organizer rows; `POST /producers/{id}/reviews` → **409** «אי אפשר לכתוב ביקורת על מארגן», `GET /producers/{id}/reviews` + legacy `GET /reviews` return nothing for an organizer; `GET /producers/{id}/google-rating` → 404; `POST /reports/producer-info` → 404 (slug or id); `GET /producers/{id}/kashrut-cert/{code}` → 404 before any fetch (`servable_kashrut_certs` in `services/kashrut_cert_proxy.py` checks `kind`). Admin `total_producers`, `new_producers_this_week` and the monthly series (dashboard + `/admin/analytics`) count `kind='producer'`; since 20/12 (refs MEH-2109) the monthly series also leave out `is_test` businesses and users, while the home's totals and «this week» counts still include them; `pending_producers` and recent activity still include organizers (they are approved through the same queue).
 
 > **MEH-2952 (2026-11-11) — `producers.is_test` + `users.is_test` (MEH-2892 §C.3):** `BOOLEAN NOT NULL DEFAULT false`, migration `b8cb5480552f` (on top of `19ac967d78fb`; expand-only, no backfill, `EXPECTED_TABLES` unchanged). A seeded test business for the post-release smoke. **One rule:** `producer_listing.is_business(include_test=False)` now also requires `is_test = false`, so a test row is absent from every surface that already composed it, except its own page at by-slug (chunk 3, below) (list, `?q=`, map, count, cities, random, `/search`, `/stats`, `/cities`, group buys, experiences, recipes, favorites, follower alerts, delivery waitlist, admin business counts). Readers that keep organizers visible add the building block `not_test_producer()` instead: the events feed and `/events/upcoming`, saved events, the organizer pages, the rescue list. Gates on a loaded row use `is_business_row()`: `GET /producers/{id}` and `POST /producers/{id}/view` (404 to strangers, owner/admin still see), the experience host link. `is_live_owner_row()` (approved, not test, any `kind`) gates `GET /events/{id}` and event sign-up and is IndexNow's owner check; `indexnow.producer_urls()` / `recipe_urls()` return nothing for a test row, so no path pings one (the admin toggle / approve / reject ping without a public check). The remaining hand-written ORM checks of the form `<producer>.status ==/!= 'approved'` (or `.in_([...])`) are an inventory in the guard file, with a count and reason per file; raw SQL, `filter_by(status=...)` and other variable names are not counted. `POST /rescue/orders` refuses a test row's bag by id (404, same as a missing bag). `include_test=True` is allowlisted by file in `tests/test_meh2952_is_test_guards.py` (none in chunk 1; `routers/producers.py` from chunk 3, for by-slug). **Writers (chunk 4, 20/11):** exactly two, allowlisted by file in the same guard (`WRITERS_ALLOWED`), which still fails on any other write outside `tests/` and on any response model with an `is_test` field: the admin switch «עסק בדיקה, מוסתר מהאתר» (`routers/admin_test_business.py`, below; body key `hidden`, so the column name is in no schema) and `seed_demo_business.py --mark-test` (opt-in, **off by default**, and refused when `RAILWAY_ENVIRONMENT=staging` — the staging demo businesses stay visible for the /join clips and E2E). A failed read of the id list renders neither the switch nor the tag (unknown ≠ public). IndexNow on a flip announces the business page only; its recipe / event / experience / group-buy URLs already 404 to strangers (chunk 1) and drop at the next recrawl. **Chat tools:** `chat_db_tools` (role `mcp_reader`) filter `p.is_test IS FALSE` in all four tools; migration `c05dbc247ca1` grants that one column (`READER_COLUMNS` = the union of `a29c7a4a41e7` and `c05dbc247ca1`, pinned by `test_grant_mirror_matches_migration`). **Send layer (chunk 2):** `send_email` / `send_text` / `send_template` take `test_cause: bool = False`, and every caller whose send is caused by a business or a user passes it from the row it holds (`producer.is_test` / `user.is_test`), so a send caused by a test row is dropped with one INFO log line before any transport call — staging and production alike, no allowlist, pinned per call site in `tests/test_meh2952_send_layer.py`. **The business page (chunk 3, 21/11):** `GET /producers/by-slug/{slug}` composes `is_business(include_test=True)`, so a live test row answers everyone at its direct URL (the golden-path run's); a pending or organizer test row is still 404. `ProducerDetailOut.noindex` (bool, no column) is in **every** answer of by-slug and `GET /producers/{id}`: false for a live business, true for a test row. The page (`app/[locale]/[slug]/page.js`) then sets `robots: noindex, nofollow` and renders no JSON-LD. `GET /producers/{id}` and `POST /producers/{id}/view` keep the 404 to strangers. The sitemap needs no change: it lists `GET /producers`, which never returns a test row. The page's own resources (google-rating, reviews, kashrut-cert, contact/WhatsApp clicks, `POST /reports/producer-info`) follow the page and answer for a test row, so the golden path can walk them; sends from them are already dropped by the send layer.
+
+> **Test run of an order (2026-12-23, refs MEH-4467):** no migration. A business with `is_test = true` takes on-site orders from a signed-in admin only: `takes_orders(producer, row, buyer)` and `is_test_run()` in `services/product_order_menu.py`. `GET /producers/{id}`, `GET /producers/{id}/order-menu`, `POST /product-orders/quote`, `/phone-code`, `/product-orders` and `/custom` read the optional bearer token for it; everyone else gets the same 404 as before. `order_people()` sends that order's messages for real, its reminders included; a weekly order is refused, and a handed order writes no `billable_events` row. Lists, search, the map, by-slug and the customer MCP server are unchanged, and the order stays out of billing and the admin's site-order count.
 
 > **MEH-2513 (2026-10-28) — not-live businesses gated the same way:** a business whose `status` is not `approved` (inactive / rejected / pending / draft) is treated like a missing one on the side doors: `POST /users/me/favorites/{id}` → 404, `GET /users/me/favorites` skips it (the row is kept, so a reinstated business returns to the list), `POST /producers/{id}/reviews` → 404 «בית עסק לא נמצא», and `fire_alerts` sends nothing for it (one gate for new product / event / delivery area / recipe alerts). All three use `is_business()`. `GET /producers/{id}/reviews` is unchanged, since the owner's own page preview reads it.
 > **MEH-2460 (2026-10-28) — registering as an organizer:** `POST /auth/register/producer` accepts `kind` (`producer` default \| `organizer`). For an organizer the schema drops any `category_ids` (and skips the ≥1 rule), and writes `has_physical_location=true, offers_delivery=false, delivery_nationwide=false`, no delivery cities/areas, no license — the one shape CHECK `producer_location_mode` accepts with no delivery claim (the row is never shown as a business). `GET /auth/me` → `UserOut.producer_kind`. Submission gate (`services/submission_gate.py`): an organizer needs image + description + ≥1 active event dated today-or-later (Israel) + verified WhatsApp — codes `image` · `description` · `upcoming_event` · `phone_verified` (`ORGANIZER_SUBMISSION_REQUIREMENTS`); never product / category / location. `ProducerOwnerOut.upcoming_events_count` (filled by `GET`/`PUT /producers/me` for organizers, 0 otherwise) feeds the client mirror. An organizer row stores no `address` / `lat` / `lng` and gets no `producer_locations` row (no map point). The registration placeholder description («אכתוב אחר כך» → `auth.register.producer.default_description`) counts as missing (`DEFAULT_PRODUCER_DESCRIPTIONS`, parity-tested against `lib/producer-completeness.js`). Onboarding follow-up emails (`services/onboarding_followup.py`) select `kind='producer'` only. Edit hub: an organizer sees the profile + contact groups; a deep link or `?group=` into another group stays on the hub, and the «חובה» chips follow her gate (bio required).
@@ -293,19 +305,23 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
 > (producers) with 422. NOT NULL follows in a later revision.
 
+> **Dates on every table (MEH-4467, revision `a6d2f8b4c1e7`, 24/12/2026).** The 66 older tables
+> that lacked `created_at`, `updated_at` or both now have them (`timestamptz`, nullable, default
+> `now()`). NULL means the row is older than the column. The DDL below does not repeat them.
+
 > **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
 > foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
 > `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
 > say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
 
-> **Instants are aware UTC in code (MEH-4443 C3, code step, 15/12/2026; no migration).** Every
-> naive `timestamp` column is declared `UtcDateTime` (`backend/app/models/utc_datetime.py`): it
-> stores the same naive UTC text as before and reads back a timezone-aware UTC value.
-> `utc_now()` (`app/utils/clock.py`) is aware. Every app connection sets `timezone=UTC`
-> (`app/database.py`). The API now writes these fields with an offset
-> (`2026-12-15T17:30:00Z`), not as a bare `2026-12-15T17:30:00`. Where this file says a column
-> is "naive UTC", that is the column type, still true until the C3 migration turns the
-> columns into `timestamptz` a release later.
+> **Instants are aware UTC in code and in the database (MEH-4443 C3: code 15/12/2026, revision
+> `7c3e9a1d5b20` 23/12/2026).** Every such column is declared `UtcDateTime`
+> (`backend/app/models/utc_datetime.py`) and is `timestamptz`; it reads back a timezone-aware
+> UTC value. `utc_now()` (`app/utils/clock.py`) is aware. Every app connection sets
+> `timezone=UTC` (`app/database.py`). The API writes these fields with an offset
+> (`2026-12-15T17:30:00Z`), not as a bare `2026-12-15T17:30:00`. Where this file still says a
+> column is "naive UTC", that was its type before the revision; `docs/DB_SCHEMA.md` has the
+> type of each column today.
 
 ### Core
 
@@ -314,7 +330,7 @@ producers (
   id uuid PK,
   name, description, short_description,
   city, lat float, lng float,   -- lat/lng: LEGACY mirror of the primary producer_locations row (MEH-1938 5a: no reader, drop in 5b)
-  phone, instagram, website, whatsapp_group, facebook, external_order_form,
+  phone, instagram, website, whatsapp_group, facebook, tiktok, external_order_form,
   status: draft|pending|approved|rejected|inactive,   -- MEH-2100: draft is where every new producer starts; MEH-2124 removed pending_whatsapp
   images text[],
   plan: free|premium,
@@ -355,8 +371,8 @@ producers (
   -- a VALUE meaning "משלוח חינם" and is distinct from NULL ("not stated" → no
   -- line renders); free_delivery_above rejects 0 (a threshold every order
   -- clears says nothing). Independent: a threshold with no fee is legal.
-  -- App-validated in ProducerUpdate ONLY — no DB CHECK, so a bad payload is a
-  -- clean 422 rather than a 500. Declared on ProducerListOut (Detail inherits).
+  -- App-validated in ProducerUpdate, so a bad payload is a clean 422; the DB
+  -- CHECK ck_producers_amounts (MEH-4467) refuses negatives behind it. Declared on ProducerListOut (Detail inherits).
   delivery_fee integer nullable, free_delivery_above integer nullable,
   -- MEH-3511 (b4e6a8c0d2f3): business-wide delivery time (business days, 1..30,
   -- min ≤ max) and minimum order for delivery; NULL = not stated.
@@ -383,7 +399,7 @@ producers (
   delivery_nationwide bool, delivery_excluded_cities text[] NOT NULL default '{}',
   partner_stores text[] NOT NULL default '{}' (MEH-3977: other stores that sell its products, ≤10, CHECK producer_partner_stores_cap; satisfies producer_location_mode alone; written by POST /admin/producers, PUT /admin/producers/{id} and PUT /producers/me, names trimmed + deduped, 2–60 chars each, normalised in `backend/app/schemas/partner_stores.py`; a partial update that would leave no place, delivery or store is a 422 `location_mode_required` from `ensure_location_mode` in `backend/app/services/delivery_validation.py` (the admin form resolves it to its he/en copy; a full owner-card save that empties all three is refused earlier by the schema validator, same Hebrew sentence); public on ProducerDetailOut),
   sells_at_markets bool NOT NULL default false (MEH-4423, T9: «דוכן בשוק» — sells at a market stand; the stands are producer_locations rows kind='market_stand'; satisfies producer_location_mode alone, which is now CHECK (has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0 OR sells_at_markets), migration 654539e3d1c9; written by POST /auth/register/producer (with `market_stands`: 1–5 rows of label 2–120 chars ≥3 letters, city, optional opening_hours ≤120 — each becomes a producer_locations market_stand row at the town's centre, `approximate`, in `create_market_stand_locations`, `backend/app/services/producer_queries.py`), POST /admin/producers (with the same `market_stands`; the flag with no stand is 422, stands without the flag are dropped), PUT /admin/producers/{id} and PUT /producers/me; `ensure_location_mode` counts it only with a market_stand row behind it (a PUT that leaves the stand as the only way, with no such row, is 422 `market_stand_required`); a stand in a town with no known centre is 422 at registration and on admin create; DELETE /producers/me/locations/{id} and DELETE /admin/producers/{producer_id}/locations/{location_id} (and a PUT that re-kinds it, on either) answer 409 `last_market_stand` on the last stand of a business with no place, delivery or store; in both merges the flag follows the surviving stand rows, and the other page's stands are appended, never a replacement of its branch rows; public on ProducerDetailOut),
-  admin_notes, is_available_today bool (legacy column — no reader, no writer, in no response since MEH-2272; dropped by MEH-2273),
+  admin_notes, is_available_today bool (legacy column — not mapped by the ORM since MEH-903, only in the table; dropped by MEH-2273),
   avg_rating float, reviews_count int,
   created_at, last_active_at,
   -- MEH-51: trust ladder + kashrut
@@ -539,9 +555,11 @@ delivery_areas (id, producer_id FK, city, min_order int, delivery_day,
   -- MEH-3968: a city that resolves to NULL (no override, no business fee) is
   -- "not stated", never 0. Beside a stated city it is variance: the page top
   -- line and the card show no single fee, each row shows its own (or none).
-  -- App-validated on DeliveryAreaCreate only — no DB CHECK, same reasoning as
-  -- the producer-level pair above (bad payload → clean 422, not a 500).
+  -- App-validated on DeliveryAreaCreate (clean 422), with the DB CHECK
+  -- ck_delivery_areas_amounts behind it, like the producer-level pair above.
 favorites      (user_id FK, producer_id FK, PK(both), created_at)
+favorite_share_links (user_id PK FK users ON DELETE CASCADE, token varchar(32) UNIQUE, created_at, updated_at)
+  -- MEH-4783 (b3f7d2a9c6e1): one row while the user shares their favourites; stopping deletes it.
 
 -- producer_followers (MEH-2392) and referral_clicks (MEH-2393): dropped in
 -- e5b2d8f4a913. users.referral_code (+ ix_users_referral_code): dropped in
@@ -687,6 +705,7 @@ billable_events (
   fee_agorot bigint,              -- the NON-subscriber fee of that price list; a subscriber's reduced fee is computed at summary time. Nothing is charged in the launch phase
   price_list_version int,         -- app/pricing.py
   status: counted|voided, voided_at,
+  item_date date NULL,            -- the event's date when counted, MEH-3180 migration b7e3d9c1a5f2; no writer yet
   created_at,
   UNIQUE (kind, source_id)        -- a booking is counted once
 )
@@ -743,15 +762,40 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot}]}`. `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
+  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
+  notice button and what already happened). `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
-  `app/pricing.py` (`EXEMPT_DEALER_CEILING_AGOROT`); `alert_percent` is 0, 70 or 90.
+  `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
   most 6 months. `would_pay_agorot` is the month's stored fees for a business at
   or over the threshold and 0 under it; nothing is charged. `phase` is `launch`
   until billing is switched on. `history` is the month and the five before it,
   newest first, each as it would have been billed (shadow billing; computed on
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
+
+**Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
+`services/billing_track.py`).** Terms §11: nobody is charged before a written
+notice, `notice_days` ahead.
+- 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
+  ends_on }`. Emails the notice to the owner's verified address, once per
+  business; the day is recorded only when the mail service took the email. 409
+  while `pricing.BILLING_NOTICES_OPEN` is False (today), when it was already
+  sent, for a business that is not live, or with no verified owner email; 502
+  when the email did not leave.
+- 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
+  offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
+  `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
+  first notice has `must_choose: false`. After the last day,
+  before the daily run, `track` is already the track that applies. Read by
+  `/producer/dashboard/billing`.
+- 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
+  (20/hour, verified email) → the same shape. Only while a notice runs, and only
+  on the prices of that notice (409 otherwise). May be changed until the last
+  day; each change is confirmed by email.
+- The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
+  festival) ends the notices whose last day passed and queues reminders 14 and
+  3 days before the end.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -795,7 +839,39 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 )
 ```
 
-Its own table, not columns on `producers`: the page and the billing account are
+**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
+and state changes are written by the notice and track routes below; statements
+and adjustments have no writer yet.
+All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+same id, kept), so they outlive the business like the ledger. No card, bank
+account, email address or provider id.
+
+```sql
+billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
+  kind: start|joiner_end|price_change|unpaid,
+  about varchar(20),    -- '' | the price-list version | the month
+  sent_at NULL, ends_on date NULL,   -- both or neither
+  price_list_version
+)
+billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
+  track: monthly|yearly|commission|page_only,
+  starts_on, ends_before NULL, price_list_version,
+  chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
+)
+billing_statements (    -- UNIQUE (producer_id, month); month is a 1st (CHECK)
+  month date, status: draft|sent|due|paid|unpaid|nothing_due, price_list_version,
+  bookings, value_agorot, threshold_agorot, commission_agorot, subscription_fee_agorot,
+  adjustment_agorot, total_agorot,   -- CHECK total = commission + subscription + adjustment, never negative
+  uses_joiner_month, sent_at, dispute_until   -- CHECK: only draft / nothing_due may be unsent
+)
+billing_adjustments (   -- FK billing_statements and billable_events, both RESTRICT
+  kind: dispute|objection|refund|manual, status: open|accepted|rejected,
+  billable_event_id NULL, amount_agorot, reason, answer, answered_at
+)
+billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
+```
+
+`business_billing` is its own table, not columns on `producers`: the page and the billing account are
 separate things. No payment details, no personal data. Read only through
 `services/capabilities.py`. The state and the switch `app.pricing.BILLING_PHASE` (`launch` today; a
 code constant, not an env var). While the switch is `launch` every state is
@@ -810,8 +886,7 @@ open. Once it is `billing`, a business in `page_only` or `unpaid` gets **403**
 | product orders (MEH-3216) | none yet — the route that turns ordering on joins the list with that work |
 
 Never closed: the page, WhatsApp / link / free sign-ups, editing or running an
-item that already exists. Nothing moves a business between states yet (the
-billing stage). `tests/test_meh3180_billing_state.py` fails when a route listed
+item that already exists. `tests/test_meh3180_billing_state.py` fails when a route listed
 in `capabilities.PAID_TOOL_ROUTES` stops asking.
 
 ### Experiences (community workshops — **admin-moderated**)
@@ -914,6 +989,33 @@ producer_posts (
   -- expires_at for the retention purge (90 days after expiry).
 )
 -- favorite_alerts.notify_new_post bool NOT NULL DEFAULT true (7th alert type).
+```
+
+### Producer FAQs (questions the business answers itself — MEH-3506)
+
+```sql
+producer_faqs (
+  id uuid PK,
+  producer_id FK → producers.id ON DELETE CASCADE,
+  question text NOT NULL,            -- 1–120 chars (CHECK), markup stripped
+  answer text NOT NULL,              -- 1–500 chars (CHECK), markup stripped
+  created_at, updated_at
+  -- Index: producer_id. Cap: MAX_FAQS (10) per business, in the router.
+)
+```
+
+```sql
+-- What the site chat could not answer about one business (MEH-3506). Written
+-- by services/unanswered_topics.py, read as `unanswered_topics` on
+-- GET/PUT /producers/me (the last 3 months, most asked first). Never the question.
+producer_unanswered_topics_monthly (
+  producer_id uuid REFERENCES producers ON DELETE CASCADE,
+  month date,                                        -- first day of the Israel month
+  topic varchar(30),                                 -- a key of TOPICS, a closed list of ten
+  asked integer NOT NULL DEFAULT 0,                  -- one visitor address adds at most 1 a day
+  created_at, updated_at,
+  PRIMARY KEY (producer_id, month, topic)
+)
 ```
 
 ### Business push subscriptions (new-order Web Push — MEH-4650)
@@ -1270,6 +1372,12 @@ email_events (id uuid PK, svix_id varchar(64) UNIQUE, event_type varchar(40),
                         kind varchar(40), user_id FK→users SET NULL,
                         recipient_domain varchar(255), resend_email_id,
                         detail varchar(80), created_at)               -- MEH-3839
+email_log (id uuid PK, kind varchar(40), outcome sent|redirected|failed (CHECK),
+                        user_id FK→users SET NULL, producer_id uuid (no FK),
+                        recipient_hash varchar(64)
+                        (keyed HMAC, never the address), recipient_domain,
+                        resend_email_id, error varchar(80), resent_at,
+                        created_at, updated_at)                       -- MEH-3404
 share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
@@ -1294,6 +1402,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         status pending|active|revoked, created_at,
                         accepted_at, revoked_at;
                         UNIQUE (user_id) WHERE status='active')     -- MEH-3526
+ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
+                        created_at, updated_at)                     -- MEH-4467
 ```
 
 > **MEH-3911 — English category slugs (26/11/2026):** revision `b3d5f7a9c1e2` on `a9c3e5f7b1d2`, data only: renames the slugs of the three admin-created categories by their old slug (`kph`→`coffee`, `byshvl-lpy-hzmnh`→`cooked-to-order`, `avgvt-vkynvchym`→`cakes-desserts`; reversible, fail-loud if a target is taken). `POST /admin/categories` takes an optional `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`, max 50; a taken one is 400); the admin screen requires it, so a new category no longer falls back to a letter-by-letter transliteration. `/admin/pages/{slug}` accepts English slugs only (422 otherwise).
@@ -1389,7 +1499,7 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4233 (09/12/2026) — the orders tab in three requests, and zone hours from the dashboard:** `GET /producers/me/product-orders` takes `status` more than once (`?status=pending&status=confirmed`, any of the nine values; one value works as before) and `newest=true` (latest slot first). The owner's tab read its open orders in one paged request and its 50 latest closed ones in one more (`frontend/lib/product-orders.js` `loadOrders`), where it had sent a page per open status and a count plus a page per closed status (~15 requests on every load, against 120 a minute per IP). Since MEH-4518 `loadOrders` makes one call, `GET /producers/me/product-orders/board`; the repeatable `status` and `newest` stay on the list route. `GET` / `PUT /producers/me/order-windows` also return `delivery_zones` (the business's zone names, sorted), so the hours card offers «שעות אחרות לאזור הזה» and writes windows with `zone_name`, which until now only the API could. No migration.
 
-> **MEH-3680 (21/11/2026):** `POST /product-orders` — `code` is now optional for a logged-in buyer whose account phone is verified (`users.phone_verified`) and equals the order's `phone` in canonical form (`utils/phone.py::canonical_il_msisdn`); no code row is read or consumed for her. Everyone else, a guest included, still gets 422 (the wrong-code detail) without a valid code. From her 4th order to one phone within an hour a code is asked again, the old 3-codes-an-hour bound. A verified buyer's `code`, when sent, is ignored. `services/product_order_create.py::account_phone_verified`.
+> **MEH-3680 (21/11/2026):** `POST /product-orders` — `code` is now optional for a logged-in buyer whose account phone is verified (`users.phone_verified`) and equals the order's `phone` in canonical form (`utils/phone.py::canonical_il_msisdn`); no code row is read or consumed for her. Everyone else still gets 422 without a valid code, except a guest whose device proved the phone (MEH-3684 below). From her 4th order to one phone within an hour a code is asked again, the old 3-codes-an-hour bound. A verified buyer's `code`, when sent, is ignored. `services/product_order_create.py::account_phone_verified`.
 
 > **A phone proved by an order code stays on the account (09/12/2026):** when a logged-in buyer's order or custom request is accepted with a WhatsApp code, the account keeps that number verified: an empty `users.phone` is filled (local form, `0501234567`) and `phone_verified_at` is stamped; the same number, not yet verified, is stamped. Another number on the account is never replaced, and `whatsapp_consent_at` is never set by an order. Her next order fills the phone and asks no code (MEH-3680), and earlier guest orders to that phone join «ההזמנות שלי» (MEH-4070), as after `POST /users/me/verify-phone/confirm`. `services/user_phone_verify.py::keep_order_proved_phone`, called from `product_order_create.py::spend_code`.
 
@@ -1448,6 +1558,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > - The send (`services/product_order_slot_alerts.notify_freed`, decided by state, on the 2-minute order tick after expiry, `scheduled_job("product-orders-slot-alerts")`): rows whose time has begun are dropped; a row whose time is open again (an order cancelled, declined or expired, the cap raised) is deleted (`DELETE … RETURNING`) and one `email_outbox` row per verified buyer is owed in the same transaction (kind `slot_freed`). The email says the place is not held. Ordering off: no email, the rows stay.
 > - `services/product_order_slot_alerts.waiting_count(db, producer_id)`: buyers waiting for a full time of that business. `GET` and `PUT /producers/me/order-settings` return it as `slot_alerts_waiting` (int, default 0), shown in the orders tab's advanced settings when above 0.
 
+> **MEH-3684 — a guest's device is remembered (23/12/2026):** `POST /product-orders/phone-known` `{phone}` → `{known}` (60/min, `no-store`, 404 while the flag is off): may this browser order to this phone without a code. `POST /product-orders` and `POST /product-orders/custom` set the HttpOnly cookie `__Secure-order_phone` when a guest's code was spent, and accept a missing `code` when that cookie proves the same phone within 30 days. No schema change. Rules and risks: [SECURITY.md](./SECURITY.md) §21.
+>
 > **MEH-3263 — on-site ordering, stage 2b (14/11/2026):** the order itself, still behind `PRODUCT_ORDERS_ENABLED` (every route 404 while off). Revision `f7c1a5e9b3d2`: table `product_order_phone_codes`; seven nullable columns on `product_orders` (above); three partial UNIQUE indexes — `(producer_id, pickup_code) WHERE status IN ('confirmed','ready')`, `idempotency_key`, `status_token_hash`. **Buyer routes** (`routers/product_order_buyer.py`): `POST /product-orders/phone-code` `{producer_id, phone}` sends a six-digit WhatsApp code (template `producer_otp_v1`) only for a business that takes orders now; 3 codes an hour per phone and 500 a day site-wide, both counted in the table; 503 when WhatsApp is not configured (no code, no order). Only `HMAC-SHA256(server secret, phone:code)` is stored; 10 minutes, 5 wrong tries (each committed before the 422), single use. `POST /product-orders` `{producer_id, items[{product_id, qty}] (≤30, qty 1..99), fulfilment, slot_start, customer_name, phone, code, delivery_city?, delivery_address?, note?, age_declared, idempotency_key (UUID)}` → 201 with the buyer view plus `status_token` (shown once). A guest and a logged-in buyer take the same path; both prove the phone (since MEH-3680, except a logged-in buyer ordering to her own verified phone). **The request carries no price**: every line is priced from `products` (a range is stored at its high end and marked an estimate; a weighed product is always an estimate), `estimated_total_agorot` is goods only, and `delivery_fee_agorot` comes from the business's existing delivery facts (`delivery_areas.delivery_fee` for the city, else `producers.delivery_fee`, zeroed at `free_delivery_above`; whole shekels → agorot). Refusals: 404 business not taking orders · 422 wrong/expired/used code, alcohol without the age declaration · 403 two no-shows on the phone in 90 days · 409 three open orders on the phone, 200 open orders on the business, slot no longer offered, a product no longer orderable, below the minimum, alcohol in a night slot, city not served / no published fee, an idempotency key that belongs to another request. A retry with the same key, phone and business within 10 minutes returns the same order and the same token. Auto-confirm (business setting + per-slot cap + no estimated line) moves the order to `confirmed` as `system` and assigns a pickup code. `POST /product-orders/status`, `POST /product-orders/status/cancel`, `POST /product-orders/status/accept-change` take `{token}` or — logged in — `{order_id}` in the **body** (never the URL) and answer with `Cache-Control: no-store`; the buyer view masks the phone, omits the street address, shows `pickup_code` only while the order is `confirmed`/`ready`, and stops answering 30 days after the order closed. A buyer cancels freely while `pending`/`change_proposed`, and a `confirmed` order until `cancel_cutoff_hours` before the slot. `GET /users/me/product-orders` lists the logged-in buyer's orders (50, newest first). **Business routes** (`routers/product_order_business.py`, own business only, another's order is 404): `GET /producers/me/product-orders?status=&limit=&offset=` and `POST /producers/me/product-orders/{order_id}/confirm` `{final_total_agorot?}` (required when a line is an estimate) · `POST /producers/me/product-orders/{order_id}/decline` `{note?}` · `POST /producers/me/product-orders/{order_id}/propose-change` `{slot_start?, total_agorot?, note}` (the slot must be one of the business's own windows) · `POST /producers/me/product-orders/{order_id}/ready` · `POST /producers/me/product-orders/{order_id}/handed` `{pickup_code?}` (a wrong code is 409) · `POST /producers/me/product-orders/{order_id}/no-show` (only after the slot ended) · `POST /producers/me/product-orders/{order_id}/cancel` `{note?}` · `GET /producers/me/product-orders/customers` (MEH-3561, 30/min, `no-store`) → `{customers:[{name, phone, order_count, last_order_at}]}`: one row per phone, the newest order's name, newest buyer first, at most 2,000; declined / expired / cancelled orders and orders whose phone was erased with a deleted account do not count. The business view carries the full phone and address and never the pickup code. Every move goes through `services/product_order_state.py`; the system may now also cancel an open order, used only when a buyer deletes her account (`services/product_order_privacy.py`: open orders cancelled, name / phone / address / note / token removed from all of them, rows kept). Order creation locks the phone (advisory lock) and then the business row; the delete guard of MEH-3262 now locks the same row. Not in this stage: any message to the business or the buyer about an order, the 24-hour expiry timer, the purge of closed guest orders (moved to stage 6), any screen. **Review fixes (same PR):** `confirm` and `accept-change` answer 409 once the (proposed) slot has started, so an order can never be confirmed late and then reported as a no-show. `final_total_agorot` on confirm is accepted **only** when a line is an estimate and only up to `estimated_total_agorot` (the figure the buyer saw); a higher total, or any change to a fixed price, goes through propose-change and the buyer's acceptance (422 otherwise). `expires_at` is stored but not yet enforced: the timer that moves a stale `pending` / `change_proposed` to `expired` is stage 3. A goods total above 100,000 ₪ → 409. The proposal columns are cleared on every move out of `change_proposed`. A buyer cancelling a packed (`ready`) order gets the same 409 as past the cutoff. `POST /product-orders/phone-code` is 5/hour per IP. `GET /users/me/product-orders` deliberately has no 30-day stop: it is the account's own history; the stop applies to the guest link. **Known gaps, accepted for now:** deleting an account erases the phone from its orders, so its no-show count restarts (a keyed phone hash on no-show rows is listed for stage 6); a nationwide business accepts a delivery city that is not in the static list (the list holds ~110 cities, not every moshav; the business reads the city and can decline; the customer UI of stage 5 sends the city from the picker).
 
 > **MEH-3216 stage 5c — the price before sending:** `POST /product-orders/quote` `{producer_id, items[{product_id, qty}] (≤30), fulfilment, delivery_city? (required for a delivery)}` → `{subtotal_agorot, delivery_fee_agorot, total_agorot, has_estimate}`. The same pricing as `POST /product-orders` (`services/product_order_create.py::order_lines`, a range at its high end; the fee from `services/product_order_delivery.py::quote`) and the same Hebrew refusals for what a quote can know: 404 business not taking orders, 409 a product no longer orderable, below the minimum, above 100,000 ₪, city not served / no published fee (since MEH-4231 a city not served answers `{code: "city_not_served", message, params}`, so the sheet can list the served cities and offer pickup; `POST /product-orders` still answers the plain sentence). Writes nothing; no phone, slot or age check. 60/minute per IP, `Cache-Control: no-store`, 404 while `PRODUCT_ORDERS_ENABLED` is off.
@@ -1598,7 +1710,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > small JSON POSTs are never refused this way). The request body is read
 > before the request may run: **408** «הבקשה הגיעה לאט מדי…» after 15 s with
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
-> (declared or received). 408 / 413 close the connection.
+> (declared or received). 408 / 413 close the connection. A client that hangs
+> up before its body arrived is logged as **499** (nobody receives it).
 
 > **MEH-2109 — RFC 9457 problem documents, on request**
 > (`backend/app/problem_details.py`). A client that sends
@@ -1980,7 +2093,7 @@ POST   /auth/register            public  — consumer signup → RegisterAck {de
 > **Refs MEH-4259 — one address, any letter case (09/12/2026):** `users.email` is stored trimmed and lowercased on every write (`User._canonical_email`, `@validates`). Signup (both routes), login, password reset, the Google / Apple email fallback and the email-change duplicate check find the account with `signup_race.user_by_email`: an exact match first, then any letter case (business account first, then oldest). Old rows keep their case; no schema change, no index yet (a unique `lower(email)` index needs the existing case pairs merged first, Sapir's call). A case-only change of one's own address is no change. `is_super_admin` stays an exact match (MEH-2890).
 POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
-GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
+GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status; `is_super_admin` + `can_manage_admins` (only the SUPER_ADMIN_EMAIL account may change who is an admin). PATCH /users/me answers with the same object (`me_out`)
 POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it). MEH-4227: a first login that loses a same-email race (a password signup, or a second tab, committed first) never answers 500: the same Google id signs in as that account, anything else is the usual 409 «מייל זה כבר רשום עם סיסמה» (services/signup_race.py commit_new_oauth_user; the same for /auth/apple and /auth/register/producer/oauth)
 POST   /auth/google/code         public  — MEH-3690: {code} (≤2048) from our own Google button (GIS code client, popup) → {id_token}. Swaps the code at oauth2.googleapis.com/token with GOOGLE_CLIENT_SECRET (redirect_uri "postmessage"), then verify_google_token (aud = our client id) and email_verified must be True. Signs nobody in: the browser posts the id_token to the route it already used. 401 refused · 502 Google unreachable · 503 client id or secret unset; 10/minute (services/google_code_exchange.py)
 POST   /auth/apple               public  — Apple Sign In ID token (App Store). MEH-4227: a lost same-email race on the first login → same Apple id signs in, else 409, never 500
@@ -2168,7 +2281,7 @@ POST   /auth/owner-invite/accept                   public — 10/15 min. Body {t
 ```
 ### Order staff (`app/routers/producer_staff.py`) — MEH-3526
 
-Table `producer_staff` (migration `c6e8a0b2d4f5`, expand-only, a new table: `EXPECTED_TABLES` +1): `id` · `producer_id` (FK CASCADE) · `user_id` (FK CASCADE, NULL until accepted) · `invited_email` · `role` (`'orders'`, CHECK) · `token_hash` (sha256 hex, NULL after accept) · `expires_at` (7 days) · `invited_by` (FK SET NULL) · `status` (`pending · active · revoked`, CHECK) · `created_at` · `accepted_at` · `revoked_at`. One active membership per user (partial unique on `user_id WHERE status='active'`); one live row per (business, lower(email)). Cap 5 per business in `limits.py` (`staff`), pending invites included until they expire. The permission is read from this table on every request (`services/order_access.py` `require_order_access`), never from the JWT; it applies to the eight routes of `product_order_business.py` that list and move orders, and to nothing else. Staff see open orders and those closed in the last 7 days. `/auth/me` carries `staff_of: {producer_id, name} | null`. A pending invite the owner withdraws is deleted; removing an active member, the member leaving, or the account becoming a business owner (claim, owner invite, business registration: `services/staff_membership.py`) marks the row `revoked`; the same step deletes pending invites sent to that account's address once the address is proved (a business registration on an unverified address does it at `GET /auth/verify-email`; an owner invite that creates the account does it too; MEH-4138), and the registration upgrade banner names the team she leaves before submit.
+Table `producer_staff` (migration `c6e8a0b2d4f5`, expand-only, a new table: `EXPECTED_TABLES` +1): `id` · `producer_id` (FK CASCADE) · `user_id` (FK CASCADE, NULL until accepted) · `invited_email` · `role` (`'orders'`, CHECK) · `token_hash` (sha256 hex, NULL after accept) · `expires_at` (7 days) · `invited_by` (FK SET NULL) · `status` (`pending · active · revoked`, CHECK) · `created_at` · `accepted_at` · `revoked_at`. One active membership per user (partial unique on `user_id WHERE status='active'`); one live row per (business, lower(email)). Cap 5 per business in `limits.py` (`staff`), pending invites included until they expire. The permission is read from this table on every request (`services/order_access.py` `require_order_access`), never from the JWT; it applies to the eight routes of `product_order_business.py` that list and move orders, and to nothing else. Staff see open orders and those closed in the last 7 days. `/auth/me` carries `staff_of: {producer_id, name} | null`. A pending invite the owner withdraws is deleted; removing an active member, the member leaving, or the account becoming a business owner (claim, owner invite, business registration: `services/staff_membership.py`) marks the row `revoked`; the same step deletes pending invites sent to that account's address once the address is proved (a business registration on an unverified address does it at `/auth/verify-email`; an owner invite that creates the account does it too; MEH-4138), and the registration upgrade banner names the team she leaves before submit.
 
 ```
 GET    /producers/me/staff                       owner — the list + max_staff
@@ -2195,8 +2308,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                delivers there; located ones ordered first, non-geo mode only)
                                                MEH-3219 (B17): lat/lng are rounded to 2 decimals (~1 km) on entry, here and in
                                                GET /rescue/offers, before any distance math; the client rounds before storing too
-                                               sort: newest (default) | rating (MEH-1483). "newest"/absent → created_at DESC
-                                               (byte-identical default). "rating" → unreviewed (NULL avg or reviews_count<1) LAST, then
+                                               sort: daily (default) | newest | rating (MEH-1483). "daily"/absent → an order
+                                               that changes each Israel day, same all day and across pages, so no business
+                                               stays last (Sapir 23/12/2026); a `created_before` cursor keeps the day it began.
+                                               "newest" → created_at DESC. "rating" → unreviewed (NULL avg or reviews_count<1) LAST, then
                                                MEH-2617 Bayesian score (avg*n + 4.0*5)/(n + 5) DESC, tiebreak
                                                reviews_count DESC, then created_at DESC. Any other value → 422 "ערך מיון לא חוקי".
                                                Non-geo only (geo results always order by distance). Drives the /producers sort select.
@@ -2249,6 +2364,7 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                DetailOut — kept only on ProducerAdminOut/OwnerOut).
                                                MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
                                                MEH-4476: ?no_kashrut_certificate=true («בלי תעודת כשרות») = kashrut_none_declared_at set AND no current certificate (services/kashrut_status.py). Only true filters.
+                                               MEH-2572: every row carries has_current_kashrut (derived, no column) = the ?kosher=true answer for that business; the site counts the «כשרות מאומתת» switch from it.
                                                narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
                                                trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
                                                producers.kashrut_dairy. Any other value → 422.
@@ -2332,7 +2448,7 @@ GET    /categories                                public
 GET    /producers/me                              producer
 PUT    /producers/me                              producer — MEH-3026: no licence gate (the MEH-999 gate on newly-added license-required categories and on clearing the number is gone); without a number the business stays listed, without «מאומת». MEH-4229: `images` up to MAX_GALLERY_IMAGES (20) for every plan, 21+ → 422 Hebrew; the free-plan cap of 3 (MEH-3220) is gone. MEH-3245: a changed `phone` (compared as a normalised Israeli number) resets phone_verified=false and burns open codes; the owner re-verifies from the dashboard box.
                                                   MEH-4368: takes cuisine_styles (0–3 codes from app/cuisine_styles.py; null → [], a repeat counts
-                                                  once; a 4th or unknown code → 422). A category_ids write without «מוצרים מוכנים» clears them.
+                                                  once; a 4th or unknown code → 422). A category_ids write with neither «מוצרים מוכנים» nor «בישול לפי הזמנה» clears them.
                                                   MEH-2073: notification-only admin ping when an ALREADY-APPROVED producer changes a
                                                   sensitive field — SENSITIVE_FIELDS = {phone, vegan_scope, vegetarian_scope,
                                                   gluten_free_facility, whatsapp_group (MEH-2626)} (producer_me.py; `city` left
@@ -2506,7 +2622,7 @@ PUT    /admin/test-businesses/{producer_id}       admin       («עסק בדיק
                                                               so turning it off restores the page as it was. IndexNow: hiding pings
                                                               the URL read BEFORE the flip, showing pings it after; a non-public row
                                                               (draft, pending) is never pinged; a no-op flip pings nothing. Unknown → 404.
-GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
+GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended), billing_notice {choose_until, waiting} (MEH-3180: null unless a billing notice runs)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
 GET    /producers/me/analytics                    producer  — feature/producer-analytics (April 2026)
                                                               profile_views / search_appearances / whatsapp_clicks
                                                               as {last_7d, last_30d, total}; follower_count +
@@ -2580,7 +2696,7 @@ POST   /delivery-waitlist/unsubscribe             public    — MEH-2618 { token
 POST   /producers/{id}/contact-click              public    — 10/min, body {method} ∈ phone | instagram | website |
                                                               email | whatsapp_group (MEH-2626: the WhatsApp updates
                                                               link — contact-card bell + delivery-checker pill) |
-                                                              facebook | external_order (MEH-2999); else
+                                                              facebook | tiktok | external_order (MEH-2999); else
                                                               422. 204 + a producer_contact_clicks row (owner/admin
                                                               clicks not logged). A row with user_id satisfies the
                                                               first-review gate (reviews.py, MEH-2204).
@@ -2592,6 +2708,17 @@ POST   /producers/{id}/contact-click              public    — 10/min, body {me
 GET    /favorites                  auth
 POST   /favorites/{producer_id}    auth
 DELETE /favorites/{producer_id}    auth — MEH-3222: also deletes her FavoriteAlert row for that business (alerts need a favorite); re-favoriting starts with alerts off
+```
+
+Sharing the list with a link (`app/routers/favorites_share.py`, MEH-4783):
+
+```
+GET    /users/me/favorites-share   auth, 60/min — {token | null}; null = not shared
+POST   /users/me/favorites-share   auth, 20/hour — the caller's one link; a live one is returned as is
+DELETE /users/me/favorites-share   auth, 20/hour, 204 — deletes the row, so the link is dead for good
+GET    /shared-favorites/{token}   public, 300/min, no-store, noindex — {businesses: [ProducerListOut]}: the owner's
+                                   live saved businesses, newest first; never who the owner is. Unknown, stopped,
+                                   blocked owner: the same 404 favorites_share_not_found
 ```
 
 ### Home products — removed
@@ -2676,7 +2803,7 @@ its admin-override, so an admin still deletes (→ 200).
 ### Experiences (community workshops — `app/routers/experiences.py`)
 
 ```
-POST   /experiences/validate           public  — 30/hour, real-time Claude Haiku hint; 500/day share + site AI ceiling (MEH-4457)
+POST   /experiences/validate           signed in (MEH-4467) — 30/hour, real-time Claude Haiku hint; 500/day share + site AI ceiling (MEH-4457)
 GET    /experiences                    public  — filter: category, city. category repeats (?category=A&category=B → OR, AND with city; each value checked against EXPERIENCE_CATEGORIES, an unknown one matches nothing — MEH-2847). Only approved+upcoming+is_active (MEH-1419). Each row carries owner_image_url = the host business's first non-blank photo, or null for a host with no public business (MEH-3894; the row/card/page fallback for image_url, as events).
 GET    /experiences/count              public  — {"count": N} for the SAME set GET /experiences returns (MEH-1918). Both go through _public_listing_query, so the number can never disagree with the list. Declared BEFORE /{experience_id} or the catch-all eats it. Used to data-gate the "חוויות" nav link at >= 3. 120/min, the budget of the other nav reads (the nav reads it on every page load, and CI runs from one IP).
 GET    /group-buys/counts               public  — {"open": N, "funded": N, "fulfilled": N} for ?city= (MEH-3128). Same `_status_tab_query` as GET /group-buys, so a tab's count and its list agree. Declared before /{group_buy_id}. 60/min. /group-buys hides a status tab whose count is 0 (the selected one stays; a failed count shows every tab).
@@ -2861,11 +2988,11 @@ POST   /admin/producers/{id}/request-changes   admin — MEH-1011: feedback requ
 
 # Users
 GET    /admin/users                            admin — search · rows carry rescue_active_no_shows + rescue_blocked (MEH-3226), group_buy_active_no_shows + group_buy_blocked (MEH-3735)
-PUT    /admin/users/{id}/role                  admin. role=consumer **or role=admin** on an account with a linked business (producer_id set) → 409 (MEH-3376): an owner is never an admin, and is not demoted while the business is linked; detach the owner first.
+PUT    /admin/users/{id}/role                  admin. role=consumer **or role=admin** on an account with a linked business (producer_id set) → 409 (MEH-3376): an owner is never an admin, and is not demoted while the business is linked; detach the owner first. Only the SUPER_ADMIN_EMAIL account may call it (403 `admin_owner_only`).
 GET    /admin/audit-log                        admin — MEH-3306. ?limit (1–200, default 50) &before=<ISO created_at> [&before_id=<uuid>]. Newest first. With both, a keyset cursor on (created_at, id), so a tie on created_at at a page edge is not skipped.
                                                { items: [{ id, actor_id, actor_email, action, target_type, target_id, target_name, details, created_at }] }. actor_email is None when the account is gone. target_name is the business name when target_type is "producer" (MEH-3816), else None.
                                                The stored IP is not returned.
-POST   /admin/users/{id}/block                 admin  (toggle; blocking the only owner of a live business hides it → {is_blocked, business_hidden, cancelled} — MEH-2871; cancelled = customers' bookings cancelled (bags + sign-ups + group-buy participants, the business's own users excluded) — the same number GET block-impact showed, MEH-3375)
+POST   /admin/users/{id}/block                 admin  (the SUPER_ADMIN_EMAIL account is never blocked → 403 `admin_super_admin_block_refused`; another admin is blocked or released by that account only → 403 `admin_owner_only`; toggle; blocking the only owner of a live business hides it → {is_blocked, business_hidden, cancelled} — MEH-2871; cancelled = customers' bookings cancelled (bags + sign-ups + group-buy participants, the business's own users excluded) — the same number GET block-impact showed, MEH-3375)
 GET    /admin/users/{id}/block-impact          admin — MEH-3375, read only. { business_name, open_bookings }: the business blocking would hide (same rule as /block; null for a consumer, a co-owned business or an already-blocked user) and its open bookings — reserved bags + registered/waitlisted sign-ups + live group-buy participants, the business's own users excluded (booking_cancellations.count_open_bookings, the same filters the cancel uses).
 DELETE /admin/users/{id}                       admin — hard delete + same cascade as POST /auth/me/delete, no email; 403 on admins/super-admin, 400 on self (MEH-2585)
 GET    /admin/users/{id}/favorites             admin
@@ -2952,6 +3079,21 @@ GET    /admin/whatsapp/failed     admin — undelivered outbound (status IN fail
                                   undelivered_whatsapp_7d uses the same
                                   predicate (services/whatsapp.py
                                   undelivered_predicate).
+GET    /admin/emails             admin — MEH-3404: the emails sent in the last 30
+                                 days, newest first: kind, recipient, business,
+                                 status (delivered | sent | delayed | bounced |
+                                 failed | complained | redirected, from email_events
+                                 at read time), can_resend, resent_at. `q` = a full
+                                 address or part of a business / account name;
+                                 `status=problem` = failed, bounced, spam. Pages by
+                                 `before` + `before_id`, `limit` up to 100.
+POST   /admin/emails/{log_id}/resend  admin — send that email again to the same
+                                 address (30/hour, 204). The words are read back from
+                                 Resend. 404 gone · 409 a kind that may not be sent
+                                 again, a spam complaint, a customer's details when
+                                 the account no longer runs that business, sent
+                                 under 10 minutes ago, or Resend did not give or
+                                 take it.
 GET    /admin/whatsapp/blocked    admin — MEH-3402 follow-up: messages the
                                   outbound guard dropped outside production
                                   (status = blocked_nonprod), last 7 days,
@@ -3052,11 +3194,39 @@ GET    /admin/producers/{producer_id}/posts      admin     — the business's li
 DELETE /admin/producers/{producer_id}/posts/{post_id}  admin  — a post of another business under the path → 404
 ```
 
+### Producer FAQs — «שאלות ותשובות» (`app/routers/producer_faqs.py` — MEH-3506)
+
+Table `producer_faqs`: a question (1–120 chars) and the business's own answer (1–500 chars), at most `MAX_FAQS` (10) per business, oldest first, kept until the business or an admin deletes it. Read as `faqs` on `GET /producers/{id}` and `GET/PUT /producers/me`; the page shows them under «שאלות נפוצות», and the chat gets them as `questions_and_answers` inside the fenced business block (data, never instructions; `services/chat_business_context.py`).
+
+```
+POST   /producers/me/faqs                        producer  — require_verified_producer — 30/hr — body {question, answer, topic?}; 11th → 409;
+                                                             `topic` (a key of the unanswered topics) clears its count when the answer is saved;
+                                                             AI check kind "faq" on both texts for every business, approved or not
+                                                             (REJECTED → 422; FLAGGED → saved, with an admin digest line
+                                                             only for an approved business; AI down → saved);
+                                                             the cap is checked again under a row lock; organizer → 403
+PUT    /producers/me/faqs/{faq_id}               producer  — require_verified_producer — 60/hr — same body and check; unchanged → no write, no AI call; own only, else 404
+DELETE /producers/me/faqs/{faq_id}               producer  — own only, else 404
+POST   /producers/me/faqs/check                  producer  — require_verified_producer — 20/hr per IP, 30 a day per business — no body → [{id, subject}]:
+                                                             saved answers that say the opposite of the page (delivery, pickup, hours,
+                                                             ordering, payment, prices, ingredients, kashrut); one Haiku call for all of
+                                                             them; AI down or no answers → []; nothing is stored (services/faq_page_check.py)
+POST   /producers/me/faqs/{id}/confirm           producer  — require_verified_producer — 60/hr — «still right»: moves the answer's
+                                                             `updated_at`, not its text; 404 for a missing or another business's id. An
+                                                             answer untouched for 180 days is listed in GET /producers/me `stale_faq_ids`
+POST   /producers/me/faqs/from-site              producer  — require_verified_producer — 6/hr, 20/day — no body → {status, items}: the
+                                                             questions on the business's own `website` (home page and one FAQ page, through
+                                                             services/outside_fetch.py) that are not here yet; saves nothing
+                                                             (services/faq_site_import.py)
+GET    /admin/producers/{producer_id}/faqs       admin     — the business's questions (admin edit page)
+DELETE /admin/producers/{producer_id}/faqs/{faq_id}  admin — a question of another business under the path → 404
+```
+
 ### Reviews (`app/routers/reviews.py`)
 
 ```
 GET    /producers/{id}/reviews   public (optional auth) — MEH-3221: items carry NO `user_id`; `user_name` is already shortened by the server («שם פרטי + אות», `reviews.public_reviewer_name`); `is_mine` = the caller wrote it (False anonymous). MEH-4127: `ordered_here` = the author has a `handed` product order or (MEH-4242) a handed rescue bag from this business (read-time, `services/review_ordered_here.py`, two queries per page; shown as «הזמנה דרך מהמקור»; also on POST/PUT review responses). Items do NOT carry `source` (admin-only on GET /admin/reviews via AdminReviewOut; dropped from the public payload on #3368 review — whether a reviewer was invited is moderation signal, not consumer data). MEH-1337: the page also carries `rating_counts` {"1".."5": int}, visible reviews per star over EVERY page (same visibility filter as `total`; always all five keys) — the business page draws its distribution bars from it at ≥5 reviews. MEH-4242: `can_write_first` (bool, page 1 only, always False signed out) = the POST below would accept a first review from this caller without a `review_token`: the same guards, so a handed rescue bag or product order, or a contact click from any device; the business page opens its form from it
-POST   /producers/{id}/reviews   auth  — upsert (1 per user per producer), 20/day. Body {stars, body, review_token?, photo_urls?}. MEH-3034: `photo_urls` (≤3, each ≤500) = the review's visible photos in order; omitted = unchanged, [] = none. A new URL must be the author's own upload in her `reviews` sub-folder (POST /upload/review-photo), else 403 before the text is written; a photo the admin hid stays hidden and is never re-added by an edit. ReviewOut and AdminReviewOut carry `photos` (public: visible URLs only; admin: {id,url,is_hidden} for all). First review needs proof of contact: a WA/contact click row from the last 90 days (older WhatsApp rows are purged and older contact rows lose `user_id`, MEH-3244) OR (MEH-1428) a valid `review_token` for THIS producer (the `rt` of GET /producers/me/review-link) OR (MEH-4242) a handed order from THIS producer (product order or rescue bag, `services/review_ordered_here.py` `received_an_order`, source="order") — any bad/other-producer token → the same 403 «אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב.». Response is the public ReviewOut — no `source` field (admin-only)
+POST   /producers/{id}/reviews   auth  — upsert (1 per user per producer), 20/day. Body {stars, body, review_token?, photo_urls?}. MEH-3034: `photo_urls` (≤3, each ≤500) = the review's visible photos in order; omitted = unchanged, [] = none. A new URL must be the author's own upload in her `reviews` sub-folder (POST /upload/review-photo), else 403 before the text is written; a photo the admin hid stays hidden and is never re-added by an edit. ReviewOut and AdminReviewOut carry `photos` (public: visible URLs only; admin: {id,url,is_hidden} for all). First review needs proof of contact: a WA/contact click row from the last 90 days (older WhatsApp rows are purged and older contact rows lose `user_id`, MEH-3244) OR (MEH-1428) a valid `review_token` for THIS producer (the `rt` of GET /producers/me/review-link) OR (MEH-4242) a handed order from THIS producer (product order or rescue bag, `services/review_ordered_here.py` `received_an_order`, source="order") — any bad/other-producer token → the same 403 «אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב.». Response is the public ReviewOut — no `source` field (admin-only)
 DELETE /reviews/{id}             auth  — owner or admin (stranger → 404; owner of an admin-hidden review → 404, MEH-2348)
 PUT    /admin/review-photos/{photo_id}/hide    admin — MEH-3034: hide one photo (and the same asset on her other reviews); the review stays up. 404 «התמונה לא נמצאה»
 PUT    /admin/review-photos/{photo_id}/unhide  admin — MEH-3034: show a hidden photo again; 409 review_photo_unhide_full when the review already shows 3
@@ -3173,6 +3343,9 @@ POST /holiday-hours/confirm      public — { token, choice: as_usual|closed|sto
 GET  /producers/me/holiday-hours owner — the open season's unset festival days, or null (MEH-4568)
 POST /producers/me/holiday-hours owner — { choice: as_usual|closed } → same write as above; 20/hour
 POST /contact                    public — { name, email, message, topic? } → contact_messages row
+                                 MEH-4467: with TURNSTILE_SECRET_KEY set, every «bots checked» route of
+                                 docs/route-access-public.tsv needs a one-time token in the X-Human-Check
+                                 header, else 403 {code: human_check_failed} (services/human_check.py)
                                  + SMTP email to CONTACT_EMAIL (falls back to
                                  ADMIN_EMAIL). Fail-open: if SMTP is unconfigured
                                  or raises, the submission is still persisted.
@@ -3196,7 +3369,16 @@ GET  /cities                     public — canonical cities table (data.gov.il 
                                  in the query matches any separator in the row
                                  («תל-מונד» → «תל מונד»), and a city typed by its
                                  current name reaches a row stored under the old
-                                 one («נוף הגליל» → «נצרת עילית»)
+                                 one («נוף הגליל» → «נצרת עילית»). MEH-3637: a
+                                 town typed in English («Haif», from 3 letters)
+                                 reaches its Hebrew row (`data/english_places.py`)
+GET  /cities/center?name=        public, 60/min, read-only — MEH-2944.
+                                 → { center: { lat, lng } | null }: the town's
+                                 centre from `city_centroid`, the same point a
+                                 location saved with no coordinates gets. null
+                                 for an unknown town. The owner's location form
+                                 opens its map there when the typed address was
+                                 not found
 POST /cities/match               public, 30/min, read-only — MEH-3867.
                                  { names: [str ≤100] ≤300 } → { matched, unmatched }.
                                  matched = known localities in the chip spelling
@@ -3361,7 +3543,8 @@ word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py
 the same way; «משלוח» / «עד הבית» = delivers (`_has_delivery_condition`); «איסוף
 עצמי» = a pickup point, in the named place when there is one; filler words («ליד»,
 «קרוב», «אליי», «איפה») are dropped; a short list of English words («honey», «olive
-oil») also reads as Hebrew. Each of those groups is OR-ed with its own text match, so
+oil») also reads as Hebrew, and so does a town or region typed in English («Haifa»,
+«Petach Tikva», «the Sharon», `data/english_places.py`, MEH-3637). Each of those groups is OR-ed with its own text match, so
 the reading only adds rows. `GET /search` product hits match the product words on the
 product row and the place / delivery words on its business.
 
@@ -3925,7 +4108,7 @@ These 22 routes were served but not named in this reference; they sat in
 from the code in [release/action-map.md](./release/action-map.md).
 
 ```
-POST   /auth/refresh             public (the HttpOnly `refresh_token` cookie is the credential), 30/min.
+POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.
                                  No body. 200 → Token (new access token) and a rotated refresh cookie,
                                  sliding 14 days, plus a new fingerprint cookie. 401 cookie absent /
                                  undecodable / user not found / token_version changed / password changed
@@ -3933,15 +4116,20 @@ POST   /auth/refresh             public (the HttpOnly `refresh_token` cookie is 
 
 POST   /auth/logout              public, 30/min. No body. 204, clears the refresh cookie. No auth on
                                  purpose: a holder of an expired access token must still be able to
-                                 log out. Also clears the fingerprint cookie. (MEH-326)
+                                 log out. Also clears the fingerprint cookie. (MEH-326) Ends this one
+                                 session on the server: every token of it gets 401 from then on, other
+                                 devices stay signed in. 403 when another site started the request.
+                                 (MEH-4467)
 
 POST   /auth/logout-all-devices  any logged-in user, 5/hour. No body. Increments token_version, so every
                                  other session gets 401 on its next request. 200 → Token for this session.
 
-GET    /auth/verify-email?token= public, 10/min. Consumes the one-time token. 404 «קישור האימות לא תקין»
+POST   /auth/verify-email        public, 10/min. {token}. 403 when another site started the request
+                                 (app/middleware.py). Consumes the one-time token. 404 «קישור האימות לא תקין»
                                  unknown token; 410 «קישור האימות פג תוקף» expired (MEH-320). On success
                                  the response of `verify_email_session`, which may also sign the user in
-                                 (MEH-3087).
+                                 (MEH-3087). GET ?token= does the same until 28/02/2027, for pages
+                                 loaded before the POST existed; 403 when opened as a page.
 
 POST   /auth/resend-verify       any logged-in user. 3/hour per IP, plus 3/hour and 10/day per account
                                  (MEH-2906, `services/resend_verify_cap.py`). No body.
@@ -4138,12 +4326,14 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
 
 > **MEH-4463 (2026-12-08) — customer questions:** no migration. `ProducerOwnerOut` (`GET` / `PUT /producers/me`) gains `customer_questions_missing: list[str]`, the ids from `backend/app/services/customer_questions.py` (`kosher`, `allergens`, `prices`, `delivery_fee`, `payment`, `ingredients`, `storage`, order since 15/12) that the page does not answer yet, most important first, filtered by the business's categories (no kosher/allergen/storage question for non-food, none for an organizer, no product question without products). Read from existing columns only: `kashrut_verified_at` and pending `kashrut_badge_requests`, product prices / variants, `delivery_fee` / `free_delivery_above` / `delivery_zones`, `payment_info`, product `allergens` / `no_allergens` / `ingredients` / `storage_info`. Empty on every other serializer path.
 
-> **MEH-4463 (2026-12-08) — dismissed dashboard tips:** migration `9b2bfd743731` adds `producers.dismissed_hints text[] NOT NULL DEFAULT '{}'` with CHECK `producers_dismissed_hints_cap` (`cardinality <= 40`). Keys: `question:<id>` for every id above, plus `checklist:hours` and `checklist:owner_photo` (`backend/app/services/dismissed_hints.py` `ALLOWED_HINTS`; required checklist items are never allowed). MEH-4467 adds `attention:menu` and `attention:allergens:<N>` (N 1–99999, one count kept at a time; the row returns when more products are unmarked than N), checked by `is_allowed_hint`; orders, reviews and other attention rows are never keys. `PUT /producers/me/dismissed-hints` `{key, dismissed}` (owner, 60/hour, 422 for an unknown key) returns `{dismissed_hints, customer_questions_missing, customer_questions_asked}` (the last since 15/12). A dismissed question is left out of `customer_questions_missing` and the monthly email.
+> **MEH-4463 (2026-12-08) — dismissed dashboard tips:** migration `9b2bfd743731` adds `producers.dismissed_hints text[] NOT NULL DEFAULT '{}'` with CHECK `producers_dismissed_hints_cap` (`cardinality <= 40`). Keys: `question:<id>` for every id above, plus `checklist:hours` and `checklist:owner_photo` (`backend/app/services/dismissed_hints.py` `ALLOWED_HINTS`; required checklist items are never allowed). MEH-4467 adds `attention:menu` and `attention:allergens:<N>` (N 1–99999, one count kept at a time; the row returns when more products are unmarked than N), checked by `is_allowed_hint`, and `community:joined` (the updates-group row, «כבר הצטרפתי», 23/12); orders, reviews and other attention rows are never keys. `PUT /producers/me/dismissed-hints` `{key, dismissed}` (owner, 60/hour, 422 for an unknown key) returns `{dismissed_hints, customer_questions_missing, customer_questions_asked}` (the last since 15/12). A dismissed question is left out of `customer_questions_missing` and the monthly email.
 >
 > **MEH-4463 upgrades (2026-12-15):** no migration. `ProducerOwnerOut` and the dismiss answer gain `customer_questions_asked: list[str]`: every question asked of a business like this one, answered or not, minus the dismissed ones, same order (`kosher`, `allergens`, `prices`, `delivery_fee`, `payment`, `ingredients`, `storage`; the two filter questions now come first). `producers.kashrut_none_declared_at` (MEH-4476) now answers `kosher`. `ProducerOwnerOut` exposes `dismissed_hints`.
 > **MEH-4463 vegan question (2026-12-20):** no migration. New question id `vegan` («יש משהו טבעוני או צמחוני?»), after `allergens`: asked of a business with products and a food category other than `meat` / `fish`; answered by `producers.vegan_scope` or `vegetarian_scope` = `some` / `all`, or by one product with `is_vegan` / `is_vegetarian`. `question:vegan` joins the allowed dismissed keys (read from `QUESTION_IDS`).
 > **MEH-4476 (2026-12-08) — «בלי תעודת כשרות»:** `PUT /producers/me/kashrut-none` `{declared: StrictBool}` → `{no_kashrut_certificate}` (owner only, 30/hour). Writes `producers.kashrut_none_declared_at` (first date kept), not while a certificate is current. Cleared by a certificate approval (`kashrut_grant.apply_badge`), a new kashrut request, an owner detach, and a draft merge onto a certified page. Never a tag on the page. Public outputs carry only the derived `no_kashrut_certificate`; MCP `search_businesses` takes `no_kashrut_certificate` and returns `kashrut_certificate` yes / no / unknown, and `kosher_certificates` now lists current certificates only.
 >
 > **MEH-4074 (2026-12-22) — two more customer questions:** no migration, no new field. `customer_questions_missing` / `customer_questions_asked` can now hold `delivery_day` (asked of a business that delivers and lists cities; answered when every city has `delivery_days` / `delivery_day` or `delivery_days_max`, or the business has `delivery_days_max`) and `pickup_day` (asked of a business with a `pickup` location, unless `by_arrangement`; answered when every pickup point has `pickup_days`, `opening_hours`, or days from the order hours, `order_places.point_days`). `question:delivery_day` and `question:pickup_day` can be dismissed like the others.
+
+> **MEH-3506 (2026-12-23) — the business's own answers count:** no migration, no new field. `payment`, `ingredients` and `storage` leave `customer_questions_missing` when a question in `producer_faqs` asks that (`_WRITTEN` in `customer_questions.py`, matched on the question's words). The rest still need their field, which filters, the cart or the kashrut badge read.
 
 > **MEH-4293 stage 0 (14/12/2026) — «משלוח לכל הארץ», a parcel by post or courier:** migration `e5c1a7f3b9d4`, expand-only. `producer_order_settings` gains `shipping_enabled` (bool, default false), `shipping_fee_agorot` (nullable, >= 0, 0 = free), `shipping_free_above_agorot` (nullable, > 0) and `shipping_transit_days` (nullable, 1..14); `products` gains `ships` (bool, default false); the `product_orders.fulfilment` CHECK gains `shipping` (windows stay pickup · delivery, `WINDOW_FULFILMENTS`). `PUT /producers/me/order-settings` takes the four as optional fields (omitted = keep; `shipping_enabled` without a fee → 422 «כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0.»); `PUT /producers/me/products/{id}/ordering` and `PATCH /producers/me/products/ordering` take `ships` (forced false on a product with alcohol). `GET /producers/{id}/order-menu` carries `shipping` (`{fee_agorot, free_above_agorot, transit_days}`, or null when the business does not ship), each product's `ships`, and dispatch-day slots with `fulfilment=shipping`: Sunday to Thursday, 08:00–20:00 Israel, under the business's lead time, horizon, closed dates, vacation and Shabbat rules, no alcohol (`services/product_order_shipping.py`). The buyer picks a day, not an hour. `POST /product-orders` and `/product-orders/quote` with `fulfilment=shipping` need a city and address (422), refuse weekly repeat (422 «משלוח לכל הארץ אי אפשר להזמין כל שבוע»), refuse a product not marked `ships` or with alcohol (409 «יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח…») and a business that does not ship (409; a create whose slot list has no shipping day answers the slot-gone 409 first); the fee is `shipping_fee_agorot`, 0 from `shipping_free_above_agorot`, stored in `delivery_fee_agorot`. A parcel is never `time_coordinated`, has no «לא הגיעו» (409 `order_no_show_shipping`), its answer-by is the end of the dispatch day, it does not share the per-hour pickup cap, skips «מוכנה» (confirmed → handed, as a delivery) and gets no «מחר» reminder; messages say «משלוח לכל הארץ» and «(יום יציאת החבילה)». No courier API: the business sends it her own way. Test: `tests/test_meh4293_shipping.py`.

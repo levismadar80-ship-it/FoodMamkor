@@ -21,7 +21,7 @@ import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 
 const A = he.dashboard.producer.attention;
 const Q = he.dashboard.producer.questions;
-const UNDO = he.rescue.dashboard.leftover_undo;
+const UNDO = he.common.undo;
 
 const none = { unreplied_reviews: 0, new_signups: [], funded_group_buys: 0 };
 const renderCard = (attention, hints = []) =>

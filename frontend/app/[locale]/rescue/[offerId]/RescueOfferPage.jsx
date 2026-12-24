@@ -25,6 +25,8 @@ import useRescueReservation from "@/lib/use-rescue-reservation";
 import RescueOfferAction from "./RescueOfferAction";
 import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   RescueOfferPage
@@ -45,6 +47,7 @@ import PageTitle from "@/components/ui/PageTitle";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
@@ -166,12 +169,12 @@ export default function RescueOfferPage({ offerId }) {
             <span className="block font-semibold">{t("offer_page.business_link", { name: producer.name })}</span>
             {/* The business's own one-liner (Wolt's «about the venue» line): who packs the bag. */}
             {producer.short_description && (
-              <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about">
+              <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about" lang={hebrewLang(producer.short_description)}>
                 {producer.short_description}
               </span>
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
-              {town && <span>{town}</span>}
+              {town && <span>{cityLabel(town)}</span>}
               {producer.reviews_count > 0 && typeof producer.avg_rating === "number" && (
                 <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
               )}

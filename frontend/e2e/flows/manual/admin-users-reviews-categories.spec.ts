@@ -96,7 +96,7 @@ import { openRowMenu } from "../_row-menu";
 // ── fixtures ───────────────────────────────────────────────────────────────
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ADMIN = { id: uuid(1), email: "admin@example.com", name: "מנהלת", role: "admin" };
+const ADMIN = { id: uuid(1), email: "admin@example.com", name: "מנהלת", role: "admin", can_manage_admins: true };
 // MEH-2890: the page reads `is_super_admin` from GET /admin/users; no address.
 const OWNER_EMAIL = "owner@example.com";
 

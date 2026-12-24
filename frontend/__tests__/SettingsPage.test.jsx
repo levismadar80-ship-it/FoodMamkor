@@ -154,7 +154,8 @@ vi.mock("@/lib/validators", () => ({
 // the ambiguity — a failure that reads like a missing element and is not one.
 // The namespaced form is also the repo's own convention (AccountSheet.test.jsx:7-9).
 vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
+  // The provider's name is shown too: which one the page passes is the point.
+  useTranslations: (ns) => (key, vars) => `${ns ? `${ns}.` : ""}${key}${vars?.provider ? `(${vars.provider})` : ""}`,
 }));
 
 // MEH-628: lib now requires a translator `t` as second arg; mock accepts
@@ -173,7 +174,7 @@ const consumer = {
   is_oauth: false,
 };
 
-const oauthUser = { ...consumer, is_oauth: true, google_id: "g1" };
+const oauthUser = { ...consumer, is_oauth: true, oauth_provider: "google" }; // the fields /auth/me sends (UserOut)
 
 // MEH-1700 Phase 2 — the strings the namespaced mock above produces, named
 // once. Each is `<namespace>.<key>` for a translator the page actually calls,
@@ -229,6 +230,17 @@ const producerUser = {
  * The other eight cases were genuine label staleness and are re-pointed at the
  * keys the page renders. No production behaviour was changed by this file.
  */
+// The password card is a closed row until its button is tapped (23/12).
+const openPasswordForm = () => fireEvent.click(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` }));
+const currentField = () => screen.queryByLabelText(new RegExp(`${NS_PASSWORD}.current_label`));
+const newField = () => screen.queryByLabelText(`${NS_RESET}.password_aria`);
+const confirmField = () => screen.queryByLabelText(new RegExp(`${NS_PASSWORD}.confirm_label`));
+const fillPasswordForm = () => {
+  fireEvent.change(currentField(), { target: { value: "old-pass" } });
+  fireEvent.change(newField(), { target: { value: "new-pass-123" } });
+  fireEvent.change(confirmField(), { target: { value: "new-pass-123" } });
+};
+
 describe("SettingsPage", () => {
   beforeEach(() => {
     mockPush.mockClear();
@@ -338,11 +350,55 @@ describe("SettingsPage", () => {
     expect(screen.getByText(`${NS_PASSWORD}.oauth_heading`)).toBeInTheDocument();
   });
 
-  it("security: password card is SHOWN for password users", () => {
+  it.each([["google", "Google"], ["apple", "Apple"], [null, `${NS_PROFILE}.email_oauth_provider_fallback`]])(
+    "an outside account (%s) is called by its name, on both tabs", (oauth_provider, name) => {
+      userRef.current = { ...oauthUser, oauth_provider };
+      const { unmount } = render(<SettingsPage />);
+      expect(screen.getByText(`${NS_PROFILE}.email_oauth_hint(${name})`)).toBeInTheDocument();
+      unmount();
+      paramsRef.current = new URLSearchParams("tab=security");
+      render(<SettingsPage />);
+      expect(screen.getByText(`${NS_PASSWORD}.oauth_body(${name})`)).toBeInTheDocument();
+    },
+  );
+
+  it("security: password card is a closed row for password users, the form opens on a tap", () => {
     paramsRef.current = new URLSearchParams("tab=security");
     render(<SettingsPage />);
-    expect(screen.getByText(`${NS_PASSWORD}.heading`)).toBeInTheDocument();
-    expect(screen.queryByText(`${NS_PASSWORD}.oauth_heading`)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: `${NS_PASSWORD}.oauth_heading` })).toBeInTheDocument();
+    expect(screen.queryByText(`${NS_PASSWORD}.oauth_body`)).not.toBeInTheDocument();
+    expect(currentField()).not.toBeInTheDocument();
+    expect(screen.queryByText(`${NS_PASSWORD}.forgot_link`)).not.toBeInTheDocument();
+
+    openPasswordForm();
+    expect(currentField()).toHaveFocus();
+    expect(newField()).toBeInTheDocument();
+    expect(confirmField()).toBeInTheDocument();
+    expect(screen.getByText(`${NS_PASSWORD}.forgot_link`)).toBeInTheDocument();
+  });
+
+  it("security: cancel closes the password form, drops what was typed and returns focus", () => {
+    paramsRef.current = new URLSearchParams("tab=security");
+    render(<SettingsPage />);
+    openPasswordForm();
+    fireEvent.change(currentField(), { target: { value: "old-pass" } });
+    fireEvent.click(screen.getByRole("button", { name: "settings.security.common.cancel" }));
+    expect(currentField()).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` })).toHaveFocus();
+    openPasswordForm();
+    expect(currentField()).toHaveValue("");
+  });
+
+  it("security: a refused password change keeps the form open with the error", async () => {
+    api.patch.mockRejectedValueOnce({ response: { status: 400, data: { detail: "הסיסמה הנוכחית שגויה" } } });
+    paramsRef.current = new URLSearchParams("tab=security");
+    render(<SettingsPage />);
+    openPasswordForm();
+    fillPasswordForm();
+    fireEvent.click(screen.getByRole("button", { name: `${NS_PASSWORD}.submit_cta` }));
+    expect(await screen.findByText("הסיסמה הנוכחית שגויה")).toBeInTheDocument();
+    expect(currentField()).toHaveValue("old-pass");
+    expect(screen.queryByText(`${NS_PASSWORD}.save_toast`)).not.toBeInTheDocument();
   });
 
   // MEH-1700 Phase 2 — the THIRD stale spec, and the least visible of them.
@@ -357,6 +413,7 @@ describe("SettingsPage", () => {
   it("security: change-password PATCHes /users/me/password and clears the form", async () => {
     paramsRef.current = new URLSearchParams("tab=security");
     render(<SettingsPage />);
+    openPasswordForm();
     fireEvent.change(screen.getByLabelText(new RegExp(`${NS_PASSWORD}.current_label`)), {
       target: { value: "old-pass" },
     });
@@ -384,10 +441,14 @@ describe("SettingsPage", () => {
       }),
     );
 
-    // "…and clears the form" — the half the old test named but never asserted.
-    await waitFor(() => expect(screen.getByLabelText(new RegExp(`${NS_PASSWORD}.current_label`))).toHaveValue(""));
-    expect(screen.getByLabelText(`${NS_RESET}.password_aria`)).toHaveValue("");
-    expect(screen.getByLabelText(new RegExp(`${NS_PASSWORD}.confirm_label`))).toHaveValue("");
+    // Saved: the row closes, says so, and the next opening starts empty.
+    expect(await screen.findByText(`${NS_PASSWORD}.save_toast`)).toBeInTheDocument();
+    expect(currentField()).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` })).toHaveFocus();
+    openPasswordForm();
+    expect(currentField()).toHaveValue("");
+    expect(newField()).toHaveValue("");
+    expect(confirmField()).toHaveValue("");
   });
 
   // NOTE — the "logout button calls logout + routes home" case that sat here

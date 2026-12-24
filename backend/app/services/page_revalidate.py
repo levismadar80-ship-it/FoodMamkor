@@ -61,6 +61,7 @@ PUBLIC_TABLES = frozenset(
         "group_buy_commits",  # the commit count on the page
         "registrations",  # spots left on an event or workshop
         "producer_posts",
+        "producer_faqs",
         "producer_recipes",
         "producer_order_settings",
         "producer_order_windows",
@@ -163,6 +164,27 @@ def request_refresh() -> None:
     _sender.request()
 
 
+def _refusal_level(resp: httpx.Response) -> int:
+    """How loud a refusal is. A wrong secret or URL is an error, so it reaches
+    Sentry instead of failing quietly for an hour.
+
+    One is known and not ours: staging sits behind the host's login wall, which
+    answers 401 or 403 with a page of its own before revalidate.json runs. The
+    route itself always answers JSON with `error`. In production that wall
+    would be a real fault, so there it stays an error.
+    """
+    if resp.status_code not in _CONFIG_ERRORS:
+        return logging.WARNING
+    if resp.status_code in (401, 403) and not is_production():
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+        if not (isinstance(body, dict) and "error" in body):
+            return logging.WARNING
+    return logging.ERROR
+
+
 def send_now() -> bool:
     """POST the refresh. Fail-open: logs and returns False, never raises."""
     secret = _secret()
@@ -180,10 +202,9 @@ def send_now() -> bool:
         logger.warning("page_revalidate: call failed: %s", type(exc).__name__)
         return False
     if resp.status_code != 200:
-        # 401/403/404/503 mean a wrong secret or URL: an error, so it reaches
-        # Sentry instead of failing quietly for an hour.
-        level = logging.ERROR if resp.status_code in _CONFIG_ERRORS else logging.WARNING
-        logger.log(level, "page_revalidate: site answered %s", resp.status_code)
+        logger.log(
+            _refusal_level(resp), "page_revalidate: site answered %s", resp.status_code
+        )
         return False
     return True
 

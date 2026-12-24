@@ -24,6 +24,8 @@
  *
  * className    : on the <label> row — text size and colour, alignment, width.
  * boxClassName : extra classes on the box itself (rare; e.g. a top offset).
+ * invalid      : a red outline on the box and aria-invalid, as on ui/Input. The
+ *                caller renders the message and points aria-describedby at it.
  * radio        : a radio button instead (give rows of one group the same `name`).
  * Every other prop (checked, onChange, required, name, value, id,
  * data-testid, aria-*) goes to the native input.
@@ -40,10 +42,11 @@
  *   className?: string,
  *   boxClassName?: string,
  *   radio?: boolean,
+ *   invalid?: boolean,
  *   [rest: string]: any,
  * }} props
  */
-export default function Checkbox({ children, className = "", boxClassName = "", radio = false, ...rest }) {
+export default function Checkbox({ children, className = "", boxClassName = "", radio = false, invalid = false, ...rest }) {
   // The caller's unprefixed display / alignment / gap replace the defaults:
   // two display utilities on one element resolve by stylesheet order, not by
   // class order. A prefixed one (md:flex) needs nothing: it already comes
@@ -57,7 +60,8 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
     >
       <input
         type={radio ? "radio" : "checkbox"}
-        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"} ${boxClassName}`}
+        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"}${invalid ? " outline outline-1 outline-error" : ""} ${boxClassName}`}
+        aria-invalid={invalid || undefined}
         {...rest}
       />
       {children}

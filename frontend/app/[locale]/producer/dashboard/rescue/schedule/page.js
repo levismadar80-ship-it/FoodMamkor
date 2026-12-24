@@ -8,10 +8,10 @@ import DashboardPage from "@/components/ui/DashboardPage";
 
 /**
  * Route:    /producer/dashboard/rescue/schedule
- * Purpose:  Set a surprise-bag routine once per pickup point, so the bags of
- *           each chosen day publish themselves.
+ * Purpose:  Set a surprise-bag routine once, for one or several pickup points,
+ *           so the bags of each chosen day publish themselves.
  * Does NOT: exist while the pilot is off — notFound(), like the rescue tab.
- * History:  MEH-3703 (creation; placement C, Sapir 24/11)
+ * History:  MEH-3703 (creation; placement C, Sapir 24/11) · MEH-4480
  */
 /** @param {{ params: Promise<{ locale: string }> }} props */
 export default async function RescueSchedulePage({ params }) {
@@ -26,6 +26,9 @@ export default async function RescueSchedulePage({ params }) {
   return (
     <DashboardPage
       template="settings"
+      // While a form is open: on a phone it is the whole page, so the page's own
+      // header steps aside; on a computer the list stays beside it.
+      className="max-lg:[&:has([data-schedule-editing])>header]:hidden lg:has-[[data-schedule-editing]]:max-w-5xl"
       data-testid="rescue-schedule-page"
       back={{ href: "/producer/dashboard/rescue", label: tBack("back") }}
       title={tTool("label")}

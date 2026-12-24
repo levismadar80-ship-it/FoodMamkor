@@ -78,6 +78,8 @@ export async function acceptChange(ref) {
 }
 
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
+/** The business can still change this order. @param {string} status */
+export const isOpenOrder = (status) => OPEN.includes(status);
 
 // MEH-4119: the progress bar on the order page — four steps, the way Wolt
 // and Domino's show an order. A change proposal is still the first step (the
@@ -120,7 +122,7 @@ export function statusView(order) {
     no_show: "no_show", // MEH-3976: not «בוטלה»; she was marked as not coming
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
-  const open = OPEN.includes(order.status);
+  const open = isOpenOrder(order.status);
   const committed = order.status === "confirmed" || order.status === "ready";
   let cancel = null;
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";

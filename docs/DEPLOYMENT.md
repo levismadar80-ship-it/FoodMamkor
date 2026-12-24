@@ -166,9 +166,10 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `FRONTEND_URL` | `https://staging.mehamakor.co.il` — **override per environment. NEVER copy from production.** Used by backend to build email links (verify-email, reset-password, welcome, producer-dashboard, admin notifications). Misconfiguration sends staging users to production (MEH-332). **In production the backend refuses to boot when it is empty or contains `localhost`, `127.0.0.1` or `staging`** (MEH-3388; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`), so a wrong value fails the deploy instead of sending every email link to the wrong site. |
    | `RESEND_API_KEY` | **Required for any email to send.** Resend HTTP API key from an account where the sending domain is verified (SPF+DKIM) — `mehamakor.co.il` for production (the `email_from_address` default), not `mehamakor.online`, which can no longer send (its DKIM key is revoked and SPF is `-all`, measured 22/12/2026); staging's move to `staging.mehamakor.co.il` is MEH-3405. **The two domains were set up in two different Resend accounts** (`docs/ACCESS.md`); a key from the wrong account fails every send with 422 (MEH-2341, 24/10). **If unset, every verification / reset / welcome email is silently skipped** (fail-open at `backend/app/services/email.py`) — the user still sees a "check your email" ack but nothing sends. Boot fails loud when this is missing on staging/production (MEH-1164 guard in `backend/app/startup.py`), so set it before the next deploy. |
    | `EMAIL_FROM_ADDRESS` | Optional. Sender header; defaults to `מהמקור <noreply@mehamakor.co.il>` (`config.py:115`). Override only if staging should send from a different verified address — the domain must be verified in the same Resend account as `RESEND_API_KEY`. |
+   | `EMAIL_MARKETING_FROM_ADDRESS` | Optional, production. Sender of holiday campaigns only, on its own subdomain; unset = `EMAIL_FROM_ADDRESS`. Set it only after the domain is Verified in Resend: `docs/audits/2026-08-email-dns-deliverability.md`. |
    | `ENV` | `staging` |
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
-   | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted or deleted from `/admin/users`. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
+   | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted, blocked or deleted from `/admin/users`, and only it gives or removes admin rights: if the value matches no admin account, nobody can until it is corrected here. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
    | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading from Cloudinary (MEH-4190, `docs/SECRETS.md`). |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
@@ -345,6 +346,8 @@ ruleset belong to the aggregators, the practical consequences invert:
   run. The lookup needs `actions: read`. A renamed heavy job must also be
   renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
   every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
+  A Mergify batch is the exception (MEH-4440, 23/12): `edited` there starts no
+  job, because the queue would wait for its new checks instead of the green ones.
 
 #### A third ruleset: only the merge queue writes to `staging`
 
@@ -1087,7 +1090,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
 | Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
-| pytest / vitest | 3 shards each | 1 shard each |
+| pytest / vitest | 3 pytest shards, 4 vitest shards | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 
 In private mode a red staging is seen only by the nightly run, so
@@ -2102,6 +2105,13 @@ python scripts/restore_from_backup.py --latest postgresql://localhost/mehamakor_
 python scripts/restore_from_backup.py mehamakor_production_20260507T230000Z.dump \
     postgresql://localhost/mehamakor_dr_test
 ```
+
+The script restores to this computer only, because it drops what is in the
+target. Another host has to be typed again in `--allow-host <host>`. With
+`DATABASE_URL_PRODUCTION` set, the production database is refused even then;
+without it, only an address that contains the word "production" is (MEH-4467).
+Write the address as `postgresql://user:password@host:port/name`; any other
+form is refused.
 
 Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 [docs/runbooks/dr-drill.md](./runbooks/dr-drill.md).

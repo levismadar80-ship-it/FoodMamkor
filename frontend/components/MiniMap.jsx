@@ -3,20 +3,25 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
+import BasemapTiles from "@/components/BasemapTiles";
 import { useTranslations } from "next-intl";
 import { ArrowsOut, X } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import { styleForProducer } from "@/lib/category-registry";
+import { PIN_SHADOW } from "@/lib/basemap";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
 import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
+import { spreadPins } from "@/lib/mini-map-spread";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 
@@ -116,10 +121,16 @@ const SECONDARY_TOOLTIP_OFFSET_Y = -(SECONDARY_PIN_PX / 2 + TOOLTIP_GAP_PX);
 // are dropped too — nothing on this map is selectable.
 // Inline hex is the documented Leaflet divIcon exception (raw HTML string, no
 // Tailwind): #fff = surface.
-function locationIcon(location, producer) {
+function pinSize(location) {
+  return isSecondaryKind(location?.kind) ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
+}
+
+// `move`: where the pin is drawn relative to its point (usePinMoves). The
+// tooltip opens from the pin, not from the bare point beside it.
+function locationIcon(location, producer, move) {
   const secondary = isSecondaryKind(location?.kind);
   const { color, icon: GlyphIcon } = styleForProducer(producer);
-  const size = secondary ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
+  const size = pinSize(location);
   const inner = secondary
     ? categoryGlyphSvg(GlyphIcon, { color, weight: "regular", size: 13 })
     : categoryGlyphSvg(GlyphIcon);
@@ -128,14 +139,15 @@ function locationIcon(location, producer) {
       width:${size}px;height:${size}px;border-radius:50%;
       background:${secondary ? "#fff" : color};
       border:2px solid ${secondary ? color : "#fff"};
-      box-shadow:0 1px 5px rgba(0,0,0,0.2);
+      box-shadow:${PIN_SHADOW};
       display:flex;align-items:center;justify-content:center;
     ">${inner}</div>`;
   return L.divIcon({
     html,
     className: `mehamakor-minimap-pin${secondary ? " mehamakor-minimap-pin-secondary" : ""}`,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconAnchor: [size / 2 - move.dx, size / 2 - move.dy],
+    tooltipAnchor: [move.dx, move.dy],
   });
 }
 
@@ -167,12 +179,39 @@ function FitToPoints({ points, zoom, refitKey = "" }) {
   return null;
 }
 
+// Two close points on a zoomed-out map would draw one pin over the other, and
+// the covered one is too small to tap (WCAG 2.5.8). Worked out again on every
+// zoom: a pan moves all pins together.
+/** @param {{ lat: number, lng: number, kind?: string, is_primary?: boolean }[]} points */
+function usePinMoves(points) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useEffect(() => {
+    const read = () => setZoom(map.getZoom());
+    map.on("zoomend", read);
+    return () => {
+      map.off("zoomend", read);
+    };
+  }, [map]);
+  return useMemo(
+    () =>
+      spreadPins(
+        points.map((point) => {
+          const { x, y } = map.project([point.lat, point.lng], zoom);
+          return { x, y, size: pinSize(point), primary: point.is_primary === true };
+        }),
+      ),
+    [map, points, zoom],
+  );
+}
+
 // One pin per point, with its label (and opening hours when the row carries
 // them). The tooltip is hover-only, which is a desktop affordance — the
 // authoritative, tap-reachable version of the same information is the pickup
 // list DeliveryBlock renders in text directly beside this map (MEH-1512), so
 // nothing here is reachable only by hovering.
 function LocationPins({ points, producer, fallbackLabel, onExpand }) {
+  const moves = usePinMoves(points);
   return points.map((location, index) => {
     const label = location.label || fallbackLabel;
     // MEH-1682: the same split locationIcon() uses to SIZE the pin, recomputed
@@ -182,7 +221,7 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
       <Marker
         key={location.id ?? `${location.lat}-${location.lng}-${index}`}
         position={[location.lat, location.lng]}
-        icon={locationIcon(location, producer)}
+        icon={locationIcon(location, producer, moves[index])}
         // MEH-1659: a pin tap expands, same as a tap on the canvas. Leaflet
         // delivers a marker click to the MARKER and not to the map, so the
         // canvas handler below cannot cover this case (same split as
@@ -196,6 +235,11 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
         // the live page: the pin element is a DIV with no alt attribute at all.
         // `title` is applied to any element (:7903) — measured present.
         title={label}
+        // On the small map every pin does what the expand button does, so the
+        // pins are not buttons of their own: two close points were two touch
+        // targets on top of each other (WCAG 2.5.8, axe target-size, MEH-4467).
+        // In the opened map each pin is reached by keyboard and shows its name.
+        keyboard={!onExpand}
       >
         <Tooltip
           direction="top"
@@ -286,6 +330,39 @@ function CanvasClickToExpand({ onExpand }) {
   return null;
 }
 
+// MEH-2944: brings a dropped pin back into the frame. Without it a pin let go
+// at the edge stays half cut, and one moved on the full-screen map can end up
+// outside the inline map, which cannot be panned. Leaflet's own `panInside`
+// moves nothing when the pin is already in view.
+/** @type {import("leaflet").PanInsideOptions} */
+const PIN_ROOM = { paddingTopLeft: [24, 48], paddingBottomRight: [24, 24] };
+
+function KeepPinInView({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    map.panInside([Number(lat), Number(lng)], PIN_ROOM);
+  }, [map, lat, lng]);
+  return null;
+}
+
+// MEH-2944: the pin an owner drags. The drawing stays Leaflet's 25x41 marker
+// with its tip on the same point; transparent padding widens what a finger can
+// grab to 45x51 (docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone).
+// `!` because leaflet.css sets `padding: 0` on every marker image. Built on
+// demand, so a map nobody drags on keeps the default icon.
+function grabbablePin() {
+  return L.icon({
+    iconUrl: "/leaflet/marker-icon.png",
+    iconRetinaUrl: "/leaflet/marker-icon-2x.png",
+    shadowUrl: "/leaflet/marker-shadow.png",
+    iconSize: [45, 51],
+    iconAnchor: [22, 46],
+    shadowSize: [41, 41],
+    shadowAnchor: [12, 41],
+    className: "box-border !px-2.5 !py-[5px]",
+  });
+}
+
 // MEH-2182: which Leaflet events the single-point marker binds. Drag and
 // tap-to-expand are mutually exclusive by design — see the comment on the
 // Marker below for why the click is dropped rather than kept alongside.
@@ -321,6 +398,8 @@ function singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand }) {
 // soon as a pan or zoom put tiles under it — the overlay lost its only exit.
 /** @param {{ box?: { top: number, left: number, width: number, height: number } | null, interactive?: boolean, onExpand?: () => void, mapKey?: string, center: { lat: number | string, lng: number | string }, points?: object[], lat?: number | string, lng?: number | string, name?: string, fallbackLabel?: string, producer?: import("@/types/entities").ProducerSummary, zoom?: number, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props */
 function MapSurface({ box = null, interactive, onExpand, mapKey, center, points, lat, lng, name, fallbackLabel, producer, zoom, draggableMarker, onMarkerDragEnd }) {
+  // Memoised: a new icon object makes react-leaflet swap the pin's element.
+  const pinIcon = useMemo(() => (draggableMarker ? grabbablePin() : undefined), [draggableMarker]);
   return (
     // MEH-3987: a fresh map each time the page it sits on is shown again.
     <RemountWhenShown>
@@ -344,16 +423,9 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           MEH-1659: `zoomControl` is now absent for the same reason and by
           the same mechanism — its default is true, and the +/− buttons are
           the inline preview's only zoom affordance.
-          The string below is byte-identical to HomepageMiniMap.jsx:236 —
-          legal text, never translated.
-          REUSES: frontend/components/HomepageMiniMap.jsx:233,236 */}
-      {/* MEH-3077: per-tile referrerPolicy — OSM 403s a tile with no Referer;
-          set on the <img>, it wins over any page-level policy. */}
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+          The credit itself comes from lib/basemap.js, one text for every map:
+          legal text, never translated. */}
+      <BasemapTiles />
       {/* MEH-1611: one pin per point of THIS business — branch → filled
           category pin, pickup / market_stand → hollow outline. When the
           business has no locations[] rows we keep the original single
@@ -390,9 +462,17 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           // that follows a real drag, but a slightly-imprecise tap is exactly
           // what this seller is doing, so we do not rely on that.
           draggable={draggableMarker || undefined}
+          {...(pinIcon ? { icon: pinIcon } : {})}
+          // MEH-2944: a drag that reaches the frame's edge moves the map along,
+          // so a point outside the first view is reachable in one drag even on
+          // the inline map, whose own panning is off. Half of Leaflet's default
+          // speed (10): at the default it crossed 11 km in about a second.
+          autoPan={draggableMarker || undefined}
+          autoPanSpeed={draggableMarker ? 5 : undefined}
           eventHandlers={singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand })}
         />
       )}
+      {draggableMarker && points.length === 0 && <KeepPinInView lat={lat} lng={lng} />}
       {/* MEH-3509: before FitToPoints, so a re-fit reads the new size. */}
       <InvalidateOnBox box={box} />
       <FitToPoints points={points} zoom={zoom} refitKey={boxKey(box)} />
@@ -415,7 +495,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
  * opens a fullscreen overlay where every gesture works. All three consumers
  * (producer / events / experiences) get this through the unchanged props API.
  *
- * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
+ * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, compact?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
  */
 export default function MiniMap({
   lat,
@@ -435,6 +515,9 @@ export default function MiniMap({
   // MEH-2182: opt-in, and off by default. Absent → this component behaves
   // exactly as it did for every existing consumer.
   draggableMarker = false,
+  // MEH-2944: a shorter frame on a phone, so a form's buttons stay near its map.
+  // The classes are repeated in MiniMapLazy.jsx (Tailwind does not scan lib/).
+  compact = false,
   onMarkerDragEnd,
 }) {
   const t = useTranslations("map.mini");
@@ -475,10 +558,8 @@ export default function MiniMap({
       if (event.key !== "Tab") return;
       // Leaflet's own +/− links and the OSM attribution link are focusable and
       // live inside the overlay, so they are part of the loop by construction.
-      const focusables = overlayRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusables?.length) return;
+      const focusables = tabStops(overlayRef.current);
+      if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       // MEH-3271: focus that has left the overlay is pulled back in.
@@ -509,7 +590,7 @@ export default function MiniMap({
   //
   // The `!hasCoords && points.length > 0` arm is defensive depth, not a live
   // path from the business page: ProducerSections gates the mount on
-  // parseHasLocation() (ProducerSections.jsx:80), which requires
+  // parseHasLocation() (producer/[id]/lib/info-rows.js), which requires
   // has_physical_location !== false AND a non-null primaryPoint(producer) —
   // since MEH-1938 chunk 5a the lat/lng it passes ARE the primary row's, not a
   // Producer.lat/lng mirror. Do NOT "fix" that gate by widening it to
@@ -578,8 +659,8 @@ export default function MiniMap({
           button competing at page scale — MEH-2148. The fullscreen overlay below
           is a SIBLING of this div, not a child, so it is not trapped by this. */}
       <div
-        className="relative isolate rounded-lg overflow-hidden border border-border"
-        style={{ height: MINI_MAP_HEIGHT }}
+        className={`relative isolate rounded-lg overflow-hidden border border-border ${compact ? "h-52 sm:h-[300px]" : ""}`}
+        style={compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <MapSurface
           {...surfaceProps}

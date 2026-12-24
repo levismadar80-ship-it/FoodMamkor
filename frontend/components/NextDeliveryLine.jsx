@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
@@ -75,6 +76,7 @@ export default function NextDeliveryLine({
   textClass = "text-sm text-fg-muted",
 }) {
   const t = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
   const dateText = useNextDateText();
   // Clock-derived: `now` is the page's render moment while hydrating and the
   // visitor's clock after (useNow), so the line is in the server HTML instead
@@ -95,7 +97,7 @@ export default function NextDeliveryLine({
       {pickup
         ? t("next_pickup", { date })
         : city
-          ? t("next_delivery_city", { city, date })
+          ? t("next_delivery_city", { city: cityLabel(city), date })
           : t("next_delivery", { date })}
     </p>
   );

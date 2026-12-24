@@ -9,7 +9,7 @@
  * alone and found 1, so «מתאים לטבעונים» was hidden. And «מאומת» was always
  * shown although no business was verified, a filter that returned 0.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { GATED_AXIS_PREDICATES, visibleAxisChips } from "@/lib/producer-filters";
 
 const chip = (key) => ({ key });
@@ -36,6 +36,36 @@ describe("the gate counts what the server filter returns", () => {
     ).toBe(false);
   });
 
+  // MEH-2572: ?verified and ?kosher drop a business whose licence or
+  // certificate lapsed; counting it kept a switch that returned nothing.
+  it("does not count a lapsed kashrut certificate", () => {
+    const row = (has_current_kashrut) => ({ kashrut_verified_at: "2026-01-01T10:00:00Z", has_current_kashrut });
+    expect(ready(["kosher"], [row(false)])).toEqual([]);
+    expect(ready(["kosher"], [row(true)])).toEqual(["kosher"]);
+  });
+
+  it("keeps «כשרות» while the server is one release behind and sends no answer", () => {
+    expect(ready(["kosher"], [{ kashrut_verified_at: "2026-01-01T10:00:00Z" }])).toEqual(["kosher"]);
+    expect(ready(["kosher"], [{ kashrut_verified_at: null }])).toEqual([]);
+  });
+
+  // /map counts while it prerenders, where reading the clock fails the build.
+  it("counts every switch without reading the clock", () => {
+    const row = { kashrut_verified_at: "2026-01-01T10:00:00Z", kashrut_expires_at: "2999-01-01T10:00:00Z", verified_at: "2026-01-01T10:00:00Z" };
+    vi.stubGlobal("Date", class { constructor() { throw new Error("clock"); } static now() { throw new Error("clock"); } });
+    try {
+      for (const counts of Object.values(GATED_AXIS_PREDICATES)) expect(() => counts(row)).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not count a business whose licence lapsed (the server clears its tier)", () => {
+    const row = (verification_tier) => ({ verified_at: "2026-01-01T10:00:00Z", verification_tier });
+    expect(ready(["verified"], [row(null), row("declared")])).toEqual([]);
+    expect(ready(["verified"], [row("verified")])).toEqual(["verified"]);
+  });
+
   it("shows «מתאים לטבעונים» for the prod shape: 1 tagged + 4 declared", () => {
     const catalog = [
       { has_vegan_products: true, vegan_scope: "unknown" },
@@ -47,10 +77,10 @@ describe("the gate counts what the server filter returns", () => {
 
 describe("«מאומת» and «כשרות מאומתת» show only when one business matches", () => {
   it("hides both when no business is verified", () => {
-    expect(ready(["verified", "kosher"], [{ verified_at: null, kashrut_verified_at: null }])).toEqual([]);
+    expect(ready(["verified", "kosher"], [{ verification_tier: null, has_current_kashrut: false }])).toEqual([]);
   });
   it("shows each once one business matches", () => {
-    const catalog = [{ verified_at: "2026-11-01T00:00:00Z" }, { kashrut_verified_at: "2026-11-01T00:00:00Z" }];
+    const catalog = [{ verification_tier: "verified" }, { has_current_kashrut: true }];
     expect(ready(["verified", "kosher"], catalog)).toEqual(["verified", "kosher"]);
   });
   it("keeps an active one even at 0, so an old link is not stranded", () => {

@@ -41,6 +41,7 @@ import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
 import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
+import { withSeen } from "@/lib/use-seen";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -54,6 +55,9 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
   const tKind = useTranslations("settings.locations.kind");
   const stored = loc.opening_hours || "";
   const [value, setValue] = useState(stored);
+  // MEH-3625: the stored hours this edit started from. They stay put while
+  // she is mid-edit, so newer hours saved elsewhere are not overwritten.
+  const [openedWith, setOpenedWith] = useState(stored);
   const [valid, setValid] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -70,7 +74,10 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
   const [seenStored, setSeenStored] = useState(stored);
   if (stored !== seenStored) {
     setSeenStored(stored);
-    if (!dirty) setValue(stored);
+    if (!dirty) {
+      setValue(stored);
+      setOpenedWith(stored);
+    }
   }
 
   useEffect(() => {
@@ -82,7 +89,10 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      await api.put(`${LOCATIONS_PATH}/${loc.id}`, { opening_hours: value.trim() || null });
+      const payload = { opening_hours: value.trim() || null };
+      const res = await api.put(`${LOCATIONS_PATH}/${loc.id}`, withSeen(payload, { opening_hours: openedWith }));
+      // Her own save is what the next one starts from, also if she typed again meanwhile.
+      setOpenedWith(res?.data?.opening_hours ?? payload.opening_hours ?? "");
       setSaved(true);
       onSaved();
     } catch (err) {
@@ -211,7 +221,7 @@ export default function HoursCard({
               <Pressable
                 type="button"
                 onClick={onGoToLocations}
-                className="text-sm font-medium text-primary underline underline-offset-2"
+                className="tap-area text-sm font-medium text-primary underline underline-offset-2"
               >
                 {tLoc("empty_cta")}
               </Pressable>
@@ -238,12 +248,12 @@ export default function HoursCard({
         <HoursSection id="order-window" title={t("order_window.heading")} testId="hours-section-order-window">
           {/* MEH-1773: names the weekly schedule apart from the dashboard's
               temporary pause switch. */}
-          <WhatsThis content={tWhat("order_window")} className="mb-1" testId="whats-this-order-window" />
+          <WhatsThis content={tWhat("order_window")} label={t("order_window.heading")} className="mb-1" testId="whats-this-order-window" />
           <OrderWindowEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
 
         <HoursSection id="special-hours" title={t("special_hours.heading")} testId="hours-section-special">
-          <WhatsThis content={t("special_hours.subtitle")} className="mb-1" testId="whats-this-special-hours" />
+          <WhatsThis content={t("special_hours.subtitle")} label={t("special_hours.heading")} className="mb-1" testId="whats-this-special-hours" />
           <SpecialHoursEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
       </div>

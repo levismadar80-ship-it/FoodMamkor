@@ -15,12 +15,14 @@
 // MEH-3975: /verify-email carries the verify token and, from the claim
 // page, ?claim=<code> in its query; the gate sees the path only, so the whole
 // page is off.
+// MEH-4783: /favorites/shared/<token>, the link to someone's saved businesses,
+// also encoded in /login?redirect=… when a guest there taps a heart.
 // MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
 // recorder keeps the whole address, the hash included.
-const TOKEN_LINK_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|\/verify-email(?:$|[/?])/;
+const TOKEN_LINK_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|(?:\/|%2F)favorites(?:\/|%2F)shared(?:\/|%2F)|\/verify-email(?:$|[/?])/i;
 
 /**
- * @param {string} pathname
+ * @param {string} pathname  the path the tab opened on, with its query
  * @param {boolean} fullConsent  hasFullCookieConsent()
  * @returns {boolean}
  */

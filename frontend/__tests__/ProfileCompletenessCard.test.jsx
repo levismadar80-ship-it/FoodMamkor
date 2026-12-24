@@ -2,20 +2,20 @@ import { describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, within, fireEvent, waitFor } from "@testing-library/react";
 
 // MEH-3659: the card has two modes. Draft = the submit-gate checklist (only
-// what blocks «שליחה לבדיקה»). Anything else = «לשפר את העמוד» (the full
+// what blocks «שליחה לבדיקה»). Anything else = «לשפר את החנות» (the full
 // step list, recommended items included). Both: «N מתוך M», one open row.
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars = {}) => {
     const flat = {
-      green_headline: "העמוד מלא",
-      improve_headline: "לשפר את העמוד",
+      green_headline: "החנות שלכם מלאה",
+      improve_headline: "לשפר את החנות שלכם",
       draft_ready: "הכול מוכן",
       draft_headline: "עוד {count} צעדים לשליחה לבדיקה",
       counter: "{done} מתוך {total}",
       open_cta: "להשלמה",
       license_note: "בלי מספר רישיון העמוד יעלה בלי התג ״מאומת״",
-      checklist_aria: "התקדמות השלמת העמוד",
+      checklist_aria: "התקדמות השלמת החנות שלכם",
       checklist_done: "הושלם",
       checklist_todo: "עדיין חסר",
       "steps.image": "תמונות",
@@ -75,7 +75,7 @@ const base = {
 const draft = { ...base, status: "draft" };
 
 const EDIT = "/producer/dashboard/edit";
-const list = () => screen.getByRole("list", { name: "התקדמות השלמת העמוד" });
+const list = () => screen.getByRole("list", { name: "התקדמות השלמת החנות שלכם" });
 const counter = () => screen.getByTestId("completeness-counter").textContent;
 const openRows = () => screen.queryAllByTestId(/^completeness-open-(?!cta)/);
 
@@ -85,16 +85,16 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("all steps done → collapses to «העמוד מלא», no list, no counter", () => {
+  it("all steps done → collapses to «החנות מלאה», no list, no counter", () => {
     render(<ProfileCompletenessCard producer={base} />);
-    expect(screen.getByText("העמוד מלא")).toBeInTheDocument();
+    expect(screen.getByText("החנות שלכם מלאה")).toBeInTheDocument();
     expect(screen.queryByTestId("completeness-list")).toBeNull();
     expect(screen.queryByTestId("completeness-counter")).toBeNull();
   });
 
-  it("one missing (photo) → «לשפר את העמוד», 6 מתוך 7, the photo row is the open one", () => {
+  it("one missing (photo) → «לשפר את החנות», 6 מתוך 7, the photo row is the open one", () => {
     render(<ProfileCompletenessCard producer={{ ...base, images: [] }} />);
-    expect(screen.getByText("לשפר את העמוד")).toBeInTheDocument();
+    expect(screen.getByText("לשפר את החנות שלכם")).toBeInTheDocument();
     expect(counter()).toBe("6 מתוך 7");
     expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image"]);
     expect(screen.getByTestId("completeness-open-cta-image").getAttribute("href")).toBe(
@@ -152,7 +152,7 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
     expect(screen.getByTestId("completeness-open-products")).toBeInTheDocument();
     const { products: _p, ...noArray } = base;
     rerender(<ProfileCompletenessCard producer={{ ...noArray, products_count: 2 }} />);
-    expect(screen.getByText("העמוד מלא")).toBeInTheDocument();
+    expect(screen.getByText("החנות שלכם מלאה")).toBeInTheDocument();
   });
 
   it("delivery-only: areas set → location done; no areas → location open", () => {
@@ -163,7 +163,7 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
     const { rerender } = render(
       <ProfileCompletenessCard producer={{ ...deliveryOnly, delivery_areas: [{ city: "חיפה" }] }} />,
     );
-    expect(screen.getByText("העמוד מלא")).toBeInTheDocument();
+    expect(screen.getByText("החנות שלכם מלאה")).toBeInTheDocument();
     rerender(<ProfileCompletenessCard producer={{ ...deliveryOnly, delivery_areas: [] }} />);
     expect(screen.getByTestId("completeness-open-location")).toBeInTheDocument();
   });
@@ -291,7 +291,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(screen.getByTestId("completeness-open-details")).toHaveTextContent("פרטי העסק");
   });
 
-  it("email not confirmed (MEH-3660) → a 5th row, last; open once the rest is done, with a resend button", async () => {
+  it("email not confirmed (MEH-3660) → a 5th row, last and open, with a resend button", async () => {
     post.mockResolvedValue({});
     render(<ProfileCompletenessCard producer={{ ...draft, owner_email_verified: false }} />);
     expect(counter()).toBe("4 מתוך 5");
@@ -315,11 +315,11 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(post).toHaveBeenCalledTimes(2);
   });
 
-  it("email row with other rows missing → listed but closed; the first missing row is the open one", () => {
+  it("email row with other rows missing → open too: right after sign-up it is where the email is sent again", () => {
     render(<ProfileCompletenessCard producer={{ ...draft, images: [], owner_email_verified: false }} />);
     expect(counter()).toBe("3 מתוך 5");
-    expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image"]);
-    expect(screen.getByTestId("completeness-row-email_verified").dataset.done).toBe("false");
+    expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image", "completeness-open-email_verified"]);
+    expect(screen.getByTestId("completeness-email-resend")).toBeInTheDocument();
   });
 
   it("email confirmed (or Google signup) → no email row at all", () => {
@@ -363,7 +363,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
 
   it("a stored dismissal hides the row on load; with everything else done the card reads complete", () => {
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "", dismissed_hints: ["checklist:hours"] }} />);
-    expect(screen.getByText("העמוד מלא")).toBeInTheDocument();
+    expect(screen.getByText("החנות שלכם מלאה")).toBeInTheDocument();
     expect(screen.getByTestId("dismissed-hints-restore")).toBeInTheDocument();
     cleanup();
   });

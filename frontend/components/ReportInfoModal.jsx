@@ -19,43 +19,51 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import api from "@/lib/api";
-import Button from "@/components/ui/Button";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
+import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
-import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
+  const tMissing = useTranslations("forms.missing");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   // MEH-3112: a signed-in visitor's own email, still editable.
   const refillEmail = useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
 
-  if (!open) return null;
+  const badEmail = email.trim() !== "" && !validateEmail(email);
+  const missing = useMissingFields([
+    { id: "report-info-message", problem: !message.trim() && tMissing("report") },
+    { id: "report-info-email", problem: badEmail && tMissing("email_invalid") },
+  ], { open });
 
-  const canSubmit = message.trim().length > 0;
+  if (!open) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSubmit || !producerSlug) return;
+    if (missing.stop() || !producerSlug) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/reports/producer-info", {
         producer_slug: producerSlug,
         message: message.trim(),
         reporter_email: email.trim() || null,
-      });
+      }, ...(await humanCheck("report", host)));
       showToast.success(t("toasts.success"), { duration: 4000 });
       setMessage("");
       setEmail("");
       refillEmail();
       onClose();
-    } catch {
-      showToast.error(t("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -78,8 +86,10 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           {t("title")}
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Textarea
+            id="report-info-message"
+            error={missing.of("report-info-message")}
             autoFocus
             data-autofocus
             required
@@ -95,6 +105,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           <Input
             size="sm"
             id="report-info-email"
+            error={missing.of("report-info-email")}
             type="email"
             label={t("email_label")}
             autoComplete="email"
@@ -104,22 +115,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             className="text-start"
           />
 
-          <div className="flex gap-3 pt-1">
-            <Button
-              type="submit"
-              disabled={loading || !canSubmit}
-              variant="primary" size="sm" className="flex-1"
-            >
-              {loading ? t("submit_loading") : t("submit")}
-            </Button>
-            <Pressable
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
-            >
-              {t("close")}
-            </Pressable>
-          </div>
+          <ModalSendRow t={t} loading={loading} onClose={onClose} />
         </form>
     </Dialog>
   );

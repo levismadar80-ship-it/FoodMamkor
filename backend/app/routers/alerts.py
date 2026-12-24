@@ -24,7 +24,6 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
@@ -201,12 +200,6 @@ _ALERT_COL = {
     # committed and public (an approved business) — not on delete.
     "new_post": "notify_new_post",
 }
-
-# MEH-2828 (Sapir 08/11): for this column a NULL row reads as ON — the
-# migration's server_default opts existing rows in, and a row that somehow
-# carries NULL must not silently drop out of the alert. The four older
-# columns keep their existing behaviour (only TRUE fires; NULL reads as off).
-_NULL_IS_ON = frozenset({"notify_new_group_buy", "notify_new_rescue"})
 
 
 def _pref_on(value: bool | None) -> bool:
@@ -416,14 +409,8 @@ def _opted_in_alerts(
         .join(Producer, Producer.id == FavoriteAlert.producer_id)
         .filter(
             FavoriteAlert.producer_id == producer_id,
-            (
-                or_(
-                    getattr(FavoriteAlert, col_name).is_(True),
-                    getattr(FavoriteAlert, col_name).is_(None),
-                )
-                if col_name in _NULL_IS_ON
-                else getattr(FavoriteAlert, col_name).is_(True)
-            ),
+            # MEH-4443 C2: every flag is NOT NULL, so only TRUE fires.
+            getattr(FavoriteAlert, col_name).is_(True),
             is_business(),
         )
         .all()

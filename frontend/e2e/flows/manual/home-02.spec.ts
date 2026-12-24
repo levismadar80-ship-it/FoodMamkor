@@ -510,6 +510,12 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
       const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...((p.categories as object[] | undefined)?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
       return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
     });
+    // The same mismatch in the category names: the server drew /producers with
+    // its own categories, then the browser asked again and got the fixture's,
+    // which hold none of the ids in the address. The trail above the list was
+    // taken away and the list jumped 40px (a load-guard failure only when the
+    // answer came more than 500ms after the click). One source for both.
+    await page.route("**/api/categories**", (route) => route.continue());
     await tile.click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
     await expect.poll(() => new URL(page.url()).searchParams.getAll("category")).toEqual(categoryIds);

@@ -15,7 +15,7 @@ import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   RequestReviewCard
- * Purpose:  «בקשו ביקורת מלקוחה» — gives an approved business the signed link
+ * Purpose:  «בקשו ביקורת מלקוחות» — gives an approved business the signed link
  *           she pastes into her own WhatsApp chat with a customer. Opening it
  *           unlocks the review form without a recorded WhatsApp click.
  * Touches:  GET /producers/me/review-link (read only; re-mints a 30-day token

@@ -24,7 +24,7 @@ Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; stag
 These rules pass through every product decision. If a design choice violates one, STOP and ask.
 
 - **Editorial choice, never bought.** A person decides who appears; money and sales volume never do. Every design decision passes through this test. Mehamakor is not a marketplace yet; becoming one (find, order and pay in one place) is the goal, and ADR-047 says when the word is used. «מגזין» is an internal word.
-- **Base page free; money never buys ranking.** Prices are published from day one, a business is billed only after a results threshold, and booking commissions are allowed; no checkout — customer money does not pass through the site. (See ADR-042 and docs/PRICING.md.)
+- **Base page free; no place is sold today** (a paid one, if ever, is marked «ממומן»; badges and verification never, ADR-030 Amendment 23/12/2026). Prices are published from day one, a business is billed only after a results threshold, and booking commissions are allowed; no checkout — customer money does not pass through the site. (See ADR-042 and docs/PRICING.md.)
 - **Manual approval for every business.** No auto-approve at any scale.
 - **Who joins: making or growing what you sell is a preference, not an entry gate (ADR-040, BRAND.md §10).** Level 1 makes or grows what it sells; level 2 also sells others' products; level 3 sells only others' products (a shop, a deli, a restaurant) and joins case by case at Sapir's manual approval. Every level: no industrial brands, and never present others' products as the business's own. Never say or write "only producers / only businesses that make their own food" — a session did, 18/11 (MEH-3407).
 - **Two-tier licensing (ADR-022).** מאומת (license verified, gold badge, free forever) / מוצהר (binding declaration, legally exempt categories only — never negatively labeled). The license decides the badge, not entry: a business in a license-required category joins, is approved and stays listed without a license number, with the plain approve (ADR-022 amendments 22/10 and 21/11, MEH-3026); it shows without the מאומת badge. The same holds for a business that cooks to order: without a license it is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743).
@@ -53,7 +53,7 @@ When two documents at the same level own the same fact, **one is deleted, not di
 
 ## 4 · Stack
 
-Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backend) · PostgreSQL with **Alembic as sole schema authority** (post-MEH-265, see ADR-003 + ADR-007) · Cloudinary (images) · Leaflet + OpenStreetMap (maps) · JWT + Google OAuth (auth) · Linear (MEH-XX issues) · GitHub (CI/CD) · Claude Code (file execution). Anthropic SDK — the model ids live in code (`backend/app/config.py` + the `backend/app/services/*_moderation.py` constants), not here.
+Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backend) · PostgreSQL with **Alembic as sole schema authority** (post-MEH-265, see ADR-003 + ADR-007) · Cloudinary (images) · Leaflet + our own pre-drawn background from OpenStreetMap data (maps) · JWT + Google OAuth (auth) · Linear (MEH-XX issues) · GitHub (CI/CD) · Claude Code (file execution). Anthropic SDK — the model ids live in code (`backend/app/config.py` + the `backend/app/services/*_moderation.py` constants), not here.
 
 ## 5 · Brand locks (summary — full version in docs/BRAND.md)
 
@@ -147,7 +147,7 @@ Trigger phrases: *defer · adopt · abandon · "decision is" · "we'll go with" 
 
 ## 14 · Definition of Done
 
-- ✅ `CI gate (required)` + `Deploy gate (required)` green on the current head (build, vitest, backend tests, lint, API contract).
+- ✅ `CI gate (required)` + `Deploy gate (required)` green on the current head (lint, types, API contract), and `Full checks` green once `merge-queue` is on (build, vitest, backend tests; MEH-4782).
 - ✅ UI change: Playwright screenshots at 375 and 1440, compressed, **read by CC**, uploaded to the card's evidence folder and linked from the PR with a `Screenshots:` line — never committed (MEH-3534). There is no human mobile pass (MEH-2302, workflow.md rule 23); a feature-branch Vercel preview exists only for a `[preview]` commit (MEH-2845) — say which evidence the PR carries.
 - ✅ The rule-5a fresh reviewer ran, every finding fixed or answered (testing.md rule 5a).
 - ✅ CHANGELOG.md + HANDOFF.md updated **in a separate docs-only PR**, never in the code PR (workflow.md rule 31), and not armed before the code it describes has merged (rule 31b).
