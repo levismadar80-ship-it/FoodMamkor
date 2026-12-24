@@ -290,7 +290,7 @@ export default function OrderWindowEditor({
             onClick={clearAll}
             disabled={saving}
             data-testid="order-window-clear"
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
+            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >
             {t("clear_cta")}
           </Pressable>
