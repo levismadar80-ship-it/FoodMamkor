@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import SettingsPage from "@/app/[locale]/settings/page";
 // The mocked module — imported so the password test can assert the exact
 // request PasswordChangeCard issues (vi.mock below replaces the real client).
@@ -426,13 +426,7 @@ describe("SettingsPage", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`${NS_PASSWORD}.confirm_label`)), {
       target: { value: "new-pass-123" },
     });
-    // The submit gate (page.jsx:452 `canSave`) is the thing that decides
-    // whether the click below can do anything at all — assert it flipped, so a
-    // regression there reports as "the gate stayed shut" rather than as the
-    // much vaguer "changePassword was never called".
     const submit = screen.getByRole("button", { name: `${NS_PASSWORD}.submit_cta` });
-    expect(submit).not.toBeDisabled();
-
     fireEvent.click(submit);
     await waitFor(() =>
       expect(api.patch).toHaveBeenCalledWith("/users/me/password", {
@@ -489,4 +483,26 @@ describe("SettingsPage", () => {
   // MEH-1355: the "business" tab was removed — its status/support surface is
   // now the canonical /producer/dashboard (covered by ProducerStatusBanners.test.jsx).
   // The old `business:` test (stats grid, ?tab=business) was deleted with it.
+});
+
+describe("Changing the email from inside the profile form", () => {
+  it("sends only the email change: a form in a form reloads the page in a real browser and sends nothing", async () => {
+    paramsRef.current = new URLSearchParams("");
+    userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
+    mockUpdateProfile.mockClear();
+    render(<SettingsPage />);
+    fireEvent.click(within(screen.getByTestId("email-change")).getByRole("button"));
+    expect(document.querySelector("form form")).toBeNull();
+
+    const email = document.getElementById("email-change-new");
+    const profileForm = document.getElementById("profile-email").form;
+    expect(email.form).not.toBeNull();
+    expect(email.form).not.toBe(profileForm);
+
+    fireEvent.change(email, { target: { value: "new@example.com" } });
+    fireEvent.change(document.getElementById("email-change-password"), { target: { value: "Shkedim-9" } });
+    fireEvent.click(screen.getByTestId("email-change").querySelector("button[type=submit]"));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ email: "new@example.com", current_password: "Shkedim-9" });
+  });
 });

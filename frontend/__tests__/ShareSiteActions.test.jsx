@@ -195,15 +195,10 @@ describe("event registration success", () => {
     await screen.findByTestId("registration-success");
   }
 
-  it("events: a compact «שתפו» that shares THIS event page", async () => {
+  // The card already carries the page's own «שיתוף» right under the message.
+  it("events: the confirmation adds no second share", async () => {
     await signUp("events");
-    fireEvent.click(screen.getByTestId("share-native"));
-    await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(1));
-    const payload = shareSpy.mock.calls[0][0];
-    expect(payload.url).toBe(`${window.location.origin}/events/e1`);
-    expect(payload.title).toBe("סדנת מחמצת");
-    expect(payload.text).toBeUndefined();
-    expect(api.post).toHaveBeenCalled();
+    expect(screen.queryByTestId("share-native")).toBeNull();
   });
 
   it("experiences: the plain confirmation, no share", async () => {

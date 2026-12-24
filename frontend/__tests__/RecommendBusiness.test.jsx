@@ -50,9 +50,10 @@ vi.mock("next-intl", () => {
     "recommend.field_suggester_name_label": "השם שלכם (לא חובה)",
     "recommend.wants_update_label": "עדכנו אותי כשבית העסק עולה לאתר",
     "recommend.submit": "שליחת ההמלצה",
-    "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
+    "recommend.success_title": "תודה, קיבלנו את ההמלצה",
+    "recommend.success": "נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
-      "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
+      "אם בית העסק יצטרף, נעדכן אתכם במייל.",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -258,31 +259,21 @@ describe("RecommendClient", () => {
       "/business-suggestions",
       expect.objectContaining({ name: "מעדניית הזיתים", city: "חיפה", instagram: "hazeitim" })
     );
-    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.getByText("נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
   });
 
-  it("success opens the light seed burst right above the success panel (MEH-2833)", async () => {
-    render(<RecommendClient />);
-    expect(screen.queryByTestId("seed-burst")).toBeNull();
-    fillValid();
-    fireEvent.submit(screen.getByTestId("recommend-form"));
-    const panel = await screen.findByTestId("recommend-success");
-    const burst = panel.previousElementSibling;
-    expect(burst.getAttribute("data-testid")).toBe("seed-burst");
-    expect(burst.getAttribute("data-variant")).toBe("light");
-  });
-
-  // MEH-2844 (Sapir 08/11): one success mark — the burst. The ✓ that sat in
-  // the panel under it is gone; heading and text unchanged.
-  it("success shows ONE mark: the burst, no ✓ in the panel", async () => {
+  // 24/12 (MEH-4467): every «נשלח» screen has one look, words and buttons from
+  // the same edge, so the petal burst (MEH-2833, MEH-2844) is gone from here.
+  it("success is the shared message, with no mark of its own", async () => {
     render(<RecommendClient />);
     fillValid();
     fireEvent.submit(screen.getByTestId("recommend-form"));
     const panel = await screen.findByTestId("recommend-success");
+    expect(panel).toHaveAttribute("data-done-message");
     expect(panel.querySelectorAll("svg")).toHaveLength(0);
-    expect(screen.getAllByTestId("seed-burst")).toHaveLength(1);
-    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.queryByTestId("seed-burst")).toBeNull();
+    expect(screen.getByText("נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
   });
 
   it("opting in swaps the success copy for the email promise", async () => {
@@ -294,11 +285,11 @@ describe("RecommendClient", () => {
 
     await screen.findByTestId("recommend-success");
     expect(
-      screen.getByText("תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.")
+      screen.getByText("אם בית העסק יצטרף, נעדכן אתכם במייל.")
     ).toBeInTheDocument();
     // Discriminates the two success strings: a single hard-coded panel would
     // pass the test above and fail here.
-    expect(screen.queryByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeNull();
+    expect(screen.queryByText("נבדוק ונפנה לבית העסק.")).toBeNull();
   });
 
   // ---------- state 5: rate limited, distinct from state 4 ----------

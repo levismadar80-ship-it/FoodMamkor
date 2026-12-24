@@ -90,7 +90,6 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
           <Textarea
             id="report-info-message"
             error={missing.of("report-info-message")}
-            autoFocus
             data-autofocus
             required
             {...serverTextLimit(SHARED.field_max.ProducerInfoReportCreate.message)}
