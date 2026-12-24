@@ -197,7 +197,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
     const status = new URL(r.request().url()).searchParams.get("moderation_status");
     return json(r, !status || status === "all" ? recipes : recipes.filter((x) => x.moderation_status === status));
   });
-  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/, (r) => {
+  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)(\?.*)?$/, (r) => {
     rec(r, writes);
     const [, id, action] = new URL(r.request().url()).pathname.match(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/)!;
     const body = (() => { try { return r.request().postDataJSON() as { feedback?: string }; } catch { return {}; } })();
