@@ -925,7 +925,7 @@ export default function ProducerGroupBuysPage() {
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.
- * @param {{ gb: { status: string, units_total?: number | null, unit?: string | null }, t: (key: string, values?: object) => string }} props */
+ * @param {{ gb: { status: string, units_total?: number | null, outside_units?: number | null, unit?: string | null }, t: (key: string, values?: object) => string }} props */
 function UnitsLine({ gb, t }) {
   // MEH-4802: what to prepare includes the units ordered off the site.
   const count = (gb.units_total ?? 0) + (gb.outside_units ?? 0);

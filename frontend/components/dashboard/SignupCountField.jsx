@@ -81,7 +81,11 @@ export default function SignupCountField(props) {
           }}
           onBlur={save}
           onKeyDown={(/** @type {any} */ e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key !== "Enter") return;
+            // MEH-4802: a save may open a confirm dialog, which takes the focus;
+            // without this the same Enter then presses its button.
+            e.preventDefault();
+            e.currentTarget.blur();
           }}
           className="w-20 text-center numeric"
         />

@@ -58,6 +58,16 @@ describe("GroupBuyOutsideCounts", () => {
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { outside_participants: 3 }));
   });
 
+  it("keeps the Enter that saved from pressing the dialog's button", async () => {
+    show({});
+    const field = screen.getByLabelText(PEOPLE);
+    field.focus();
+    fireEvent.change(field, { target: { value: "3" } });
+    // false = default prevented, so the browser sends no key press to «חזרה».
+    expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(false);
+    expect(await screen.findByTestId("group-buy-outside-dialog")).toBeInTheDocument();
+  });
+
   it("puts the number back, unsaved, on «חזרה»", async () => {
     show({ status: "funded", outside_participants: 3 });
     const field = type(PEOPLE, 1);
