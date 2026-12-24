@@ -321,8 +321,8 @@ Columns: **Section** (heading verbatim from MANUAL_TESTING.md) · **#** (item or
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 2 | **Hero** — H1 עם "היכרות אישית" בזהב נטוי — ללא חיתוך, RTL נכון | CONVERT-PW | no | - | H1 text assertable; "ללא חיתוך" via bounding-box/overflow check |
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 3 | **4 steps** — מובייל רשימה אנכית 01–04; דסקטופ 4 עמודות; אייקונים; כיתוב תג מאומת | CONVERT-PW | no | - | structural assertions per viewport |
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 4 | **What's checked** — 3 כרטיסים (זהות · סיפור · שיחה) על background-alt, מספרי זהב 01–03 | CONVERT-PW | no | - | static content assertion |
-| MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 5 | **Badge section** — צ'יפ "מאומת" + tooltip עם תאריך LTR; בלוק "אין תג מאומת? זה לא אומר פחות" | CONVERT-PW | no | - | tooltip text + bidi isolation assertable |
-| MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 6 | **Matrix — group A** — 8 קטגוריות, כולן תג "מאומת"; שורת דבש = "שלושה רישיונות יחד…" | CONVERT-PW | no | - | static matrix assertion |
+| MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 5 | **Badge section** — צ'יפ "מאומת" + tooltip עם תאריך LTR; בלוק "אין תג מאומת?" | CONVERT-PW | no | - | tooltip text + bidi isolation assertable |
+| MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 6 | **Matrix — group A** — 8 קטגוריות, כולן תג "מאומת" | CONVERT-PW | no | - | static matrix assertion |
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 7 | **Matrix — group B** — 8 קטגוריות "מוצהר או מאומת" חוץ מנרות וארומה = "מוצהר" בלבד | CONVERT-PW | no | - | static matrix assertion |
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 8 | **Closing** — ציטוט ספיר נטוי, eyebrow "מהמקור", קרדיט "— ספיר" | CONVERT-PW | no | - | static copy assertion |
 | MEH-534 — /about/process "תהליך הקבלה" (S11 Direction D) | 9 | **CTA** — "ספרו לנו על העסק" → `/register/producer`; טקסט משני | CONVERT-PW | no | - | href assertion |

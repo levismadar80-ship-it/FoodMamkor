@@ -368,7 +368,7 @@
           "phone_hint": "We'll send you a WhatsApp message to verify and complete your shop",
           "external_order_form_label": "Shop or order form on another site (link)",
           "license_required_label": "Producer license number (Ministry of Health)",
-          "license_required_hint": "{count, plural, one {The category {names} requires a production licence from the Ministry of Health} other {The categories {names} require a production licence from the Ministry of Health}}",
+          "license_required_hint": "{count, plural, one {The category {names} usually requires a production licence from the Ministry of Health} other {The categories {names} usually require a production licence from the Ministry of Health}}",
           "license_names_last": "{rest} and {last}",
           "license_what_is_it": "The number is on your production licence. You can also add it later. Once we check it, your business can get the “verified” badge.",
           "license_pending_optin_label": "I don't have a license number yet",
@@ -468,7 +468,7 @@
           "back_home": "Back to home"
         },
         "description_placeholder": {
-          "spring": "On my farm in the Jezreel Valley, I have grown organic strawberries by hand since 2018. When the first strawberry of the season ripens, I know spring has come. Every morning I pick only the ripe ones, and every customer gets a box picked for her that morning.",
+          "spring": "On my farm in the Jezreel Valley, I have grown strawberries by hand since 2018. When the first strawberry of the season ripens, I know spring has come. Every morning I pick only the ripe ones, and every customer gets a box picked for her that morning.",
           "summer": "Our farm in the Golan Heights specialises in vine tomatoes grown in the open field, without a greenhouse. Our summer is long and hot, which is exactly what tomatoes love. Every tomato is picked by hand at the peak of ripeness.",
           "fall": "In my apiary in the Western Galilee, I make honey from 50 hives set among wild fields. In autumn, when the eucalyptus starts to bloom, I begin the harvest. My honey is a record of a whole season, of what my bees tasted.",
           "winter": "I bake sourdough bread from a 12-year-old starter on Kibbutz Einat. Winter is my season: the cold makes the starter work slowly, and the loaves come out more complex. Every Thursday night I bake 80 loaves, half for pre-orders and half for the shop."
@@ -1651,7 +1651,7 @@
         "seller_details_link": "Seller details",
         "seller_details": "Seller: {name} · Business / ID no. {number}{city, select, none {} other { · {city}}}.",
         "seller_details_no_number": "Seller: {name} · Business / ID no.: not entered yet{city, select, none {} other { · {city}}}.",
-        "seller_law": "Under the Consumer Protection Law, anyone selling on the site shows their name and business number before the order.",
+        "seller_law": "Under the Consumer Protection Law, a remote seller shows before the order, among other things, their name and dealer number.",
         "send": "Send the request",
         "send_total": "Send the request · ₪{total}",
         "send_total_estimate": "Send the request · up to ₪{total}",
@@ -2133,7 +2133,7 @@
         "heading": "New group buy",
         "concept_intro": "A group buy: once enough customers join, everyone gets the wholesale price.",
         "title_label": "Title",
-        "title_placeholder": "e.g. Organic vegetable box from the farm",
+        "title_placeholder": "e.g. Vegetable box from the farm",
         "description_label": "Description",
         "description_placeholder": "Describe what buyers get, why it's worth joining, and what happens when the group closes",
         "product_name_label": "Product name",
@@ -2907,7 +2907,7 @@
           "recommended_at_never": "The original date was not recorded. The recommendation’s validity period starts automatically on the date of the next daily update. No action is needed.",
           "license_label": "Producer license number",
           "license_required_suffix": " (recommended)",
-          "license_required_hint": "Food production in this category requires a producer license from the Ministry of Health",
+          "license_required_hint": "Food production in this category usually requires a producer license from the Ministry of Health",
           "license_format_warning": "Producer license number is 7-10 digits",
           "license_registry_link": "Check the Ministry of Health registry",
           "license_optional_toggle": "I have a producer license ↓",
@@ -5259,7 +5259,7 @@
       "dialog_label": "Kashrut certificate",
       "close": "Close",
       "image_alt": "Photo of the kashrut certificate",
-      "verified_by": "Verified by Mehamakor",
+      "verified_by": "The Mehamakor team checked the certificate",
       "original_at_business": "The original is displayed at the business",
       "image_unavailable": "The certificate photo isn't available right now"
     }
@@ -5331,7 +5331,7 @@
         "bread": "Baked goods, challah, cakes",
         "meat": "Fresh, local, quality",
         "oil": "Olive oil, select oils",
-        "veg": "From the field, seasonal, organic",
+        "veg": "From the field, seasonal",
         "care": "Soaps, bath products"
       },
       "rest_descs": {
@@ -8273,7 +8273,7 @@
       "license": {
         "heading": "Producer license",
         "field_label": "Producer license number (Ministry of Health)",
-        "required_hint": "A category you picked requires a producer license. You can join without it. If the number passes our check, your business gets the “verified” badge.",
+        "required_hint": "A category you picked usually requires a producer license. You can join without it. If the number passes our check, your business gets the “verified” badge.",
         "where": "We keep this number on file only. It is never shown in your shop. It is what lets us give your business the “verified” badge.",
         "summary_empty": "Not set",
         "save_cta": "Save",
@@ -9216,7 +9216,7 @@
           "lead_time_hours": "How long before pickup or delivery an order must be placed, so you have time to prepare. If your shop already says how many days ahead to order, changing it here updates that too. Picked less than 24 hours? That sentence comes off the shop.",
           "windows": "The days and hours when orders can be picked up or delivered.",
           "product_ids": "Which products customers can order from your shop.",
-          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear in the shop."
+          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires a remote seller to give the customer, before the order, their name, dealer or ID number and address, and to send them in the confirmation too. The order form shows the city only today. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear in the shop."
         },
         "preview_link": "How customers see it",
         "ring_toggle": "Sound on a new order, while this page is open",
@@ -9563,7 +9563,7 @@
       },
       "testimonials": {
         "title": "Praise you received",
-        "hint": "Up to {max} screenshots. Under privacy law, hide the customer's name and photo before uploading. We approve every screenshot.",
+        "hint": "Up to {max} screenshots. To protect your customers' privacy, hide their name and photo before uploading. We approve every screenshot.",
         "upload_cta": "Upload a screenshot",
         "pending": "Waiting for our approval",
         "approved": "In your shop",
@@ -10299,21 +10299,20 @@
       "marker": "The badge",
       "h2": "The \"Verified\" badge: what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted, <em>and we reviewed it.</em>",
-      "absence_h3": "No verified badge? It doesn't mean less",
-      "absence_body": "A business without a badge was approved like everyone else, but we did not check its documents. A business that manages its own page also signed a declaration that it operates lawfully.",
+      "absence_h3": "No verified badge?",
+      "absence_body": "A business without a badge was approved like everyone else, but we did not check licensing documents for it. Every business is itself responsible for the licences and permits it needs.",
       "absence_kicker": "The badge marks an extra document, not extra trust."
     },
     "matrix": {
       "marker": "In the open",
       "h2": "What's actually checked, by category",
-      "intro": "We don't hide the criteria. Here, by category, is the document that earns the \"Verified\" badge, and when \"Declared\" is exactly the right path.",
+      "intro": "We don't hide the criteria. Here, by category, is the document that earns the \"Verified\" badge.",
       "path_or": "or",
-      "groupA_title": "Categories where the law requires a license",
-      "groupA_desc": "Here the law requires a production licence from the Ministry of Health. A business that showed us a valid licence, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
+      "groupA_title": "Categories where the law usually requires a license",
+      "groupA_desc": "In these categories the law usually requires a production licence from the Ministry of Health, or another approval of it. A business that showed us a valid licence, which we checked, gets the \"verified\" badge. A business that hasn't shown one yet appears without the badge.",
       "groupA_doc": "A valid official license.",
-      "honey_doc": "Three licenses together: beekeeper, marketing, and business. One alone isn't enough.",
-      "groupB_title": "Categories legally exempt from licensing",
-      "groupB_desc": "Here the law exempts from licensing. Most businesses will be <b>\"Declared\"</b>, a full path in its own right. Whoever wishes can add an exemption approval or registration and also receive a \"Verified\" badge.",
+      "groupB_title": "Other categories",
+      "groupB_desc": "In these categories the requirements depend on what the business does, and every business is responsible for checking what applies to it. A business that showed us a licence, an exemption approval or a registration, which we checked, gets the \"Verified\" badge.",
       "caveat": "Our process is personal, and the criteria update with the law and with new categories. If something isn't clear, talk to us, and we'll explain.",
       "catA": {
         "meat": "Meat",
@@ -10339,11 +10338,11 @@
         },
         "oils": {
           "label": "Olive oil & oils",
-          "doc": "Verified: an official exemption approval from the business-licensing department."
+          "doc": "Verified: a production licence, or an official exemption approval from the business-licensing department."
         },
         "spices": {
           "label": "Spices & culinary herbs",
-          "doc": "Verified: an official exemption approval."
+          "doc": "Verified: a production licence, or an official exemption approval."
         },
         "soaps": {
           "label": "Natural soaps",
@@ -11255,8 +11254,8 @@
     "kosher": {
       "label": "Verified kosher",
       "short_label": "Cert. kosher",
-      "tooltip": "The products are under kosher supervision.",
-      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
+      "tooltip": "The business showed a kosher certificate.",
+      "tooltip_dated": "The business showed a kosher certificate. The Mehamakor team checked the certificate on {date}.",
       "date_locale": "en",
       "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
     },
@@ -12085,7 +12084,7 @@
     "faq_whatsapp_q": "I already take orders on WhatsApp",
     "faq_whatsapp_a": "WhatsApp stays, and our messages reach you there too. The difference is that every order arrives in order: what was ordered, for which day, with the price already worked out. It does not get lost among chats, and it waits in the list until you answer.",
     "faq_wolt_q": "How is this different from Wolt?",
-    "faq_wolt_a": "There are no couriers of ours and no price we set. The price is yours, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
+    "faq_wolt_a": "There are no couriers of ours. The price is yours, the customer pays you directly, and you choose pickup, delivery or both. It is free during the launch, and after it the price list is public in advance.",
     "faq_hard_q": "Isn't this complicated for me?",
     "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Write to us and we will go through it together.",
     "faq_missed_q": "What if I did not see an order in time?",
@@ -13412,7 +13411,7 @@
       "p3_title": "Delivery days by area",
       "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see in your shop whether you reach them.",
       "q1_q": "How do customers know the business is licensed?",
-      "q1_a": "You send us your business licence and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
+      "q1_a": "You send us your licence and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your shop shows a «Tell me when it's back» button.",
       "list_heading": "Dairies and egg farms already on Mehamakor"

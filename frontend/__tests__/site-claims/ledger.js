@@ -1023,12 +1023,66 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.badge.absence_body": {
-    sha: "520d503f6af2",
+    sha: "cd6a1b19ab74",
     claims: [
       { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
       { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "an owner who claims a page signs the declaration", check: "pytest:tests/test_producer_claim.py::TestClaim::test_claim_links_the_draft_and_stamps_her_declaration" },
-      { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+      { says: "each owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+    ],
+  },
+  "kashrut.cert.verified_by": {
+    sha: "30ba76631486",
+    claims: [
+      { says: "our team checked the certificate before the badge went on", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_admin_grant_turns_the_badge_on_with_the_printed_date" },
+      { says: "the certificate window opens only for an approved certificate", check: "pytest:tests/test_meh1672_kashrut_cert_public.py::test_a_badge_code_without_an_approved_cert_is_404" },
+    ],
+  },
+  "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
+  "process.matrix.intro": {
+    sha: "c48c94f799f5",
+    claims: [
+      { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
+  "process.matrix.groupA_desc": {
+    sha: "52257295e792",
+    claims: [
+      { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
+  "process.matrix.groupB_desc": {
+    sha: "cd98ac9bad68",
+    claims: [
+      { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.matrix.catB.oils.doc": {
+    sha: "34469f4e9a5c",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.catB.spices.doc": {
+    sha: "f24227f14293",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "badges.kosher.tooltip": {
+    sha: "80bf7c8c64d5",
+    claims: [
+      { says: "the badge goes on only through a certificate an admin approved", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_admin_grant_turns_the_badge_on_with_the_printed_date" },
+    ],
+  },
+  "badges.kosher.tooltip_dated": {
+    sha: "924eb636efde",
+    claims: [
+      { says: "the date is the day our team checked the certificate", check: "vitest:__tests__/TransparencySources.test.jsx::shows the check date when the admin stamped one" },
     ],
   },
   "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },

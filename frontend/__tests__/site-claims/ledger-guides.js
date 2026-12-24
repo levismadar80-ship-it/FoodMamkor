@@ -268,7 +268,7 @@ export const GUIDE_CLAIMS = {
   },
   // «אין שליחים שלנו» states an absence; nothing to run (reported).
   "orders_guide.faq_wolt_a": {
-    sha: "dae6ca012cce",
+    sha: "636f538859ec",
     claims: [
       { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },

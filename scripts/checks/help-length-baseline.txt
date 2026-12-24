@@ -85,7 +85,7 @@ dashboard.producer.faq.unanswered_intro	26
 dashboard.producer.grassFed.scope_helper	15
 dashboard.producer.kashrut.intro	17
 dashboard.producer.kashrut.none_helper	16
-dashboard.producer.license.required_hint	19
+dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16
 dashboard.producer.load_error.body	15
 dashboard.producer.manage_events.inactive_note	16
@@ -200,6 +200,7 @@ producer.detail.custom_request.after_send	16
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	30
 producer.detail.order_sheet.refund_line	20
+producer.detail.order_sheet.seller_law	18
 producer.posts.closed_hint	19
 producer.posts.intro	19
 producers.product_results.cart_full	18
