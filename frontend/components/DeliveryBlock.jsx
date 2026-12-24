@@ -786,14 +786,13 @@ export default function DeliveryBlock({
       ) : listCollapsible && !listOpen ? (
         <ShowMore
           size="inline"
-          className="mb-4"
           onClick={() => setListOpen(true)}
           expanded={false}
           data-testid="delivery-list-toggle"
           label={t("show_area_list", { count: areas.length })}
         />
       ) : hasAreas ? (
-        <div className="mb-4">
+        <div className={listCollapsible ? undefined : "mb-4"}>
           {/* MEH-1305 A — dispatch-day pivot. hoist: one shared day stated once
               in a subline; group: a header per distinct day; flat: no day data. */}
           {grouped.mode === "hoist" && (
