@@ -12465,7 +12465,7 @@
       "title": "Missing an order you sent?",
       "open": "Verify phone",
       "verify_description": "We'll send a WhatsApp code to the number on your account. Once verified, orders from the last 30 days sent from it without signing in show here too, and the updates you asked businesses for go to it. Reply STOP to stop them.",
-      "add_phone_description": "Ordered without signing in? Add the WhatsApp number you ordered from. We'll send it a code, and once it is verified, orders from the last 30 days show here.",
+      "add_phone_description": "If you ordered without signing in, add the WhatsApp number you ordered from and we will send it a code. Once it is verified, orders from the last 30 days will show up here.",
       "phone_label": "WhatsApp number",
       "save": "Save number",
       "save_error": "We could not save the number. Please try again."

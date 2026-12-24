@@ -175,7 +175,7 @@ guides.pricing_calculator.intro	20
 guides.pricing_calculator.vat.helper	23
 map.route.check_hours	15
 map.route.intro_one	15
-my_orders.guest_link.add_phone_description	20
+my_orders.guest_link.add_phone_description	22
 my_orders.guest_link.verify_description	27
 option_groups.upsell_tip	15
 order_destination_verify.body	19
