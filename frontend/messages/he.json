@@ -12233,7 +12233,7 @@
   },
   "order_status": {
     "instead_of": "במקום {value}",
-    "instead_of_total": "במקום {total} ₪",
+    "instead_of_total": "במקום {total} ₪",
     "title": "ההזמנה שלכם",
     "progress": {
       "label": "מצב ההזמנה",
