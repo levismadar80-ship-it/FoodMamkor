@@ -2756,10 +2756,11 @@ would pass the 30 upcoming events (none created). Followers get one new-event al
 edit touches the method or the URL. `EventOut` adds `registration_method`,
 `registered_count` (active on-site sign-ups) and `spots_left`
 (`max_participants − registered_count − participants_count`, null without a
-cap). Same fields on experiences, where a method change does not re-moderate.
+cap; the off-site number counts only with `site_form`). Same fields on
+experiences, where a method change does not re-moderate.
 **MEH-4800 (revision `c8e2a5d1f7b3`):** `participants_count` on an event is the
 owner's own count of people who signed up off the site (WhatsApp, phone). `PUT
-/events/{id}` takes it (0–10000, null = unchanged, trimmed to the cap; not in
+/events/{id}` takes it (0–10000, null = unchanged, trimmed to the places the site sign-ups left; not in
 `EventCreate`, so a new, copied or weekly event starts at 0; «בלי הרשמה» clears
 it). A lower number offers the freed places to the waitlist
 (`registration_waitlist.offer_after_outside_drop`). A `max_participants` below

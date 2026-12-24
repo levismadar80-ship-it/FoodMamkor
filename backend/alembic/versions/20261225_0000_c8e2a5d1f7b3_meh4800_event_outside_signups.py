@@ -11,7 +11,8 @@ A workshop has had this column since it was built (experiences.participants_coun
 EXPAND only: one new column, 0 on every stored event, which is what the site
 assumes today. A constant default rewrites no row (Postgres 11+), and the
 previous release's INSERT, which does not name the column, gets 0. The CHECK is
-added NOT VALID and then validated, so the scan does not hold the strong lock.
+added NOT VALID and then validated, the form squawk asks for; both run in one
+transaction, so the lock lasts for the scan of this small table.
 
 Downgrade removes the column and the numbers typed since.
 """

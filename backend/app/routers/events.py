@@ -102,8 +102,13 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
             if session is not None
             else 0
         )
+    method = event.registration_method or "site_form"
+    # MEH-4800: the off-site number counts only while the site takes the
+    # sign-ups; with another method the owner no longer sees or edits it, and
+    # it would keep the page on «מלא».
+    outside = (event.participants_count or 0) if method == "site_form" else 0
     spots_left = (
-        max(0, event.max_participants - registered - (event.participants_count or 0))
+        max(0, event.max_participants - registered - outside)
         if event.max_participants is not None
         else None
     )
@@ -143,7 +148,7 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         price_on_request=bool(event.price_on_request),  # MEH-4423
         max_participants=event.max_participants,
         registration_url=event.registration_url,
-        registration_method=event.registration_method or "site_form",
+        registration_method=method,
         registered_count=registered,
         participants_count=event.participants_count or 0,  # MEH-4800
         spots_left=spots_left,
@@ -389,11 +394,17 @@ def _outside_in_new_cap(event: Event, changes: dict[str, Any]) -> int:
     return int(changes.get("participants_count", event.participants_count) or 0)
 
 
-def _trim_outside_to_cap(event: Event) -> None:
-    """MEH-4800: like a workshop's tally, never more than the places."""
+def _trim_outside_to_cap(db: Session, event: Event) -> None:
+    """MEH-4800: never more than the places the site's own sign-ups left.
+    A number stored above them would swallow the next freed places, and the
+    waiting list would hear of none."""
     cap = event.max_participants
-    if cap is not None and (event.participants_count or 0) > cap:
-        event.participants_count = cap
+    if cap is None or not event.participants_count:
+        return
+    registered = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+    left = max(0, int(cap) - registered)
+    if event.participants_count > left:
+        event.participants_count = left  # type: ignore[assignment]
 
 
 def _repeat_dates(data: EventCreate) -> list[date]:
@@ -697,7 +708,7 @@ def update_event_row(
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
         setattr(event, field, value)
     _drop_signup_fields(event)  # MEH-4080
-    _trim_outside_to_cap(event)
+    _trim_outside_to_cap(db, event)
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
     registration_waitlist.offer_after_outside_drop(  # MEH-4800
