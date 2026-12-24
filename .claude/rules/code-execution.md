@@ -51,16 +51,16 @@ These limits hold exec §7 and §8 at run time:
 | `PLR0913 max-args=5`, `C901 max-complexity=10`, `PLR0911 max-returns=6` | Ruff (backend) | exec §8 — same intent at the Python layer |
 | `PLR0915 max-statements=50`, `PLR0912 max-branches=12` | Ruff (backend) | exec §7 — keeps Python functions small enough to lazy-edit |
 
-The frontend rows are warnings. Backend Ruff PL rules are errors, with
+The frontend rows are warnings that no gate holds. Backend Ruff PL rules are errors, with
 `per-file-ignores` naming their refactor ticket (MEH-444).
 
 **The ESLint ratchet** (`npm run lint:ratchet`,
 `scripts/checks/eslint-ratchet.mjs`, GATED list) holds totals that may only go
-down:
+down (main rules; the list in the script is the full one):
 
-| Rule | What it refuses |
+| Rule | What it counts |
 |---|---|
-| `sonarjs/cognitive-complexity` | a function over 15 (blocking from 30/12/2026) |
+| `sonarjs/cognitive-complexity` | points over 15, summed over the whole tree (blocking from 30/12/2026) |
 | `design-system/no-html-*` | a raw `<button>`, `<select>`, `<textarea>`, checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `components/ui/` |
 | `design-system/no-raw-color-style` | a colour in the `style` prop that is not a CSS variable or `COLOR.*` |
 | form fields, `jsx-a11y` | a field named only by its placeholder, a read-only or always-disabled field, the recommended a11y set |

@@ -86,7 +86,8 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     15/12/2026).** Before building one, look for a ready-made skill:
     github.com/vercel-labs/agent-skills, github.com/anthropics/skills,
     skills.sh, claude-plugins.dev. A fitting one is vetted under
-    [skills.md](./skills.md) and used or proposed to Sapir, unasked.
+    [skills.md](./skills.md) and used or proposed to Sapir, unasked; the PR's
+    `Existing solution:` line names what was searched.
 
 ---
 

@@ -27,7 +27,9 @@ exists: [notes](../../docs/rules-notes/security.md).
   (`tests/test_meh4454_route_access_map.py`).
 - **IDOR ownership checks with admin override.** Every PUT/DELETE/PATCH of a
   resource checks `resource.owner_id == current_user.id` OR
-  `current_user.role == "admin"`. No exceptions. No check holds this.
+  `current_user.role == "admin"`. No exceptions.
+  `tests/test_write_routes_use_caller.py` fails a route that ignores the caller;
+  it is a floor, not proof that the comparison is right.
 - **Magic-byte file upload validation.** `backend/app/routers/upload.py`
   validates the first bytes, not only the extension or MIME header.
 - **Security headers + CSP.** CSP is strict; Google GSI and Cloudinary need
@@ -130,7 +132,7 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when all three hold:
   1. no opted-out business is named (`opt-outs.txt`);
-  2. no emoji, no «!», none of the banned brand words, none of the phrases in
+  2. no emoji, no «!», none of three brand words (yatzran, home-cooking, marketplace), none of the phrases in
      `scripts/checks/outreach-banned-phrases.txt`; a `/v/` link goes only in a
      message that asks for «מאשרים» in quotes (nusach 1 or 3), never together
      with a `/c/` link;

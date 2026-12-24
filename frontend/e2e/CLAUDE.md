@@ -35,8 +35,8 @@ Mirror this shape for new flows; keep timeouts explicit, not implicit.
   `mouse.wheel`, which throws in the nightly iPhone project (MEH-4781).
 - **Selectors**: prefer `data-testid` attributes over class/text
   selectors — Hebrew strings change; tests should not.
-- **Config**: `frontend/playwright.config.ts` sets `baseURL` from the
-  Vercel deployment-status webhook payload (no polling).
+- **Config**: `frontend/playwright.config.ts` sets `baseURL` (`PLAYWRIGHT_BASE_URL`,
+  else `TEST_URL`, else localhost).
 - **No mocks** since MEH-417: mocks hid real backend bugs. Two exceptions:
   - **VRT specs only (MEH-1497):** `e2e/visual/**` may use `page.route()` to
     freeze a data-dependent shot. Specs under `e2e/flows/` stay unmocked.
@@ -64,8 +64,8 @@ Every spec under `e2e/flows/` imports `test`/`expect` from
 `flows/_cloudinary-stub.ts`, not from `@playwright/test`. The fixture answers
 Cloudinary image delivery with a 1×1 PNG, both direct requests and
 `/_next/image?url=…` ones (which the Next.js server fetches, out of sight of a
-`res.cloudinary.com` route). It is a stub: no flow spec asserts on image bytes,
-`naturalWidth`, `toHaveScreenshot` or a rendered `src`. CI traffic once took the
+`res.cloudinary.com` route). It is a stub: do not assert on image bytes, `naturalWidth` or
+`toHaveScreenshot` in a flow spec unless the spec sets its own image. CI traffic once took the
 plan to 506%. **`e2e/visual/**` keeps real images.**
 
 **Adding a spec to `flows/`:** one that imports `@playwright/test` directly still
@@ -106,25 +106,25 @@ passes, but silently bills real bandwidth. A spec that opens its own context use
 - `flows/_random-taps.ts` + `flows/82-random-taps.spec.ts` — the nightly «monkey» (MEH-4300). A red night is a real bug until shown otherwise: replay it with `GITHUB_RUN_ID=<run id> npx playwright test 82-random --project=mobile --trace off`, fix the cause, and pin it with a test of its own.
 - `flows/_row-menu.ts` — `openRowMenu(trigger)` opens a row's ⋮ (`AdminRowMenu`) once it is still; the menu closes on any scroll. Every admin row-menu spec opens through it.
 - `flows/_layout-settled.ts` — `layoutSettled(locator)` waits until the element's box, the scroll offset and the page height are unchanged for 10 frames. Use it before a click into anything that may still be moving (a deep link that is still resolving, a card that just re-rendered): Playwright checks the click's hit target on mousedown only, so a shift between mousedown and mouseup loses the click with no error (MEH-3449).
-- `flows/_check-settled.ts` — `checkSettled(box)` scrolls a checkbox into view, waits for `layoutSettled`, then ticks it (the register DETAILS ticks go through it). On a failed tick it attaches `check-settled-events`: read that record before changing the helper. A spec that seeds a fake token on the register page also stubs `POST /producer-identity-check`, whose 401 sends the page to `/login`.
+- `flows/_check-settled.ts` — `checkSettled(box)` scrolls a checkbox into view, waits for `layoutSettled`, then ticks it (the register DETAILS ticks go through it). On a failed tick it attaches `check-settled-events`: read that record before changing the helper. A spec that seeds a fake token on the register page also stubs `POST /producer-identity-check`, whose 401 sends the page to `/login`. To run WebKit in the sandbox: `npx playwright install-deps webkit`.
 - `flows/_seen.ts` — `expectSeen(locator, label)` asserts what a visitor perceives: in the viewport, opaque with every ancestor, nothing covering its centre. **A new assertion that content is on the screen uses `expectSeen`, not `toBeVisible`**, which counts opacity 0 as visible (MEH-4131). Its header lists what it cannot catch; don't use it on a deliberately dimmed state.
 - `flows/_flash-detect.ts` — `recordStrips(page, fps)` + `findFlashes`: a horizontal strip that changes and comes back within `maxMs` (MEH-4167), the same rule as `scripts/ios-sim/flash_detect.py` (`E2eFlashDetect.test.js`). Start the recorder before the step before the one judged (MEH-3983), and wait with `newestFrameVs(refs, after)` until it holds the screen the step starts from (MEH-4363). Blind to a band painted in the very frame the page swaps.
 - `flows/_save-after-edit.ts` — `clickSaveAfterEdit(page, save)` for every card save on `/producer/dashboard/edit`: the unsaved banner mounts a render after the edit and pushes the cards down (MEH-3685). `E2EClickPreconditionGuard.test.js` fails on a bare save click there (`dashboard-locations.spec.ts` is exempt).
 - `flows/_pick-city.ts` — `pickCity(scope, typed, option?)`: every register spec picks its town through it (MEH-3488). `tapMarker` in `manual/_map-shared.ts` does the same for a map pin under the sheet (MEH-3486). `E2EClickPreconditionGuard.test.js` fails on a bare click of either.
 - **A dead or unused origin in a spec uses a port below 32768**: one in the OS ephemeral range can be handed to any `listen(0)` in the same run (MEH-3451).
 - `_redact-reporter.ts` — first in the CI reporter list: cleans env secrets and JWTs out of traces and reports (the repo is public; MEH-3607). A new CI reporter goes after it; a report written elsewhere is not cleaned, and neither are pixels.
-- `flows/_login-submit-diagnostics.ts` — `watchLoginSubmit(page)` appends to an already-failing login assertion whether the login request left, its status, and the form state. A failed first attempt keeps its trace suite-wide (`retain-on-first-failure`, `PlaywrightTraceGuard.test.js`), so a new flake needs no per-file override. Five specs still set `trace: "retain-on-failure"` for a flake not yet explained; drop it from a file once its flake is closed.
+- `flows/_login-submit-diagnostics.ts` — `watchLoginSubmit(page)` appends to an already-failing login assertion whether the login request left, its status, and the form state. A failed first attempt keeps its trace suite-wide (`retain-on-first-failure`, `PlaywrightTraceGuard.test.js`), so a new flake needs no per-file override. Some specs still set `trace: "retain-on-failure"` for a flake not yet explained; drop it from a file once its flake is closed.
 
 ## Authenticated specs — where that coverage actually runs (MEH-999)
 
 `global-setup.ts` provisions `e2e/.auth/{producer,consumer,admin}.json` from the
 seeded QA accounts, and a spec opts in with
 `test.use({ storageState: "e2e/.auth/<role>.json" })`. **Provisioning is
-target-gated** (`global-setup.ts:72-80`):
+target-gated** (`global-setup.ts`):
 
 | Target | `DEMO_*_PASSWORD` | Fixtures | Authed specs |
 |---|---|---|---|
-| localhost (**the default CI job**) | unset | **not written** | **skip**, with reason |
+| localhost, no secrets (a fork, a bare local run) | unset | **not written** | **skip**, with reason |
 | localhost (seeded local full stack) | set | written | run |
 | `TEST_URL=` staging / preview | set (+ `VERCEL_AUTOMATION_BYPASS_SECRET`) | written | run |
 | any remote | **missing** | — | **throws** (never a silent skip) |
@@ -136,7 +136,7 @@ coverage runs on every E2E run.
 turns the default CI run permanently red at fixture setup with
 `ENOENT: e2e/.auth/<role>.json`. Two guards exist; copy one:
 
-- `flows/21-account-menu-auth.spec.ts:38` — `test.skip(isLocal || !fs.existsSync(...))`
+- `flows/21-account-menu-auth.spec.ts` — `test.skip(isLocal || !fs.existsSync(...))`
 - `flows/25-role-reachability.spec.ts` `skipUnlessProvisioned()` — stricter and
   preferred: skips only when the fixture is missing **and** that role's password
   is unset, so a *set* password with a missing fixture still fails loud (real
@@ -157,6 +157,6 @@ turns the default CI run permanently red at fixture setup with
 
 ## Cross-refs
 - `frontend/playwright.config.ts` — workers, retries, baseURL, reporter.
-- `.github/workflows/e2e.yml` — deployment-status trigger, no polling.
+- `.github/workflows/e2e.yml` — PR, staging push, nightly and manual triggers.
 - `docs/TESTING.md` — pytest + Playwright guide.
 - `.claude/rules/testing.md` — pre-merge pipeline order.

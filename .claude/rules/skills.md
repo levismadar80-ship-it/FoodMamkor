@@ -26,7 +26,8 @@ Skill content lives **once**, under `.agents/skills/<name>/` (real files). The
 harness reads it through a symlink `.claude/skills/<name>` →
 `../../.agents/skills/<name>`. A real directory under `.claude/skills/`, or a
 symlink that points anywhere else, fails Repo guards (`[NOT-CANONICAL]`), and so
-does a skill with no entry in `skills-lock.json` (`[UNLOCKED]`):
+does a skill with no entry in `skills-lock.json` (`[UNLOCKED]`; `blocked` and a
+live `approved_local_unlocked` have their own rows below):
 `scripts/checks/skills-layout-guard.sh`. Counts are measured, not written here:
 `ls .agents/skills | wc -l`.
 
@@ -55,7 +56,7 @@ allowlist.
 `.claude/settings.json`:
 
 - `permissions.deny[]` — Read on `.env`, `frontend/.env*`, `backend/.env*`
-- `permissions.allow[]` — `WebFetch(domain:<host>)` for the 8 hosts below
+- `permissions.allow[]` — `WebFetch(domain:<host>)` for the hosts below
 - PreToolUse hooks (authoritative, fail-closed):
   - `.claude/hooks/check-env-read.sh` — blocks Read on env files
   - `.claude/hooks/check-webfetch-allowlist.sh` — blocks WebFetch outside allowlist
@@ -117,7 +118,8 @@ entry. Schema:
 `approved_local_unlocked` is for a manually audited skill whose source or hash is
 not in `skills-lock.json` yet. Its 30-day clock starts on `last_audit_date`;
 after that it is promoted to `approved` (locked) or demoted to `blocked`. There
-is no third path.
+is no third path. Changing a verdict or adding a lock entry is a
+security-config change: its own ticket and its own audit.
 
 ---
 
@@ -172,7 +174,8 @@ compute-hash / backfill scripts, or `skills-lock.json`. Three-stage gate:
    but this step gives a single-purpose error message pointing at the
    fix command).
 
-Failure of any stage blocks merge to staging or main.
+No required check reads this workflow, so read its result yourself: do not merge
+on a red. The layout and lock part also runs in Repo guards, which blocks.
 
 ### Hash enforcement (MEH-420)
 
@@ -368,7 +371,7 @@ must trust the URL they pass.
 ## ui-ux-pro-max sanitize patterns (MEH-398 + MEH-404)
 
 The skill was removed on 19/12/2026 (MEH-4731). Its slug rules and the two
-accepted risks are in the history file. Its code's fixes were:
+accepted risks are in the history file. The slug fixes, by their old numbers:
 
 3. **F-3:** collapse hyphen runs.
 4. **F-7:** cap at 64 characters.

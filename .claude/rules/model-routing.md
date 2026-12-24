@@ -45,8 +45,6 @@ Anthropic recommends, and where this is stricter:
 - The rule-5a reviewer is started with an explicit `model`; moving it is
   Sapir's decision.
 
-## What Anthropic says, for comparison
-
 ## Sources
 
 Links in the history file above. Model names and defaults change with each

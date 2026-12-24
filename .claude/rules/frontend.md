@@ -45,7 +45,8 @@ writing a sibling.
 Formatting, links and validation each have ONE owner. Import it; when none fits,
 extend the owner. Blocking checks: `SharedHelpersTableGuard.test.js` (a file or
 export named here is gone), `whatsapp-link-owner-guard.sh` (a WhatsApp URL built
-outside `utils.js`), `duplicate-name-guard.sh` (a function name defined again)
+outside `utils.js`), `duplicate-name-guard.sh` (a function name in
+more files than its baseline allows)
 and `one-owner-per-job.sh` (a second copy of a job; its registry
 `one-owner-per-job.json` lists the owners).
 
@@ -116,13 +117,14 @@ covers only one of them.
 **Response side — validate the payload before consuming it**, on every surface
 that reads a producer feed (the home grid, `/map`, `/favorites`):
 
-- The feeds parse with `ProducersFeedSchema` (`lib/schemas.js`), which drops and
+- The grid and `/map` parse with `ProducersFeedSchema` (`lib/schemas.js`), which drops and
   logs one broken business instead of emptying the list (MEH-3198). The strict
   `ProducersResponseSchema` is for e2e fixtures and tests.
-- Every other response schema is a re-export from `lib/api-responses.js`, which
-  takes it from the GENERATED `lib/generated/api.zod.js`; never a `z.object`.
-  Held by `ApiResponsesNoFieldLists.test.js` and
-  `HandwrittenSchemaNullParity.test.js`.
+- Every other response schema comes from `lib/api-responses.js`: one taken from
+  the GENERATED `lib/generated/api.zod.js`, a `pick` of one, or one with an extra
+  screen-level `check`; never a `z.object` (`ApiResponsesNoFieldLists.test.js`).
+- A hand-written schema accepts every null or absent value the generated contract
+  allows (`HandwrittenSchemaNullParity.test.js`).
 - Each caller routes failure to **its own** error state; there is no shared
   handler. `/map` empties the list and toasts; `/favorites` parses **per row**
   and drops only the bad row.

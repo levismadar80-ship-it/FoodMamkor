@@ -5,9 +5,9 @@
 # lists that get a row with new code (scripts.md, components/CLAUDE.md, e2e/CLAUDE.md).
 3456	.claude/rules/backend.md
 8461	.claude/rules/browser.md
-17872	.claude/rules/ci-and-merge.md
+18277	.claude/rules/ci-and-merge.md
 9870	.claude/rules/code-change.md
-10242	.claude/rules/code-execution.md
+10337	.claude/rules/code-execution.md
 3443	.claude/rules/db.md
 3434	.claude/rules/decisions.md
 3849	.claude/rules/deployment.md
@@ -21,14 +21,14 @@
 4968	.claude/rules/notifications.md
 2285	.claude/rules/observability.md
 935	.claude/rules/prompting.md
-13544	.claude/rules/rtl.md
+13574	.claude/rules/rtl.md
 7617	.claude/rules/scripts.md
-9355	.claude/rules/security.md
-19901	.claude/rules/skills.md
+9504	.claude/rules/security.md
+20095	.claude/rules/skills.md
 1901	.claude/rules/system-map.md
-24662	.claude/rules/testing-specs.md
+24821	.claude/rules/testing-specs.md
 7886	.claude/rules/testing.md
-28773	.claude/rules/workflow.md
+28900	.claude/rules/workflow.md
 6800	CLAUDE.md
 5525	backend/app/routers/CLAUDE.md
 23974	docs/STANDING_RULES.md

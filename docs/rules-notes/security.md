@@ -12,7 +12,7 @@ before the trim of 24/12/2026 is in
 `CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=0` and starts in the directory that
 holds the checkouts). Measured 06/12: an `echo "… DROP TABLE …"` and an `rm`
 ran in a thread; the same hook fed by hand exited 2. So every hook and deny
-above was inactive in threads until this section.
+in `.claude/rules/security.md` was inactive in threads until 07/12.
 
 - **Loading (measured 07/12).** Anthropic's docs say project threads never
   run a repository's hooks or permission rules
@@ -31,7 +31,7 @@ above was inactive in threads until this section.
   a change to `.claude/settings.json` reaches threads only after the
   environment's cache rebuilds (a script or host change, or expiry after
   about two days) on a container built from the branch the thread clones.
-  Whether a thread has hooks is checked with the probe below, not with
+  Whether a thread has hooks is checked with the probe in `.claude/rules/security.md`, not with
   `ls /etc/claude-code/managed-settings.json`.
   **09/12 (MEH-4467):** the script had gone missing (`has_setup_script:
   false`; a thread that morning had no `/etc/claude-code/`), so no hook ran

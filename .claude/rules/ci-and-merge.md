@@ -166,6 +166,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Then add the `merge-queue` label, last, after all five and rules 39–40:
     Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health`,
     `Repo guards`, `Full checks`, `PR screenshots`, `Visual review` on the PR,
+    `Workflow lint` or the migration checks when the diff has them,
     then `E2E gate` and `Full checks` on its batch), never the reviewer.
     `do-not-merge` keeps a PR out of the queue. Confirm the staging deploy is
     green, and report (card · PR · what changed · screenshots · next item).
@@ -189,7 +190,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     from the job log or the report. A count, a summary comment, or "not in the
     flaky list" is not (c). If the log can't be read, run the E2E once more and
     quote that run. If any of the three is missing, don't merge.
-    `--fail-on-flaky-tests` stays on; this never loosens the gate. A flake
+    `--fail-on-flaky-tests` stays on for PR runs (off on queue batches); this never loosens the gate. A flake
     with no card gets one before the merge (#4316).
 
 ---
@@ -236,7 +237,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     edit on a ready PR starts its own `PR Checks` run, and a late `run-e2e`
     cancels the E2E run already going. So: open as a draft; write the full body
     (every evidence line the guards read) and add every label, `run-e2e`
-    included; then mark it ready, which starts one full run. E2E skips on a
+    included; then mark it ready, which starts one run (only the light legs
+    without `merge-queue` or `run-e2e`, MEH-4782). E2E skips on a
     draft (MEH-4226), so never wait for an E2E result before marking ready; the
     rule-40 quote is a body edit after it. After that, edit the body or labels
     only when a guard asks for it, and batch the edits.
@@ -283,7 +285,8 @@ poll E2E**. A workflow edit runs the frontend legs only when it is
 legs for any `.github/` change. `E2E gate` carries no ruleset vote (ADR-028,
 amendment 27/07); only the Mergify queue merges to staging, and it requires it.
 An instruction like "wait for N green E2E runs" is enforced only by **not adding
-`merge-queue`** until it is checked. A release PR (base `main`) gets the same
+`merge-queue`** until it is checked (a docs-only PR queues with no label: hold it
+as a draft or with `do-not-merge`). A release PR (base `main`) gets the same
 E2E run. "Waiting for status / expected" right after a push = gates still
 registering; retry once. Re-measure any as-of claim here before acting on it.
 
@@ -291,12 +294,14 @@ registering; retry once. Re-measure any as-of claim here before acting on it.
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` reads the verdict of
 an earlier run of the same head and base tip, waiting up to 35 minutes for one
 still running. If the PR head moves meanwhile, it stops red on the old commit and
-the new push's run decides. A run whose own `Paths filter` failed is not read;
-otherwise every leg runs.
+the new push's run decides. A verdict for every leg of the tier is copied;
+otherwise every leg runs. A run whose own `Paths filter` failed is not read.
+Private mode and Mergify batches never wait.
 
 **Drafts.** E2E skips on a draft, so no `E2E gate` is posted. A run that started
-while the PR was a draft copies the newest finished `CI gate` of a run in which
-`Env drift` executed (MEH-4178), so `Env drift` executing is load-bearing: it
+while the PR was a draft, and finds it ready by then, copies the newest finished
+`CI gate` of a `pull_request` run of the same commit in which `Env drift`
+executed (MEH-4178), so `Env drift` executing is load-bearing: it
 marks a run with the PR ready. A red is copied as red, and no ready run yet means
 red until one posts.
 

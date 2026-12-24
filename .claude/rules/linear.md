@@ -52,7 +52,7 @@ opened yourself. Empty Lane A is normal; empty Lane B = sweep done — say so, s
 |---|---|
 | Finished | Card **Done** + batch summary as a card comment |
 | Blocked | Back to **Backlog**, one-paragraph why, take the next item |
-| Needs Sapir's hands (secrets, `.github/`, Railway, GitHub settings, VRT baselines) | Label **`not-cc`**, comment exactly what she must do, move on |
+| Needs Sapir's hands (secrets, Railway, GitHub settings, VRT baselines) | Label **`not-cc`**, comment exactly what she must do, move on |
 
 **Never idle, never wait for a message.**
 

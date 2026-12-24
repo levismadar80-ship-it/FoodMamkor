@@ -61,7 +61,7 @@ fails a `networkidle` in those globs with no `timeout` in its statement. The `ti
 operative half; a bare `.catch` is not enough. To prove something did **not**
 happen, await the unwanted event with a bound and require it times out. To
 wait for readiness, gate on that thing (`data-testid`, response, URL). Only
-CI-run specs matter; don't bulk-"fix" the `qa-*.mjs` probes.
+CI-run specs matter; the Cloudinary-401 cause is unestablished. Don't bulk-"fix" the `qa-*.mjs` probes.
 
 ---
 
@@ -70,7 +70,8 @@ CI-run specs matter; don't bulk-"fix" the `qa-*.mjs` probes.
 Review every new E2E assertion for these shapes.
 
 **A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job of
-`e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer
+`e2e.yml` (once the PR has `merge-queue` or `run-e2e`, and on the batch) runs every
+spec the PR adds or changes (at most 3) ten times (fewer
 for a large spec) on desktop and mobile, retries 0. It does not block yet; a red
 burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
 --project=desktop --project=mobile --repeat-each=10 --retries=0`.
@@ -185,7 +186,8 @@ is in `frontend/__tests__/site-claims/ledger.js` (the guides and
 inline check on a real module or by a named vitest / pytest that CI runs (a
 heading or question says why it has none, `noClaim`); or it is still in
 `site-claims/unbacked.txt`, a ratchet that only shrinks. The test fails on new
-or changed text with no claims, and on a claim whose check fails or names a test
+text with no claims, on any changed text (re-check its claims, then update its
+sha), and on a claim whose check fails or names a test
 that is gone. A claim with no code to hold it («האתר עוד גדל») is left out or
 said as an opinion, never written as a fact. The other direction (code changes,
 text does not) is `text-map-guard.sh`. Whether the claims cover every sentence,

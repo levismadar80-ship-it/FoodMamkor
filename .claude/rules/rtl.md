@@ -150,7 +150,7 @@ ancestor stacking context (`position`+z, `transform`, `opacity < 1`, `filter`,
 context's children, so raising the number cannot fix it. Whether a modal is
 trapped depends on runtime ancestors: measure in a browser before claiming
 either way (`Header.jsx` is `pointer-events-none`, so a hit test alone has two
-causes there).
+causes there: compare it with a pixel read).
 
 **Grep `--z-` too:** inline `var(--z-chat)` and `globals.css` declarations carry
 no `z-<name>` class, and a bare `z-50` / `z-10` is Tailwind's own scale.

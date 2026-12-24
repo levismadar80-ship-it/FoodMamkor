@@ -77,7 +77,7 @@ narrowest file that is read when the rule matters:**
   account's project memory (each document from `memory_list` + `memory_read` in
   one scratch folder, one `.md` per document) and lists every line that names
   Sapir with a rule word and has no `Repo:` pointer to a file that exists. It
-  also fails when `MEMORY.md` is over 12,000 bytes. It runs (1) when Sapir writes
+  also fails when `MEMORY.md` is over 12,000 bytes (from PR 7623). It runs (1) when Sapir writes
   «עוברת חשבון», on the account she is leaving, before the «איפה עצרנו» doc is
   written; and (2) in the weekly maintenance task
   (`docs/ops/recurring-checks.md`). What it finds moves here in a docs-only PR.
@@ -118,7 +118,7 @@ narrowest file that is read when the rule matters:**
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12):** testing.md «E2E flake
-  prevention». She does not see flakes happen, so she will never be the one to
+  prevention», in their own PR. She does not see flakes happen, so she will never be the one to
   ask.
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
@@ -202,8 +202,7 @@ narrowest file that is read when the rule matters:**
   Group only dependent changes in a small integration PR and record its member
   PRs and heads. The `merge-queue` label goes on last, after rule 38's
   self-check and with the PR's required checks green on its head. Mergify tests
-  up to 5 queued PRs together, one batch at a time (ci-and-merge.md rules 38 and
-  40). A red batch is split until the PR that broke it leaves the queue; that
+  up to 5 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
   thread quotes the failing run and fixes it. On a conflict the owning thread
   merges the new base in, pushes once and verifies the new checks before
   requeueing. Keep all approval holds above. Verify each member landed before
