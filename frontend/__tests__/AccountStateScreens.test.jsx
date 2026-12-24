@@ -212,16 +212,22 @@ describe("deleting the account", () => {
     api.get.mockRejectedValueOnce(new Error("Network Error"));
     open();
     await screen.findByTestId("delete-business-failed");
-    expect(screen.getByRole("button", { name: S.danger_zone.submit_cta })).toBeDisabled();
-    // Enter in a field submits the form too: the same gate must hold there.
-    fireEvent.change(byId("danger-email"), { target: { value: CUSTOMER.email } });
-    fireEvent.change(byId("danger-password"), { target: { value: "x" } });
-    fireEvent.submit(byId("danger-email"));
-    expect(auth.deleteAccount).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: S.danger_zone.submit_cta })).toBeNull();
+    expect(byId("danger-email")).toBeNull();
     api.get.mockResolvedValue({ data: { name: "מאפיית הגליל" } });
     fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
     expect(await screen.findByTestId("delete-owner-warning")).toHaveTextContent("מאפיית הגליל");
     expect(screen.queryByTestId("delete-business-failed")).toBeNull();
+  });
+
+  it("Enter in a field deletes nothing while the business is still loading", () => {
+    auth.user = { ...CUSTOMER, producer_id: "p1" };
+    api.get.mockReturnValue(new Promise(() => {}));
+    open();
+    fireEvent.change(byId("danger-email"), { target: { value: CUSTOMER.email } });
+    fireEvent.change(byId("danger-password"), { target: { value: "x" } });
+    fireEvent.submit(byId("danger-email"));
+    expect(auth.deleteAccount).not.toHaveBeenCalled();
   });
 });
 

@@ -106,7 +106,7 @@
       "forgot": {
         "title": "Reset password",
         "subtitle": "Enter the email you signed up with",
-        "success_main": "✓ If the email exists in our system, a reset link will be sent",
+        "success_main": "If the email exists in our system, a reset link will be sent.",
         "success_contact_prefix": "Nothing arrived? Check your spam folder, or contact us:",
         "email_placeholder": "Your email",
         "submit_sending": "Sending…",
@@ -517,8 +517,9 @@
       "error": "The code was not accepted"
     },
     "sent_address": {
-      "label": "The address you entered:",
-      "edit": "Correct the address"
+      "label": "The address you entered",
+      "edit": "Edit",
+      "edit_label": "Edit the address"
     }
   },
   "account": {

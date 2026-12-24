@@ -150,10 +150,10 @@ describe("a business owner is told what goes with the account", () => {
     apiGet.mockRejectedValue(new Error("down"));
     render(<AccountDeleteCard />);
     openCard();
-    typeEmail();
-    fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pw-123" } });
     expect(await screen.findByText(`${NS}.business_load_failed`)).toBeTruthy();
-    expect(screen.getByRole("button", { name: `${NS}.submit_cta` })).toBeDisabled();
+    // The error stands alone: no field and no delete button that lead nowhere.
+    expect(document.getElementById("danger-password")).toBeNull();
+    expect(screen.queryByRole("button", { name: `${NS}.submit_cta` })).toBeNull();
     expect(screen.queryByTestId("delete-owner-warning")).toBeNull();
   });
 

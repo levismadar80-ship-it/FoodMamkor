@@ -35,6 +35,7 @@ const ORDERS = "/producer/dashboard/orders";
 
 const noSubscription = () => () => {};
 const NOT_FOUND = 404;
+const FORBIDDEN = 403;
 // Design sweep 21/12: a token cut short (a link broken across lines in a mail
 // app) fails the server's length check with 422 and showed the join screen.
 // A token the server cannot even read is as dead as one it does not know.
@@ -99,6 +100,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const preview = useInvitePreview(token);
   const [busy, setBusy] = useState(false);
   const [linkDied, setLinkDied] = useState(false);
+  const [otherAccount, setOtherAccount] = useState("");
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
   if (token === undefined || loading || (token && !preview)) {
@@ -151,8 +153,10 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       const status = /** @type {any} */ (err)?.response?.status;
       // The link died while the page was open (used, withdrawn, expired).
       if (status === NOT_FOUND) return setLinkDied(true);
-      setError(formErrorMessage(err, tError, t("error")));
+      const message = formErrorMessage(err, tError, t("error"));
       setBusy(false);
+      if (status === FORBIDDEN) return setOtherAccount(message);
+      setError(message);
     }
   };
 
@@ -163,14 +167,20 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     router.replace(`/login?redirect=${backHere}`);
   };
 
+  const join = { label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" };
+  const change = { label: t("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" };
+
+  // Joining from the wrong account fails every time, so the way out takes the
+  // place of the button that failed, and the reason takes the place of the intro.
   return (
     <StatusPage
-      testid="staff-invite-signed-in"
+      testid={otherAccount ? "staff-invite-other-account" : "staff-invite-signed-in"}
       icon={UsersThree}
       title={t("title")}
-      body={intro}
-      primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
-      secondary={{ label: t("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" }}
+      body={otherAccount || intro}
+      bodyRole={otherAccount ? "alert" : undefined}
+      primary={otherAccount ? change : join}
+      secondary={otherAccount ? { href: "/", label: t("home") } : change}
     >
       {user.email && (
         <p className="mt-4 text-sm text-fg-muted break-words" data-testid="staff-invite-account">

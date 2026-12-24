@@ -59,26 +59,26 @@ function GoogleReauth({ onToken, onError }) {
 function AppleReauth({ onToken, label }) {
   const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
   useEffect(() => {
-    if (!clientId) return undefined;
+    if (!clientId) return;
     const script = document.createElement("script");
     script.src = APPLE_JS;
     script.async = true;
-    script.onload = () => {
+    script.addEventListener('load', () => {
       // @ts-ignore — AppleID is a global script.
-      window.AppleID?.auth.init({
+      globalThis.AppleID?.auth.init({
         clientId,
         scope: "name email",
-        redirectURI: env.NEXT_PUBLIC_APPLE_REDIRECT_URI || window.location.origin,
+        redirectURI: env.NEXT_PUBLIC_APPLE_REDIRECT_URI || globalThis.location.origin,
         usePopup: true,
       });
-    };
-    document.body.appendChild(script);
+    });
+    document.body.append(script);
     return () => script.remove();
   }, [clientId]);
   const signIn = async () => {
     try {
       // AppleID is a global script; its sign-in result is untyped.
-      const res = /** @type {any} */ (await window.AppleID?.auth.signIn());
+      const res = /** @type {any} */ (await globalThis.AppleID?.auth.signIn());
       if (res?.authorization?.id_token) onToken(res.authorization.id_token);
     } catch {
       // popup closed: nothing to do, the prompt stays on screen
@@ -171,8 +171,8 @@ export default function AccountDeleteCard() {
     setError(null);
     try {
       await deleteAccount(body); // navigates to /account-deleted on success
-    } catch (/** @type {any} */ err) {
-      setError(formErrorMessage(err, tErr, tCommon("error_retry")));
+    } catch (/** @type {any} */ error_) {
+      setError(formErrorMessage(error_, tErr, tCommon("error_retry")));
       setLoading(false);
     }
   };
@@ -213,11 +213,11 @@ export default function AccountDeleteCard() {
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
           {isOwner && business.failed && (
-            <div className="space-y-2" data-testid="delete-business-failed">
-              <InlineMessage size="xs">{t("business_load_failed")}</InlineMessage>
-              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
-            </div>
+            <InlineMessage data-testid="delete-business-failed">{t("business_load_failed")}</InlineMessage>
           )}
+          {/* Nothing can be deleted before the business is known, so its error
+              stands alone: no fields that lead nowhere under it. */}
+          {!business.failed && (<>
           <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
             {t("confirm_email_label")}
           </label>
@@ -253,9 +253,10 @@ export default function AccountDeleteCard() {
               )}
             </div>
           )}
+          </>)}
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
           <div className="flex gap-2">
-            {!provider && (
+            {!provider && !business.failed && (
               <Button
                 type="submit"
                 disabled={!emailMatch || !password || !businessReady || loading}
@@ -264,6 +265,9 @@ export default function AccountDeleteCard() {
               >
                 {loading ? t("submit_deleting") : t("submit_cta")}
               </Button>
+            )}
+            {business.failed && (
+              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
             )}
             <Pressable
               type="button"

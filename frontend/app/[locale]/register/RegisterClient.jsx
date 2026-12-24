@@ -7,9 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
-import SentAddress from "@/components/auth/SentAddress";
+import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
-import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
@@ -59,6 +58,9 @@ import { typedDir } from "@/lib/typed-dir";
  *           field carries a success state now, and re-adding one would
  *           reintroduce the WCAG 1.4.1 colour-only failure).
  */
+
+const REGISTER_HERO =
+  "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg";
 
 export default function RegisterClient() {
   return (
@@ -276,9 +278,7 @@ function RegisterPageBody() {
   // the helper; object-cover crops to each pane — no baked ar so the single
   // asset serves the tall desktop pane and the mobile top band undistorted.
   // REUSES: app/[locale]/login/LoginClient.jsx:104 (optimizeCloudinary + next/image fill)
-  const heroSrc = optimizeCloudinary(
-    "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg"
-  );
+  const heroSrc = optimizeCloudinary(REGISTER_HERO);
 
   // MEH-1489 chunk C: gate the form while auth resolves / redirect is in flight
   // so the signup form never flashes for an authenticated visitor. Placed above
@@ -301,27 +301,19 @@ function RegisterPageBody() {
     // an identical 200 ack regardless of whether the email was new or
     // already registered — same UI for both, OWASP-compliant.
     return (
-      <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
-        {/* MEH-839: de-boxed to match the main form (RegisterClient.jsx:254) —
-            cream-open, no floating white card. text-center kept: this is a
-            centered confirmation (login has no equivalent screen); the parity
-            fix is the white-card chrome, not the alignment. */}
-        <div className="w-full max-w-[416px] mx-auto text-center" data-testid="register-email-sent">
-          <div
-            className="w-16 h-16 rounded-full bg-background mx-auto mb-4 flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <EnvelopeSimple size={32} className="text-fg-muted" aria-hidden="true" />
-          </div>
-          <PageTitle kind="page" className="mb-2">{t("auth.register.consumer.email_sent.title")}</PageTitle>
-          <p className="text-fg-muted text-sm mb-3">{t("auth.register.consumer.email_sent.body")}</p>
-          <p className="text-fg-muted text-xs mb-4">{t("auth.register.consumer.email_sent.hint")}</p>
-          <SentAddress email={form.email} onEdit={editAddress} className="mb-6" />
-          <Link href="/" data-testid="register-email-sent-home" className="block w-full border-2 border-primary-dark text-primary-dark bg-transparent py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-center">
-            {t("auth.register.consumer.email_sent.back_home")}
-          </Link>
-        </div>
-      </div>
+      <SentMailScreen
+        testId="register-email-sent"
+        heroSrc={REGISTER_HERO}
+        message={t("auth.register.consumer.email_sent.body")}
+        email={form.email}
+        onEdit={editAddress}
+        help={t("auth.register.consumer.email_sent.hint")}
+        next={{
+          href: "/",
+          label: t("auth.register.consumer.email_sent.back_home"),
+          testId: "register-email-sent-home",
+        }}
+      />
     );
   }
 
