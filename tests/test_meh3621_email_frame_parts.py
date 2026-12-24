@@ -81,3 +81,17 @@ def test_a_stop_line_inside_the_letter_stays_where_it_is():
         "נושא", "שלום,\n\nביטול ההזמנה: https://x.example/c\n\nצוות מהמקור"
     )
     assert html.count("border-radius:10px") == 1
+
+
+def test_every_stop_line_we_send_goes_to_the_small_print():
+    """The onboarding line is longer than a button label and was missed."""
+    from app.services.email_layout import text_to_html
+    from app.services.owner_email_prefs import STOP_LINE
+
+    for line in STOP_LINE.values():
+        html = text_to_html(
+            "נושא", f"שלום,\n\nצוות מהמקור\n\n{line}: https://x.example/stop\n"
+        )
+        assert html.count("צוות מהמקור") == 1, line
+        assert f">{line}</a>" in html, line
+        assert "border-radius:10px" not in html, line

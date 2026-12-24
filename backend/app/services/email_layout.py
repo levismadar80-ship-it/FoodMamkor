@@ -61,6 +61,10 @@ _TRAILING_PUNCT = ".,;:!?…)]»\"'׳״"
 # button (the weekly summary's «להפסקת הסיכום השבועי»).
 _OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח)")
 
+_STOP_LINE = re.compile(
+    rf"(?P<label>(?:{_OPT_OUT.pattern})[^:\n]*):\s*(?P<url>https?://\S+)$"
+)
+
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
 INLINE_URL_LABEL = "לקישור"
@@ -441,15 +445,11 @@ def _split_stop_links(
     stops: list[tuple[str, str]] = []
     end = len(paras)
     while end:
-        actions = _actions(paras[end - 1])
-        links = [
-            (label, value)
-            for kind, label, value in actions
-            if kind == "button" and label and _OPT_OUT.match(label)
-        ]
-        if len(links) != len(actions):
+        # Read the line itself: a label too long for a button is still a link.
+        links = [_STOP_LINE.match(line) for line in paras[end - 1]]
+        if not all(links):
             break
-        stops = links + stops
+        stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
         end -= 1
     # Without a sign-off above them they belong to the letter itself.
     if not stops or not end or paras[end - 1][-1] != _SIGNOFF:

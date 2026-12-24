@@ -52,9 +52,7 @@ def _qty_line(qty: int) -> str:
 
 
 def _subject_words(qty: int) -> str:
-    if qty == 1:
-        return "נשמר סל הפתעה"
-    return f"נשמרו {'שני' if qty == 2 else qty} סלי הפתעה"
+    return f"{'נשמר' if qty == 1 else 'נשמרו'} {_surprise_bags(qty)}"
 
 
 def send_business_reservation_email(
@@ -121,6 +119,12 @@ def _bags(qty: int) -> str:
     return "סל אחד" if qty == 1 else f"{'שני' if qty == 2 else qty} סלים"
 
 
+def _surprise_bags(qty: int) -> str:
+    if qty == 1:
+        return "סל הפתעה"
+    return f"{'שני' if qty == 2 else qty} סלי הפתעה"
+
+
 def send_business_refund_email(
     to: str,
     m: BusinessReservation,
@@ -157,7 +161,7 @@ def send_business_refund_email(
     )
     send_email(
         to,
-        f"בוטל שריון של סל הפתעה ב{name}",
+        f"בוטל שריון של {_surprise_bags(m.qty)} ב{name}",
         body,
         test_cause=test_cause,
         kind="prepay_refund",
