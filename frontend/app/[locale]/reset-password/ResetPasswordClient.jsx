@@ -79,7 +79,7 @@ function ResetPasswordForm() {
           </p>
           <Link
             href="/forgot-password"
-            className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm justify-self-start"
+            className="tap-area text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm justify-self-start"
           >
             {t("auth.passwordRecovery.reset.request_new_link")}
           </Link>
