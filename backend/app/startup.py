@@ -590,10 +590,10 @@ def _run_analytics_rollup_job() -> None:
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("retention-purge-daily", cron_monitor_config(RETENTION_PURGE_CRON))
 def _run_retention_purge_job() -> None:
-    """MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past
-    the 90-day window that the roll-up already owns, and alert_log rows past
-    30 days; also erases a suggester's details 180 days after the lead
-    closes (MEH-2638). Same shape as _run_analytics_rollup_job: fresh session, the
+    """MEH-2079 chunk C (MEH-2303): daily purge of every row past its window
+    (docs/data/retention.tsv): raw analytics the roll-up already owns, alert_log,
+    a closed lead's suggester (MEH-2638), old messages (MEH-4467).
+    Same shape as _run_analytics_rollup_job: fresh session, the
     service rolls back before re-raising, own Sentry tag, exception swallowed
     so the scheduler thread never dies. A crashed run costs nothing: the next
     run recomputes the boundary and deletes whatever is still eligible.
