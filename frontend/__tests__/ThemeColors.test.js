@@ -141,7 +141,7 @@ describe("the real build emits the variables", () => {
       /:root \{[^}]*--color-primary: 46 104 83;[^}]*--ink-primary: 46 104 83;/,
     );
     expect(flat).toMatch(
-      /:root\[data-theme="dark"\] \{[^}]*--color-primary: 54 122 97;[^}]*--ink-primary: 111 162 132;/,
+      /:root\[data-theme="dark"\] \{[^}]*--color-primary: 51 114 89;[^}]*--ink-primary: 127 174 147;/,
     );
     // MEH-4353: the «system» choice reaches the same block while the device
     // is dark. Light, the default, has no attribute and no dark block.
@@ -236,7 +236,10 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
   it.each(ON_GREEN)(
     "on-green ink %s stays light: 4.5:1 on the footer fill (primary-dark)",
     (name) => {
-      expect(dark.ink[name].toLowerCase()).toBe(LIGHT[name].toLowerCase());
+      // Cream turns white at night: on the lighter night green, cream words
+      // stood at 4.5 exactly (docs/DESIGN.md «Contrast targets»).
+      const expected = name === "background" ? "#ffffff" : LIGHT[name].toLowerCase();
+      expect(dark.ink[name].toLowerCase()).toBe(expected);
       expect(contrast(dark.ink[name], dark.fill["primary-dark"])).toBeGreaterThanOrEqual(4.5);
     },
   );

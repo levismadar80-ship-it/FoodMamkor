@@ -61,7 +61,7 @@ def _quiet_link(url: str) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(url)}" style="color:#5c584f;text-decoration:underline;">'
+        f'<a href="{e(url)}" style="color:#4B4840;text-decoration:underline;">'
         f"{e(CANCEL_LABEL)}</a></td></tr>"
     )
 
@@ -474,7 +474,7 @@ def send_waitlist_offer(
     rows_html += f"<br><br>\n{e(note)}"
     quiet = (
         '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(m.cancel_url)}" style="color:#5c584f;text-decoration:underline;">'
+        f'<a href="{e(m.cancel_url)}" style="color:#4B4840;text-decoration:underline;">'
         "יציאה מרשימת ההמתנה</a></td></tr>"
     )
     html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)

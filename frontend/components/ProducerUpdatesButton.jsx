@@ -75,7 +75,7 @@ const VARIANT_CLASS = {
   pill: (on) =>
     `inline-flex items-center gap-1.5 min-h-touch px-4 rounded-full text-sm font-medium border ${FOCUS} ${
       on
-        ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+        ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
         : "bg-surface text-text border-border hover:bg-green-50"
     }`,
   // MEH-3115: the shared photo-button anatomy; the face is drawn inside.

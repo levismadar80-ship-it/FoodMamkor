@@ -415,7 +415,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const statusLines = (
     <>
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
-      {showGoalReached && <p className="text-sm font-bold text-primary" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
+      {showGoalReached && <p className="text-sm font-bold text-primary-dark" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
       <p className="text-xs text-fg-muted">{progressLabel}</p>
       {showSpots && <p className="text-xs font-semibold text-text" data-testid="group-buy-spots-left">{t("spots_left", { n: spotsLeft })}</p>}
     </>

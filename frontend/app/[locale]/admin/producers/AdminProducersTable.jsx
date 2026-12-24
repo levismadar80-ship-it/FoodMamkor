@@ -182,7 +182,7 @@ function RiskBadge({ score, reasoning }) {
   let label = t("producers.table.risk.unknown");
   if (typeof score === "number") {
     if (score <= RISK_LOW_MAX) {
-      cls = "bg-primary/20 text-primary";
+      cls = "bg-primary/20 text-primary-dark";
       label = t("producers.table.risk.low");
     } else if (score <= RISK_MED_MAX) {
       cls = "bg-warning-100 text-warning-800";
@@ -229,7 +229,7 @@ export function CompletenessBadge({ missing, priority }) {
         role="img"
         aria-label={t("producers.table.completeness.missing_aria")}
       >
-        <Circle size={ICON_SIZE_SM} weight="fill" className="text-warning-500" aria-hidden="true" />
+        <Circle size={ICON_SIZE_SM} weight="fill" className="text-warning-700" aria-hidden="true" />
       </span>
     );
   }
@@ -261,7 +261,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t("producers.table.tags.organizer_title")}
           aria-label={t("producers.table.tags.organizer_title")}
-          className="inline-flex items-center rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center rounded-full bg-primary/10 text-primary-dark px-1.5 py-0.5 text-2xs font-medium"
         >
           {t("producers.table.tags.organizer")}
         </span>

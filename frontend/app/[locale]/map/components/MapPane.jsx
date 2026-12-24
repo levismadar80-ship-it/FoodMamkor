@@ -271,7 +271,7 @@ export default function MapPane({
                       aria-hidden="true"
                     >
                       {/* MEH-3076: the WCAG-safe tint (textColor) where the pin colour is too light for a 12px glyph. */}
-                      <Icon size={12} weight="fill" style={{ color: cat.textColor ?? cat.color }} />
+                      <Icon size={12} weight="fill" className="cat-ink" style={{ color: cat.textColor ?? cat.color, "--cat-ink": cat.textColor ?? cat.color }} />
                     </span>
                     <span className="text-xs text-text">{t(`map_category_chips.${cat.key}`)}</span>
                   </Pressable>

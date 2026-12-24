@@ -51,9 +51,9 @@ def send_reset_email(
         button(reset_link, "איפוס סיסמה")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה. החשבון בטוח.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה. החשבון בטוח.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{reset_link}" style="color:#2e6853;">{reset_link}</a>
             </p>
@@ -109,10 +109,10 @@ def send_verify_email(
         button(verify_url, "אימות המייל")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{verify_url}" style="color:#2e6853;">{verify_url}</a>
             </p>
@@ -187,7 +187,7 @@ def send_welcome_email(
         button(settings.frontend_url, "גלו בתי עסק")
         + note_row(
             """\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 16px;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 16px;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             """
         ),
@@ -509,11 +509,11 @@ def send_owner_invite_email(
         button(link, "בדיקה ואישור החנות")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0 0 16px;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{link}" style="color:#2e6853;">{link}</a>
             </p>
@@ -562,8 +562,8 @@ def send_owner_invite_code_email(
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
             <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1C1A17;margin:0 0 24px;" dir="ltr">{code_html}</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )
     send_email(

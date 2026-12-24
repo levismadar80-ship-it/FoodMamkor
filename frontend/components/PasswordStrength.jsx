@@ -58,11 +58,11 @@ export default function PasswordStrength({ password }) {
     tierBarColor = COLOR.primary;
   } else if (passed === 1) {
     tierLabel = t("weak");
-    tierTextClass = "text-danger-500";
+    tierTextClass = "text-danger-600";
     tierBarColor = COLOR["danger-500"]; // tailwind red-500
   } else if (passed === 2) {
     tierLabel = t("medium");
-    tierTextClass = "text-warning-500";
+    tierTextClass = "text-warning-700";
     tierBarColor = COLOR["warning-500"]; // tailwind amber-500
   }
 

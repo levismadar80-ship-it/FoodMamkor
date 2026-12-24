@@ -112,7 +112,7 @@ function InlineBold({ text, idBase, refs = undefined }) {
 // after a text; `alone` on its own line, where brackets would close nothing.
 function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   return (
-    <span className="ms-1 text-sm font-normal text-text/60" data-testid="guide-term">
+    <span className="ms-1 text-sm font-normal text-fg-muted" data-testid="guide-term">
       {alone ? null : "("}
       {term.href ? (
         <Link href={term.href} target="_blank" rel="noopener noreferrer">

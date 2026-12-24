@@ -145,7 +145,7 @@ def render_reservation_email(
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
         f"""\
-          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#5c584f;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#5c584f;text-decoration:underline;">ביטול השריון</a></td></tr>
+          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#4B4840;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#4B4840;text-decoration:underline;">ביטול השריון</a></td></tr>
 """
         if m.cancel_until
         else """\
@@ -166,7 +166,7 @@ def render_reservation_email(
         "",
         f"""\
           <tr><td style="padding:22px 22px 6px;text-align:center;">
-            <div style="font-size:14px;color:#5c584f;margin:0 0 8px;">הקוד שלכם:</div>
+            <div style="font-size:14px;color:#4B4840;margin:0 0 8px;">הקוד שלכם:</div>
             <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Georgia,'Times New Roman',serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
 {pay_html}
           </td></tr>
@@ -200,7 +200,7 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
     return f"""\
             <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
             <div style="margin:12px 0 0;">{button_table(p.link, "לתשלום")}</div>
-            <div style="font-size:13px;color:#5c584f;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
+            <div style="font-size:13px;color:#4B4840;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
             <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 

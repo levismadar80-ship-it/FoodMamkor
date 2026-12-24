@@ -651,7 +651,7 @@ function LogoutAllDevicesCard() {
           <Pressable
             type="button"
             onClick={() => setConfirming(true)}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-700 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
           >
             {t("heading")}
           </Pressable>

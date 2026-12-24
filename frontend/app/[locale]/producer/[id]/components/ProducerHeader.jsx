@@ -70,12 +70,15 @@ function FactsSeparator() {
 function CategoryGlyph({ category }) {
   const { glyph: Glyph, isFallback } = resolveCategoryGlyph(category);
   if (isFallback) return null;
-  const { color } = styleForProducer({ categories: [category] });
+  // textColor: the readable tint where the pin colour is too light on cream.
+  const style = styleForProducer({ categories: [category] });
+  const color = style.textColor ?? style.color;
   return (
     <Glyph
       size={16}
       weight="regular"
-      style={{ color }}
+      className="cat-ink"
+      style={{ color, "--cat-ink": color }}
       aria-hidden="true"
       data-testid="producer-header-category-glyph"
     />
@@ -98,7 +101,7 @@ function CategoryGlyph({ category }) {
  *
  * The 3-state order status lives HERE and only here (one green per page —
  * revision-2 #2): open = primary, closed = muted, vacation = gold-deep
- * (#7a5a10 on cream #f5f0e8 = 5.61:1, AA ✓; the pre-revision #8B6914 failed).
+ * (docs/DESIGN.md «Contrast targets»).
  *
  * Sits inside the main column of the two-column grid in ProducerDetail.jsx —
  * breadcrumb, gallery, and mobile tab bar live OUTSIDE the grid.

@@ -111,7 +111,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               </Part>
             )}
             <p className="mt-10 rounded-lg bg-background-alt p-5 text-base">
-              {t.rich("ask", { link: (chunks) => <Link href="/contact">{chunks}</Link> })}
+              {t.rich("ask", { link: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link> })}
             </p>
           </>
         )}

@@ -319,9 +319,9 @@ def render_reminder(
         f"להפסקת התזכורות: {stop_url}\n\nצוות מהמקור"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
-        f'<a href="{html_escape(stop_url)}" style="color:#5C584F;'
+        f'<a href="{html_escape(stop_url)}" style="color:#4B4840;'
         f'text-decoration:underline;">להפסקת התזכורות</a>'
     )
     html = frame(

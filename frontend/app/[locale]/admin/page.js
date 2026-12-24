@@ -86,7 +86,7 @@ export default function AdminHome() {
             <HourglassSimple
               size={20}
               aria-hidden="true"
-              className={pendingCount > 0 ? "text-warning-600" : "text-muted"}
+              className={pendingCount > 0 ? "text-warning-700" : "text-muted"}
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (

@@ -115,7 +115,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     rows += f'<p style="margin:0 0 16px;"><a href="{html.escape(link)}">{html.escape(link)}</a></p>'
     footer = (
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
-        f'<a href="{html.escape(unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>'
+        f'<a href="{html.escape(unsubscribe_url)}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>'
     )
     html_body = frame(html.escape(str(campaign.subject)), rows, footer_html=footer)
     plain = "\n\n".join(

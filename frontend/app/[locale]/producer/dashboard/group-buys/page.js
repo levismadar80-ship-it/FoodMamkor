@@ -278,7 +278,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             dir="ltr"
           />
           {/* MEH-992: pre-submit price-rule helper — muted hint, turns red on violation (pre-400) */}
-          <p className={`text-xs mt-1 ${priceInvalid ? "text-danger-500" : "text-fg-muted"}`}>
+          <p className={`text-xs mt-1 ${priceInvalid ? "text-danger-600" : "text-fg-muted"}`}>
             {t("price_helper")}
           </p>
         </div>

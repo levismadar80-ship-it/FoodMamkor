@@ -69,8 +69,10 @@ export function ReviewInitial({ seedKey, letter }) {
       aria-hidden="true"
       data-testid="review-initial"
       data-seed={seed.name}
-      className="w-10 h-10 shrink-0 rounded-full text-text flex items-center justify-center font-bold"
+      className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold"
       style={{
+        // The circle stays pale at night too, so its letter stays dark.
+        color: COLOR.text,
         background: seedTint(seed.fill, INITIAL_TINT),
         boxShadow: `inset 0 0 0 1.5px ${seedTint(seed.fill, INITIAL_RING)}`,
       }}

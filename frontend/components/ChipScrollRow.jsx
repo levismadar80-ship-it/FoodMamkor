@@ -477,9 +477,9 @@ export default function ChipScrollRow({
               ) : (
                 chip.icon && (
                   <span
-                    className="shrink-0"
+                    className={!active && chip.iconColor ? "shrink-0 cat-ink" : "shrink-0"}
                     aria-hidden="true"
-                    style={!active && chip.iconColor ? { color: chip.iconColor } : undefined}
+                    style={!active && chip.iconColor ? { color: chip.iconColor, "--cat-ink": chip.iconColor } : undefined}
                   >
                     {chip.icon}
                   </span>

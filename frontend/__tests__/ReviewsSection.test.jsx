@@ -955,7 +955,8 @@ describe("ReviewsSection — the initial on a seed tint (MEH-2833 board 4)", () 
     expect(initial.getAttribute("data-seed")).toBe(seed.name);
     expect(initial.style.background).toBe(`rgb(${mix(seed.fill, 0.24).join(", ")})`);
     expect(initial.style.boxShadow).toContain(`rgb(${mix(seed.fill, 0.55).join(", ")})`);
-    expect(initial.className).toContain("text-text");
+    // Inline, not `text-text`: that class turns cream at night, on a circle that stays pale (1.2:1).
+    expect(initial.style.color).toBe("rgb(28, 26, 23)");
     expect(initial.className).not.toContain("bg-green-50");
   });
 
