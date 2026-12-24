@@ -87,9 +87,13 @@ describe("SearchProductRow", () => {
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });
 
-  it("a photo on every product keeps the photo cards", async () => {
-    renderRow([card({ image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" })]);
-    expect(within(await screen.findByTestId("search-product-card")).getByTestId("product-thumb")).toBeTruthy();
+  it("some photos: the others keep the letter square, so names line up", async () => {
+    renderRow([
+      card(),
+      card({ id: "55555555-5555-4555-8555-555555555555", image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }),
+    ]);
+    const cards = await screen.findAllByTestId("search-product-card");
+    for (const one of cards) expect(within(one).getByTestId("product-thumb")).toBeTruthy();
   });
 
   it("many products from several businesses: one card each", async () => {
