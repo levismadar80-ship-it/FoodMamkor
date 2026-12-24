@@ -6149,7 +6149,7 @@
       "play": "Play video",
       "sample_label": "Sample business",
       "media_alt": {
-        "page": "The Ruach HaSadeh bakery's shop on a phone",
+        "page": "A dairy shop on a phone",
         "found": "The site map moving in on the Zichron Ya'akov area, with pins of businesses",
         "contact": "A delivery check for a city, and pickup points",
         "return": "A group-buy page",
@@ -6183,7 +6183,6 @@
       "heading": "Businesses that joined recently"
     },
     "demo": {
-      "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your shop shows up in search on Mehamakor. If you turn on orders, customers can add it to the cart and send you an order.",
       "product_name": "Extra virgin olive oil",
@@ -6245,7 +6244,6 @@
     "meta_description": "Frequently-asked questions from local businesses about Mehamakor: cost, value, time, trust, and customer control. Direct, transparent answers.",
     "og_title": "Frequently asked questions for businesses",
     "og_description": "Common questions + direct answers for businesses deciding whether to join.",
-    "eyebrow": "For businesses",
     "heading": "Frequently-asked questions for businesses",
     "categories": {
       "money_value": "Money and value",
@@ -12158,7 +12156,7 @@
     "faq_no_show_a": "Mark «Didn't come». Someone who didn't come twice within 30 days can't reserve new bags.",
     "faq_prepay_q": "Can I take payment in advance?",
     "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you.",
-    "hero_alt": "A surprise bag page: photo, pickup hours, price and the reserve button",
+    "hero_alt": "A surprise bag page: photo, pickup hours and the business",
     "customer_1_alt": "A surprise bag in the list, with pickup hours and price",
     "customer_2_alt": "The bag price, how many are left and the reserve button",
     "customer_3_alt": "The reservation with a 4-digit pickup code",
@@ -13379,7 +13377,7 @@
       "q2_q": "What if I'm fully booked?",
       "q2_a": "You can pause orders for a while, with a return date, and your shop stays on Mehamakor.",
       "list_heading": "Cake and dessert businesses already on Mehamakor",
-      "screen_alt": "Order form for a cake: pickup day, time and price"
+      "screen_alt": "A cake in the shop: photo, allergens and a price per size"
     },
     "bakery": {
       "nav_label": "Bakeries",
@@ -13430,7 +13428,7 @@
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your shop shows a «Tell me when it's back» button.",
       "list_heading": "Dairies and egg farms already on Mehamakor",
-      "screen_alt": "Order form with a tray of eggs: pickup day, time and price"
+      "screen_alt": "A dairy shop: cheese priced per kg and yogurt per jar"
     },
     "pantry": {
       "nav_label": "Honey, oil and pantry goods",
@@ -13447,7 +13445,7 @@
       "q2_q": "Can I take payment in advance?",
       "q2_a": "Yes. You can ask for payment in advance or a deposit, paid straight to you.",
       "list_heading": "Pantry businesses already on Mehamakor",
-      "screen_alt": "Joining a group buy: price, quantity and details"
+      "screen_alt": "Olive oil in the shop: a price for half a litre, a litre and 5 litres"
     },
     "cooked": {
       "nav_label": "Cooked to order",
@@ -13464,7 +13462,7 @@
       "q2_q": "What if the menu changes every week?",
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
       "list_heading": "Cooked-to-order businesses already on Mehamakor",
-      "screen_alt": "Tomorrow's prep list: how many of each product to make"
+      "screen_alt": "Tomorrow's prep list: how many of each dish to make"
     }
   },
   "order_handover": {

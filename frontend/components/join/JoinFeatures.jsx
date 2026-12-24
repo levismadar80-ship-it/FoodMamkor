@@ -544,7 +544,6 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="mb-10 grid items-end gap-x-14 gap-y-8 md:mb-14 md:grid-cols-2">
           <div>
-            <p className="mb-2 text-sm font-medium text-fg-muted">{tj("eyebrow")}</p>
             <SectionHeading as={headingAs} className="text-balance">
               {tj("heading")}
             </SectionHeading>

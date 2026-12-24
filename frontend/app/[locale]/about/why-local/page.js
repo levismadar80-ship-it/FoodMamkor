@@ -189,7 +189,7 @@ export default async function WhyLocalPage({ params }) {
         <section className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:py-24 ${provenanceShop ? "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" : ""}`}>
           <Reason t={t} name="provenance" />
           {provenanceShop ? (
-            <BusinessPhoto biz={provenanceShop} width={PHOTO_LARGE_PX} imgClassName="aspect-[4/3] md:aspect-[4/5]" data-testid="why-local-shop" />
+            <BusinessPhoto biz={provenanceShop} width={PHOTO_LARGE_PX} imgClassName="aspect-[4/3] object-top md:aspect-[4/5]" data-testid="why-local-shop" />
           ) : null}
         </section>
 

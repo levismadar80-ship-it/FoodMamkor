@@ -104,7 +104,6 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   }
   return (
     <section data-testid="join-compare">
-      <p className="mb-2 text-sm font-medium text-fg-muted">{t("eyebrow")}</p>
       <SectionHeading className="mb-6 text-balance md:mb-8">{t("heading")}</SectionHeading>
       <CompareRows keys={shown} t={t} />
       {more.length > 0 && (

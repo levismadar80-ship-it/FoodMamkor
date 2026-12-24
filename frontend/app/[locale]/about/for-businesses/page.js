@@ -167,9 +167,6 @@ export default async function FaqForBusinessesPage({ params }) {
       />
       <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
         <header>
-          <p className="text-xs sm:text-sm mb-3 text-fg-muted">
-            {t("eyebrow")}
-          </p>
           <PageTitle kind="hero" className="text-balance">
             {t("heading")}
           </PageTitle>

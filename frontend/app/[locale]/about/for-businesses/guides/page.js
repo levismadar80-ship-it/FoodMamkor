@@ -19,7 +19,7 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { indexGuideCards } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
-import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
+import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -59,10 +59,10 @@ const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 // MEH-4467: each topic opens with the screen its guides are about, shown from
 // the top down. Decorative: the rows beside it say what each guide holds.
 const GROUP_SCREENS = {
-  your_page: SHOP_SCREENS.top,
+  your_page: { src: "/join/for/dairy-shop.webp", width: 780, height: 2036 },
   new_customers: { src: "/join/shop/insights.webp", width: 780, height: 770 },
   orders_payment: { src: "/join/for/farm-delivery-check.webp", width: 712, height: 1174 },
-  more_ways: { src: "/join/group-buys/customer-2-join.webp", width: 716, height: 1000 },
+  more_ways: { src: "/join/group-buys/hero-page.webp", width: 780, height: 1582 },
 };
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.

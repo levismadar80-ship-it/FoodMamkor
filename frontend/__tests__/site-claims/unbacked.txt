@@ -75,7 +75,6 @@ about_business.categories.money_value 3599637022e9
 about_business.categories.time_effort 785bf483b190
 about_business.categories.trust 2ce7be4eb7f3
 about_business.cta b01f5343e340
-about_business.eyebrow 599cc1b304f6
 about_business.faq.analytics.q d7bb7497e2c4
 about_business.faq.chatgpt_how_link 34c8fae85b22
 about_business.faq.chatgpt_tip_after 961c4428adcf
@@ -824,7 +823,6 @@ join.compare.rows.seen.page a398f25fe20a
 join.compare.rows.seen.social 8d3cc403d579
 join.compare.rows.seen.topic d565b876628e
 join.cta 2ed155bea5b8
-join.demo.eyebrow 51c6e0e0a0ad
 join.demo.heading ce805654aac3
 join.demo.product_city f611a1b498ff
 join.demo.product_name 71c541d17ae7

@@ -40,7 +40,6 @@ export default async function JoinLiveDemo() {
   return (
     <section className="grid items-center gap-x-14 gap-y-8 md:grid-cols-2" data-testid="join-live-demo">
       <div>
-        <p className="mb-2 text-sm font-medium text-fg-muted">{t("demo.eyebrow")}</p>
         <SectionHeading className="mb-3 text-balance">{t("demo.heading")}</SectionHeading>
         <p className="max-w-xl leading-relaxed text-text/85">{t("demo.body")}</p>
       </div>
