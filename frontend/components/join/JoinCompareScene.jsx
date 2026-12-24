@@ -5,14 +5,16 @@
  *           /join/compare. `ChatScene`: a customer asks a price by message,
  *           next to the same answer in a shop. `HandoffScene`: someone finds
  *           the business here and moves on to the business's own site.
+ *           `SearchScene`: the page's first picture, a search and the shop it leads to.
  * Touches:  nothing: static drawings. The product is the sample bakery's.
  * Does NOT: copy the look or the mark of any messaging app or shop system.
  * Related:  app/[locale]/join/compare/page.js (its only user).
  * History:  MEH-4574 (creation, 24/12/2026).
  */
 import Image from "next/image";
-import { ArrowLeft, LockSimple, MapPin, ShoppingBag, Truck } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingBag, Truck } from "@phosphor-icons/react/ssr";
 
+const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
 const BOX = "flex flex-col rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 const FAKE_BUTTON = "mt-auto rounded-full px-4 py-2 text-center text-sm font-semibold";
@@ -86,6 +88,40 @@ export function HandoffScene({ t, tag }) {
         <p className="mb-4 flex items-center gap-2 text-text"><ShoppingBag size={20} aria-hidden="true" />{t("cart")}</p>
         <span className={`${FAKE_BUTTON} border border-text/40 text-text`}>{t("checkout")}</span>
       </Side>
+    </div>
+  );
+}
+
+/**
+ * The page's one strongest reason, drawn: a customer types a product, and the shop comes up.
+ * @param {{ name: string, t: (key: string) => string, tag: string }} props
+ */
+export function SearchScene({ name, t, tag }) {
+  return (
+    <div className="mx-auto w-full max-w-md rounded-xl bg-background-alt p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
+      <p className="mb-2 text-sm font-semibold text-text">{t("hero.search_label")}</p>
+      <p className="flex items-center gap-3 rounded-full border border-border bg-surface-card px-5 py-3 text-lg text-text">
+        <MagnifyingGlass size={22} className="shrink-0 text-primary" aria-hidden="true" />
+        {t("hero.query")}
+      </p>
+      <p className="mb-2 mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-text">
+        {t("hero.result_label")}
+        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium">{tag}</span>
+      </p>
+      {/* A row on a phone, so the shop's name and price stand on the first screen. */}
+      <div className="flex overflow-hidden rounded-lg border border-border bg-surface-card sm:block">
+        <div className="relative w-28 shrink-0 sm:aspect-[2/1] sm:w-auto">
+          <Image src={SHOP_PHOTO} alt="" fill priority sizes="(min-width: 640px) 440px, 112px" className="object-cover" />
+        </div>
+        <div className="grow p-3 sm:p-4">
+          <p className="text-lg font-bold text-text">{name}</p>
+          <p className="flex items-center gap-1.5 text-sm text-fg-muted"><MapPin size={16} className="shrink-0" aria-hidden="true" />{t("hero.place")}</p>
+          <p className="mt-2 flex items-center gap-2 border-t border-border pt-2 text-text sm:mt-3 sm:justify-between sm:pt-3">
+            <span>{t("social.product")}</span>
+            <span className="shrink-0 font-semibold">{t("social.price")}</span>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

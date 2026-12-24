@@ -229,7 +229,6 @@ duplicate	2	מדריכים לבתי עסק
 duplicate	2	מה אומרים התגים
 duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
-duplicate	2	מה חנות אונליין במהמקור מוסיפה למה שכבר יש לכם?
 duplicate	2	מה כדאי להכין
 duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול

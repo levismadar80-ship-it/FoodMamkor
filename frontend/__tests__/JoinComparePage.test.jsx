@@ -75,16 +75,18 @@ describe("/join/compare", () => {
   it("marks every picture of the sample business, so nobody takes it for a real one", async () => {
     await renderPage();
     const tags = screen.getAllByTestId("join-sample-label");
-    expect(tags.map((el) => el.textContent)).toEqual(Array(3).fill(he.join.features.sample_label));
+    expect(tags.map((el) => el.textContent)).toEqual(Array(5).fill(he.join.features.sample_label));
   });
 
-  it("answers the price with its commission and links to the price list and sign-up", async () => {
+  it("says a commission is coming and links to the price list and sign-up", async () => {
     await renderPage();
     const cost = screen.getByTestId("join-compare-page-cost");
-    // The numbers a business will be charged by, so the newest price list, not today's.
+    // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
-    expect(cost).toHaveTextContent(`עמלה של ${list.subscriberCommission.paidBookingPercent}%, בלי דמי מנוי`);
-    expect(cost).toHaveTextContent(`העמלה היא ${list.commission.paidBookingPercent}%`);
+    expect(cost).toHaveTextContent(`נודיע בכתב ${list.noticeDays} יום לפני שמתחילים לגבות`);
+    // The commission is named here; its rates stay in the price list, the one place that prints them.
+    expect(cost).toHaveTextContent(copy.cost.fee);
+    expect(cost.textContent).not.toMatch(/%/);
     expect(cost.textContent).not.toMatch(/[{}]/);
     // The price answer and the sign-up button share a section, so the price link is named.
     expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");

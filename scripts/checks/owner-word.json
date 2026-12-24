@@ -132,10 +132,10 @@
   ],
   "min_texts": 1000,
   "exceptions": {
-    "join.compare_page.cost.base": "the owner's own site, outside Mehamakor",
+    "join.compare_page.cost.fee": "the owner's own site, outside Mehamakor",
+    "join.compare_page.keep_text": "the owner's own site, outside Mehamakor",
     "join.compare_page.lead": "the owner's own site, outside Mehamakor",
     "join.compare_page.site.address": "the owner's own site, outside Mehamakor",
-    "join.compare_page.site.answer": "the owner's own site, outside Mehamakor",
     "join.compare_page.site.external_order": "the owner's own site, outside Mehamakor",
     "join.compare_page.site.faq.google.a": "the owner's own site, outside Mehamakor",
     "join.compare_page.site.faq.google.q": "the owner's own site, outside Mehamakor",

@@ -17,12 +17,10 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 const PREFIX = "join-compare";
 
 /**
- * The page's first screen and the comparisons under it, as one grid: on a
- * phone the choice comes right after the words that ask for it and before the
- * picture; on a desktop the picture sits next to the words.
- * @param {{ label: string, intro: import("react").ReactNode, picture: import("react").ReactNode, tabs: { value: string, label: string, panel: import("react").ReactNode }[] }} props
+ * The choice, and the one comparison it opens.
+ * @param {{ label: string, tabs: { value: string, label: string, panel: import("react").ReactNode }[] }} props
  */
-export default function JoinComparePicker({ label, intro, picture, tabs }) {
+export default function JoinComparePicker({ label, tabs }) {
   const [value, setValue] = useState(tabs[0].value);
   useEffect(() => {
     const read = () => {
@@ -38,13 +36,9 @@ export default function JoinComparePicker({ label, intro, picture, tabs }) {
     window.history.replaceState(window.history.state, "", `#${next}`);
   };
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-8 lg:grid-cols-[1.15fr_1fr]">
-      <div className="lg:col-start-1 lg:row-start-1">{intro}</div>
-      <div className="lg:col-span-2 lg:row-start-2 lg:mt-6">
-        <p className="mb-3 text-lg font-semibold text-text">{label}</p>
-        <PillTabs label={label} tabs={tabs} value={value} onChange={pick} idPrefix={PREFIX} equal className="w-full sm:w-96" />
-      </div>
-      <div className="lg:col-start-2 lg:row-start-1">{picture}</div>
+    <div>
+      <p className="mb-3 text-lg font-semibold text-text">{label}</p>
+      <PillTabs label={label} tabs={tabs} value={value} onChange={pick} idPrefix={PREFIX} equal className="w-full sm:w-96" />
       {tabs.map((tab) => (
         <div
           key={tab.value}
@@ -52,7 +46,7 @@ export default function JoinComparePicker({ label, intro, picture, tabs }) {
           id={pillPanelId(PREFIX, tab.value)}
           aria-labelledby={pillTabId(PREFIX, tab.value)}
           hidden={tab.value !== value}
-          className="lg:col-span-2"
+          className="mt-8"
         >
           {tab.panel}
         </div>

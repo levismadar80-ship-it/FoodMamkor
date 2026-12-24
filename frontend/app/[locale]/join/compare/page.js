@@ -6,7 +6,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import FaqRow from "@/components/FaqRow";
 import { JOIN_COMPARE_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
-import { ChatScene, HandoffScene } from "@/components/join/JoinCompareScene";
+import { ChatScene, HandoffScene, SearchScene } from "@/components/join/JoinCompareScene";
 import ComparisonTable from "@/components/ui/ComparisonTable";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import HowSteps from "@/components/offer-detail/HowSteps";
@@ -59,9 +59,8 @@ const COMPARISONS = [
   {
     value: "social",
     column: "compare.col_social",
-    Scene: ChatScene,
     steps: ["open", "link", "post"],
-    rows: { audience: "other", found: null, prices: "ours", orders: "ours", payment: null, contact: "other" },
+    rows: { found: "ours", audience: "other", prices: "ours", orders: "ours", contact: "other" },
     faq: ["market", "phone", "price", "weekly", "address", "workshops"],
   },
   {
@@ -69,61 +68,80 @@ const COMPARISONS = [
     column: "compare_page.col_site",
     Scene: HandoffScene,
     steps: ["import", "photos", "main_link"],
-    rows: { found: null, payment: "other", design: "other", cost: null, update: "other" },
+    rows: { found: "ours", payment: "other", design: "other", cost: null },
     faq: ["system", "google", "stock", "shipping"],
   },
 ];
-const SHOP_SHOT = "/images/join/shop-top.webp";
-const MAP_SHOT = "/images/join/clip-found-poster.webp";
+const MAP_SHOT = "/images/join/map-found.webp";
+const PRODUCTS_SHOT = "/images/join/shop-list.webp";
 const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
-const SHOT_FRAME = "absolute overflow-hidden rounded-xl border border-border bg-surface-card";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.join_compare", path: JOIN_COMPARE_PATH });
 }
 
-/** The same mark /join puts on its clip: the shop in the pictures is a sample, its name and badge included. */
-function SampleTag({ label, place }) {
+/** The page's one button, with what it costs under it. */
+function OpenShop({ placement, label, hint }) {
   return (
-    <span aria-hidden="true" data-testid="join-sample-label" className={`absolute ${place} rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text`}>
-      {label}
-    </span>
+    <>
+      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid={`${placement}-cta`} className={JOIN_CTA}>
+        {label}
+      </BusinessCtaLink>
+      <p className="mt-3 text-sm text-fg-muted">{hint}</p>
+    </>
   );
 }
 
-/** The page's picture: the sample shop, with the map it is found on behind it. */
-function HeroShots({ alt }) {
+/** What a business gains, each gain next to a picture of it; the button closes the list. */
+function Gains({ t, tag, children }) {
+  const words = (/** @type {string} */ key) => (
+    <div>
+      <SectionHeading className="mb-3 text-balance">{t(`gains.${key}.title`)}</SectionHeading>
+      <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t(`gains.${key}.text`)}</p>
+    </div>
+  );
+  const pair = "grid items-center gap-6 lg:grid-cols-2 lg:gap-14";
   return (
-    <div className="relative mx-auto aspect-[10/9] w-full max-w-md overflow-hidden rounded-xl bg-background-alt lg:max-w-none" data-testid="join-compare-page-picture">
-      <div className={`${SHOT_FRAME} end-[6%] top-[30%] aspect-[39/60] w-[42%]`}>
-        <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 190px, 42vw" className="object-cover object-top" />
-      </div>
-      <div className={`${SHOT_FRAME} start-[6%] top-[8%] aspect-[780/870] w-[62%]`}>
-        <Image src={SHOP_SHOT} alt={alt} fill priority sizes="(min-width: 1024px) 280px, 62vw" className="object-cover object-top" />
-        <SampleTag label={alt} place="top-2 start-2" />
-      </div>
+    <div className="space-y-12 pt-10 sm:space-y-20 sm:pt-16" data-testid="join-compare-page-gains">
+      <section className={pair}>
+        {words("found")}
+        <GainPicture src={MAP_SHOT} tag={tag} className="aspect-[390/294]" />
+      </section>
+      <section className="space-y-6">
+        {words("link")}
+        <div className="rounded-xl bg-background-alt p-4 sm:p-8">
+          <ChatScene t={(/** @type {string} */ key) => t(`social.${key}`)} tag={tag} />
+        </div>
+      </section>
+      <section className={pair}>
+        {words("menu")}
+        <GainPicture src={PRODUCTS_SHOT} tag={tag} className="aspect-[780/440] lg:order-first" />
+      </section>
+      <div>{children}</div>
     </div>
   );
 }
 
-/** One comparison: the answer, the same moment on both sides, the table, the steps. */
+/** A picture of the site, with the same mark /join puts on its clip: the shop in it is a sample. */
+function GainPicture({ src, tag, className }) {
+  return (
+    <div className={`relative overflow-hidden rounded-xl border border-border ${className}`}>
+      <Image src={src} alt="" fill sizes="(min-width: 1024px) 460px, 92vw" className="object-cover" />
+      <span data-testid="join-sample-label" className="absolute end-3 top-3 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text">{tag}</span>
+    </div>
+  );
+}
+
+/** One comparison: the table, how to start, the questions. */
 function Comparison({ comparison, column, t, sampleLabel }) {
   const { value, Scene, steps, rows, faq } = comparison;
   const tOne = (/** @type {string} */ key) => t(`${value}.${key}`);
   const headingId = `join-compare-${value}-heading`;
   return (
     <div className="space-y-10 sm:space-y-14" data-testid={`join-compare-${value}`}>
-      <div className="max-w-2xl">
-        <SectionHeading className="mb-3 text-balance">{tOne("answer_title")}</SectionHeading>
-        <p className="text-lg leading-relaxed text-pretty text-text/85">{tOne("answer")}</p>
-      </div>
-      <section className="rounded-xl bg-background-alt p-4 sm:p-8">
-        <SectionHeading size="content" className="mb-5">{tOne("scene_title")}</SectionHeading>
-        <Scene t={tOne} tag={sampleLabel} />
-      </section>
       <section>
-        <SectionHeading id={headingId} className="mb-5 text-balance">{tOne("table_title")}</SectionHeading>
+        <SectionHeading size="content" id={headingId} className="mb-4 text-balance">{tOne("table_title")}</SectionHeading>
         <ComparisonTable
           labelledBy={headingId}
           columns={{ topic: t("col_topic"), other: column, ours: t("col_page") }}
@@ -138,16 +156,23 @@ function Comparison({ comparison, column, t, sampleLabel }) {
         />
         <p className="mt-3 max-w-2xl text-sm text-fg-muted">{tOne("note")}</p>
       </section>
+      {Scene && (
+        <section className="rounded-xl bg-background-alt p-4 sm:p-8">
+          <SectionHeading size="content" className="mb-5">{tOne("scene_title")}</SectionHeading>
+          <Scene t={tOne} tag={sampleLabel} />
+        </section>
+      )}
       <div className="max-w-2xl">
-        <HowSteps title={tOne("steps_title")} steps={steps.map((step) => tOne(`steps.${step}`))} headingId={`${headingId}-steps`} headingSize="page" />
+        <HowSteps title={tOne("steps_title")} steps={steps.map((step) => tOne(`steps.${step}`))} headingId={`${headingId}-steps`} headingSize="content" />
       </div>
       <section>
-        <SectionHeading className="mb-5 text-balance">{t("faq_title")}</SectionHeading>
+        <SectionHeading size="content" className="mb-4 text-balance">{t("faq_title")}</SectionHeading>
         <div className="max-w-3xl space-y-3">
           {faq.map((key) => (
             <FaqRow key={key} question={tOne(`faq.${key}.q`)}>{tOne(`faq.${key}.a`)}</FaqRow>
           ))}
-          {/* The same answer closes both comparisons. */}
+          {/* The same two answers close both comparisons. */}
+          <FaqRow question={t("faq_when.q")}>{t("faq_when.a")}</FaqRow>
           <FaqRow question={t("faq_leave.q")}>{t("faq_leave.a")}</FaqRow>
         </div>
       </section>
@@ -189,6 +214,8 @@ export default async function JoinComparePage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
+  const tPage = (/** @type {string} */ key) => t(`compare_page.${key}`);
+  const tAbout = await getTranslations({ locale, namespace: "about_business" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   // What will be charged, so the last price list and not the one in force today:
   // nobody pays during the launch (list 2, from 1/1/2027, has another percent).
@@ -198,28 +225,27 @@ export default async function JoinComparePage({ params }) {
       <div className={`${WRAP} pt-4 sm:pt-6`}>
         <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-compare-page-back" />
         <div className="pb-4 pt-6 lg:pt-10">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-8 lg:grid-cols-[1.15fr_1fr]">
+            <header>
+              <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
+                {t("compare_page.h1")}
+              </PageTitle>
+              <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>
+              <div className="mt-7">
+                <OpenShop placement="join-compare-page-hero" label={tPricing("page.cta")} hint={t("trust_hint")} />
+              </div>
+            </header>
+            <SearchScene name={tAbout("showcase.example_name")} t={tPage} tag={t("features.sample_label")} />
+          </div>
+        </div>
+        <Gains t={tPage} tag={t("features.sample_label")}>
+          <OpenShop placement="join-compare-page-gains" label={tPricing("page.cta")} hint={t("trust_hint")} />
+        </Gains>
+        <section className="pt-12 sm:pt-20">
+          <SectionHeading className="mb-3 text-balance">{t("compare_page.keep_title")}</SectionHeading>
+          <p className="mb-7 max-w-2xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.keep_text")}</p>
           <JoinComparePicker
             label={t("compare_page.pick_label")}
-            picture={<HeroShots alt={t("features.sample_label")} />}
-            intro={
-              <header>
-                <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
-                  {t("compare_page.h1")}
-                </PageTitle>
-                <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>
-                <div className="mt-7">
-                  <BusinessCtaLink
-                    href="/register/producer"
-                    trackPlacement="join-compare-page-hero"
-                    data-testid="join-compare-page-hero-cta"
-                    className={JOIN_CTA}
-                  >
-                    {tPricing("page.cta")}
-                  </BusinessCtaLink>
-                  <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
-                </div>
-              </header>
-            }
             tabs={COMPARISONS.map((comparison) => ({
               value: comparison.value,
               label: t(`compare_page.tab_${comparison.value}`),
@@ -227,25 +253,17 @@ export default async function JoinComparePage({ params }) {
                 <Comparison
                   comparison={comparison}
                   column={t(comparison.column)}
-                  t={(/** @type {string} */ key) => t(`compare_page.${key}`)}
+                  t={tPage}
                   sampleLabel={t("features.sample_label")}
                 />
               ),
             }))}
           />
-        </div>
+        </section>
       </div>
 
-      <Cost title={t("faq.q_cost")} now={t("compare_page.cost.now")} later={["notice", "early", "later", "base", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
-        <BusinessCtaLink
-          href="/register/producer"
-          trackPlacement="join-compare-page"
-          data-testid="join-compare-page-cta"
-          className={JOIN_CTA}
-        >
-          {tPricing("page.cta")}
-        </BusinessCtaLink>
-        <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
+      <Cost title={t("faq.q_cost")} now={t("compare_page.cost.now")} later={["fee", "notice", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
+        <OpenShop placement="join-compare-page" label={tPricing("page.cta")} hint={t("trust_hint")} />
       </Cost>
     </div>
   );

@@ -21,9 +21,65 @@ import { FRONTEND, REPO, SAMPLE, hasFeature } from "./helpers";
 const VALUES = pricingCopyValues(latestPriceList());
 
 export const COMPARE_CLAIMS = {
-  "join.compare_page.h1": { sha: "1ebb2c35ca73", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.h1": {
+    sha: "2b0526f3ffa7",
+    claims: [
+      { says: "the search reads its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
+    ],
+  },
+  "join.compare_page.hero.search_label": { sha: "cfef4f359a2c", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.hero.query": { sha: "3a22482f2b2c", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.hero.result_label": { sha: "712693a22d9b", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.hero.place": { sha: "67744e3d9981", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.gains.found.title": {
+    sha: "fd7e946e6745",
+    claims: [
+      { says: "the search reads its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
+    ],
+  },
+  "join.compare_page.gains.found.text": {
+    sha: "ecc0ea9296f8",
+    claims: [
+      { says: "the search reads its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
+      { says: "a city is searched", check: "pytest:tests/test_search.py::TestSearchMatchesDeliveryCity::test_matches_delivery_city_when_own_city_differs" },
+      { says: "the map draws the business", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::draws one pin per business: the branch, or the first point of a pickup-only business" },
+    ],
+  },
+  "join.compare_page.gains.link.title": { sha: "69b61661609d", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.gains.link.text": {
+    sha: "5bdd6d5ec3d6",
+    claims: [
+      { says: "products, delivery and hours sit in the shop", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+      { says: "each shop has a short link", check: () => hasFeature("vanity_link") },
+      { says: "ordering works when the business switched it on", check: "pytest:tests/test_meh3216_order_cart.py::test_a_business_taking_orders_says_so_on_both_reads" },
+      { says: "the orders are in one list in the dashboard", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
+    ],
+  },
+  "join.compare_page.gains.menu.title": { sha: "33a5ebc1ce6c", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.gains.menu.text": {
+    sha: "98c2bb947f48",
+    claims: [
+      { says: "a menu is read from a photo or a file, and nothing is saved before the owner looks", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
+      { says: "the owner publishes the list herself", check: "vitest:__tests__/MenuImport.test.jsx::publish sends the edited rows and reloads the list" },
+      { says: "once approved it goes live", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.compare_page.keep_title": { sha: "7ff7edb0a414", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.keep_text": { sha: "6e48b486bdff", noClaim: "names where the business sells today; the table under it carries the claims" },
+  "join.compare_page.faq_when.q": { sha: "74190cb9ed47", noClaim: "a question; its answer carries the claims" },
+  "join.compare_page.faq_when.a": { sha: "666fd4458808", noClaim: "says who does not need a shop here; no feature is promised" },
+  "join.compare_page.cost.fee": {
+    sha: "6a1b81d4b914",
+    claims: [
+      { says: "product orders through the site count", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "each order of a closed group buy counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
+      { says: "a collected surprise bag counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRescueBag::test_a_collected_bag_counts_with_the_fixed_fee" },
+      { says: "paid workshop sign-ups count", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
+      { says: "an order the business typed in itself, by phone or WhatsApp, does not", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+    ],
+  },
   "join.compare_page.lead": {
-    sha: "7778e456030a",
+    sha: "b538d98a68d7",
     claims: [
       { says: "an approved business is public, so people searching for food reach it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
       { says: "the search reads its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
@@ -38,15 +94,6 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.col_site": { sha: "011f0d5fce5a", noClaim: "a table heading" },
   "join.compare_page.col_page": { sha: "cce7b46bbb07", noClaim: "a table heading" },
   "join.compare_page.stronger": { sha: "ef3178d2d19f", noClaim: "the mark on the stronger side of a row" },
-  "join.compare_page.social.answer_title": { sha: "ee0af9556ecf", noClaim: "a heading; the text under it carries the claims" },
-  "join.compare_page.social.answer": {
-    sha: "44b1217cb799",
-    claims: [
-      { says: "people who don't know the business can find it in the search", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
-      { says: "price, delivery and place sit in the shop", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
-    ],
-  },
-  "join.compare_page.social.scene_title": { sha: "422e5a1783f8", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.scene_other": { sha: "a10565af35dc", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.scene_ours": { sha: "3f3b7dd75cdb", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.ask": { sha: "25f1d130b5bb", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
@@ -60,10 +107,10 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.social.rows.audience.topic": { sha: "140009f422cd", noClaim: "a table heading" },
   "join.compare_page.social.rows.audience.other": { sha: "cdcca836780d", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.social.rows.audience.ours": { sha: "cf25b8b262fc", noClaim: "names who comes to a food directory; no feature is promised" },
-  "join.compare_page.social.rows.found.topic": { sha: "2c985ecd7827", noClaim: "a table heading" },
-  "join.compare_page.social.rows.found.other": { sha: "d6a2b6afb0f2", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare_page.social.rows.found.topic": { sha: "6ec492fea741", noClaim: "a table heading" },
+  "join.compare_page.social.rows.found.other": { sha: "6e561ceeed9c", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.social.rows.found.ours": {
-    sha: "073bfbb7efdd",
+    sha: "be0fab31b6f4",
     claims: [
       { says: "a product is searched", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
       { says: "a city is searched", check: "pytest:tests/test_search.py::TestSearchMatchesDeliveryCity::test_matches_delivery_city_when_own_city_differs" },
@@ -85,15 +132,6 @@ export const COMPARE_CLAIMS = {
     claims: [
       { says: "ordering works when the business switched it on", check: "pytest:tests/test_meh3216_order_cart.py::test_a_business_taking_orders_says_so_on_both_reads" },
       { says: "and is off until then", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
-    ],
-  },
-  "join.compare_page.social.rows.payment.topic": { sha: "f48889b1609d", noClaim: "a table heading" },
-  "join.compare_page.social.rows.payment.other": { sha: "98690a7e46b5", noClaim: "describes what the business has today, not what the site does" },
-  "join.compare_page.social.rows.payment.ours": {
-    sha: "890a8aacb330",
-    claims: [
-      { says: "the money goes straight to the business", check: () => he.pricing.page.money_body.startsWith("עובר ישירות אליכם") },
-      { says: "the site has no «paid» step of its own", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
   "join.compare_page.social.rows.contact.topic": { sha: "784a42751505", noClaim: "a table heading" },
@@ -138,7 +176,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.social.faq.phone.q": { sha: "31495dad3237", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.social.faq.phone.a": {
-    sha: "965ad2542d83",
+    sha: "59ee69f953db",
     claims: [
       { says: "the owner adds an order taken by phone", check: "pytest:tests/test_meh4200_owner_order.py::test_an_owner_order_is_born_confirmed_with_no_code" },
       { says: "it is in the same list as the others", check: "vitest:__tests__/ManualOrder.test.jsx::opens the list that holds the order just added" },
@@ -178,14 +216,6 @@ export const COMPARE_CLAIMS = {
       { says: "people sign up to a workshop on the site", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
     ],
   },
-  "join.compare_page.site.answer_title": { sha: "0bd92286bcaa", noClaim: "a heading; the text under it carries the claims" },
-  "join.compare_page.site.answer": {
-    sha: "849f55070748",
-    claims: [
-      { says: "people find a business by its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
-      { says: "the button can lead to the business's own site", check: () => contactHref("website", SAMPLE)?.startsWith(SAMPLE.website) },
-    ],
-  },
   "join.compare_page.site.scene_title": { sha: "51ae435fe55c", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.scene_other": { sha: "ecf2bbf075cd", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.scene_ours": {
@@ -204,7 +234,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.site.rows.found.topic": { sha: "3188fce9c428", noClaim: "a table heading" },
   "join.compare_page.site.rows.found.other": { sha: "524e29cf6990", noClaim: "describes what the business has today, not what the site does" },
   "join.compare_page.site.rows.found.ours": {
-    sha: "cdb318a0c9cf",
+    sha: "42dadb9eacfe",
     claims: [
       { says: "a product is searched", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
       { says: "a city is searched", check: "pytest:tests/test_search.py::TestSearchMatchesDeliveryCity::test_matches_delivery_city_when_own_city_differs" },
@@ -237,14 +267,6 @@ export const COMPARE_CLAIMS = {
       { says: "the shop is free, and stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a commission counts on orders through the site", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
       { says: "and on paid sign-ups", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
-    ],
-  },
-  "join.compare_page.site.rows.update.topic": { sha: "61d13162323c", noClaim: "a table heading" },
-  "join.compare_page.site.rows.update.other": { sha: "3a7cf194d0a2", noClaim: "describes what the business has today, not what the site does" },
-  "join.compare_page.site.rows.update.ours": {
-    sha: "02ab24e882b4",
-    claims: [
-      { says: "prices come from a sheet", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
     ],
   },
   "join.compare_page.site.steps_title": { sha: "5c4a67dd03f6", noClaim: "a heading; the text under it carries the claims" },
@@ -288,11 +310,12 @@ export const COMPARE_CLAIMS = {
       { says: "from the shop people go on to the business's site", check: () => contactHref("website", SAMPLE)?.startsWith(SAMPLE.website) },
     ],
   },
-  "join.compare_page.site.faq.stock.q": { sha: "0138702d6a58", noClaim: "a question; its answer carries the claims" },
+  "join.compare_page.site.faq.stock.q": { sha: "9a6e4f9290c0", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.site.faq.stock.a": {
-    sha: "74ede4980272",
+    sha: "5ca4c2fff748",
     claims: [
       { says: "stock is a switch the owner turns", check: "pytest:tests/test_meh4344_products_bulk.py::test_sold_out_and_lead_days_in_one_call" },
+      { says: "one press reads the sheet again and applies its prices", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
     ],
   },
   "join.compare_page.site.faq.shipping.q": { sha: "1d07ca9d5852", noClaim: "a question; its answer carries the claims" },
@@ -319,32 +342,8 @@ export const COMPARE_CLAIMS = {
       { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
     ],
   },
-  "join.compare_page.cost.early": {
-    sha: "35021c0c186c",
-    claims: [
-      { says: "{earlyMonths} and {subPercent} are the price list's numbers", check: () => VALUES.earlyMonths === String(latestPriceList().launchJoinerMonths) && VALUES.subPercent === String(latestPriceList().subscriberCommission.paidBookingPercent) },
-      { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
-    ],
-  },
-  "join.compare_page.cost.later": {
-    sha: "d244b0276823",
-    claims: [
-      { says: "{percent}, {subPercent} and {monthly} are the price list's numbers", check: () => VALUES.percent === String(latestPriceList().commission.paidBookingPercent) && VALUES.subPercent === String(latestPriceList().subscriberCommission.paidBookingPercent) && Number(VALUES.monthly) === latestPriceList().subscription.monthly },
-    ],
-  },
-  "join.compare_page.cost.base": {
-    sha: "e6ed9298b633",
-    claims: [
-      { says: "product orders through the site count", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
-      { says: "each order of a closed group buy counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
-      { says: "a collected surprise bag counts", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRescueBag::test_a_collected_bag_counts_with_the_fixed_fee" },
-      { says: "paid workshop sign-ups count", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
-      { says: "an order the business typed in itself, by phone or WhatsApp, does not", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
-      { says: "a month counts only from the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-    ],
-  },
   "join.compare_page.cost.money": {
-    sha: "b1e67a4c75c3",
+    sha: "958bc15c42dd",
     claims: [
       { says: "the money goes straight to the business", check: () => he.pricing.page.money_body.startsWith("עובר ישירות אליכם") },
       { says: "the price list promises the same summary before a charge", check: () => he.pricing.page.dispute_body.startsWith("לפני כל חיוב נשלח סיכום של ההזמנות") },
@@ -367,7 +366,7 @@ export const COMPARE_CLAIMS = {
   "join.compare.rows.prices.social": { sha: "697d00bac0bf", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.rows.hours.social": { sha: "2e7088b61acd", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.rows.orders.social": { sha: "3b8765846216", noClaim: "describes what the business has today, not what the site does" },
-  "join.compare.rows.reviews.social": { sha: "aea477ec020c", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare.rows.reviews.social": { sha: "21939c001c72", noClaim: "describes what the business has today, not what the site does" },
   "join.compare.note": {
     sha: "414b8bf1169e",
     claims: [

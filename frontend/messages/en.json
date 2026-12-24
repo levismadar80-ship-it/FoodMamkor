@@ -1260,10 +1260,10 @@
       "description": "Handling a business's orders on Mehamakor"
     },
     "join_compare": {
-      "title": "What does a Mehamakor online shop add if you already sell?",
-      "description": "What social media, the phone or your own site give a food business, what a shop on Mehamakor adds, and when you don't need one.",
-      "og_title": "What does a Mehamakor online shop add to what you already have?",
-      "og_description": "A short comparison for food businesses, and when what you have is enough."
+      "title": "How customers find you on Mehamakor",
+      "description": "On Mehamakor customers look for food and workshops by product and by area. What an online shop adds if you already sell on social media, by phone, at the market or on your own site, and what it costs.",
+      "og_title": "Open an online shop on Mehamakor, and keep selling everywhere else",
+      "og_description": "Customers search here for food and workshops by product and by area. See how it looks, and what it costs."
     },
     "join_tools": {
       "title": "All the tools for businesses",
@@ -6196,8 +6196,8 @@
       "product_city": "Pardes Hanna"
     },
     "compare_page": {
-      "h1": "What does a Mehamakor online shop add to what you already have?",
-      "lead": "Selling on social media, by phone, at a market, in a street shop or on your own site? Carry on as usual. On Mehamakor people look for food and workshops in their area, so those who don't know you yet can find you too.",
+      "h1": "People looking for what you sell can find you here",
+      "lead": "On Mehamakor customers look for food and workshops by product and by area. Open an online shop with us, and your products show up in the search. On social media, by phone, at the market and on your own site you keep selling as usual.",
       "pick_label": "Do you already have a site?",
       "tab_social": "No site yet",
       "tab_site": "We have a site",
@@ -6206,9 +6206,6 @@
       "col_page": "Mehamakor",
       "stronger": "Advantage",
       "social": {
-        "answer_title": "Can you manage without an online shop?",
-        "answer": "Sometimes, yes. If your regular customers buy everything you make, you don't need one more place. A Mehamakor online shop fits when you want new people to find you too, or when you keep answering the same questions: how much it costs, when you are open and whether you deliver.",
-        "scene_title": "A customer wants a challah for Shabbat",
         "scene_other": "In messages",
         "scene_ours": "In a shop on Mehamakor",
         "ask": "Hi, how much is a challah? Do you deliver to Hadera?",
@@ -6220,15 +6217,15 @@
         "order": "Add to cart",
         "table_title": "What changes when you also have a shop on Mehamakor?",
         "rows": {
+          "found": {
+            "topic": "People looking for a product nearby",
+            "other": "Reach you if they saw a post or heard of you",
+            "ours": "Can find you in the search and on the map"
+          },
           "audience": {
             "topic": "Who the audience is",
             "other": "Social media has a very wide audience",
             "ours": "People looking for food from local businesses"
-          },
-          "found": {
-            "topic": "How people reach you",
-            "other": "They follow you, see a post or hear about you",
-            "ours": "They search for a product or city, or look at the map"
           },
           "prices": {
             "topic": "Products and prices",
@@ -6239,11 +6236,6 @@
             "topic": "How to order",
             "other": "By message or phone, and you answer each person",
             "ours": "In the Mehamakor shop, if you turned orders on"
-          },
-          "payment": {
-            "topic": "Payment and delivery",
-            "other": "You agree with each customer",
-            "ours": "They pay you directly, and delivery is up to you"
           },
           "contact": {
             "topic": "Everyday contact",
@@ -6265,7 +6257,7 @@
           },
           "phone": {
             "q": "Our customers order by phone. Do we have to stop?",
-            "a": "No. Keep answering the phone. If you also take orders through Mehamakor, you can write down a phone order there, and all the orders are in one list."
+            "a": "No. Keep answering the phone. If you also take orders through Mehamakor, you can add a phone order to the list, so they are all in one place."
           },
           "price": {
             "q": "We have no fixed price. What do we write?",
@@ -6286,8 +6278,6 @@
         }
       },
       "site": {
-        "answer_title": "We already have a site. Why a Mehamakor online shop too?",
-        "answer": "So that people who look for food in your area and don't know your name can find you too. Your site stays the main place, and the button in the shop can lead straight to it. If you are not looking for more customers, you don't need this.",
         "scene_title": "Someone is looking for challah in Zichron Yaakov",
         "scene_other": "And go on to your site",
         "scene_ours": "People can find you on Mehamakor",
@@ -6301,8 +6291,8 @@
         "rows": {
           "found": {
             "topic": "New customers",
-            "other": "From Google or your ads",
-            "ours": "From a search for a product or city, or from the map"
+            "other": "From Google or your own ads",
+            "ours": "Also from a product or city search on Mehamakor, and from the map"
           },
           "payment": {
             "topic": "Payment",
@@ -6318,11 +6308,6 @@
             "topic": "What it costs",
             "other": "Depends on the system you chose",
             "ours": "The shop is free. Later there will be a commission on orders and paid sign-ups that came through Mehamakor"
-          },
-          "update": {
-            "topic": "Updating prices",
-            "other": "In one place",
-            "ours": "You need to update here too. A Google Sheet works"
           }
         },
         "steps_title": "How to start when you already have a site",
@@ -6342,8 +6327,8 @@
             "a": "It can appear on Google too, and nobody can know in advance which comes first. People who reach it can go on to your site."
           },
           "stock": {
-            "q": "Does stock update by itself?",
-            "a": "No. If a product runs out on your site, you need to mark it here too."
+            "q": "Do prices and stock update by themselves?",
+            "a": "No. When something changes on your site, you need to update the shop on Mehamakor too. If you keep prices in a Google Sheet, one tap updates them all."
           },
           "shipping": {
             "q": "We ship nationwide. Does it still fit?",
@@ -6354,15 +6339,39 @@
       "faq_title": "Questions businesses ask",
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
+        "fee": "Later there will be a commission, only on what is received through Mehamakor: product orders, group buys, surprise bags and paid sign-ups to workshops and events. Orders by WhatsApp, by phone or on your own site have no commission.",
         "notice": "We will tell you in writing {noticeDays} days before we start charging.",
-        "early": "Joined during the launch period? For the first {earlyMonths} months of charging you pay a {subPercent}% commission, with no subscription fee.",
-        "later": "After that the commission is {percent}%, or {subPercent}% with a subscription of ₪{monthly} a month. The subscription is paid in a month without orders too.",
-        "base": "The commission is only on what comes in through Mehamakor: product orders, group buy orders and surprise bags, and paid sign-ups for workshops and events. In a month when they total less than ₪{threshold} there is no commission. Orders by WhatsApp, by phone or on your own site have no commission either.",
-        "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
+        "money": "Customers pay you directly. Once there is a commission, we send a summary of the orders before each charge."
       },
       "faq_leave": {
         "q": "What if we want to leave?",
         "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
+      },
+      "hero": {
+        "search_label": "A customer searches for",
+        "query": "challah",
+        "result_label": "and finds you",
+        "place": "Bread and baking, Zichron Yaakov"
+      },
+      "gains": {
+        "found": {
+          "title": "People can reach you without knowing your name",
+          "text": "Your shop shows up in search by product and by city. Have a fixed place or a stand? You are on the map too."
+        },
+        "link": {
+          "title": "Send one link instead of answering again and again",
+          "text": "The products, prices, hours and deliveries are already in the shop. You can take orders there too, and they all arrive in one list."
+        },
+        "menu": {
+          "title": "Take a photo of the menu, and we enter the products",
+          "text": "Upload a photo or a PDF, check the list, and after our approval the shop goes live. No menu? Start with one product."
+        }
+      },
+      "keep_title": "You stop nothing. You add a shop.",
+      "keep_text": "The shop works next to your social media, phone, stand or site. Here is what stays yours, and what is added.",
+      "faq_when": {
+        "q": "When don't you need us?",
+        "a": "When your regular customers buy everything you make, and you are not looking for more."
       }
     },
     "compare": {
@@ -6395,7 +6404,7 @@
         },
         "reviews": {
           "topic": "What customers say",
-          "social": "In comments on posts, and on Facebook in page recommendations too",
+          "social": "In comments on posts, and on Facebook in recommendations too",
           "page": "Customer reviews, together in your shop"
         },
         "open": {
