@@ -156,9 +156,11 @@ export default function AdminVideosPage() {
     <div className="space-y-6">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {(data || !error) && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
+        {!error && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
       </div>
-      {error && <AdminLoadError message={t("load_error")} onRetry={() => mutate()} testId="video-queue-load-error" />}
+      {error && (
+        <AdminLoadError testId="admin-videos-load-error" message={t("load_error")} onRetry={() => mutate()} />
+      )}
       {!error && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
           {t("empty")}

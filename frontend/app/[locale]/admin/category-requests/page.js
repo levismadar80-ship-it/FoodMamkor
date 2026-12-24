@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
@@ -17,8 +17,6 @@ export default function AdminCategoryRequestsPage() {
   const locale = useLocale();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [actionLoading, setActionLoading] = useState(null);
 
   const STATUS_LABELS = {
@@ -35,21 +33,35 @@ export default function AdminCategoryRequestsPage() {
     merged: "bg-gold-on-dark/40 text-gold-deep",
   };
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/category-requests")
       .then((r) => setGroups(r.data))
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [attempt]);
+  }, []);
+  useEffect(load, [load]);
 
-  // The failure stays on screen as a failure: an empty queue would say that
-  // nobody is waiting.
-  const retry = () => {
-    setLoadFailed(false);
-    setLoading(true);
-    setAttempt((n) => n + 1);
-  };
+  if (loadFailed) {
+    return (
+      <div className="space-y-6" dir="rtl">
+        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
+        <AdminLoadError
+          testId="category-requests-load-error"
+          message={t("category_requests.load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
 
   const updateStatus = async (requestId, status, adminNotes = null) => {
     setActionLoading(requestId);
@@ -77,13 +89,12 @@ export default function AdminCategoryRequestsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
-        {!loadFailed && (
-          <p className="text-muted text-sm mt-1">{t("category_requests.subtitle", { count: groups.length })}</p>
-        )}
+        <p className="text-muted text-sm mt-1">
+          {t("category_requests.subtitle", { count: groups.length })}
+        </p>
       </div>
 
-      {loadFailed && <AdminLoadError message={t("category_requests.load_error")} onRetry={retry} testId="category-requests-load-error" />}
-      {!loadFailed && groups.length === 0 && (
+      {groups.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t("category_requests.empty")}
         </div>

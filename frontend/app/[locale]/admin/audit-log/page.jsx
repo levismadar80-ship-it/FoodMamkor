@@ -83,10 +83,11 @@ export default function AdminAuditLogPage() {
   const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Keyset cursor (created_at, id): a tie on created_at at a page edge is not skipped.
   const fetchPage = (last) =>
@@ -102,20 +103,19 @@ export default function AdminAuditLogPage() {
         setHasMore(items.length === PAGE_SIZE);
       });
 
-  useEffect(() => {
-    fetchPage(null).catch(() => setLoadFailed(true)).finally(() => setLoading(false));
-  }, [attempt]);
+  const loadFirst = () =>
+    fetchPage(null)
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
 
-  // The failure stays on screen as a failure: an empty log would say that
-  // nothing happened.
-  const retry = () => {
-    setLoadFailed(false);
-    setLoading(true);
-    setAttempt((n) => n + 1);
-  };
+  useEffect(() => {
+    loadFirst();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadMore = () => {
     setLoadingMore(true);
+    // The rows already on screen stay, so a toast is enough here.
     fetchPage(rows.at(-1))
       .catch(() => showToast.error(t("audit_log.load_error")))
       .finally(() => setLoadingMore(false));
@@ -131,7 +131,15 @@ export default function AdminAuditLogPage() {
       </div>
 
       {loadFailed ? (
-        <AdminLoadError message={t("audit_log.load_error")} onRetry={retry} testId="audit-log-load-error" />
+        <AdminLoadError
+          testId="audit-log-load-error"
+          message={t("audit_log.load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            loadFirst();
+          }}
+        />
       ) : rows.length === 0 ? (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t("audit_log.empty")}

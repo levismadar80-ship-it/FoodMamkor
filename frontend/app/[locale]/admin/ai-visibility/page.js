@@ -24,7 +24,7 @@ import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import ListLoadError from "@/components/ui/ListLoadError";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 const Count = z.number().int().nonnegative();
@@ -88,7 +88,7 @@ export default function AdminAiVisibilityPage() {
   const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
 
-  const load = useCallback(() =>
+  const load = useCallback(() => {
     api
       .get("/admin/ai-visibility/runs")
       .then((r) => {
@@ -97,11 +97,10 @@ export default function AdminAiVisibilityPage() {
         setData(parsed.data);
         setLoadFailed(false);
       })
-      .catch(() => setLoadFailed(true)), []);
+      .catch(() => setLoadFailed(true));
+  }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(load, [load]);
 
   const start = async () => {
     const list = slugs.split(/[\s,]+/).filter(Boolean);
@@ -169,7 +168,10 @@ export default function AdminAiVisibilityPage() {
         </Button>
       </section>
 
-      {loadFailed && <ListLoadError inline message={t("load_error")} onRetry={load} testId="ai-visibility-load-error" />}
+      {loadFailed ? (
+        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={() => { setLoadFailed(false); load(); }} />
+      ) : null}
+
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
           <p className="text-sm" data-testid="ai-visibility-usage-month">
@@ -205,7 +207,10 @@ export default function AdminAiVisibilityPage() {
                   )}
                 </p>
                 <ul className="text-fg-muted">
-                  {modelLines(run).map((line) => (
+                  {/* The rates are worked out when a run ends well. A run in
+                      progress, or one that broke off, has none: that is not
+                      «no answers». */}
+                  {(run.status === "done" || run.error === "no answers" ? modelLines(run) : []).map((line) => (
                     <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
                       {line.pct === null
                         ? t("model_line_no_answers", { model: line.model, calls: line.calls })

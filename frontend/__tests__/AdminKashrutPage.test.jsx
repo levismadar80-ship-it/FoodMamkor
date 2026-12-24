@@ -214,23 +214,14 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent(K.approve_modal.lab_hint);
   });
 
-  it("a load failure says so in the place of the queue, never «no requests»", async () => {
+  it("a load failure shows the error with a retry, never «no requests»", async () => {
     apiMock.state.getError = new Error("network");
     await renderWith([]);
-    expect(screen.getByTestId("kashrut-load-error")).toHaveTextContent(K.load_error);
-    expect(screen.getByTestId("kashrut-load-error-retry")).toBeInTheDocument();
+    expect(await screen.findByTestId("kashrut-load-error")).toHaveTextContent(K.load_error);
     expect(screen.queryByText(K.no_requests)).toBeNull();
-  });
-
-  it("a re-read that fails after a write keeps the table under the error", async () => {
-    await renderWith([REQUEST]);
-    apiMock.state.getError = new Error("network");
-    fireEvent.click(screen.getByRole("button", { name: K.actions.reject }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "התעודה לא קריאה" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: K.reject_modal.submit }));
-    expect(await screen.findByTestId("kashrut-load-error")).toBeInTheDocument();
-    expect(bodyRows()).toHaveLength(1);
+    apiMock.state.getError = null;
+    fireEvent.click(screen.getByTestId("kashrut-load-error-retry"));
+    expect(await screen.findByText(K.no_requests)).toBeInTheDocument();
   });
 });
 

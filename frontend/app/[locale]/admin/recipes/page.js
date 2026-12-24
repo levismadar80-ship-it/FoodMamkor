@@ -43,7 +43,10 @@ export default function AdminRecipesPage() {
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that
   // an effect calls; `reload` after a write.
   const list = useAdminList("/admin/recipes", { params: { moderation_status: tab } });
-  const { rows, loading } = list;
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
     ? detailToMessage(list.error.response?.data?.detail) || t("recipes.error_loading")
     : "";
@@ -137,19 +140,21 @@ export default function AdminRecipesPage() {
         ))}
       </div>
 
-      {error && (
-        <AdminLoadError message={error} onRetry={list.reload} testId="admin-recipes-load-error" />
+      {list.error && !loading && (
+        <AdminLoadError testId="admin-recipes-load-error" message={error} onRetry={() => load()} />
       )}
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
-      ) : rows.length === 0 ? error ? null : (
-        <div
-          data-testid="admin-recipes-empty"
-          className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
-        >
-          {t("recipes.empty")}
-        </div>
+      ) : rows.length === 0 ? (
+        !list.error && (
+          <div
+            data-testid="admin-recipes-empty"
+            className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
+          >
+            {t("recipes.empty")}
+          </div>
+        )
       ) : (
         // overflow-x-auto (never -hidden) keeps the actions reachable between
         // md and lg; below md the table is one card per row (MEH-2426,

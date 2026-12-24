@@ -46,11 +46,12 @@ export default function AdminKashrutPage() {
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("pending");
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
-  // effect calls; a failed read says so in the list's place.
-  const list = useAdminList("/admin/kashrut", {
-    params: { status: statusFilter },
-  });
-  const { rows, loading } = list;
+  // effect calls. A failed read shows an error with a retry, never «no requests».
+  const list = useAdminList("/admin/kashrut", { params: { status: statusFilter } });
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -243,16 +244,16 @@ export default function AdminKashrutPage() {
         </Select>
       </div>
 
-      {/* Above the rows, not instead of them: a re-read that fails after a write keeps the table. */}
-      {list.error && (
-        <div className="mb-4">
-          <AdminLoadError message={t("kashrut.load_error")} onRetry={list.reload} testId="kashrut-load-error" />
-        </div>
+      {list.error && !loading && (
+        <AdminLoadError testId="kashrut-load-error" message={t("kashrut.load_error")} onRetry={() => load()} />
       )}
+
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
-      ) : rows.length === 0 ? list.error ? null : (
-        <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
+      ) : rows.length === 0 ? (
+        !list.error && (
+          <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
+        )
       ) : (
         <AdminPagedList rows={rows} resetKey={statusFilter}>
           {(shown) => (

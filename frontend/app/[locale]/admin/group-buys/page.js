@@ -45,8 +45,10 @@ export default function AdminGroupBuysPage() {
     keepPreviousData: true,
   });
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.data === undefined ? null : list.rows;
-  const loadErrorText = list.error
+  const items = list.data === undefined || (list.error && list.validating) ? null : list.rows;
+  // The rows are not kept under the error: keepPreviousData may hold another
+  // filter's rows. «נסו שוב» shows the loading rows.
+  const loadErrorText = list.error && !list.validating
     ? detailToMessage(list.error.response?.data?.detail) || t("group_buys.load_error")
     : "";
   const load = list.reload;
@@ -92,11 +94,6 @@ export default function AdminGroupBuysPage() {
           {error}
         </div>
       )}
-      {loadErrorText && (
-        <div className="mb-4">
-          <AdminLoadError message={loadErrorText} onRetry={load} testId="admin-group-buys-load-error" />
-        </div>
-      )}
 
       {/* Status filter */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -121,7 +118,9 @@ export default function AdminGroupBuysPage() {
         ))}
       </div>
 
-      {items === null ? loadErrorText ? null : (
+      {loadErrorText ? (
+        <AdminLoadError testId="admin-group-buys-load-error" message={loadErrorText} onRetry={() => list.reload()} />
+      ) : items === null ? (
         <SkeletonList count={4} label={t("common.loading_f")} />
       ) : items.length === 0 ? (
         <div className="text-center py-16 text-fg-muted">

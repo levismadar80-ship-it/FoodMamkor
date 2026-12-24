@@ -21,7 +21,7 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
@@ -39,8 +39,6 @@ export default function AdminNameChangeRequestsPage() {
   const locale = useLocale();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [actionLoading, setActionLoading] = useState(null);
 
   const STATUS_LABELS = {
@@ -55,21 +53,35 @@ export default function AdminNameChangeRequestsPage() {
     rejected: "bg-danger-100 text-danger-800",
   };
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/name-change-requests", { params: { status: "pending" } })
       .then((r) => setRequests(Array.isArray(r.data) ? r.data : []))
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [attempt]);
+  }, []);
+  useEffect(load, [load]);
 
-  // The failure stays on screen as a failure: an empty queue would say that
-  // nobody is waiting.
-  const retry = () => {
-    setLoadFailed(false);
-    setLoading(true);
-    setAttempt((n) => n + 1);
-  };
+  if (loadFailed) {
+    return (
+      <div className="space-y-6" dir="rtl">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        <AdminLoadError
+          testId="name-change-load-error"
+          message={t("load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
 
   const review = async (requestId, status) => {
     setActionLoading(requestId);
@@ -95,13 +107,12 @@ export default function AdminNameChangeRequestsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loadFailed && (
-          <p className="text-muted text-sm mt-1">{t("subtitle", { count: requests.length })}</p>
-        )}
+        <p className="text-muted text-sm mt-1">
+          {t("subtitle", { count: requests.length })}
+        </p>
       </div>
 
-      {loadFailed && <AdminLoadError message={t("load_error")} onRetry={retry} testId="name-change-load-error" />}
-      {!loadFailed && requests.length === 0 && (
+      {requests.length === 0 && (
         <div
           className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted"
           data-testid="name-change-queue-empty"

@@ -14,7 +14,7 @@
  * no new visual design.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
@@ -34,24 +34,19 @@ export default function AdminWhatsappFailuresPage() {
   const locale = useLocale();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/whatsapp/failed")
       .then((r) => setRows(r.data))
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-  }, [attempt]);
-
-  // The failure stays on screen as a failure: an empty queue would say that
-  // nobody is waiting.
-  const retry = () => {
-    setLoadFailed(false);
-    setLoading(true);
-    setAttempt((n) => n + 1);
-  };
+  }, []);
+  useEffect(load, [load]);
 
   if (loading) return <SkeletonList count={3} label={t("common.loading_f")} />;
 
@@ -71,7 +66,15 @@ export default function AdminWhatsappFailuresPage() {
       )}
 
       {loadFailed ? (
-        <AdminLoadError message={t("whatsapp_failures.load_error")} onRetry={retry} testId="whatsapp-failures-load-error" />
+        <AdminLoadError
+          testId="whatsapp-failures-load-error"
+          message={t("whatsapp_failures.load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
       ) : rows.length === 0 ? (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t("whatsapp_failures.empty")}
@@ -97,11 +100,11 @@ export default function AdminWhatsappFailuresPage() {
                 <tbody>
                   {shown.map((row) => (
                     <tr key={row.id} className="border-t border-border hover:bg-background/50">
-                      <td className="px-5 py-3 font-mono text-xs">{row.to_phone}</td>
+                      <td className="px-5 py-3 font-mono text-xs"><span dir="ltr">{row.to_phone}</span></td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                         <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${
                             STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                           }`}
                         >
@@ -112,7 +115,7 @@ export default function AdminWhatsappFailuresPage() {
                         {row.error_code ?? "—"}
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.error_message")}>
-                        {row.error_message || "—"}
+                        <span dir="auto">{row.error_message || "—"}</span>
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
                         {row.created_at
@@ -146,7 +149,7 @@ export default function AdminWhatsappFailuresPage() {
       )}
 
       {/* MEH-3402 follow-up: staging only — renders nothing when empty. */}
-      <WhatsappBlockedSection />
+      {!loadFailed && <WhatsappBlockedSection />}
     </div>
   );
 }
