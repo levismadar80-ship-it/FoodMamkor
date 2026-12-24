@@ -19,7 +19,7 @@ import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
 
-const LOOK = "text-muted hover:text-primary text-xs";
+const LOOK = "inline-flex items-center justify-center min-w-8 text-muted hover:text-primary text-xs";
 
 /** @param {Window | null} tab @param {string} url */
 function show(tab, url) {

@@ -371,7 +371,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
           {t("producers.table.actions.request_changes")}
         </Pressable>
       )}
-      <Link href={`/admin/producers/${p.id}/edit`} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
+      <Link href={`/admin/producers/${p.id}/edit`} className="inline-flex items-center justify-center min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
       </Link>
       <AdminViewLink producer={p} />
