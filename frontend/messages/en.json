@@ -508,12 +508,12 @@
     },
     "passkey": {
       "title": "One more step",
-      "body": "We could not verify with your passkey. If you added it on another device, sign in from there, or enter one of your saved recovery codes here.",
+      "body": "The passkey check was not completed. Go back to sign in and try again, or enter a saved recovery code.",
       "code_label": "Recovery code",
-      "code_hint": "Ten characters, with or without the dash",
+      "code_hint": "Ten characters, with or without a dash",
       "submit": "Sign in with code",
       "back": "Back to sign in",
-      "error": "The code is wrong or was already used. Try another code."
+      "error": "The code was not accepted"
     }
   },
   "account": {
