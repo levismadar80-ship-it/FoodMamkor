@@ -33,6 +33,7 @@ from typing import Any, cast, TYPE_CHECKING
 import logging
 import time
 import uuid
+from urllib.parse import urlsplit
 
 from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
 from app.config import settings
@@ -56,6 +57,14 @@ _APPLE_JWKS_CACHE: dict[str, Any] = {"keys": None, "fetched_at": None}
 _APPLE_JWKS_TTL_SECONDS = 3600
 
 
+def _is_google_photo(url: str) -> bool:
+    """An https address on Google's photo host: the server fetches nothing else
+    here, whatever the sign-in data says."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    return parts.scheme == "https" and host.endswith(".googleusercontent.com")
+
+
 def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
     """Download a Google profile picture and re-host it on Cloudinary.
 
@@ -64,6 +73,9 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
     picture_url unchanged when Cloudinary is not configured (dev only).
     """
     if not picture_url:
+        return None
+    if not _is_google_photo(picture_url):
+        logger.warning("Google avatar is not on Google's photo host, skipped")
         return None
     if not settings.cloudinary_cloud_name:
         return picture_url  # dev fallback — Cloudinary not wired up
@@ -75,7 +87,7 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
         # MEH-440-followup: stream + early-abort on size cap so a
         # hostile or misconfigured URL can't waste arbitrary memory.
         contents = bytearray()
-        with httpx.stream("GET", picture_url, timeout=5, follow_redirects=True) as resp:
+        with httpx.stream("GET", picture_url, timeout=5) as resp:
             resp.raise_for_status()
             for chunk in resp.iter_bytes(chunk_size=_AVATAR_CHUNK_SIZE):
                 contents.extend(chunk)
@@ -101,8 +113,7 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
         return url
     except Exception:
         logger.exception(
-            "Failed to re-host Google avatar from %s — login continues without avatar",
-            picture_url,
+            "Failed to re-host Google avatar — login continues without avatar"
         )
         return None
 
