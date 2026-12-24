@@ -60,7 +60,8 @@ through the same round and is not passed on that approval. All designs go throug
 4. A PR on the model's side: the steps above. A PR that `check` calls SAPIR:
    one fresh Fable subagent gets the text of `… look <pr>`, and its three lines
    go on the PR as a comment. FIX goes back to the thread that built it.
-5. A look OK answers the look and nothing else. If `check` named something that
+5. A look OK answers the look and nothing else; `… answer <pr>` says whether it
+   stands on the newest commit. If `check` named something that
    is hers, the label stays until she has said yes to that too, and the card asks
    only about that. Her earlier yes on a card about the same PR still counts for
    its words and subjects, as long as those did not change since; it does not

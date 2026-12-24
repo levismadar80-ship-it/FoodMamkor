@@ -93,6 +93,7 @@ def test_look_gives_the_design_brief_even_when_sapir_keeps_the_pr(tmp_path, monk
     monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [hers]))
     assert model_approval.run("look", ["1"]) == 0
     assert "Look verdict: OK | FIX" in capsys.readouterr().out
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: [])
     assert model_approval.run("answer", ["1"]) == 1
     assert "SAPIR" in capsys.readouterr().out
 
@@ -107,3 +108,38 @@ def test_report_counts_what_the_model_sent_back(monkeypatch, capsys):
     monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
     assert model_approval.report("2026-12-24") == 0
     assert "#12 look OK: merged as judged, sent back 2 times\n" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kinds, line", [
+    ([("Look", "OK"), ("Model", "FIX")], "#12 FIX: merged without an OK from the model, sent back 1 times"),
+    ([("Model", "OK"), ("Look", "FIX")], "#12 look FIX: merged without an OK from the model, sent back 1 times"),
+    ([("Look", "OK"), ("Look", "edited")], "#12 look UNREADABLE: merged without an OK from the model"),
+    ([("Look", "edited")], "#12 look UNREADABLE: merged without an OK from the model"),
+])
+def test_report_goes_by_the_newest_verdict_of_either_kind(monkeypatch, capsys, kinds, line):
+    sha = "a" * 40
+    monkeypatch.setattr(model_approval, "search", lambda q: {
+        "total_count": 0 if "in:title" in q else 1, "items": [] if "in:title" in q else [{"number": 12}]})
+    notes = [{"body": f"{kind} verdict: {'OK' if v == 'edited' else v}\nCommit: {sha}\nWhy: x", "author_association": "OWNER",
+              "created_at": 1, "updated_at": 2 if v == "edited" else 1} for kind, v in kinds]
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
+    assert model_approval.report("2026-12-24") == 0
+    out = capsys.readouterr().out
+    assert line + "\n" in out
+    assert "look at: []" in out
+
+
+@pytest.mark.parametrize("commit, said", [("a" * 40, "look APPROVED"), ("b" * 40, "look NOT APPROVED")])
+def test_answer_says_whether_the_look_stands_and_still_refuses(tmp_path, monkeypatch, capsys, commit, said):
+    switch = tmp_path / "switch.txt"
+    switch.write_text("on")
+    monkeypatch.setattr(model_approval, "SWITCH", switch)
+    hers = {**HARMLESS, "filename": "frontend/app/[locale]/login/LoginClient.jsx"}
+    monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [hers]))
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: [
+        {"body": f"Look verdict: OK\nCommit: {commit}\nWhy: x", "author_association": "OWNER"}])
+    assert model_approval.run("answer", ["1"]) == 1
+    out = capsys.readouterr().out
+    assert "SAPIR" in out and said in out
