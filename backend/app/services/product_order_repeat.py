@@ -253,9 +253,9 @@ def _mail_skipped(
     when = _when(start)
     left = SKIP_LIMIT - int(repeat.skipped_in_row)
     warning = (
-        f"אם ההזמנה לא תיווצר עוד {_weeks(left)} ברצף, ההזמנה הקבועה תיעצר."
+        f"אם ההזמנה לא תצא לפועל עוד {_weeks(left)} ברצף, ההזמנה הקבועה תיעצר."
         if left > 1
-        else "אם ההזמנה לא תיווצר גם בשבוע הבא, ההזמנה הקבועה תיעצר."
+        else "אם ההזמנה לא תצא לפועל גם בשבוע שאחריו, ההזמנה הקבועה תיעצר."
     )
     test = _is_test(db, producer)
     enqueue_email(
@@ -290,7 +290,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
     name = producer.name if producer is not None else ""
     test = _is_test(db, producer)
     if by == "system":
-        why = f"היא לא נוצרה {_weeks(SKIP_LIMIT)} ברצף"
+        # A week the business declined or let expire counts too, so not «נוצרה».
+        why = f"היא לא יצאה לפועל {_weeks(SKIP_LIMIT)} ברצף"
         subject = "הזמנה קבועה נעצרה"
         enqueue_email(
             db,

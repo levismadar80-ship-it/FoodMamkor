@@ -302,6 +302,9 @@ def _split_url(token: str) -> tuple[str, str]:
     return stripped, token[len(stripped) :]
 
 
+_ADDRESS = re.compile(r"[A-Za-z0-9-]\.[A-Za-z]{2}")
+
+
 def _link_words(before: str) -> tuple[str, str]:
     """The words that say what a link opens: the sentence that leads into it
     («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
@@ -312,7 +315,8 @@ def _link_words(before: str) -> tuple[str, str]:
         return before, INLINE_URL_LABEL
     start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
     words = lead[start:].rstrip(":：").strip()
-    if not 2 <= len(words) <= MAX_LINK_WORDS:
+    # Words that hold an address of their own could name one site and open another.
+    if not 2 <= len(words) <= MAX_LINK_WORDS or _ADDRESS.search(words):
         return before, INLINE_URL_LABEL
     return lead[:start], words
 
