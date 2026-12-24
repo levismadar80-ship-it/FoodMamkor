@@ -171,8 +171,10 @@ function PriceRow({ offer, price, t }) {
   return (
     <div className="flex items-start gap-3">
       <div className="leading-tight">
-        <b dir="ltr" className="block font-headline-display font-bold text-3xl text-primary numeric" data-testid="rescue-offer-price">
-          {t("row.price", { price })}
+        {/* The direction sits on the number only: on the block itself it put
+            the price at the left of its column, away from the worth under it. */}
+        <b className="block font-headline-display font-bold text-3xl text-primary numeric" data-testid="rescue-offer-price">
+          <span dir="ltr">{t("row.price", { price })}</span>
         </b>
         {low !== null && high === null && (
           <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
