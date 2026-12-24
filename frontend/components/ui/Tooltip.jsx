@@ -190,7 +190,7 @@ export default function Tooltip({ content, children, position = "top", overlay =
         role="button"
         tabIndex={0}
         aria-describedby={visible ? bubbleId : undefined}
-        className="inline-flex rounded-full focus-ring"
+        className="tap-area inline-flex rounded-full focus-ring"
         onMouseEnter={() => setVisible(true)}
         onMouseLeave={() => setVisible(false)}
         onFocus={() => setVisible(true)}

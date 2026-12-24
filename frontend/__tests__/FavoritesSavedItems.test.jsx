@@ -109,7 +109,7 @@ const renderPage = async () => {
       <FavoritesClient />
     </NextIntlClientProvider>,
   );
-  await waitFor(() => expect(document.querySelector('[data-testid="skeleton-grid"], .animate-pulse')).toBeNull());
+  await waitFor(() => expect(document.querySelector('.skeleton-box')).toBeNull());
 };
 const F = he.favorites;
 const chip = (label) => screen.getAllByRole("button").find((b) => b.textContent.startsWith(label));

@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 
 export default function AdminCategoryRequestsPage() {
@@ -77,103 +78,107 @@ export default function AdminCategoryRequestsPage() {
         </div>
       )}
 
-      {groups.map((group) => (
-        <div
-          key={group.requested_name}
-          className="bg-surface border border-border rounded-md overflow-x-auto"
-        >
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <div>
-              <span className="font-semibold text-text">{group.requested_name}</span>
-              <span className="ms-2 bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
-                {group.count} {group.count === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
-              </span>
-            </div>
-            {group.examples.length > 0 && (
-              <p className="text-xs text-fg-muted max-w-xs truncate">
-                {group.examples.join(" · ")}
-              </p>
-            )}
-          </div>
+      <AdminPagedList rows={groups} className="space-y-6">
+        {(shown) =>
+          shown.map((group) => (
+            <div
+              key={group.requested_name}
+              className="bg-surface border border-border rounded-md overflow-x-auto"
+            >
+              <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                <div>
+                  <span className="font-semibold text-text">{group.requested_name}</span>
+                  <span className="ms-2 bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                    {group.count} {group.count === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
+                  </span>
+                </div>
+                {group.examples.length > 0 && (
+                  <p className="text-xs text-fg-muted max-w-xs truncate">
+                    {group.examples.join(" · ")}
+                  </p>
+                )}
+              </div>
 
-          {/* MEH-2426: one card per row below md (globals.css .table-stack);
-              the wrapper was overflow-hidden and clipped the actions at 375. */}
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-background text-fg-muted text-xs">
-                <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.business")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.date")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.status")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.actions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {group.requests.map((req) => (
-                <tr key={req.id} className="border-t border-border hover:bg-background/50">
-                  <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("category_requests.columns.id")}>
-                    {req.id.slice(0, 8)}…
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
-                    {/* MEH-3816: the business's name; the short id only when the name is missing. */}
-                    {req.producer_name || (req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—")}
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.date")}>
-                    {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
-                  </td>
-                  <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
-                      }`}
-                    >
-                      {STATUS_LABELS[req.status] || req.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3" data-cell="actions">
-                    <div className="flex flex-wrap gap-2">
-                      {req.status === "pending" && (
-                        <>
-                          <Pressable
-                            onClick={() => updateStatus(req.id, "approved")}
-                            disabled={actionLoading === req.id}
-                            className="text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
-                          >
-                            {t("category_requests.actions.approve")}
-                          </Pressable>
-                          <Pressable
-                            onClick={() => updateStatus(req.id, "rejected")}
-                            disabled={actionLoading === req.id}
-                            className="text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
-                          >
-                            {t("category_requests.actions.reject")}
-                          </Pressable>
-                          <Pressable
-                            onClick={() => updateStatus(req.id, "merged")}
-                            disabled={actionLoading === req.id}
-                            className="text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
-                          >
-                            {t("category_requests.actions.merge")}
-                          </Pressable>
-                        </>
-                      )}
-                      {req.status !== "pending" && (
-                        <Pressable
-                          onClick={() => updateStatus(req.id, "pending")}
-                          disabled={actionLoading === req.id}
-                          className="text-xs text-fg-muted hover:text-text transition"
+              {/* MEH-2426: one card per row below md (globals.css .table-stack);
+                  the wrapper was overflow-hidden and clipped the actions at 375. */}
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-background text-fg-muted text-xs">
+                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.business")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.date")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.status")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.requests.map((req) => (
+                    <tr key={req.id} className="border-t border-border hover:bg-background/50">
+                      <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("category_requests.columns.id")}>
+                        {req.id.slice(0, 8)}…
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
+                        {/* MEH-3816: the business's name; the short id only when the name is missing. */}
+                        {req.producer_name || (req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—")}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.date")}>
+                        {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
+                      </td>
+                      <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
+                        <span
+                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
+                          }`}
                         >
-                          {t("category_requests.actions.reset")}
-                        </Pressable>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+                          {STATUS_LABELS[req.status] || req.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3" data-cell="actions">
+                        <div className="flex flex-wrap gap-2">
+                          {req.status === "pending" && (
+                            <>
+                              <Pressable
+                                onClick={() => updateStatus(req.id, "approved")}
+                                disabled={actionLoading === req.id}
+                                className="text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
+                              >
+                                {t("category_requests.actions.approve")}
+                              </Pressable>
+                              <Pressable
+                                onClick={() => updateStatus(req.id, "rejected")}
+                                disabled={actionLoading === req.id}
+                                className="text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
+                              >
+                                {t("category_requests.actions.reject")}
+                              </Pressable>
+                              <Pressable
+                                onClick={() => updateStatus(req.id, "merged")}
+                                disabled={actionLoading === req.id}
+                                className="text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
+                              >
+                                {t("category_requests.actions.merge")}
+                              </Pressable>
+                            </>
+                          )}
+                          {req.status !== "pending" && (
+                            <Pressable
+                              onClick={() => updateStatus(req.id, "pending")}
+                              disabled={actionLoading === req.id}
+                              className="text-xs text-fg-muted hover:text-text transition"
+                            >
+                              {t("category_requests.actions.reset")}
+                            </Pressable>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))
+        }
+      </AdminPagedList>
     </div>
   );
 }

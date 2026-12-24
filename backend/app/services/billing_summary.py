@@ -294,14 +294,14 @@ def year_to_date(
         if counts is None:
             counts = _bookings_by_business(db, cursor)
         income += _would_pay(counts, cursor.price_list().threshold_paid_bookings_agorot)
-    ceiling = pricing.EXEMPT_DEALER_CEILING_AGOROT
+    ceiling_year, ceiling = pricing.exempt_dealer_ceiling(month.year)
     percent = income * 100 // ceiling
     passed = [p for p in pricing.EXEMPT_DEALER_ALERT_PERCENTS if percent >= p]
     return {
         "year": month.year,
         "income_agorot": income,
         "ceiling_agorot": ceiling,
-        "ceiling_year": pricing.EXEMPT_DEALER_CEILING_YEAR,
+        "ceiling_year": ceiling_year,
         "percent": percent,
         # The highest warning level reached, 0 when none.
         "alert_percent": passed[-1] if passed else 0,

@@ -83,7 +83,9 @@ fi
 if ! { PYTHONPATH=backend:. "$PY" scripts/release/action_map.py --write && PYTHONPATH=backend:. "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
   regen_failed+=("action map / shared constants (log /tmp/merge-staging-maps.log)")
 fi
-regen_files=(backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
+python3 scripts/ci/ci_catalog.py >/tmp/merge-staging-catalog.log 2>&1 \
+  || regen_failed+=("checks catalog: python scripts/ci/ci_catalog.py (log /tmp/merge-staging-catalog.log)")
+regen_files=(docs/CI_CATALOG.md backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
   docs/NOTIFICATIONS.md docs/ROUTE_ACCESS.md docs/mcp-tool-fingerprints.json
   docs/release/action-map.md frontend/lib/server-constants.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then

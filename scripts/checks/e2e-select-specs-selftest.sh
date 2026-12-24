@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Run the unit tests of scripts/ci/e2e-select-specs.mjs, which picks
+#           the E2E specs a PR runs, so a wrong pick cannot pass in silence
+#           (MEH-4467).
+#
 # e2e-select-specs-selftest.sh — BLOCKING (MEH-4467).
 #
 # Runs the unit tests of scripts/ci/e2e-select-specs.mjs, the script that picks

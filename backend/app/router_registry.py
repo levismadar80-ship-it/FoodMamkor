@@ -12,6 +12,7 @@ from app.routers import (
     admin_checklist,
     admin_extra,
     admin_kashrut,
+    admin_emails,  # MEH-3404
     admin_holiday_campaigns,
     admin_outreach,
     admin_order_destinations,  # MEH-4424
@@ -40,6 +41,7 @@ from app.routers import (
     events,
     experiences,
     favorites,
+    favorites_share,
     google_rating,
     group_buys,
     group_buy_capacity,
@@ -78,6 +80,7 @@ from app.routers import (
     producer_owner_detach,
     producer_recipes,
     producer_posts,
+    producer_faqs,
     public_openapi,
     billing,
     product_organize,
@@ -350,6 +353,12 @@ def _include_moderated_owner_edits(app: FastAPI) -> None:
     app.include_router(producer_video.router)
 
 
+def _include_owner_page_texts(app: FastAPI) -> None:
+    """Texts a business writes on its page (owner + admin take-down)."""
+    app.include_router(producer_posts.router)  # MEH-4569: updates
+    app.include_router(producer_faqs.router)  # MEH-3506: questions + answers
+
+
 def _include_group_buys(app: FastAPI) -> None:
     """Group buys: public, admin and the owner's list, in their old order
     (moved out of register_routers for the PLR0915 statement cap)."""
@@ -357,6 +366,22 @@ def _include_group_buys(app: FastAPI) -> None:
     app.include_router(group_buys.admin_router)
     # MEH-2437: GET /producers/me/group-buys.
     app.include_router(group_buys.me_router)
+
+
+def _include_admin_sent_messages(app: FastAPI) -> None:
+    """What we sent and whether it arrived (its own function for the PLR0915
+    statement cap)."""
+    # MEH-771 Chunk C: admin view of undelivered WhatsApp sends.
+    app.include_router(admin_whatsapp.router)
+    # MEH-3404: the emails we sent, whether each arrived, and send again.
+    app.include_router(admin_emails.router)
+
+
+def _include_favorites(app: FastAPI) -> None:
+    """What a customer saved, and the link that shows it to others."""
+    app.include_router(favorites.router)
+    app.include_router(favorites_share.router)  # MEH-4783
+    app.include_router(saved_items.router)  # MEH-2557
 
 
 def register_routers(app: FastAPI) -> None:
@@ -381,8 +406,7 @@ def register_routers(app: FastAPI) -> None:
     _include_owner_links(app)
     app.include_router(producers.router)
     app.include_router(organizers.router)  # MEH-2461
-    app.include_router(favorites.router)
-    app.include_router(saved_items.router)  # MEH-2557
+    _include_favorites(app)
     _include_admin(app)
     app.include_router(admin_extra.router)
     # MEH-3646 (MEH-796): the home_products router was deleted. It was unmounted
@@ -402,8 +426,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(registrations.router)
     # MEH-589: producer recipes chunk 2/4
     app.include_router(producer_recipes.router)
-    # MEH-4569: a business's page updates (owner + admin take-down).
-    app.include_router(producer_posts.router)
+    _include_owner_page_texts(app)
     app.include_router(admin_recipes.router)
     _register_admin_on_behalf(app)
     # MEH-2312: admin catalog import → drafts → approve.
@@ -417,8 +440,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(users_me.router)
     app.include_router(admin_outreach.router)
     app.include_router(admin_outreach.prefill_router)
-    # MEH-771 Chunk C: admin view of undelivered WhatsApp sends.
-    app.include_router(admin_whatsapp.router)
+    _include_admin_sent_messages(app)
     app.include_router(chat.router)
     # MEH-2633: public community suggestions (POST /business-suggestions).
     app.include_router(business_suggestions.router)

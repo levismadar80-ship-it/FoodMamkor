@@ -1,5 +1,5 @@
 /**
- * MEH-1428 chunk 2 (MEH-2330) — the dashboard «בקשו ביקורת מלקוחה» card.
+ * MEH-1428 chunk 2 (MEH-2330) — the dashboard «בקשו ביקורת מלקוחות» card.
  *
  * Asserts behaviour at the render boundary (ADR-032 §3.6): what the owner can
  * copy, for each outcome of GET /producers/me/review-link, and on which
@@ -54,12 +54,12 @@ describe("RequestReviewCard", () => {
   it("renders the approved copy verbatim", async () => {
     api.get.mockResolvedValue({ data: { url: LINK } });
     renderWithIntl(<RequestReviewCard />);
-    expect(screen.getByText("בקשו ביקורת מלקוחה")).toBeInTheDocument();
+    expect(screen.getByText("בקשו ביקורת מלקוחות")).toBeInTheDocument();
     expect(
-      screen.getByText("שלחו את הקישור בשיחת הוואטסאפ עם לקוחה, והיא תוכל להשאיר ביקורת."),
+      screen.getByText("שלחו את הקישור בוואטסאפ ללקוחות שקנו, והם יוכלו להשאיר ביקורת."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("שלחו לכל לקוחה שקנתה, לא רק למי שבטוח תפרגן. ככה הביקורות נשארות אמינות."),
+      screen.getByText("שלחו לכולם, לא רק למי שבטוח יפרגנו. ככה הביקורות נשארות אמינות."),
     ).toBeInTheDocument();
     expect(await screen.findByText("העתקת קישור")).toBeInTheDocument();
   });

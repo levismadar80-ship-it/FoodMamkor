@@ -39,17 +39,18 @@ export default function JoinFreeTools() {
       <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted text-center mb-4">
         {t("heading")}
       </p>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-2 gap-3">
         {TOOLS.map(({ key, href }) => (
           <li key={key}>
             <Link
               href={href}
               data-testid={`join-free-tool-${key}`}
-              className="group flex h-full flex-col rounded-lg border border-border bg-surface-card p-5 transition-colors duration-fast ease-quart hover:border-primary focus-ring"
+              className="group flex h-full flex-col rounded-lg border border-border bg-surface-card p-4 sm:p-5 transition-colors duration-fast ease-quart hover:border-primary focus-ring"
             >
               <span className="font-semibold text-text mb-1">{t(`${key}_title`)}</span>
-              <span className="text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
-              <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
+              {/* On a phone the two cards sit side by side; the tool page a tap opens explains itself. */}
+              <span className="hidden sm:block text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
+              <span className="mt-auto pt-2 sm:pt-0 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
                 {t(`${key}_link`)}
                 <ArrowLeft size={16} aria-hidden="true" />
               </span>

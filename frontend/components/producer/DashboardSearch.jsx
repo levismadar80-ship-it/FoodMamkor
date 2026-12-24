@@ -14,8 +14,9 @@
  *           `business_features.items`).
  * Related:  lib/business-features.js (visibleBusinessFeatures);
  *           lib/owner-page-updated.js (openOwnerAssistant);
- *           app/[locale]/producer/dashboard/DashboardLayoutClient.jsx (mount).
- * History:  MEH-4037 (creation); MEH-4055 (the «עריכה» cards).
+ *           app/[locale]/producer/dashboard/page.js (mount).
+ * History:  MEH-4037 (creation); MEH-4055 (the «עריכה» cards); MEH-4467 (one
+ *           field with its question inside, under what waits for the owner).
  */
 
 import { useId, useMemo, useState } from "react";
@@ -75,7 +76,7 @@ export const EDIT_CARDS = [
   ["owner-story", "dashboard.producer.owner_story.heading"],
   ["tags", "dashboard.producer.tags.heading"],
   ["contact-channels", "dashboard.producer.contact_channels.heading"],
-  ["questions", "dashboard.producer.custom_questions.heading"],
+  ["questions", "whatsapp.question_chips.common_questions"],
   ["payment-info", "dashboard.producer.payment_info.heading"],
   ["license", "dashboard.producer.edit_accordion.hub_trust_card"],
   ["business-name", "dashboard.producer.name_change.heading"],
@@ -128,11 +129,11 @@ export default function DashboardSearch({ canAsk = false, ordersTab = false }) {
   const found = open ? matchDashboardTools(query, items) : [];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 pt-4" data-testid="dashboard-search">
+    <div className="mb-4" data-testid="dashboard-search">
       <Input
         type="search"
-        label={t("label")}
-        placeholder={t("placeholder")}
+        aria-label={t("label")}
+        placeholder={t("label")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}

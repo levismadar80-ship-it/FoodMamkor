@@ -51,7 +51,7 @@ if [ -z "$base" ]; then
     echo "tool-copy-sync-guard: skipped — not a pull request (no base branch)"; exit 0
   fi
   git fetch --no-tags --quiet --depth=200 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-  git fetch --no-tags --quiet --deepen=200 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=200 2>/dev/null || true
   base="$(git merge-base "origin/$GITHUB_BASE_REF" HEAD 2>/dev/null || echo "origin/$GITHUB_BASE_REF")"
 fi
 if ! body="$(pr_body)"; then body=""; fi

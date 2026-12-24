@@ -14,6 +14,7 @@
  */
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // City keys → HE values are the API/canonical names (Hebrew). Display labels
 // resolve via t(`modals.location.popular_cities.${key}`).
@@ -34,6 +35,7 @@ export const POPULAR_CITIES = [
  */
 export default function PopularCityChips({ onPick, className = "mb-5", grid = false, cities = undefined, wrap = false, testId = undefined }) {
   const t = useTranslations("modals.location");
+  const cityLabel = useCityLabel();
   const list = cities ?? POPULAR_CITIES;
   if (!list.length) return null;
   // MEH-910: 2×2 grid on mobile balances the 4 chips; sm:flex is one row.
@@ -51,7 +53,7 @@ export default function PopularCityChips({ onPick, className = "mb-5", grid = fa
         >
           {/* MEH-1430: label wrapped so a future «· N» count can append inside. */}
           <span className="inline-flex items-center gap-1">
-            <span>{key ? t(`popular_cities.${key}`) : canonical}</span>
+            <span>{key ? t(`popular_cities.${key}`) : cityLabel(canonical)}</span>
           </span>
         </Pressable>
       ))}

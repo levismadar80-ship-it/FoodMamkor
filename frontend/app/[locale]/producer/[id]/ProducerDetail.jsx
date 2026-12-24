@@ -4,7 +4,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { MAP_REFERRER } from "@/lib/map-view-state";
@@ -37,7 +37,10 @@ import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
+import useIsraelToday from "@/lib/use-israel-today";
+import { revealSection } from "./lib/reveal-section";
 import BackLink from "@/components/ui/BackLink";
+import { SkeletonDetail } from "@/components/Skeleton";
 
 // MEH-3216 stage 5c: loaded only when a buyer opens it, so a business page
 // that takes no orders carries none of the form's code.
@@ -61,11 +64,7 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * `initialActivities` and the public reads must not replace them — /events
  * leaves a draft's events out, so the refresh would empty the section.
  *
- * `initialReviewExcerpt` (MEH-3950 · MEH-4143): the header's review quote,
- * picked on the server ([slug]/page.js) so it is in the first frame. A string,
- * null (no quote), or undefined (not read: ReviewExcerpt reads it).
- *
- * `initialReviewsPage` (MEH-4452): the same page 1 of the reviews, for the
+ * `initialReviewsPage` (MEH-4452): page 1 of the reviews, for the
  * reviews list (rows + rating bars in the first frame); null → the list reads
  * it in the browser, as before.
  *
@@ -77,12 +76,14 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * id, read on the server ([slug]/page.js), so the category links name the
  * category page when it exists; null → /producers?category=<id>.
  *
- * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
+ * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
+  const locale = useLocale();
+  const today = useIsraelToday();
   // MEH-1414: "חזרה למפה" renders only when this page was reached from /map
   // (MapProducerCard appends ?from=map). Read from window in an effect — not
   // useSearchParams — for the same reason useProducerData.js:113 does: this
@@ -106,6 +107,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     fetchPath,
     initialProducer,
     initialOtherBusinesses,
+    isAdmin: user?.role === "admin",
   });
   // MEH-3819: events, experiences and group buys, read together. The client
   // route (/producer/<id>, no server data) reads them alongside the producer
@@ -168,7 +170,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     const hash = window.location.hash.replace(/^#/, "");
     if (!hash.startsWith("section-")) return;
     requestAnimationFrame(() => {
-      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      revealSection(hash, { behavior: "smooth", block: "start" });
     });
   }, [painted]);
 
@@ -184,8 +186,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // node is an insertion, which CLS does not count.
   if (loading || (producer && !painted)) {
     return (
-      <div key="loading" className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
-        {t("producer.detail.loading_fresh")}
+      // data-route-loader: the footer waits (globals.css), so the page's
+      // arrival does not push it down in view.
+      <div key="loading" data-route-loader="">
+        <SkeletonDetail width="max-w-6xl" label={t("producer.detail.loading_fresh")} />
       </div>
     );
   }
@@ -199,6 +203,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   }
 
   const shareUrl = buildShareUrl(producer);
+  const navItems = getSectionNavItems(producer, t, { today, locale });
   // MEH-291 — enum-first with legacy fallback during the overlap.
   // MEH-1854 — routed through the shared helper so all surfaces agree.
   const isVacation = isOnVacation(producer);
@@ -297,27 +302,9 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         </div>
       </div>
 
-      {/* MEH-1207: section anchor-nav — REPLACES the MEH-1168 P2 mobile tab
-          bar that sat here (same slot, same mobile-only `md:hidden`, same
-          sticky offset off the live `--chrome-top` var, same aria-label and
-          tab labels). What changed: pills are `<a href="#id">` landing via
-          each section's own scroll-margin-top (no JS offset math — the old
-          useTabScroll hook is deleted), the active pill follows the scroll
-          (IntersectionObserver, aria-current), reduced motion jumps instantly,
-          and a fifth pill reaches the location section. Gates live in
-          lib/section-nav.js and are asserted against the real
-          ProducerSections render in SectionAnchorNav.test.jsx.
-          MEH-4547 (Sapir 10/12): on desktop too, as Airbnb and Booking do;
-          69-viewport-parity.spec.ts fails when one width loses it again. */}
-      <SectionAnchorNav
-        items={getSectionNavItems(producer, t)}
-        ariaLabel={t("producer.detail.aria.tab_nav")}
-        className="-mx-4 px-4 mt-6 md:mx-0 md:px-0"
-      />
-
       {/* Two-column layout: main + sticky contact sidebar */}
       <BusinessChatDraftProvider producerId={producer.id}>
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
+      <div className="mt-4 lg:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
           <ProducerHeader
@@ -333,7 +320,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             panelKey={panelKey}
             onUpdatesChanged={remountPanel}
             updatesSignal={updatesSignal}
-            initialReviewExcerpt={initialReviewExcerpt}
           />
           {/* MEH-1691: the weekly order-acceptance strip that used to render
               here was removed — the order window is stated exactly once, as the
@@ -364,6 +350,19 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
                 describes. */}
             <ContactCard producer={producer} isVacation={isVacation} />
           </div>
+          {/* MEH-1207: the section tabs. Pills are `<a href="#id">` landing via
+              each section's own scroll-margin-top; the active one follows the
+              scroll. Gates live in lib/section-nav.js and are asserted against
+              the real ProducerSections render in SectionAnchorNav.test.jsx.
+              MEH-4547 (Sapir 10/12): on desktop too, as Airbnb and Booking do;
+              69-viewport-parity.spec.ts fails when one width loses it again.
+              Sapir 23/12: here, right above the sections it leads to. It sat
+              under the photo, so the business's name came after the tabs. */}
+          <SectionAnchorNav
+            items={navItems}
+            ariaLabel={t("producer.detail.aria.tab_nav")}
+            className="-mx-4 px-4 mt-6 lg:mx-0 lg:px-0"
+          />
           <ProducerSections
             producer={producer}
             events={events}

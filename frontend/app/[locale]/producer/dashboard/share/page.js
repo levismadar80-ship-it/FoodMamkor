@@ -35,6 +35,7 @@ import VanityLinkCard from "@/components/producer/VanityLinkCard";
 import { LockSimple } from "@phosphor-icons/react";
 import { producerCompleteness } from "@/lib/producer-completeness";
 import DashboardPage from "@/components/ui/DashboardPage";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /**
  * Profile + status for the page; `error` is a failed load, kept apart from
@@ -165,7 +166,7 @@ export default function ProducerDashboardSharePage() {
           </Button>
         </div>
       )}
-      {!error && !profile && <p className="text-center text-fg-muted py-6">{t("loading_data")}</p>}
+      {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
       {/* Nothing to share before the page is public (an unapproved page 404s). */}
       {profile && status !== "approved" && profile.kind !== "organizer" && (
         <p data-testid="share-page-locked" className="text-sm font-medium text-warning-800">

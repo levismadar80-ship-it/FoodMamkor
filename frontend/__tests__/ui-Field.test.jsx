@@ -58,7 +58,8 @@ describe("ui/field — compact fields share one look and one wiring", () => {
     expect(el.tagName).toBe("SELECT");
     expect(el).toBeRequired();
     expect(el.value).toBe("b");
-    expect(el.className).toBe(fieldClasses());
+    // the site's own arrow, and end padding that keeps the text off it
+    expect(el.className).toBe(`${fieldClasses()} select-caret pe-8`);
   });
 
   it("Select inline is bare; inline with a label gets the shell back", () => {
