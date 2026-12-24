@@ -88,6 +88,11 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     expect(screen.getByTestId("extra-hours-add").textContent).toBe("add_link");
   });
 
+  it("1, closed: the hours are one left-to-right run, so the start hour is read first", () => {
+    renderEditor([FRIDGE_DAYTIME]);
+    expect(screen.getByTestId("extra-hours-row").textContent).toContain("\u206606:00–20:00\u2069");
+  });
+
   it("0, open: the form with the select and the 24/7 box ticked; saving sends the list", async () => {
     const onSave = vi.fn();
     renderEditor(null, onSave);

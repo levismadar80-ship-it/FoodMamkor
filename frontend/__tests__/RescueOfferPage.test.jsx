@@ -310,7 +310,8 @@ describe("RescueOfferPage — what is inside and allergens", () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-offer-pickup").textContent;
     expect(line.startsWith(`${lookup("rescue.offer_page.pickup_title")} `)).toBe(true);
-    expect(line).toMatch(/\d{2}:\d{2}–\d{2}:\d{2}$/);
+    // One left-to-right run: without it the Hebrew line shows the end hour first.
+    expect(line).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
   // MEH-3610: the bag draws the group buy's AllergenSection, which reads only
   // known codes; the bag's own copy printed whatever key the list held.

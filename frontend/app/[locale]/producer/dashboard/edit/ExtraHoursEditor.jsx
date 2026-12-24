@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { rangePair } from "@/lib/bidi";
 import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import {
@@ -123,7 +124,7 @@ function weekText(hours, tDays) {
         row.fromDay === row.toDay
           ? tDays(DAY_KEYS[row.fromDay])
           : `${tDays(DAY_KEYS[row.fromDay])}–${tDays(DAY_KEYS[row.toDay])}`;
-      return `${days} ${row.ranges.map((r) => `${r.open}–${r.close}`).join(", ")}`;
+      return `${days} ${row.ranges.map((r) => rangePair(r.open, r.close).join("–")).join(", ")}`;
     })
     .join(" · ");
 }
