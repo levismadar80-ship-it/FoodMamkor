@@ -202,7 +202,7 @@ def test_both_emails_name_the_old_and_the_new_sum(client, db, flag_on, sent, mon
     assert changed in received and "אפשר לבטל" in received
     assert changed in business
     # Why it waits is news only to a business that approves automatically.
-    assert ("גם אם האישור האוטומטי פעיל" in business) is auto
+    assert ("גם כשהאישור האוטומטי פעיל" in business) is auto
 
 
 def test_an_unchanged_week_says_nothing_about_the_price(client, db, flag_on, sent, monkeypatch):  # noqa: F811

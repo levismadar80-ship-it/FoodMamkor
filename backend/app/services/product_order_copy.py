@@ -72,12 +72,13 @@ SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ול
 _SUM = " " + MARKET.currency_symbol
 REPEAT_PRICE_BUYER = (
     "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
-    "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה."
+    "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה את ההזמנה של השבוע, "
+    "או לעצור את ההזמנה הקבועה."
 )
 REPEAT_PRICE_BUSINESS = (
     "זו הזמנה קבועה, והסכום שלה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + "."
 )
-REPEAT_PRICE_WHY_WAITING = " לכן היא מחכה לאישור שלכם, גם אם האישור האוטומטי פעיל."
+REPEAT_PRICE_WHY_WAITING = " לכן צריך לאשר אותה, גם כשהאישור האוטומטי פעיל."
 RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
