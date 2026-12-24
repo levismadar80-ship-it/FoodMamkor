@@ -20,7 +20,7 @@
  *
  * Blind spots: a row whose second action is a <Link>, an <a> or a raw <button>,
  * a row drawn by two components or by .map(), buttons wrapped one by one, a
- * busy state under a name that BUSY does not know, a field, a switch or a
+ * busy state under a name that BUSY does not know, `disabled` in a spread, a field, a switch or a
  * component of its own that only greys, a label that is not a plain t("key") or whose t came in as a prop, and how it
  * looks (Playwright and the screenshots do that).
  */
@@ -208,16 +208,19 @@ export function bareWords(messages) {
 
 const BUSY = /busy|submitting|saving|sending|deleting|removing|cancell?ing|loading|pending|working|posting|publishing|uploading|creating|updating|confirming|searching|validating/i;
 const WAY_OUT = /\(\s*["'](?:close|[\w.]*\.close|[\w.]*cancel|[\w.]*(?<!bring_)back|[\w.]*_no|[\w.]*_dismiss)["']/;
-const PRESSED_BY_HAND = ["Button", "Pressable", "IconButton", "ShowMore", "button"];
+const SENDS = /\b(?:run|save|submit|send|remove|delete)\(/;
+const PRESSED_BY_HAND = ["Button", "Pressable", "IconButton", "ShowMore", "GoogleButton", "button"];
 /** Switches that flip under the finger, before the server answers: the flip is the sign. */
 const FLIPS_AT_ONCE = {
-  "components/ProducerUpdatesButton.jsx": "the bell fills at once",
   "components/ProductsSection.jsx": "the star fills at once",
   "components/SaveButton.jsx": "the heart fills at once",
 };
 /** Buttons that only grey while a request runs, the way out left aside: { line, flips }. */
 export function silentBusy(src) {
   const found = [];
+  // `const blocked = busy || !ready` greys for the same reason as `busy`.
+  const named = new Map([...src.matchAll(/const (\w+) = ([^;\n]+);/g)].map((m) => [m[1], m[2]]));
+  const isBusy = (text) => BUSY.test(text) || (text.match(/\w+/g) ?? []).some((w) => BUSY.test(named.get(w) ?? ""));
   const walk = (n) => {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) { n.forEach(walk); return; }
@@ -227,8 +230,12 @@ export function silentBusy(src) {
       const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
       // t("pending") is a label, not a state that changes the words.
       const changes = BUSY.test(body.replace(/\(\s*(?:"[^"]*"|'[^']*')/g, ""));
-      const wayOut = WAY_OUT.test(body) || WAY_OUT.test(text(attr("label")));
-      if (BUSY.test(text(attr("disabled"))) && !attr("loading") && !attr("busy") && !changes && !wayOut) {
+      // «ביטול» that sends a request itself (a waiting list) is no way out.
+      const wayOut = (WAY_OUT.test(body) || WAY_OUT.test(text(attr("label")))) && !SENDS.test(text(attr("onClick")));
+      // On GoogleButton `busy` only greys: another sign-in runs.
+      const google = isEl(n, "GoogleButton");
+      const shows = attr("loading") || (!google && attr("busy"));
+      if (isBusy(text(attr(google ? "busy" : "disabled"))) && !shows && !changes && !wayOut) {
         found.push({ line: n.loc.start.line, flips: Boolean(attr("aria-pressed")) });
       }
     }
@@ -281,7 +288,12 @@ describe("buttons in a row", () => {
     expect(btn("busy={busy}", '{t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{busy ? t("saving") : t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{t("common.cancel")}')).toBe(0);
-    for (const tag of PRESSED_BY_HAND) expect(btn("disabled={busy}", '{t("save")}', tag), tag).toBe(1);
+    for (const tag of PRESSED_BY_HAND) expect(btn(tag === "GoogleButton" ? "busy={busy}" : "disabled={busy}", '{t("save")}', tag), tag).toBe(1);
+    expect(btn("onClick={() => run(cancel)} disabled={busy}", '{t("cancel")}')).toBe(1);
+    expect(btn("onClick={() => setOpen(false)} disabled={busy}", '{t("cancel")}')).toBe(0);
+    expect(btn("busy={busy} loading={mine}", '{t("save")}', "GoogleButton")).toBe(0);
+    expect(silentBusy('const blocked = busy || !ready; const x = <Button disabled={blocked}>{t("save")}</Button>;')).toHaveLength(1);
+    expect(silentBusy('const blocked = !ready; const x = <Button disabled={blocked}>{t("save")}</Button>;')).toHaveLength(0);
     expect(btn("disabled={busy}", "{children}", "Switch")).toBe(0);
     for (const state of ["actionLoading === row.id", "resendSending", "isBusy(`block:${id}`)", 'phase === "busy"', "cancelling"]) {
       expect(btn(`disabled={${state}}`, '{t("save")}'), state).toBe(1);
