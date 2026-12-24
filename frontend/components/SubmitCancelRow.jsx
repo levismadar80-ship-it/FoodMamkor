@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -13,7 +14,10 @@ import { Link } from "@/i18n/navigation";
 import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 
-/** Cancel is a button when `onCancel` is given (the admin panel), else a link. */
+/**
+ * Cancel is a button when `onCancel` is given (the admin panel), else a link.
+ * @param {{ submitLabel: string, disabled?: boolean, cancelLabel: string, onCancel?: () => void, cancelHref?: string }} props
+ */
 export default function SubmitCancelRow({
   submitLabel,
   disabled,
