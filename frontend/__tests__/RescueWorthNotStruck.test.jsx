@@ -29,12 +29,12 @@ describe("RescueRowPrice", () => {
   it("a bag: the worth in words, nothing struck, the sentence read once", () => {
     const { container } = show({ price_agorot: 1500, value_min_agorot: 4500 });
     expect(container.textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
-    expect(screen.queryByRole("deletion", { hidden: true })).toBeNull();
+    expect(screen.queryByText(/./, { selector: "s" })).toBeNull();
   });
 
   it("an item: its regular price is struck", () => {
     show({ price_agorot: 1500, value_min_agorot: 4500, item_name: "עוגה" });
-    expect(screen.getByRole("deletion", { hidden: true })).toHaveTextContent("45");
+    expect(screen.getByText(/45/, { selector: "s" })).toBeInTheDocument();
     expect(screen.getByTestId("p-price").textContent).toBe("15\u00A0₪");
   });
 
