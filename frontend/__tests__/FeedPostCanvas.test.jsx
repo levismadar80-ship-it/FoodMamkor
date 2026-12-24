@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import FeedPostCanvas from "@/components/producer/FeedPostCanvas";
 import { itemsLine, priceLabel, trackedLink, weekItems, WEEK_ITEMS_MAX } from "@/lib/share-post";
@@ -125,7 +125,8 @@ describe("FeedPostCanvas", () => {
   const B = "22222222-2222-4222-8222-222222222222";
   // The order menu as the preview route answers it: one open day, three days off.
   const DAY = 86400000;
-  const at = (/** @type {number} */ days) => new Date(Date.now() + days * DAY).toISOString();
+  const NOW = new Date("2026-11-23T08:00:00Z"); // Monday, Israel
+  const at = (/** @type {number} */ days) => new Date(NOW.getTime() + days * DAY).toISOString();
   const row = (/** @type {string} */ id, over = {}) => ({
     id, name: id, image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false,
     in_stock: true, contains_alcohol: false, available_weekdays: null, lead_days: null, serve_hours: null,
@@ -157,22 +158,27 @@ describe("FeedPostCanvas", () => {
     expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
   });
 
-  it("a product whose notice leaves no day this week is not in the week post", async () => {
-    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A), row(B, { lead_days: 5 })])));
-    render(<FeedPostCanvas producer={producer} />);
-    const caption = await screen.findByTestId("feed-post-caption");
-    expect(caption.textContent).toContain("לחם");
-    expect(caption.textContent).not.toContain("עוגה");
-  });
+  describe("with an order menu", () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
+    afterEach(() => void vi.useRealTimers());
 
-  it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {
-    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)])));
-    const { unmount } = render(<FeedPostCanvas producer={producer} />);
-    expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("עוגה");
-    unmount();
-    apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)], [])));
-    render(<FeedPostCanvas producer={producer} />);
-    expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("לחם");
+    it("a product whose notice leaves no day this week is not in the week post", async () => {
+      apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A), row(B, { lead_days: 5 })])));
+      render(<FeedPostCanvas producer={producer} />);
+      const caption = await screen.findByTestId("feed-post-caption");
+      expect(caption.textContent).toContain("לחם");
+      expect(caption.textContent).not.toContain("עוגה");
+    });
+
+    it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {
+      apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)])));
+      const { unmount } = render(<FeedPostCanvas producer={producer} />);
+      expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("עוגה");
+      unmount();
+      apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A)], [])));
+      render(<FeedPostCanvas producer={producer} />);
+      expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("לחם");
+    });
   });
 
   it("a business with no ordering on the site (404) gets every product", async () => {
