@@ -202,4 +202,33 @@ describe("PasskeySettings", () => {
     else expect(screen.queryByText("חזרה לאישור החיבור")).toBeNull();
     window.history.replaceState(null, "", "/");
   });
+
+  it("a first passkey added from the consent page: the way back waits until the codes are saved", async () => {
+    window.history.replaceState(null, "", "/admin/settings?return=%2Foauth%2Fauthorize%3Fclient_id%3Da");
+    api.get.mockResolvedValueOnce({ data: state([]) }).mockResolvedValue({ data: state([row(1)]) });
+    api.post.mockImplementation(async (url) =>
+      url.endsWith("/options")
+        ? { data: { ticket: "t", options: {} } }
+        : { data: { passkey: row(1), recovery_codes: ["AAAAA-BBBBB"] } }
+    );
+    render(<PasskeySettings />);
+    fireEvent.click(await screen.findByTestId("passkey-add"));
+    await screen.findByTestId("passkey-codes");
+    await screen.findByTestId("passkey-row");
+    expect(screen.queryByText("חזרה לאישור החיבור")).toBeNull();
+    fireEvent.click(screen.getByText("שמרתי"));
+    expect(await screen.findByText("חזרה לאישור החיבור")).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("«already here» drops the approval: the next tap asks for a fresh one", async () => {
+    serve();
+    createPasskey.mockRejectedValueOnce(refuse("InvalidStateError"));
+    render(<PasskeySettings />);
+    fireEvent.click(await screen.findByTestId("passkey-add"));
+    await screen.findByText(/במכשיר הזה כבר יש מפתח גישה/);
+    await waitFor(() => expect(screen.getByTestId("passkey-add")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("passkey-add"));
+    await waitFor(() => expect(calls("/auth/passkey/register/options")).toHaveLength(2));
+  });
 });

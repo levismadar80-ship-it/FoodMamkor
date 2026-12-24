@@ -236,6 +236,8 @@ export default function PasskeySettings({ preload } = {}) {
       const anyErr = /** @type {any} */ (err);
       if (anyErr instanceof DeviceSaidNo) {
         setNotice(anyErr.notice);
+        // Kept only for a second tap: its list of known keys goes stale.
+        if (anyErr.notice !== "tap_again") approval.current = null;
         if (anyErr.notice === "elsewhere") document.getElementById(RECOVERY_ID)?.focus();
         return;
       }
@@ -274,6 +276,7 @@ export default function PasskeySettings({ preload } = {}) {
   /** @param {string} id */
   const remove = (id) =>
     run(async () => {
+      approval.current = null;
       await api.post(`/auth/passkey/${id}/delete`, await stepUp(state, password, recovery));
       showToast.success(t("removed_toast"));
     });
@@ -372,7 +375,8 @@ export default function PasskeySettings({ preload } = {}) {
               {t(notice)}
             </InlineMessage>
           )}
-          {backTo && (added || notice === "already_here") && (
+          {/* Not over unsaved codes: leaving the page would lose them for good. */}
+          {backTo && !codes && (added || notice === "already_here") && (
             <Button variant="outlined" onClick={() => window.location.assign(backTo)}>
               {t("back_to_connect")}
             </Button>

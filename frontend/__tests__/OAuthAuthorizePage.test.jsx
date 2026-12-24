@@ -24,7 +24,11 @@ vi.mock("@phosphor-icons/react", () => ({
   PlugsConnected: () => null,
 }));
 const assertion = vi.fn();
-vi.mock("@/lib/webauthn", () => ({ getPasskeyAssertion: (...a) => assertion(...a) }));
+const supported = vi.fn(() => true);
+vi.mock("@/lib/webauthn", () => ({
+  getPasskeyAssertion: (...a) => assertion(...a),
+  passkeysSupported: () => supported(),
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
@@ -232,6 +236,17 @@ describe("OAuth consent page", () => {
     expect(href.pathname + href.hash).toBe("/admin/settings#passkeys");
     expect(href.searchParams.get("return")).toBe("/oauth/authorize?" + QUERY);
     expect(apiPost.mock.calls.some(([path]) => path === "/oauth/authorize/approve")).toBe(false);
+  });
+
+  it("a browser with no passkeys at all says so, and sends nothing", async () => {
+    supported.mockReturnValueOnce(false);
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": ADMIN_OK });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    expect(await screen.findByText("unsupported")).toBeTruthy();
+    expect(apiPost.mock.calls.every(([path]) => path === "/oauth/authorize/check")).toBe(true);
   });
 
   it("an owner approves without a passkey step", async () => {

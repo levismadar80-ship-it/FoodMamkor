@@ -28,7 +28,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { errorMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
-import { getPasskeyAssertion } from "@/lib/webauthn";
+import { getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -136,6 +136,7 @@ function passkeySettingsHref() {
 function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
+  const tPasskeys = useTranslations("admin.passkeys");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // MEH-4804: the way on when this device has no passkey of the account.
@@ -144,8 +145,13 @@ function useDecision(params, admin) {
     setBusy(true);
     setError("");
     setNeedsPasskey(false);
+    const approving = path === "/oauth/authorize/approve";
+    if (admin && approving && !passkeysSupported()) {
+      setError(tPasskeys("unsupported"));
+      setBusy(false);
+      return;
+    }
     try {
-      const approving = path === "/oauth/authorize/approve";
       const body = admin && approving ? { ...params, passkey: await adminPasskeyProof() } : params;
       const res = await api.post(path, body);
       const parsed = OAuthDecisionSchema.safeParse(res.data);
