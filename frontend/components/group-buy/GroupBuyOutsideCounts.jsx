@@ -28,6 +28,7 @@ import { showToast } from "@/lib/toast";
 
 // The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
 const PEOPLE_MAX = 10000;
+const UNITS_MAX = 100000;
 
 /** @param {number | null | undefined} cap @param {number | null | undefined} taken */
 const freePlaces = (cap, taken) => Math.max(0, Number(cap) - (taken ?? 0));
@@ -119,13 +120,14 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
         labelClassName="font-medium"
         data-testid="group-buy-outside-people"
       />
-      {gb.max_units != null && (
+      {/* A cap removed later leaves the number stored, so it stays editable. */}
+      {(gb.max_units != null || gb.outside_units > 0) && (
         <SignupCountField
           id={`outside-units-${gb.id}`}
           label={t("outside.units_label")}
           value={gb.outside_units ?? 0}
-          max={freePlaces(gb.max_units, gb.units_total)}
-          cap={gb.max_units}
+          max={gb.max_units == null ? UNITS_MAX : freePlaces(gb.max_units, gb.units_total)}
+          cap={gb.max_units ?? undefined}
           onSave={(n) => save("outside_units", n)}
           className={row}
           labelClassName="font-medium"

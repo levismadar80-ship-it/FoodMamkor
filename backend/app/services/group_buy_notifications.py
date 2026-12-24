@@ -151,8 +151,12 @@ def send_funded_notifications(  # noqa: PLR0913
     test_cause: bool = False,
     late_joiner: bool = False,
     pickup: str = "",
+    joined: int | None = None,
 ) -> None:
     """BackgroundTasks entry point — dispatches both sides, never raises.
+
+    MEH-4802: ``joined`` = everyone in the group, off the site too, for the
+    business's email; left out, it is the number of participants mailed.
 
     MEH-3289: ``late_joiner`` = one participant joined a group that was
     already funded; only she is mailed, the business was told at funding.
@@ -171,7 +175,7 @@ def send_funded_notifications(  # noqa: PLR0913
             notify_producer_funded(
                 producer_email,
                 title,
-                len(participant_emails),
+                len(participant_emails) if joined is None else joined,
                 group_buy_id,
                 test_cause=test_cause,
             )

@@ -12,7 +12,8 @@ toward the unit cap; the price reads neither.
 EXPAND only: two new columns, 0 on every stored group, which is what the site
 assumes today. A constant default rewrites no row (Postgres 11+), and the
 previous release's INSERT, which names neither column, gets 0. The CHECK is
-added NOT VALID and then validated, so the scan does not hold the strong lock.
+added NOT VALID and then validated, the form squawk asks for; both run in one
+transaction, so the lock lasts for the scan of this small table.
 
 Downgrade removes both columns and the numbers typed since.
 """

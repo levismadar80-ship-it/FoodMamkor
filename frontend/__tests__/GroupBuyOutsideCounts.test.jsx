@@ -92,6 +92,11 @@ describe("GroupBuyOutsideCounts", () => {
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { outside_units: 6 }));
   });
 
+  it("keeps the units field when the cap was removed after units were written down", () => {
+    show({ max_units: null, outside_units: 7 });
+    expect(screen.getByLabelText(UNITS).value).toBe("7");
+  });
+
   it("has no units field and no «of N» in a group with no caps", () => {
     show({});
     expect(screen.queryByLabelText(UNITS)).toBeNull();

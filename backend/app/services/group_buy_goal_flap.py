@@ -128,8 +128,10 @@ def notify_back_at_goal(
     if gb.below_goal_notified_at is None or gb.refunded_notified_at is not None:
         return 0
     emails = participant_emails(db, gb)
-    gb.refunded_notified_at = utc_now()
     if emails:
+        # MEH-4802: stamped only when someone is told; off-site people alone
+        # can take an empty group back to its goal.
+        gb.refunded_notified_at = utc_now()
         f = _facts(gb)
         background_tasks.add_task(
             send_funded_notifications,

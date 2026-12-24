@@ -368,9 +368,7 @@ def _set_outside(
         gb.outside_units = new_units  # type: ignore[assignment]
 
 
-OUTSIDE_LAST_CALL = (
-    "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד"
-)
+OUTSIDE_LAST_CALL = "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד"
 
 
 def _settle_goal(

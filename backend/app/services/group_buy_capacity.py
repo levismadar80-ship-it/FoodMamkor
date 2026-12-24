@@ -259,12 +259,13 @@ def tell_owner_of_late_join(
     """MEH-3592: a join to a funded group — the business hears it."""
     owner = db.query(User.email).filter(User.producer_id == gb.producer_id).first()
     people, units = counts(db, gb.id)
+    out_people, out_units = outside(gb)  # MEH-4802: the owner's own totals
     background_tasks.add_task(
         send_late_joiner_to_producer,
         owner[0] if owner else None,
         str(gb.title),
-        people,
-        units,
+        people + out_people,
+        units + out_units,
         str(gb.id),
         test_cause=bool(gb.producer and gb.producer.is_test),
     )

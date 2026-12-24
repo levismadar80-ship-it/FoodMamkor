@@ -334,6 +334,11 @@ def _maybe_notify_funded(
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .all()
     ]
+    if not participant_emails:
+        # MEH-4802: the business's own off-site number opened the price and
+        # nobody joined here yet. No one to tell, and the one-time email must
+        # wait for them (the number may also be a typo).
+        return
     # .first(), not .scalar(): no DB constraint stops two User rows from
     # sharing a producer_id, and .scalar() raises MultipleResultsFound on a
     # second match — which would 500 the commit itself, since this runs before
@@ -358,6 +363,7 @@ def _maybe_notify_funded(
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
         pickup=_pickup_text(gb),  # MEH-3597
+        joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
     )
 
 
@@ -520,6 +526,11 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     # Auto-fund when min_participants reached
     new_count = current_count + 1
     if was_funded:
+        if gb.funded_notified_at is None:
+            # MEH-4802: opened by off-site people alone, so nobody was told
+            # then. She is told now, and a later drop below the goal must
+            # reach her (notify_below_goal reads this stamp).
+            gb.funded_notified_at = utc_now()
         _notify_late_joiner(gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
     elif capacity.at_goal(gb, new_count):  # MEH-4802: off-site people count

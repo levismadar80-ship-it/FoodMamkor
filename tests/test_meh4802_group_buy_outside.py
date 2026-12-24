@@ -17,6 +17,7 @@ import app.routers.group_buys as group_buys_router
 import app.services.group_buy_capacity as capacity
 import app.services.group_buy_goal_flap as goal_flap
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist
+from app.services import group_buy_notifications as notifications
 from app.services import group_buy_pricing as pricing
 from app.services.group_buy_delist import withdraw_user_commits
 from app.utils.clock import utc_now
@@ -315,3 +316,68 @@ def test_the_below_goal_email_says_what_really_happened(
     )
     assert len(sent) == 1 and says in sent[0]
     assert ("מישהו עזב" in sent[0]) is someone_left
+
+
+# --- an empty group, and the business's own numbers --------------------------
+
+
+def test_off_site_people_alone_do_not_spend_the_one_time_email(client, db, mail):
+    gb, owner = _group(db, min_participants=5)
+    first = _settings(client, gb, owner, outside_participants=50)  # a typo for 5
+    assert first.json()["status"] == "funded"
+    assert (
+        _settings(client, gb, owner, outside_participants=4).json()["status"] == "open"
+    )
+    assert mail == []
+    joined = _join(client, gb, make_user(db, email="a@example.com"))
+    assert joined.json()["status"] == "funded"
+    assert ("funded", ["a@example.com"]) in mail
+
+
+def test_who_joins_after_off_site_people_opened_the_price_hears_of_a_drop(
+    client, db, mail
+):
+    gb, owner = _group(db, min_participants=5)
+    _settings(client, gb, owner, outside_participants=5)
+    _join(client, gb, make_user(db, email="a@example.com"))
+    assert ("funded", ["a@example.com"]) in mail  # the late joiner's own email
+    _settings(client, gb, owner, outside_participants=1)
+    assert ("below", ["a@example.com"]) in mail
+
+
+def test_a_return_to_the_goal_with_nobody_on_the_site_keeps_its_email(client, db, mail):
+    gb, owner = _group(db, min_participants=5, outside=(4, 0))
+    gb.funded_notified_at = gb.below_goal_notified_at = utc_now()
+    db.commit()
+    _settings(client, gb, owner, outside_participants=5)
+    db.refresh(gb)
+    assert gb.status == "funded" and gb.refunded_notified_at is None
+
+
+def test_the_business_emails_count_everyone(client, db, monkeypatch):
+    told = {}
+    monkeypatch.setattr(
+        group_buys_router,
+        "send_funded_notifications",
+        lambda *a, **kw: told.update(funded=kw.get("joined", told.get("funded"))),
+    )
+    monkeypatch.setattr(
+        capacity,
+        "send_late_joiner_to_producer",
+        lambda owner, title, people, units, *a, **kw: told.update(late=(people, units)),
+    )
+    gb, _ = _group(db, min_participants=5, outside=(4, 7), max_units=50)
+    _join(client, gb, make_user(db, email="a@example.com"), quantity=2)
+    _join(client, gb, make_user(db, email="b@example.com"), quantity=3)
+    assert told == {"funded": 5, "late": (6, 12)}
+
+
+def test_the_funded_email_to_the_business_carries_the_total(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        notifications, "notify_producer_funded", lambda *a, **kw: sent.append(a[2])
+    )
+    send = notifications.send_funded_notifications
+    send("o@example.com", [], "t", "p", "g", "x", joined=9)
+    send("o@example.com", [], "t", "p", "g", "x")
+    assert sent == [9, 0]
