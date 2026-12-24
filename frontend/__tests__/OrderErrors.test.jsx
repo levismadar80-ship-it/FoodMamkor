@@ -1,5 +1,5 @@
-/** MEH-4467: a price that did not load, a refused send, a menu that did not
- * load and a cutoff already behind her are all said to the buyer. */
+/** MEH-4467: a price that did not load, a refused send and a menu that did
+ * not load are all said to the buyer. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -40,12 +40,6 @@ describe("the order sheet says what failed", () => {
     sheet(12);
     fireEvent.click(await screen.findByRole("button", { name: he.error.retry }, { timeout: 3000 }));
     await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(2), { timeout: 3000 });
-  });
-
-  it("a cutoff already behind her is not offered as a date", () => {
-    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
-    sheet(24 * 365 * 100);
-    expect(screen.getByTestId("order-sheet").textContent).toContain(S.cancel_past);
   });
 
   it("a refused send is brought into view and takes focus", () => {

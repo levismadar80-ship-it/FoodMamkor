@@ -547,9 +547,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const tp = useTranslations("auth.register.consumer.terms");
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
-  const now = useNow();
-  // A cutoff already behind her is not offered as a date (MEH-4467).
-  const cancel = !deadline ? "" : Date.parse(deadline) <= Number(now) ? t("cancel_past") : t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` });
+  const cancel = deadline ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
   // MEH-3658: payment and cancel share one line; the seller and «not a party»
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
