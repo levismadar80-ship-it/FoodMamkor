@@ -1013,6 +1013,8 @@ jobs:
           set -euo pipefail
           backend/.venv/bin/coverage combine shard-out/.coverage.shard*
           backend/.venv/bin/coverage report --fail-under=89
+          # MEH-4467: a percentage cannot show one access check with no test.
+          backend/.venv/bin/python scripts/ci/untested_refusals.py
           backend/.venv/bin/coverage xml
           backend/.venv/bin/coverage html
 
