@@ -6209,7 +6209,7 @@
       "stronger": "Advantage",
       "social": {
         "answer_title": "Are Instagram or WhatsApp enough?",
-        "answer": "Sometimes, yes. If your regular customers buy everything you make, there is nothing to change. A Mehamakor shop fits when you want new people to find you too, or when you keep answering the same questions: how much it costs, when you are open and whether you deliver.",
+        "answer": "Sometimes, yes. If your regular customers buy everything you make, you don't need one more place. A Mehamakor shop fits when you want new people to find you too, or when you keep answering the same questions: how much it costs, when you are open and whether you deliver.",
         "scene_title": "A customer wants a challah for Shabbat",
         "scene_other": "In messages",
         "scene_ours": "In a shop on Mehamakor",
@@ -6224,7 +6224,7 @@
         "rows": {
           "audience": {
             "topic": "Who is there",
-            "other": "A far bigger audience, of every kind",
+            "other": "A very wide audience, of every kind",
             "ours": "People looking for food from local businesses"
           },
           "found": {
@@ -6233,7 +6233,7 @@
             "ours": "They search for a product or city, or look at the map"
           },
           "prices": {
-            "topic": "What you have and for how much",
+            "topic": "Products and prices",
             "other": "In posts, stories or the WhatsApp Business catalog",
             "ours": "All products and prices in one list"
           },
@@ -6258,7 +6258,7 @@
             "ours": "When you want to reach people who are searching, and keep prices and orders in one place"
           }
         },
-        "steps_title": "How to use both together",
+        "steps_title": "How to use the shop with what you already have",
         "note": "This comparison was checked in December 2026. WhatsApp and Instagram are Meta services, and Mehamakor is not connected to Meta.",
         "steps": {
           "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check and publish.",
@@ -6290,7 +6290,7 @@
       },
       "site": {
         "answer_title": "We already have a site. Why a Mehamakor shop too?",
-        "answer": "So that people who look for food in your area and don't know your name can find you too. Your site stays the main place, and the button in the shop can lead straight to it. If you have no room for more orders, you don't need this.",
+        "answer": "So that people who look for food in your area and don't know your name can find you too. Your site stays the main place, and the button in the shop can lead straight to it. If you are not looking for more customers, you don't need this.",
         "scene_title": "Someone is looking for challah in Zichron Yaakov",
         "scene_other": "And go on to your site",
         "scene_ours": "People can find you on Mehamakor",
@@ -6330,7 +6330,7 @@
           "best": {
             "topic": "When it fits best",
             "other": "When you want to sell in a place that is all yours, with a cart and payment",
-            "ours": "When you want to appear in one more place, by product and area"
+            "ours": "When you want to be found in a search by product and area too"
           }
         },
         "steps_title": "How to start when you already have a site",
