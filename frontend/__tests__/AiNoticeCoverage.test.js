@@ -57,7 +57,7 @@ function pyFiles(dir) {
   });
 }
 /** The code alone: a docstring or a comment that names the call is not a call. */
-const codeOf = (src) => src.replace(/("""|''')[\s\S]*?\1/g, "").replace(/#.*$/gm, "");
+const codeOf = (src) => src.split('"""').filter((_, i) => i % 2 === 0).join("").replace(/#.*$/gm, "");
 const CALLS_MODEL = /\bmessages\.(?:create|stream|parse)\s*\(/;
 
 const callers = pyFiles(BACKEND)
