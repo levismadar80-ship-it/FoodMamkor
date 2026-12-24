@@ -4,7 +4,8 @@
 /**
  * Module:   InsightsNotYet
  * Purpose:  MEH-4467 — the insights that have nothing to show yet, together at
- *           the foot of the page: one line each, no box. A card that holds only
+ *           the foot of the page: one line each, no box and no title («עוזרי AI הציגו אתכם» over
+ *           «עוד לא הופעתם» contradicts itself). A card that holds only
  *           a «not yet» sentence weighed as much as the numbers above it.
  * Does NOT: decide what is empty (each card's own `no…` check does), or show
  *           a card with data.
@@ -20,13 +21,12 @@ export default function InsightsNotYet({ keys }) {
   const t = useTranslations("dashboard.producer.analytics");
   if (keys.length === 0) return null;
   return (
-    <dl className="divide-y divide-border border-t border-border" data-testid="insights-not-yet">
+    <ul className="divide-y divide-border border-t border-border" data-testid="insights-not-yet">
       {keys.map((key) => (
-        <div key={key} className="py-4" data-testid={`insights-not-yet-${key}`}>
-          <dt className="text-sm font-medium text-text">{t(`${key}.title`)}</dt>
-          <dd className="mt-1 text-sm text-fg-muted">{t(`${key}.empty`)}</dd>
-        </div>
+        <li key={key} className="py-4 text-sm text-fg-muted" data-testid={`insights-not-yet-${key}`}>
+          {t(`${key}.empty`)}
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }

@@ -334,9 +334,10 @@ export function factsToConfirm(p, locale, now) {
   const prices = products
     .slice(0, PRODUCTS_TO_CONFIRM)
     .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
+  const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
   return [
-    { title: t(`${HOURS}.heading`), lines: bare(twinHoursLines(p, t, now)), more: 0 },
+    { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))], more: 0 },
     { title: t(`${DELIVERY}.heading`), lines: bare(deliveryLines(p, t)), more: 0 },
     { title: t(`${PRODUCTS}.heading`), lines: prices, more: products.length - prices.length },
     { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean), more: 0 },

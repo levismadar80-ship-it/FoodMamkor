@@ -7815,7 +7815,7 @@
           "title": "Demand from new areas",
           "row_one": "One person asked for delivery to {city}",
           "row_many": "{count, plural, one {# asked} other {# asked}} for delivery to {city}",
-          "empty": "No requests yet. When someone asks about a city that isn't on your list, it shows up here.",
+          "empty": "No requests from new areas yet. When someone asks about a city that isn't on your list, it shows up here.",
           "scope": "Counts taps on “Ask on WhatsApp” in the last 30 days. Conversations that continued on WhatsApp aren't counted."
         },
         "pickup_hosts": {
@@ -12211,8 +12211,6 @@
     "ask_title": "Is everything in your shop still correct?",
     "ask_body": "Hours, pickup or delivery, prices and contact details.",
     "ask_shown": "This is what customers see in your shop now.",
-    "more_products": "{count, plural, one {and one more product} other {and # more products}}",
-    "see_shop": "View your shop",
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
@@ -12527,8 +12525,8 @@
     "title": "Join a business's team",
     "title_named": "Join the team of {business}",
     "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
-    "intro_named": "They are asking you to help handle orders. You will see the business's orders tab, and only that.",
-    "sent_to": "The invite was sent to {email}.",
+    "intro_named": "You are invited to help handle orders. You will see only the business's orders tab.",
+    "sent_to": "The invite to join was sent to {email}.",
     "guest": "To join, sign in with the account of the email address that got the link.",
     "guest_to": "To join, sign in or create an account with {email}.",
     "register": "Create an account",

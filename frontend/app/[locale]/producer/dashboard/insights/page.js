@@ -228,7 +228,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
   } = analytics;
   /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
   const notYet = [];
-  if (noAiAppearances(agent_appearances, period)) notYet.push("agent_appearances");
+  if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
   if (noSearchTerms(search_terms)) notYet.push("search_terms");
   if (!coverage_requests?.length) notYet.push("coverage_requests");
 

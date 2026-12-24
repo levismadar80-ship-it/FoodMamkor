@@ -70,7 +70,6 @@ describe("Insights coverage-requests card (MEH-1676)", () => {
     mockApi({ ...baseAnalytics, coverage_requests: [] });
     renderPage();
     const line = await screen.findByTestId("insights-not-yet-coverage_requests");
-    expect(line).toHaveTextContent(T.title);
     expect(line).toHaveTextContent(T.empty);
     expect(screen.queryByTestId("coverage-requests-card")).toBeNull();
     expect(screen.queryAllByTestId("coverage-request-row")).toHaveLength(0);

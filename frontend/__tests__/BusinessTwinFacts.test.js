@@ -228,6 +228,11 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
     expect(groups.flatMap((g) => g.lines).join()).not.toMatch(/^- |כתית/);
   });
 
+  it("on vacation: said before the usual hours", () => {
+    const [hours] = facts({ opening_hours: "Mon 08:00-16:00", availability_state: "on_vacation", vacation_until: "2027-01-05" });
+    expect(hours.lines).toEqual(["בחופשה · חוזרים ב־5 בינואר", "פתוח למבקרים: שני 08:00–16:00"]);
+  });
+
   it("many products: the first ones and how many are left", () => {
     const products = Array.from({ length: PRODUCTS_TO_CONFIRM + 3 }, (_, i) => product({ name: `מוצר ${i}` }));
     const [group] = facts({ products });

@@ -39,14 +39,15 @@ function windowOf(data, period) {
 }
 
 /**
- * MEH-4467: known and with nothing to show in this period, so the page lists
- * it in InsightsNotYet instead of drawing a card. An older payload is not
- * «empty»: it is not shown at all.
- * @param {unknown} appearances @param {string} period
+ * MEH-4467: known and with nothing in either window, so the page lists it in
+ * InsightsNotYet instead of drawing a card. Both, because the line there says
+ * «עוד לא הופעתם»: a quiet week after a busy month is a card with zeros. An
+ * older payload is not «empty»: it is not shown at all.
+ * @param {unknown} appearances
  */
-export function noAiAppearances(appearances, period) {
+export function noAiAppearances(appearances) {
   const parsed = Payload.safeParse(appearances);
-  return Boolean(appearances) && parsed.success && windowOf(parsed.data, period).rows.length === 0;
+  return Boolean(appearances) && parsed.success && ["last_7d", "last_30d"].every((w) => windowOf(parsed.data, w).rows.length === 0);
 }
 
 /**
@@ -61,7 +62,7 @@ export default function AiAppearancesCard({ appearances, period }) {
   // A payload from before MEH-4610 has no key: show nothing new.
   if (!appearances || !parsed.success) return null;
   const { window, counts: data, rows } = windowOf(parsed.data, period);
-  if (rows.length === 0) return null;
+  if (noAiAppearances(appearances)) return null;
   const max = Math.max(1, ...rows.map((a) => a.shown));
   const fmt = numberFormat(locale);
 
@@ -73,7 +74,7 @@ export default function AiAppearancesCard({ appearances, period }) {
       tooltip={t("tooltip")}
       windowLabel={window === "last_7d" ? tk("window_7d") : ts("window_30d")}
     >
-      <dl className="grid grid-cols-2 gap-x-3 mb-4">
+      <dl className={`grid grid-cols-2 gap-x-3 ${rows.length > 0 ? "mb-4" : ""}`}>
         <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-shown">
           <dt className="text-xs text-fg-muted">{t("shown")}</dt>
           <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.shown)}</dd>
@@ -83,7 +84,7 @@ export default function AiAppearancesCard({ appearances, period }) {
           <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.opened)}</dd>
         </div>
       </dl>
-      <p className="text-xs font-medium text-fg-muted mb-2">{t("by_assistant")}</p>
+      {rows.length > 0 && <p className="text-xs font-medium text-fg-muted mb-2">{t("by_assistant")}</p>}
       <ul className="space-y-2">
         {rows.map((a) => (
           <li key={a.name} data-testid={`insights-ai-appearances-row-${a.name}`}>

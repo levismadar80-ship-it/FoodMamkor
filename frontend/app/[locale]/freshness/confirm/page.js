@@ -36,7 +36,7 @@ async function readShop(token) {
   const id = producerIdOf(token);
   if (!id) return null;
   try {
-    return await fetchSsrEntity({ path: "/producers", id, route: "/freshness/confirm", noun: "producer", schema: ProducerDetailSchema });
+    return await fetchSsrEntity({ path: "/producers", id, route: "/freshness/confirm", noun: "producer", schema: ProducerDetailSchema, fresh: true });
   } catch {
     return null; // reported by fetchSsrEntity
   }

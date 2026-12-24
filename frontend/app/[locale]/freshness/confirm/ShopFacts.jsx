@@ -11,7 +11,8 @@ import Link from "@/components/ui/Link";
  * @param {{ facts: { title: string, lines: string[], more: number }[], href: string }} props
  */
 export default async function ShopFacts({ facts, href }) {
-  const t = await getTranslations("page_freshness");
+  const tImport = await getTranslations("auth.register.producer.import");
+  const tMenu = await getTranslations("account.menu");
   return (
     <div className="mt-6 text-start" data-testid="freshness-facts">
       <dl className="divide-y divide-border border-y border-border">
@@ -21,12 +22,13 @@ export default async function ShopFacts({ facts, href }) {
             {lines.map((line, i) => (
               <dd key={i} className="mt-1 text-text break-words"><HoursText text={line} /></dd>
             ))}
-            {more > 0 && <dd className="mt-1 text-sm text-fg-muted">{t("more_products", { count: more })}</dd>}
+            {more > 0 && <dd className="mt-1 text-sm text-fg-muted">{tImport("preview_more", { count: more })}</dd>}
           </div>
         ))}
       </dl>
-      <Link href={href} className="mt-3 inline-flex min-h-11 items-center" data-testid="freshness-shop">
-        {t("see_shop")}
+      {/* A new tab: this one no longer has the link's token in its address. */}
+      <Link href={href} target="_blank" className="mt-3 inline-flex min-h-11 items-center" data-testid="freshness-shop">
+        {tMenu("view_page")}
       </Link>
     </div>
   );

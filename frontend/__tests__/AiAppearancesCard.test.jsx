@@ -32,13 +32,20 @@ describe("AiAppearancesCard", () => {
   });
 
   it("no assistant showed the business: no card, and the page is told so (MEH-4467)", () => {
-    const none = { last_7d: empty, last_30d: payload.last_30d };
+    const none = { last_7d: empty, last_30d: empty };
     const { container } = render(<AiAppearancesCard appearances={none} period="last_7d" />);
     expect(container.innerHTML).toBe("");
-    expect(noAiAppearances(none, "last_7d")).toBe(true);
-    // Per period: the 30 days have rows. An older payload is not «empty».
-    expect(noAiAppearances(none, "last_30d")).toBe(false);
-    expect(noAiAppearances(undefined, "last_7d")).toBe(false);
+    expect(noAiAppearances(none)).toBe(true);
+    // An older payload is not «empty».
+    expect(noAiAppearances(undefined)).toBe(false);
+  });
+
+  it("a quiet week after a busy month: zeros for the week, never «not yet»", () => {
+    const quiet = { last_7d: empty, last_30d: payload.last_30d };
+    expect(noAiAppearances(quiet)).toBe(false);
+    render(<AiAppearancesCard appearances={quiet} period="last_7d" />);
+    expect(screen.getByTestId("insights-ai-appearances-shown").textContent).toContain("0");
+    expect(screen.queryAllByTestId(/insights-ai-appearances-row/)).toHaveLength(0);
   });
 
   it("one assistant: its row and the 7-day totals", () => {
