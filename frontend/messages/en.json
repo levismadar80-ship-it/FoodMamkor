@@ -12228,7 +12228,7 @@
     "send_cta": "Send verification code",
     "resend_cta": "Didn't get a code? Send again",
     "sending": "Sending…",
-    "resend_in": "Didn't get a code? Send again in {seconds}s",
+    "resend_in": "Didn't get a code? Send again in {seconds, plural, one {# second} other {# seconds}}",
     "code_label": "Verification code",
     "code_missing": "Enter the 6 digits of the code",
     "code_placeholder": "6-digit code",
