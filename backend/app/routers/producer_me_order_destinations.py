@@ -162,13 +162,14 @@ def resend_my_order_destination_code(
 # The holder agreed to real orders, not to tests: one sample per address per
 # 10 minutes, and a business-wide daily count of its own, so samples never
 # use up the adds and codes of the day.
-@limiter.limit("1/10 minutes", key_func=_sample_key)
 # Shared: a plain limit counts per URL, so per address and not per business.
+# First in the list, so counted last: a press another limit refused does not spend it.
 @limiter.shared_limit(
     SAMPLES_PER_BUSINESS_DAILY,
     scope="order-destinations-sample",
     key_func=_destinations_key,
 )
+@limiter.limit("1/10 minutes", key_func=_sample_key)
 def send_my_order_destination_sample(
     request: Request,
     destination_id: UUID,

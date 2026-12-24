@@ -252,3 +252,23 @@ def test_the_daily_count_of_samples_is_for_the_whole_business(client, db, wire, 
         dest = second if i % 2 else first
         codes.append(client.post(f"{URL}/{dest}/sample", headers=shop.headers).status_code)
     assert codes == [200] * 10 + [429]
+
+
+def test_a_press_during_the_wait_does_not_use_up_the_day(client, db, wire, monkeypatch):
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: _Result("sent"),
+    )
+    shop = Shop(db)
+    first = confirmed_whatsapp(client, db, shop)
+    second = confirmed_email(client, db, shop, wire)
+    monkeypatch.setattr(
+        lane.owner_lane.email_service, "send_email_result", lambda *a, **kw: "sent"
+    )
+    codes = [
+        client.post(f"{URL}/{first}/sample", headers=shop.headers).status_code
+        for _ in range(12)
+    ]
+    assert codes == [200] + [429] * 11
+    assert client.post(f"{URL}/{second}/sample", headers=shop.headers).status_code == 200

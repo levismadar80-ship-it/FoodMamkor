@@ -206,3 +206,16 @@ def test_daily_cap_counts_every_review_of_the_business_together(client, db, monk
         for i in range(31)
     ]
     assert codes == [200] * 30 + [429]
+
+
+def test_a_press_the_hourly_limit_refused_does_not_spend_the_daily_cap(client, db, monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY", "1")
+    owner, review, _ = _setup(db)
+    _answer(monkeypatch, "תודה.")
+
+    def press(ip):
+        headers = {**auth_header(owner), "X-Real-IP": ip}
+        return client.post(_url(review), headers=headers).status_code
+
+    assert [press("10.3.0.1") for _ in range(35)] == [200] * 10 + [429] * 25
+    assert press("10.3.0.2") == 200
