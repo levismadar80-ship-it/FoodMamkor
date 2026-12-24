@@ -349,7 +349,7 @@ def admin_delete_producer(
     # the UNIQUE slot, and without the tombstone the next business with this
     # name would inherit every link to this one.
     retired_slugs.retire_slug(db, producer, "deleted")
-    billing_report.forget_words(db, producer.id)
+    billing_report.forget_words(db, cast(UUID, producer.id))
 
     # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE) plus
     # passive_deletes=True on the Producer.otp_tokens backref (MEH-773 Chunk B),
