@@ -36,7 +36,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
-import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, nothingOwed, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, nothingOwed, totalKey, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -154,8 +154,8 @@ function OrderTotal({ order }) {
   const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
   return (
     <p className="shrink-0 whitespace-nowrap font-bold text-text" data-testid="order-total">
-      {/* MEH-4467: once paid it is the order's sum, not «לתשלום». */}
-      {t(order.paid_at ? "total_paid" : "total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
+      {/* MEH-4467: where nothing is owed it is the order's sum, not «לתשלום». */}
+      {t(totalKey(order), { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
     </p>
   );
 }
@@ -172,7 +172,7 @@ function OrderFacts({ order }) {
           {t("custom_no_price")}
         </p>
       )}
-      {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
+      {fee > 0 && !nothingOwed(order) && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
       <OrderMarginLine margin={order.margin} />
       {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>

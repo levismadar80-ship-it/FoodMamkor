@@ -196,6 +196,11 @@ export function nothingOwed(order) {
   return NO_DEAL.has(order.status) && !order.paid_at && !order.paid_agorot;
 }
 
+/** «סה״כ» and not «לתשלום»: paid, not collected, or fallen through (MEH-4467). */
+export function totalKey(order) {
+  return order.paid_at || order.status === "no_show" || NO_DEAL.has(order.status) ? "total_paid" : "total";
+}
+
 /** HH:MM on the Israel clock. */
 export function hhmm(iso) {
   const d = new Date(iso);

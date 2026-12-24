@@ -52,3 +52,18 @@ describe("OrderCard total once paid", () => {
     expect(screen.getByTestId("order-total").textContent).toBe("סה״כ: 56 ₪");
   });
 });
+
+describe("labels where nothing is owed", () => {
+  it.each([
+    ["no_show", {}],
+    ["cancelled", { paid_agorot: 1000 }],
+  ])("%s reads «סה״כ»", (status, over) => {
+    draw({ status, ...over });
+    expect(screen.getByTestId("order-total").textContent).toMatch(/^סה״כ:/);
+  });
+
+  it("a fallen-through card names no delivery fee", () => {
+    draw({ status: "declined", delivery_fee_agorot: 3500 });
+    expect(screen.queryByText(/משלוח .*₪/)).toBeNull();
+  });
+});
