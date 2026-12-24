@@ -297,6 +297,7 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
   Low-contrast by design; structure should be felt, not drawn. Decoration only:
   at 1.2–1.3:1 it does not show where a field is.
+  A line with no colour class (`border-t`, `divide-y`) takes it too, day and night.
 - **Control (`#7C7567`):** the edge of anything a person types into or picks from
   (`border-control`: Input, Select, Textarea, city and address search). 3.5:1 or
   more on every ground, light and dark (WCAG 1.4.11 asks 3, MEH-4467).

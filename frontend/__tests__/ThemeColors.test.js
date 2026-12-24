@@ -143,6 +143,9 @@ describe("the real build emits the variables", () => {
     expect(flat).toMatch(
       /:root\[data-theme="dark"\] \{[^}]*--color-primary: 51 114 89;[^}]*--ink-primary: 127 174 147;/,
     );
+    // MEH-4467: a line with no colour of its own (`border-t`, `divide-y`) is
+    // the border token, not Tailwind's fixed gray-200, near white at night.
+    expect(flat).toMatch(/\*, ::before, ::after \{[^}]*border-color: rgb\(var\(--ink-border\) \/ 1\);/);
     // MEH-4353: the «system» choice reaches the same block while the device
     // is dark. Light, the default, has no attribute and no dark block.
     expect(flat).toMatch(

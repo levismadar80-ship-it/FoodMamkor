@@ -179,7 +179,10 @@ module.exports = {
       // from its fill (docs/DESIGN.md «Dark mode palette»). divideColor follows
       // borderColor by Tailwind's default.
       textColor: inkColors,
-      borderColor: edgeColors,
+      // DEFAULT: a `border` or `divide-y` with no colour is the border token, so
+      // it turns dark with the page. Tailwind's own default is a fixed gray-200,
+      // near white on the night ground (MEH-4467).
+      borderColor: { ...edgeColors, DEFAULT: edgeColors.border },
       ringColor: edgeColors,
       outlineColor: edgeColors,
       fill: inkColors,
