@@ -1649,7 +1649,7 @@ hover-only underline (or none):
 - whole-card links (the card is the link);
 - nav items (header, footer columns, bottom nav, tab bars, breadcrumbs);
 - buttons and pills (a filled or bordered shape). A text-only button — no fill,
-  no border, e.g. «נסו שוב», «לשלוח שוב את המייל» — is a link for this rule and gets the
+  no border, e.g. «נסו שוב», «לשלוח שוב את מייל האימות» — is a link for this rule and gets the
   underline;
 - icon buttons;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,
