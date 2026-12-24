@@ -34,6 +34,7 @@ describe("storage-fallback", () => {
       const win = windowWith(get);
       installStorageFallback(win);
       win.localStorage.setItem("a", "x");
+      // eslint-disable-next-line no-restricted-syntax -- a test of the storage itself; nothing is drawn
       expect(win.sessionStorage.getItem("a")).toBeNull();
     });
   });
@@ -69,9 +70,11 @@ describe("the sign-in check on a browser that blocks storage", () => {
 
   it("reads no session instead of throwing", async () => {
     for (const name of NAMES) Object.defineProperty(window, name, { configurable: true, get: REFUSALS[0][1] });
+    // eslint-disable-next-line no-restricted-syntax -- a test of the storage itself; nothing is drawn
     expect(() => window.localStorage.getItem("token")).toThrow(); // the control
     vi.resetModules();
     await import("@/lib/storage-fallback");
+    // eslint-disable-next-line no-restricted-syntax -- a test of the storage itself; nothing is drawn
     expect(window.localStorage.getItem("token")).toBeNull();
   });
 });
