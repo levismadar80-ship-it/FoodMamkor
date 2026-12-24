@@ -10186,7 +10186,7 @@
         "primary_must_be_branch": "The primary location must be a branch. If the business has no physical address, the primary location can be left empty.",
         "one_primary_required": "Exactly one primary location is required",
         "last_market_stand": "This is the business’s only stand. First mark another way to buy from you under “Delivery & pickup”.",
-        "location_has_reserved_bags": "Customers reserved a bag for pickup here. You can delete this location after the pickup, or cancel the bag first under “Surprise bags”"
+        "location_has_reserved_bags": "The location was not deleted, because customers reserved bags to pick up there. Wait until the pickup ends, or cancel those bags under “Surprise bags”, then delete again"
       },
       "count_summary": "{count, plural, one {One location} other {# locations}}"
     },

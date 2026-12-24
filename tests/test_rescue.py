@@ -1311,6 +1311,16 @@ class TestDeletingAPointWithReservedBags:
         _seed_offer(db, shop["location"])
         assert self._delete(client, db, shop, "owner").status_code == 204
 
+    def test_a_reservation_at_another_point_does_not_hold_this_one(self, client, db, shop):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        other = ProducerLocation(
+            producer_id=shop["producer"].id, kind="pickup", city="חיפה", label="נקודה שנייה"
+        )
+        db.add(other)
+        db.commit()
+        url = f"/producers/me/locations/{other.id}"
+        assert client.delete(url, headers=auth_header(shop["owner"])).status_code == 204
+
     def test_a_past_pickup_nobody_marked_does_not_hold_the_point(self, client, db, shop):
         now = utc_now()
         offer = _seed_offer(

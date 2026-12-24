@@ -122,7 +122,7 @@ def _reject_last_market_stand(
 # settings.locations.errors.location_has_reserved_bags; `message` is the fallback.
 RESERVED_BAGS_DETAIL = {
     "code": "location_has_reserved_bags",
-    "message": "לקוחות שריינו סל לאיסוף מהמיקום הזה. אפשר למחוק אותו אחרי האיסוף, או לבטל קודם את הסל ב«סלי הפתעה»",
+    "message": "המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב«סלי הפתעה», ואז מחקו שוב",
     "params": {},
 }
 
