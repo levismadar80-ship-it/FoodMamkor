@@ -138,7 +138,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 50. **A bug fix is proven, and says what prevents the next one (Sapir
     23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן
     ותאמץ את מה שגוגל עושה»).** A PR whose title starts with `fix` or `hotfix`
-    and changes product code carries two lines:
+    and changes product code carries three lines:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
@@ -146,6 +146,28 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     - `Prevents:` the test, guard or default that stops this **kind** of bug,
       not only this case. A fix that only limits the damage says `mitigation
       only, <MEH-N or PR>` and links the real fix.
+    - `Siblings:` what `python scripts/pr/variant-hunt.py '<regex>'` prints:
+      every other place with the same wrong shape. The regex describes the
+      wrong code, not the file you happened to be in, and the script first
+      checks that it hits the bug you fixed. A bug that is something missing
+      takes `--without '<regex>'`. Places in the same class are fixed in the
+      same PR; one left says why, or names its card or PR. A case that cannot
+      repeat says `one of a kind, <why>`.
+
+    **The order for a fix (Sapir 24/12/2026: «לאמץ את השילוב של מיקרוסופט
+    וגיטהאב ואת גוגל»):** a test that fails, the cause, the fix, the search for
+    the same shape everywhere, then a guard so it cannot be written again.
+    Prefer a lint rule or a type over a sentence in a rule file. The PR reports
+    found, fixed and left, and what the guard cannot see; it never says «there
+    are no more». Sources, read through search excerpts on 24/12: Microsoft
+    («root cause, then find and patch all variants together»,
+    msrc.microsoft.com/blog/2018/08/vulnerability-hunting-with-semmle-ql-part-1;
+    in the product and then across products,
+    azure.microsoft.com/blog/microsoft-azure-security-expands-variant-hunting-capacity-at-a-cloud-tempo)
+    and GitHub (a known bug as the seed of a search, then a standing query for
+    it, github.blog/engineering/how-github-uses-codeql-to-secure-github).
+    Precedent: smooth scrolling that ignored the reduced-motion setting was
+    fixed in single files; one search on 24/12 found it in 22 more places.
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -163,5 +185,6 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     Action Items», research.google/pubs/pub45906; read through search excerpts
     on 23/12, not in full. The list of triggers above is ours.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12. It reads the lines; whether the cause is the real
-    one, the rule-5a reviewer reads.
+    and blocks from 30/12 (`Siblings:` from 06/01/2027). It reads the lines;
+    whether the cause is the real one and the search wide enough, the rule-5a
+    reviewer reads.
