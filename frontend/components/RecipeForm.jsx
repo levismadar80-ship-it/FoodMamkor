@@ -40,7 +40,6 @@ import { Leaf } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -402,7 +401,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         </InlineMessage>
       )}
 
-      <ActionRow>
+      <div className="flex items-center gap-3">
         <Button
           type="submit"
           disabled={submitting || uploading}
@@ -411,11 +410,15 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           {submitting ? t("submit_saving") : t("submit")}
         </Button>
         {onCancel && (
-          <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
+          <Pressable
+            type="button"
+            onClick={onCancel}
+            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text"
+          >
             {t("cancel")}
-          </Button>
+          </Pressable>
         )}
-      </ActionRow>
+      </div>
     </form>
   );
 }
