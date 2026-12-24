@@ -132,6 +132,8 @@ export default function MapPage({ initialChipGate = null }) {
   const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
+  // The city sheet opened because the browser refused the location: it says so.
+  const [geoDenied, setGeoDenied] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
   // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
@@ -460,6 +462,7 @@ export default function MapPage({ initialChipGate = null }) {
       // so a denied user isn't left staring at an empty-looking map. Technical
       // failures (position unavailable / timeout) keep the toast.
       if (fix.error === "denied") {
+        setGeoDenied(true);
         setLocationModalOpen(true);
         return;
       }
@@ -1237,7 +1240,11 @@ export default function MapPage({ initialChipGate = null }) {
           location, and the delivery chip with no city yet (MEH-3080). */}
       <LocationModal
         open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
+        onClose={() => {
+          setLocationModalOpen(false);
+          setGeoDenied(false);
+        }}
+        denied={geoDenied}
         onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}

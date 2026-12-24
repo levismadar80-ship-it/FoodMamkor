@@ -4777,7 +4777,8 @@
       "when_this_week": "השבוע",
       "past_notice": "האירוע הזה כבר התקיים.",
       "past_next": "האירוע הבא של {name}:",
-      "cancelled_notice": "האירוע בוטל."
+      "cancelled_notice": "האירוע בוטל.",
+      "spots_left_few": "{n, plural, one {נשאר מקום אחרון} two {נשארו # מקומות} other {נשארו # מקומות}}"
     },
     "calendar": {
       "previous_month": "חודש קודם",
@@ -10818,7 +10819,8 @@
       "cancel_no": "לא, להשאיר",
       "pay_ahead": "לתשלום מראש: {price} ₪",
       "paid_ahead": "שולם מראש: {price} ₪",
-      "pay_deposit": "מחיר הסל: {price} ₪ · את היתרה משלמים באיסוף"
+      "pay_deposit": "מחיר הסל: {price} ₪ · את היתרה משלמים באיסוף",
+      "title_handed": "הסל נמסר."
     },
     "review": {
       "title": "איך היה הסל?",

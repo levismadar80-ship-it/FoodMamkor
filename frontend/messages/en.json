@@ -4777,7 +4777,8 @@
       "when_this_week": "This week",
       "past_notice": "This event has already taken place.",
       "past_next": "{name}'s next event:",
-      "cancelled_notice": "This event was cancelled."
+      "cancelled_notice": "This event was cancelled.",
+      "spots_left_few": "{n, plural, one {Last spot left} other {# spots left}}"
     },
     "calendar": {
       "previous_month": "Previous month",
@@ -10824,7 +10825,8 @@
       "cancel_no": "No, keep it",
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
-      "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup"
+      "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
+      "title_handed": "The bag was handed over."
     },
     "review": {
       "title": "How was the bag?",

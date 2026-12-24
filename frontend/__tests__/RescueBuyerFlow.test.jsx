@@ -683,6 +683,13 @@ describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {
     expect(screen.getByTestId("rescue-confirmation-step-done").className).toContain("font-semibold");
   });
 
+  it("a handed bag no longer asks for the code or the money", () => {
+    render(<RescueConfirmation order={order({ status: "handed" })} onCancel={() => {}} />);
+    expect(screen.queryByTestId("rescue-confirmation-code")).toBeNull();
+    expect(screen.queryByTestId("rescue-confirmation-say")).toBeNull();
+    expect(screen.queryByTestId("rescue-confirmation-price")).toBeNull();
+  });
+
   it("past the cancel cutoff the button is gone, the code stays", () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     render(<RescueConfirmation order={order({ cancel_until: past })} onCancel={() => {}} />);

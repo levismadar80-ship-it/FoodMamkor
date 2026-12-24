@@ -84,6 +84,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const [listFull, setListFull] = useState("");
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
@@ -154,6 +155,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       const fields = err.response?.status === 422 ? fieldsFrom(detail) : [];
       const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
       if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
+      // A full waiting list takes nobody: the form has nothing left to do.
+      else if (detail?.code === "waitlist_full") setListFull(detail.message);
       else setBanner(robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
@@ -165,6 +168,14 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       setSending(false);
     }
   };
+
+  if (listFull) {
+    return (
+      <InlineMessage variant="box" className="rounded-md p-3">
+        {listFull}
+      </InlineMessage>
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
@@ -346,6 +357,8 @@ export default function RegistrationCta(props) {
       : kind === "events"
         ? t("signup_event")
         : t("signup_experience");
+  // Events only: a workshop may have several dates to choose from.
+  const whenText = kind === "events" ? (barNote ?? "") : "";
   const successText =
     done === "waitlisted"
       ? tSignup("waitlist_success")
@@ -444,6 +457,7 @@ export default function RegistrationCta(props) {
           fullText={t("full")}
           noneText={t("none")}
           successText={successText}
+          whenText={whenText}
           interestNote={interest ? t("interest_note") : null}
         />
       </div>
@@ -461,7 +475,7 @@ export default function RegistrationCta(props) {
       {open === "sheet" && (
         <RegistrationSheet title={`${signupLabel} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
           {done ? (
-            <DoneBlock kind={kind} title={title} successText={successText} />
+            <DoneBlock kind={kind} title={title} successText={successText} when={whenText} />
           ) : (
             <>
               <div id="registration-form-panel">{form}</div>
@@ -474,7 +488,7 @@ export default function RegistrationCta(props) {
   );
 }
 
-function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, interestNote = null }) {
+function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, whenText = "", interestNote = null }) {
   if (action.kind === "none") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-none">
@@ -502,7 +516,7 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
 
   // While the phone sheet is open it carries the confirmation itself; the
   // card shows it once the sheet closes (one copy on screen at a time).
-  if (done && open !== "sheet") return <DoneBlock kind={kind} title={title} successText={successText} />;
+  if (done && open !== "sheet") return <DoneBlock kind={kind} title={title} successText={successText} when={whenText} />;
 
   return (
     <div className="space-y-3" data-testid="registration-site-form">
@@ -549,7 +563,7 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
   );
 }
 
-function DoneBlock({ kind, title, successText }) {
+function DoneBlock({ kind, title, successText, when = "" }) {
   // MEH-2827 PR 5: just signed up is when a friend gets invited — one «שתפו»
   // that shares THIS event page (title + its own URL, no site message).
   // Events only; experiences keep the plain confirmation.
@@ -560,6 +574,8 @@ function DoneBlock({ kind, title, successText }) {
     <div className="space-y-3">
       <p role="status" tabIndex={-1} className="text-sm bg-green-50 border border-primary/30 text-text rounded-md p-3 focus:outline-none" data-testid="registration-success">
         {successText}
+        {/* GOV.UK: a confirmation repeats what was booked. */}
+        {when && <span className="block font-semibold mt-1" data-testid="registration-success-when">{when}</span>}
       </p>
       {eventUrl && (
         <ShareSiteActions layout="compact" url={eventUrl} title={title} message="" />
