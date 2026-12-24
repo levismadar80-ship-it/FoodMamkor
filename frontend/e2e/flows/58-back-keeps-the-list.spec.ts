@@ -35,7 +35,7 @@
  *           the list is still to load near the card (a page that landed
  *           after Back grew the held page height by 1085px, WebKit).
  */
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
@@ -476,6 +476,17 @@ test("mobile home, directory and map show the same active services above categor
 });
 
 
+/** Press home's «show more» until `card` is drawn or the button is gone. */
+async function showMoreUntil(page: Page, card: Locator) {
+  const more = page.getByTestId("home-results-more").getByRole("button");
+  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  while ((await card.count()) === 0 && (await more.count()) > 0) {
+    const drawn = await cards.count();
+    await more.click();
+    await expect.poll(() => cards.count()).toBeGreaterThan(drawn);
+  }
+}
+
 test("mobile card keeps its intact description and place across home, business and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
@@ -484,7 +495,9 @@ test("mobile card keeps its intact description and place across home, business a
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
   const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
-  // The demo seed writes a description for every business: no tagged card is a failure.
+  // Only a short description is drawn on a phone's card, and the list changes
+  // order every day (MEH-4467), so the first of them may be past the first page.
+  await showMoreUntil(page, tagged);
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
   const description = context.getByTestId("card-mobile-tagline");
