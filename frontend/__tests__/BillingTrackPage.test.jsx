@@ -3,7 +3,7 @@
 // States: error · no notice · must choose · launch joiner · chosen · running.
 import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -86,11 +86,14 @@ const SUMMARY = {
 };
 
 describe("the monthly summaries on the page", () => {
-  it("show once charging began, and never at launch", async () => {
+  it("show once charging began", async () => {
     server.summaries = [SUMMARY];
     await show({ ...LAUNCH, state: "active", track: "commission", track_starts_on: "2027-03-01", reduced_rate: false });
     expect(await screen.findByTestId("billing-summary")).toHaveTextContent("מרץ 2027");
-    cleanup();
+  });
+
+  it("never show at launch", async () => {
+    server.summaries = [SUMMARY];
     await show(LAUNCH);
     await act(async () => { await new Promise((done) => setTimeout(done, 0)); });
     expect(screen.queryByTestId("billing-summary")).toBeNull();

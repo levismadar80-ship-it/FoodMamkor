@@ -2,7 +2,7 @@
 // messages, so the plural forms and the amounts are what the admin reads.
 // States: error · 0 businesses · 1 · many (5-state rule).
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -311,15 +311,18 @@ describe("the written billing notice (MEH-3180)", () => {
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
   });
 
-  it("the reports and summaries mount only once notices are open and a month has ended", async () => {
-    const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
+  const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
+
+  it("shows the reports and summaries once notices are open and a month has ended", async () => {
     await showRows([row("מאפייה", true)], { ...ended, notices_open: true });
     expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
-    cleanup();
-    await showRows([row("מאפייה", true)], { ...ended, notices_open: false });
-    expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
-    cleanup();
-    await showRows([row("מאפייה", true)], { history: [], notices_open: true });
+  });
+
+  it.each([
+    ["notices are closed", { ...ended, notices_open: false }],
+    ["no month has ended", { history: [], notices_open: true }],
+  ])("leaves the reports and summaries out while %s", async (_, extra) => {
+    await showRows([row("מאפייה", true)], extra);
     expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
   });
 
