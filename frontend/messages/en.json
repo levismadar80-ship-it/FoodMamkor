@@ -85,7 +85,7 @@
     "verify": {
       "banner": "Verify your email address. It keeps your account secure",
       "dismiss": "Dismiss verification notice",
-      "resend": "Resend",
+      "resend": "Resend the email",
       "sending": "Sending again…",
       "sent": "✓ Sent!",
       "rate_limited": "Rate limited. Try again in an hour",

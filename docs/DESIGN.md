@@ -922,7 +922,7 @@ header lists what it cannot see):
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
-  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action the way out always
+  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
   reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
 - **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
 Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
@@ -1649,7 +1649,7 @@ hover-only underline (or none):
 - whole-card links (the card is the link);
 - nav items (header, footer columns, bottom nav, tab bars, breadcrumbs);
 - buttons and pills (a filled or bordered shape). A text-only button — no fill,
-  no border, e.g. «נסו שוב», «שלחו שוב» — is a link for this rule and gets the
+  no border, e.g. «נסו שוב», «לשלוח שוב את המייל» — is a link for this rule and gets the
   underline;
 - icon buttons;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,

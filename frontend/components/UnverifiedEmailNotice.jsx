@@ -5,7 +5,7 @@
  * Module:   UnverifiedEmailNotice
  * Purpose:  Inline notice shown in a producer create form when the API rejects
  *           the publish with the verified-email 403 — the gate message plus a
- *           "שלחו שוב" resend CTA, so the producer can recover in place instead
+ *           "לשלוח שוב את המייל" resend CTA, so the producer can recover in place instead
  *           of hitting a dead-end error string.
  * Touches:  POST /auth/resend-verify (via useResendVerification).
  * Does NOT: detect the error (callers gate on lib/errors.js
