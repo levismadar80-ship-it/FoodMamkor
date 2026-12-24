@@ -69,7 +69,7 @@ changed_files() {
   if [ -n "${REQ_SKILLS_FILES+x}" ]; then printf '%s\n' "$REQ_SKILLS_FILES"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-  git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only --diff-filter=ACMR "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null || return 2
 }
 

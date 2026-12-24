@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Warn, never block, when a commit which adds a test file does not
+#           say in its message how the test was shown failing (MEH-1930).
+#
 # shown-failing-guard.sh — MEH-1930 (promotes the MEH-1619 rule to a mechanical check)
 #
 # WHAT THIS CHECKS, STATED PLAINLY

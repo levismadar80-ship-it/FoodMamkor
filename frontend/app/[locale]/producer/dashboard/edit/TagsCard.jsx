@@ -7,11 +7,12 @@ import { Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import { showsGrassFed } from "@/lib/dietary-scope-conflict";
+import { useSeen } from "@/lib/use-seen";
 
 /**
  * Module:   TagsCard
@@ -72,6 +73,7 @@ export function activeTagCount(profile) {
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
+  const seen = useSeen(profile); // MEH-3625
   const tGrass = useTranslations("dashboard.producer.grassFed");
   // Reuse the standard PricingCard save chrome — no new save strings (§6.5).
   const tChrome = useTranslations("dashboard.producer.pricing");
@@ -125,7 +127,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
     setErrorMsg(null);
     try {
       const payload = changed;
-      await api.put("/producers/me", payload);
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave(payload);
       setSaved(true);
       clearTimeout(savedTimer.current);
@@ -219,15 +221,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? tChrome("saving") : saved ? tChrome("saved") : tChrome("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={tChrome} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} />
     </div>
   );
 }

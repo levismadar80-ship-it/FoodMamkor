@@ -16,6 +16,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
@@ -51,6 +52,7 @@ function startsSoon(iso, now) {
 export default function BagRow({ offer, headingTag = "h3" }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const tRoot = useTranslations();
   const producer = offer?.producer;
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
@@ -79,7 +81,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     ? [producer.name, reason].filter(Boolean).join(" · ")
     : (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;
-  const where = producer.location_address || producer.location_city || producer.city || "";
+  const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
 
   // h3 under the home block's h2; h2 on /rescue, whose only heading is the h1.
   const Heading = headingTag;

@@ -52,6 +52,7 @@ import ShareClient from "@/app/[locale]/share/ShareClient";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
@@ -128,6 +129,9 @@ export default function RecommendClient() {
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
   const [thanked, setThanked] = useState(false);
+  // The page is kept alive on the way out: next visit opens on the form (its
+  // fields were already emptied by the send).
+  const sentRef = useResetAfterSend(() => setStatus("idle"));
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
@@ -165,6 +169,7 @@ export default function RecommendClient() {
       const wantsUpdate = canGetUpdate && form.wants_update;
       await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
+      sentRef.current = true;
       setStatus("success");
       setForm(EMPTY);
       refillFromAccount();

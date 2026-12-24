@@ -75,7 +75,8 @@
       "newsletter_submit": "Join",
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
       "cookie_settings": "Cookie settings",
-      "faq_shoppers": "FAQ"
+      "faq_shoppers": "FAQ",
+      "help": "Help"
     },
     "opportunities": "Finds",
     "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
@@ -103,7 +104,7 @@
     "passwordRecovery": {
       "forgot": {
         "title": "Reset password",
-        "subtitle": "We'll send you a link to reset your password",
+        "subtitle": "Enter the email you signed up with",
         "success_main": "✓ If the email exists in our system, a reset link will be sent",
         "success_contact_prefix": "Didn't receive it? Contact us:",
         "email_placeholder": "Your email",
@@ -312,6 +313,8 @@
           "contact_cta": "Write to us"
         },
         "identity_check": {
+          "phone_line": "It looks like this business already has a page.",
+          "phone_link": "What now?",
           "title": "It looks like this business already has a page",
           "body_owned": "The page is in the account <addr>{email}</addr>. Log in to it instead of opening a new page.",
           "body_unowned": "We prepared a page for this business. Write to us and we will connect it to your account.",
@@ -349,8 +352,6 @@
           "address_map_privacy_hint": "Your full address isn't published. A pin appears on the map at this spot, and in your dashboard you can make it approximate.",
           "address_optional_hint": "No exact address? The town is enough.",
           "address_city_mismatch": "The address we found is in {found}, but the town you chose is {selected}. Worth checking the town, or searching for a different address.",
-          "address_pin_adjusted": "Location adjusted manually on the map",
-          "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
           "address_confirmed": "Location found: {location}",
           "address_pick_from_list": "Pick an address from the list so your business shows on the map.",
           "multi_location_label": "More than one sales or pickup point?",
@@ -392,14 +393,17 @@
         },
         "story_card": {
           "title": "Your story becomes your business page",
-          "body": "What you write here becomes your business page on Mehamakor, the place where customers meet you before they meet what you sell. Not a product description. A story."
+          "body": "This is where customers meet you, before they meet your products. Not a product description. A story."
         },
         "photo_disclosure": "To send your page for review you'll need at least one photo. You upload it from your dashboard after signing up.",
         "submit_next_hint": "After signing up, you'll complete your page in the dashboard and send it for review. We'll get back to you, usually within 3 business days of sending.",
         "collection_notice": "You don't have to provide these details, but without them you can't register. We use them for your account, to show your business and to contact you; we never sell them, and share them only with the service providers that run the site (<privacy>Privacy Policy</privacy>). To view, correct or delete: <email>our email address</email>.",
         "validation": {
-          "all_required": "Please fill all required fields",
-          "email_invalid": "Invalid email",
+          "missing_count": "{count, plural, one {One detail is missing or invalid} other {# details are missing or invalid}}",
+          "name_required": "Please enter your full name",
+          "email_required": "Please enter an email address",
+          "password_required": "Please choose a password",
+          "email_invalid": "Invalid email. Example: name@example.com",
           "password_complexity": "Password must be at least 12 characters",
           "producer_name_required": "Please enter a business name",
           "phone_required": "Please enter a valid phone number",
@@ -441,12 +445,13 @@
         "success": {
           "title": "You're signed up. A few short items left",
           "body": "Next step: complete your profile in the dashboard and send it for review.",
-          "next": "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+          "next": "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+          "next_organizer": "Finish these in your dashboard to send your page for review: at least one photo, a few words about the market or events (if you have not written them yet), at least one upcoming event, and WhatsApp number verification.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
           "signature": "Warmly, Sapir",
           "tier_trust": "Every business on Mehamakor is approved before it goes live. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.",
-          "whatsapp_warning": "Didn't get a WhatsApp message? The phone number may be incorrect, or you can continue and complete the profile directly from the dashboard.",
+          "whatsapp_warning": "No WhatsApp message? In the dashboard you can check your phone number and keep completing your page.",
           "next_heading": "What's next?",
           "next_step1": "Personal review",
           "next_step2": "WhatsApp message",
@@ -454,9 +459,10 @@
           "dashboard_cta": "Go to my dashboard →",
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
-          "inbox_title": "Check your inbox",
-          "inbox_body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
-          "inbox_hint": "Didn't get it? Check spam or try again in a minute.",
+          "inbox_title": "We got your details. Now check your email",
+          "inbox_body": "If this address has no account yet, we sent it a verification message. Can't see it? Check your spam folder.",
+          "inbox_hint": "Still not there? Once you log in to the dashboard, you can send it again.",
+          "inbox_cta": "Log in to the dashboard",
           "inbox_next": "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
           "back_home": "Back to home"
         },
@@ -653,6 +659,8 @@
       "admin_suggestion_email_unverified": "The email on this suggestion doesn't belong to a verified account, so nothing was sent to it",
       "admin_suggestion_no_email": "This suggestion has no email address",
       "admin_suggestion_no_update_requested": "No update was requested on this suggestion",
+      "admin_owner_only": "Only the main admin can grant or remove admin permissions, or block admins.",
+      "admin_super_admin_block_refused": "The main admin can't be blocked",
       "admin_super_admin_permissions_protected": "The permissions of the main admin can't be changed",
       "admin_thank_you_already_sent": "The thank-you was already sent",
       "business_not_found": "Business not found",
@@ -833,7 +841,17 @@
       "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed",
       "signup_import_not_confirmed": "To import, tick that the business and its content are yours",
       "signup_import_too_big": "You can upload up to 5 files, each up to 4 MB",
-      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up."
+      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up.",
+      "favorites_share_not_found": "The link to this list is no longer active",
+      "faq_no_business": "No business is linked to this account",
+      "faq_not_found": "This question was already deleted. Refresh the page.",
+      "faq_organizer": "Questions and answers are available to businesses only.",
+      "email_log_not_found": "This email is no longer in the list. The list keeps 30 days.",
+      "email_log_not_resendable": "This email can't be sent again.",
+      "email_log_just_resent": "This email was sent less than ten minutes ago.",
+      "email_log_unreadable": "The email couldn't be read from the email service, so it wasn't sent.",
+      "email_log_resend_failed": "Sending failed. You can try again in a few minutes.",
+      "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again."
     }
   },
   "home": {
@@ -906,8 +924,8 @@
       "day_empty_clear_cta": "Show all days",
       "clear_location_filter": "Remove location filter",
       "geo_empty": "No businesses found nearby, so showing all of them",
-      "region_fallback_header": "No deliveries to {city} yet. Businesses that reach the {region} area:",
-      "region_fallback_header_days": "Meanwhile, businesses reaching the {region} area:",
+      "region_fallback_header": "No deliveries to {city} yet. Businesses that reach {region}:",
+      "region_fallback_header_days": "Meanwhile, businesses reaching {region}:",
       "fallback_day_caption": "Delivers to {city}: {days}",
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
@@ -1045,9 +1063,9 @@
   "seo": {
     "presence_check": {
       "title": "Free online presence check for food businesses",
-      "description": "12 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add on Mehamakor.",
+      "description": "13 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add on Mehamakor.",
       "og_title": "How easy is your business to find?",
-      "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
+      "og_description": "13 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
       "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly."
@@ -1266,6 +1284,10 @@
         "title": "An order page for cooked food and catering trays",
         "description": "A Mehamakor page for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
       }
+    },
+    "help": {
+      "title": "Help and FAQ",
+      "description": "Answers for customers and businesses on Mehamakor: orders, payment, delivery and pickup, group buys, joining and prices. With search and guides."
     }
   },
   "producer": {
@@ -1390,7 +1412,8 @@
           "heading": "Open group buys",
           "show_all": "Show all group buys",
           "show_all_count": "{count, plural, one {Show the group buy} other {Show all # group buys}}"
-        }
+        },
+        "about_more": "Read more"
       },
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
@@ -1442,6 +1465,7 @@
           "website": "Website",
           "email": "Email",
           "facebook": "Facebook",
+          "tiktok": "TikTok",
           "external_order": "Order form",
           "whatsapp_channel": "WhatsApp channel",
           "whatsapp_group_chat": "WhatsApp group",
@@ -1454,6 +1478,7 @@
           "website": "Visit the website",
           "email": "Send an email",
           "facebook": "Facebook",
+          "tiktok": "TikTok",
           "external_order": "Order form",
           "whatsapp_channel": "The business's WhatsApp channel",
           "whatsapp_group_chat": "The business's WhatsApp group",
@@ -1658,6 +1683,18 @@
       "posts": {
         "heading": "Updates from the business",
         "more": "{count, plural, one {One more update} other {# more updates}}"
+      },
+      "info": {
+        "directions": "Directions",
+        "nationwide": "Nationwide",
+        "nationwide_except": "{count, plural, one {Nationwide, except 1 town} other {Nationwide, except # towns}}",
+        "towns": "{count, plural, one {To 1 town} other {To # towns}}",
+        "points": "{count, plural, one {1 pickup point} other {# pickup points}}",
+        "points_in": "{count, plural, one {1 pickup point in {city}} other {# pickup points in {city}}}",
+        "visit_today": "Open to visitors today {hours}",
+        "visit_closed_today": "Closed to visitors today",
+        "orders_today": "Taking orders today {hours}",
+        "no_orders_today": "Not taking orders today"
       }
     },
     "card": {
@@ -1719,8 +1756,7 @@
         "kg": "{count} kg"
       },
       "card_title": "Offer",
-      "card_subtitle": "One active offer at a time, with an end date.",
-      "scope_helper": "Your offer appears on your page and on your card in listings. You can remove it any time, and it disappears on its own at the end date.",
+      "scope_helper": "Shown on your business page and its card in lists. It disappears on the end date. One offer at a time.",
       "type_label": "Offer type",
       "type_none": "No active offer",
       "threshold_label": "Over what amount or quantity? (optional)",
@@ -1731,9 +1767,8 @@
       "headline_hint": "Shown under the offer on your page. Up to 60 characters, no emoji.",
       "headline_placeholder": "The gift: a small jar of honey",
       "custom_hint": "Word the offer yourself, up to 60 characters",
-      "custom_headline_required": "A custom offer needs a headline",
+      "custom_headline_required": "Write the offer",
       "expires_label": "Valid until",
-      "expires_hint": "Required. After this date the offer disappears from the site on its own.",
       "expires_required": "Please choose an end date for the offer",
       "threshold_pair_required": "The amount or quantity and its unit are set together: both or neither",
       "saving": "Saving…",
@@ -1957,7 +1992,7 @@
       "status_hint_fulfilled": "The orders were delivered to the participants.",
       "empty_title": "No active group-buys yet",
       "add_cta": "Start a group buy",
-      "empty_subtitle": "When businesses open group-buys, you'll find them here"
+      "empty_subtitle": "When businesses open group buys, you'll find them here."
     },
     "card": {
       "funded_banner": "Price unlocked!",
@@ -2071,6 +2106,7 @@
       "btn_open_form": "+ New group buy",
       "approval_required_hint": "Opening a group buy will be available once the business is approved",
       "loading": "Loading…",
+      "none_active": "No active group buy right now.",
       "empty_title": "No group buys yet",
       "empty_description": "A wholesale price for your customers: you set how many need to join and by when. If the minimum isn't reached, the group doesn't go ahead and no one pays. Good for a weekly neighborhood veggie box, a family cheese bundle or a group order of harvest olive oil.",
       "empty_cta": "+ Create first group",
@@ -2480,6 +2516,7 @@
       "load_error": "We couldn't load the events. Try refreshing the page."
     },
     "common": {
+      "range_total": "of {total}",
       "loading": "Loading…",
       "loading_f": "Loading…",
       "saving": "Saving…",
@@ -2525,6 +2562,7 @@
         "ai_visibility": "Gemini and Claude visibility",
         "billing": "Billing",
         "audit_log": "Audit log",
+        "emails": "Sent emails",
         "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
@@ -2809,6 +2847,7 @@
           "primary_contact_external_order": "Order form",
           "facebook": "Facebook (link)",
           "facebook_placeholder": "https://facebook.com/…",
+          "tiktok": "TikTok (username or link)",
           "external_order_form": "Order form (link)",
           "external_order_form_placeholder": "https://…",
           "contact_email": "Contact email",
@@ -2856,7 +2895,7 @@
           "delivery_nationwide": "Delivery nationwide",
           "delivery_cities_label": "Cities delivered to",
           "delivery_excluded_label": "Except:",
-          "delivery_excluded_hint": "Optional: cities you don't deliver to",
+          "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
@@ -2948,7 +2987,7 @@
       },
       "review_link": {
         "title": "Review request link",
-        "intro": "The same link the business finds on its dashboard under «Ask a customer for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
+        "intro": "The same link the business finds on its dashboard under «Ask customers for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
       },
       "consent_publish": {
         "title": "Publish with consent",
@@ -2983,8 +3022,8 @@
         "hide": "Hide from page",
         "show": "Show on page",
         "hidden_badge": "Hidden from the page",
-        "hide_aria": "Hide {name} from the page",
-        "show_aria": "Show {name} on the page",
+        "hide_aria": "Hide from page: {name}",
+        "show_aria": "Show on page: {name}",
         "price": "Price",
         "price_aria": "Change the price of {name}",
         "no_price": "No price"
@@ -3883,6 +3922,160 @@
         "OTHER": "Action"
       }
     },
+    "emails": {
+      "title": "Sent emails",
+      "subtitle": "Emails the site sent in the last 30 days: what, to whom, when and whether they arrived. The newsletter, WhatsApp and phone notifications are not listed here.",
+      "resend_hint": "\"Send again\" appears only next to emails that are still correct when sent again. Sign-in links, codes, reminders and summaries can't be sent again.",
+      "search_label": "Search by full email address or name",
+      "search_placeholder": "Full email address or name",
+      "filter": {
+        "label": "Which emails to show",
+        "all": "All emails",
+        "problem": "Only emails that didn't arrive"
+      },
+      "empty": "No emails were sent in the last 30 days.",
+      "empty_filtered": "No emails match this search.",
+      "empty_problem": "All emails went out as usual. None bounced or failed.",
+      "load_error": "We couldn't load the emails.",
+      "load_more": "Show earlier emails",
+      "columns": {
+        "when": "When",
+        "kind": "What was sent",
+        "recipient": "To",
+        "status": "Arrived?",
+        "actions": "Actions"
+      },
+      "status": {
+        "delivered": "Arrived",
+        "sent": "Sent, no delivery confirmation yet",
+        "delayed": "Delayed",
+        "bounced": "Bounced, didn't arrive",
+        "failed": "Not sent",
+        "complained": "Marked as spam",
+        "redirected": "Sent to the admin instead, because this is a test environment"
+      },
+      "resent_at": "Sent again: {when}",
+      "resend": "Send again",
+      "confirm": {
+        "title": "Send the email \"{kind}\" again?",
+        "body": "The exact same email will be sent again to {recipient}.",
+        "body_bounced": "The previous email bounced from this address. If the address is wrong, the new one won't arrive either.",
+        "submit": "Send"
+      },
+      "resent_toast": "The email was sent again",
+      "kinds": {
+        "welcome": "Welcome",
+        "verify_email": "Email verification",
+        "password_reset": "Password reset",
+        "password_changed": "Password changed",
+        "email_changed": "Email address changed",
+        "duplicate_signup": "Sign-up with an existing email",
+        "account_deleted": "Account deleted",
+        "admin_app_connected": "App connected to an admin account",
+        "staff_invite": "Business staff invitation",
+        "owner_invite": "Owner invitation to a business page",
+        "owner_invite_code": "Owner invitation code",
+        "access_request": "Request for access to a business page",
+        "order_destination_verify": "Order email verification",
+        "submission_received": "We received the business for review, to the business",
+        "producer_approved": "Business approved",
+        "producer_changes_requested": "Changes requested for a business",
+        "producer_rejected": "Business not approved",
+        "page_merged": "Business pages merged",
+        "owner_detach": "Account disconnected from a business page",
+        "owner_document_expiry": "Business document about to expire",
+        "holiday_hours": "Holiday hours question",
+        "page_freshness": "Request to check the page is up to date",
+        "pending_nudge": "Reminder to finish signing up",
+        "weekly_summary": "Weekly business summary",
+        "onboarding_2": "New business tips, email 2",
+        "onboarding_3": "New business tips, email 3",
+        "onboarding_4": "New business tips, email 4",
+        "onboarding_5": "New business tips, email 5",
+        "recipe_approved": "Recipe approved",
+        "recipe_changes": "Changes requested for a recipe",
+        "recipe_rejected": "Recipe not approved",
+        "experience_approved": "Experience approved",
+        "experience_changes": "Changes requested for an experience",
+        "experience_rejected": "Experience not approved",
+        "kashrut_approved": "Kashrut certificate approved",
+        "kashrut_rejected": "Kashrut certificate not approved",
+        "video_approved": "Video approved",
+        "video_rejected": "Video not approved",
+        "review_new": "New review for a business",
+        "review_reply": "Business replied to a review",
+        "brand_post_live": "Post about a business went live",
+        "brand_post_failed": "Social post failed",
+        "order_new_order": "New order for a business",
+        "order_copy": "Copy of an order, to the business's extra address",
+        "order_business_reminder": "Order reminder for a business",
+        "order_buyer_cancelled": "Customer cancelled an order",
+        "order_buyer_cant_come": "Customer can't make the pickup",
+        "order_received": "Order received",
+        "order_confirmed": "Order confirmed",
+        "order_ready": "Order ready",
+        "order_closed": "Order closed",
+        "order_sample": "Sample order, to the business's extra address",
+        "review_request": "Review request after an order",
+        "order_repeat_skipped_business": "Repeat order skipped, to the business",
+        "order_repeat_skipped_buyer": "Repeat order skipped, to the customer",
+        "order_repeat_stopped_business": "Repeat order stopped, to the business",
+        "order_repeat_stopped_buyer": "Repeat order stopped, to the customer",
+        "owner_orders_tomorrow": "Tomorrow's orders",
+        "page_hidden": "Business page hidden or removed, to the business",
+        "prepay_refund": "A customer cancelled and is owed a refund, to the business",
+        "cart_reminder": "Unsent cart reminder",
+        "slot_freed": "A time slot opened up",
+        "back_in_stock": "Product back in stock",
+        "rescue_business": "Surprise bag reserved, to the business",
+        "rescue_reserved": "Surprise bag reserved, to the customer",
+        "rescue_cancelled": "Surprise bag cancelled",
+        "rescue_no_show": "Surprise bag not collected",
+        "rescue_reminder": "Surprise bag pickup reminder",
+        "rescue_reminder_eve": "Surprise bag reminder, the day before",
+        "group_buy_funded": "Group buy reached its goal, to the business",
+        "group_buy_joined": "New group buy member, to the business",
+        "group_buy_join_confirmed": "Group buy joining confirmed",
+        "group_buy_goal_reached": "Group buy reached its goal, to members",
+        "group_buy_below_goal": "Group buy dropped below its goal",
+        "group_buy_cancelled": "Group buy cancelled",
+        "group_buy_expired": "Group buy closed below its goal",
+        "group_buy_final_price": "Final group buy price",
+        "group_buy_waitlist_place": "A group buy place opened up",
+        "group_buy_pickup_changed": "Group buy pickup changed",
+        "group_buy_allergens_changed": "Group buy allergens changed",
+        "group_buy_pickup_reminder": "Group buy pickup reminder",
+        "group_buy_no_show": "Group buy order not collected",
+        "visitor_confirmation": "Event or workshop sign-up confirmed",
+        "waitlist_confirmation": "Waitlist joining confirmed",
+        "waitlist_offer": "A waitlist place opened up",
+        "owner_new_registration": "New event or workshop sign-up, to the business",
+        "registration_cancelled": "A guest cancelled a sign-up, to the business",
+        "registration_moved": "Event time or place changed",
+        "registration_dropped": "Event or workshop cancelled, to registrants",
+        "registration_updated": "Event sign-up update",
+        "registration_reminder": "Event or workshop reminder",
+        "owner_new_interest": "New interest in an experience, to the business",
+        "interest_date_opened": "Experience date opened",
+        "delivery_city_opened": "Delivery opened in a new city",
+        "delivery_host_confirm": "Delivery point host confirmation",
+        "suggester_thanks": "Thanks for suggesting a business",
+        "newsletter_confirm": "Newsletter sign-up confirmation",
+        "newsletter_welcome": "Newsletter welcome",
+        "campaign": "Mailing to a list",
+        "contact_message": "Contact form message",
+        "admin_report": "New report, to the admin",
+        "admin_new_business": "New business signed up, to the admin",
+        "admin_business_ready": "Business ready for approval, to the admin",
+        "admin_business_resubmitted": "Business resubmitted, to the admin",
+        "admin_sensitive_edit": "Business edited sensitive details, to the admin",
+        "admin_claim_link_request": "New claim link requested, to the admin",
+        "admin_ops_alert": "System alert, to the admin",
+        "admin_stale_pages": "Out-of-date business pages, to the admin",
+        "admin_digest": "Daily summary, to the admin",
+        "other": "Other email"
+      }
+    },
     "social_posts": {
       "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. A post approved here goes out on its own at its time. A post not approved moves to the next day.",
       "tabs": {
@@ -4058,7 +4251,12 @@
         }
       },
       "liquidity_title": "Contacts per business this week",
-      "liquidity_hint": "Page views and contact clicks in the last 7 days. Under each number: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. Under each number: the 7 days before. Sorted from most contact clicks to fewest.",
+      "liquidity_contacts": "{count, plural, one {# contact} other {# contacts}}",
+      "liquidity_views": "{count, plural, one {# view} other {# views}}",
+      "liquidity_no_owner": "no owner account",
+      "liquidity_none_active": "No views or contacts in the last two weeks.",
+      "liquidity_quiet": "{count, plural, one {# business} other {# businesses}} with no views and no contacts, this week or the week before",
       "liquidity_summary": "{contacts} contacts this week, {prev} the week before · {none} businesses with no contact · {noOwner} without an owner account",
       "liquidity_prev": "Week before: {count}",
       "liquidity_empty": "No live businesses yet.",
@@ -4200,7 +4398,7 @@
         "users": {
           "q": "How do I grant or remove admin access?",
           "steps": [
-            "On “Users”, search by email or name.",
+            "Only the main admin can. On “Users”, search by email or name.",
             "In the ⋮ menu, “Make admin” or “Remove access”. Only after verifying identity outside the site.",
             "“Block” prevents login. “Unblock” reverses it.",
             "“Delete” removes the user and her business. Cannot be undone."
@@ -4236,6 +4434,15 @@
             "On the «Audit log» screen: one row for every change made from an admin account, newest first.",
             "Each row shows when, which account, which action, on what, and what changed (for example a role or a status).",
             "Names, phone numbers and free text are not stored in the log, and its rows cannot be edited or deleted."
+          ]
+        },
+        "emails": {
+          "q": "How do I check whether an email arrived, and send it again?",
+          "steps": [
+            "On \"Sent emails\", search by the full email address, the business name or the user name.",
+            "The \"Arrived?\" column shows whether the email arrived, bounced, is delayed or wasn't sent.",
+            "\"Send again\" sends the same email to the same address. If the previous one bounced, check the address first.",
+            "The list keeps 30 days, without the content of the emails."
           ]
         },
         "social_posts": {
@@ -4365,12 +4572,11 @@
       "search": "Search text or key",
       "all_screens": "All screens",
       "shown_on": "Shown on:",
-      "every_screen": "every screen",
+      "every_screen": "On every screen",
       "more_screens": "and {count} more",
       "no_screen": "No screen found that uses this group",
       "count": "{count, plural, one {# string} other {# strings}}",
-      "shown_of": "Showing {shown} of {count}",
-      "more_rows": "{count, plural, one {# more in this group} other {# more in this group}}. Narrow the search.",
+      "groups": "{count, plural, one {# group} other {# groups}}",
       "empty": "No copy matches the search"
     },
     "testimonials": {
@@ -4414,6 +4620,13 @@
       "dates": "Posted {from}, shown until {to}",
       "deleted": "Update deleted",
       "delete_error": "Couldn't delete it"
+    },
+    "business_faqs": {
+      "heading": "Questions and answers the business wrote",
+      "intro": "This is how they show on its page now. You can delete a question that doesn't fit the site.",
+      "empty": "The business hasn't written any questions yet.",
+      "load_error": "We couldn't load the questions.",
+      "deleted": "Question deleted"
     },
     "ai_visibility": {
       "title": "Gemini and Claude visibility test",
@@ -4467,8 +4680,8 @@
       "filter_city_placeholder": "City or town name",
       "loading_events": "Loading events…",
       "loading_experiences": "Loading experiences…",
-      "empty_events_title": "No events match this filter yet",
-      "empty_events_body": "Try widening the area or clearing the category. Worth checking back soon",
+      "empty_events_title": "No upcoming events right now",
+      "empty_events_body": "When a business publishes an event, it will appear here.",
       "empty_experiences_title": "New experiences on the way",
       "empty_experiences_body": "We're still gathering businesses that host workshops in your area",
       "empty_experiences_cta": "Hosting an experience? Add it",
@@ -4478,7 +4691,6 @@
         "body": "Register your business on Mehamakor, and once it is approved you add experiences and events from your dashboard.",
         "login": "Already registered? Sign in"
       },
-      "empty_browse_producers": "Meanwhile, explore the businesses",
       "no_results_title": "No results found",
       "no_results_cta": "Clear filters",
       "free": "Free entry",
@@ -4548,20 +4760,8 @@
     "form": {
       "fill": {
         "title": "Have a post about the event?",
-        "intro": "Paste the post or the message as it is, and we will make a draft from it. Nothing is saved without your approval."
-      },
-      "help": {
-        "title": "The event's name, as it will appear in the events list.",
-        "description": "What happens at the event, who it suits and what to bring.",
-        "category": "The kind of event. People find it by this in the filter.",
-        "event_date": "The day the event takes place.",
-        "event_time": "The start time.",
-        "end_time": "When the event ends, if known.",
-        "location": "The address or the name of the place, so it is easy to get there.",
-        "city": "The city where the event takes place.",
-        "price": "The price per participant. If the event is free, leave 0. If the price is set with each customer, tick «Price on request».",
-        "max_participants": "How many people can take part. When the places run out, sign-up closes.",
-        "image_url": "A photo from a past event or of the place."
+        "intro": "Paste the post or the message as it is, and we will make a draft from it. Nothing is saved without your approval.",
+        "short": "Paste it, and the form fills in as a draft"
       },
       "repeat": {
         "label": "This event repeats every week",
@@ -4570,6 +4770,11 @@
         "error_until_after_start": "The last date must be after the event date.",
         "error_too_long": "You can choose up to 26 weeks from the event date.",
         "created": "{count, plural, one {Added one event} other {Added # events, one per week}}"
+      },
+      "sections": {
+        "what": "About the event",
+        "when_where": "When and where",
+        "price_signup": "Price and sign-up"
       }
     }
   },
@@ -4647,16 +4852,15 @@
       "location_public": "Public venue",
       "field_city": "City",
       "field_city_placeholder": "Search city…",
-      "field_address": "Address (private: only you and the Mehamakor team see it)",
+      "field_address": "Address",
       "field_address_placeholder": "Street, number",
       "field_price": "Price per person (₪)",
       "field_price_hint": "Empty = free",
       "field_price_placeholder": "150",
-      "field_max_participants": "Maximum participants",
       "field_max_participants_placeholder": "10",
       "field_min_participants": "Minimum sign-ups to run",
       "field_min_participants_placeholder": "e.g. 4",
-      "field_min_participants_hint": "Optional. The experience page will show how many sign-ups it needs to go ahead",
+      "field_min_participants_hint": "The experience page will show how many sign-ups it needs to go ahead",
       "field_requirements": "What to bring / prerequisites",
       "field_requirements_placeholder": "Apron, closed shoes, ability to stand for two hours…",
       "is_recurring": "Recurring experience (weekly / monthly)",
@@ -4702,7 +4906,12 @@
       "course_error": "Add at least 2 meetings, each with a date and a time.",
       "fill": {
         "title": "Have a post about the experience?"
-      }
+      },
+      "sections": {
+        "what": "About the experience"
+      },
+      "field_address_hint": "Not written on the experience page. People who sign up get it by email",
+      "more_toggle": "What to bring and minimum sign-ups (optional)"
     }
   },
   "errors": {
@@ -4747,9 +4956,7 @@
   "about": {
     "updated_at": "Updated: {date}",
     "img": {
-      "story_caption": "A farmers' market. Where it all began.",
       "story_alt": "Colourful produce in baskets at a farmers' market",
-      "duo_caption": "The produce speaks for itself. That's the point.",
       "duo_rear_alt": "Olive oil bottles and tins from Meshek 24 on a wooden table in the grove",
       "duo_front_alt": "A hand holding a jar of Meshek Dvir honey in front of rows of jar lids",
       "duo_credit": "Pictured: <rear>Meshek 24</rear> and <front>Meshek Dvir</front>."
@@ -4758,28 +4965,8 @@
       "name": "Sapir Schnapp",
       "role": "Founder, Mehamakor"
     },
-    "chapter": {
-      "1": {
-        "label": "The story"
-      },
-      "2": {
-        "label": "The difference"
-      },
-      "3": {
-        "label": "Why Mehamakor"
-      },
-      "4": {
-        "label": "Our criteria"
-      }
-    },
-    "biz_strip_lead": "Run a food business?",
     "biz_strip": "Common questions about joining",
-    "exit": {
-      "story": "Meet the businesses",
-      "benefits": "Open the map"
-    },
     "comparison": {
-      "eyebrow": "The difference",
       "col_brand": "Mehamakor",
       "col_super": "At the supermarket",
       "row1_brand": "You know exactly who's behind it",
@@ -4799,6 +4986,7 @@
         "image_aria": "Photo of Sapir, founder of Mehamakor",
         "image_alt": "Sapir, founder of Mehamakor",
         "greeting": "Why I started Mehamakor",
+        "full": "Read the full story",
         "p1": "We love good food, and even more the people behind it. It always mattered to us to know where our food comes from, and we wanted to eat better: healthier, more local.",
         "p2": "But we quickly discovered that it isn't accessible. To find truly good food, we had to search for hours: asking the right people, joining WhatsApp groups, searching on Google and Instagram.",
         "p3": "And then it hit us: the problem isn't that there's no good food. The problem is that people don't know where to find it.",
@@ -4811,36 +4999,20 @@
       "can_do": {
         "heading": "What you can do here",
         "items": {
-          "alerts": "Save a business to your favourites, turn on alerts, and get an update when it adds a new product, event or delivery area.",
-          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
-          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
-          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
-          "payment": "You pay the business directly. Mehamakor charges you nothing.",
-          "app": "You can add the site to your phone's home screen and open it like an app."
+          "alerts": "Save a business to your favourites, turn on alerts, and hear when it has something new",
+          "share_list": "Send a link to the businesses you saved, and stop sharing at any time.",
+          "orders": "Order from businesses that take orders on the site, follow your order, and set one to repeat every week",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email",
+          "waitlist": "No delivery to your city yet? Leave your email and hear when there is",
+          "payment": "You pay the business directly. Mehamakor charges you nothing",
+          "app": "Add the site to your home screen and open it like an app"
         }
       },
       "parallax": {
         "quote": "Good food, not something we keep to ourselves"
       },
-      "benefits": {
-        "heading": "Why Mehamakor",
-        "local": {
-          "title": "Close to you",
-          "body": "Businesses from your area, with the shortest possible chain. Less distance, more freshness."
-        },
-        "trust": {
-          "title": "Everything in one place",
-          "body": "Instead of scrolling through WhatsApp groups, Facebook and Instagram: every business on one site."
-        },
-        "community": {
-          "title": "A choice that supports",
-          "body": "Every choice you make goes straight to the businesses, not to a big chain, but to someone nearby."
-        }
-      },
       "logo": {
-        "eyebrow": "The story behind the mark",
-        "heading": "About the logo",
-        "image_alt": "The Mehamakor logo: five pomegranate seeds",
+        "heading": "What's the story of the logo?",
         "body1": "Five pomegranate seeds, each in its own colour, touching to form one flower. The pomegranate is one of the Seven Species, a fruit of this land. Each seed stands on its own, and together they are whole.",
         "body2": "So are the businesses here: each with its own story.",
         "closing": "And every choice of one of them helps this flower grow."
@@ -4851,16 +5023,15 @@
         "cta": "Have a story? Tell us"
       },
       "values": {
-        "eyebrow": "Our criteria",
         "heading": "How we choose",
-        "intro": "Behind every product there's a person, a family, a small business and a story. Not everything labeled \"natural\" is actually natural, and not everything labeled \"local\" is actually local. We know that. That's why we go through every business before they join: asking, looking into things, and sometimes visiting in person. Here's what matters to us:",
+        "intro": "Not everything labeled \"natural\" is actually natural, and not everything labeled \"local\" is actually local. That's why we go through every business before they join: asking, looking into things, and sometimes visiting in person.",
         "transparency": {
           "title": "Transparency",
-          "body": "You should know who's behind the product you're buying. On the business's page you can read about it, see where it is, and contact it with questions."
+          "body": "The page shows who is behind the product and where they are, and you can contact them with questions."
         },
         "proximity": {
           "title": "Proximity",
-          "body": "We prefer businesses close to you, with the shortest possible chain, from the field to you."
+          "body": "We prefer nearby businesses and a short chain."
         },
         "quality": {
           "title": "Quality",
@@ -4868,8 +5039,10 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it."
-        }
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category."
+        },
+        "licence": "In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it.",
+        "not_for_sale": "Badges don't affect the order businesses appear in, and they can't be bought."
       },
       "verification": {
         "heading": "How we verify",
@@ -4897,10 +5070,8 @@
         "explore": "Discover businesses near you",
         "why_local_link": "Why local?"
       },
-      "messages_link": "How does contacting businesses work?",
       "contact": {
-        "heading": "Talk to us",
-        "subtitle": "Know a business you love? Have a question or an idea? We'd love to hear from you.",
+        "heading": "Have a question or an idea?",
         "name_label": "Full name",
         "name_placeholder": "Your full name",
         "email_label": "Email",
@@ -4965,7 +5136,7 @@
     "install_prompt": {
       "aria_label": "Add to home screen",
       "title": "Mehamakor on your home screen",
-      "ios_instructions": "Tap <share>Share</share> → <add>Add to Home Screen</add>",
+      "ios_instructions": "Tap <share>Share</share>, then <add>Add to Home Screen</add>",
       "android_subtitle": "Add to home screen: app-like experience, no App Store",
       "android_cta": "Install",
       "dismiss_aria": "Close"
@@ -5077,6 +5248,20 @@
     }
   },
   "forms": {
+    "missing": {
+      "email": "Enter the email address",
+      "email_invalid": "Enter a full email address. For example: name@example.com",
+      "password": "Enter the password",
+      "phone": "Enter a valid phone number. For example: 050-1234567",
+      "video_link": "Paste a link to the video",
+      "site_link": "Paste a link to your website",
+      "business_name": "Enter a name of at least two characters",
+      "category": "Enter a category name of at least three letters",
+      "report": "Tell us what isn’t accurate",
+      "reason": "Choose a reason",
+      "details": "Tell us in a few words what the problem is",
+      "text": "Write a little more, at least {min} characters"
+    },
     "email_typo": "Did you mean <fix>{email}</fix>?",
     "password": {
       "placeholder_default": "Password",
@@ -5282,7 +5467,6 @@
     "ordered_here": "Ordered through Mehamakor",
     "summary_based_on": "{total, plural, one {Based on 1 review} other {Based on {total} reviews}}",
     "summary_count": "{count, plural, one {1 review} other {{count} reviews}}",
-    "show_more": "Show more reviews",
     "write_cta": "Write a review",
     "form_heading": "Write a review",
     "rating_label": "Rating",
@@ -5290,7 +5474,6 @@
     "body_placeholder": "How was your experience?",
     "submit": "Publish review",
     "submit_update": "Update review",
-    "submit_saving": "Saving…",
     "cancel": "Cancel",
     "reply_heading": "Business reply",
     "reply_add": "Add reply",
@@ -5328,7 +5511,8 @@
     },
     "photo_add": "Photo",
     "photo_hint": "Up to 3 photos, optional",
-    "photo_alt": "Photo from {name}'s review"
+    "photo_alt": "Photo from {name}'s review",
+    "show_all": "{count, plural, one {Show the review} other {Show all # reviews}}"
   },
   "newsletter_unsubscribe": {
     "meta_title": "Unsubscribe from the newsletter",
@@ -5430,7 +5614,8 @@
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
     "mailto_body_email": "Email:",
-    "privacy_notice": "By submitting the form you confirm you have read the <link>privacy policy</link>."
+    "privacy_notice": "By submitting the form you confirm you have read the <link>privacy policy</link>.",
+    "help_line": "Your answer may already be here: <link>Help and FAQ</link>"
   },
   "recommend": {
     "title": "Know a business that belongs here?",
@@ -5537,7 +5722,7 @@
       "provider_down_hint": "Address search is unavailable right now. You can continue with the town only: we'll place the business at the town centre and you can refine it later."
     },
     "en_notice": {
-      "body": "Business listings are in Hebrew, so searching in English returns no results.",
+      "body": "Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread.",
       "cta": "Switch to Hebrew"
     }
   },
@@ -5576,6 +5761,30 @@
       "quiet_label": "Save",
       "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites, sign in"
+    },
+    "share": {
+      "title": "Share your favorites",
+      "intro": "Create a link to the businesses you saved and send it to anyone you like. Everyone who opens it sees them, even without signing in. Your name is not shown, and you can stop sharing at any time.",
+      "intro_live": "The link is on. Everyone who opens it sees the businesses you saved. Your name is not shown.",
+      "scope": "The list updates by itself: a business you add shows up in the link too, and what you remove disappears from it. Saved events, experiences and recipes are not included.",
+      "create": "Create a link to the list",
+      "send": "Send link",
+      "copy": "Copy link",
+      "send_failed": "We couldn't open the share window. You can copy the link and send it.",
+      "stop": "Stop sharing",
+      "stop_note": "This link will stop working. If you share again, you'll get a new link.",
+      "cancel": "Keep sharing",
+      "stopped": "Sharing stopped, and the link no longer works"
+    },
+    "shared": {
+      "title": "A list shared with you",
+      "intro": "The list updates by itself. To save a business to your own favorites too, tap the heart.",
+      "empty_title": "The list is empty right now",
+      "empty_body": "The link works. Businesses added to it will show up here.",
+      "gone_body": "Sharing may have been stopped, or the link was only partly copied. You can ask the person who sent it for a new one.",
+      "description": "The list updates by itself, and you can see it without signing in.",
+      "og_title": "Businesses I saved on Mehamakor",
+      "og_description": "Open the link to see the list."
     }
   },
   "report": {
@@ -5856,7 +6065,7 @@
     "faq": {
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
-      "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
+      "a_cost": "Joining and your page are free, and for now so is every tool. Later there will be a small commission on paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. You will also be able to choose a ₪{monthly} monthly subscription with a lower commission. We'll tell you {noticeDays} days ahead.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
@@ -5934,6 +6143,7 @@
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
       "heading": "What a page on Mehamakor adds to Instagram and WhatsApp",
+      "more_rows": "{count, plural, one {# more difference} other {# more differences}}",
       "col_social": "Instagram or WhatsApp",
       "col_page": "A page on Mehamakor",
       "rows": {
@@ -5974,7 +6184,7 @@
     "free_tools": {
       "heading": "Try now, no sign-up",
       "check_title": "How easily can customers find you?",
-      "check_text": "12 questions, about a minute. You get a score and a list of what to add so customers find you and order.",
+      "check_text": "13 questions, about a minute. You get a score and a list of what to add so customers find you and order.",
       "check_link": "Take the check",
       "calc_title": "What to charge for a product?",
       "calc_text": "Work out a price per unit from ingredients, packaging, working time and the profit you want.",
@@ -5998,7 +6208,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost, and what happens when you start charging?",
-        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
+        "a": "Your page is free. A fee applies only to paid orders through Mehamakor, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If the page is free, how does Mehamakor make money?",
@@ -6167,6 +6377,10 @@
             "label": "Content you create:",
             "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it."
           },
+          "favorites_share": {
+            "label": "Sharing your favorites:",
+            "value": "If you choose to create a link to the businesses you saved, anyone who has the link can see the list, without your name. You can stop sharing at any time on the favorites page. The link then stops working and we delete it."
+          },
           "registrations": {
             "label": "Signing up for an event or workshop:",
             "value": "Name, phone, and email. The details go to the business only for that sign-up, and are deleted 30 days after the date. For a workshop by arrangement, they are deleted 180 days after you leave them."
@@ -6218,7 +6432,7 @@
           "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b>: the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu or price list a business uploads during signup, or in the online-presence check: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu or price list a business uploads during signup, or in the online-presence check: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b>: to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b>: the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b>: an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
@@ -6272,14 +6486,15 @@
         "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
         "storage_1": "Your sign-in to the account.",
         "storage_2": "Your choice in the cookie banner.",
-        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score is kept.",
+        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score and what was missing are kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
+        "storage_10": "If you ordered without signing in and confirmed your phone with a WhatsApp code: a mark that the phone was confirmed on this device. It is valid for 30 days, so you do not need a code for every order.",
+        "storage_outro": "This information is saved on your device. Your sign-in, your location, the invitation link to manage a business and the mark that your phone was confirmed are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",
@@ -6381,7 +6596,7 @@
         "early": "A business that registered on the site before the end of the launch period receives the reduced-commission subscription without a subscription fee, for the first {earlyMonths} months in which it is charged, with no need to choose a track. During this time it pays the reduced commission that subscribers pay, as published on the price list (currently {subPercent}% of a paid booking). {noticeDays} days before the period ends, the business will be notified in writing and will choose a track. The launch period lasts until the site starts charging businesses. Its end date will be published on the price list {priceChangeDays} days ahead.",
         "change": "Despite the section «Changes to these terms», a change to the price list is published on the price list and sent in writing to businesses, and takes effect only {priceChangeDays} days after the notice. A yearly subscription keeps the price it was bought at until it renews.",
         "threshold": "A business is charged a commission only for a calendar month in which the paid bookings recorded in the site's tools totalled ₪{threshold} or more. A free registration is not counted.",
-        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on.",
+        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on. On the page-only track the page itself is free, but paid bookings recorded in the site's tools, including product orders from the page, carry the commission paid by a business without a subscription, as published on the price list. On this track too, the commission applies only to a month in which paid bookings reached the amount set in this section.",
         "trial": "A business that registers on the site after the end of the launch period is not charged a commission in its first {trialDays} days on the site, and is not asked for a payment method in that period.",
         "cancel": "A subscription can be cancelled at any time. A monthly subscription stays in force until the end of the paid month. When a yearly subscription is cancelled, the share of the full months that remain is refunded.",
         "unpaid": "If a charge is not paid by the date stated on it, the business is sent a reminder. If the charge is not settled within {unpaidDays} days of the day the reminder was sent, the business cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site until it is, but keeps receiving order requests from its page. The page stays on the site, customers can still sign up for registrations and join group buys opened earlier, and bookings already made go ahead as usual. A business that disputes a charge may write about it to the address in the «Contact» section before the settling date passes. The undisputed part is settled by the end of the {unpaidDays} days from the reminder. The site answers about the disputed amount in writing within {unpaidDays} days of receiving the request, and until then the amount is not treated as owed. If the amount is found wrong, it is corrected or cancelled. If it is found correct, it can be settled up to {unpaidDays} days after the answer, and a further request about the same charge does not postpone that date. This right is in addition to the right to report, before the charge, a booking that did not take place (see the paragraph on the monthly summary).",
@@ -6746,7 +6961,7 @@
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
         "s0": {
-          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask a customer for a review» card.",
+          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask customers for a review» card.",
           "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
           "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
           "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
@@ -7088,6 +7303,41 @@
         "page_subtitle": "What changed for businesses, newest first",
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
+        "earlier_heading": "More updates, by month",
+        "month_all": "{count, plural, one {# update} other {# updates}}: {areas}",
+        "month_more": "{count, plural, one {# update} other {# updates}}: {areas} and more",
+        "areas": {
+          "products": "Products and menu",
+          "events": "Events and workshops",
+          "deals": "Surprise bags and group buys",
+          "page": "Business page",
+          "insights": "Numbers",
+          "dashboard": "Dashboard and assistant"
+        },
+        "links": {
+          "products": "Go to products",
+          "delivery": "Go to delivery",
+          "events": "Go to my events",
+          "experiences": "Go to my workshops and experiences",
+          "rescue": "Go to surprise bags",
+          "group_buys": "Go to group buys",
+          "reviews": "Go to reviews",
+          "insights": "Go to insights",
+          "dashboard": "Go to the dashboard",
+          "payment": "Set up customer payment",
+          "staff": "Add staff",
+          "offer": "Go to my updates and offers",
+          "share": "Go to sharing and QR"
+        },
+        "titles": {
+          "v1_5_50": {
+            "i0": "Sign-up list in Excel"
+          },
+          "v1_5_49": {
+            "i0": "Payment in advance or a deposit",
+            "i1": "Staff who handle orders"
+          }
+        },
         "releases": {
           "v1_5_50": {
             "i0": "In the sign-up list of a workshop or event you can click «Export CSV» and download it as a file that opens in Excel. The file also includes cancellations and the waitlist."
@@ -7315,7 +7565,6 @@
         "sent_body": "Your details were sent. We'll update you after the Mehamakor team reviews them."
       },
       "greeting": "Hi {name}",
-      "welcome_subtitle": "Welcome to managing <business>{name}</business>",
       "welcome_subtitle_generic": "Welcome to managing your business",
       "attention": {
         "title": "Waiting for you",
@@ -7756,6 +8005,17 @@
           "open_check": "See the full comparison"
         }
       },
+      "presence_gaps": {
+        "heading": "From the check you did, also worth doing",
+        "rows": {
+          "orders": "Turn on orders on the site",
+          "faq": "Write answers to the questions customers ask again and again",
+          "google": "Connect your Google profile and check that its details match your page",
+          "reviews": "Ask customers for reviews"
+        },
+        "hide": "Hide this list",
+        "hidden": "The list is hidden"
+      },
       "completeness": {
         "red_headline": "A few key details left before you're live",
         "red_sub": "Location and contact details help customers find and reach you",
@@ -7790,6 +8050,7 @@
         "draft_headline": "{count, plural, one {One more step before review} other {# more steps before review}}",
         "draft_ready": "All set",
         "counter": "{done} of {total}",
+        "from_check": "The check you did found this too",
         "improve_headline": "Improve your page",
         "open_cta": "Complete",
         "license_note": "Without a licence number the page goes live without the “Verified” badge",
@@ -7818,7 +8079,7 @@
       "edit_accordion": {
         "bio_present": "Description in place",
         "bio_missing": "No description yet",
-        "questions_summary": "{count, plural, =0 {No custom questions yet} one {1 custom question} other {# custom questions}}",
+        "questions_summary": "{count, plural, =0 {No questions on your page yet} one {1 question on your page} other {# questions on your page}}",
         "contact_phone_ok": "Phone ✓",
         "contact_primary": "{channel} primary",
         "channel_whatsapp": "WhatsApp",
@@ -7844,6 +8105,7 @@
         "owner_present": "Owner story added",
         "owner_missing": "No photo and story yet",
         "kashrut_has": "Kosher badge active",
+        "kashrut_lapsed": "Kosher certificate expired",
         "kashrut_none": "No kosher badge yet",
         "chip_required": "Required",
         "chip_optional": "Optional",
@@ -7857,7 +8119,6 @@
         "hub_group_contact": "Contact",
         "hub_trust_card": "Certifications & documents",
         "hub_progress": "{done} of {total} completed",
-        "questions_summary_defaults": "{count, plural, one {showing 1 default question} other {showing # default questions}}",
         "delivery_mode_partner_stores": "Through other stores"
       },
       "contact_channels": {
@@ -7878,12 +8139,11 @@
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
         "field_secondary_phone": "Second phone (optional)",
-        "field_secondary_phone_label": "What is this number for? (e.g. orders)",
+        "field_secondary_phone_label": "Name for the additional number (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "Shown on your business page",
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
-        "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
         "preview_orders_toggle": "See how it looks with site orders",
         "preview_orders_link": "Turn on site orders",
         "own_link_warning": "This is the link to your own Mehamakor page. Customers who tap it will land back on the same page. Put your own external website here, or leave it empty.",
@@ -7966,7 +8226,6 @@
       },
       "pricing": {
         "heading": "Starting price",
-        "subtitle": "Your starting price, shown on your business card.",
         "scope_helper": "Your starting price appears on your page beside your top product. You choose the top product in the products list, using the star on the product's row.",
         "field_price_range": "Starting price",
         "price_range_placeholder": "e.g. from ₪30",
@@ -8017,8 +8276,7 @@
         "order_lead_label": "How far ahead do customers need to order?",
         "order_lead_none": "Not stated",
         "order_lead_hint": "Shown at the top of your business page. If you take orders on the site, customers can't order products for an earlier time there. Even if you pick 14 days, the limit on the site is up to a week.",
-        "subtitle": "How customers get your products: buy or pick up from you, delivery, or both.",
-        "scope_helper": "Your business address is set in the location card. Here you only pick where deliveries go. The list is shown to customers on your page.",
+        "scope_helper": "The details here appear on your business page. You set your own address under Locations.",
         "map_preview_label": "Your map card will show:",
         "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Shop\" instead, add delivery areas, a pickup point or opening hours.",
         "place_onsite": "Buy or pick up from you",
@@ -8029,35 +8287,30 @@
         "delivery_nationwide": "Delivery nationwide",
         "delivery_cities_label": "Cities delivered to",
         "delivery_excluded_label": "Nationwide delivery, except these cities:",
-        "delivery_excluded_hint": "Optional: cities you don't deliver to",
+        "delivery_excluded_hint": "Optional",
         "delivery_cities_optional_hint": "You can save without cities. The business page will say «Delivery by arrangement».",
-        "fee_label": "Delivery fee (₪)",
-        "fee_hint": "Optional. Shown on your business page, in the delivery section. Enter 0 if delivery is free.",
+        "fee_label": "Delivery fee (₪, 0 = free)",
         "fee_placeholder": "35",
         "free_above_label": "Free delivery over (₪)",
-        "free_above_hint": "Optional. Shown next to the delivery fee on your business page.",
         "free_above_placeholder": "250",
         "delivery_days_label": "Delivery day per city (optional)",
         "delivery_days_hint": "Shown to customers on your business page, e.g. \"Dispatch on Friday\". Without a choice, \"By arrangement\" is shown.",
         "day_select_aria": "Delivery day for {city}",
         "day_arranged": "By arrangement",
         "area_fee_label": "Delivery fee for this area (₪)",
-        "area_fee_hint": "Optional. If left empty, we show the business-wide delivery fee",
         "area_fee_placeholder": "20",
         "area_fee_aria": "Delivery fee for {city}",
         "area_min_label": "Minimum order for this area (₪)",
-        "area_min_hint": "Optional. Shown next to the city in the delivery section of your page.",
         "area_min_aria": "Minimum order for {city}",
         "bulk_label": "Same day for several cities",
-        "bulk_hint": "Tick cities in the list, pick a day and press «Apply».",
         "bulk_city_aria": "Select {city}",
         "bulk_apply": "Apply to selected cities",
         "area_fee_inherits": "Inherits {fee} ₪",
         "area_fee_inherits_free": "Inherits: free delivery",
-        "default_block_title_nationwide": "Nationwide delivery terms",
+        "default_block_title_nationwide": "Nationwide delivery terms (optional)",
         "default_block_hint_nationwide": "This fee applies to all your deliveries, except zones on other terms set below.",
         "area_fee_free": "Free delivery",
-        "default_block_title": "Default for all areas",
+        "default_block_title": "Terms for all areas (optional)",
         "default_block_hint": "This fee applies to every delivery area. You can override it per area in the list below.",
         "save_cta": "Save",
         "saving": "Saving…",
@@ -8171,11 +8424,10 @@
         "link_help": "A link from Bit, PayBox or your own clearing. Customers see it on a site order once you have confirmed it and the total is final, on a surprise bag once they reserve it, and in a group buy only once the group has reached its minimum. The money comes straight to you, and customers write their pickup code in the payment note."
       },
       "custom_questions": {
-        "heading": "Questions that appear on your page",
-        "tooltip": "Questions that appear to the customer before they send you a WhatsApp message and save you repeat explanations. Up to 5 questions.",
-        "subtitle": "Leave blank to show default questions based on your category",
-        "guidance": "These questions appear on your page. The more delivery and ordering details you fill in, the more of them get answered right on the page instead of reaching you on WhatsApp.",
-        "channel_notice": "Note: these questions appear on your page only when WhatsApp is your primary contact channel.",
+        "wa_heading": "Questions you answer on WhatsApp",
+        "subtitle": "For when the answer changes, such as what you have today. You write only the question, and whoever taps it on your page sends it to you as a message. Up to {max}.",
+        "guidance": "When your delivery and payment details are filled in, your page answers delivery and payment questions on its own.",
+        "channel_notice": "This part shows on your page only if WhatsApp is your main way to be contacted.",
         "placeholder_1": "e.g. What's in stock this week?",
         "placeholder_2": "e.g. Do you deliver to [city]?",
         "placeholder_3": "e.g. Can I order for an event?",
@@ -8183,12 +8435,12 @@
         "placeholder_5": "e.g. Can I arrange a tasting?",
         "save_cta": "Save questions",
         "saving": "Saving…",
-        "saved": "✓ Saved",
-        "live_heading": "What your page shows right now",
-        "live_hint": "This is the live view. It is not editable here: it follows the details you filled in and the questions below.",
-        "live_answered": "answered automatically from your details",
+        "live_heading": "What your business page shows now",
+        "live_hint": "To change this list, update your business details or the questions below.",
+        "live_answered": "automatic answer from your details",
+        "live_faq": "the answer you wrote",
         "live_via": "opens {channel}",
-        "live_empty": "No questions are showing on your page right now. Add a contact channel or fill in a question below.",
+        "live_empty": "No questions on your page right now. You can write some below.",
         "live_channel": {
           "whatsapp": "WhatsApp",
           "phone": "phone",
@@ -8198,6 +8450,79 @@
           "facebook": "Facebook",
           "external_order": "your order form",
           "reservation": "Table booking"
+        }
+      },
+      "faq": {
+        "heading": "Your questions and answers",
+        "intro": "What do customers keep asking you? Write the question and your answer. They show on your page, and the chat assistant answers from them too. Up to {max}.",
+        "ready_label": "Pick a topic and we'll suggest a question you can change:",
+        "question_label": "The question",
+        "question_placeholder": "e.g. How far ahead should I order?",
+        "answer_label": "Your answer",
+        "answer_placeholder": "e.g. Two days ahead. Before a holiday, a week is better.",
+        "save_cta": "Save question",
+        "saved": "Question saved",
+        "add_cta": "Add a question",
+        "delete_confirm_cta": "Delete question",
+        "edit_aria": "Edit: {question}",
+        "delete_aria": "Delete: {question}",
+        "cap_reached": "You already have {max} questions. To add a new one, delete one first.",
+        "save_error": "The question wasn't saved. Try again.",
+        "delete_error": "Couldn't delete it. Try again.",
+        "conflict": "This answer doesn't seem to match what your page says about {about}. Check which is right and fix it.",
+        "from_site_cta": "Import from your website",
+        "from_site_found": "{count, plural, one {We found one question with an answer on your website.} other {We found # questions with answers on your website.}} Open it, check that the answer is right, and save it.",
+        "from_site_pick": "Check and save",
+        "from_site_pick_aria": "Check and save: {question}",
+        "from_site_none": "We found no questions and answers on your website. You can write them here.",
+        "from_site_all_here": "All the questions we found on your website are already here.",
+        "from_site_error": "The import did not work. Try again in a few minutes.",
+        "from_site_limit": "You imported several times in a row. You can try again later.",
+        "from_site_unread": "We could not read your website. You can copy a question and answer from it and paste them here.",
+        "from_site_shortened": "The answer on your website is longer, and only its beginning is here. Read and complete it before you save.",
+        "stale": "You have not gone over this answer for more than half a year. Is it still right?",
+        "stale_yes": "Yes, still right",
+        "stale_yes_aria": "Yes, still right: {question}",
+        "conflict_link": "Edit {about}",
+        "conflict_about": {
+          "delivery": "delivery",
+          "pickup": "pickup places",
+          "hours": "hours",
+          "ordering": "ways to order",
+          "payment": "payment",
+          "prices": "prices",
+          "ingredients": "ingredients and allergens",
+          "kashrut": "kashrut"
+        },
+        "unanswered_title": "Topics the assistant couldn't answer",
+        "unanswered_intro": "In recent months customers asked the chat assistant about these topics, and the answer wasn't on your page. We count only the topic. We don't show what was written or who asked.",
+        "asked_times": "{count, plural, one {Asked once} two {Asked twice} other {Asked # times}}",
+        "answer_topic": "Add an answer",
+        "answer_topic_aria": "Add an answer: {topic}",
+        "topic_hidden": "Hidden. This topic won't show again.",
+        "topics": {
+          "parking": "Parking",
+          "event_orders": "Orders for events or in large amounts",
+          "custom_orders": "Customizing an order",
+          "gift_wrap": "Gift wrapping",
+          "visits": "Visits, tours or tastings",
+          "raw_materials": "Where the ingredients come from",
+          "how_made": "How it's made or grown",
+          "freezing_serving": "Freezing, heating and serving",
+          "order_changes": "Changing or cancelling an order",
+          "business_sales": "Selling to businesses and restaurants"
+        },
+        "topic_questions": {
+          "parking": "Is there parking?",
+          "event_orders": "Can I order for an event or in large amounts?",
+          "custom_orders": "Can I customize an order, like adding a message or swapping an item?",
+          "gift_wrap": "Can my order be gift-wrapped?",
+          "visits": "Can I come for a visit, a tour or a tasting?",
+          "raw_materials": "Where do your ingredients come from?",
+          "how_made": "How do you make or grow your products?",
+          "freezing_serving": "Can the products be frozen? How do I heat and serve them?",
+          "order_changes": "Can I change or cancel an order?",
+          "business_sales": "Do you also sell to businesses and restaurants?"
         }
       },
       "view_on_page": "View this section on your page",
@@ -8249,7 +8574,6 @@
         "bio_where": "Shown on your page",
         "bio_placeholder": "What led you to do what you do?",
         "year_label": "Founding year (optional)",
-        "year_helper": "The year the business started operating",
         "save_cta": "Save",
         "saving": "Saving…",
         "saved": "Saved",
@@ -8276,6 +8600,9 @@
         "status_revoked": "Badge removed",
         "empty": "No kosher badge yet. You can request one here.",
         "filter_hint": "To appear in the \"Kosher\" filter, upload a kashrut certificate for verification.",
+        "lapsed": "Your kosher certificate has expired, so the kosher badge is off your page.",
+        "lapsed_next": "Have a new one? Send a photo of it below.",
+        "lapsed_pending": "Your new request is waiting for our review.",
         "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it.",
         "kitchen_label": "Where the food is made",
         "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
@@ -8292,7 +8619,13 @@
         "status_expired": "Expired on {date}. You can send a new certificate.",
         "board_covered": "The page shows one olive oil badge, the lab test."
       },
+      "ended_section": {
+        "past": "Ended ({count})",
+        "cancelled": "Cancelled ({count})",
+        "both": "Ended and cancelled ({count})"
+      },
       "manage_events": {
+        "none_active": "No active event right now.",
         "heading": "My events",
         "pending_note": "Your events will appear on the site once your business is approved.",
         "rejected_note": "Your events will appear on the site once you fix and resubmit, and your business is approved.",
@@ -8320,6 +8653,7 @@
         "copied_from": "Details copied from \"{title}\". Just pick a date."
       },
       "manage_experiences": {
+        "none_active": "No active experience right now.",
         "heading": "My experiences",
         "create_cta": "New experience",
         "empty_title": "No experiences yet",
@@ -8393,9 +8727,9 @@
         }
       },
       "request_review": {
-        "title": "Ask a customer for a review",
-        "body": "Send the link in your WhatsApp chat with a customer, and she can leave a review.",
-        "hint": "Send it to every customer who bought, not only to the ones sure to praise you. That keeps reviews trustworthy.",
+        "title": "Ask customers for a review",
+        "body": "Send the link on WhatsApp to customers who bought from you, and they can leave a review.",
+        "hint": "Send it to everyone, not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
         "cta_copied": "Copied ✓",
         "guide_link": "How and when to ask →"
@@ -8532,6 +8866,7 @@
         "tabs": {
           "aria": "Order lists",
           "waiting": "Waiting",
+          "proposed": "Waiting for the customer",
           "confirmed": "Confirmed",
           "today": "Today",
           "done": "Done"
@@ -9048,6 +9383,10 @@
         "push_toggle": "Notify me about a new order, even when the site is closed. Works only on this device.",
         "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
         "push_save_error": "Could not save the setting. Try again.",
+        "waiting": {
+          "answer_by": "Answer by {when}",
+          "show_all": "All waiting orders ({count})"
+        },
         "bulk": {
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",
@@ -9113,7 +9452,6 @@
       },
       "search": {
         "label": "What would you like to do?",
-        "placeholder": "For example: group buy, hours, reviews",
         "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
         "none": "We didn't find a tool like that.",
         "ask": "Ask the assistant",
@@ -9134,7 +9472,7 @@
           "categories": "category categories type",
           "owner-story": "story about us behind the business reservist",
           "tags": "vegan gluten free vegetarian organic tags",
-          "contact-channels": "phone whatsapp instagram facebook website email contact button table booking reservation",
+          "contact-channels": "phone whatsapp instagram facebook tiktok website email contact button table booking reservation",
           "questions": "faq questions answers",
           "payment-info": "payment bit paybox transfer cash card",
           "license": "license kashrut certificate",
@@ -9178,7 +9516,7 @@
         "where": "Shown on the main photo of your business page",
         "input_label": "Video link",
         "replace_label": "Link to a different video",
-        "hint": "A link to one video on YouTube, Instagram or Facebook. A YouTube video plays inside the page; Instagram and Facebook open there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here. Up to 90 seconds works best.",
+        "hint": "From YouTube, Instagram or Facebook. Up to a minute and a half is best.",
         "submit": "Send for approval",
         "remove": "Remove the video",
         "live_label": "On your page now",
@@ -9195,7 +9533,8 @@
         "remove_confirm_live": "The video will come off the page, and a new one will need approval again.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
-        "remove_cancel": "Cancel"
+        "remove_cancel": "Cancel",
+        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here."
       }
     },
     "page_preview": {
@@ -9203,18 +9542,6 @@
     }
   },
   "sweep_tail": {
-    "messages": {
-      "meta_title": "Messages",
-      "meta_description": "Every business on Mehamakor chooses how you reach it: WhatsApp, phone, or another channel that suits them.",
-      "heading": "How communication works on Mehamakor",
-      "intro": "There's no internal chat in the app. We believe in a direct connection between buyer and business. On every business card you'll find a direct-contact button (WhatsApp, phone, or another channel the business chose) that connects you directly to the business owner.",
-      "why_heading": "Why this way?",
-      "why_item_no_middlemen": "✓ You know exactly who you're buying from: you talk with the person who grew / prepared / baked it",
-      "why_item_direct_terms": "✓ Agree on price, delivery, and availability personally",
-      "why_item_trust": "✓ Build trust with the business",
-      "cta_map": "Discover businesses on the map",
-      "cta_favorites": "My favorites"
-    },
     "followers": {
       "back_link": "Back to dashboard",
       "heading": "Saved you to favorites",
@@ -9260,7 +9587,9 @@
       "whatsapp_verify_description": "We'll send a 6-digit code to this number on WhatsApp. Once verified, updates from the businesses you saved will be sent there. You can stop any time by replying \"STOP\"."
     },
     "layout": {
-      "skip_to_main": "Skip to content"
+      "skip_to_main": "Skip to content",
+      "old_browser_title": "The site doesn't work on this device",
+      "old_browser_body": "Your device or browser version is too old, so ordering, the map and sign-up won't work here. Update your device and browser. If there is no update, open the site on another device."
     },
     "event_new": {
       "heading": "Publish a new event",
@@ -9269,8 +9598,7 @@
       "field_description_placeholder": "What the event is, what will happen, who it's for…",
       "field_category_label": "Category",
       "field_date_label": "Date",
-      "field_time_label": "Time",
-      "field_end_time_label": "End time (optional)",
+      "field_end_time_label": "End time",
       "error_end_time_after_start": "The end time must be after the start time",
       "field_time_hint": "Optional. If blank, only the date is shown",
       "saved_location_legend": "Event location",
@@ -9303,10 +9631,8 @@
       "pending_success_hint": "The event will be shown to the public once the business is approved",
       "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
-      "subtitle": "An open day, a market stall, a harvest or a launch: what happens once",
-      "info_paragraph": "An event is something that happens once, on a specific date: an open day, a market stall, a seasonal harvest or a launch. It appears on the events page and on your business page. A regular activity people sign up for, like a workshop or a tour, belongs under experiences.",
       "field_title_placeholder": "For example: an open day at the dairy",
-      "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring. For example: an open day at the dairy, tastings of every cheese and a look at the barn.",
+      "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring.",
       "field_city_placeholder": "Search a city…",
       "field_location_simple_placeholder": "At our farm / full address",
       "field_max_participants_label_full": "Max participants",
@@ -9314,7 +9640,10 @@
       "saving": "Saving…",
       "field_category_placeholder": "Choose a category",
       "error_city_required": "A city is required",
-      "error_category_required": "A category is required"
+      "error_category_required": "A category is required",
+      "intro": "An open day, a market stall, a harvest or a launch. For a workshop or a tour, <link>submit an experience</link>.",
+      "saved_location_placeholder": "Choose a location",
+      "error_place_required": "A location is required"
     }
   },
   "settings": {
@@ -9493,9 +9822,10 @@
       "toast_added": "Product added",
       "toast_updated": "Product updated",
       "toast_deleted": "Product deleted",
+      "toast_deleted_undo": "Undo",
       "delete_confirm": {
         "title": "Delete \"{name}\"?",
-        "body": "This action cannot be undone.",
+        "body": "You’ll have a few seconds to undo it. After that the product can’t be brought back.",
         "confirm": "Delete",
         "cancel": "Cancel"
       },
@@ -9709,6 +10039,9 @@
         "address_placeholder": "e.g. 12 Ha'atzmaut St",
         "address_confirmed": "Location found: {location}",
         "address_unresolved": "We couldn't find this address. You can save it as is, or enter the exact location yourself below. Surprise bags need an exact location.",
+        "address_unresolved_map": "We couldn't find this address. You can save it as is, or mark the spot on the map. Surprise bags need an exact location.",
+        "address_pin_adjusted": "Location adjusted manually on the map",
+        "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
         "place_hint_exact": "The business page shows the town, and the map pin sits at the exact location. A surprise bag also shows the full address, so customers know where to come.",
         "place_hint_approximate": "The business page shows the town, and the map pin shows the area only. The full address is not shown.",
         "lat_label": "Latitude",
@@ -9774,9 +10107,9 @@
       "password": {
         "oauth_tabpanel_aria": "Change password",
         "oauth_heading": "Password",
-        "oauth_body": "Your account is signed in via OAuth, so no separate password needed.",
+        "oauth_body": "You sign in with your {provider} account, so there is no separate password here.",
         "heading": "Change password",
-        "forgot_link": "Forgot your current password?",
+        "forgot_link": "Forgot your password?",
         "current_label": "Current password",
         "eye_hide_current": "Hide current password",
         "eye_show_current": "Show current password",
@@ -9805,9 +10138,9 @@
         "empty_link": "How do I connect an AI assistant?"
       },
       "logout_all": {
-        "heading": "Log out of all devices",
-        "body": "Revokes all active sessions and reissues the token, including the current device.",
-        "confirm_prompt": "Confirm logging out of all devices?",
+        "heading": "Log out of all other devices",
+        "body": "You will be signed out on every other device, and AI assistants you connected will be disconnected. On this one you stay signed in.",
+        "confirm_prompt": "Log out of all other devices?",
         "confirm_submit": "Yes, log out",
         "confirm_submitting": "Logging out…"
       },
@@ -9821,7 +10154,7 @@
         "business_warning": "Deleting your account also deletes {name}: the page, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The page address will not be reused. This cannot be undone.",
         "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your page stays up, marked as on break, and is hidden from search until you return.",
         "pause_cta": "Go on break",
-        "admin_blocked": "A system admin account can't be deleted from here. Another admin must first remove its admin permission.",
+        "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
         "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
       }
@@ -9954,6 +10287,7 @@
       "close_aria": "Close filters",
       "group_diet": "Diet",
       "group_cuisine": "Cuisine style",
+      "info_aria": "About {label}",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
       "group_when": "When?",
@@ -10481,8 +10815,8 @@
         "cancel_three_hours": "3 hours before pickup",
         "cancel_six_hours": "6 hours before pickup",
         "cancel_twelve_hours": "12 hours before pickup",
-        "worth": "Bag worth (₪)",
-        "worth_help": "What the bag would cost at full price. Optional. When it is above the price, buyers see it struck through beside the price.",
+        "worth": "Bag worth (₪, optional)",
+        "worth_help": "What the bag would cost at full price. When it is above the price, buyers see it struck through beside the price.",
         "point": "Pickup point",
         "from_hour": "Pickup start, hour",
         "from_minute": "Pickup start, minutes",
@@ -10677,9 +11011,9 @@
       "setup_link": "Publish like this every week",
       "edit_link": "Weekly schedule",
       "know_title": "Good to know",
-      "know_auto": "With a routine, the bag goes up on its own, a day ahead. No need to log in and publish.",
-      "know_auto_many": "Each pickup point with a routine publishes on its own from it, a day ahead. No need to publish at every branch.",
-      "know_skip": "On a day with no surplus, skip it in one tap: «Skip tomorrow» on the bags tab, or a day in the upcoming list here. If someone already reserved, we ask first.",
+      "know_auto": "With a routine, the bag goes up on its own, the day before pickup. No need to log in and publish.",
+      "know_auto_many": "Each pickup point with a routine publishes on its own from it, the day before pickup. No need to publish at every branch.",
+      "know_skip": "On a day with no surplus, skip it in one tap: «Skip tomorrow» on the bags tab, or a day in the upcoming list here. If customers already reserved a bag, we ask you to confirm first.",
       "copy_all": "Copy this routine to the other points",
       "copy_save_first": "There are unsaved changes here. Save the routine, then copy it.",
       "copy_ask": "This replaces the routine you already set at: {places}.",
@@ -10863,18 +11197,20 @@
     "instagram_placeholder": "your_business",
     "field_website": "Your own website (outside Mehamakor)",
     "website_placeholder": "https://example.co.il",
-    "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+    "website_helper": "No website? Leave it empty.",
     "field_whatsapp_group": "WhatsApp updates",
-    "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
+    "whatsapp_group_helper": "A channel is better than a group: in a channel, customers don't see each other's numbers.",
     "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
     "field_email": "Email",
     "email_placeholder": "hello@example.co.il",
     "field_facebook": "Facebook (link)",
     "facebook_placeholder": "https://facebook.com/hasade",
+    "field_tiktok": "TikTok (username or link)",
+    "tiktok_placeholder": "@hasade",
     "field_external_order": "Your online shop or order form (link)",
     "field_reservation": "Table booking (link)",
     "reservation_placeholder": "https://ontopo.com/…",
-    "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
+    "reservation_helper": "Your table-booking link on Ontopo, Tabit or another system"
   },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
@@ -10904,7 +11240,9 @@
       "external_needs_url": "Add a sign-up link",
       "invalid_url": "That address is not valid. Start with https://",
       "none": "No sign-up",
-      "none_hint": "Visitors come without signing up, and the event page shows no sign-up button."
+      "none_hint": "Visitors come without signing up, and the event page shows no sign-up button.",
+      "site_form_short": "You get an email for every sign-up",
+      "none_short": "Visitors come without signing up"
     },
     "list": {
       "summary": "Signed up on the site ({count})",
@@ -11070,7 +11408,7 @@
     "care": "Care & home"
   },
   "categories_page": {
-    "meta_description": "Every local food category on Mehamakor, by department, and how many businesses each one has.",
+    "meta_description": "Every local food category on Mehamakor, and how many businesses each one has.",
     "count": "{count, plural, one {1 business} other {# businesses}}",
     "empty": "No category has businesses yet."
   },
@@ -11244,8 +11582,8 @@
         "label": "An \"Ask about this product\" button on every product, on the channel you chose"
       },
       "faq_answers": {
-        "label": "Ready answers to common questions, plus up to 5 of your own",
-        "tip": "Questions like \"Do you deliver?\" or \"Is it kosher?\" are answered on the page from the details you filled in. You can add up to 5 questions and answers of your own."
+        "label": "Up to 10 questions and answers of your own on your page",
+        "tip": "Delivery and payment questions are answered on their own, from your business details. You answer the rest, such as how far ahead to order. The site's chat assistant answers from what you write too."
       },
       "delivery_areas": {
         "label": "Delivery areas with a minimum, a cost and a day"
@@ -11406,7 +11744,8 @@
         "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"
       }
     },
-    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see all its tools.",
+    "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
+    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see its tools.",
     "note_line": "Most of the tools do not need switching on. You fill in the details, and they work by themselves."
   },
   "owner_invite": {
@@ -11445,11 +11784,19 @@
     "group_buys": "Want to know when a group opens? Save a business and turn on group-buy alerts.",
     "cta": "Browse businesses"
   },
+  "empty_pages": {
+    "order_heading": "Order right here on the site",
+    "visit_heading": "Places to visit in the meantime",
+    "visit_more_heading": "More places to visit",
+    "visit_note": "You can come and buy. Check opening hours before you go.",
+    "all": "All businesses",
+    "all_order": "All businesses that take orders on the site"
+  },
   "pricing": {
     "link_full": "See the full price list",
     "preview": {
-      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
-      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+      "launch": "The page is free. There are also extra tools, like orders through Mehamakor. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The page is free, with no time limit. You pay only for paid orders that come through Mehamakor, and only for a month in which they add up to ₪{threshold} or more."
     },
     "link_short": "Price list",
     "link_footer": "Price list",
@@ -11458,34 +11805,34 @@
       "h1": "Your page is free, with no time limit",
       "lead": "No credit card and no commitment. Customers who reach you on WhatsApp, by phone or by email cost you nothing.",
       "launch_title": "Now, during the launch: everything is free",
-      "launch_body": "Your page and every tool, including orders and sign-ups through the site. No commission.",
+      "launch_body": "Your page and every tool, including orders and sign-ups through Mehamakor. No commission.",
       "free_title": "Free",
       "free_lead": "For every approved business, with no time limit:",
       "free_item_page": "Your page: story, photos, products and prices, hours, reviews and contact details",
       "free_item_found": "A place on the map and in search",
       "free_item_verified": "Licence verification and its badge",
-      "results_title": "After the launch: if you choose orders through the site",
-      "results_lead": "A business whose paid bookings through the site reach ₪{threshold} in a month chooses how to continue:",
+      "results_title": "After the launch: what you pay for",
+      "results_lead": "At the end of each month we add up your paid orders through Mehamakor. Less than ₪{threshold}: no commission. ₪{threshold} or more: a commission, by the track you choose. Orders on WhatsApp, by phone or on your own website are not counted.",
       "sub_title": "Reduced-commission subscription",
       "sub_price": "₪{monthly} a month",
-      "sub_note": "Or ₪{yearly} a year. A fixed amount, even in a month with no bookings.",
+      "sub_note": "Or ₪{yearly} a year. You pay in a month without orders too.",
       "sub_fee": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%, and ₪{subBagFee} a surprise bag instead of ₪{bagFee}.",
       "sub_fee_no_rescue": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%.",
       "fee_title": "No subscription",
-      "fee_price": "A commission per booking",
+      "fee_price": "A {percent}% commission",
       "fee_item_booking": "{percent}% of a paid registration to an event, experience or workshop",
       "fee_item_group": "{percent}% of an order in a group buy that closed",
       "fee_item_order": "{percent}% of a product order handed to the customer, not counting the delivery fee",
       "fee_item_bag": "₪{bagFee} per surprise bag collected",
       "fee_item_free": "Free registration: no commission",
       "counted_title": "What counts as a booking",
-      "counted_body": "A registration that was not cancelled, an order in a group buy that closed, a product order that was handed over, and a surprise bag that was collected. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
-      "counted_body_no_rescue": "A registration that was not cancelled, an order in a group buy that closed, and a product order that was handed over. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
+      "counted_body": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed, a product order that was handed over and a surprise bag that was collected. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
+      "counted_body_no_rescue": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed and a product order that was handed over. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your page, free: you cannot open a new paid sign-up or group buy, and bookings already made go ahead as usual.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose moves to “Just the page”: the page and product orders go on, and you cannot open a new paid sign-up or group buy.",
       "early_title": "If you join during the launch period",
-      "early_body": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
-      "early_body_no_rescue": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body_no_rescue": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "dispute_title": "If a booking that did not happen was counted",
       "dispute_body": "Before each charge we send a summary of the bookings. You have {disputeDays} days from receiving it to write to us, and we do not charge for that booking until we have checked.",
       "change_title": "If the price list changes",
@@ -11495,8 +11842,8 @@
       "cancel_title": "Cancelling a subscription",
       "cancel_body": "You can cancel at any time. A monthly subscription stays active until the end of the paid month. On a yearly one we refund the share of the full months that remain.",
       "unpaid_title": "If a charge is not paid",
-      "unpaid_body": "We send a reminder. If it is still unpaid, you cannot open a new paid sign-up or group buy until it is settled. Your page stays on the site.",
-      "compare_body": "Delivery apps take tens of percent of every order. Here, enquiries to you are free, and the commission applies only to a booking recorded in the site's tools.",
+      "unpaid_body": "We send a reminder, and you have {unpaidDays} days to pay. If you have not paid, you cannot open a new paid sign-up or group buy until you do. Your page and product orders go on.",
+      "compare_body": "Delivery apps take tens of percent of every order. Here, enquiries to you are free, and the commission applies only to a booking recorded in Mehamakor's tools.",
       "vat": "Prices include VAT, if it applies.",
       "money_title": "Your customers' money",
       "money_body": "Goes straight to you. Mehamakor does not charge your customers and does not hold your money.",
@@ -11507,20 +11854,25 @@
       "back_link": "Back to the join page",
       "or": "or",
       "sub_fit": "A fit for a business with many paid bookings.",
-      "sub_example": "The subscription pays off in any month your commissions without it would reach ₪{breakEvenFees} or more.",
+      "sub_example": "For product orders and sign-ups, the subscription pays off from ₪{breakEven} a month. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
-      "fee_note": "In a month when your paid orders through the site reach ₪{threshold}, you pay a fee on that month's orders. In other months you pay nothing.",
+      "fee_note": "In a month with less than ₪{threshold} there is no commission. From that amount up, the commission is on all of the month's orders. For example: on ₪{monthBelow} you pay nothing, and on ₪{monthAbove} you pay ₪{monthAboveFee}.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
       "steps_label": "How it works",
-      "step2_title": "Orders through the site: only if you want them",
-      "step2_body": "You can take paid orders and sign-ups through the site, or keep just the page. Your choice.",
+      "step2_title": "Orders on our site: only if you want them",
+      "step2_body": "You can take paid orders and sign-ups through Mehamakor, or keep just the page. Your choice.",
       "step3_title": "A commission only after written notice",
-      "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
+      "step3_body": "A commission applies only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days ahead.",
       "stay_title": "Just the page",
-      "stay_price": "Free",
-      "stay_body": "Your page stays on the site, for free. You cannot open a new paid sign-up or group buy, orders already placed go ahead as usual, and customers keep contacting you directly.",
+      "stay_price": "No fixed payment",
+      "stay_body": "Your page stays on the site for free, and customers keep ordering products on it and contacting you directly. You cannot open a new paid sign-up or group buy. Orders already placed go ahead as usual.",
+      "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through Mehamakor add up to ₪{threshold} or more. Prefer no commission on product orders? You can turn them off at any time, and your page stays.",
+      "sub_more": "When the subscription pays off",
+      "fee_more": "What the commission applies to",
+      "stay_more": "What continues and what closes",
+      "notes_title": "Questions about payment",
       "cta": "Open a page"
     }
   },
@@ -11546,7 +11898,7 @@
     "customer_2_alt": "The order button at the bottom of the screen, with the number of items and the total",
     "customer_3": "Picks a time you opened, pickup or delivery, and sends",
     "customer_3_alt": "The order form: products, when, name and phone",
-    "customer_3_after": "Before sending, the customer confirms their phone with a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
+    "customer_3_after": "The customer's phone is confirmed by a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
     "owner_title": "What you get",
     "owner_wa_label": "When an order waits for approval: a WhatsApp message, and an email",
     "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 3\nTotal to pay: ₪92\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
@@ -11739,7 +12091,7 @@
   },
   "account_deleted": {
     "heading": "Account deleted",
-    "body": "Your account has been deleted, along with your profile, favorites and the reviews you wrote. A confirmation email is on its way."
+    "body": "Your profile, favorites and the reviews you wrote were deleted too. A confirmation email is on its way."
   },
   "page_freshness": {
     "meta_title": "Page check",
@@ -11764,6 +12116,7 @@
     "sending": "Sending…",
     "resend_in": "You can resend a code in {seconds}s",
     "code_label": "Verification code",
+    "code_missing": "Enter the 6 digits of the code",
     "code_placeholder": "6-digit code",
     "confirm_cta": "Verify",
     "confirming": "Verifying…",
@@ -11996,9 +12349,10 @@
       "cancelled_by_business": "Cancelled by the business"
     },
     "guest_link": {
-      "title": "Ordered without signing in?",
-      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders sent from that number without signing in will show up here too, and WhatsApp updates you asked businesses for will go to it. Reply STOP at any time to stop them.",
-      "add_phone_description": "Add the WhatsApp number you ordered from and we will send it a code. Once it is verified, those orders will show up here.",
+      "title": "Missing an order you sent?",
+      "open": "Verify phone",
+      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders from the last 30 days sent from that number without signing in will show up here too, and WhatsApp updates you asked businesses for will go to it. Reply STOP at any time to stop them.",
+      "add_phone_description": "If you ordered without signing in, add the WhatsApp number you ordered from and we will send it a code. Once it is verified, orders from the last 30 days will show up here.",
       "phone_label": "WhatsApp number",
       "save": "Save number",
       "save_error": "We could not save the number. Please try again."
@@ -12248,12 +12602,36 @@
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor inside {assistants}",
     "install": {
-      "title": "One-click install",
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it.",
-      "open": "Open in <ui>{name}</ui>",
-      "chat_note": "The address is copied. On the screen that opens, select Add and paste it."
+      "open": "Open in <ui>{name}</ui>"
+    },
+    "goals": {
+      "title": "What do you want to do?",
+      "search": "Search",
+      "order": "Order",
+      "manage": "Run a business"
+    },
+    "other_app": "Other",
+    "manage": {
+      "all": "Everything it can do",
+      "orders": {
+        "title": "Orders",
+        "body": "confirm or decline them, change times, and switch ordering on the site on or off"
+      },
+      "products": {
+        "title": "Products",
+        "body": "update price and stock, add a product"
+      },
+      "page": {
+        "title": "Business page",
+        "body": "hours, vacation, payment and delivery"
+      },
+      "activity": {
+        "title": "Activity",
+        "body": "events, surprise bags, recipes, reviews and how many people visited the page"
+      }
     },
     "sections": {
       "about": {
@@ -12262,42 +12640,19 @@
       },
       "examples": {
         "title": "What you can ask",
-        "item_1": "“Where can I buy goat cheese near Haifa?”",
-        "item_2": "“Is there a surprise bag in Tel Aviv today?”",
-        "item_3": "“What can I order from a bakery for Friday, and how much will it cost?”"
-      },
-      "tools": {
-        "title": "What you can search",
-        "intro": "On the public connection, with no sign-in, the assistant can search:",
-        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
-        "item_get_business": "Everything about one business: hours, delivery, contact and products",
-        "item_list_categories": "Every kind of food on the site",
-        "item_search_events": "Upcoming events: markets, picking days and tastings",
-        "item_search_experiences": "Workshops and experiences at businesses",
-        "item_search_group_buys": "Group buys you can still join",
-        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
-        "item_search_recipes": "Recipes from the businesses",
-        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
-        "item_quote_order": "What an order will cost, before you send it"
-      },
-      "connect": {
-        "title": "How to connect",
-        "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
-        "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
-        "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
-        "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
-      },
-      "data": {
-        "title": "What it shows, and what it doesn't",
-        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "item_1": "Where can I buy goat cheese near Haifa?",
+        "item_2": "Is there a surprise bag in Tel Aviv today?",
+        "item_3": "What can I order from a bakery for Friday, and how much will it cost?",
+        "no_login": "No sign-up and no login."
       },
       "customers": {
         "title": "For customers: order through your assistant",
-        "body": "With a separate connection to your Mehamakor account you can also order from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
+        "body": "In a conversation, order from businesses that take orders on the site, check the status of an order, cancel it, or accept a change the business proposed.",
+        "confirm": "The assistant shows the order and the price, and sends it only after you approve.",
+        "phone": "You need an account with a verified phone number."
       },
       "business": {
         "title": "For businesses: manage your page from Claude or ChatGPT",
-        "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
         "item_orders": "see new orders, and confirm or decline them",
         "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
         "item_products": "update a product's price, description, ingredients, allergens or stock, or delete it",
@@ -12311,17 +12666,44 @@
         "item_recipes": "add, edit or delete recipes",
         "item_reviews": "read reviews and reply to them",
         "item_stats": "see how many people visited your page, and how many tapped to contact you, for example on WhatsApp or by phone",
-        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product or a recipe is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
-        "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when it deletes something.",
+        "limits": "It cannot change your business name, address or photos. You can disconnect it any time in your account settings."
       },
-      "contact": {
-        "title": "Questions and problems",
-        "body": "A question, or something in the connection not working? <link>Write to us on the contact page</link>."
+      "connect": {
+        "title": "How to connect",
+        "copy": "Copy the address:",
+        "item_claude": "Select <ui>Add custom connector</ui> and paste it. The screen didn't open? It is in Settings, under <ui>Connectors</ui>.",
+        "item_chatgpt_settings": "In Settings, open <ui>Apps & Connectors</ui> and turn on <ui>Developer mode</ui>.",
+        "item_chatgpt": "Create a new connector and paste it.",
+        "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
+        "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
+        "sign_in": "Sign in with your Mehamakor account and approve."
+      },
+      "tools": {
+        "title": "What you can search",
+        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
+        "item_get_business": "Everything about one business: hours, delivery, contact and products",
+        "item_list_categories": "Every kind of food on the site",
+        "item_search_events": "Upcoming events: markets, picking days and tastings",
+        "item_search_experiences": "Workshops and experiences at businesses",
+        "item_search_group_buys": "Group buys you can still join",
+        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
+        "item_search_recipes": "Recipes from the businesses",
+        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
+        "item_quote_order": "What an order will cost, before you send it"
+      },
+      "data": {
+        "title": "What the assistant sees, and what it doesn't",
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account. The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "technical": {
         "title": "Technical details",
         "body": "The public connection is a Streamable HTTP server, with no login and no API key.",
         "limits": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "contact": {
+        "title": "Questions and problems",
+        "body": "<link>Something not working? Write to us</link>"
       }
     }
   },
@@ -12364,7 +12746,7 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "Up to 12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "Up to 13 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
     "link": {
       "label": "You can paste the link to your website here",
@@ -12417,9 +12799,11 @@
         "title": "What kind of business do you have?",
         "a": {
           "bakery": "Bakery or pastry",
-          "dairy": "Cheese, farm or dairy",
+          "dairy": "Cheese and dairy products",
           "cooking": "Cooking, catering or ready meals",
           "produce": "Vegetables, fruit, oil or honey",
+          "shop": "Shop or deli",
+          "workshop": "Food workshops and experiences",
           "other": "Something else"
         }
       },
@@ -12429,6 +12813,7 @@
           "yes_reviews": "Yes, with reviews",
           "yes_no_reviews": "Yes, but no reviews",
           "unsure": "Not sure",
+          "no_place": "We have no fixed place customers come to",
           "no": "No"
         }
       },
@@ -12441,15 +12826,16 @@
         }
       },
       "details": {
-        "title": "Are your name, phone, address and hours the same on Google, Instagram and everywhere else?",
+        "title": "Are your name, phone and other details the same on Google, Instagram and everywhere else?",
         "a": {
           "yes": "Yes, everywhere",
           "unsure": "We haven't checked",
-          "no": "No, they differ"
+          "no": "No, they differ",
+          "one_place": "We're only in one place, or not online yet"
         }
       },
       "ai": {
-        "title": "If someone asks ChatGPT “{example}”, does your business show up?",
+        "title": "If someone asks ChatGPT where to buy what you sell, for example “{example}”, does your business show up in the answer?",
         "a": {
           "yes": "Yes",
           "unknown": "I don't know, never checked",
@@ -12459,32 +12845,42 @@
           "bakery": "where is a good bakery near me",
           "dairy": "where can I buy farm cheese near me",
           "cooking": "who makes ready Shabbat meals near me",
-          "produce": "where can I buy vegetables straight from the farmer near me",
+          "produce": "where can I buy vegetables, honey or olive oil straight from the grower",
+          "shop": "where is a good deli near me",
+          "workshop": "where is a cooking workshop near me",
           "other": "where can I buy local food near me"
         }
       },
       "products": {
-        "title": "Are your products listed anywhere online?",
+        "title": "Can people see online what you sell, products or workshops?",
         "a": {
-          "with_prices": "Yes, with prices",
+          "with_prices": "Yes, with exact or starting prices",
           "no_prices": "Yes, but without prices",
           "no": "No"
         }
       },
       "ordering": {
-        "title": "How do people order from you today?",
+        "title": "How do people usually order or sign up with you?",
         "a": {
           "online": "A form or a website",
-          "whatsapp": "WhatsApp messages",
+          "whatsapp": "By message, on WhatsApp or Instagram",
           "phone": "A phone call",
-          "none": "No advance orders"
+          "none": "No advance orders or sign-up"
         }
       },
       "hours": {
-        "title": "Are your hours, pickup days and delivery areas written in one easy-to-find place?",
+        "title": "Is there one place online that says when and how to buy from you: hours, dates, pickup, delivery or by appointment?",
         "a": {
           "yes": "Yes",
           "partly": "Some of them",
+          "no": "No"
+        }
+      },
+      "faq": {
+        "title": "Are answers to questions that repeat, like allergens or orders for an event, written where everyone can see them?",
+        "a": {
+          "yes": "Yes",
+          "partly": "Only to some of them",
           "no": "No"
         }
       },
@@ -12528,6 +12924,7 @@
       "out_of": "out of 100",
       "band": {
         "strong": "Your presence is strong. A few small things are left.",
+        "strong_full": "Your presence is very strong.",
         "partial": "A good base, but customers still miss you.",
         "weak": "A few important things are missing, so customers may miss you."
       },
@@ -12556,20 +12953,63 @@
         }
       },
       "gaps_heading": "What is missing, and what Mehamakor fills in",
+      "gaps_heading_first": "What to complete first",
+      "gaps_more": "{count, plural, one {Show one more} two {Show 2 more} other {Show # more}}",
+      "gaps_less": "Show only the first three",
       "missing_label": "Missing",
+      "unchecked_label": "Not checked yet",
       "fill_label": "On Mehamakor",
       "gap": {
-        "maps": "Customers can't find you on maps, or see no reviews",
-        "website": "No single page with everything customers need to know",
-        "details": "When your details differ from place to place, customers don't know which is right",
-        "ai": "AI assistants can't tell people about you",
-        "products": "Customers can't see what you sell and for how much",
-        "ordering": "No clear way to order from you in advance",
-        "hours": "Customers don't know when and how they get their order",
-        "photos": "Without photos it's hard to tell what you sell, so customers move on to another business",
-        "reviews": "Not enough reviews to help new customers decide",
-        "replies": "Reviews with no reply look like nobody is listening",
-        "mentions": "Without enough mentions of you outside the site, AI is less sure about recommending you"
+        "maps": {
+          "yes_no_reviews": "You are on Google Maps, but with no reviews there to help customers decide",
+          "unsure": "You have not checked yet whether you show up on Google Maps",
+          "no": "Customers do not find you on Google Maps"
+        },
+        "website": {
+          "social_only": "You have a social page, but no one place that holds all the details",
+          "no": "No single page with everything customers need to know"
+        },
+        "details": {
+          "unsure": "You have not checked yet whether your details match everywhere",
+          "no": "When your details differ from place to place, customers don't know which is right"
+        },
+        "ai": {
+          "unknown": "You have not checked yet whether ChatGPT mentions you",
+          "no": "AI assistants can't tell people about you"
+        },
+        "products": {
+          "no_prices": "Customers see what you sell, but not for how much",
+          "no": "Customers can't see what you sell and for how much"
+        },
+        "ordering": {
+          "whatsapp": "Every order waits until you answer the message",
+          "phone": "To order, a customer has to call and catch you free",
+          "none": "No clear way to order from you in advance"
+        },
+        "hours": {
+          "partly": "Only part of when and how to buy from you is written online",
+          "no": "Customers don't know when and how to buy from you"
+        },
+        "faq": {
+          "partly": "Some repeat questions still have no written answer, so customers have to ask you",
+          "no": "Customers have to ask you and wait for an answer, even about things everyone asks"
+        },
+        "photos": {
+          "few": "More photos would help customers see what you sell",
+          "none": "Without photos it's hard to tell what you sell, so customers move on to another business"
+        },
+        "reviews": {
+          "few": "You have a few reviews, and some more would help new customers decide",
+          "almost_none": "Not enough reviews to help new customers decide"
+        },
+        "replies": {
+          "sometimes": "Some reviews are left without an answer",
+          "never": "Reviews with no reply look like nobody is listening"
+        },
+        "mentions": {
+          "once_twice": "You were written about once or twice. More mentions help AI recommend you",
+          "none": "Without enough mentions of you outside the site, AI is less sure about recommending you"
+        }
       },
       "fill": {
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
@@ -12579,6 +13019,7 @@
         "products": "A product list with prices and photos. Upload a photo of your menu, or screenshots of your WhatsApp catalog, and get a ready list to check and publish",
         "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
+        "faq": "You write your own questions and answers on your page, and the site's chat assistant uses them to answer customers",
         "photos": "Photos of your business at the top of your Mehamakor page, and a photo for each product",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
@@ -12592,7 +13033,8 @@
         "ai": "You show up in AI answers",
         "products": "Your products and prices are online",
         "ordering": "People can order from you online",
-        "hours": "Hours and delivery are in one place",
+        "hours": "When and how to buy from you is written in one place",
+        "faq": "You wrote answers to the questions that repeat",
         "photos": "Your Google profile has photos",
         "reviews": "You have many reviews",
         "replies": "You reply to reviews",
@@ -12600,15 +13042,16 @@
       },
       "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
       "cta_heading": "You can fill in what is missing here",
+      "cta_heading_full": "Want a page on Mehamakor too?",
       "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
       "cta": "Open a free page",
-      "cta_orders": "How orders work",
       "share": "Send the result to myself on WhatsApp",
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "og": {
         "title": "My presence check score: {score} out of 100"
       },
-      "note": "The score comes only from your answers. We keep the score on this device only, to compare with your next check.",
+      "kept": "If you open a page from this device, your page's dashboard will mark what the check found missing.",
+      "note": "The score is based only on your answers. The result is kept only on this device.",
       "previous": "Last time you got {previous}, and now {score}.",
       "previous_same": "You got {score} last time too."
     }
@@ -12890,5 +13333,49 @@
     "dead_title": "The link to this list no longer works",
     "dead_body": "Ask the business to send you a new one.",
     "failed": "The list did not load. Try again in a moment."
+  },
+  "choice_disclosure": {
+    "change": "Change"
+  },
+  "help": {
+    "title": "How can we help?",
+    "search_label": "Search questions and guides",
+    "search_placeholder": "For example: delivery, cancel, orders",
+    "parts_aria": "Parts of this page",
+    "customers": "For customers",
+    "general": "General questions",
+    "groups": {
+      "money_value": "Prices",
+      "control": "Your customers and your page",
+      "trust": "Reviews and licence",
+      "time_effort": "Day-to-day work and orders",
+      "difference": "About Mehamakor"
+    },
+    "count": "{count, plural, =0 {No results} one {One result} other {{count} results}}",
+    "empty_title": "No answer found",
+    "empty_body": "Try another word, or write to us and we will answer.",
+    "ask": "Didn't find an answer? <link>Write to us</link>",
+    "words": {
+      "shoppers": {
+        "pay": "payment credit card money",
+        "pickup": "delivery pickup",
+        "who": "trust safe badge",
+        "my_area": "city"
+      },
+      "groupBuys": {
+        "cancel": "cancellation cancel"
+      },
+      "rescue": {
+        "cancel": "cancellation cancel"
+      },
+      "business": {
+        "cost": "price subscription fees payment",
+        "leave": "cancel delete remove leave",
+        "orders": "order",
+        "home": "private address",
+        "integrations": "import catalog integration sync",
+        "reviews": "reviews"
+      }
+    }
   }
 }

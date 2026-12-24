@@ -50,6 +50,11 @@ describe("buildJsonLd — sameAs and foundingDate", () => {
     expect(b.sameAs).toEqual(["https://facebook.com/farm"]);
   });
 
+  it("a TikTok page joins sameAs", () => {
+    const tiktok = "https://www.tiktok.com/@farm_galil";
+    expect(business({ ...base, tiktok }).sameAs).toEqual([tiktok]);
+  });
+
   it("instagram only → sameAs carries just it", () => {
     expect(business({ ...base, instagram: "farm_galil" }).sameAs).toEqual(["https://instagram.com/farm_galil"]);
   });

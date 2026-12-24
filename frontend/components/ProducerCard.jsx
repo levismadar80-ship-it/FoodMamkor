@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -30,6 +30,7 @@ import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/produc
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
+import { useCardPrefetch } from "@/lib/use-card-prefetch";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
@@ -45,12 +46,14 @@ import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
+import { PHOTO_FLIGHT_CLASS, usePhotoFlight } from "@/lib/use-photo-flight";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { producerCardTagline } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {object} props
@@ -138,6 +141,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
@@ -243,8 +247,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
   // MEH-4613: the search that showed this card, read back by contact-tracking
   // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
-  // MEH-4088 (21/12): prefetch on touch, hover or focus, not on sight. Since
-  // the home hero shrank, the first cards sit in the first screen, and Next's
+  // MEH-4088 (21/12): nothing is fetched on sight; when a page is fetched
+  // ahead of the tap is lib/use-card-prefetch.js. Since the home hero shrank,
+  // the first cards sit in the first screen, and Next's
   // viewport prefetch loaded the business page's own JS (~85 KB gzip) and its
   // RSC for each one on every home load (the same trade as the site chrome,
   // MEH-2850 / MEH-3628, and the home map link, MEH-3748).
@@ -378,14 +383,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
-  // REUSES: lib/use-intent-prefetch.js — the same three events. This router
+  // REUSES: lib/use-card-prefetch.js. This router
   // is next/navigation's, which adds no locale, so the path carries it the
   // way the i18n Link does (prefix only off the default locale, "as-needed"):
   // /en cards prefetch and open /en pages (MEH-4088 review). Next dedupes a
   // repeated prefetch.
   const localizedHref = locale === routing.defaultLocale ? producerHref : `/${locale}${producerHref}`;
-  const prefetchPage = () => router.prefetch(localizedHref);
-  const intent = { onPointerEnter: prefetchPage, onTouchStart: prefetchPage, onFocus: prefetchPage };
+  const { card, intent } = useCardPrefetch(router, localizedHref);
+
+  // The tapped card's photo moves into the business page's photo.
+  const flight = usePhotoFlight(producer.id);
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -399,8 +406,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
     <article
+      onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
       data-testid="producer-card"
+      {...card}
       className={[
         // Sapir 15/12: a flat white box on the cream page, with no border
         // line and no divider (components/ui/cardSurface.js owns the box).
@@ -425,6 +434,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               the 4:3 photo of a narrow card did not. At 200% text the pills
               covered the middle of the photo link (flows/71 E, MEH-3080).
               6rem is under the 4:3 height of every phone card at 100%. */}
+          <ViewTransition name={showsPhoto ? flight.name : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
           <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
             {imgPreview && (
               <Image
@@ -529,6 +539,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </div>
             )}
           </BusinessCardPhoto>
+          </ViewTransition>
         </Link>
 
         <CardHeart producer={producer} onCountChange={bumpFavCount} />
@@ -716,7 +727,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 items-baseline">
           <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
             {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
+            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
               {highlightQuery
                 ? highlightMatch(producer.name, highlightQuery)
                 : producer.name}
@@ -750,7 +761,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // One line, like every card line on Wolt and Airbnb (measured
           // 15/12): the lead text gives way with «…», and the place keeps
           // its room, so a city never drops to a line of its own.
-          <div className="flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
+          // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
+          // side by side takes a second line, so neither is cut (MEH-4467).
+          <div className={`flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""}`} data-testid="card-context">
+            <span className="flex min-w-0 max-w-full items-baseline">
             <span className="min-w-0 truncate">
             {mobileTagline && (
               <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
@@ -773,9 +787,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {producer.city && (mobileTagline || hasLocationText) && (
               <span aria-hidden="true" className={`shrink-0 ${hasLocationText ? "" : "sm:hidden"}`}>{"\u00a0·\u00a0"}</span>
             )}
+            </span>
             {producer.city && (
-              <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
-                <bdi>{producer.city}</bdi>
+              <span data-testid="card-place" className={`shrink-0 ${locale === "en" ? "max-w-full" : "max-w-[70%] truncate"}`}>
+                <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
             )}

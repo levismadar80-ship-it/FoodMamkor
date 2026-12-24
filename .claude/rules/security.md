@@ -14,7 +14,7 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
 ## Invariants
 
 - **JWT secret from env.** `JWT_SECRET_KEY` (or `SECRET_KEY`) is
-  **required** in production — a missing secret raises `RuntimeError` at
+  **required** in production — a missing or blank secret raises `RuntimeError` at
   boot (`_load_settings` in `config.py`), it does not fall back. Ephemeral
   in dev only (same function, the branch after the `RuntimeError`). HS256 (`algorithm` in `config.py`).
   **TTL: 15-minute access token** (`access_token_expire_minutes`), 14-day refresh

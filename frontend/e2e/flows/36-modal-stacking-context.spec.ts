@@ -72,6 +72,10 @@ async function centreOf(page: Page, selector: string) {
 }
 
 test.describe("MEH-2215 — login prompt is not trapped in a stacking context", () => {
+  // Tall enough for the tab bar of a business with a long header: at 727 it sat
+  // below the fold for one seeded business in six, where a hit test finds nothing.
+  test.use({ viewport: { width: 393, height: 960 } });
+
   test("guest tap on the gallery heart opens a modal that paints over Header AND tab bar", async ({
     page,
     request,

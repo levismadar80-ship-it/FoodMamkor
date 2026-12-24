@@ -87,18 +87,94 @@ if (pages.length === 0) {
 pages = [...new Set(pages)].slice(0, MAX_PAGES);
 
 // MEH-3816 follow-up: a changed state that no URL opens (a picked map card, an open
-// sheet) is captured from a `Screenshot state:` line: a route, then clicks,
-// e.g. `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3
-// lines; each is shot at both widths after its clicks. A step that fails is
-// recorded with its error, and the visual reviewer reports the state as not
-// captured. #6413's broken row lived in such a state; the CI shot of `/`
-// could never have shown it.
+// sheet) is captured from a `Screenshot state:` line: a route, then steps, e.g.
+// `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3 lines; each
+// is shot at both widths after its steps. A step that fails is recorded with its
+// error, and the visual reviewer reports the state as not captured. #6413's broken
+// row lived in such a state; the CI shot of `/` could never have shown it.
+//
+// The steps, in the order written:
+//   click <selector>
+//   fill <selector> with "<text>"   type into a field (MEH-4467). The shot is of
+//                                   the whole page, unless a later step aims it.
+//   type "<text>" into <selector>   the same, and the shot stays one screen
+//                                   (23/12: #7266's products row shows only for a
+//                                   town no button offers).
+//   drag <selector> by <x>,<y>      drag with the mouse, in pixels (MEH-2944)
+//   show <selector>                 scroll it to the middle of the shot
+//   answer <path> with <json>       GET <path> answers this when, and only when,
+//                                   the staging server says 404: a route this
+//                                   PR adds is not there before the merge. A
+//                                   route that exists keeps its real answer.
+// A state that types sends no write to the server: only the screen is captured.
+// A part that is none of these fails the state: a dropped `fill` would let the next
+// click run on an empty form and pass for the screen that was asked.
+//
+// Before the steps, a line can say two more things, and either may stand alone:
+//   as <field>=<true|false>   WHO is signed in, which no click reaches (#7386,
+//       23/12: a row drawn only for an unverified phone, and the demo customer's
+//       is verified). The answer of /auth/me is edited on its way in; nothing is
+//       written to staging. Only the fields below, so a line can never show a role
+//       or a permission the account does not have. A screen that reads the same fact
+//       from another answer (the owner dashboard reads /producers/me) still shows
+//       the real one. Anything else after `as` is an error on the shot.
+//   hold <api path>           keeps the page's own request to that path unanswered
+//       until the shot is taken, so a loading state can be photographed (MEH-3068).
+//       A path no request asked for is an error, never a shot of the loaded page
+//       passed off as the loading one.
+const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
+// Where the next step starts. `fill` alone does not count: «How to fill the form»
+// is the text of a link.
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|hold\s+/)|\s*$)`;
+const STEPS = [
+  [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
+  [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
+  [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
+  [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
+  [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
+  [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
+].map(([source, step]) => [new RegExp(source), step]);
+function parseSteps(text) {
+  const steps = [];
+  for (let rest = text.trim(); rest; ) {
+    const [match, step] = STEPS.map(([re, make]) => [rest.match(re), make]).find(([m]) => m) || [];
+    if (!match) return [...steps, { unread: rest }];
+    steps.push(step(match));
+    rest = rest.slice(match[0].length).trim();
+  }
+  return steps;
+}
+function stepText(s) {
+  if (s.fill) return `fill ${s.fill} with "${s.value}"`;
+  if (s.type) return `type "${s.value}" into ${s.type}`;
+  if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
+  if (s.answer) return `answer ${s.answer} with ${s.json}`;
+  if (s.show) return `show ${s.show}`;
+  return s.unread || `click ${s.click}`;
+}
+const AS = new RegExp(String.raw`^as\s+([a-z_]+)=(true|false)${NEXT}`);
+function parseState(route, text) {
+  let rest = text.trim();
+  let as = null;
+  if (/^as\b/i.test(rest)) {
+    const m = rest.match(AS);
+    const label = m ? m[0] : rest.split(/\s+(?:click|hold)\s+/)[0];
+    as = m && USER_STATE_FIELDS.includes(m[1])
+      ? { field: m[1], value: m[2] === "true", label: `as ${m[1]}=${m[2]}` }
+      : { label: label.slice(0, 80), error: `\`as\` takes one of ${USER_STATE_FIELDS.join(", ")} with =true or =false, then the steps` };
+    rest = rest.slice(label.length).trim();
+  }
+  const held = rest.match(/^hold\s+(\/\S+)\s*/);
+  if (held) rest = rest.slice(held[0].length);
+  return { route, as, hold: held ? held[1] : null, steps: parseSteps(rest) };
+}
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
-  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
+  .map((m) => parseState(m[1], m[2]))
+  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && (!st.hold || SAFE_PATH.test(st.hold)))
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
+  for (const st of states) console.log(`state ${st.route} ${JSON.stringify(st.steps)}`);
   console.log(pages.join("\n"));
   for (const u of unresolved) console.log(`unresolved ${u}`);
   process.exit(0);
@@ -209,6 +285,10 @@ async function loginOnce(context, account) {
   return session;
 }
 
+// The `as` of the state being shot now, and whether /auth/me was edited for it.
+let userState = null;
+let userStateSeen = false;
+
 const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.env.CHANGED_FILES || "");
 
 async function openPage(browser, contextOptions, account) {
@@ -240,9 +320,16 @@ async function openPage(browser, contextOptions, account) {
       const add = session.cookies
         .filter((c) => !have.includes(c.name + "=") && (c.name === FGP || route.request().url().includes(c.path)))
         .map((c) => `${c.name}=${c.value}`);
-      if (add.length === 0) return await route.continue();
+      const edit = new URL(route.request().url()).pathname === "/api/auth/me" ? userState : null;
+      if (add.length === 0 && !edit) return await route.continue();
       const cookie = [have, ...add].filter(Boolean).join("; ");
       const response = await route.fetch({ headers: { ...headers, cookie }, maxRedirects: 0 });
+      if (edit && response.ok()) {
+        const user = await response.json();
+        await route.fulfill({ response, json: { ...user, [edit.field]: edit.value } });
+        userStateSeen = true;
+        return undefined;
+      }
       return await route.fulfill({ response });
     } catch {
       return route.continue().catch(() => {});
@@ -275,35 +362,158 @@ async function loadBelowTheFold(page) {
   await page.waitForTimeout(400);
 }
 
+// Leaves the page's own fetches to `path` waiting. A prefetch (`_rsc`) of a page
+// with the same path is not one of them.
+async function holdRequests(page, path) {
+  const waiting = [];
+  let seen;
+  const asked = new Promise((resolve) => (seen = resolve));
+  const isHeld = (url) => url.pathname.includes(path) && !url.searchParams.has("_rsc");
+  const handler = (route) => {
+    if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+    waiting.push(route);
+    seen(true);
+  };
+  await page.route(isHeld, handler);
+  return {
+    asked: () => Promise.race([asked, page.waitForTimeout(10000).then(() => false)]),
+    async release() {
+      await page.unroute(isHeld, handler);
+      await Promise.all(waiting.map((route) => route.fallback().catch(() => {})));
+    },
+  };
+}
+
+async function runStep(page, step) {
+  if (step.answer) {
+    JSON.parse(step.json); // bad JSON fails the step here, not inside the page
+    await page.route((url) => url.pathname === step.answer, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (response.status() !== 404) return route.fulfill({ response });
+      return route.fulfill({ status: 200, contentType: "application/json", body: step.json });
+    });
+    return;
+  }
+  const target = page.locator(step.fill || step.type || step.drag || step.show || step.click).first();
+  if (step.fill || step.type) {
+    await target.fill(step.value, { timeout: 10000 });
+  } else if (step.show) {
+    await target.waitFor({ state: "visible", timeout: 10000 });
+    await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  } else if (step.drag) {
+    await target.waitFor({ state: "visible", timeout: 10000 });
+    await mapTilesDrawn(page); // a pin moves while its map is still settling
+    const box = await target.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + step.by[0], y + step.by[1], { steps: 8 });
+    await page.mouse.up();
+  } else {
+    await target.click({ timeout: 10000 });
+  }
+}
+
+// A map is on the page before its tiles are: wait until every tile is loaded and
+// faded in, so the shot is not an empty rectangle. 20 s, because the tile server
+// is a public one that is sometimes slow. The shot is taken either way, and the
+// log says when it was taken over a map that was not ready.
+async function mapTilesDrawn(page) {
+  await page
+    .waitForFunction(() => [...document.querySelectorAll(".leaflet-container")].every((map) => {
+      const tiles = [...map.querySelectorAll(".leaflet-tile")];
+      return tiles.length > 0 && tiles.every((el) => el.complete && el.naturalWidth > 0 && getComputedStyle(el).opacity === "1");
+    }), undefined, { timeout: 20000 })
+    .catch(() => console.log("pr-screenshots: a map's tiles were not all drawn after 20 s"));
+  await page.waitForTimeout(300);
+}
+
+// A step can start a smooth scroll to lazy photos, and «network idle» came
+// before the scroll ended: three product tiles were shot empty (#7266,
+// 23/12). Wait until the page stands still and the photos on screen loaded.
+async function stillAndPhotosLoaded(page) {
+  await page
+    .waitForFunction(
+      () => {
+        const still = window.__shotY === window.scrollY;
+        window.__shotY = window.scrollY;
+        window.__shotStill = still ? (window.__shotStill || 0) + 1 : 0;
+        return (
+          window.__shotStill >= 3 &&
+          [...document.images].every((img) => {
+            const r = img.getBoundingClientRect();
+            return img.complete || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight;
+          })
+        );
+      },
+      null,
+      { timeout: 10000, polling: 100 },
+    )
+    .catch(() => {});
+}
+
+// While a state types, nothing is saved: only reads go out, and the address
+// lookup, which asks its question with a POST.
+function noWrites(route) {
+  const request = route.request();
+  const reads = ["GET", "HEAD", "OPTIONS"].includes(request.method()) || new URL(request.url()).host === "places.googleapis.com";
+  return reads ? route.fallback() : route.abort();
+}
+
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
+  let held = null;
+  const types = st.steps.some((s) => s.fill || s.type);
+  // A form that was typed into is longer than the screen; an open sheet or card is not.
+  const tall = st.steps.some((s) => s.fill) && !st.steps.some((s) => s.show || s.drag);
+  userState = st.as?.error ? null : st.as;
+  userStateSeen = false;
   try {
+    const unread = st.steps.find((s) => s.unread);
+    if (types) await page.route("**/*", noWrites);
+    if (st.hold) held = await holdRequests(page, st.hold);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
-    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    for (const sel of st.steps) {
-      await page.locator(sel).first().click({ timeout: 10000 });
-      await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+    if (st.as?.error) throw new Error(st.as.error);
+    if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
+    if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
+    // A held page never goes quiet: give its placeholder time to show instead.
+    if (held) await page.waitForTimeout(1000);
+    else await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    for (const step of st.steps) {
+      await runStep(page, step);
+      if (!held) await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
-    await waitForLoadedState?.(page);
+    if (!held) {
+      await waitForLoadedState?.(page);
+      await stillAndPhotosLoaded(page);
+      await mapTilesDrawn(page);
+    }
+    if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so \`${st.as.label}\` is not on this shot (it needs a page the capture opens signed in)`);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
   }
   const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${name}.jpg`);
-  await page.screenshot({ path: file, fullPage: false, type: "jpeg", quality: 70 }).catch(() => {});
+  if (tall) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); // else the sticky bar lands mid-page
+  await page.screenshot({ path: file, fullPage: tall, type: "jpeg", quality: 70 }).catch(() => {});
   let problems = null;
   if (!error && screenChecks) {
     try {
-      problems = (await screenChecks(page, `${name} state ${i + 1}`)).problems;
+      problems = (await screenChecks(page, `${name} state ${i + 1}`)).problems
+        // Loading is what a held state shows; the check exists to catch it by accident.
+        .filter((line) => !held || !line.includes("Still loading"));
     } catch (e) {
       problems = [`screenChecks failed: ${e.message.split("\n")[0]}`];
     }
   }
+  await held?.release();
+  userState = null;
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: [st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -312,6 +522,12 @@ async function shootState(page, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
+  if (types) {
+    // The next state shares this tab: a saved draft must not open it half filled.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
+    await page.goto("about:blank").catch(() => {});
+    await page.unroute("**/*", noWrites).catch(() => {});
+  }
 }
 
 async function shoot(browserType, name, contextOptions) {

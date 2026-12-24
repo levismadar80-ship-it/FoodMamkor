@@ -99,7 +99,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
         <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
           {placeholder
             ? Array.from({ length: PLACEHOLDER_CARDS }, (_, i) => (
-                <div key={i} aria-hidden="true" className={CARD}>
+                <div key={i} aria-hidden="true" className={`${CARD} skeleton-reveal`}>
                   <SkeletonBlock as="div" tone="brand" className="w-full h-[72px]" />
                   {/* The card's own three rows, invisible: the same height. */}
                   <div className="p-2.5 flex flex-col gap-1">

@@ -2,12 +2,13 @@
  * MEH-4467 — the last open forms send the robot check's token, asked for inside
  * the form itself, and a refusal is said in the server's words.
  */
+import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
 import { readShot, readSite } from "@/lib/presence-read";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
-import RegisterIdentityCheck from "@/components/RegisterIdentityCheck";
+import IdentityCard, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 import ReportInfoModal from "@/components/ReportInfoModal";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
@@ -26,6 +27,12 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (file) => file }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+
+// As the details step does it: one lookup and one box, handed to the card.
+function RegisterIdentityCheck({ phone, requester }) {
+  const hostRef = useRef(null);
+  return <IdentityCard hostRef={hostRef} match={useIdentityMatch(phone, false, hostRef)} phone={phone} requester={requester} />;
+}
 
 const photo = () => new File(["x"], "a.png", { type: "image/png" });
 

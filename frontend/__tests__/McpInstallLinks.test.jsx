@@ -17,6 +17,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import InstallLinks, {
+  OpenAssistant,
   SERVER_NAME,
   cursorInstallHref,
   vscodeInstallHref,
@@ -50,14 +51,16 @@ describe("vscodeInstallHref", () => {
 
 describe("InstallLinks", () => {
   const labels = (copy) => ({
-    title: copy.title,
     cursor: copy.cursor.replaceAll(/<\/?ui>/g, ""),
     vscode: copy.vscode.replaceAll(/<\/?ui>/g, ""),
     note: copy.note,
-    open: Object.fromEntries(assistantsWithScreen().map((a) => [a.name, copy.open.replace("<ui>{name}</ui>", a.name)])),
-    chatNote: copy.chat_note,
     newWindow: he.a11y.new_window,
   });
+
+  /** «פתיחה ב-…» as the page renders it. */
+  const open = (name, label = he.mcp_docs.install.open.replace("<ui>{name}</ui>", name)) => (
+    <OpenAssistant name={name} href={CONNECTORS_SCREEN[name]} url={URL_} label={label} newWindow={he.a11y.new_window} />
+  );
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -82,7 +85,7 @@ describe("InstallLinks", () => {
     ["he", he.mcp_docs.install],
     ["en", en.mcp_docs.install],
   ])("%s has every label, and names each editor", (_locale, copy) => {
-    expect(Object.keys(copy).toSorted()).toEqual(["chat_note", "cursor", "note", "open", "title", "vscode"]);
+    expect(Object.keys(copy).toSorted()).toEqual(["cursor", "note", "open", "vscode"]);
     expect(copy.open).toContain("<ui>{name}</ui>");
     expect(copy.cursor).toContain("<ui>Cursor</ui>");
     expect(copy.vscode).toContain("<ui>VS Code</ui>");
@@ -91,29 +94,18 @@ describe("InstallLinks", () => {
   // MEH-3200 (Sapir 21/12): Claude and ChatGPT publish no install link, so
   // their buttons copy the address and open the connectors screen.
   it.each([
-    ["mcp-open-claude", "https://claude.ai/customize/connectors", "פתיחה ב-Claude"],
-    ["mcp-open-chatgpt", "https://chatgpt.com/plugins", "פתיחה ב-ChatGPT"],
-  ])("%s opens the connectors screen in a new tab and copies the address", (testId, href, name) => {
+    ["Claude", "mcp-open-claude", "https://claude.ai/customize/connectors", "פתיחה ב-Claude"],
+    ["ChatGPT", "mcp-open-chatgpt", "https://chatgpt.com/plugins", "פתיחה ב-ChatGPT"],
+  ])("%s: opens the connectors screen in a new tab and copies the address", (assistant, testId, href, name) => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { ...globalThis.navigator, clipboard: { writeText } });
-    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
+    render(open(assistant));
     const link = screen.getByTestId(testId);
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAccessibleName(`${name}, ${he.a11y.new_window}`);
     fireEvent.click(link);
     expect(writeText).toHaveBeenCalledWith(URL_);
-    expect(screen.getByTestId("mcp-install")).toHaveTextContent(he.mcp_docs.install.chat_note);
-  });
-
-  // The buttons come from the site's one list (lib/ai-assistants.json): one
-  // per listed assistant that has a connectors screen, none for the rest.
-  it("renders exactly the listed assistants that have a screen, in list order", () => {
-    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
-    const shown = screen.queryAllByTestId(/^mcp-open-/).map((el) => el.getAttribute("href"));
-    const expected = AI_ASSISTANTS.filter((n) => CONNECTORS_SCREEN[n]).map((n) => CONNECTORS_SCREEN[n]);
-    expect(shown).toEqual(expected);
-    expect(shown.length).toBeGreaterThan(0);
   });
 
   // Sapir 22/12 (screenshot of /mcp): «הוספה ל-  Cursor» showed a gap. The
@@ -128,15 +120,17 @@ describe("InstallLinks", () => {
       </>
     );
     render(
+      <>
+      {assistantsWithScreen().map((a) => <div key={a.name}>{open(a.name, rich("פתיחה ב-", a.name))}</div>)}
       <InstallLinks
         url={URL_}
         labels={{
           ...labels(he.mcp_docs.install),
           cursor: rich("הוספה ל-", "Cursor"),
           vscode: rich("הוספה ל-", "VS Code"),
-          open: Object.fromEntries(assistantsWithScreen().map((a) => [a.name, rich("פתיחה ב-", a.name)])),
         }}
-      />,
+      />
+      </>,
     );
     const links = [screen.getByTestId("mcp-install-cursor"), screen.getByTestId("mcp-install-vscode"), ...screen.getAllByTestId(/^mcp-open-/)];
     for (const link of links) {
@@ -152,7 +146,7 @@ describe("InstallLinks", () => {
   it("still opens the screen when the copy is refused", () => {
     vi.stubGlobal("navigator", { ...globalThis.navigator, clipboard: { writeText: () => Promise.reject(new Error("denied")) } });
     // lib/clipboard.copyText swallows the refusal; the link's own href still opens.
-    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
+    render(open("Claude"));
     expect(() => fireEvent.click(screen.getByTestId("mcp-open-claude"))).not.toThrow();
   });
 });

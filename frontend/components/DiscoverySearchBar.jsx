@@ -6,6 +6,7 @@ import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import SavedCityPlace, { savedCityOffer } from "@/components/SavedCityOffer";
+import { useCityLabel } from "@/lib/place-names-context";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -70,6 +71,8 @@ export default function DiscoverySearchBar({
   // אליי», or nothing; the empty state is decided here only.
   const empty = t("home.location.choose_locality");
   const { offered, pending } = savedCityOffer(savedCity, locationLabel);
+  const cityLabel = useCityLabel();
+  const offeredName = offered ? cityLabel(offered) : null;
   const place = locationLabel || empty;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
@@ -77,7 +80,7 @@ export default function DiscoverySearchBar({
       data-mobile-discovery-cluster="">
       {showLocation && (
         <Pressable type="button" aria-haspopup={offered ? undefined : "dialog"} data-testid={locationTestId}
-          aria-label={offered ? t("modals.location.use_saved_city", { city: offered }) : placeName}
+          aria-label={offered ? t("modals.location.use_saved_city", { city: offeredName }) : placeName}
           onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true });
             if (offered) savedCity?.onPick(offered);
@@ -86,7 +89,7 @@ export default function DiscoverySearchBar({
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
-          <SavedCityPlace place={place} offered={offered} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
+          <SavedCityPlace place={place} offered={offeredName} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
         </Pressable>
       )}
       <Pressable

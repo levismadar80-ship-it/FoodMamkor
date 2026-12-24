@@ -110,7 +110,7 @@ T = taps from home at 390 · Fit = does its place match its frequency.
 | «הלינק שלי» · QR · «ערכת שיתוף» (`:648-678`) | share / print · one-time–occasional | home, **above** the daily switch | **no** |
 | ProfileCompletenessCard (`:601`) | setup checklist · setup only | home · 0 | yes, but see duplicate 1 |
 | tools «ביקורות» (`tools :183`) | reply to reviews · weekly | tools · 2, opens the **public** `/producer/{id}#reviews` | partly (MEH-1416) |
-| tools «בקשו ביקורת מלקוחה» (`:197`) | get a review link · recurring | tools · 1 | partly |
+| tools «בקשו ביקורת מלקוחות» (`:197`) | get a review link · recurring | tools · 1 | partly |
 | insights cards + charts (`insights :180-295`) | weekly | insights · 1 | yes |
 | edit groups: העסק · מוצרים ומחירים · מיקום, משלוחים ושעות · קשר · רישיון וכשרות | one-time setup | edit · 2-3 | yes |
 
@@ -121,7 +121,7 @@ T = taps from home at 390 · Fit = does its place match its frequency.
 3. **Share my link — six places:** «הלינק שלי» / «העתיקו לינק» / «שתפו» (home, never renders) · followers «העתיקו קישור לשיתוף» · insights «שתפו את העמוד» (navigates to `/{slug}` instead of sharing, `insights :257`) · public reviews «לשיתוף העמוד» (→ followers) · home zero state «שתפו את העמוד שלכם כדי להתחיל» (no button) · plus the QR card and «ערכת שיתוף».
 4. **"Saved by" count — twice:** the followers page and the insights card are both «שמרו במועדפים», same number. The dashboard payload's `favorites_count` (`producer_me.py:1005`) is unused.
 5. **This week's numbers — three times:** home KPI strip (7 days), insights at «7 ימים» (same four numbers, different labels: «צפיות» vs «צפיות בפרופיל», «דירוג» vs «דירוג ממוצע»), and «פעילות אחרונה». The comment at `page.js:796-799` says they are "never duplicated".
-6. **Reviews — three entry points:** tools «ביקורות», tools «בקשו ביקורת מלקוחה», the share kit's review card (its empty state links back to tools).
+6. **Reviews — three entry points:** tools «ביקורות», tools «בקשו ביקורת מלקוחות», the share kit's review card (its empty state links back to tools).
 7. **«עריכה» vs «עריכת העסק»** (tab vs hub title), and seven different CTAs into /edit.
 
 ## 5. Proposals — ranked

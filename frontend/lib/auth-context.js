@@ -11,6 +11,7 @@ import {
   clearPendingAction,
   readPendingAction,
 } from "./post-login-action";
+import { isSessionVerdict } from "./session-verdict";
 import { showToast } from "./toast";
 import {
   ensureFavoritesLoaded,
@@ -38,6 +39,7 @@ import {
 } from "./use-user-city";
 import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
 import { clearOrderAgainHint } from "./order-again-hint";
+import { runSignOutCleanups } from "./sign-out-cleanup";
 
 const AuthContext = createContext(null);
 
@@ -78,6 +80,9 @@ export function AuthProvider({ children }) {
   const [authUnreachable, setAuthUnreachable] = useState(false);
   // MEH-3305: the second step's ticket, while the login page asks for a code.
   const [passkeyTicket, setPasskeyTicket] = useState(null);
+  // Goes up on every deliberate sign-out: components/ForgetOnSignOut.jsx drops
+  // the pages still in memory, with what the last person typed in them.
+  const [signOutCount, setSignOutCount] = useState(0);
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -125,8 +130,9 @@ export function AuthProvider({ children }) {
           // login page with no 401 in any log. On a transient failure the
           // token stays and `user` stays null; the next request's 401 →
           // refresh path (lib/api.js) still lets the server decide.
-          const status = err?.response?.status;
-          if (status === 401 || status === 403) {
+          // MEH-2467: a 401/403 that Vercel answered itself (a bot challenge)
+          // is not a verdict either.
+          if (isSessionVerdict(err)) {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
             clearOrderAgainHint();
@@ -323,7 +329,9 @@ export function AuthProvider({ children }) {
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
+    runSignOutCleanups();
     setUser(null);
+    setSignOutCount((count) => count + 1);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});
   };
@@ -379,6 +387,7 @@ export function AuthProvider({ children }) {
         cancelPasskeyStep,
         deleteAccount,
         logout,
+        signOutCount,
         updateProfile,
         changePassword,
         refreshUser,

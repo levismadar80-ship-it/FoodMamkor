@@ -29,6 +29,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 
 export default function AdminNameChangeRequestsPage() {
@@ -98,85 +99,89 @@ export default function AdminNameChangeRequestsPage() {
         </div>
       )}
 
-      {requests.map((r) => (
-        <div
-          key={r.id}
-          className="bg-surface border border-border rounded-md p-5 space-y-4"
-          data-testid="name-change-queue-row"
-        >
-          {/* The comparison is the whole point of this screen — old and new
-              side by side on desktop, stacked on mobile. `current_name` is the
-              value STORED AT FILING, not a live read: producers.name can move
-              between filing and review, and the admin must judge the change she
-              was actually asked to approve. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm font-semibold text-fg-muted mb-1">
-                {t("current_label")}
-              </p>
-              <p className="text-base text-text" data-testid="name-change-old">
-                {r.current_name}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-fg-muted mb-1">
-                {t("requested_label")}
-              </p>
-              <p
-                className="text-base font-bold text-primary-dark"
-                data-testid="name-change-new"
-              >
-                {r.requested_name}
-              </p>
-            </div>
-          </div>
-
-          {r.reason && (
-            <div>
-              <p className="text-sm font-semibold text-fg-muted mb-1">
-                {t("reason_label")}
-              </p>
-              <p className="text-sm text-text">{r.reason}</p>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
+      <AdminPagedList rows={requests} className="space-y-6">
+        {(shown) =>
+          shown.map((r) => (
+            <div
+              key={r.id}
+              className="bg-surface border border-border rounded-md p-5 space-y-4"
+              data-testid="name-change-queue-row"
             >
-              {STATUS_LABELS[r.status] || r.status}
-            </span>
-            {formatEventDate(r.created_at, locale) && (
-              <span className="text-xs text-fg-muted">
-                {formatEventDate(r.created_at, locale)}
-              </span>
-            )}
-          </div>
+              {/* The comparison is the whole point of this screen — old and new
+                  side by side on desktop, stacked on mobile. `current_name` is the
+                  value STORED AT FILING, not a live read: producers.name can move
+                  between filing and review, and the admin must judge the change she
+                  was actually asked to approve. */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-fg-muted mb-1">
+                    {t("current_label")}
+                  </p>
+                  <p className="text-base text-text" data-testid="name-change-old">
+                    {r.current_name}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-fg-muted mb-1">
+                    {t("requested_label")}
+                  </p>
+                  <p
+                    className="text-base font-bold text-primary-dark"
+                    data-testid="name-change-new"
+                  >
+                    {r.requested_name}
+                  </p>
+                </div>
+              </div>
 
-          {r.status === "pending" && (
-            <div className="flex gap-3 flex-wrap">
-              <Button
-                type="button"
-                onClick={() => review(r.id, "approved")}
-                disabled={actionLoading === r.id}
-                variant="primary" size="sm"
-                data-testid="name-change-approve"
-              >
-                {t("approve")}
-              </Button>
-              <Pressable
-                type="button"
-                onClick={() => review(r.id, "rejected")}
-                disabled={actionLoading === r.id}
-                className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
-                data-testid="name-change-reject"
-              >
-                {t("reject")}
-              </Pressable>
+              {r.reason && (
+                <div>
+                  <p className="text-sm font-semibold text-fg-muted mb-1">
+                    {t("reason_label")}
+                  </p>
+                  <p className="text-sm text-text">{r.reason}</p>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
+                >
+                  {STATUS_LABELS[r.status] || r.status}
+                </span>
+                {formatEventDate(r.created_at, locale) && (
+                  <span className="text-xs text-fg-muted">
+                    {formatEventDate(r.created_at, locale)}
+                  </span>
+                )}
+              </div>
+
+              {r.status === "pending" && (
+                <div className="flex gap-3 flex-wrap">
+                  <Button
+                    type="button"
+                    onClick={() => review(r.id, "approved")}
+                    disabled={actionLoading === r.id}
+                    variant="primary" size="sm"
+                    data-testid="name-change-approve"
+                  >
+                    {t("approve")}
+                  </Button>
+                  <Pressable
+                    type="button"
+                    onClick={() => review(r.id, "rejected")}
+                    disabled={actionLoading === r.id}
+                    className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
+                    data-testid="name-change-reject"
+                  >
+                    {t("reject")}
+                  </Pressable>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      ))}
+          ))
+        }
+      </AdminPagedList>
     </div>
   );
 }

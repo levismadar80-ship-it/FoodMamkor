@@ -113,6 +113,7 @@ def report_producer_info(
         text_body,
         html=html_body,
         test_cause=bool(producer.is_test),
+        kind="admin_report",
     )
     return Response(status_code=204)
 
@@ -178,5 +179,6 @@ def report_review(
         text_body,
         html=html_body,
         test_cause=bool(producer.is_test),
+        kind="admin_report",
     )
     return Response(status_code=204)

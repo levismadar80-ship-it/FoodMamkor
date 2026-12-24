@@ -24,6 +24,12 @@ from typing import Any
 from sqlalchemy import and_, ColumnElement, or_
 
 from app.models import DeliveryArea, Producer
+from app.services.listing_delivery_filters import (
+    _MAX_DELIVERY_CITIES,
+    _city_matches,
+    _delivery_city_condition,
+    _normalize_delivery_days,
+)
 
 
 def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
@@ -44,12 +50,6 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
     though a site order there waits for a fee; and a delivery day asked with
     no city may hold on another city's row than the free terms.
     """
-    # Late: producer_listing imports this module.
-    from app.services.producer_listing import (  # noqa: PLC0415
-        _city_matches,
-        _delivery_city_condition,
-    )
-
     seller_free = or_(
         Producer.delivery_fee == 0, Producer.free_delivery_above.isnot(None)
     )
@@ -82,11 +82,6 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
 def _asked_cities(filters: dict[str, Any]) -> list[str]:
     """The delivery cities of the request, with the precedence and the cap of
     build_producers_query: a day asked with no single city drops the region."""
-    from app.services.producer_listing import (  # noqa: PLC0415
-        _MAX_DELIVERY_CITIES,
-        _normalize_delivery_days,
-    )
-
     one = (filters.get("delivery_city") or "").strip()
     if one:
         return [one]
