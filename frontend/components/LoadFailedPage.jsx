@@ -38,3 +38,12 @@ export default function LoadFailedPage({ onRetry, testid }) {
     />
   );
 }
+
+/**
+ * A detail page with nothing to draw: the read failed, or (children) there is
+ * no such item. One place for the choice, so a page's `if (!item)` stays one line.
+ * @param {{ failed: boolean, onRetry: () => void, testid: string, children: import("react").ReactNode }} props
+ */
+export function FailedOrGone({ failed, onRetry, testid, children }) {
+  return failed ? <LoadFailedPage onRetry={onRetry} testid={testid} /> : children;
+}

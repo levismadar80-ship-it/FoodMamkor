@@ -18,7 +18,7 @@ import {
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { settleFailedLoad } from "@/lib/errors";
-import LoadFailedPage from "@/components/LoadFailedPage";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -134,19 +134,19 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     return <SkeletonEventDetail label={t("loading")} />;
   }
 
-  if (failed) return <LoadFailedPage testid="event-load-failed" onRetry={retry} />;
-
   if (!event) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="event-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/events" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/events" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 

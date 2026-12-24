@@ -30,6 +30,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- the stand-in for the real Link
   Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/x",

@@ -16,7 +16,7 @@ import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage, settleFailedLoad } from "@/lib/errors";
-import LoadFailedPage from "@/components/LoadFailedPage";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
@@ -331,15 +331,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
   // Only while there is nothing to show: a 30-second refresh that failed keeps
   // the group on screen, and the next one that answers clears this by itself.
-  if (!gb && failed) return <LoadFailedPage testid="group-buy-load-failed" onRetry={retry} />;
-
   if (!gb) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
-        <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
-        <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
-      </div>
+      <FailedOrGone failed={failed} onRetry={retry} testid="group-buy-load-failed">
+        <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+          <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
+          <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
+          <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
+        </div>
+      </FailedOrGone>
     );
   }
 
