@@ -1,6 +1,7 @@
 # Size cap in bytes for every file of working rules an agent loads.
 # Read by always-loaded-rules-cap-guard.sh, which also fails a PR that raises the total.
 # After a trim: bash scripts/checks/always-loaded-rules-cap-guard.sh --lower
+# code-change.md and db.md hold room for rules in PRs already open on 24/12 (#7593, #7514).
 3456	.claude/rules/backend.md
 8461	.claude/rules/browser.md
 23913	.claude/rules/ci-and-merge.md
