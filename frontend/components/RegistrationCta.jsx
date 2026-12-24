@@ -79,7 +79,7 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, onDone }) {
   const t = useTranslations("registration.signup");
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
@@ -217,7 +217,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={form.party} onChange={set("party")} data-testid="registration-party">
-        {PARTY_SIZES.map((n) => (
+        {PARTY_SIZES.slice(0, maxParty || PARTY_SIZES.length).map((n) => (
           <option key={n} value={n}>
             {n}
           </option>
@@ -306,6 +306,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string} props.itemId
  * @param {string} props.title
  * @param {string} props.method        registration_method
+ * @param {number|null} [props.maxParty]  the workshop's own cap; the list never offers more
  * @param {string|null} props.phone    the business phone (raw)
  * @param {string|null} props.url      registration_url (external_url only)
  * @param {boolean} props.isFull       no spots left
@@ -407,7 +408,7 @@ export default function RegistrationCta(props) {
         : undefined;
   const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} onDone={setDone} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} onDone={setDone} />;
   const question = formAction && action.questionHref && (
     <ExternalLink
       href={action.questionHref}
