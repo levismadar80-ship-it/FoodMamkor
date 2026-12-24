@@ -50,7 +50,7 @@ const LONG = { "delivery-days": 7, "self-check": 7 };
 
 describe("every guide: headings never skip a level (MEH-4467)", () => {
   for (const { slug } of BUSINESS_GUIDES) {
-    it(slug, async () => {
+    it(`${slug}: no skipped level`, async () => {
       const { container } = await renderGuide(slug, "he");
       const levels = [...container.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((n) => Number(n.tagName[1]));
       expect(levels[0]).toBe(1);
