@@ -6223,38 +6223,33 @@
         "rows": {
           "audience": {
             "topic": "Who is there",
-            "other": "A very wide audience, of every kind",
+            "other": "A very wide audience",
             "ours": "People looking for food from local businesses"
           },
           "found": {
             "topic": "How people reach you",
-            "other": "They follow you, are in your group, or see a post someone shared",
+            "other": "They follow you or see a shared post",
             "ours": "They search for a product or city, or look at the map"
           },
           "prices": {
             "topic": "Products and prices",
-            "other": "In posts, stories or the WhatsApp Business catalog",
-            "ours": "All products and prices in one list"
+            "other": "In posts or the WhatsApp Business catalog",
+            "ours": "All in one list"
           },
           "orders": {
             "topic": "How to order",
             "other": "By message, and you answer each person",
-            "ours": "They choose products and a pickup or delivery time in the shop, if you turned orders on"
+            "ours": "In the shop, if you turned orders on"
           },
           "payment": {
             "topic": "Payment and delivery",
-            "other": "You agree with each customer by message",
-            "ours": "Customers pay you directly, and delivery is up to you"
+            "other": "You agree with each customer",
+            "ours": "Directly to you, and delivery is up to you"
           },
           "contact": {
             "topic": "Everyday contact",
             "other": "Stories, videos and comments",
-            "ours": "No stories or comments. You keep doing that on Instagram"
-          },
-          "best": {
-            "topic": "When it fits best",
-            "other": "When you want to stay in touch with people who already know you",
-            "ours": "When you want to reach people who are searching, and keep prices and orders in one place"
+            "ours": "None. You keep doing that on Instagram"
           }
         },
         "steps_title": "How to use the shop with what you already have",
@@ -6280,10 +6275,6 @@
           "workshops": {
             "q": "I run workshops and have no products. Does it fit?",
             "a": "Yes. You can publish workshops and take sign-ups without any products in the shop."
-          },
-          "leave": {
-            "q": "What if I want to leave?",
-            "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
           }
         }
       },
@@ -6303,18 +6294,18 @@
         "rows": {
           "found": {
             "topic": "New customers",
-            "other": "From a Google search or your ads",
+            "other": "From Google or your ads",
             "ours": "From a search for a product or city, or from the map"
           },
           "payment": {
             "topic": "Payment",
-            "other": "Customers can pay on the site, if you connected payments",
-            "ours": "Payment does not go through Mehamakor. Customers pay you directly"
+            "other": "On the site, if you connected payments",
+            "ours": "Directly to you, not through Mehamakor"
           },
           "design": {
-            "topic": "Web address and design",
-            "other": "Your own address and design",
-            "ours": "An address inside Mehamakor and one design for all shops"
+            "topic": "Address and design",
+            "other": "Your own",
+            "ours": "An address inside Mehamakor, and one design for all shops"
           },
           "cost": {
             "topic": "What it costs",
@@ -6323,13 +6314,8 @@
           },
           "update": {
             "topic": "Updating prices",
-            "other": "You update your site",
-            "ours": "You need to update here too. From a Google Sheet you can update all the prices with one tap"
-          },
-          "best": {
-            "topic": "When it fits best",
-            "other": "When you want to sell in a place that is all yours, with a cart and payment",
-            "ours": "When you want to be found in a search by product and area too"
+            "other": "In one place",
+            "ours": "You need to update here too. A Google Sheet works"
           }
         },
         "steps_title": "How to start when you already have a site",
@@ -6355,10 +6341,6 @@
           "shipping": {
             "q": "We ship nationwide. Does it still fit?",
             "a": "Yes. Mark “nationwide delivery”, and the shop also shows up for people looking for delivery to another city."
-          },
-          "leave": {
-            "q": "What if I want to leave?",
-            "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
           }
         }
       },
@@ -6370,6 +6352,10 @@
         "later": "After that the commission is {percent}%, or {subPercent}% with a subscription of ₪{monthly} a month. The subscription is paid in a month without orders too.",
         "base": "The commission is on product orders, and on paid sign-ups for workshops and events, received through Mehamakor. In a month when they total less than ₪{threshold} there is no commission. Orders by WhatsApp, by phone or on your own site have no commission either.",
         "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
+      },
+      "faq_leave": {
+        "q": "What if I want to leave?",
+        "a": "There is no commitment. Send us one message and we take the shop down. The customers stay yours."
       }
     },
     "compare": {

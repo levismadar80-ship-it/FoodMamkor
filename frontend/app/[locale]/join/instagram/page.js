@@ -7,7 +7,7 @@ import { JOIN_INSTAGRAM_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene } from "@/components/join/JoinCompareScene";
 import JoinFaqRow from "@/components/join/JoinFaqRow";
-import JoinCompareTable from "@/components/join/JoinCompareTable";
+import ComparisonTable from "@/components/ui/ComparisonTable";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
@@ -50,21 +50,21 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 export const instant = false;
 
 // The side each topic favours. Not a scoreboard to win: the rows the other side
-// takes are what an owner checks first. `null` = no clear advantage, and the closing «what it suits» row.
+// takes are what an owner checks first. `null` = no clear advantage.
 const COMPARISONS = [
   {
     value: "social",
     Scene: ChatScene,
     steps: ["open", "link", "post"],
-    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", payment: null, contact: "other", best: null },
-    faq: ["price", "weekly", "address", "workshops", "leave"],
+    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", payment: null, contact: "other" },
+    faq: ["price", "weekly", "address", "workshops"],
   },
   {
     value: "site",
     Scene: HandoffScene,
     steps: ["import", "photos", "main_link"],
-    rows: { found: null, payment: "other", design: "other", cost: "ours", update: "other", best: null },
-    faq: ["system", "google", "stock", "shipping", "leave"],
+    rows: { found: null, payment: "other", design: "other", cost: "ours", update: "other" },
+    faq: ["system", "google", "stock", "shipping"],
   },
 ];
 const SHOP_SHOT = "/images/join/shop-top.webp";
@@ -118,7 +118,7 @@ function Comparison({ comparison, t, sampleLabel }) {
       </section>
       <section>
         <SectionHeading id={headingId} className="mb-5 text-balance">{tOne("table_title")}</SectionHeading>
-        <JoinCompareTable
+        <ComparisonTable
           labelledBy={headingId}
           columns={{ topic: t("col_topic"), other: t(`col_${value}`), ours: t("col_page") }}
           stronger={t("stronger")}
@@ -153,6 +153,10 @@ function Comparison({ comparison, t, sampleLabel }) {
               <p className="leading-relaxed text-pretty text-text/85">{tOne(`faq.${key}.a`)}</p>
             </JoinFaqRow>
           ))}
+          {/* The same answer closes both comparisons. */}
+          <JoinFaqRow title={t("faq_leave.q")} testId={`join-compare-faq-${value}-leave`}>
+            <p className="leading-relaxed text-pretty text-text/85">{t("faq_leave.a")}</p>
+          </JoinFaqRow>
         </div>
       </section>
     </div>

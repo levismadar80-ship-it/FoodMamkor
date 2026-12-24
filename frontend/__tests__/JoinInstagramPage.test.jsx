@@ -56,10 +56,10 @@ describe("/join/instagram", () => {
     await renderPage();
     const table = within(screen.getByTestId(`join-compare-${side}`)).getByRole("table", { hidden: true });
     expect(within(table).getAllByRole("columnheader", { hidden: true }).map((el) => el.textContent)).toEqual([copy.col_topic, column, copy.col_page]);
-    const rows = within(table).getAllByTestId("join-compare-row");
+    const rows = within(table).getAllByTestId("comparison-row");
     const read = rows.map((row) => [
       within(row).getByRole("rowheader", { hidden: true }).textContent,
-      ...within(row).getAllByRole("cell", { hidden: true }).map((el) => el.lastChild.textContent),
+      ...within(row).getAllByRole("cell", { hidden: true }).map((el) => el.firstChild.textContent),
     ]);
     expect(read).toEqual(Object.values(words.rows).map((row) => [row.topic, row.other, row.ours]));
     // A page that wins every topic is not believed: the other side takes at least two.
@@ -67,7 +67,7 @@ describe("/join/instagram", () => {
     expect(wins.filter((w) => w === "other").length).toBeGreaterThanOrEqual(2);
     // The word «יתרון» stands in the winning cell only.
     rows.forEach((row) => {
-      const marked = within(row).getAllByRole("cell", { hidden: true }).map((el) => within(el).queryByTestId("join-compare-mark")?.textContent === copy.stronger);
+      const marked = within(row).getAllByRole("cell", { hidden: true }).map((el) => within(el).queryByTestId("comparison-mark")?.textContent === copy.stronger);
       expect(marked).toEqual([row.dataset.wins === "other", row.dataset.wins === "ours"]);
     });
   });

@@ -18,7 +18,7 @@
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
  *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
  *           has a page of its own, /join/instagram; the other places link to it.
- *           That page has its own rows and words (JoinCompareTable.jsx).
+ *           That page has its own rows and words (ui/ComparisonTable.jsx).
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
