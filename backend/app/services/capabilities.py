@@ -52,6 +52,8 @@ CLOSED_STATES: Final = frozenset({"page_only", "unpaid"})
 # Closed also to the customer: a page that is already open takes no new paid
 # order. `unpaid` is not here (ADR-042: what is open goes on, and so do orders).
 STOPPED_STATES: Final = frozenset({"page_only"})
+# The states where a notice that ran out with no approval stops orders too.
+NOTICE_CAN_STOP: Final = ("notice", "active", "unpaid")
 
 # The notices that end in a track (terms §11).
 TRACK_NOTICES: Final = ("start", "joiner_end")
@@ -153,8 +155,9 @@ def stopped_businesses() -> Any:
 
     A notice ends at midnight, and the daily run writes the state in the
     morning, or after Shabbat. In between the state still says `notice` (or
-    `active`, when the reduced months end), so a notice that is over with no track for the day after it counts too (the
-    same rule as billing_track.stopped_since)."""
+    `active`, when the reduced months end), and a business that owes stays
+    `unpaid`. So a notice that is over with no track for the day after it
+    counts too (the same rule as billing_track.stopped_since)."""
     last_day = (
         select(func.max(BillingNotice.ends_on))
         .where(
@@ -172,7 +175,7 @@ def stopped_businesses() -> Any:
         or_(
             BusinessBilling.state.in_(STOPPED_STATES),
             and_(
-                BusinessBilling.state.in_(("notice", "active")),
+                BusinessBilling.state.in_(NOTICE_CAN_STOP),
                 last_day < israel_today(),
                 ~approved,
             ),

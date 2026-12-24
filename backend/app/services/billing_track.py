@@ -41,7 +41,12 @@ from app.models.billing_accounts import (
 )
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
-from app.services.capabilities import LAUNCH_STATE, TRACK_NOTICES, billing_state
+from app.services.capabilities import (
+    LAUNCH_STATE,
+    NOTICE_CAN_STOP,
+    TRACK_NOTICES,
+    billing_state,
+)
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # What a business may choose. The database also allows «page_only» as a track:
@@ -176,7 +181,7 @@ def stopped_since(
     if notice is None or first_day(notice) > israel_today():
         return None
     state = billing_state(db, producer.id)
-    waits = state in ("notice", "active") and not _approved_after(db, notice)
+    waits = state in NOTICE_CAN_STOP and not _approved_after(db, notice)
     return first_day(notice) if waits or state == STOPPED_STATE else None
 
 
@@ -267,7 +272,7 @@ def choose_track(
     row.chosen_by_user_id = user_id
     row.chosen_at = utc_now()
     db.flush()
-    if notice is None:
+    if notice is None and billing_state(db, producer.id) != "unpaid":
         move_state(db, producer.id, "active", "approved_late", prices_version)
     return row, True
 

@@ -999,6 +999,23 @@ def test_a_business_that_owes_does_not_become_paid_up(db, joiner, clock):
     assert billing_notice.end_due_notices(db) == 0
 
 
+def test_a_business_that_owes_and_did_not_approve_stops_and_can_approve(
+    client, db, joiner, clock, monkeypatch
+):
+    """The email says orders stopped and that approving opens them again."""
+    charged_months(db, joiner, 12)
+    billing_notice.send_joiner_end_notices(db)
+    db.get(BusinessBilling, joiner.producer_id).state = "unpaid"
+    db.commit()
+    clock(date(2028, 6, 1))
+    billing_notice.end_due_notices(db)
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
+    assert capabilities.orders_stopped(db, joiner.producer_id) is True
+    assert choose(client, joiner, "commission").status_code == 200
+    assert capabilities.orders_stopped(db, joiner.producer_id) is False
+    assert state(db, joiner) == "unpaid"  # approving does not pay the debt
+
+
 def test_the_joiners_reminder_says_the_rate_ends_and_not_that_it_begins(
     db, joiner, clock
 ):
