@@ -1002,6 +1002,82 @@
       }
     }
   },
+  "ask_first": {
+    "no_restore": "It cannot be restored after it is deleted.",
+    "no_show": {
+      "title": "Mark as “did not come”?",
+      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys. This cannot be undone.",
+      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags. This cannot be undone.",
+      "confirm": "Mark as “did not come”"
+    },
+    "location": {
+      "title": "Delete “{name}”?",
+      "body": "Its address, hours and the bags you published there will be deleted and cannot be restored.",
+      "confirm": "Delete location"
+    },
+    "staff": {
+      "title": "Remove {email} from the team?",
+      "body": "This account will no longer have access to orders. To add it again, send a new link.",
+      "body_invite": "The link we sent will stop working. To add them again, send a new link.",
+      "confirm": "Remove from team"
+    },
+    "payment": {
+      "title": "Delete this payment record?",
+      "body": "{payment}. The balance due on the order will update."
+    },
+    "destination": {
+      "title": "Remove {who}?",
+      "body": "New orders will no longer be sent to this recipient."
+    },
+    "link": {
+      "stop_title": "Stop this link?",
+      "remake_title": "Create a new link?",
+      "list_body": "The link you sent will stop working, and whoever has it will not be able to open the list.",
+      "list_remake_body": "The current link will stop working, and you will need to send the new one.",
+      "calendar_stop_body": "The calendar will stop updating. The orders themselves are not deleted.",
+      "calendar_remake_body": "The current link will stop working. Connect the calendar again with the new link so it keeps updating."
+    },
+    "draft": {
+      "title": "Delete the draft “{name}”?",
+      "body": "The draft cannot be restored after it is deleted.",
+      "confirm": "Delete draft"
+    },
+    "recipe": {
+      "title": "Delete the recipe “{title}”?",
+      "confirm": "Delete recipe"
+    },
+    "event": {
+      "title": "Delete the event “{title}”?",
+      "body": "It cannot be restored. If people signed up for an event that has not happened yet, we will email them that it was cancelled.",
+      "confirm": "Delete event",
+      "cancel_title": "Cancel the event “{title}”?",
+      "cancel_body": "Every sign-up will be cancelled and the people who signed up will get an email. Reactivating does not bring the sign-ups back.",
+      "cancel_confirm": "Cancel event"
+    },
+    "experience": {
+      "title": "Delete the experience “{title}”?",
+      "body": "It cannot be restored. If people signed up for one that has not happened yet, we will email them that it was cancelled.",
+      "confirm": "Delete experience",
+      "cancel_title": "Cancel the experience “{title}”?",
+      "cancel_confirm": "Cancel experience"
+    },
+    "group_buy": {
+      "title": "Cancel the group buy “{title}”?",
+      "body": "Everyone who joined will get an email. It cannot be opened again."
+    },
+    "invite": {
+      "title": "Cancel the owner invite?",
+      "body": "The link that was sent will stop working."
+    },
+    "testimonial": {
+      "title": "Delete this testimonial?",
+      "confirm": "Delete testimonial"
+    },
+    "lead": {
+      "title": "Delete the lead “{name}”?",
+      "confirm": "Delete lead"
+    }
+  },
   "common": {
     "undo": "Undo",
     "date_field": {
@@ -1845,7 +1921,7 @@
       "ask_as_usual": "Open as usual on the holiday days?",
       "ask_closed": "Closed on the holiday days?",
       "ask_stop": "Don't send me reminders before holidays",
-      "confirm": "Confirm",
+      "stop_cta": "Stop the reminders",
       "done_as_usual": "Updated. Your shop will show «Regular hours on the holiday» on these days.",
       "done_closed": "Updated. Your shop will show «Not accepting orders» on these days.",
       "done_stop": "Updated.",
@@ -1979,7 +2055,6 @@
       "not_published": "Not yet published",
       "edit": "Edit",
       "delete": "Delete",
-      "delete_confirm": "Delete this recipe?",
       "toast_deleted": "Recipe deleted",
       "toast_delete_error": "Delete failed"
     },
@@ -2559,8 +2634,8 @@
       "view": "View",
       "approve": "Approve",
       "reject": "Reject",
+      "send_notes": "Send notes",
       "search": "Search",
-      "submit": "Confirm",
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
@@ -3346,7 +3421,6 @@
         "promote": "Are you sure you want to grant admin permissions to {name}?",
         "demote": "Are you sure you want to remove admin permissions from {name}?",
         "submitting": "…",
-        "confirm": "Confirm",
         "delete": "Delete \"{name}\" ({email})? Their business, favourites and reviews will be deleted too. This cannot be undone.",
         "block": "Block {name}? They won't be able to sign in until the block is lifted.",
         "block_business": "Block {name}? The business “{business}” will be hidden from the site.",
@@ -3417,7 +3491,7 @@
         "reject_label": "Reason for rejection",
         "changes_placeholder": "e.g.: Exact quantities missing from the ingredients…",
         "reject_placeholder": "e.g.: Content not relevant to the platform",
-        "submit": "Confirm"
+        "reject_submit": "Reject recipe"
       },
       "ingredients_label": "Ingredients:",
       "instructions_label": "Instructions:",
@@ -3471,7 +3545,7 @@
         "reject_label": "Reason for rejection",
         "changes_placeholder": "e.g.: Description is too short, exact address missing…",
         "reject_placeholder": "e.g.: Content not relevant to the platform",
-        "submit": "Confirm"
+        "reject_submit": "Reject experience"
       },
       "free": "Free",
       "price_per_person": "₪{price} / person",
@@ -3529,7 +3603,6 @@
         "copied": "Text copied",
         "copy_failed": "Could not copy. Copy manually"
       },
-      "confirm_delete": "Permanently delete this lead?",
       "modal_add": {
         "title": "New lead",
         "name_placeholder": "Business name *",
@@ -8707,7 +8780,6 @@
         "action_activate": "Reactivate",
         "action_delete": "Delete",
         "action_error": "Action failed. Please try again.",
-        "delete_confirm": "Delete the event \"{title}\"? This cannot be undone.",
         "badge_past": "Ended",
         "action_duplicate": "Duplicate",
         "copied_from": "Details copied from \"{title}\". Just pick a date."
@@ -8730,7 +8802,6 @@
         "action_delete": "Delete",
         "action_error": "Action failed. Please try again.",
         "badge_inactive": "Canceled",
-        "delete_confirm": "Delete the experience \"{title}\"? This cannot be undone.",
         "status_pending": "Under review",
         "status_approved": "Approved",
         "status_rejected": "Rejected",
@@ -10239,7 +10310,7 @@
         "body": "This action is irreversible. All data, reviews, and favorites will be permanently deleted.",
         "delete_cta": "Delete account",
         "confirm_email_label": "Type your email to confirm",
-        "submit_cta": "Confirm deletion",
+        "submit_cta": "Delete the account",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the shop, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The shop address will not be reused. This cannot be undone.",
         "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your shop stays up, marked as on break, but is hidden from search until you return.",

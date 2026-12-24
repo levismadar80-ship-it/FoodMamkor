@@ -43,7 +43,8 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
-import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
+import Button, { buttonLook } from "@/components/ui/Button";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import FormFillBox from "@/components/FormFillBox";
@@ -592,7 +593,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
         )}
 
-        <div className="flex gap-3 pt-4">
+        <ActionRow className="pt-4">
           <Button
             type="submit"
             disabled={submitting || uploading}
@@ -607,12 +608,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           ) : (
             <Link
               href={cancelHref}
-              className="border border-border text-text px-6 py-3 rounded-sm hover:bg-green-50 transition"
+              className={buttonLook("outlined", "lg")}
             >
               {t("cancel")}
             </Link>
           )}
-        </div>
+        </ActionRow>
       </form>
     </>
   );

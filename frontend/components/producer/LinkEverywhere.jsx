@@ -25,6 +25,7 @@ import { Check } from "@phosphor-icons/react";
 import { copyText } from "@/lib/clipboard";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -78,7 +79,7 @@ function PlaceRow({ place, slug, done, onToggle }) {
       {isSite && (
         <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="mt-2" data-testid="link-website-badge" />
       )}
-      <div className="flex flex-wrap gap-2 mt-2">
+      <ActionRow className="mt-2">
         <Button variant="outlined" size="sm" onClick={copy} data-testid={`link-copy-${place}`}>
           <CopyLabel copied={copied} label={t(isSite ? "website.copy" : "copy")} copiedLabel={t("copied")} />
         </Button>
@@ -92,7 +93,7 @@ function PlaceRow({ place, slug, done, onToggle }) {
         >
           {t("done")}
         </Button>
-      </div>
+      </ActionRow>
     </li>
   );
 }

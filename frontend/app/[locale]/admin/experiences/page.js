@@ -274,16 +274,15 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               </Button>
             )}
             {ex.status !== "changes_requested" && (
-              <Pressable
+              <Button variant="outlined" size="sm"
                 onClick={() => onChanges(ex)}
                 disabled={busy}
-                className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("experiences.actions.changes")}
-              </Pressable>
+              </Button>
             )}
             {ex.status !== "rejected" && (
-              <Button variant="danger" size="sm"
+              <Button variant="outlined" size="sm"
                 onClick={() => onReject(ex)}
                 disabled={busy}
               >

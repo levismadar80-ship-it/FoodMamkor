@@ -263,13 +263,13 @@ describe("AdminExperiencesPage — decision wiring", () => {
     fireEvent.click(screen.getByRole("button", { name: X.actions.changes }));
     expect(screen.getByRole("heading", { name: X.modal.changes_title })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: X.modal.submit }));
+    fireEvent.click(screen.getByRole("button", { name: COMMON.send_notes }));
     expect(toastMock.error).toHaveBeenCalledWith(X.validate_feedback);
     expect(apiMock.post).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: X.modal.changes_title })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "  חסרה כתובת מדויקת  " } });
-    fireEvent.click(screen.getByRole("button", { name: X.modal.submit }));
+    fireEvent.click(screen.getByRole("button", { name: COMMON.send_notes }));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/request-changes", {
       feedback: "חסרה כתובת מדויקת",
@@ -291,7 +291,7 @@ describe("AdminExperiencesPage — decision wiring", () => {
 
     fireEvent.click(screen.getByRole("button", { name: X.actions.reject }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תוכן לא רלוונטי" } });
-    fireEvent.click(screen.getByRole("button", { name: X.modal.submit }));
+    fireEvent.click(screen.getByRole("button", { name: X.modal.reject_submit }));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/reject", {
       feedback: "תוכן לא רלוונטי",
@@ -307,7 +307,7 @@ describe("AdminExperiencesPage — decision wiring", () => {
     await renderWith([PENDING]);
     fireEvent.click(screen.getByRole("button", { name: X.actions.reject }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "סיבה" } });
-    fireEvent.click(screen.getByRole("button", { name: X.modal.submit }));
+    fireEvent.click(screen.getByRole("button", { name: X.modal.reject_submit }));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("שגיאת שרת"));
     expect(screen.getByRole("heading", { name: X.modal.reject_title })).toBeInTheDocument();
     expect(apiMock.get).toHaveBeenCalledTimes(1);

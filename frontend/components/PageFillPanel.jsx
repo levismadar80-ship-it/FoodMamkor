@@ -27,6 +27,7 @@ import { useTranslations } from "next-intl";
 import { NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -111,12 +112,12 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
             data-testid="page-fill-text"
           />
           {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-          <div className="flex flex-wrap gap-2">
+          <ActionRow>
             <Button onClick={read} loading={phase === "reading"} loadingText={t("reading")} data-testid="page-fill-read">
               {t("read")}
             </Button>
-            <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
-          </div>
+            <Button variant="outlined" onClick={() => setOpen(false)}>{t("cancel")}</Button>
+          </ActionRow>
         </div>
       ) : (
         <PageFillReview

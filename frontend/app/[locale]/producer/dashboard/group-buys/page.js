@@ -33,6 +33,7 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
@@ -476,7 +477,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           </p>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-3 justify-start pt-1">
+        <ActionRow>
           <Button
             variant={destructive ? "danger" : "primary"}
             size="sm"
@@ -494,16 +495,16 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           {/* Focus lands on the safe choice, so a keyboard user starts inside
               the dialog and Enter never confirms by accident. data-autofocus,
               not autoFocus: see useDialogFocus on why the two don't mix. */}
-          <Pressable
+          <Button
             type="button"
             data-autofocus
             disabled={busy}
             onClick={onClose}
-            className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("back")}
-          </Pressable>
-        </div>
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }
