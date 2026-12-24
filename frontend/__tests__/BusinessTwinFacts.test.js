@@ -233,6 +233,13 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
     expect(hours.lines).toEqual(["בחופשה · חוזרים ב־5 בינואר", "פתוח למבקרים: שני 08:00–16:00"]);
   });
 
+  it("pickup places have a heading of their own, not «איסוף עצמי» on every row", () => {
+    const place = (/** @type {string} */ label) => ({ kind: "pickup", label, city: "זכרון יעקב" });
+    const groups = facts({ offers_delivery: true, delivery_areas: [area("חדרה")], locations: [place("מרכז זכרון"), place("רמת צבי")] });
+    expect(groups.map((g) => [g.title, g.lines.length])).toEqual([["משלוחים", 1], ["איסוף עצמי", 2]]);
+    expect(groups[1].lines.join()).not.toContain("איסוף עצמי");
+  });
+
   it("many products: the first ones and how many are left", () => {
     const products = Array.from({ length: PRODUCTS_TO_CONFIRM + 3 }, (_, i) => product({ name: `מוצר ${i}` }));
     const [group] = facts({ products });

@@ -336,9 +336,13 @@ export function factsToConfirm(p, locale, now) {
     .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
   const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
+  // Nine pickup places say «איסוף עצמי» once, as their heading.
+  const delivery = bare(deliveryLines(p, t));
+  const pickup = `${t(`${DELIVERY}.pickup`)}: `;
   return [
     { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))], more: 0 },
-    { title: t(`${DELIVERY}.heading`), lines: bare(deliveryLines(p, t)), more: 0 },
+    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !line.startsWith(pickup)), more: 0 },
+    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter((line) => line.startsWith(pickup)).map((line) => line.slice(pickup.length)), more: 0 },
     { title: t(`${PRODUCTS}.heading`), lines: prices, more: products.length - prices.length },
     { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean), more: 0 },
   ].filter((group) => group.lines.length > 0);
