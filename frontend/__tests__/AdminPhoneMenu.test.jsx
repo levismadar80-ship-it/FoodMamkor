@@ -80,6 +80,13 @@ describe("admin phone menu", () => {
     expect(screen.getByTestId("admin-phone-current")).toHaveTextContent("admin.common.brand_admin");
   });
 
+  it("has a close button", async () => {
+    await renderAt("/admin", ZERO);
+    await open();
+    await act(async () => fireEvent.click(screen.getByTestId("admin-menu-close")));
+    expect(screen.queryByTestId("admin-menu")).toBeNull();
+  });
+
   it("closes on the next page and stays closed back on the first", async () => {
     const { rerender, AdminLayout } = await renderAt("/admin", ZERO);
     await open();

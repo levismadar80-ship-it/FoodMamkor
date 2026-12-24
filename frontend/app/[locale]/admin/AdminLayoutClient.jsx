@@ -30,6 +30,7 @@ import {
   Lock,
   SignOut,
   List,
+  X,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -396,6 +397,18 @@ function AdminShell({ children }) {
       </div>
       {menuOpen && (
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
+          <div className="flex items-center justify-between gap-3 pb-2">
+            <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
+            <Pressable
+              type="button"
+              data-testid="admin-menu-close"
+              onClick={() => setMenuOpenOn(null)}
+              aria-label={t("common.close")}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring"
+            >
+              <X size={20} aria-hidden="true" />
+            </Pressable>
+          </div>
           <nav aria-label={t("layout.menu")}>
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">
