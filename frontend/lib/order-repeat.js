@@ -12,7 +12,7 @@
  * Related:  components/public/OrderSheetRepeat.jsx,
  *           app/[locale]/order/[id]/OrderRepeatBlock.jsx,
  *           components/dashboard/orders/OrderRepeatControl.jsx
- * History:  MEH-3933 (creation, 27/11/2026)
+ * History:  MEH-3933 (creation, 27/11/2026) · MEH-4467 (canRepeatWeekly)
  */
 
 import api from "@/lib/api";
@@ -22,6 +22,23 @@ import {
 } from "@/lib/generated/api.zod";
 import { hhmm } from "@/lib/product-orders";
 import { israelWeekday } from "@/lib/product-weekdays";
+import SHARED from "@/lib/server-constants.json";
+
+// A week's order is made seven days before its slot, so a product asked for
+// earlier than that cannot repeat.
+const REPEAT_LEAD_DAYS_MAX = SHARED.order_repeat_lead_days_max;
+
+/**
+ * Can anything on this menu be ordered every week? The same three rules the
+ * server refuses by (product_order_repeat.start_repeat, and no parcel): not
+ * alcohol, not asked for more than a week ahead, by pickup or delivery.
+ * @param {import("@/lib/order-cart").OrderMenu | null} menu
+ */
+export function canRepeatWeekly(menu) {
+  if (!menu) return false;
+  const byHand = menu.slots.some((slot) => slot.fulfilment === "pickup" || slot.fulfilment === "delivery");
+  return byHand && menu.products.some((p) => p.in_stock && !p.contains_alcohol && (p.lead_days ?? 0) <= REPEAT_LEAD_DAYS_MAX);
+}
 
 /**
  * The day and time a slot repeats on, e.g. { day: "שישי", time: "10:00" }.

@@ -445,8 +445,11 @@ export const SITE_CLAIMS = {
     claims: [{ says: "«חשבונות לעובדים, כדי לנהל את ההזמנות יחד» is a live tool of the page", check: () => hasFeature("staff_accounts") }],
   },
   "business_features.items.standing_orders.label": {
-    sha: "4d4959494960",
-    claims: [{ says: "«הזמנה קבועה: לקוחות מזמינים את אותה הזמנה כל שבוע» is a live tool of the page", check: () => hasFeature("standing_orders") }],
+    sha: "70e1c43691f8",
+    claims: [
+      { says: "a standing order is a live tool of the page", check: () => hasFeature("standing_orders") },
+      { says: "the customer orders once, and a new order is made every week", check: "pytest:tests/test_meh3933_order_repeats.py::test_when_due_one_order_is_made_and_a_second_run_makes_none" },
+    ],
   },
   "business_features.items.weekly_summary.label": {
     sha: "b0acdb7e1ea8",
