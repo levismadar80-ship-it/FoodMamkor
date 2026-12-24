@@ -23,13 +23,8 @@ terminal. Blocked by `.claude/hooks/check-bash-safety.sh` (PreToolUse: Bash).
 | `vercel --prod` / `vercel rm` | Bypasses `feature/* → staging → main`. |
 | Any command containing `$DATABASE_URL_PRODUCTION` | Never touch the production DB from a session (`psql`, `railway run`, `vercel env`, …). |
 ### `git reset --hard` is denied at L2 — use `git checkout -B` (MEH-514)
-Denied by `permissions.deny`, not by the hook. To sync a branch, go straight to:
-
-```bash
-git checkout -B <branch> origin/<branch>
-```
-
-Do not ask for the denied command to be run for you, or route around the block:
+Denied by `permissions.deny`, not by the hook. To sync a branch, go straight to
+`git checkout -B <branch> origin/<branch>`. Do not ask for the denied command to be run for you, or route around the block:
 a deny is a decision (rule 32). It stays broad on purpose (Sapir, MEH-514);
 don't re-open it.
 ## Runtime guardrails in threads (MEH-4377, Sapir 06/12/2026)
