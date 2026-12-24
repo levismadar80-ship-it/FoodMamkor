@@ -38,8 +38,13 @@ const ALLERGENS_HINT = "attention:allergens:";
 // backend/app/services/page_contradictions.py: one key per kind and values,
 // so «אין כאן טעות» holds until the words or the numbers change.
 const CHECK_HINT = "attention:check:";
-// A starting price saved as «90» reads as a stray number without its ₪.
-const BARE_NUMBER = /^\d[\d.,]*$/;
+/**
+ * The owner's own words, quoted. A starting price saved as «90» gets its
+ * currency sign, and a sign stays on the line of its number (no-break space).
+ * @param {string} quote
+ */
+const quoted = (quote) =>
+  /^\d[\d.,]*$/.test(quote) ? formatPrice(quote.replaceAll(",", "")) : quote.replace(/ +(?=\p{Sc})/gu, "\u00A0");
 /** The field that fixes each kind of contradiction. @type {Record<string, string>} */
 const CHECK_HREF = {
   price: "/producer/dashboard/edit#pricing",
@@ -76,7 +81,7 @@ function pageCheckRows(attention, locale) {
   /** @type {AttentionRowData[]} */
   const rows = checks.filter((/** @type {any} */ c) => CHECK_HREF[c.kind]).map((/** @type {any} */ c) => ({
     key: `check-${c.kind}`,
-    text: [`check_${c.kind}`, { quote: BARE_NUMBER.test(c.quote) ? `${c.quote}₪` : c.quote, product: c.product ?? "", price: c.price == null ? "" : formatPrice(c.price) }],
+    text: [`check_${c.kind}`, { quote: quoted(c.quote), product: c.product ?? "", price: c.price == null ? "" : formatPrice(c.price) }],
     cta: "check_cta",
     href: CHECK_HREF[c.kind],
     hideKey: c.key,

@@ -104,10 +104,13 @@ describe("OwnerAttentionCard page checks (MEH-4467)", () => {
     expect(zero.container.innerHTML).toBe("");
     zero.unmount();
     const one = renderCard({ ...none, page_checks: [price] });
-    expect(checkRow("price").textContent).toContain("«52₪»");
+    expect(checkRow("price").textContent).toContain("«52\u00A0₪»");
     expect(checkRow("price").textContent).toContain("חלה");
     expect(checkRow("price").textContent).toContain("15");
     one.unmount();
+    const words = renderCard({ ...none, page_checks: [{ ...price, quote: "החל מ-52 ₪" }] });
+    expect(checkRow("price").textContent).toContain("«החל מ-52\u00A0₪»");
+    words.unmount();
     renderCard({
       ...none,
       page_checks: [price, delivery, { ...delivery, kind: "delivery_off", key: "c" }, { ...delivery, kind: "pickup", key: "d" }],

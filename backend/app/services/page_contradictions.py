@@ -9,7 +9,7 @@ Purpose:  Where a business page says two things that cannot both be true, or
           and for the apps that build drafts.
 Touches:  nothing. Reads the loaded business, its products and locations.
 Does NOT: change, block or hide anything, call a model, or compare amounts
-          written in a sentence (a fee «מעל 350 ₪» may be one step of three).
+          written in a sentence (a fee «מעל 350» may be one step of three).
           The owner's answers to questions are checked by faq_page_check.py.
 Related:  services/owner_attention.py · services/mcp_admin_tools.py ·
           services/mcp_admin_writes.py · services/dismissed_hints.py (the check rows)
@@ -46,11 +46,11 @@ class Contradiction(TypedDict):
 
 # ------------------------------------------------------------------- price
 
-# «מ-₪52», «מ200», «החל מ-29 ₪», «90», «35-60», «מ-₪99.9 לק״ג». What is left
+# «מ-₪52», «מ200», «החל מ-29 ₪», «90», «35-60», «מ-₪99.9 לק״ג». What is left guard-ok: labels as owners write them
 # after the first number is the unit.
 _LABEL_RE = re.compile(
-    r"^(?:החל\s+)?(?:מ\s*[-–־]?\s*)?₪?\s*(?P<low>\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש[\"״]ח|שקלים)?"
-    r"(?:\s*[-–]\s*₪?\s*\d[\d,]*(?:\.\d+)?\s*(?:₪|ש[\"״]ח)?)?(?P<rest>.*)$"
+    r"^(?:החל\s+)?(?:מ\s*[-–־]?\s*)?₪?\s*(?P<low>\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש[\"״]ח|שקלים)?"  # guard-ok: reads what owners wrote
+    r"(?:\s*[-–]\s*₪?\s*\d[\d,]*(?:\.\d+)?\s*(?:₪|ש[\"״]ח)?)?(?P<rest>.*)$"  # guard-ok: reads what owners wrote
 )
 _PER_KG_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*(?:ק[\"״']+ג|קג|קילו)\.?$")
 _PER_100G_RE = re.compile(r"^(?:/|ל)\s*[-–]?\s*100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
@@ -85,7 +85,7 @@ def _lowest(product: Any) -> Decimal | None:
     return min(real) if real else None
 
 
-def _price(label: str | None, products: Iterable[Any]) -> Contradiction | None:
+def _low_price(label: str | None, products: Iterable[Any]) -> Contradiction | None:
     read = _label(label)
     if read is None:
         return None
@@ -108,7 +108,7 @@ def _price(label: str | None, products: Iterable[Any]) -> Contradiction | None:
     quote = (label or "").strip()
     return {
         "kind": "price",
-        "key": _key("price", f"{quote}|{amount.normalize():f}"),
+        "key": _check_key("price", f"{quote}|{amount.normalize():f}"),
         "quote": quote,
         "product": name,
         "price": float(amount),
@@ -149,20 +149,20 @@ def _said(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
     return None
 
 
-def _text(kind: Kind, sentence: str) -> Contradiction:
+def _from_text(kind: Kind, sentence: str) -> Contradiction:
     quote = sentence
     if len(quote) > QUOTE_MAX:
         quote = quote[:QUOTE_MAX].rsplit(" ", 1)[0].rstrip(" ,:;-–") + "…"
     return {
         "kind": kind,
-        "key": _key(kind, sentence),
+        "key": _check_key(kind, sentence),
         "quote": quote,
         "product": None,
         "price": None,
     }
 
 
-def _key(kind: Kind, values: str) -> str:
+def _check_key(kind: Kind, values: str) -> str:
     digest = hashlib.sha256(values.encode()).hexdigest()[:8]
     return f"attention:check:{kind}:{digest}"
 
@@ -189,28 +189,28 @@ def page_contradictions(
     rows = getattr(producer, "products", None) if products is None else products
     texts = (field("description"), field("short_description"))
     found: list[Contradiction] = []
-    price = _price(field("price_range"), rows or [])
+    price = _low_price(field("price_range"), rows or [])
     if price:
         found.append(price)
     if field("offers_delivery"):
         denied = _said(texts, _NO_DELIVERY_RE)
         if denied:
-            found.append(_text("delivery_off", denied))
+            found.append(_from_text("delivery_off", denied))
     else:
         promised = _said(texts, _DELIVERY_RE)
         if promised:
-            found.append(_text("delivery_on", promised))
+            found.append(_from_text("delivery_on", promised))
     # A place of any kind is where one picks up; the text then says how.
     # An address being saved becomes one.
     if not (getattr(producer, "locations", None) or changes.get("address")):
         pickup = _said(texts, _PICKUP_RE)
         if pickup:
-            found.append(_text("pickup", pickup))
+            found.append(_from_text("pickup", pickup))
     return found
 
 
 _ADMIN_TEXT: dict[Kind, str] = {
-    "price": "price_range says «{quote}», but «{product}» costs {price:g} ₪.",
+    "price": "price_range says «{quote}», but «{product}» costs {price:g} ₪.",  # guard-ok: an admin note
     "delivery_on": "The text says «{quote}», but offers_delivery is off.",
     "delivery_off": "The text says «{quote}», but offers_delivery is on.",
     "pickup": "The text says «{quote}», but the page has no pickup point or place.",
