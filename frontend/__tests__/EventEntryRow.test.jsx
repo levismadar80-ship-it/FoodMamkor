@@ -195,8 +195,9 @@ describe("EventEntryRow", () => {
     for (const [part, classes] of Object.entries(FILL)) {
       for (const cls of classes) expect(parts[part].classList.contains(cls), `${part} lacks ${cls}`).toBe(false);
     }
-    expect(parts.wrapper.className).toBe("relative");
-    expect(parts.title.className).toBe("font-headline-md text-lg md:text-2xl font-bold text-text leading-snug");
+    expect(parts.wrapper.className).toBe("relative [container:event-row/inline-size]");
+    // The container-query classes make the title go around the heart at enlarged text.
+    expect(parts.title.className).toMatch(/^(\[@container_event-row_\(max-width:14rem\)\]:before:\S+ ){3}font-headline-md text-lg md:text-2xl font-bold text-text leading-snug$/);
     expect(container.querySelector("[data-testid='event-row-footer']")).toBeNull();
     expect(container.querySelector("[data-testid='event-row-compact']")).toBeNull();
   });

@@ -306,7 +306,7 @@ export function ProfileTab() {
           )}
         </label>
         <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
-        <div>
+        <div className="min-w-0">
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted" dir="ltr">{user.email}</p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>

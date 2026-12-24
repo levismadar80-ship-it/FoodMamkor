@@ -41,8 +41,9 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
   const expandable = children !== null;
   return (
     <div id={id} className={className} data-testid={testid} data-open={expandable ? open : undefined}>
-      <div className="relative flex min-h-16 items-center gap-3 px-4 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
+      <div className="[container:info-row/inline-size] relative flex min-h-16 items-center gap-3 px-4 py-3">
+        {/* Decorative: gives its room to the words when the text is enlarged. */}
+        <span className="grid [@container_info-row_(max-width:12rem)]:hidden size-9 shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Icon size={18} />
         </span>
         <div className="min-w-0 flex-1">

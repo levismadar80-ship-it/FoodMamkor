@@ -1380,7 +1380,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       {saveError && (
         <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button
           type="submit"
           disabled={

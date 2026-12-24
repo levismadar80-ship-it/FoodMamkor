@@ -123,7 +123,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   if (loneTabDecided) return null; // after every hook (rules-of-hooks)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
+    <div className="[container:hub-tabs/inline-size] max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -133,7 +133,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           it: below md the TABLIST carries the rule, so the active tab's
           `-mb-px` underline still meets a line directly beneath it; from md
           the container carries it, exactly as it did before this change. */}
-      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbar ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]" : "md:border-b md:border-border"}`}>
+      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbar ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] [@container_hub-tabs_(max-width:14rem)]:!flex" : "md:border-b md:border-border"}`}>
         {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
         <div
           role="tablist"
