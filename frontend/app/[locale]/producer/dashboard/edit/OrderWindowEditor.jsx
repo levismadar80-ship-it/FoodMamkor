@@ -31,6 +31,7 @@ import {
   nextOrderRange,
   canAddOrderRange,
 } from "@/lib/order-window-editor";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
@@ -266,29 +267,31 @@ export default function OrderWindowEditor({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button
-          onClick={handleSave}
-          disabled={saving || !dirty}
-          variant="primary" size="sm"
-        >
-          {saving ? t("saving") : t("save_cta")}
-        </Button>
-        {dirty && (
-          <Pressable
-            type="button"
-            onClick={revertChanges}
-            disabled={saving}
-            data-testid="order-window-revert"
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+        <ActionRow className="w-full sm:w-auto">
+          <Button
+            onClick={handleSave}
+            disabled={saving || !dirty}
+            variant="primary" size="sm"
           >
-            {t("revert_cta")}
-          </Pressable>
-        )}
+            {saving ? t("saving") : t("save_cta")}
+          </Button>
+          {dirty && (
+            <Button
+              type="button"
+              onClick={revertChanges}
+              busy={saving}
+              data-testid="order-window-revert"
+              variant="outlined" size="sm"
+            >
+              {t("revert_cta")}
+            </Button>
+          )}
+        </ActionRow>
         {!isEmpty && (
           <Pressable
             type="button"
             onClick={clearAll}
-            disabled={saving}
+            busy={saving}
             data-testid="order-window-clear"
             className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >

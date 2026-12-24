@@ -28,6 +28,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
 import { shareFile } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -265,7 +266,7 @@ export default function FeedPostCanvas({ producer }) {
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 mt-3">
+          <ActionRow className="mt-3">
             <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
               {t("share")}
             </Button>
@@ -275,7 +276,7 @@ export default function FeedPostCanvas({ producer }) {
             <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
               <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
-          </div>
+          </ActionRow>
           <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
             {`${content.caption}\n${link}\n${tag}`}
           </pre>

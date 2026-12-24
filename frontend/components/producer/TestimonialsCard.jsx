@@ -24,6 +24,7 @@ import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useAskFirst } from "@/lib/use-ask-first";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -41,7 +42,7 @@ function PraiseShot({ item, onDelete, busy }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
       <p className={`text-2xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
-      <Button variant="text" size="sm" type="button" disabled={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
+      <Button variant="text" size="sm" type="button" busy={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
         {tProducer("manage_events.action_delete")}
       </Button>
     </li>
@@ -53,6 +54,8 @@ export default function TestimonialsCard() {
   // Shared words reuse their existing keys (messages-hygiene-guard).
   const tProducer = useTranslations("dashboard.producer");
   const tError = useTranslations("error");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [items, setItems] = useState(/** @type {any[] | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -123,7 +126,7 @@ export default function TestimonialsCard() {
       {items && items.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
           {items.map((it) => (
-            <PraiseShot key={it.id} item={it} onDelete={handleDelete} busy={busy} />
+            <PraiseShot key={it.id} item={it} onDelete={(id) => ask({ title: tAsk("testimonial.title"), body: tAsk("no_restore"), confirm: tAsk("testimonial.confirm"), run: () => handleDelete(id) })} busy={busy} />
           ))}
         </ul>
       )}
@@ -137,6 +140,7 @@ export default function TestimonialsCard() {
       )}
       {nudge && <p className="text-sm text-text mt-3" data-testid="testimonials-nudge">{t("nudge")}</p>}
       {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}
+      {question}
     </section>
   );
 }

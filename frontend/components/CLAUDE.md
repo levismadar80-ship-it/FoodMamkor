@@ -33,7 +33,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 
 | Need | Owner | Guard |
 |---|---|---|
-| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
+| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), one state for several buttons (`busy`: only the pressed one spins), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen; browser support varies) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
@@ -48,17 +48,18 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers or a list row's own tools (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
+| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`; not a list row's own tools) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | A send or save button that is never grey because a field is empty: the press names each gap and focuses the first (MEH-4467) | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
 | A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |
+| One question before an action that cannot be taken back: title, what happens, the action then «ביטול», open until it settles (MEH-4467) | `lib/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes (MEH-4467) | `lib/use-undo-delete.js` | `ProductDeleteUndo` |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
 | A section's h2 | `ui/SectionHeading.jsx` | `HomeSectionHeadingGuard` (home page only) |
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
-| A button that is only an icon (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
+| A button that is only an icon (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className`, `busy` as on `ui/Pressable` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement»; `layout="strip"` = one row of compact two-line tiles (the order sheet's days, MEH-4600) | `ui/PillChoice.jsx` | — |
@@ -67,7 +68,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | One choice from a list of longer options (a saved place, how people sign up), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host (MEH-4467) | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) (MEH-4467) | `ui/FormSection.jsx` | `ExperienceFormSections` |
 | Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» (MEH-4368) | `ui/ToggleChips.jsx` | — |
-| A button whose look is all the caller's (a row, a card, a custom chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
+| A button whose look is all the caller's (a row, a card, a custom chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; `busy` / `loading` as on `ui/Button`; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button`, `ButtonRowGuard` (greys → shows it works) (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group (MEH-4572) | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
 | A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |

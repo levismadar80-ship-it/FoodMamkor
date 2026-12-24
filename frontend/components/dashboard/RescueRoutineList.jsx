@@ -37,7 +37,7 @@ export default function RescueRoutineList({ groups, empty, busy, onEdit }) {
         <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-schedule-empty">
           <Heading level={2} size={3}>{t("empty_title")}</Heading>
           <PlaceTags rows={empty} />
-          <Button disabled={busy} onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} data-testid="rescue-schedule-add" className="w-full">{t("add")}</Button>
+          <Button busy={busy} onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} data-testid="rescue-schedule-add" className="w-full">{t("add")}</Button>
         </section>
       )}
     </>
@@ -67,7 +67,7 @@ function RoutineCard({ group, busy, onEdit }) {
             </p>
           ))}
         </div>
-        <Button variant="text" size="sm" disabled={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
+        <Button variant="text" size="sm" busy={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
           {t("edit")}
         </Button>
       </div>

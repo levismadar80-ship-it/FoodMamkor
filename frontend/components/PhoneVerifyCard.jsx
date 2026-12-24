@@ -241,7 +241,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       <Pressable
         type="button"
         onClick={handleSend}
-        disabled={sending || cooldown > 0}
+        busy={sending} disabled={cooldown > 0}
         className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
       >
         {sendLabel}

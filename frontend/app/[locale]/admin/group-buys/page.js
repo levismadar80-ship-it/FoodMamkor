@@ -16,6 +16,7 @@ import BackLink from "@/components/ui/BackLink";
 import StruckPrice from "@/components/ui/StruckPrice";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
@@ -32,6 +33,9 @@ const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 
 export default function AdminGroupBuysPage() {
   const t = useTranslations("admin");
+  const tAsk = useTranslations("ask_first");
+  const tActions = useTranslations("group_buys.dashboard.actions");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("");
   const [updating, setUpdating] = useState(null);
@@ -70,6 +74,12 @@ export default function AdminGroupBuysPage() {
     }
   };
 
+  // Cancelling mails everyone who joined, and a cancelled group cannot reopen.
+  const askToMove = (gb, status) => {
+    if (status !== "cancelled") { updateStatus(gb, status); return; }
+    ask({ title: tAsk("group_buy.title", { title: gb.title }), body: tAsk("group_buy.body"), confirm: tActions("cancel"), cancels: true, run: () => updateStatus(gb, status) });
+  };
+
   const statusLabel = (s) => {
     if (STATUS_OPTIONS.includes(s)) return t(`group_buys.status.${s}`);
     return s;
@@ -77,6 +87,7 @@ export default function AdminGroupBuysPage() {
 
   return (
     <div>
+      {question}
       <div className="flex items-center justify-between mb-6">
         <div>
           <BackLink href="/admin" label={t("common.back_to_dashboard")} />
@@ -164,8 +175,8 @@ export default function AdminGroupBuysPage() {
                         <Pressable
                           key={opt}
                           data-testid={`gb-move-${opt}`}
-                          onClick={() => updateStatus(gb, opt)}
-                          disabled={updating === gb.id}
+                          onClick={() => askToMove(gb, opt)}
+                          busy={updating === gb.id}
                           // Design sweep 21/12: drawn as a button, not a status chip,
                           // so it reads as an action next to the status badge.
                           className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}

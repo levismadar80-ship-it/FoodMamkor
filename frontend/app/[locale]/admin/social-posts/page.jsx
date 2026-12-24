@@ -22,6 +22,7 @@ import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -72,7 +73,7 @@ function OutcomeForm({ row, onDone }) {
 
   if (kind === null) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="button" variant="secondary" size="sm" onClick={() => setKind("published")}>
           {t("social_posts.actions.published")}
         </Button>
@@ -81,14 +82,14 @@ function OutcomeForm({ row, onDone }) {
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="outlined"
           size="sm"
-          disabled={busy}
+          busy={busy}
           onClick={() => send({ status: "skipped" })}
         >
           {t("social_posts.actions.skipped")}
         </Button>
-      </div>
+      </ActionRow>
     );
   }
 
@@ -131,14 +132,14 @@ function OutcomeForm({ row, onDone }) {
           onChange={(e) => setError(e.target.value)}
         />
       )}
-      <div className="flex gap-2">
+      <ActionRow>
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={busy}>
           {t("common.save")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setKind(null)}>
+        <Button type="button" variant="outlined" size="sm" onClick={() => setKind(null)}>
           {t("common.cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </form>
   );
 }

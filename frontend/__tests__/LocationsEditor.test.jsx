@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { confirmAsked } from "./helpers/ask-first";
 
 // MEH-1421 (MEH-1388 chunk 4a): owner location CRUD editor. Verifies the
 // Rule-19 safeParse gate (an out-of-bounds coord toasts + never POSTs) and the
@@ -487,6 +488,7 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
     await waitFor(() => screen.getByLabelText("settings.locations.delete_aria"));
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     fireEvent.click(screen.getByLabelText("settings.locations.delete_aria"));
+    confirmAsked(apiMock.delete);
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(screen.queryByTestId("location-form-error")).toBeNull();

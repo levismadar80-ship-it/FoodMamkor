@@ -53,5 +53,5 @@ export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = f
 
   if (!clientId) return null;
 
-  return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} />;
+  return <GoogleButton onClick={start} loading={busy} label={t("google_continue")} />;
 }

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeButton";
 import PrepayButton from "@/components/ui/PrepayButton";
@@ -172,9 +173,9 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
             {t("confirm.cancel_ask_title")}
           </p>
           <p className="font-body-sm text-sm text-fg-muted mt-1">{t("confirm.cancel_ask_body")}</p>
-          <div className="flex flex-wrap justify-center gap-2 mt-3">
+          <ActionRow className="mt-3">
             <Button
-              variant="outlined"
+              variant="danger"
               size="sm"
               onClick={async () => {
                 // The question closes once the attempt is over: on success
@@ -183,12 +184,13 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
                 await onCancel();
                 setAsking(false);
               }}
-              disabled={cancelling}
+              busy={cancelling}
               data-testid="rescue-cancel-yes"
             >
               {t("confirm.cancel_yes")}
             </Button>
             <Button
+              variant="outlined"
               size="sm"
               onClick={() => setAsking(false)}
               disabled={cancelling}
@@ -196,7 +198,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
             >
               {t("confirm.cancel_no")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
 

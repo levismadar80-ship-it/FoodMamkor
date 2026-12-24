@@ -587,7 +587,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               autoComplete="off"
             />
             <IconButton
-              type="submit" disabled={sending || !input.trim()}
+              type="submit" busy={sending} disabled={!input.trim()}
               className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               label={t("send_label")}
             >

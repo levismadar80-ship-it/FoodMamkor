@@ -52,8 +52,8 @@ function seedFor(open) {
   return null;
 }
 
-/** @param {{ ex: Record<string, any>, busy: boolean, onOpen: (open: OpenState) => void }} props */
-function BusinessExperienceRow({ ex, busy, onOpen }) {
+/** @param {{ ex: Record<string, any>, formOpen: boolean, onOpen: (open: OpenState) => void }} props */
+function BusinessExperienceRow({ ex, formOpen, onOpen }) {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
@@ -72,10 +72,10 @@ function BusinessExperienceRow({ ex, busy, onOpen }) {
       {ex.is_active === false && <Badge>{t("badge_inactive")}</Badge>}
       {ex.is_active !== false && past && <Badge>{t("badge_past")}</Badge>}
       <span className="ms-auto flex gap-2">
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
+        <Button type="button" variant="outlined" size="sm" disabled={formOpen} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
           {t("action_duplicate")}
         </Button>
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
+        <Button type="button" variant="outlined" size="sm" disabled={formOpen} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
           {tCommon("edit")}
         </Button>
       </span>
@@ -121,7 +121,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
       {experiences.length > 0 && (
         <ul className="divide-y divide-border mb-4" data-testid="admin-business-experiences-list">
           {experiences.map((ex) => (
-            <BusinessExperienceRow key={ex.id} ex={ex} busy={open !== null} onOpen={setOpen} />
+            <BusinessExperienceRow key={ex.id} ex={ex} formOpen={open !== null} onOpen={setOpen} />
           ))}
         </ul>
       )}

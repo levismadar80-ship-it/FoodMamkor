@@ -82,7 +82,6 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
 
   let sendLabel = tPhone("send_cta");
   if (cooldown > 0) sendLabel = tPhone("resend_in", { seconds: cooldown });
-  else if (sending) sendLabel = tPhone("sending");
   else if (sent) sendLabel = tPhone("resend_cta");
 
   return (
@@ -93,7 +92,9 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
       <Button
         type="button"
         onClick={send}
-        disabled={sending || cooldown > 0}
+        loading={sending}
+        loadingText={tPhone("sending")}
+        disabled={cooldown > 0}
         data-testid="claim-phone-send"
         variant="outlined"
         size="sm"

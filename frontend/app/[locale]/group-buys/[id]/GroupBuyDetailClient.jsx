@@ -25,6 +25,7 @@ import Input from "@/components/ui/Input";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
@@ -748,11 +749,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             >
               {t("cancel_confirm")}
             </h2>
-            <div className="flex gap-3">
+            <ActionRow>
               <Button
                 onClick={doCancel}
                 disabled={cancelling}
-                variant="primary" size="sm" className="flex-1"
+                variant="danger" size="sm"
               >
                 {cancelling ? t("cancelling") : t("cancel_cta")}
               </Button>
@@ -760,13 +761,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   hand-written pill). Outlined = the house «keep» action in a
                   confirm dialog. */}
               <Button
+                data-autofocus
                 disabled={cancelling}
                 onClick={() => setConfirmCancelOpen(false)}
-                variant="outlined" size="sm" className="flex-1"
+                variant="outlined" size="sm"
               >
                 {t("cancel_dismiss")}
               </Button>
-            </div>
+            </ActionRow>
         </Dialog>
       )}
     </>

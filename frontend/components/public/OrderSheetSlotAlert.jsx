@@ -91,14 +91,14 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     return (
       <div className="flex flex-wrap items-center gap-2" data-testid="order-sheet-slot-alert">
         <span className="text-sm text-primary" data-testid="order-sheet-slot-alert-waiting">{t("slot_alert_waiting")}</span>
-        <Button variant="text" size="sm" disabled={busy} onClick={() => save(false)} data-testid="order-sheet-slot-alert-cancel">
+        <Button variant="text" size="sm" busy={busy} onClick={() => save(false)} data-testid="order-sheet-slot-alert-cancel">
           {t("slot_alert_cancel")}
         </Button>
       </div>
     );
   }
   return (
-    <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
+    <Button variant="outlined" size="sm" busy={busy} disabled={reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
       {t("slot_alert_ask")}
     </Button>
   );

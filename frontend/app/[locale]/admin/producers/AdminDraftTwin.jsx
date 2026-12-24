@@ -24,6 +24,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DraftMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
 const REASONS = [
@@ -93,14 +94,14 @@ export function DraftTwinNotice({ producer, onMerged }) {
           className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs"
         >
           <p>{t("confirm", { draft: twin.draft_name, own: twin.target_name })}</p>
-          <div className="flex flex-wrap gap-2">
+          <ActionRow>
             <Button variant="danger" size="sm" loading={busy} disabled={busy} onClick={merge}>
               {t("confirm_yes")}
             </Button>
-            <Button variant="text" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+            <Button variant="outlined" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
               {tCommon("cancel")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
     </div>
