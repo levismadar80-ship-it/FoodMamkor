@@ -17,6 +17,7 @@ from app.models.billing_accounts import (
     BillingNotice,
     BillingStatement,
     BillingTrack,
+    BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
@@ -356,6 +357,24 @@ def test_the_reduced_rate_does_not_end_without_a_notice(
     book(db, owner, 2000, date(2027, 4, 10))
     april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
     assert april.commission_agorot == 10000  # 5%
+    # Reduced months lowered to nothing afterwards do not bring the rate
+    # back: that would refuse the subscription chosen in the notice, and no
+    # summary would be written again.
+    db.query(BillingStatement).filter(
+        BillingStatement.month >= date(2026, 12, 1)
+    ).update({"uses_joiner_month": False})
+    db.add(
+        BillingTrack(
+            producer_id=owner.producer_id,
+            track="monthly",
+            starts_on=date(2027, 4, 1),
+            price_list_version=VERSION,
+            chosen_by="owner",
+        )
+    )
+    db.commit()
+    april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
+    assert (april.commission_agorot, april.subscription_fee_agorot) == (6000, 4900)
 
 
 # ---------- what the owner sees ----------

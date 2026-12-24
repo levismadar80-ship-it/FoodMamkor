@@ -108,15 +108,18 @@ def _joiner_months_used(db: Session, producer: Any, month: Month) -> int:
         .scalar()
         or 0
     )
+    joined = as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
+    all_months = pricing.price_list_on(joined).launch_joiner_months
     notified = db.query(BillingNotice.id).filter(
         BillingNotice.producer_id == producer.id,
         BillingNotice.kind == "joiner_end",
         BillingNotice.ends_on < month.start().date(),
     )
     if notified.first() is not None:
-        return used
-    joined = as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
-    return min(used, pricing.price_list_on(joined).launch_joiner_months - 1)
+        # Even if one of them was lowered to nothing since: the business was
+        # told in writing that the rate ends, and may have chosen a plan.
+        return max(used, all_months)
+    return min(used, all_months - 1)
 
 
 def account_for(db: Session, producer: Any, month: Month) -> Account:
