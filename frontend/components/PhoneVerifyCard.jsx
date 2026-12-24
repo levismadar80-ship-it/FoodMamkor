@@ -48,10 +48,25 @@ function readOtpSentAt(key = SENT_AT_KEY) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     const raw = globalThis.sessionStorage?.getItem(key);
-    const ts = raw ? Number(raw) : 0;
+    const ts = raw ? Number(raw.split(":")[0]) : 0;
     return Number.isFinite(ts) && Date.now() - ts < OTP_TTL_MS ? ts : 0;
   } catch {
     return 0;
+  }
+}
+
+/** The end of a number, enough to tell that it was changed since the send. The
+ *  whole number is not kept in the browser. */
+const tailOf = (phone) => (phone ? String(phone).replace(/\D/g, "").slice(-4) : "");
+
+/** Which number the last code went to (its last digits), or "" when the card
+ *  that sent it did not know the number. */
+function readOtpSentTo(key) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- the same hand-off record as readOtpSentAt, read when the step runs
+    return globalThis.sessionStorage?.getItem(key)?.split(":")[1] ?? "";
+  } catch {
+    return "";
   }
 }
 
@@ -59,9 +74,9 @@ function readOtpSentAt(key = SENT_AT_KEY) {
  *  tab? For a caller that keeps the `user` card closed until it is asked for. */
 export const isUserOtpPending = () => readOtpSentAt(USER_SENT_AT_KEY) > 0;
 
-function rememberOtpSent(key = SENT_AT_KEY) {
+function rememberOtpSent(key, sentTo) {
   try {
-    globalThis.sessionStorage?.setItem(key, String(Date.now()));
+    globalThis.sessionStorage?.setItem(key, sentTo ? `${Date.now()}:${sentTo}` : String(Date.now()));
   } catch {
     /* per-viewer convenience only — losing it costs one extra tap */
   }
@@ -98,12 +113,19 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const base = userFlow ? "/users/me/verify-phone" : "/producers/me/verify-phone";
   const sentKey = userFlow ? USER_SENT_AT_KEY : SENT_AT_KEY;
   const t = useTranslations("phone_verify");
-  const [codeSent, setCodeSent] = useState(false);
+  const [anyCodeSent, setCodeSent] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
-  const [cooldown, setCooldown] = useState(0);
+  const [secondsLeft, setCooldown] = useState(0);
+  // A code that went to a number she has since changed is dead on the server,
+  // so the card starts over instead of saying a code is on its way to the new one.
+  const numberChanged = Boolean(phone && sentTo && sentTo !== tailOf(phone));
+  const codeSent = anyCodeSent && !numberChanged;
+  const cooldown = numberChanged ? 0 : secondsLeft;
+  const sentToThisNumber = codeSent && Boolean(sentTo);
   // MEH-3126: the last code sent on its own at 6 digits. A wrong code is not
   // re-sent until it changes, so a failed auto-verify can't loop or burn the
   // rate limit; the confirm button still sends it on purpose.
@@ -117,15 +139,16 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     const sentAt = readOtpSentAt(sentKey);
     if (!sentAt) return;
     setCodeSent(true);
+    setSentTo(readOtpSentTo(sentKey));
     const elapsed = Math.floor((Date.now() - sentAt) / 1000);
     setCooldown(Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed));
   }, [sentKey]);
 
   useEffect(() => {
-    if (cooldown <= 0) return undefined;
+    if (secondsLeft <= 0) return undefined;
     const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => clearTimeout(id);
-  }, [cooldown]);
+  }, [secondsLeft]);
 
   // After a send she should be in the code box, not on a greyed-out button.
   const focusCodeRef = useRef(false);
@@ -144,8 +167,9 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       lastAutoRef.current = ""; // a new code: anything typed may auto-send again
       focusCodeRef.current = true;
       setCodeSent(true);
+      setSentTo(tailOf(phone));
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      rememberOtpSent(sentKey);
+      rememberOtpSent(sentKey, tailOf(phone));
     } catch (err) {
       const sc = err.response?.status;
       if (sc === 400) setError(t("error_no_phone"));
@@ -250,10 +274,16 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
 
       {phone && !userFlow && (
         <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
-          {/* One line says both that a code went out and where to. */}
-          <span role={codeSent ? "status" : undefined} data-testid={codeSent ? "phone-verify-code-sent" : undefined}>
-            {t(codeSent ? "code_sent_to" : "sends_to")}{" "}
-            <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+          {/* One line says both that a code went out and where to. It is a live
+              region from the start: one that appears together with its text is
+              often not read out. */}
+          <span role="status" data-testid={codeSent ? "phone-verify-code-sent" : undefined}>
+            {codeSent && !sentToThisNumber ? t("code_sent") : (
+              <>
+                {t(codeSent ? "code_sent_to" : "sends_to")}{" "}
+                <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+              </>
+            )}
           </span>
           <br />
           <Link

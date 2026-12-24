@@ -524,6 +524,35 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     expect(screen.queryByText(T("sends_to"), { exact: false })).toBeNull();
   });
 
+  it("after a reload the line still names the number the code went to", async () => {
+    const first = render(<PhoneVerifyCard phone="055-9937900" />);
+    await click(sendBtn());
+    first.unmount();
+    render(<PhoneVerifyCard phone="0559937900" />);
+    expect(screen.getByRole("status")).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
+    // Only the end of the number is kept in the browser.
+    expect(window.sessionStorage.getItem(SENT_AT_KEY)).not.toContain("993");
+  });
+
+  it("a number changed since the send starts over, with no claim about the new number", async () => {
+    const first = render(<PhoneVerifyCard phone="055-9937900" />);
+    await click(sendBtn());
+    first.unmount();
+    render(<PhoneVerifyCard phone="052-1234567" />);
+    expect(screen.queryByTestId("phone-verify-code-sent")).toBeNull();
+    expect(screen.queryByLabelText(T("code_label"))).toBeNull();
+    expect(screen.getByTestId("phone-verify-number")).toHaveTextContent(`${T("sends_to")} 052-123-4567`);
+    expect(sendBtn()).not.toBeDisabled();
+  });
+
+  it("a code sent from a card that did not know the number opens the box and names no number", () => {
+    window.sessionStorage.setItem(SENT_AT_KEY, String(Date.now() - 45_000));
+    render(<PhoneVerifyCard phone="055-9937900" />);
+    expect(codeInput()).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(T("code_sent"));
+    expect(screen.getByTestId("phone-verify-number")).not.toHaveTextContent("7900");
+  });
+
   it.each(["reverify", "inline"])("the %s variant shows the number too", (variant) => {
     render(<PhoneVerifyCard variant={variant} phone="055-9937900" />);
     expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
