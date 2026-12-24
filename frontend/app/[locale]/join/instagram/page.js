@@ -202,43 +202,42 @@ export default async function JoinInstagramPage({ params }) {
     <div className="min-h-svh bg-background text-text">
       <div className={`${WRAP} pt-4 sm:pt-6`}>
         <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-instagram-back" />
-        <header className="grid items-center gap-8 pb-12 pt-6 sm:pb-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:pt-10">
-          <div>
-            <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
-              {t("instagram.h1")}
-            </PageTitle>
-            <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("instagram.lead")}</p>
-            <div className="mt-7">
-              <BusinessCtaLink
-                href="/register/producer"
-                trackPlacement="join-instagram-hero"
-                data-testid="join-instagram-hero-cta"
-                className={JOIN_CTA}
-              >
-                {tPricing("page.cta")}
-              </BusinessCtaLink>
-              <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
-            </div>
-          </div>
-          <HeroShots alt={t("features.sample_label")} />
-        </header>
-      </div>
-
-      <div className={`${WRAP} pb-4`}>
-        <JoinComparePicker
-          label={t("instagram.pick_label")}
-          tabs={COMPARISONS.map((comparison) => ({
-            value: comparison.value,
-            label: t(`instagram.tab_${comparison.value}`),
-            panel: (
-              <Comparison
-                comparison={comparison}
-                t={(/** @type {string} */ key) => t(`instagram.${key}`)}
-                sampleLabel={t("features.sample_label")}
-              />
-            ),
-          }))}
-        />
+        <div className="pb-4 pt-6 lg:pt-10">
+          <JoinComparePicker
+            label={t("instagram.pick_label")}
+            picture={<HeroShots alt={t("features.sample_label")} />}
+            intro={
+              <header>
+                <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
+                  {t("instagram.h1")}
+                </PageTitle>
+                <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("instagram.lead")}</p>
+                <div className="mt-7">
+                  <BusinessCtaLink
+                    href="/register/producer"
+                    trackPlacement="join-instagram-hero"
+                    data-testid="join-instagram-hero-cta"
+                    className={JOIN_CTA}
+                  >
+                    {tPricing("page.cta")}
+                  </BusinessCtaLink>
+                  <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
+                </div>
+              </header>
+            }
+            tabs={COMPARISONS.map((comparison) => ({
+              value: comparison.value,
+              label: t(`instagram.tab_${comparison.value}`),
+              panel: (
+                <Comparison
+                  comparison={comparison}
+                  t={(/** @type {string} */ key) => t(`instagram.${key}`)}
+                  sampleLabel={t("features.sample_label")}
+                />
+              ),
+            }))}
+          />
+        </div>
       </div>
 
       <Cost title={t("faq.q_cost")} now={t("instagram.cost.now")} later={["notice", "early", "later", "base", "money"].map((key) => t(`instagram.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>

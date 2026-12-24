@@ -16,8 +16,13 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 
 const PREFIX = "join-compare";
 
-/** @param {{ label: string, tabs: { value: string, label: string, panel: import("react").ReactNode }[] }} props */
-export default function JoinComparePicker({ label, tabs }) {
+/**
+ * The page's first screen and the comparisons under it, as one grid: on a
+ * phone the choice comes right after the words that ask for it and before the
+ * picture; on a desktop the picture sits next to the words.
+ * @param {{ label: string, intro: import("react").ReactNode, picture: import("react").ReactNode, tabs: { value: string, label: string, panel: import("react").ReactNode }[] }} props
+ */
+export default function JoinComparePicker({ label, intro, picture, tabs }) {
   const [value, setValue] = useState(tabs[0].value);
   useEffect(() => {
     const read = () => {
@@ -33,9 +38,13 @@ export default function JoinComparePicker({ label, tabs }) {
     window.history.replaceState(window.history.state, "", `#${next}`);
   };
   return (
-    <>
-      <p className="mb-3 text-lg font-semibold text-text">{label}</p>
-      <PillTabs label={label} tabs={tabs} value={value} onChange={pick} idPrefix={PREFIX} className="w-fit max-w-full" />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-8 lg:grid-cols-[1.15fr_1fr]">
+      <div className="lg:col-start-1 lg:row-start-1">{intro}</div>
+      <div className="lg:col-span-2 lg:row-start-2 lg:mt-6">
+        <p className="mb-3 text-lg font-semibold text-text">{label}</p>
+        <PillTabs label={label} tabs={tabs} value={value} onChange={pick} idPrefix={PREFIX} equal className="w-full sm:w-96" />
+      </div>
+      <div className="lg:col-start-2 lg:row-start-1">{picture}</div>
       {tabs.map((tab) => (
         <div
           key={tab.value}
@@ -43,11 +52,11 @@ export default function JoinComparePicker({ label, tabs }) {
           id={pillPanelId(PREFIX, tab.value)}
           aria-labelledby={pillTabId(PREFIX, tab.value)}
           hidden={tab.value !== value}
-          className="pt-8"
+          className="lg:col-span-2"
         >
           {tab.panel}
         </div>
       ))}
-    </>
+    </div>
   );
 }

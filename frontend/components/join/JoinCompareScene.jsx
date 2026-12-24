@@ -60,7 +60,7 @@ export function ChatScene({ t, tag }) {
           <p className="font-semibold text-text">{t("price")}</p>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted"><Truck size={16} aria-hidden="true" />{t("delivery")}</p>
         </Product>
-        <span className={`${FAKE_BUTTON} bg-primary text-white`}>{t("order")}</span>
+        <span className={`${FAKE_BUTTON} bg-primary/10 text-primary`}>{t("order")}</span>
       </Side>
     </div>
   );
@@ -74,7 +74,7 @@ export function HandoffScene({ t, tag }) {
         <Product name={t("product")}>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted"><MapPin size={16} aria-hidden="true" />{t("place")}</p>
         </Product>
-        <span className={`${FAKE_BUTTON} inline-flex items-center justify-center gap-2 bg-primary text-white`}>
+        <span className={`${FAKE_BUTTON} inline-flex items-center justify-center gap-2 bg-primary/10 text-primary`}>
           {t("button")}
           <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
         </span>
