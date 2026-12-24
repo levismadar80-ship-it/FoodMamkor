@@ -58,5 +58,14 @@ export const ORDER_AND_PRICE_CLAIMS = {
       { says: "a free sign-up is not counted", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
     ],
   },
+  "pricing.page.counted_unmarked": {
+    sha: "c5f18d672647",
+    claims: [
+      { says: "an approved order nobody marked is counted two days after the reminder", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_reminded_first_and_counted_two_days_later" },
+      { says: "Shabbat and holidays are not counted in the two days", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_shabbat_does_not_eat_the_two_days" },
+      { says: "marking it «לא הגיע» later takes it out", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_no_show_marked_late_takes_the_count_back" },
+      { says: "so does cancelling it", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_late_cancel_takes_the_count_back" },
+    ],
+  },
   "pricing.page.cta": { sha: "205f50c98b53", noClaim: "a button label" },
 };

@@ -121,8 +121,8 @@ BILLING_PHASES: Final = ("launch", "billing")
 BILLING_NOTICES_OPEN: bool = False
 
 # A confirmed order the business never marked is counted two days after a
-# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). False until
-# the price page and terms §11 say so in the words Sapir approved.
+# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). The price
+# page and terms §11 say so only while this is True.
 UNMARKED_ORDERS_COUNT: bool = False
 
 # May the customer say what happened with an order, and is she emailed when it

@@ -13,7 +13,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
 import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
@@ -252,7 +252,10 @@ export default async function PricingPage({ params }) {
                     className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
                   />
                 </summary>
-                <p className="px-5 pb-5 leading-relaxed text-text/85">{t(pricingCopyKey(`${key}_body`, bags), v)}</p>
+                <p className="px-5 pb-5 leading-relaxed text-text/85">
+                  {t(pricingCopyKey(`${key}_body`, bags), v)}
+                  {key === "counted" && UNMARKED_ORDERS_COUNT && ` ${t("counted_unmarked")}`}
+                </p>
               </details>
             ))}
           </div>

@@ -20,8 +20,10 @@ from uuid import uuid4
 import pytest
 
 from app import pricing
+from app.constants import TERMS_VERSION
 from app.models.billing import BillableEvent, BusinessBilling
 from app.services import billing_start_signal
+from app.services.billing_unmarked_orders import HOURS_TO_MARK
 from app.services.billing_summary import START_BILLING_BUSINESSES, Month
 from conftest import make_producer
 
@@ -37,6 +39,7 @@ _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
 _MONTH = "test_meh3180_monthly_summary.py"
 _CHANGE = "test_meh3180_price_change.py"
+_UNMARKED = "test_meh3180_unmarked_orders.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
@@ -59,6 +62,22 @@ TERMS11 = {
             f"{_MONTH}::test_a_reported_booking_holds_the_charge_until_it_is_answered",
         ),
         ("test", f"{_MONTH}::test_an_accepted_report_takes_the_booking_off"),
+    ],
+    # Shown only while BILLING_NOTICES_OPEN / UNMARKED_ORDERS_COUNT are True.
+    "extra": [("copy", "a duty of the business towards its customer (MEH-3180)")],
+    "unmarked": [
+        (
+            "test",
+            f"{_FILE}::test_the_unmarked_paragraph_names_the_hours_the_code_waits",
+        ),
+        ("test", f"{_UNMARKED}::test_reminded_first_and_counted_two_days_later"),
+        ("test", f"{_UNMARKED}::test_shabbat_does_not_eat_the_two_days"),
+        ("test", f"{_UNMARKED}::test_a_no_show_marked_late_takes_the_count_back"),
+        ("test", f"{_UNMARKED}::test_a_late_cancel_takes_the_count_back"),
+        (
+            "test",
+            f"{_UNMARKED}::test_a_mark_after_the_month_closed_does_not_open_a_second_charge",
+        ),
     ],
     "early": [
         (
@@ -178,6 +197,18 @@ def test_every_named_keeper_test_exists():
         assert path.is_file(), ident
         assert test_name, ident
         assert f"def {test_name}(" in path.read_text(encoding="utf-8"), ident
+
+
+def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
+    text = json.loads(HE.read_text(encoding="utf-8"))["terms"]["sections"]["pricing"]
+    assert f"בתוך {HOURS_TO_MARK} שעות" in text["unmarked"]
+
+
+def test_a_new_terms_paragraph_goes_live_with_a_new_version():
+    """«extra» and «unmarked» are added to §11 by a switch, not by a text edit,
+    so nothing else reminds whoever opens it to stamp a new TERMS_VERSION."""
+    if pricing.BILLING_NOTICES_OPEN or pricing.UNMARKED_ORDERS_COUNT:
+        assert TERMS_VERSION != "2026-12-v7"
 
 
 # ---------- price list 1 is frozen ----------

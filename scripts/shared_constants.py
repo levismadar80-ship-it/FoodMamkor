@@ -145,6 +145,11 @@ def build() -> dict[str, object]:
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "billing_phase": pricing.BILLING_PHASE,
+        # The approved sentences about charging appear with these switches:
+        # terms §11, the price page, /privacy, the no-show texts (MEH-3180).
+        "billing_notices_open": pricing.BILLING_NOTICES_OPEN,
+        "unmarked_orders_count": pricing.UNMARKED_ORDERS_COUNT,
+        "buyer_reports_open": pricing.BUYER_REPORTS_OPEN,
         # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the

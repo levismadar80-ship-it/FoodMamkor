@@ -283,6 +283,9 @@ export const PRICING_COPY_KEYS = Object.freeze([
  */
 export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "early_body"]);
 
+/** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
+export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
+
 /**
  * @param {string} key a key under `pricing.page`
  * @param {boolean} bagsOn `rescueBagsEnabled()`

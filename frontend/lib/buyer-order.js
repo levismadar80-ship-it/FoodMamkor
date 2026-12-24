@@ -131,7 +131,9 @@ export function statusView(order) {
     declined: "declined",
     cancelled: "cancelled",
     expired: "expired",
-    no_show: "no_show", // MEH-3976: not «בוטלה»; she was marked as not coming
+    // MEH-3976: not «בוטלה»; she was marked as not coming. When she can answer
+    // on this page (MEH-3180) it does not send her to the business.
+    no_show: order.answer_options?.length ? "no_show_ask" : "no_show",
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
   const open = isOpenOrder(order.status);

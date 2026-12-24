@@ -278,7 +278,10 @@ export function NoShowDialog({ order, onClose, onDone }) {
       onSubmit={() => run({ action: "no-show" })}
     >
       {/* MEH-4200: an added order never counts against the phone. */}
-      <p className="text-sm text-fg-muted">{t(order.source === "owner" ? "no_show_lead_manual" : "no_show_lead")}</p>
+      <p className="text-sm text-fg-muted">
+        {t(order.source === "owner" ? "no_show_lead_manual" : "no_show_lead")}
+        {order.source !== "owner" && SHARED.buyer_reports_open && ` ${t("no_show_contest")}`}
+      </p>
     </FormDialog>
   );
 }
