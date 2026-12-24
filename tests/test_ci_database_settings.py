@@ -11,7 +11,7 @@ from conftest import _skip_crash_safety
 
 
 @pytest.mark.skipif(
-    os.environ.get("GITHUB_ACTIONS") != "true", reason="MEH-4467: CI only"
+    os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted", reason="MEH-4467: CI only"
 )
 def test_ci_does_not_wait_for_the_disk():
     with engine.connect() as conn:
@@ -19,10 +19,11 @@ def test_ci_does_not_wait_for_the_disk():
 
 
 def test_a_server_outside_the_runner_is_left_alone(monkeypatch):
-    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
     assert _skip_crash_safety("postgresql://db.example.com/x") is False
 
 
-def test_a_developers_own_server_is_left_alone(monkeypatch):
-    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+@pytest.mark.parametrize("runner", ["", "self-hosted"])
+def test_a_developers_own_server_is_left_alone(monkeypatch, runner):
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", runner)
     assert _skip_crash_safety("postgresql://localhost/x") is False

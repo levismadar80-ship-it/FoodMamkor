@@ -125,14 +125,15 @@ def _skip_crash_safety(base_url_str: str) -> bool:
     Measured 25/12/2026 on 1,279 tests: 218 s with the wait, 135 s without.
     The settings are the ones in postgresql.org/docs/current/non-durability.html.
 
-    They apply to the whole server, so this runs only on a GitHub runner and
-    only against a server on that runner: never on a developer's machine.
+    They apply to the whole server, so this runs only on a machine GitHub
+    hosts and only against a server on it: never on a developer's computer,
+    also when that computer is a self-hosted runner.
     """
     from sqlalchemy import text
     from sqlalchemy.engine import make_url
 
     url = make_url(base_url_str)
-    if os.environ.get("GITHUB_ACTIONS") != "true":
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         return False
     if url.host not in ("localhost", "127.0.0.1"):
         return False
@@ -147,10 +148,6 @@ def _skip_crash_safety(base_url_str: str) -> bool:
         engine.dispose()
     return True
 
-
-# Once per run: the xdist controller and a serial run have no worker id.
-if not _XDIST_WORKER:
-    _skip_crash_safety(_BASE_DATABASE_URL)
 
 os.environ["DATABASE_URL"] = (
     _provision_worker_database(_BASE_DATABASE_URL, _XDIST_WORKER)
@@ -267,6 +264,8 @@ def pytest_sessionfinish(session, exitstatus):
 @pytest.fixture(scope="session", autouse=True)
 def _bootstrap_schema():
     """Build a clean schema once per test session."""
+    # Here and not at import: a collect-only run may have no database at all.
+    _skip_crash_safety(_BASE_DATABASE_URL)
     # Drop everything (including admin_settings/static_pages) and recreate.
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
