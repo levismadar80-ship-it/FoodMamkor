@@ -133,7 +133,7 @@ export default function AdminGroupBuysPage() {
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
                         <h2 className="font-semibold text-text">{gb.title}</h2>
-                        <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
+                        <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
                         {statusLabel(gb.status)}
