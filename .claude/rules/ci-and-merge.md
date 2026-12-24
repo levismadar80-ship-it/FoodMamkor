@@ -171,7 +171,13 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     status is pending (23/12). A reviewer that never answered fails
     the status with its own error text (21/12). It runs over the Claude API
     with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
-    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
+    through claude-code-action while that secret is not set. **Screen states (MEH-4467, Sapir 24/12):**
+    in the same run, `scripts/ci/screen-states.mjs` draws the states no address opens (a
+    rejected, paused or new business; owner screens first) when the PR touches such a screen,
+    from the PR's build and from the commit it grew from. Only pictures that changed are read,
+    12 at most; the comment names what was not read or not checked. A state that opens before
+    the PR and not in it fails. A new screen or state is a row in its `SCREENS`. After two fix
+    rounds on the same screen, stop and report what is left. `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still

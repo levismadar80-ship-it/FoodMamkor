@@ -194,6 +194,20 @@ def brief(folder, body, out_path):
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
                          "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+        if s.get("business_state"):
+            area = s["business_state"].get("area") or {}
+            lines.append("  - part of the page: only the rows this PR changed, with some room around them, so a row cut "
+                         "at the top or bottom edge is not a finding. The status of the business was set by the "
+                         "capture on a demo account: judge how the screen looks, and take no fact from it")
+            if area:
+                share = [round(100 * area[k] / area["height"]) for k in ("top", "bottom")]
+                lines.append(f"  - the change is {area['top']} to {area['bottom']} px from the top of this picture, "
+                             f"which is {area['height']} px tall ({share[0]}% to {share[1]}% of its height). "
+                             "A problem outside it is older than the PR: "
+                             'caused_by_pr "no", and say so')
+            if not s["business_state"].get("compared"):
+                lines.append("  - before the PR this state did not open, so all of it is new")
+            continue
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -296,8 +310,23 @@ def reviewer_error(path=None):
         return ""
 
 
+def states_only(folder):
+    """What is known when no picture reached the reader: only a finished comparison may say that nothing changed."""
+    try:
+        with open(os.path.join(folder, "states.json"), encoding="utf-8") as f:
+            results = [s.get("result") for s in json.load(f)]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return "the screen states were not checked, the comment says why"
+    same = results.count("same")
+    if results and same == len(results):
+        return f"none of the {same} pictures of the screen states changed, nothing to read"
+    return f"{len(results) - same} of {len(results)} pictures of the screen states were not checked, see the comment"
+
+
 def verdict(folder, answer_path):
-    if not os.path.exists(os.path.join(folder, "pages.txt")):
+    if not os.path.exists(os.path.join(folder, "pages.txt")) and not load_manifest(folder):
+        if os.path.exists(os.path.join(folder, "states.md")):
+            return "success", states_only(folder), ""
         return "success", "no UI file in the diff, no visual review needed", ""
     try:
         with open(answer_path, encoding="utf-8") as f:
@@ -413,6 +442,31 @@ def self_test():
     case("a file list cut at the cap: nothing is old", "failure", shot, {"findings": [old], "read": read})
     changed_files = lambda path=listed: real_changed(path)  # noqa: E731
     case("UI diff but no shots fails", "failure", [], {"findings": []})
+    # 24/12: a changed state of a screen whose text lives outside frontend/app has
+    # no pages.txt, and its findings count all the same.
+    state = dict(shot[0], state="business state: rejected", file="s.jpg", problems=None,
+                 business_state={"area": {"height": 1400, "top": 240, "bottom": 600}, "compared": True})
+    case("a changed state alone, with a finding, fails", "failure", [state], {"findings": [dict(bug, shot="s.jpg")], "read": ["s.jpg"]}, pages=False)
+    case("a state that opened only before the PR fails", "failure", [dict(state, file=None, error="timeout")], {"findings": [], "read": []}, pages=False)
+    d = tempfile.mkdtemp()
+    json.dump([state], open(os.path.join(d, "manifest.json"), "w"))
+    ok = "the change is 240 to 600 px from the top of this picture, which is 1400 px tall (17% to 43%" in brief(d, "x", "-")
+    status |= 0 if ok else 1
+    print(f"  [{'ok' if ok else 'XX'}] the brief says where on the picture the change is")
+    # 24/12: «nothing changed» is said only by a comparison that finished.
+    for name, states, expect in (
+            ("every state compared", '[{"result": "same"}, {"result": "same"}]', "none of the 2 pictures"),
+            ("one state not opened", '[{"result": "same"}, {"result": "stale"}]', "1 of 2 pictures of the screen states were not checked"),
+            ("no version before the PR", '[{"result": "uncompared"}]', "1 of 1 pictures of the screen states were not checked"),
+            ("the capture stopped half way", None, "were not checked, the comment says why")):
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "states.md"), "w").write("x")
+        if states:
+            open(os.path.join(d, "states.json"), "w").write(states)
+        got = verdict(d, os.path.join(d, "none.json"))
+        ok = got[0] == "success" and expect in got[1]
+        status |= 0 if ok else 1
+        print(f"  [{'ok' if ok else 'XX'}] {name} → {got[1]}")
     # 23/12: the author's screen order reaches the reader even past the body cut.
     text = brief(tempfile.mkdtemp(), "x" * 7000 + "\nScreen order: 1 score; 2 why; 3 act", "-")
     ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text

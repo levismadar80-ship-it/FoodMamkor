@@ -154,6 +154,12 @@ load only then (code.claude.com/docs/en/memory). So:
   the changed part, including anything shown twice (the same action, words or
   component), by a reviewer who did not write the code. Precedent: the home
   page showed search twice and nobody caught it.
+- **A page is not photographed twice (24/12).** «מרגיש לי שאתה מצלם את הדפים
+  מלא פעמים». Before capturing staging pages, `node scripts/qa/screens.mjs
+  check` says which already have a current picture in
+  `/mnt/project-files/screens/`; only the rest are shot, and only pictures that
+  look different are opened. What was checked on a page stays in
+  the checks tracker, not there.
 - **One search per screen, the one that fits the page (23/12).** Two searches
   make the reader stop and choose. A page with a search of its own is listed in
   `frontend/lib/page-search.js` and the header leaves the site search out
