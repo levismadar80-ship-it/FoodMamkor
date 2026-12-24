@@ -78,7 +78,7 @@ export default function ProducerRecipesPage() {
            once recipes exist, or while the create form is open (rendering
            as "close"). MEH-1655: also hidden while loading. */
         items !== null && !(items.length === 0 && !showForm) ? (
-          <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+          <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? "secondary" : "primary"} size="sm">
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>
         ) : null
