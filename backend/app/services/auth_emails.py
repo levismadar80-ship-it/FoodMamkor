@@ -262,9 +262,11 @@ def send_duplicate_attempt_email(
         # The details never reached the account, but the wizard keeps its draft
         # in the browser until a business is really created (MEH-1815,
         # RegisterProducerClient), so both halves are true: say where they are.
+        # "Most" and "a week": the draft drops the phone, the address and the
+        # licence number, and expires (DRAFT_OMITTED_FIELDS, DRAFT_MAX_AGE_MS).
         draft_line = (
             "פרטי העסק שמילאתם עוד לא נשמרו בחשבון. "
-            "הם שמורים בדפדפן שבו מילאתם את הטופס: "
+            "רובם שמורים לשבוע בדפדפן שבו מילאתם את הטופס: "
             "היכנסו לחשבון מאותו דפדפן, והטופס ימתין שם."
         )
         if provider == "password":

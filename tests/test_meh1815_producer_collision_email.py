@@ -38,6 +38,8 @@ class TestProducerVariant:
         body = sent["body"]
         # The whole point of the ticket: say the details were NOT saved.
         assert "פרטי העסק שמילאתם עוד לא נשמרו בחשבון" in body
+        # The draft drops some fields and lives seven days (register-draft.js).
+        assert "רובם שמורים לשבוע בדפדפן" in body
         # And give the exact next step, not a bare login link.
         assert "היכנסו לחשבון מאותו דפדפן, והטופס ימתין שם" in body
         assert "/login?redirect=/register/producer" in body
