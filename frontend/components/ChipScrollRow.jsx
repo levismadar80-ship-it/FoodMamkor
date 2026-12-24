@@ -51,8 +51,7 @@ const END_FADE_PX = 48;
 // MEH-2199 chunk 1: ArrowLeft = next, ArrowRight = prev. The VISUAL mapping for
 // Hebrew reading order, and the same one Lightbox.jsx:58 and
 // hooks/useTabsKeyboard.js:35 use, so a keyboard user meets one convention
-// across the site. Deliberately NOT the LTR mapping — this is the documented
-// arrow-mirroring exception in .claude/rules/rtl.md, not an oversight.
+// across the site (the arrow-mirroring exception of .claude/rules/rtl.md).
 const CHIP_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 };
 // /en runs left to right, so the same two keys swap there.
 const CHIP_ARROW_DELTA_LTR = { ArrowLeft: -1, ArrowRight: 1 };

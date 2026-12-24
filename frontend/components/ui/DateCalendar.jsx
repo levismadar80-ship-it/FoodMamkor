@@ -4,7 +4,7 @@
 /**
  * Module:   DateCalendar
  * Purpose:  The month grid inside ui/DateField's dialog: React DayPicker
- *           (MIT) in Hebrew, right to left, week starting on Sunday.
+ *           (MIT) in the page's language and direction, week starting on Sunday.
  * Why:      its own module so DateField can load it on first open. DayPicker,
  *           date-fns and their CSS are ~22 KB gzip (one chunk, local build),
  *           which sat in the first load of every page with a date field,

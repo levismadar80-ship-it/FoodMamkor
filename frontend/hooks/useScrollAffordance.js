@@ -61,8 +61,7 @@ const EDGE_EPSILON_PX = 16;
  */
 // Direction of the scroller's context. Attribute-based rather than
 // getComputedStyle: deterministic in jsdom AND it matches how this app
-// switches direction (<html dir> in app/[locale]/layout.js:191 + local
-// dir attrs on ChipScrollRow). Fallback "rtl" —
+// switches direction (<html dir> in app/[locale]/layout.js). Fallback "rtl" —
 // the app is RTL-first and every real page carries an <html dir>.
 function isRtlContext(el) {
   return (el.closest("[dir]")?.getAttribute("dir") || "rtl") !== "ltr";
@@ -86,8 +85,8 @@ export default function useScrollAffordance({ trailingFillerPx = 0 } = {}) {
   // null (server, hydration, no matchMedia) draws no arrows.
   const showArrows = useMediaQuery(DESKTOP_POINTER_QUERY) === true;
 
-  // Recompute per-direction availability. dir="rtl" everywhere in this
-  // app: scrollLeft is 0 at inline-start and grows NEGATIVE toward the
+  // Recompute per-direction availability. Right to left (the Hebrew
+  // pages; /en grows positive): scrollLeft is 0 at inline-start and grows NEGATIVE toward the
   // inline-end (Chrome/Firefox) — Math.abs also tolerates legacy
   // positive-RTL engines. Verified live in MEH-1383 (Playwright:
   // scrollLeft -9 → -44), not assumed.

@@ -13,6 +13,7 @@ import plugin from "../eslint-rules/page-direction.mjs";
 import en from "@/messages/en.json";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import DateCalendar from "@/components/ui/DateCalendar";
+import DateField from "@/components/ui/DateField";
 
 const CHIPS = [
   { key: "all", label: "All" },
@@ -79,6 +80,18 @@ describe.each([
     setScroll(row, 0);
     expect(fade(row, endStop)).toBe("48px");
     expect(fade(row, endStop === "end" ? "start" : "end")).toBe("0px");
+  });
+});
+
+describe("the date field on /en", () => {
+  it.each([["en", /Thu, Dec 24, 2026/], ["he", /24\.12\.2026/]])("%s: the chosen day is written, and read out, in the page's language", (locale, day) => {
+    render(
+      <NextIntlClientProvider locale={locale} messages={{ common: { date_field: { choose: "x" } } }} timeZone="Asia/Jerusalem">
+        <DateField aria-label="Pickup" value="2026-12-24" onChange={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    const field = screen.getByRole("button", { name: day });
+    expect(field.textContent).toMatch(day);
   });
 });
 

@@ -71,4 +71,24 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
     expect(r.stop, "the full stop is left of the first word").toBeLessThan(r.word);
     expect(r.text - r.box, "the paragraph starts at the page's side").toBeLessThan(2);
   });
+
+  // The browser draws a line-clamp «…» past the end of the last line. With
+  // Hebrew set on the left that is outside the box, so clamped text is left as is.
+  test("/en: Hebrew cut to a few lines still shows that it is cut", async ({ page }) => {
+    await page.goto("/en");
+    const bidi = await page.evaluate(() => {
+      const read = (className: string) => {
+        const p = document.createElement("p");
+        p.lang = "he";
+        p.className = className;
+        document.body.append(p);
+        const value = getComputedStyle(p).unicodeBidi;
+        p.remove();
+        return value;
+      };
+      return { plain: read(""), clamped: read("line-clamp-2") };
+    });
+    expect(bidi.plain).toBe("plaintext");
+    expect(bidi.clamped).not.toBe("plaintext");
+  });
 });

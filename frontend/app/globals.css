@@ -232,8 +232,10 @@ html[dir="rtl"] {
 
 /* Text a business wrote stays Hebrew on /en (hebrewLang marks it). Its own
    direction decides where the full stop and the brackets go; its side of the
-   page stays the page's. An element with a dir of its own keeps it. */
-:where(html[dir="ltr"] [lang="he"]:not([dir])) {
+   page stays the page's. An element with a dir of its own keeps it. Text cut to a few
+   lines (line-clamp) is left out: the browser draws its «…» past the end of
+   the last line, which for Hebrew set on the left is outside the box. */
+:where(html[dir="ltr"] [lang="he"]:not([dir], [class*="line-clamp-"])) {
   unicode-bidi: plaintext;
   text-align: -webkit-match-parent;
   text-align: match-parent;

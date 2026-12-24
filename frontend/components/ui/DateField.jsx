@@ -4,7 +4,7 @@
 /**
  * Module:   DateField
  * Purpose:  The one date field of the site: a button that reads like a field
- *           («יום ה׳, 17.12.2026») and opens a Hebrew month calendar
+ *           («יום ה׳, 17.12.2026») and opens a month calendar in the page's language
  *           (React DayPicker, MIT, in ui/DateCalendar, loaded on first
  *           use) in ui/Dialog. The value is the string a
  *           native <input type="date"> gives («YYYY-MM-DD»), so callers swap
@@ -46,7 +46,7 @@
  * }} props
  */
 import { useId, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarBlank } from "@phosphor-icons/react";
 
 import Button from "./Button";
@@ -97,9 +97,14 @@ export function loadCalendar() {
 
 const DISPLAY_OPTIONS = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
 
-/** «יום ה׳, 17.12.2026». @param {Date} d */
-export function formatHebrewDate(d) {
-  return dateTimeFormat(MARKET.locale, DISPLAY_OPTIONS).format(d);
+// The month as a word on /en: 12/11 is read as two different days.
+const EN_DISPLAY_OPTIONS = /** @type {const} */ ({ ...DISPLAY_OPTIONS, month: "short" });
+
+/** «יום ה׳, 17.12.2026»; on /en «Thu, Dec 17, 2026». @param {Date} d @param {string} [locale] */
+export function formatFieldDate(d, locale) {
+  return locale === "en"
+    ? dateTimeFormat("en-US", EN_DISPLAY_OPTIONS).format(d)
+    : dateTimeFormat(MARKET.locale, DISPLAY_OPTIONS).format(d);
 }
 
 /**
@@ -145,6 +150,7 @@ export default function DateField({
   testId,
 }) {
   const t = useTranslations("common.date_field");
+  const locale = useLocale();
   const autoId = useId();
   const id = idProp || autoId;
   const [open, setOpen] = useState(false);
@@ -185,7 +191,7 @@ export default function DateField({
           data-testid={testId}
           data-value={value || ""}
           disabled={disabled}
-          aria-label={ariaLabel ? `${ariaLabel}${selected ? `, ${formatHebrewDate(selected)}` : ""}` : undefined}
+          aria-label={ariaLabel ? `${ariaLabel}${selected ? `, ${formatFieldDate(selected, locale)}` : ""}` : undefined}
           aria-describedby={[`${id}-value`, describedBy, describedByProp].filter(Boolean).join(" ")}
           aria-haspopup="dialog"
           aria-expanded={open}
@@ -195,7 +201,7 @@ export default function DateField({
           onClick={openCalendar}
           className={`${fieldClasses({ size, invalid, block: true })} flex items-center justify-between gap-2 text-start`}
         >
-          <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
+          <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatFieldDate(selected, locale) : t("choose")}</span>
           <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted" />
         </button>
         {/* Keep native required/range/disabled validation and form submission.
