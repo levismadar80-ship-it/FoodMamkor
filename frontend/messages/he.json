@@ -8733,7 +8733,9 @@
         "signed_up_label": "כמה כבר נרשמו",
         "signed_up_hint": "מופיע בדף החוויה כשנשארו 3 מקומות או פחות",
         "action_duplicate": "שכפול",
-        "copied_from": "הפרטים הועתקו מ«{title}». נשאר לבחור תאריך."
+        "copied_from": "הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.",
+        "count_of": "מתוך {cap}",
+        "count_full": "מלא"
       },
       "name_change": {
         "heading": "שינוי שם העסק",
