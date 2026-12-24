@@ -248,6 +248,8 @@ const rolePath = (route) => {
 };
 const roleFor = (route) => ROLES.find((r) => r.match.test(rolePath(route))) || null;
 const FGP = "__Secure-Fgp";
+// LEGACY(2027-02-28, MEH-4467): "refresh_token" is the name before the prefix.
+const REFRESH = ["__Secure-Refresh", "refresh_token"];
 
 // One browser context per role, so a signed-in page never shares a session
 // with a public one. Each role logs in once per run (/auth/login allows 5 a
@@ -274,7 +276,7 @@ async function loginOnce(context, account) {
         await new Promise((r) => setTimeout(r, 61000));
       }
       const token = res.ok() ? (await res.json()).access_token : null;
-      const cookies = (await context.cookies()).filter((c) => c.name === FGP || c.name === "refresh_token");
+      const cookies = (await context.cookies()).filter((c) => c.name === FGP || REFRESH.includes(c.name));
       if (token && cookies.some((c) => c.name === FGP)) session = { token, cookies };
       else console.log(`pr-screenshots: the demo ${account.role} login answered HTTP ${res.status()}`);
     } catch (e) {

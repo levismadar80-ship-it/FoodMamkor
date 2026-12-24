@@ -7,12 +7,22 @@ or background job that needs to hydrate or count Producer rows.
 """
 
 from typing import Any, cast
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, Float, Numeric, ScalarSelect, case, func, select
+from sqlalchemy import (
+    ColumnElement,
+    Float,
+    Numeric,
+    ScalarSelect,
+    String,
+    case,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy import cast as sa_cast
 from sqlalchemy.orm import lazyload, load_only, selectinload, Session
 
@@ -29,7 +39,7 @@ from app.models import (
 )
 from app.schemas.schemas import DeliveryAreaCreate
 from app.services.city_centroid import city_centroid
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
 
@@ -79,6 +89,57 @@ def weighted_rating_expr() -> ColumnElement[Any]:
     n = func.coalesce(Producer.reviews_count, 0)
     total = func.coalesce(Producer.avg_rating, 0.0) * n
     return (total + RATING_PRIOR_MEAN * RATING_PRIOR_WEIGHT) / (n + RATING_PRIOR_WEIGHT)
+
+
+# The order when the visitor picked none (Sapir 23/12/2026): newest-first kept
+# the businesses that joined first on page 2 for good.
+SORT_DAILY = "daily"
+
+
+def _daily_key(day: date) -> ColumnElement[Any]:
+    """A shuffle of the businesses that holds for one Israel day.
+
+    Hashing the id with the day gives every business a new place each day, and
+    the same place to every visitor and every page of that day, so paging
+    neither repeats a business nor skips one.
+    """
+    return func.md5(sa_cast(Producer.id, String) + day.isoformat())
+
+
+def _order_day(as_of: datetime | None) -> date:
+    """A cursor walk keeps the order of the day it began (its `as_of`), also
+    when it goes on after midnight. No cursor: today."""
+    if as_of is None:
+        return israel_today()
+    return as_utc(as_of).astimezone(ISRAEL_TZ).date()
+
+
+def _rating_order() -> tuple[Any, ...]:
+    # MEH-1483: rated first, NULL/unreviewed last, tiebreak reviews_count
+    # DESC, then created_at DESC. The `unrated` key is a boolean order key
+    # (FALSE < TRUE → rated first) — the portable nulls-last idiom this
+    # codebase already uses instead of .nullslast() (see search.py:85-87).
+    # MEH-2617: the primary key is the Bayesian average, not the raw mean,
+    # so one 5.0 review no longer outranks a 4.8 from twelve.
+    unrated = or_(
+        Producer.avg_rating.is_(None),
+        func.coalesce(Producer.reviews_count, 0) < 1,
+    )
+    return (
+        unrated,
+        weighted_rating_expr().desc(),
+        Producer.reviews_count.desc(),
+        Producer.created_at.desc(),
+    )
+
+
+def sort_order(sort: str | None, as_of: datetime | None) -> tuple[Any, ...]:
+    """The keys for `sort`; anything but rating and daily is newest first."""
+    if sort == "rating":
+        return _rating_order()
+    if sort == SORT_DAILY:
+        return (_daily_key(_order_day(as_of)),)
+    return (Producer.created_at.desc(),)
 
 
 def _public_coord(column: Any) -> ColumnElement[Any]:

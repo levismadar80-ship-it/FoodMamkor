@@ -28,7 +28,7 @@ import { israelToday } from "./israel-date.js";
 import { oneLine } from "./llms-txt.js";
 import { agorotToShekels } from "./money.js";
 import { cutoffOfRow, daysOfRow } from "./next-delivery.js";
-import { getOrderWindowRanges, getUpcomingSpecialDates, ORDER_DAY_KEYS } from "./order-window-status.js";
+import { getUpcomingSpecialDates, ORDER_DAY_KEYS } from "./order-window-status.js";
 import { paymentAnswer } from "./payment-info.js";
 import { pickupNoteText } from "./pickup-note-link.js";
 import { productDietKeys } from "./product-diet-keys.js";
@@ -37,6 +37,7 @@ import { variantPrice, variantsOf } from "./product-variants.js";
 import { availabilityLine } from "./product-weekdays.js";
 import { hasDeliverySection } from "./quick-answers.js";
 import { formatPrice, formatPriceRange, priceLabelText } from "./utils.js";
+import { rangesText, weekHoursText, weekWindowText } from "./week-hours-text.js";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
@@ -95,24 +96,6 @@ export function contactLines(p, locale) {
   return rows.filter(([, value]) => oneLine(value)).map(([label, value]) => `- ${label}: ${oneLine(value)}`);
 }
 
-/** @param {{ open: string, close: string }[]} ranges */
-const rangesText = (ranges) => ranges.map((r) => `${r.open}–${r.close}`).join(", ");
-
-/** A weekly window as «ראשון–חמישי 08:00–16:00 · שישי 08:00–14:00». @param {any} window @param {T} t */
-function twinWeekText(window, t) {
-  const day = (/** @type {number} */ i) => t(`${WINDOW}.days.${DAY_KEYS[i]}`);
-  return getOrderWindowRanges(window)
-    .map((r) => `${r.fromDay === r.toDay ? day(r.fromDay) : `${day(r.fromDay)}–${day(r.toDay)}`} ${rangesText(r.ranges)}`)
-    .join(" · ");
-}
-
-/** The parsed-hours map (day index → ranges) in the order_window shape. @param {any} map */
-const asWindow = (map) =>
-  map ? Object.fromEntries(Object.entries(map).map(([day, ranges]) => [ORDER_DAY_KEYS[Number(day)], ranges])) : null;
-
-/** A stored hours string as text; one no grammar reads is shown as typed. @param {any} raw @param {T} t */
-const hoursText = (raw, t) => twinWeekText(asWindow(parseHours(oneLine(raw))), t) || oneLine(raw);
-
 /** @param {any} entry @param {T} t */
 function specialText(entry, t) {
   const hours = entry.closed && !entry.asUsual ? t(`${WINDOW}.special_closed`) : rangesText(entry.ranges);
@@ -125,9 +108,9 @@ function specialText(entry, t) {
 
 /** @param {any} p @param {T} t @param {Date} now */
 function twinHoursLines(p, t, now) {
-  const orders = twinWeekText(p.order_window, t);
+  const orders = weekWindowText(p.order_window, t);
   const stored = resolveStoreHours(p);
-  const visit = stored ? hoursText(stored, t) : "";
+  const visit = stored ? weekHoursText(oneLine(stored), t) : "";
   const special = getUpcomingSpecialDates(p.special_hours, now);
   const arranged = Boolean(p.by_arrangement) && p.has_physical_location !== false;
   const visitLabel = t(`${HOURS}.${arranged ? "label_visit_arranged" : "label_visit"}`);
@@ -142,7 +125,7 @@ function twinHoursLines(p, t, now) {
     ...(arranged && !visit ? [`- ${visitLabel}`] : []),
     ...(special.length ? [`- ${t(`${WINDOW}.special_heading`)}: ${special.map((d) => specialText(d, t)).join(" · ")}`] : []),
     ...extraHoursOf(p).map((x) => {
-      const when = x.always_open ? t("producer.extra_hours.always_open") : twinWeekText(x.hours, t);
+      const when = x.always_open ? t("producer.extra_hours.always_open") : weekWindowText(x.hours, t);
       return `- ${joined([t(`producer.extra_hours.kinds.${x.kind}`), when], ": ")}`;
     }),
   ];
@@ -193,7 +176,7 @@ function areaLines(p, t, ownFee) {
 /** @param {any} loc @param {T} t */
 function pickupLine(loc, t) {
   const days = (loc.pickup_days || []).filter(Boolean);
-  const hours = loc.opening_hours ? hoursText(loc.opening_hours, t) : "";
+  const hours = loc.opening_hours ? weekHoursText(oneLine(loc.opening_hours), t) : "";
   const [label, city] = [oneLine(loc.label), oneLine(loc.city)];
   const place = joined([label, !labelNamesCity(label, city) && city], ", ");
   // A name or hours that already say the pickup days make the days line a repeat.

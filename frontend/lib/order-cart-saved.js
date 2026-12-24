@@ -126,6 +126,22 @@ export function addToSavedCart(producerId, key, qty = 1) {
 }
 
 /**
+ * Put back a line that was just taken out, in the place it had, into the cart
+ * as it is saved now (another tab may have changed it since). A line that is
+ * there again already keeps the quantity it has.
+ * @param {string} producerId
+ * @param {{ key: string, qty: number, at: number }} line
+ * @returns {boolean} false when it could not be saved
+ */
+export function restoreCartLine(producerId, { key, qty, at }) {
+  const lines = Object.entries(readSavedCart(producerId) ?? {});
+  if (lines.some(([k]) => k === key)) return true;
+  if (lines.length >= MAX_LINES) return false;
+  lines.splice(at, 0, [key, qty]);
+  return saveCart(producerId, Object.fromEntries(lines));
+}
+
+/**
  * @typedef {{ producerId: string, picks: Record<string, number>, at: number }} SavedCart
  */
 

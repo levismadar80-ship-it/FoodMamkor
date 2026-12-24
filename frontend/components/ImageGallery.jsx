@@ -22,6 +22,7 @@ import Popover from "./ui/Popover";
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
 import { previewPhotoUrl } from "@/lib/cloudinary";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
@@ -236,7 +237,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
             <BusinessLogo url={logoUrl} size={64} />
-            <PageTitle kind="hero" className="[overflow-wrap:anywhere]">
+            <PageTitle kind="hero" className="[overflow-wrap:anywhere]" lang={hebrewLang(producerName)}>
               {producerName}
             </PageTitle>
             {/* MEH-1358: the masthead seal opens the SAME verification popover

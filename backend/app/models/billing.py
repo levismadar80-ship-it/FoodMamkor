@@ -37,6 +37,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import Date
 
 from app.database import Base
+from app.models.utc_datetime import UpdatedAt
 
 BILLABLE_KINDS = (
     "event_registration",
@@ -103,7 +104,7 @@ class BusinessBilling(Base):
     )
 
 
-class BillableEvent(Base):
+class BillableEvent(UpdatedAt, Base):
     __tablename__ = "billable_events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

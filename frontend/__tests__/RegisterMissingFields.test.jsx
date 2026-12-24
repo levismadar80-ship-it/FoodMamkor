@@ -338,7 +338,7 @@ describe("the line by the phone", () => {
     passAccount();
     type("register-details-phone", "0501234567");
     await settle();
-    expect(byId("register-phone-existing")).toHaveTextContent("נראה שכבר יש עמוד לעסק הזה. מה עושים?");
+    expect(byId("register-phone-existing")).toHaveTextContent("נראה שכבר יש חנות לעסק הזה. מה עושים?");
     // Still there for its height, hidden from everyone: the fields do not move.
     expect(screen.getByText(he.auth.register.producer.fields.phone_hint)).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(byId("register-phone-existing-link"));

@@ -69,7 +69,7 @@ left in v1" vs "what's planned for v2".
 | `/reset-password` | Set a new password from the email link |
 | `/verify-email` | Email verification landing |
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
-| `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags) |
+| `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags). Signed out: the businesses saved in this browser, moved to the account on sign-in (MEH-4785) |
 | `/favorites/shared/[token]` | MEH-4783: the live, view-only list of businesses behind a shared favourites link; no sign-in, no owner name, noindex |
 | `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
@@ -102,14 +102,14 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 13 questions, a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
+| `/join/check` | Free presence check for business owners: up to 14 questions by the kind of business (5 when not online yet), a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
 | `/claim/[token]` | Claim link landing; moves the token to sessionStorage |
 | `/oauth/authorize` | Owner MCP: the consent page where a business owner approves connecting Claude / ChatGPT to her page |
-| `/order/[id]` | A buyer's on-site order: status, the time she asked for while pending (MEH-3960), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
+| `/order/[id]` | A buyer's on-site order: status (follows the business by itself while the order is open, and the logo's flower opens once right after sending, 23/12/2026), the time she asked for while pending (MEH-3960), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
 | `/owner-invite` | Accept an invite to co-manage a business (after the token step) |
 | `/owner-invite/[token]` | Owner-invite link landing |
 | `/staff-invite` | Accept an invite to handle a business's orders (MEH-3526, after the token step) |
@@ -128,6 +128,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/tools` | «כלים» tab: tools grouped by task (offer to customers, reviews, bring in customers, content); «אירועים» and «הזדמנויות» open in place (MEH-3669); «שיתוף» is one tile to its own page (MEH-3749), in its own group «להביא לקוחות» (MEH-3787) |
 | `/producer/dashboard/share` | «שיתוף»: three tabs, «קישור ו־QR» · «פוסטים מוכנים» · «ביקורות» (`?tab=` opens one, MEH-4467); approved business only, opened from «כלים» (MEH-3749) |
 | `/producer/dashboard/qr-card` | Printable QR kit: A6 counter card, A4 poster, folded table sign, sheet of 12 stickers (MEH-3557) |
+| `/producer/dashboard/billing` | «המסלול שלכם»: before a billing notice it says everything is free; while one runs the business chooses a track; after it, the track that runs. Opened from the home's «מה ממתין לטיפול» row and the notice email (MEH-3180) |
 | `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «להציע ללקוחות» (MEH-3785; was a card in the edit tab) |
 | `/producer/dashboard/google-profile` | «הפרופיל שלכם בגוגל»: Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
 | `/producer/dashboard/events` | Manage events |

@@ -137,9 +137,9 @@ export const BUSINESS_FEATURES = [
   { id: "standing_orders", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetRepeat.jsx", "frontend/components/dashboard/orders/OrderRepeatControl.jsx"] }, // MEH-4506
   { id: "restock_alerts", group: "return", status: "live", codeRef: ["frontend/components/public/RestockControl.jsx"] }, // MEH-4506
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
-  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
+  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/components/dashboard/RescueTab.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.
-  { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "backend/app/services/rescue_schedule.py"] },
+  { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "frontend/components/dashboard/RescueRoutineEditor.jsx", "backend/app/services/rescue_schedule.py"] },
 
   // ── trust ───────────────────────────────────────────────────────────────
   { id: "verified_badge", group: "trust", status: "live", tile: { icon: "ShieldCheck" }, codeRef: ["frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx"] },
@@ -213,6 +213,10 @@ export const DASHBOARD_SUBPAGES = {
   "/producer/dashboard/orders/preview": "/producer/dashboard/orders",
   "/producer/dashboard/orders/day": "/producer/dashboard/orders", // MEH-4201: the day sheet
   "/producer/dashboard/orders/new": "/producer/dashboard/orders", // MEH-4200
+  // MEH-3180: the track of the business once billing starts. Not a tool: the
+  // home's «מה ממתין לטיפול» row and the notice email open it while a written
+  // notice runs, and nothing links to it before one is sent.
+  "/producer/dashboard/billing": "/producer/dashboard",
   // MEH-3200: the «מה חדש» release archive — not a tool, a page about the
   // site itself. Reached from the home's top card and fixed row (1 tap).
   "/producer/dashboard/whats-new": "/producer/dashboard",

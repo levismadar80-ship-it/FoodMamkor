@@ -70,7 +70,7 @@ export default function TestimonialShots({ images }) {
           MEH-3080 (12/12): pt-1/-mt-1, and md:-mx-1/md:px-1 in place of
           md:mx-0/md:px-0, keep each shot's 4px focus ring inside the
           scrollport (`overflow-x: auto` clips both axes); nothing moves. */}
-      <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory pt-1 -mt-1 pb-2 -mx-4 px-4 md:-mx-1 md:px-1" data-testid="testimonial-shots-row">
+      <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory pt-1 -mt-1 pb-2 -mx-4 px-4 scroll-px-4 md:-mx-1 md:px-1 md:scroll-px-1" data-testid="testimonial-shots-row">
         {list.map((src, i) => (
           <li key={src} className="snap-start shrink-0">
             <IconButton

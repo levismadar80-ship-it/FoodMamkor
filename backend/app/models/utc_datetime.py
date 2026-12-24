@@ -3,7 +3,8 @@ Module:   utc_datetime
 Purpose:  One column type for every instant the app stores: Python sees a
           timezone-aware UTC datetime, whatever the database column is.
           Also `false_flag()`, the NOT NULL boolean that Producer and User
-          repeat (here because models.py is at its 1,500-line cap).
+          repeat (here because models.py is at its 1,500-line cap), and the
+          `CreatedAt` / `UpdatedAt` mixins for the older tables (MEH-4467).
 Touches:  SQLAlchemy type layer only (no I/O of its own).
 Does NOT: change the database. Revision 7c3e9a1d5b20 (MEH-4443 C3) made
           every column that uses it `timestamptz`; before it they were
@@ -20,9 +21,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import Boolean, Column, DateTime, cast, func
+from sqlalchemy import Boolean, Column, DateTime, cast, func, text
 from sqlalchemy.engine import Dialect
+from sqlalchemy.orm import mapped_column
 from sqlalchemy.types import TypeDecorator
+
+from app.utils.clock import utc_now
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -71,6 +75,36 @@ class UtcDateTime(TypeDecorator[datetime]):
 def false_flag() -> Column[bool]:
     """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
     return Column(Boolean, nullable=False, default=False, server_default="false")
+
+
+class CreatedAt:
+    """`created_at` for a table built before MEH-4460 without one.
+
+    Nullable: a row older than the column has no answer, and NULL says so. A
+    new table declares its own NOT NULL columns (tests/test_table_rules.py).
+    `sort_order` puts the column last, where the revision added it.
+    """
+
+    created_at = mapped_column(
+        UtcDateTime,
+        nullable=True,
+        default=utc_now,
+        server_default=text("now()"),
+        sort_order=1000,
+    )
+
+
+class UpdatedAt:
+    """`updated_at`, as CreatedAt: NULL until the row next changes."""
+
+    updated_at = mapped_column(
+        UtcDateTime,
+        nullable=True,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=text("now()"),
+        sort_order=1001,
+    )
 
 
 def as_utc(value: datetime) -> datetime:

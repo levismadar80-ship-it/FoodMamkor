@@ -12,11 +12,17 @@ mutants and says which.
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+import pytest
 from joserfc import jwt as jose_jwt
 from joserfc.jwk import OctKey
+from sqlalchemy.exc import OperationalError
+from starlette.requests import Request
 
 from app import auth
 from app.config import settings
+from app.models.oauth import EndedSession
+from app.utils.clock import utc_now
+from conftest import auth_header, make_user
 
 PID = uuid4()
 NOW = lambda: datetime.now(timezone.utc)  # noqa: E731
@@ -190,3 +196,93 @@ def test_lapsed_claim_still_checks_scope_signature_and_producer():
         is None
     )
     assert auth.decode_lapsed_producer_claim_token("garbage") is None
+
+
+# ── the session id in a sign-in token, and ending a session (MEH-4467) ─────
+
+
+SID = uuid4()
+
+
+def _with_cookie(token: str | None) -> Request:
+    headers = [(b"cookie", f"{auth.REFRESH_COOKIE}={token}".encode())] if token else []
+    return Request({"type": "http", "method": "POST", "path": "/", "headers": headers})
+
+
+@pytest.mark.parametrize("mint", [auth.create_access_token, auth.create_refresh_token])
+def test_a_token_names_its_session_only_when_it_has_one(mint):
+    # kills: the `sid` key renamed, `is not None` flipped, session_id dropped.
+    claims = _claims(mint(uuid4(), 1, session_id=SID))
+    assert claims["sid"] == str(SID)
+    assert auth.session_id_of(claims) == SID
+    without = _claims(mint(uuid4(), 1))
+    assert "sid" not in without
+    assert auth.session_id_of(without) is None
+
+
+def test_ending_a_session_ends_that_one_and_remembers_it_15_days(db):
+    # kills: the filter of is_ended, `+ 1` / `+`→`-` on the days, id=None.
+    user = make_user(db)
+    before = utc_now()
+    token = auth.create_refresh_token(user.id, user.token_version, session_id=SID)
+    assert auth.is_ended(db, {"sid": str(SID)}) is False
+    auth.end_presented_session(_with_cookie(token), db)
+    db.rollback()  # what was not committed is gone
+    assert auth.is_ended(db, {"sid": str(SID)}) is True
+    assert auth.is_ended(db, {"sid": str(uuid4())}) is False
+    assert auth.is_ended(db, {}) is False
+    (row,) = db.query(EndedSession).all()
+    days = settings.refresh_token_expire_days + 1
+    assert abs(row.expires_at - (before + timedelta(days=days))) < timedelta(minutes=1)
+    assert abs(row.created_at - before) < timedelta(minutes=1)
+    assert row.updated_at == row.created_at
+    # A second sign-out of the same session is not an error.
+    auth.end_presented_session(_with_cookie(token), db)
+    assert db.query(EndedSession).count() == 1
+
+
+def test_no_cookie_a_broken_one_or_one_with_no_session_ends_nothing(db):
+    user = make_user(db)
+    old = auth.create_refresh_token(user.id, user.token_version)
+    for token in (None, "junk", old):
+        auth.end_presented_session(_with_cookie(token), db)
+    assert db.query(EndedSession).count() == 0
+
+
+def test_a_failed_write_is_reported_and_rolled_back(db, monkeypatch):
+    # kills: exc / task lost from the report, the rollback dropped.
+    user = make_user(db)
+    token = auth.create_refresh_token(user.id, user.token_version, session_id=SID)
+    boom = OperationalError("insert", {}, Exception("down"))
+    reported, rolled_back = [], []
+
+    def fail(*_a, **_k):
+        raise boom
+
+    monkeypatch.setattr(db, "execute", fail)
+    monkeypatch.setattr(db, "rollback", lambda: rolled_back.append(True))
+    monkeypatch.setattr(
+        auth,
+        "capture_background_exception",
+        lambda exc, *, task: reported.append((exc, task)),
+    )
+    auth.end_presented_session(_with_cookie(token), db)
+    assert reported == [(boom, "end_presented_session")]
+    assert rolled_back == [True]
+
+
+def test_a_page_token_of_an_ended_session_is_refused_with_the_usual_answer(client, db):
+    # kills: the status, the Hebrew detail and the challenge header of the 401.
+    user = make_user(db)
+    page = auth.create_access_token(user.id, user.token_version, session_id=SID)
+    refresh = auth.create_refresh_token(user.id, user.token_version, session_id=SID)
+    headers = {**auth_header(user), "Authorization": f"Bearer {page}"}
+    assert client.get("/auth/me", headers=headers).status_code == 200
+    auth.end_presented_session(_with_cookie(refresh), db)
+    res = client.get("/auth/me", headers=headers)
+    assert res.status_code == 401
+    assert res.json()["detail"] == "אסימון לא תקין"
+    assert (
+        res.headers["www-authenticate"]
+        == auth._INVALID_TOKEN_HEADERS["WWW-Authenticate"]
+    )

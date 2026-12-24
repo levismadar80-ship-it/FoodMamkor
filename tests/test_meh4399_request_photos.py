@@ -1,6 +1,6 @@
 """
 Module:   test_meh4399_request_photos
-Purpose:  Photos and an optional city on the «הכינו לי עמוד» request
+Purpose:  Photos and an optional city on the «פתחו לי חנות» request
           (/recommend?mine=1, Sapir 13/12).
           - POST /upload/request-photo needs no account, cleans the photo the
             way a review photo is cleaned, and stores it in the requests

@@ -304,6 +304,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -516,6 +517,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -2675,6 +2677,98 @@
         "title": "AvailabilityStateUpdate",
         "type": "object"
       },
+      "BillingAccountOut": {
+        "properties": {
+          "choose_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choose Until"
+          },
+          "must_choose": {
+            "title": "Must Choose",
+            "type": "boolean"
+          },
+          "offered": {
+            "items": {
+              "enum": [
+                "monthly",
+                "yearly",
+                "commission",
+                "page_only"
+              ],
+              "type": "string"
+            },
+            "title": "Offered",
+            "type": "array"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/BillingPricesOut"
+          },
+          "reduced_rate": {
+            "title": "Reduced Rate",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "enum": [
+                  "monthly",
+                  "yearly",
+                  "commission",
+                  "page_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "track_starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Starts On"
+          }
+        },
+        "required": [
+          "state",
+          "choose_until",
+          "offered",
+          "must_choose",
+          "reduced_rate",
+          "track",
+          "track_starts_on",
+          "prices"
+        ],
+        "title": "BillingAccountOut",
+        "type": "object"
+      },
       "BillingHistoryMonthOut": {
         "description": "One past month as it would have been billed (shadow billing).",
         "properties": {
@@ -2732,6 +2826,26 @@
         "title": "BillingKindOut",
         "type": "object"
       },
+      "BillingNoticeOut": {
+        "properties": {
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "sent_on": {
+            "format": "date",
+            "title": "Sent On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sent_on",
+          "ends_on"
+        ],
+        "title": "BillingNoticeOut",
+        "type": "object"
+      },
       "BillingOverviewOut": {
         "properties": {
           "businesses_over_threshold": {
@@ -2752,6 +2866,15 @@
           "month": {
             "title": "Month",
             "type": "string"
+          },
+          "notice_days": {
+            "title": "Notice Days",
+            "type": "integer"
+          },
+          "notices_open": {
+            "default": false,
+            "title": "Notices Open",
+            "type": "boolean"
           },
           "phase": {
             "enum": [
@@ -2797,6 +2920,7 @@
           "start_billing_months",
           "would_pay_total_agorot",
           "phase",
+          "notice_days",
           "year",
           "history",
           "rows"
@@ -2806,6 +2930,18 @@
       },
       "BillingOverviewRowOut": {
         "properties": {
+          "billing_state": {
+            "default": "launch",
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "Billing State",
+            "type": "string"
+          },
           "bookings": {
             "title": "Bookings",
             "type": "integer"
@@ -2817,6 +2953,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "notice_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Ends On"
           },
           "over_threshold": {
             "title": "Over Threshold",
@@ -2846,6 +2994,60 @@
           "would_pay_agorot"
         ],
         "title": "BillingOverviewRowOut",
+        "type": "object"
+      },
+      "BillingPricesOut": {
+        "description": "The price list the business will be charged by.",
+        "properties": {
+          "launch_joiner_months": {
+            "title": "Launch Joiner Months",
+            "type": "integer"
+          },
+          "paid_booking_percent": {
+            "title": "Paid Booking Percent",
+            "type": "number"
+          },
+          "rescue_bag_fee_agorot": {
+            "title": "Rescue Bag Fee Agorot",
+            "type": "integer"
+          },
+          "subscriber_bag_fee_agorot": {
+            "title": "Subscriber Bag Fee Agorot",
+            "type": "integer"
+          },
+          "subscriber_booking_percent": {
+            "title": "Subscriber Booking Percent",
+            "type": "number"
+          },
+          "subscription_monthly_agorot": {
+            "title": "Subscription Monthly Agorot",
+            "type": "integer"
+          },
+          "subscription_yearly_agorot": {
+            "title": "Subscription Yearly Agorot",
+            "type": "integer"
+          },
+          "threshold_paid_bookings_agorot": {
+            "title": "Threshold Paid Bookings Agorot",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "subscription_monthly_agorot",
+          "subscription_yearly_agorot",
+          "paid_booking_percent",
+          "subscriber_booking_percent",
+          "rescue_bag_fee_agorot",
+          "subscriber_bag_fee_agorot",
+          "threshold_paid_bookings_agorot",
+          "launch_joiner_months"
+        ],
+        "title": "BillingPricesOut",
         "type": "object"
       },
       "BillingSummaryOut": {
@@ -2926,6 +3128,30 @@
           "price_list_version"
         ],
         "title": "BillingSummaryOut",
+        "type": "object"
+      },
+      "BillingTrackIn": {
+        "properties": {
+          "price_list_version": {
+            "title": "Price List Version",
+            "type": "integer"
+          },
+          "track": {
+            "enum": [
+              "monthly",
+              "yearly",
+              "commission",
+              "page_only"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "track",
+          "price_list_version"
+        ],
+        "title": "BillingTrackIn",
         "type": "object"
       },
       "BillingYearOut": {
@@ -6609,6 +6835,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -7293,6 +7520,7 @@
           "max_participants": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -37129,6 +37357,20 @@
         "title": "VariantLimitOut",
         "type": "object"
       },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerifyEmailRequest",
+        "type": "object"
+      },
       "VideoLinkIn": {
         "properties": {
           "url": {
@@ -40588,6 +40830,55 @@
         "summary": "Approve Producer",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/billing/notice": {
+      "post": {
+        "description": "Send one business the written notice of terms §11. Once per business.",
+        "operationId": "admin_send_billing_notice_admin_producers__producer_id__billing_notice_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingNoticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Send Billing Notice",
+        "tags": [
+          "billing"
         ]
       }
     },
@@ -46428,7 +46719,7 @@
     },
     "/auth/logout": {
       "post": {
-        "description": "MEH-326: clear the HttpOnly refresh-token cookie.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nPath must match _set_refresh_cookie exactly or the browser won't\ndelete the cookie (Path is part of the cookie identity).",
+        "description": "End the session on the server (MEH-4467), and clear its cookies.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nThe cookie's name and Path live in app/auth.py.",
         "operationId": "logout_auth_logout_post",
         "responses": {
           "204": {
@@ -47081,7 +47372,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads `refresh_token` from cookies. On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
+        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
         "operationId": "refresh_token_auth_refresh_post",
         "responses": {
           "200": {
@@ -47301,8 +47592,8 @@
     },
     "/auth/verify-email": {
       "get": {
-        "description": "Consume the one-time token (MEH-320: 404 unknown / 410 expired).\nMEH-3087: after the token is consumed, verify_email_session may sign in.",
-        "operationId": "verify_email_auth_verify_email_get",
+        "description": "The POST above, for a page loaded before it existed.",
+        "operationId": "verify_email_by_get_auth_verify_email_get",
         "parameters": [
           {
             "in": "query",
@@ -47314,6 +47605,44 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Email By Get",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "description": "Confirm the address with the token of the e-mailed link.",
+        "operationId": "verify_email_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -48719,7 +49048,7 @@
     },
     "/experiences/validate": {
       "post": {
-        "description": "Hot-path moderation check used by the submission form while the\nuser is still typing. No DB write, no auth — callers are rate-\nlimited to 30/hour per IP to cap Anthropic spend.",
+        "description": "Hot-path moderation check used by the submission form while the\nuser is still typing. No DB write. Signed-in only (MEH-4467): the form is\nin the dashboard and in the admin, and an open route let a robot spend\nthe AI budget. Rate-limited to 30/hour per IP.",
         "operationId": "validate_endpoint_experiences_validate_post",
         "requestBody": {
           "content": {
@@ -48753,6 +49082,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Validate Endpoint",
         "tags": [
           "experiences"
@@ -52815,6 +53149,32 @@
         ]
       }
     },
+    "/producers/me/billing/account": {
+      "get": {
+        "operationId": "my_billing_account_producers_me_billing_account_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Account",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/producers/me/billing/summary": {
       "get": {
         "description": "The caller's own business only — the id comes from the session, never the URL.",
@@ -52868,6 +53228,52 @@
           }
         ],
         "summary": "My Billing Summary",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/track": {
+      "post": {
+        "operationId": "choose_billing_track_producers_me_billing_track_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingTrackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Choose Billing Track",
         "tags": [
           "billing"
         ]

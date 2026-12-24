@@ -121,6 +121,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
   producer: [
     ...[
       "/producer/dashboard",
+      "/producer/dashboard/billing",
       "/producer/dashboard/edit",
       "/producer/dashboard/events",
       "/producer/dashboard/events/new",

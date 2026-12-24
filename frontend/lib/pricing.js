@@ -120,7 +120,7 @@ function subscriptionBreakEven(list) {
 /**
  * Monthly commissions (₪) from which the subscription is the cheaper choice
  * for EVERY kind of booking: a subscriber pays monthly + a share of the plain
- * commission (2/5 on a percent booking, 1/2 on a bag), so the amount is
+ * commission (list 2: 3/5 on a percent booking, 1/2 on a bag), so the amount is
  * the first 10 above monthly / (1 − the larger share), where both cost the same.
  */
 function subscriptionBreakEvenFees(list) {

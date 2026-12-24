@@ -20,6 +20,7 @@
  */
 
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
+import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import "./globals.css";
 import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
@@ -70,6 +71,8 @@ export default function GlobalNotFound() {
         {/* MEH-4353: the same pre-paint flags as the locale layout, so a
             visitor who chose dark gets a dark 404 from the first frame. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
+        {/* MEH-4467: the header's buttons keep an early tap here too. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
       </head>
       <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
         <Suspense fallback={null}>

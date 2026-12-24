@@ -11,7 +11,7 @@ Does NOT:  Decide WHEN a sign-in needs the second step — that is
            login / google_auth / apple_auth. Never manages another admin's
            passkeys: every route acts on the signed-in account only.
 Related:   services/admin_passkey.py (ceremonies, tickets, codes),
-           routers/auth.py _set_refresh_cookie / _set_fingerprint_cookie.
+           routers/auth.py issue_session.
 History:   MEH-3305 (creation); MEH-3305 follow-up: adding a passkey signs
            every other session out (token_version bump).
 """
@@ -23,9 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
-    create_access_token,
-    generate_fingerprint,
-    hash_fingerprint,
+    end_presented_session,
     require_admin,
     verify_password,
 )
@@ -33,7 +31,7 @@ from app.database import get_db
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey
 from app.rate_limit import limiter
-from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
+from app.routers.auth import issue_session
 from app.schemas.admin_passkey import (
     CeremonyOptions,
     LoginRecovery,
@@ -78,17 +76,11 @@ def _out(row: AdminPasskey) -> PasskeyOut:
     )
 
 
-def _issue_session(response: Response, user: User) -> Token:
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
-    return Token(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        )
-    )
+def _issue_session(
+    request: Request, response: Response, db: Session, user: User
+) -> Token:
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
+    return Token(access_token=issue_session(response, user))
 
 
 def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
@@ -228,7 +220,7 @@ def register_verify(
     db.refresh(user)
     # This device stays signed in: a new session in the same response, so the
     # page never meets a 401 while the one-time codes are on screen.
-    session = _issue_session(response, user)
+    session = _issue_session(request, response, db, user)
     return Registered(
         passkey=_out(row), recovery_codes=codes, access_token=session.access_token
     )
@@ -317,7 +309,7 @@ def login_verify(
             detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
         )
     db.commit()
-    return _issue_session(response, user)
+    return _issue_session(request, response, db, user)
 
 
 @router.post("/login/recovery", response_model=Token)
@@ -346,4 +338,4 @@ def login_recovery(
         )
     pk.spend_ticket(jti)
     db.commit()
-    return _issue_session(response, user)
+    return _issue_session(request, response, db, user)

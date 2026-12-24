@@ -20,6 +20,7 @@
  */
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
@@ -34,8 +35,6 @@ const DESKTOP_QUERY = "(min-width: 1024px)";
 // the layout's own bottom inset (it clears the nav pill) + pill 60px + 8px gap.
 // Inline padding replaces the layout's pb class, so the inset is added back.
 const BAR_ROOM = "calc(var(--bottom-inset, 5rem) + 68px)";
-
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** true on a desktop width. Unknown (no matchMedia, e.g. jsdom) → desktop,
  * so the form opens in place — the behaviour before MEH-3043. */
@@ -155,7 +154,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
         return;
       }
       if (e.key !== "Tab" || !dialogRef.current) return;
-      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter((n) => !n.disabled);
+      const items = tabStops(dialogRef.current);
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];

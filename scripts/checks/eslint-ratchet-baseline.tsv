@@ -834,7 +834,6 @@ frontend/__tests__/GroupBuysUnverifiedEmail.test.jsx	design-system/no-html-ancho
 frontend/__tests__/GroupBuysUnverifiedEmail.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/GroupBuysUnverifiedEmail.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/GsiPreload.test.jsx	testing-library/no-node-access	3
-frontend/__tests__/GuestToLoginInline.test.js	sonarjs/code-eval	2
 frontend/__tests__/GuideArticleCopy.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/GuideArticleCopy.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/GuideDashboardLinks.test.jsx	@next/next/no-img-element	1

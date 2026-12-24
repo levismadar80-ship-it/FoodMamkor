@@ -389,7 +389,7 @@ describe("welcome card", () => {
     wrap(<OwnerWelcomeCard onClose={onClose} onSupport={onSupport} />);
     const card = screen.getByTestId("owner-welcome");
     expect(within(card).getByRole("heading")).toHaveTextContent("ברוכים הבאים למהמקור");
-    expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל עמוד עובר אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
+    expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל חנות עוברת אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
     expect(within(card).queryByRole("link")).toBeNull();
     // MEH-3720: one contact sheet with every channel, not WhatsApp only.
@@ -401,12 +401,12 @@ describe("welcome card", () => {
 
   // MEH-4467: the three stages, the current one marked, its next step and buttons.
   it.each([
-    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את העמוד לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
-    ["pending", 1, "העמוד אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של העמוד", "/producer/dashboard/preview"]]],
+    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את החנות שלכם לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
+    ["pending", 1, "החנות שלכם אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהיא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותה.", [["תצוגה מקדימה של החנות שלכם", "/producer/dashboard/preview"]]],
   ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
     wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} />);
-    const steps = within(screen.getByRole("list", { name: "השלבים של העמוד" })).getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent)).toEqual(["מכינים את העמוד", "בבדיקה אצלנו", "באוויר"]);
+    const steps = within(screen.getByRole("list", { name: "השלבים של החנות שלכם" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["מכינים את החנות שלכם", "בבדיקה אצלנו", "באוויר"]);
     expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual(
       [0, 1, 2].map((i) => (i === current ? "step" : null)),
     );
@@ -416,15 +416,15 @@ describe("welcome card", () => {
   });
 
   // MEH-4467 (23/12): a live page needs one thing said, so the card is that line.
-  it("stage live: one line, «שיתוף העמוד», «סגירה» and the checklist; no stages, no greeting, no question link", () => {
+  it("stage live: one line, «שיתוף החנות שלכם», «סגירה» and the checklist; no stages, no greeting, no question link", () => {
     const onClose = vi.fn();
     wrap(<OwnerWelcomeCard onClose={onClose} onSupport={() => {}} stage="live"><div data-testid="kid" /></OwnerWelcomeCard>);
     const card = screen.getByRole("region", { name: "ברוכים הבאים למהמקור" });
-    expect(within(card).getByTestId("owner-welcome-next")).toHaveTextContent("העמוד שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.");
+    expect(within(card).getByTestId("owner-welcome-next")).toHaveTextContent("החנות שלכם באוויר. עכשיו כדאי לשתף אותה עם הלקוחות שלכם.");
     expect(within(card).getByTestId("kid")).toBeInTheDocument();
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
     expect(within(card).queryByTestId("owner-welcome-support")).toBeNull();
-    expect(within(card).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["שיתוף העמוד", "/producer/dashboard/share"]]);
+    expect(within(card).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["שיתוף החנות שלכם", "/producer/dashboard/share"]]);
     fireEvent.click(within(card).getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });

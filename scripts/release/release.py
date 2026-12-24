@@ -251,7 +251,7 @@ def finish(pr_number: int) -> None:
                 "-f", f"body=Brings the {version} merge commit back to staging (release.py finish).")
         print(f"opened back-merge #{pr['number']} {pr['html_url']}")
     old = sh("git", "rev-parse", f"{sha}^1")
-    print("next, 30 to 60 minutes after the deploy (docs/SLO.md): "
+    print("next, 30 to 60 minutes after the deploy (docs/SLO.md): release-check.yml, or by hand "
           f"python scripts/release/reliability.py queries --new {sha} --old {old}")
 
 

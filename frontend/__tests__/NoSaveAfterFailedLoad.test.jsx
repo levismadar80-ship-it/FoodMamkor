@@ -99,6 +99,7 @@ describe("what is in the rescue bag", () => {
     expect(screen.queryByTestId("rescue-items-save")).toBeNull();
     failing.clear();
     fireEvent.click(screen.getByTestId("rescue-items-error-retry"));
+    fireEvent.click(await screen.findByTestId("rescue-items-toggle"));
     expect(await screen.findByTestId("rescue-items-input")).toHaveValue("לחם, עוגיות");
     fireEvent.click(screen.getByTestId("rescue-items-save"));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith(URL, { items: ["לחם", "עוגיות"], allergens: ["gluten"], seen: { items: ["לחם", "עוגיות"], allergens: ["gluten"] } }));
@@ -108,8 +109,10 @@ describe("what is in the rescue bag", () => {
     const get = api.get.getMockImplementation();
     api.get.mockImplementation((url) => (url === URL ? new Promise(() => {}) : get(url)));
     show(<RescueTab />);
-    expect(await screen.findByTestId("rescue-items-save")).toBeDisabled();
-    expect(screen.getByTestId("rescue-items-input")).toBeDisabled();
+    // MEH-4480: the form and the settings wait for every read, so there is nothing to save yet.
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/rescue/typical-items"));
+    expect(screen.queryByTestId("rescue-items-save")).toBeNull();
+    expect(screen.queryByTestId("rescue-items-input")).toBeNull();
   });
 });
 

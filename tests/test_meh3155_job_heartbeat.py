@@ -14,6 +14,7 @@ import pytest
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
+    billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
     document_expiry_email,
@@ -229,6 +230,13 @@ JOBS = [
         "crontab",
         job_heartbeat.DOCUMENT_EXPIRY_CRON,
     ),
+    # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
+    (
+        "run_billing_notice_job",
+        "billing-notice-daily",
+        "crontab",
+        job_heartbeat.BILLING_NOTICE_CRON,
+    ),
     (
         "_run_product_order_jobs",
         "product-orders-tick",
@@ -297,6 +305,7 @@ def _job(func_name: str):
     """A job is a startup function, or (MEH-3933) its own module's."""
     for module in (
         startup,
+        billing_notice,
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,

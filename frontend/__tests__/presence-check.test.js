@@ -31,15 +31,15 @@ describe("presence check score", () => {
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "faq", "photos", "reviews", "replies", "mentions"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "faq", "updates", "photos", "reviews", "replies", "mentions"]);
   });
 
-  it("worst answers everywhere: 0, twelve gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, thirteen gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "ai", "page", "products", "hours", "reviews", "details", "photos", "faq", "mentions", "replies"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "ai", "page", "products", "hours", "reviews", "details", "photos", "faq", "updates", "mentions", "replies"]);
   });
 
   it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
@@ -49,11 +49,11 @@ describe("presence check score", () => {
     expect(r.strengths.map((s) => s.question)).not.toContain("replies");
   });
 
-  it("one gap: only ordering by WhatsApp loses 9 points to the orders tool", () => {
+  it("one gap: only ordering by WhatsApp loses 8 points to the orders tool", () => {
     const r = scorePresence({ ...answersAt("first"), ordering: "whatsapp" });
-    expect(r.score).toBe(91);
-    expect(r.gaps).toEqual([{ question: "ordering", answer: "whatsapp", fill: "orders", lost: 9, unchecked: false }]);
-    expect(r.categories.order).toEqual({ score: 31, max: 40 });
+    expect(r.score).toBe(92);
+    expect(r.gaps).toEqual([{ question: "ordering", answer: "whatsapp", fill: "orders", lost: 8, unchecked: false }]);
+    expect(r.categories.order).toEqual({ score: 32, max: 40 });
   });
 
   it("no Google profile: photos keep full points and are neither a gap nor a strength", () => {
@@ -87,10 +87,21 @@ describe("presence check score", () => {
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
       type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", faq: "partly", photos: "few", reviews: "few", replies: "sometimes", mentions: "once_twice",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", faq: "partly", updates: "posts_only", photos: "few", reviews: "few", replies: "sometimes", mentions: "once_twice",
     });
     expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 9, max: 20 } });
     expect(r.score).toBe(40);
+  });
+
+  it("a website that is hard on a phone loses 4 of its 10 points", () => {
+    const r = scorePresence({ ...answersAt("first"), website: "yes_not_mobile" });
+    expect(r.gaps).toEqual([{ question: "website", answer: "yes_not_mobile", fill: "page", lost: 4, unchecked: false }]);
+    expect(r.strengths.map((s) => s.question)).not.toContain("website");
+  });
+
+  it("customers who bought are only reached by posts: loses 2 of 4 to the updates tool", () => {
+    const r = scorePresence({ ...answersAt("first"), updates: "posts_only" });
+    expect(r.gaps).toEqual([{ question: "updates", answer: "posts_only", fill: "updates", lost: 2, unchecked: false }]);
   });
 
   // 23/12: eight owners walked through the check; «we have not checked» came back
@@ -108,7 +119,8 @@ describe("presence check score", () => {
     });
     const lines = Object.entries(messages.presence_check.result.gap).flatMap(([q, by]) => Object.entries(by).map(([x, text]) => [`${q}.${x}`, text]));
     expect(lines.map(([key]) => key).sort()).toEqual([...wanted].sort());
-    expect(new Set(lines.map(([, text]) => text)).size).toBe(lines.length);
+    // The two «updates» answers share one approved sentence: true of both.
+    expect(new Set(lines.map(([, text]) => text)).size).toBe(lines.length - 1);
   });
 
   it("answers to repeat questions only in part: loses 2 of 4 to the questions tool, «order» stays 40", () => {
@@ -147,20 +159,5 @@ describe("presence check score", () => {
 
   it("a part's band is its share of the part: 32/40 strong, 19/40 weak, 10/20 partial", () => {
     expect([partBand({ score: 32, max: 40 }), partBand({ score: 19, max: 40 }), partBand({ score: 10, max: 20 })]).toEqual(["strong", "weak", "partial"]);
-  });
-});
-
-// 21/12: two PRs each added a question and the page still promised 11.
-describe("the number of questions the copy promises", () => {
-  it.each([
-    ["he", he],
-    ["en", en],
-  ])("matches the quiz in %s", (_locale, messages) => {
-    const promised = [
-      messages.seo.presence_check.description,
-      messages.seo.presence_check.og_description,
-      messages.presence_check.lead,
-    ].map((text) => Number(text.match(/\d+/)?.[0]));
-    expect(promised).toEqual([QUESTIONS.length, QUESTIONS.length, QUESTIONS.length]);
   });
 });

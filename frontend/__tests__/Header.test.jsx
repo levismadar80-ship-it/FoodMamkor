@@ -49,7 +49,7 @@ vi.mock("next-intl", () => {
     "nav.add_business": "הוסיפו את העסק שלך",
     // MEH-1310: favorites row shares AccountSheet's nav.favorites key.
     "nav.favorites": "מועדפים",
-    "account.menu.view_page": "צפייה בדף",
+    "account.menu.view_page": "צפייה בחנות שלכם",
     "account.menu.settings": "הגדרות",
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
@@ -265,12 +265,14 @@ describe("Header", () => {
     // Off /producers a tap opens the search sheet; on /producers, which has its
     // own field, it focuses that field (MEH-819's ?focus=1). Against the old
     // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
-    it("server search controls are disabled until their client handler is ready", () => {
+    // A server button must not swallow a click: it is disabled until its handler
+    // is ready, or it is marked and the early tap is kept (MEH-4467).
+    it("server search controls never drop a click: desktop waits, the phone keeps the tap", () => {
       const html = serializeServerMarkup(<Header />);
-      for (const id of ["header-search", "header-search-mobile"]) {
-        const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
-        expect(button).toMatch(/\sdisabled=""/);
-      }
+      const button = (id) => html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
+      expect(button("header-search")).toMatch(/\sdisabled=""/);
+      expect(button("header-search-mobile")).toMatch(/\sdata-replay-tap=""/);
+      expect(button("header-search-mobile")).not.toMatch(/\sdisabled=""/);
     });
 
     it.each(["/help", "/producer/dashboard", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
@@ -552,7 +554,7 @@ describe("Header", () => {
     it("consumer menu = favorites → settings → logout, links resolve", () => {
       render(<Header />);
       fireEvent.click(screen.getByLabelText("תפריט של דנה"));
-      expect(screen.queryByText("צפייה בדף")).toBeNull();
+      expect(screen.queryByText("צפייה בחנות שלכם")).toBeNull();
       const favoritesLink = screen.getByText("מועדפים").closest("a");
       expect(favoritesLink.getAttribute("href")).toBe("/favorites");
       const settingsLink = screen.getByText("הגדרות").closest("a");
@@ -586,7 +588,7 @@ describe("Header", () => {
       userRef.current = { id: "u1", name: "מיה", role: "producer", producer_id: "p-42", producer_status: status };
       render(<Header />);
       fireEvent.click(screen.getByLabelText("תפריט של מיה"));
-      expect(screen.getByText("צפייה בדף").closest("a").getAttribute("href")).toBe(
+      expect(screen.getByText("צפייה בחנות שלכם").closest("a").getAttribute("href")).toBe(
         "/producer/dashboard/preview",
       );
     });
@@ -602,7 +604,7 @@ describe("Header", () => {
       render(<Header />);
       fireEvent.click(screen.getByLabelText("תפריט של מיה"));
       expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
-      expect(screen.queryByText("צפייה בדף")).toBeNull();
+      expect(screen.queryByText("צפייה בחנות שלכם")).toBeNull();
     });
 
     // MEH-1226: dashboard leads the producer menu; the profile row points at
@@ -615,14 +617,14 @@ describe("Header", () => {
       expect(screen.queryByText("ממשק אדמין")).toBeNull();
       const dashboardLink = screen.getByText("לוח הבקרה שלי").closest("a");
       expect(dashboardLink.getAttribute("href")).toBe("/producer/dashboard");
-      const profileLink = screen.getByText("צפייה בדף").closest("a");
+      const profileLink = screen.getByText("צפייה בחנות שלכם").closest("a");
       expect(profileLink.getAttribute("href")).toBe("/producer/p-42");
       const settingsLink = screen.getByText("הגדרות").closest("a");
       expect(settingsLink.getAttribute("href")).toBe("/settings");
       // MEH-1310: full producer order is dashboard → profile → מועדפים → הגדרות
       const menuItems = screen.getAllByRole("menuitem").map((el) => el.textContent);
-      expect(menuItems.indexOf("לוח הבקרה שלי")).toBeLessThan(menuItems.indexOf("צפייה בדף"));
-      expect(menuItems.indexOf("צפייה בדף")).toBeLessThan(menuItems.indexOf("מועדפים"));
+      expect(menuItems.indexOf("לוח הבקרה שלי")).toBeLessThan(menuItems.indexOf("צפייה בחנות שלכם"));
+      expect(menuItems.indexOf("צפייה בחנות שלכם")).toBeLessThan(menuItems.indexOf("מועדפים"));
       expect(menuItems.indexOf("מועדפים")).toBeLessThan(menuItems.indexOf("הגדרות"));
     });
 

@@ -452,6 +452,7 @@ export function HomeProducersGrid({
           page without the header's discovery chrome. */}
       {panelAnchor ? createPortal(filterSheet, panelAnchor) : unifiedMobile && filterSheet}
       {!unifiedMobile && <div ref={setFilterBand}
+        data-top-bar="below-lg"
         className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
@@ -538,6 +539,7 @@ export function HomeProducersGrid({
       ) : tiles.length > 0 && (
         <div
           data-testid="home-category-sticky"
+          data-top-bar="below-lg"
           className={`${unifiedMobile
             ? "max-lg:top-[var(--chrome-top,64px)]"
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
@@ -566,11 +568,14 @@ export function HomeProducersGrid({
         testId="home-map-link"
         floating
       />
+      {/* The whole bar waits with the list, not only the count: left empty, its
+          margin (and md:min-h-11) pushed the skeleton down. */}
       <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${holdResultCount ? "flex md:min-h-11" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
+        data-home-filter-hide
         data-testid="home-results-toolbar">
         <div>
           {holdResultCount && (
-            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
+            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-testid="producers-counter" aria-live="polite">
               {/* The same sentence as /producers: the count alone once all are shown. */}
               {visibleCount >= producersTotal
                 ? t("producers.discovery.result_count", { count: producersTotal })
