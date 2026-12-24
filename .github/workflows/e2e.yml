@@ -85,7 +85,10 @@ permissions:
 #     older, so a burst of merges collapses to "test the latest staging",
 #     instead of every merge queueing 30 min behind the last one.
 concurrency:
-  group: e2e-${{ github.head_ref && format('{0}-{1}', github.head_ref, (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
+  # MEH-4782: the `merge-queue` label event has a bucket of its own (it starts
+  # the burn-in), so a later label (Mergify's `queued`, once Full checks is
+  # green) cannot cancel it, and it cannot cancel a code run's suite.
+  group: e2e-${{ github.head_ref && format('{0}-{1}', github.head_ref, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -93,9 +96,12 @@ jobs:
       name: Paths filter
       # PRIVATE MODE (repo private, or repo variable CI_MODE=private — MEH-3453):
       # an unlabeled PR and a push to staging start no job at all.
+      # MEH-4782 (Sapir 23/12): in public mode too, a PR without run-e2e or
+      # merge-queue starts no job here; every E2E job of a plain PR push
+      # skipped anyway (rule 40), the filter alone took a runner each time.
       if: >-
-        !(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))
+        (github.event_name != 'pull_request' && (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) ||
+        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || contains(github.event.pull_request.labels.*.name, 'merge-queue') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))
       runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
@@ -870,7 +876,13 @@ jobs:
       github.event_name == 'pull_request' &&
       !(vars.CI_MODE == 'private' || github.event.repository.private) &&
       github.actor != 'dependabot[bot]' &&
-      (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')
+      (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
+      (contains(github.event.pull_request.labels.*.name, 'merge-queue') || contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
+      (github.event.action != 'labeled' || github.event.label.name == 'run-e2e' || github.event.label.name == 'merge-queue')
+    # MEH-4782 (Sapir 23/12): not on every push any more. It ran on every PR
+    # event, drafts included (97 of 100 runs measured 23/12). It now runs once
+    # the PR asks for the queue (merge-queue) or an early E2E (run-e2e), on
+    # each later push of such a PR, and on the batch, as before.
     concurrency:
       group: e2e-burn-in-pr-${{ github.run_id }}
       cancel-in-progress: false

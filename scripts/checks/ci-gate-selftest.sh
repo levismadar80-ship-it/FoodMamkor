@@ -42,12 +42,51 @@ if [ ! -f "$WF" ]; then
   exit 1
 fi
 
-if grep -q 'check_ran "Frontend build' "$WF"; then
+# MEH-4782: on a full run `heavy` calls check_ran itself; on a light run the
+# heavy legs are reported NOT RUN and `Full checks` stays absent.
+if grep -q 'check_ran "Frontend build' "$WF" || { grep -q 'heavy "Frontend build' "$WF" && grep -q 'then check_ran "$1" "$2"; return; fi' "$WF"; }; then
   APPLIED=1
   echo "  APPLIED   — gate uses check_ran/strict_ok; skipped required jobs FAIL."
 else
   APPLIED=0
   echo "  MISSING   — the MEH-1582 fix is not in the workflow file. It was applied; this is a regression."
+fi
+
+# MEH-4782: the light tier is safe only while `Full checks` gates both doors
+# of the queue and runs only where the heavy legs had to run.
+MQ="$REPO_ROOT/.mergify.yml"
+if [ "$(grep -c '^      - check-success=Full checks$' "$MQ")" != "2" ]; then
+  echo "  MISSING   — .mergify.yml must require 'Full checks' in queue_conditions AND merge_conditions (MEH-4782)."
+  APPLIED=0
+fi
+if ! grep -q "needs.changes.outputs.full != 'false'" "$WF" || ! grep -q "needs.ci-gate.outputs.stale != 'true'" "$WF" || ! grep -q '^    name: Full checks' "$WF"; then
+  echo "  MISSING   — the Full checks job or its light-run / stale-run skip is gone from the workflow (MEH-4782)."
+  APPLIED=0
+fi
+
+# MEH-4782: the batch and a release PR run every stack, whatever paths
+# changed (the path lists are kept by hand and tests read files outside them).
+# The step itself is run, not grepped: a batch and a PR to main must come out
+# true/true from a filter that said false/false, and a feature PR keeps the filter.
+stacks_out() {  # <workflow> <base_ref> <head_ref>
+  local body
+  body=$(awk '/id: stacks$/{f=1} f&&/run: \|$/{r=1;next} r&&/^      - |^  [a-z]/{exit} r' "$1" | sed 's/^          //')
+  [ -n "$body" ] || { echo "none"; return; }
+  FE=false BE=false BASE_REF="$2" HEAD_REF="$3" GITHUB_OUTPUT=/dev/stdout bash -c "$body" 2>/dev/null | grep -E '^(frontend|backend)=' | tr '\n' ' '
+}
+for f in "$WF" "$REPO_ROOT/.github/workflows/deploy.yml"; do
+  n=$(basename "$f")
+  if ! grep -q 'frontend: ${{ steps.stacks.outputs.frontend }}' "$f" || ! grep -q 'backend: ${{ steps.stacks.outputs.backend }}' "$f" \
+    || [ "$(stacks_out "$f" staging mergify/merge-queue/x)" != "frontend=true backend=true " ] \
+    || [ "$(stacks_out "$f" main staging)" != "frontend=true backend=true " ] \
+    || [ "$(stacks_out "$f" staging feature/meh-1-x)" != "frontend=false backend=false " ]; then
+    echo "  MISSING   — $n: the batch / release PR no longer runs every stack (step 'stacks', MEH-4782)."
+    APPLIED=0
+  fi
+done
+if [ "$(grep -c 'FE: ${{ steps.stacks.outputs.frontend }}' "$WF")" != "1" ]; then
+  echo "  MISSING   — pr-checks.yml: the reuse step no longer reads the forced stacks (MEH-4782)."
+  APPLIED=0
 fi
 
 DRAFT_GATED=$(grep -c "github.event.pull_request.draft == false" "$WF")

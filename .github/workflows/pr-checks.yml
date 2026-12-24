@@ -91,7 +91,7 @@ concurrency:
 # own text and its commit is unchanged, so such a run now does nothing: every
 # root job carries the same `if`, and all others need one of them. A skipped job
 # still posts a check under its name, and Mergify does not count a skipped check
-# as a success, so the two names it waits for (.mergify.yml) change on such a
+# as a success, so the three names it waits for (.mergify.yml) change on such a
 # run. A label on a batch still runs everything (`fixes-staging-red`), and the
 # edit has a concurrency lane of its own, so it never replaces a waiting label run.
 # Test: tests/test_meh4440_batch_body_edit.py.
@@ -272,17 +272,15 @@ jobs:
     # to 35 minutes for the code run of the same commit (see that step).
     timeout-minutes: 45
     outputs:
-      # MEH-4467: a merge-queue batch is the last gate before staging, so it runs
-      # every frontend and backend leg whatever the paths filter says (a test can
-      # read a file outside its own tree). Repository variable BATCH_FULL_TESTS=off
-      # switches this off, for a private repo with a minutes budget.
-      frontend: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.frontend }}
-      backend: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.backend }}
+      frontend: ${{ steps.stacks.outputs.frontend }}
+      backend: ${{ steps.stacks.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
       npm_deps: ${{ steps.filter.outputs.npm_deps }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       prior: ${{ steps.reuse.outputs.prior }}
+      # MEH-4782: «full» = the heavy legs run in this run (see step `tier`).
+      full: ${{ steps.tier.outputs.full }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -407,6 +405,60 @@ jobs:
             npm_deps:
               - 'frontend/package.json'
               - 'frontend/package-lock.json'
+      # MEH-4782 (Sapir 23/12, «2»: the expensive checks run only right before
+      # a PR enters staging; Mergify's two-step CI). The heavy legs (build, AI
+      # scan, pytest, vitest, seed coverage) run when the PR carries
+      # `merge-queue` or `run-e2e`, on every Mergify batch, on a release PR
+      # (base main) and on a manual run. An ordinary push to a PR without
+      # those labels runs only the light legs (guards, ruff, mypy, tsc, knip,
+      # env drift, audits). Nothing reaches staging without the heavy legs:
+      # the batch always runs them, and `Full checks` (a queue condition)
+      # is green only from a run that ran them.
+      - name: Which tier runs (light push, or full before the queue)
+        id: tier
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -uo pipefail
+          full=false
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            full=true
+          elif jq -e 'index("merge-queue") or index("run-e2e")' <<<"$LABELS" >/dev/null 2>&1; then
+            full=true
+          fi
+          echo "Tier: full=$full (event=$EVENT_NAME base=$BASE_REF head=$HEAD_REF labels=$LABELS)"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+      # MEH-4782: the batch and a release PR run every stack, whatever paths
+      # changed. The path lists above are kept by hand, and the tests read
+      # files outside them: pytest reads frontend/messages, docs/ and
+      # scripts/, vitest reads e2e/ and scripts/. A list that misses one
+      # skips a test that should have run, and CI gate (which reads the same
+      # list) calls it «not touched». Before anything lands on staging or
+      # main, nothing is decided by the list: build, pytest, vitest and the
+      # rest run, and CI gate enforces them.
+      - name: Which stacks run (all of them on the batch and a release PR)
+        id: stacks
+        env:
+          FE: ${{ steps.filter.outputs.frontend }}
+          BE: ${{ steps.filter.outputs.backend }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          # MEH-4467: repository variable BATCH_FULL_TESTS=off keeps the batch on
+          # the paths filter, for a private repo with a minutes budget.
+          BATCH_FULL_TESTS: ${{ vars.BATCH_FULL_TESTS }}
+        run: |
+          set -uo pipefail
+          [ "$BATCH_FULL_TESTS" = "off" ] && HEAD_REF=""
+          if [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            FE=true; BE=true
+            echo "Batch or release PR: every stack runs, whatever paths changed."
+          fi
+          echo "Stacks: frontend=$FE backend=$BE"
+          echo "frontend=$FE" >> "$GITHUB_OUTPUT"
+          echo "backend=$BE" >> "$GITHUB_OUTPUT"
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -420,11 +472,12 @@ jobs:
       - name: Reuse the code run of this commit (label / body events)
         id: reuse
         env:
-          FE: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.frontend }}
-          BE: ${{ (startsWith(github.head_ref, 'mergify/merge-queue/') && vars.BATCH_FULL_TESTS != 'off') && 'true' || steps.filter.outputs.backend }}
+          FE: ${{ steps.stacks.outputs.frontend }}
+          BE: ${{ steps.stacks.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
           NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
+          FULL: ${{ steps.tier.outputs.full }}
           EVENT_ACTION: ${{ github.event.action }}
           MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -476,8 +529,11 @@ jobs:
                 R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
           }
           need=()
-          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
-          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
+          # MEH-4782: on a light run the heavy legs skip by tier, so reuse
+          # needs only the light ones (a body edit on a light PR must not wait
+          # for, or rerun, legs that never run there).
+          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_LINT_BACKEND R_BACKEND_MYPY); [ "$FULL" = "false" ] || need+=(R_PYTEST R_SEED_COVERAGE); fi
+          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_FRONTEND_KNIP R_FRONTEND_TSC); [ "$FULL" = "false" ] || need+=(R_BUILD R_AI_SCAN R_FRONTEND_VITEST); fi
           # MEH-3694: the no-DB leg runs only on a frontend-only stack (its `if:`).
           if [ "$FE" = "true" ] && [ "$BE" != "true" ] && [ "$WF" != "true" ]; then need+=(R_PYTEST_FE_READERS); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
@@ -551,7 +607,7 @@ jobs:
   build:
     name: Frontend build (Next.js)
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
@@ -621,7 +677,7 @@ jobs:
   ai-artifact-scan:
     name: AI artifact scan (build output)
     needs: [changes, build]
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
@@ -698,7 +754,7 @@ jobs:
   pytest-shard:
     name: Backend tests (pytest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
@@ -894,7 +950,7 @@ jobs:
   pytest:
     name: Backend tests (pytest)
     needs: [changes, pytest-shard]
-    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -1043,7 +1099,7 @@ jobs:
   seed-coverage:
     name: Seed coverage contract (MEH-1706)
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
 
@@ -1319,7 +1375,7 @@ jobs:
   frontend-vitest-shard:
     name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
@@ -1374,7 +1430,7 @@ jobs:
   frontend-vitest:
     name: Frontend unit tests (vitest)
     needs: [changes, frontend-vitest-shard]
-    if: ${{ !cancelled() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    if: ${{ !cancelled() && (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     defaults:
@@ -1558,6 +1614,9 @@ jobs:
   ci-gate:
     name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
     if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # MEH-4782: `Full checks` must not trust a verdict this run only copied.
+    outputs:
+      stale: ${{ steps.stale.outputs.stale }}
     needs:
       - changes
       - do-not-merge-gate
@@ -1677,6 +1736,8 @@ jobs:
           # commit and base were already measured by an earlier run.
           REUSE: ${{ needs.changes.outputs.reuse }}
           PRIOR: ${{ needs.changes.outputs.prior }}
+          # MEH-4782: false = a light run (no merge-queue / run-e2e label).
+          FULL: ${{ needs.changes.outputs.full }}
         run: |
           set -euo pipefail
           fail=0
@@ -1739,7 +1800,21 @@ jobs:
             fi
           }
 
-          echo "Stack touched -> frontend=$FRONTEND_TOUCHED backend=$BACKEND_TOUCHED workflows=$WORKFLOWS_TOUCHED"
+          # MEH-4782: on a light run the heavy legs did not run by design. They
+          # are not a pass: this run says so, `Full checks` stays absent, and
+          # Mergify does not queue the PR until a full run (merge-queue label)
+          # and its batch ran them. A heavy leg that did run and failed is red.
+          heavy() {
+            if [ "$FULL" != "false" ]; then check_ran "$1" "$2"; return; fi
+            case "$2" in
+              success) echo "  OK  $1: $2" ;;
+              skipped|missing|"") echo "  NOT RUN  $1: light run — runs when the PR gets merge-queue (or run-e2e), and on the batch" ;;
+              cancelled) echo "  SUPERSEDED $1: $2" ;;
+              *) echo "  FAIL $1: $2"; fail=1 ;;
+            esac
+          }
+
+          echo "Stack touched -> frontend=$FRONTEND_TOUCHED backend=$BACKEND_TOUCHED workflows=$WORKFLOWS_TOUCHED full=$FULL"
 
           if ! ok "$R_CHANGES"; then
             echo "::error::Paths-filter job did not succeed (result=$R_CHANGES) — cannot determine stack."
@@ -1767,9 +1842,9 @@ jobs:
           # runs pytest and ruff; before this, neither was read.
           if [ "$BACKEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Backend stack touched (or workflows changed) — enforcing backend checks:"
-            check_ran "Backend tests (pytest)" "$R_PYTEST"
+            heavy "Backend tests (pytest)" "$R_PYTEST"
             check_ran "Backend lint (ruff)" "$R_LINT_BACKEND"
-            check_ran "Seed coverage contract (MEH-1706)" "$R_SEED_COVERAGE"
+            heavy "Seed coverage contract (MEH-1706)" "$R_SEED_COVERAGE"
             check_ran "Backend mypy (ratchet)" "$R_BACKEND_MYPY"
           else
             echo "Backend stack not touched — backend checks not enforced."
@@ -1800,11 +1875,11 @@ jobs:
 
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Frontend stack touched (or workflows changed) — enforcing frontend checks:"
-            check_ran "Frontend build (Next.js)" "$R_BUILD"
-            check_ran "AI artifact scan (MEH-449)" "$R_AI_SCAN"
+            heavy "Frontend build (Next.js)" "$R_BUILD"
+            heavy "AI artifact scan (MEH-449)" "$R_AI_SCAN"
             check_ran "Frontend Knip (ratchet)" "$R_FRONTEND_KNIP"
             check_ran "Frontend tsc strict (ratchet)" "$R_FRONTEND_TSC"
-            check_ran "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
+            heavy "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
           else
             echo "Frontend stack not touched — frontend checks not enforced."
           fi
@@ -1828,3 +1903,52 @@ jobs:
           fi
 
           echo "CI gate passed."
+
+  # MEH-4782: the queue's proof that the heavy legs ran on this commit. A light
+  # run (no merge-queue / run-e2e label) leaves CI gate green on the light legs
+  # only, so CI gate alone no longer says «everything ran». This job runs only
+  # where the heavy legs had to run (a full run, or a run whose stack has no
+  # heavy leg: docs-only), and is green only when CI gate is. Elsewhere it
+  # skips, and a skipped check is not `check-success` for Mergify, so the PR
+  # is not queued until its full run passed (.mergify.yml queue_conditions).
+  full-checks:
+    # MEH-4440: a batch body edit runs nothing, so this required name must not
+    # be posted as skipped there (same suffix as CI gate and Repo guards).
+    name: Full checks${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    # Skips on a light run, and on a stale draft run whose CI gate only copied
+    # another run's verdict (that run may have been light, MEH-4178).
+    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
+    needs: [changes, ci-gate, build, ai-artifact-scan, pytest, seed-coverage, frontend-vitest]
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 2
+    steps:
+      - name: CI gate passed, and every heavy leg of the touched stack succeeded
+        env:
+          R_CI_GATE: ${{ needs.ci-gate.result }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
+          PRIOR: ${{ needs.changes.outputs.prior }}
+          FE: ${{ needs.changes.outputs.frontend }}
+          BE: ${{ needs.changes.outputs.backend }}
+          WF: ${{ needs.changes.outputs.workflows }}
+          R_BUILD: ${{ needs.build.result }}
+          R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
+          R_PYTEST: ${{ needs.pytest.result }}
+          R_SEED_COVERAGE: ${{ needs.seed-coverage.result }}
+          R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
+        run: |
+          set -uo pipefail
+          echo "CI gate: $R_CI_GATE"
+          [ "$R_CI_GATE" = "success" ] || exit 1
+          # CI gate counts a cancelled leg as «superseded», not failed. Here a
+          # cancelled or skipped heavy leg is not a pass (MEH-4782 review F2).
+          # On a label / body event the legs were read from the earlier run.
+          if [ "$REUSE" = "true" ]; then
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_SEED_COVERAGE R_FRONTEND_VITEST; do
+              printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
+            done
+          fi
+          fail=0
+          need() { if [ "$2" = "success" ]; then echo "  OK   $1"; else echo "  FAIL $1: $2"; fail=1; fi; }
+          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need pytest "$R_PYTEST"; need "seed coverage" "$R_SEED_COVERAGE"; fi
+          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need build "$R_BUILD"; need "AI scan" "$R_AI_SCAN"; need vitest "$R_FRONTEND_VITEST"; fi
+          exit $fail
