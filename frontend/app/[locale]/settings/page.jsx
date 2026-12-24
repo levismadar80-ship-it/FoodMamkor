@@ -704,7 +704,7 @@ function LogoutAllDevicesCard() {
       {confirming && (
         <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
-          <div className="flex gap-2">
+          <ActionRow>
             <Pressable
               type="button"
               onClick={handleLogout}
@@ -720,7 +720,7 @@ function LogoutAllDevicesCard() {
             >
               {tCommon("cancel")}
             </Pressable>
-          </div>
+          </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>
       )}
