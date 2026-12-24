@@ -12,6 +12,7 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
@@ -37,6 +38,7 @@ import { revealSection } from "../lib/reveal-section";
 import useIsraelToday from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
+import { MenuFailed } from "@/components/public/OrderErrors";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -228,6 +230,8 @@ export default function ProducerSections({
     ? (producer.products || []).filter((p) => p.id !== signatureProduct.id)
     : producer.products || [];
   const gridAll = orderProducts(gridUnsorted, productGroups);
+  // MEH-4467: a list with no photo at all is text rows, with no letter squares.
+  const anyPhoto = (producer.products || []).some((p) => p.image_url);
   // MEH-3666: «המוצר המוביל» needs something to lead. With no other product
   // beside the signature card, the card stays and only the eyebrow goes.
   const showSignatureLabel = gridAll.length > 0;
@@ -256,7 +260,10 @@ export default function ProducerSections({
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
-  const collapsible = gridProducts.length > PRODUCTS_PREVIEW_DESKTOP;
+  // Sapir 23/12: photos instead of rows, only when every product has one.
+  const photoGrid = photoGridFits(producer.products);
+  const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
+  const collapsible = gridProducts.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
   const productsCollapsed = collapsible && !showAllProducts;
 
   // MEH-2045: the list the sheet pages through — the same products this section
@@ -398,6 +405,7 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview };
 
   return (
     <>
@@ -423,6 +431,7 @@ export default function ProducerSections({
               {t("producer.detail.sections.products.allergens_note")}
             </p>
           )}
+          {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
               MEH-1233 B4: rendered as a real highlight CARD (thumbnail + name +
@@ -439,7 +448,7 @@ export default function ProducerSections({
               no description, no diet flags and no id, so there is nothing for a
               sheet to show; it stays the static card it has always been rather
               than opening an empty overlay. */}
-          {hasSignature && (
+          {signatureCard && (
             <SignatureShell
               product={signatureProduct}
               onOpen={openSheetFor}
@@ -475,12 +484,12 @@ export default function ProducerSections({
                   </p>
                 )}
                 {producer.top_product_name && (
-                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}>{producer.top_product_name}</p>
+                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
                 )}
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{signatureProduct.description}</p>
+                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{signatureProduct.description}</bdi></p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -496,6 +505,16 @@ export default function ProducerSections({
                 <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
               )}
             </SignatureShell>
+          )}
+
+          {photoGrid && signatureProduct && (
+            <ProductPhotoGrid
+              {...photoCard}
+              lead={signatureProduct}
+              eyebrow={showSignatureLabel ? t("producer.detail.sections.products.signature_label") : null}
+              leadFallbackPrice={signatureFreeTextPrice}
+              className="mb-5"
+            />
           )}
 
           {/* MEH-1168 P2: compact product ROWS (approved 1b anatomy), replacing
@@ -543,7 +562,10 @@ export default function ProducerSections({
               </LocaleLink>
             </p>
           )}
-          {gridProducts.length > 0 && (
+          {gridProducts.length > 0 && photoGrid && (
+            <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
+          )}
+          {gridProducts.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
               {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
                 // MEH-3021: rows 7–8 exist for the desktop preview only.
@@ -584,9 +606,9 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
+                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-text" lang={hebrewLang(product.name)}>{product.name}</p>
+                      <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth
@@ -594,7 +616,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
+                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
