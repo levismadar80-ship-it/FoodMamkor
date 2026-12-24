@@ -97,7 +97,7 @@ export default function RejectedBanner({
       type="button"
       onClick={onSupport}
       data-testid="status-rejected-support"
-      className="min-h-touch inline-flex basis-full items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text focus-ring rounded"
+      className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text focus-ring rounded"
     >
       {t("support_cta")}
     </Pressable>
@@ -132,10 +132,10 @@ export default function RejectedBanner({
             >
               {t("resubmit_cta")}
             </Button>
-            {support}
           </>
         )
       }
+      footer={capped ? null : support}
     >
       {known && (
         <p data-testid="status-rejected-line" data-code={code}>{t(`by_code.${code}`)}</p>

@@ -513,6 +513,7 @@ duplicate	4	מתי?
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
+duplicate	4	סגרו
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
@@ -532,7 +533,6 @@ duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
 duplicate	5	משלוח חינם
 duplicate	5	נדחה
-duplicate	5	סגרו
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
@@ -561,13 +561,13 @@ duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	נסו שוב
-duplicate	8	סגירה
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
 duplicate	9	סגור
+duplicate	9	סגירה
 duplicate	9	פעולות
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו

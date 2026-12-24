@@ -1962,7 +1962,7 @@
     "dashboard": {
       "back": "חזרה לכלים",
       "heading": "המתכונים שלי",
-      "btn_close_form": "סגרו",
+      "btn_close_form": "סגירה",
       "btn_open_form": "+ פרסום מתכון חדש",
       "loading": "בטעינה…",
       "empty_title": "עדיין אין מתכונים",
@@ -2127,7 +2127,7 @@
       "units_requested": "{count, plural, one {הוזמנה עד כה: יחידה אחת} two {הוזמנו עד כה: שתי יחידות} other {הוזמנו עד כה: # יחידות}}",
       "units_requested_with_unit": "הוזמנו עד כה: {count} ({unit})",
       "deadline_prefix": "מועד אחרון: {date}",
-      "view_public": "צפו בדף הציבורי ←",
+      "view_public": "צפייה בדף הציבורי",
       "form": {
         "heading": "קבוצת רכישה חדשה",
         "concept_intro": "קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים את המחיר הקבוצתי.",
@@ -7685,6 +7685,7 @@
           "on_vacation": "בהפסקה"
         },
         "vacation_return_label": "חזרה ב:",
+        "returning": "חוזרים ב-<date></date>",
         "remove_vacation_date_aria": "הסירו תאריך חזרה",
         "pause": "יציאה להפסקה",
         "resume": "חזרה לקבל הזמנות",
