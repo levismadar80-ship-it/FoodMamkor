@@ -1050,6 +1050,7 @@ function WeekWhatsappNudge({ count }) {
 }
 
 function OverviewStatsHero({ analytics, isOrganizer = false }) {
+  const locale = useLocale();
   const t = useTranslations("dashboard.producer.analytics");
   const tWeek = useTranslations("dashboard.producer.week");
   const {
