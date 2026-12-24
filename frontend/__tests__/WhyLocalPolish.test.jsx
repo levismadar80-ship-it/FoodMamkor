@@ -5,7 +5,7 @@ import he from "../messages/he.json";
 
 /**
  * MEH-2827 PR 2 — /about/why-local per the FinalWhyLocal board (Sapir 08/11):
- * numbered reasons, the «מה שמשתנה בדרך» lines as a list in a card, the
+ * five reasons in order, the «מה שמשתנה בדרך» lines as a list in a card, the
  * sources line above the ending, and the CTA in a full-green band that meets
  * the footer. Rendered with the REAL Hebrew catalog.
  */
@@ -29,6 +29,18 @@ vi.mock("next/image", () => ({
   default: ({ fill, priority, ...props }) => <img {...props} />,
 }));
 
+let showShops = false;
+vi.mock("@/lib/join-type-listing", () => ({
+  // The first row is another shop, so the page has to pick the named one.
+  typeBusinessesOrNull: async (entry) =>
+    showShops
+      ? [
+          { id: "0", name: "אחר", slug: "other", photo: "https://x.test/shop-0.jpg" },
+          { id: "1", name: "חוה", slug: entry.slug === "farm" ? "farmerim" : "ilanhalulan", photo: "https://x.test/shop-1.jpg" },
+        ]
+      : null,
+}));
+
 import WhyLocalPage from "@/app/[locale]/about/why-local/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
@@ -36,19 +48,27 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 const REASONS = ["taste_h", "money_h", "fairness_h", "provenance_h", "env_h"];
 
 describe("/about/why-local — FinalWhyLocal", () => {
-  it("the five reasons carry numerals 01–05 above their h2, hidden from assistive tech", async () => {
+  // MEH-4467: the 01–05 numerals above each reason are gone; the order stays.
+  it("the five reasons keep their order as h2s, then «איפה מתחילים», with no numerals", async () => {
     const { container } = render(await WhyLocalPage(params));
-    const marks = [...container.querySelectorAll('[data-testid="why-local-numeral"]')];
-    expect(marks.map((m) => m.textContent.trim())).toEqual(["01", "02", "03", "04", "05"]);
-    for (const [i, mark] of marks.entries()) {
-      expect(mark.getAttribute("aria-hidden")).toBe("true");
-      // The numeral sits directly above its reason's heading.
-      expect(mark.nextElementSibling.tagName).toBe("H2");
-      expect(mark.nextElementSibling.textContent).toBe(W[REASONS[i]]);
-    }
-    // «איפה מתחילים» is not a reason and gets no numeral.
-    const start = [...container.querySelectorAll("h2")].find((h) => h.textContent === W.start_h);
-    expect(start.previousElementSibling?.getAttribute("data-testid")).not.toBe("why-local-numeral");
+    const titles = [...container.querySelectorAll("article h2")].map((h) => h.textContent);
+    expect(titles).toEqual([...REASONS, "start_h", "changes_h"].map((k) => W[k]));
+    expect(container.querySelector("article").textContent).not.toMatch(/\b0[1-5]\b/);
+  });
+
+  it("shows two real shops by their own photo, each a link to its page", async () => {
+    showShops = true;
+    const { container } = render(await WhyLocalPage(params));
+    showShops = false;
+    const shops = [...container.querySelectorAll('[data-testid="why-local-shop"]')];
+    expect(shops.map((a) => a.getAttribute("href"))).toEqual(["/farmerim", "/ilanhalulan"]);
+    for (const a of shops) expect(a.querySelector("img").getAttribute("src")).toContain("shop-");
+  });
+
+  it("reads whole without the shops when the list does not answer", async () => {
+    const { container } = render(await WhyLocalPage(params));
+    expect(container.querySelectorAll('[data-testid="why-local-shop"]')).toHaveLength(0);
+    expect(container.querySelector("h1").textContent).toBe(W.h1);
   });
 
   it("«מה שמשתנה בדרך»: h2 + the three lines as a gold-dot list inside a card", async () => {

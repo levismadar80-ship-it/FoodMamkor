@@ -2,10 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 /**
- * MEH-2597 — /join, /about/for-businesses and /about/why-local each carry one
+ * MEH-2597 — /join and /about/why-local each carry one
  * decorative photo (the 29/10 survey found no image on any of them at any
  * width). The photo is decorative (alt="") and goes through optimizeCloudinary
- * at 16:9 with a capped width. It is lazy on the two /about pages
+ * at 16:9 with a capped width. It is lazy on /about/why-local
  * (mid-article). MEH-2233: on /join it is in the first phone screen and was
  * measured as the page's LCP (3.8s on staging 20/11, Pixel 5 slow 4G), so
  * there it loads with the page.
@@ -51,7 +51,6 @@ const params = { params: Promise.resolve({ locale: "he" }) };
 
 describe.each([
   ["/join", JoinPage, "join-photo", "login/hero-produce-crate.jpg", "true"],
-  ["/about/for-businesses", ForBusinessesPage, "for-businesses-photo", "register/hero-box-produce.jpg", "false"],
   ["/about/why-local", WhyLocalPage, "why-local-photo", "events/hero-market.jpg", "false"],
 ])("MEH-2597 · %s photo", (_, Page, testId, asset, priority) => {
   it(`renders exactly one decorative 16:9 photo, priority=${priority}`, async () => {
@@ -65,6 +64,17 @@ describe.each([
     // MEH-4190: every one of these is a versioned upload of our cloud, so it is
     // served from our R2 copy (16x9/w1200), never from Cloudinary.
     expect(img.getAttribute("src")).toMatch(/^https:\/\/img\.mehamakor\.co\.il\/16x9\/w1200\/v\d+\//);
+  });
+});
+
+describe("MEH-4467 · /about/for-businesses picture", () => {
+  it("shows the demo shop itself, described and marked as a sample", async () => {
+    render(await ForBusinessesPage(params));
+    const figure = screen.getByTestId("for-businesses-photo");
+    const img = figure.querySelector("img");
+    expect(img.getAttribute("src")).toBe("/join/shop/top.webp");
+    expect(img.getAttribute("alt")).toBe("features.media_alt.page");
+    expect(figure.querySelector("figcaption").textContent).toBe("features.sample_label");
   });
 });
 

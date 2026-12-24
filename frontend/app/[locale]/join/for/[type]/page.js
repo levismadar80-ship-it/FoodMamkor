@@ -1,18 +1,17 @@
 // @ts-check
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "@phosphor-icons/react/ssr";
+import BusinessPhoto, { PHOTO_LARGE_PX } from "@/components/BusinessPhoto";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { BusinessStrip } from "@/components/join/RecentBusinesses";
+import SampleScreen from "@/components/join/SampleScreen";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { optimizeCloudinary } from "@/lib/cloudinary";
-import { producerPath } from "@/lib/producer-path";
 import { landingMetadata } from "@/lib/landing-listing";
 import { isJoinTypeIndexable, typeBusinessesOrNull, typeShowcase } from "@/lib/join-type-listing";
 import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath } from "@/lib/join-types";
@@ -64,29 +63,7 @@ async function typeBusinesses(entry) {
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-const LARGE_PX = 800;
-const SMALL_PX = 400;
-
-/** @param {{ biz: any, large?: boolean }} props */
-function BusinessPhoto({ biz, large = false }) {
-  return (
-    <li className={large ? "col-span-2 md:row-span-2" : ""}>
-      <Link href={producerPath(biz) || "/producers"} className="group block rounded-lg focus-ring" data-testid="join-type-businesses-item">
-        {/* eslint-disable-next-line @next/next/no-img-element -- REUSES: ProducerCard.jsx, the photo through optimizeCloudinary */}
-        <img
-          src={optimizeCloudinary(biz.photo, { width: large ? LARGE_PX : SMALL_PX })}
-          alt=""
-          fetchPriority={large ? "high" : undefined}
-          className={`w-full rounded-lg object-cover ${large ? "aspect-[4/3] md:aspect-[5/6]" : "aspect-square"}`}
-        />
-        <span className="mt-2 block text-sm leading-snug">
-          <span className="font-semibold text-text underline-offset-4 group-hover:underline">{biz.name}</span>
-          {biz.city ? <span className="block text-fg-muted">{biz.city}</span> : null}
-        </span>
-      </Link>
-    </li>
-  );
-}
+const PHOTO_TEST_ID = "join-type-businesses-item";
 
 /** Real businesses of this type, by their own photo, each a link to its shop. */
 function TypePhotos({ businesses, heading }) {
@@ -94,8 +71,14 @@ function TypePhotos({ businesses, heading }) {
   return (
     <section data-testid="join-type-businesses" aria-labelledby="join-type-businesses-heading">
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-4">
-        <BusinessPhoto biz={first} large />
-        {rest.map((biz) => <BusinessPhoto key={biz.id} biz={biz} />)}
+        <li className="col-span-2 md:row-span-2">
+          <BusinessPhoto biz={first} width={PHOTO_LARGE_PX} priority imgClassName="aspect-[4/3] md:aspect-[5/6]" data-testid={PHOTO_TEST_ID} />
+        </li>
+        {rest.map((biz) => (
+          <li key={biz.id}>
+            <BusinessPhoto biz={biz} data-testid={PHOTO_TEST_ID} />
+          </li>
+        ))}
       </ul>
       <p id="join-type-businesses-heading" className="mt-5 border-t border-border pt-3 text-sm text-fg-muted">{heading}</p>
     </section>
@@ -137,12 +120,7 @@ function TypePoints({ t, tShared, screen, sampleLabel }) {
             ))}
           </ul>
         </div>
-        <figure>
-          <div className="overflow-hidden rounded-lg border border-border bg-surface-card">
-            <Image src={screen.src} width={screen.width} height={screen.height} alt={t("screen_alt")} sizes="(max-width: 768px) 100vw, 336px" className="block h-auto w-full" />
-          </div>
-          <figcaption className="mt-2 text-xs text-fg-muted">{sampleLabel}</figcaption>
-        </figure>
+        <SampleScreen screen={screen} alt={t("screen_alt")} label={sampleLabel} />
       </div>
     </section>
   );

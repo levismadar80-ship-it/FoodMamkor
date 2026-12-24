@@ -38,11 +38,13 @@ export default async function JoinLiveDemo() {
     can_add: true,
   };
   return (
-    <section className="mb-14 sm:mb-20" data-testid="join-live-demo">
-      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("demo.eyebrow")}</p>
-      <SectionHeading className="text-center mb-3">{t("demo.heading")}</SectionHeading>
-      <p className="text-text/85 leading-relaxed text-center max-w-xl mx-auto mb-6">{t("demo.body")}</p>
-      <div className="mx-auto w-full max-w-48">
+    <section className="grid items-center gap-x-14 gap-y-8 md:grid-cols-2" data-testid="join-live-demo">
+      <div>
+        <p className="mb-2 text-sm font-medium text-fg-muted">{t("demo.eyebrow")}</p>
+        <SectionHeading className="mb-3 text-balance">{t("demo.heading")}</SectionHeading>
+        <p className="max-w-xl leading-relaxed text-text/85">{t("demo.body")}</p>
+      </div>
+      <div className="mx-auto w-full max-w-56">
         <SearchProductCard card={card} demo />
       </div>
     </section>

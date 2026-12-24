@@ -38,6 +38,27 @@ export const SHORT_ROWS = ["seen", "prices", "orders"];
 /** How many rows are in view before «עוד N הבדלים». */
 const OPEN_ROWS = 3;
 
+/** The rows as a plain table: on a wide screen the topic, today, and with Mehamakor side by side. */
+function CompareRows({ keys, t }) {
+  return (
+    <ul className="divide-y divide-border border-y border-border">
+      {keys.map((key) => (
+        <li key={key} className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)]" data-testid="join-compare-row">
+          <p className="text-lg font-semibold leading-snug text-text">{t(`rows.${key}.topic`)}</p>
+          <div className="leading-relaxed text-fg-muted">
+            <p className="text-sm font-semibold">{t("col_social")}</p>
+            <p>{t(`rows.${key}.social`)}</p>
+          </div>
+          <div className="leading-relaxed text-text">
+            <p className="text-sm font-semibold text-primary">{t("col_page")}</p>
+            <p>{t(`rows.${key}.page`)}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * @param {{ rows?: string[], embedded?: boolean }} props
  *   rows — which COMPARE_ROWS to show (all by default).
@@ -82,16 +103,16 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
     );
   }
   return (
-    <section className="mb-10 sm:mb-20" data-testid="join-compare">
-      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>
-      <SectionHeading className="text-center mb-8">{t("heading")}</SectionHeading>
-      {list(shown)}
+    <section data-testid="join-compare">
+      <p className="mb-2 text-sm font-medium text-fg-muted">{t("eyebrow")}</p>
+      <SectionHeading className="mb-6 text-balance md:mb-8">{t("heading")}</SectionHeading>
+      <CompareRows keys={shown} t={t} />
       {more.length > 0 && (
-        <MoreDetails label={t("more_rows", { count: more.length })} testId="join-compare-more" className="mt-2" center>
-          {list(more)}
+        <MoreDetails label={t("more_rows", { count: more.length })} testId="join-compare-more" className="mt-2">
+          <CompareRows keys={more} t={t} />
         </MoreDetails>
       )}
-      <p className="mt-3 text-center text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+      <p className="mt-6 max-w-xl leading-relaxed text-text/85" data-testid="join-compare-note">{t("note")}</p>
     </section>
   );
 }

@@ -5,20 +5,23 @@
  *           (/join/rescue, /join/group-buys — MEH-4316), and the blocks the
  *           orders page (/join/orders, MEH-3981) shares with them: Step and
  *           Shot. One layout, so three explainer pages read the same way:
- *           what it is + three short answers → what the customer does →
- *           what you get → setup steps → (handover) → questions → CTAs.
+ *           the title beside the page a customer sees → three short answers →
+ *           the customer's screens in order → what you get → setup steps →
+ *           (handover) → questions → CTAs.
  * Touches:  nothing — server component, no fetch. Copy lives in one
  *           messages namespace per page (`<ns>.*`, keys named below).
  * Does NOT: state a price or a number of its own. The cost answer says only
  *           that the launch is free (Sapir 4/12: no «עמלה», no notice-days
  *           line on these pages), so it links to no price list.
  * Related:  app/[locale]/join/orders/page.js · lib/tool-guides.js (paths).
- * History:  MEH-4316 (creation, 2026-12-04).
+ * History:  MEH-4316 (creation, 2026-12-04); MEH-4467 (real screens lead,
+ *           plain rows instead of boxes, 24/12/2026).
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import SampleScreen from "@/components/join/SampleScreen";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -107,8 +110,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
  */
 
 /**
- * A real screen of the demo business. The mark under it is part of the
- * picture: nobody may take the demo bakery for a real one.
+ * One of the page's screens, by its key; nothing when the page has no such picture.
  * @param {{ ctx: Ctx, shotKey: string, priority?: boolean, className?: string }} props
  */
 function Screen({ ctx, shotKey, priority = false, className = "" }) {
@@ -116,12 +118,7 @@ function Screen({ ctx, shotKey, priority = false, className = "" }) {
   const shot = shots[shotKey];
   if (!shot) return null;
   return (
-    <figure className={className}>
-      <div className="overflow-hidden rounded-lg border border-border bg-surface-card">
-        <Image src={shot.src} width={shot.width} height={shot.height} alt={t(`${shotKey}_alt`)} priority={priority} sizes="(max-width: 640px) 100vw, 390px" className="block h-auto w-full" />
-      </div>
-      <figcaption className="mt-2 text-xs text-fg-muted">{sampleLabel}</figcaption>
-    </figure>
+    <SampleScreen className={className} screen={shot} alt={t(`${shotKey}_alt`)} label={sampleLabel} priority={priority} />
   );
 }
 

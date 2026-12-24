@@ -35,8 +35,8 @@ export default function JoinFreeTools() {
   // Sync on purpose (next-intl's useTranslations works in a server component).
   const t = useTranslations("join.free_tools");
   return (
-    <section className="max-w-3xl mx-auto mb-10" aria-labelledby="join-free-tools-heading" data-testid="join-free-tools">
-      <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted text-center mb-4">
+    <section className="min-w-0" aria-labelledby="join-free-tools-heading" data-testid="join-free-tools">
+      <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted mb-3">
         {t("heading")}
       </p>
       <ul className="grid grid-cols-2 gap-3">

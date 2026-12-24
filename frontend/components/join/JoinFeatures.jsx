@@ -301,15 +301,15 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
   );
 }
 
-function Panel({ group, features, t, tw }) {
+function Panel({ group, features, t, tw, headingAs: PanelHeading }) {
   const tg = useTranslations("join");
   const tiles = features.filter((f) => f.tile);
   const rest = features.filter((f) => !f.tile);
   return (
     <div id="join-panel" data-testid="join-panel" data-group={group}>
-      <h3 className="font-headline-md text-xl font-bold text-text">{t(`groups.${group}.label`)}</h3>
+      <PanelHeading className="font-headline-md text-xl font-bold text-text">{t(`groups.${group}.label`)}</PanelHeading>
       <p className="mt-1 leading-relaxed text-text/85">{t(`groups.${group}.lead`)}</p>
-      <ul className="mt-5 grid grid-cols-2 gap-3 min-[700px]:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
+      <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3">
         {tiles.map((feature, i) => {
           const Icon = TILE_ICONS[feature.tile.icon];
           return (
@@ -317,7 +317,7 @@ function Panel({ group, features, t, tw }) {
               key={feature.id}
               data-testid="join-tile"
               data-feature={feature.id}
-              className="min-w-0 rounded-md border border-border bg-surface-card p-3"
+              className="min-w-0 border-t border-text/15 pt-4 pb-2"
             >
               {Icon ? <Icon size={24} className="text-primary" aria-hidden="true" /> : null}
               <p className="mt-2 font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
@@ -542,12 +542,16 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
   return (
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <p className="mb-2 text-center text-sm font-medium text-fg-muted">{tj("eyebrow")}</p>
-        <SectionHeading as={headingAs} className="mb-3 text-center">
-          {tj("heading")}
-        </SectionHeading>
-        {lead}
-        <p data-testid="join-features-count" className="mb-10 text-center text-text/85">
+        <div className="mb-10 grid items-end gap-x-14 gap-y-8 md:mb-14 md:grid-cols-2">
+          <div>
+            <p className="mb-2 text-sm font-medium text-fg-muted">{tj("eyebrow")}</p>
+            <SectionHeading as={headingAs} className="text-balance">
+              {tj("heading")}
+            </SectionHeading>
+          </div>
+          {lead}
+        </div>
+        <p data-testid="join-features-count" className="mb-6 text-text/85">
           {t("total_line", { count })}
         </p>
 
@@ -591,7 +595,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
           </div>
 
           <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0">
-            <div className="mb-6 hidden max-w-[480px] overflow-hidden rounded-md border border-border min-[700px]:block">
+            <div className="mb-6 hidden max-w-[600px] overflow-hidden rounded-md border border-border min-[700px]:block">
               {mediaFor(selected, "stage")}
             </div>
             {/* scroll-mt: the sticky site header is ~96px; without it the panel
@@ -607,7 +611,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
                   entered ? "opacity-100" : "opacity-50"
                 }`}
               >
-                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} />
+                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} headingAs={headingAs === "h1" ? "h2" : "h3"} />
               </div>
             </div>
           </div>

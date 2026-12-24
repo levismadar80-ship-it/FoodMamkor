@@ -6150,7 +6150,7 @@
       "sample_label": "Sample business",
       "media_alt": {
         "page": "The Ruach HaSadeh bakery's shop on a phone",
-        "found": "The site map, centred on Zichron Ya'akov, with the business's pin",
+        "found": "The site map moving in on the Zichron Ya'akov area, with pins of businesses",
         "contact": "A delivery check for a city, and pickup points",
         "return": "A group-buy page",
         "trust": "Reviews on a business's shop",
@@ -6326,6 +6326,7 @@
       }
     },
     "showcase": {
+      "products_alt": "The product list in the shop: a photo, a name, a short description and a price range for each product",
       "label": "Example",
       "heading": "What a complete shop on Mehamakor looks like",
       "intro": "A complete shop is the difference between a business card and a place people want to order from. These are the elements customers actually read:",
