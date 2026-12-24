@@ -43,6 +43,7 @@ from app.services.rescue_emails import (
     day_word,
     israel_date,
     israel_hhmm,
+    business_page,
     send_business_cancel_email,
     send_cancel_email,
     send_reservation_email,
@@ -140,6 +141,7 @@ def queue_business_cancel_emails(
             test_cause=bool(producer.is_test),  # MEH-2952
             tomorrow=day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]  # MEH-3702
             may_have_paid=email in paid_ahead,
+            page_url=business_page(producer.id),
         )
     # MEH-3897: a business that takes the money ahead is told what to return.
     queue_mails(background_tasks, bag_business_cancel_mails(db, offer, buyer_ids))
@@ -230,4 +232,5 @@ def queue_cancel_email(
         producer.name or "",
         test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
         may_have_paid=bag_may_have_paid(order, producer),
+        page_url=business_page(producer.id),
     )

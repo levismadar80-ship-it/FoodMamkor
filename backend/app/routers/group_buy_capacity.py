@@ -34,7 +34,7 @@ from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
 )
-from app.services.group_buy_pickup_place import own_location  # MEH-3610
+from app.services.group_buy_pickup_place import own_location, place_line  # MEH-3610
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
     note_lines,
@@ -310,6 +310,7 @@ def _set_pickup_window(
             pickup_window_he(gb.pickup_starts_at, gb.pickup_ends_at),  # type: ignore[arg-type]
             note_lines(gb.pickup_note, gb.delivery_note),  # type: ignore[arg-type]
             first=first,
+            place=place_line(gb.pickup_location),
             test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
         )
 

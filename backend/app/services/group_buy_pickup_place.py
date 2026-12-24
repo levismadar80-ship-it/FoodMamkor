@@ -65,7 +65,7 @@ def location_out(loc: ProducerLocation | None) -> dict[str, Any] | None:
 
 
 def place_line(loc: ProducerLocation | None) -> str:
-    """«מקום איסוף: הסניף בכרמל, הרצל 5, חיפה\\n» for an email body, as public
+    """«איפה: הסניף בכרמל, הרצל 5, חיפה\\n» for an email body, as public
     as location_out; "" without a branch."""
     out = location_out(loc)
     if out is None:
@@ -74,4 +74,4 @@ def place_line(loc: ProducerLocation | None) -> str:
     text = ", ".join(p for p in (out["label"], where) if p)
     # Free text from the business: one line in a plain-text body.
     text = " ".join(text.split())
-    return f"מקום איסוף: {text}\n" if text else ""
+    return f"איפה: {text}\n" if text else ""

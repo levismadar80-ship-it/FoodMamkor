@@ -890,6 +890,7 @@ def change_group_buy_status(
             str(gb.id),
             test_cause=producer_is_test,
             payers=payers,
+            producer_id=str(gb.producer_id),
         )
 
 
@@ -1025,5 +1026,6 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
             str(group_buy_id),
             test_cause=producer_is_test,
             payers=payers,
+            producer_id=str(gb.producer_id),
         )
     return {"detail": "סטטוס עודכן", "status": gb.status}

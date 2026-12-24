@@ -137,6 +137,7 @@ from app.services.rescue_routine_writes import (  # MEH-3537
 from app.services.rescue_no_show import (  # MEH-3226
     NO_SHOW_BLOCK_AT,  # noqa: F401 — re-exported for tests/test_rescue.py
     NO_SHOW_WINDOW_DAYS,  # noqa: F401 — re-exported for tests/test_rescue.py
+    block_ends_on,
     queue_no_show_email,
 )
 from app.utils.clock import israel_today, utc_now
@@ -615,7 +616,12 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
     )
     try:  # MEH-3226: the mark is committed; a mail-side failure must not 500 it
         active = active_no_shows(db, order.user)
-        queue_no_show_email(background_tasks, order, active=active)
+        queue_no_show_email(
+            background_tasks,
+            order,
+            active=active,
+            open_again=block_ends_on(db, order.user),
+        )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
     return order

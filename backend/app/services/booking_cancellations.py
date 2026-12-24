@@ -65,11 +65,8 @@ from app.services.product_order_actions import (  # MEH-3768
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.email_dates import day_he
 from app.services.social_post_queue import cancel_queued  # MEH-3327
-
-
-def _date_text(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else ""  # routers/registrations.py
 
 
 def _time_text(t: time | None) -> str:
@@ -112,13 +109,23 @@ def _message(
         title=item.title or "",  # type: ignore[arg-type]
         # MEH-2871: a recurring experience's event_date is its FIRST occasion;
         # once that is past the email names no date rather than a past one.
-        date_text="" if past_first else _date_text(day),  # type: ignore[arg-type]
+        date_text="" if past_first else day_he(day),  # type: ignore[arg-type]
         time_text="" if past_first else _time_text(at),  # type: ignore[arg-type]
         place=place,
         host_name=host_name,
         cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
         item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
+        host_url=_host_url(item),
     )
+
+
+def _host_url(item: Event | Experience) -> str:
+    """MEH-4467: the business's public page; "" for a host without one."""
+    if isinstance(item, Event):
+        business_id = item.producer_id
+    else:
+        business_id = item.host.producer_id if item.host else None
+    return f"{settings.frontend_url}/producer/{business_id}" if business_id else ""
 
 
 def _kind_path(item: Event | Experience) -> str:
@@ -641,6 +648,27 @@ def notify_item_moved(
     return len(regs)
 
 
+def _meeting_changes(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """MEH-4467: (the new list, the meetings that are off). The same number of
+    meetings came and went → each new one names the one it replaces; otherwise
+    a new one is marked «מפגש חדש» and the ones that went are listed."""
+
+    def line(m: dict[str, Any]) -> str:
+        return f"{day_he(date.fromisoformat(str(m['date'])))}, {m['time']}"
+
+    before, after = [line(m) for m in old], [line(m) for m in new]
+    gone = [x for x in before if x not in after]
+    added = [x for x in after if x not in before]
+    if len(gone) == len(added):
+        note = {a: f" (במקום {g})" for a, g in zip(added, gone, strict=True)}
+        gone = []
+    else:
+        note = dict.fromkeys(added, " (מפגש חדש)")
+    return tuple(x + note.get(x, "") for x in after), tuple(gone)
+
+
 def notify_course_changed(
     db: Session,
     item: Experience,
@@ -654,15 +682,13 @@ def notify_course_changed(
     new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
-    lines = tuple(
-        f"{_date_text(date.fromisoformat(str(m['date'])))}, {m['time']}" for m in new
-    )
+    lines, dropped = _meeting_changes(old_meetings, new)
     return notify_item_moved(
         db,
         item,
         background_tasks,
         test_cause,
-        partial(send_registrant_course_changed, meetings=lines),
+        partial(send_registrant_course_changed, meetings=lines, dropped=dropped),
     )
 
 

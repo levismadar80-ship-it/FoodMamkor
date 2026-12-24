@@ -60,7 +60,7 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         .with_for_update(skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, bool, bool]] = []
+    outbox: list[tuple[str, str, str, bool, bool, str]] = []
     refunds: list[Mail] = []
     for gb in due:
         # MEH-3897: a group that was funded and fell back may hold payments.
@@ -76,13 +76,27 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
             .all()
         ):
             if email:
-                outbox.append((email, gb.title, name, test_cause, email in payers))  # type: ignore[arg-type]
+                outbox.append(
+                    (
+                        email,
+                        gb.title,  # type: ignore[arg-type]
+                        name,
+                        test_cause,
+                        email in payers,
+                        str(gb.producer_id),
+                    )
+                )
         gb.status = "cancelled"  # type: ignore[assignment]
     db.commit()
-    for email, title, name, test_cause, paid in outbox:
+    for email, title, name, test_cause, paid, producer_id in outbox:
         try:
             notify_participant_expired(
-                email, title, name, test_cause=test_cause, may_have_paid=paid
+                email,
+                title,
+                name,
+                test_cause=test_cause,
+                may_have_paid=paid,
+                producer_id=producer_id,
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] expiry email to a participant failed")
