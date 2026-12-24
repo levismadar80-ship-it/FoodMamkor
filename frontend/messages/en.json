@@ -2828,7 +2828,7 @@
         "errors": {
           "image_upload": "Image upload error",
           "images_failed": "{failed, plural, one {1 of {total} photos was not uploaded} other {# of {total} photos were not uploaded}}: {reason}",
-          "hours_invalid": "There is a mistake in the opening hours. Fix them and save again",
+          "hours_invalid": "One of the days has a mistake in its hours. The reason is written next to the day. Fix it and save again",
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
           "save": "Save error"
         },
