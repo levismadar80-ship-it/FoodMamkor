@@ -1,8 +1,8 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useBusyRetry } from "@/lib/use-busy-retry";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -34,16 +34,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function AdminLoadError({ onRetry, testId = "admin-load-error", message }) {
   const t = useTranslations();
-  const [busy, setBusy] = useState(false);
-  // Busy until the read answers, so a second failure is not a dead tap.
-  const retry = async () => {
-    setBusy(true);
-    try {
-      await onRetry?.();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { busy, retry } = useBusyRetry(onRetry);
   return (
     <div
       role="alert"
