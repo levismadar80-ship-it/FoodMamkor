@@ -1357,8 +1357,8 @@ are tokens, at exactly Tailwind's `red` / `amber` values, so `red-N → danger-N
 borders and destructive buttons; keep `error` for error text on cream. Success
 stays `primary` / `green-*`. `yellow-N → warning-N` followed in MEH-3928 (a small
 hue shift to amber; the before/after swatch sheet and contrast table are in the
-PR), and so did `bg-gray-50`: `bg-background` for admin table heads and row
-hovers on a `bg-surface` card, `hover:bg-background-alt` for button hovers (visible
+PR), and so did `bg-gray-50`: `bg-background` for admin table heads (the
+shade under the mouse: «Tables»), `hover:bg-background-alt` for button hovers (visible
 on cream and on white). **Status chips, 09/12/2026 (MEH-4467, Sapir chose from a
 mock):** «open / info» (an open group buy, a claimed draft, a merged request) is
 the brand gold — `bg-gold-on-dark/30 text-gold-deep border-gold-on-dark` — not a
@@ -1717,7 +1717,10 @@ audible once, never announced as "star".
 Every table of data is `ui/DataTable`: one box, one head (`bg-background`,
 14px medium `text-fg-muted`), 16px / 12px of space in a cell, one line between
 rows, and a light shade under the mouse. A page writes the column names and what
-is in each cell, never the look. The same holds for a new table.
+is in each cell, never the look. The same holds for a new table. Three draw their
+own: the admin businesses list (its phone rows differ; it shares the look through
+`TABLE_HEAD`, `TABLE_HEAD_CELL` and `TABLE_ROW`), the opening hours on a business
+page, and the comparison on `/about`.
 
 - **On a phone** each row becomes a card (`data-label` on the cell); a long list
   passes `compact` and gets two lines a row.

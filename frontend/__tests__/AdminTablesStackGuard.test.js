@@ -161,7 +161,8 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
   });
 
   it("only the allowed file opts out with .table-keep", () => {
-    const keepers = files.filter((f) => /<table\b[^>]*table-keep/.test(f.src)).map((f) => f.rel);
+    // Any mention outside a comment: `<DataTable className="table-keep">` opts out too.
+    const keepers = files.filter((f) => /\btable-keep\b/.test(stripComments(f.src))).map((f) => f.rel);
     expect(keepers).toEqual(KEEP_ALLOWED);
   });
 
@@ -170,7 +171,9 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
       expect(clippingWrappers(src)).toEqual([]);
     });
     // A file whose tables all opt out with `.table-keep` keeps its own phone layout.
-    if ((src.match(/<table\b[^>]*>/g) || []).every((tag) => /table-keep/.test(tag))) continue;
+    // Asked by file name, not by its <table> tags: a file with only a
+    // <DataTable> has none, and "every tag of none" is true, which skipped it.
+    if (KEEP_ALLOWED.includes(rel)) continue;
     it(`${rel}: every column but the row's title has a labelled cell`, () => {
       expect(unlabelledColumns(src)).toBe(0);
     });

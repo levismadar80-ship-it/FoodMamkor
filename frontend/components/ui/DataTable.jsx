@@ -5,8 +5,8 @@
  *           in each cell, the line between rows and the row under the mouse.
  *           A page passes the column names and its rows, and styles neither.
  * Does NOT: sort, page or fetch (the page numbers are admin/AdminPaged), own
- *           what a cell holds, or replace a comparison (ui/ComparisonTable) or
- *           a calendar grid (ui/DateCalendar). Phones: the row-to-card rule is
+ *           what a cell holds, or draw a comparison of us and others or a
+ *           calendar grid (ui/DateCalendar). Phones: the row-to-card rule is
  *           globals.css `.table-stack`, on by itself under the admin shell; the
  *           page gives each cell its `data-label`.
  * Related:  app/globals.css «.table-stack» · __tests__/AdminTablesStackGuard ·
@@ -30,7 +30,7 @@ export const TABLE_ROW = "border-t border-border md:hover:bg-text/[0.03]";
 const ROWS = [
   "[&>tbody>tr]:border-t [&>tbody>tr]:border-border",
   "md:[&>tbody>tr>td:not([colspan])]:px-4 md:[&>tbody>tr>td:not([colspan])]:py-3",
-  "md:[&>tbody>tr:hover>td:not([colspan])]:bg-text/[0.03]",
+  "md:[@media(hover:hover)]:[&>tbody>tr:hover>td:not([colspan])]:bg-text/[0.03]",
 ].join(" ");
 
 /**
