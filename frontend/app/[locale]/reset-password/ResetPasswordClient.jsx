@@ -59,12 +59,18 @@ function ResetPasswordForm() {
   // A dead link says so on arrival, not after two passwords were typed. Any
   // other failure (network, limit) leaves the form; the submit checks again.
   const link = useKeyedRead(token || null, () => api.post("/auth/reset-password/check", { token }));
-  const linkStatus = /** @type {any} */ (link.error)?.response?.status;
+  const linkAnswer = /** @type {any} */ (link.error)?.response;
+  const linkStatus = linkAnswer?.status;
   let deadLink = token ? null : "auth.passwordRecovery.reset.invalid_link";
-  if (linkStatus === 404) deadLink = "auth.passwordRecovery.reset.invalid_link";
+  // A backend without the check route also answers 404 (FastAPI's «Not Found»):
+  // that says nothing about the link, so the form stays.
+  if (linkStatus === 404 && linkAnswer?.data?.detail !== "Not Found") {
+    deadLink = "auth.passwordRecovery.reset.invalid_link";
+  }
   if (linkStatus === 410) deadLink = "auth.passwordRecovery.reset.expired_link";
 
-  if (deadLink) {
+  // A check that answers after the password changed must not cover the success.
+  if (deadLink && !done) {
     return (
       <AuthSplitLayout
         testId="reset-password-page"

@@ -337,6 +337,15 @@ describe("ResetPasswordClient — a dead link says so on arrival", () => {
     expect(apiMock.post).toHaveBeenCalledWith(CHECK, { token: "tok-123" });
   });
 
+  it("a backend without the check route (404 Not Found) leaves the form", async () => {
+    apiMock.post.mockImplementation(reject(404, "Not Found"));
+    await act(async () => {
+      mountWithToken();
+    });
+    expect(screen.getByTestId("pw")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: LINK_NAME })).toBeNull();
+  });
+
   it.each([429, 500])("%s from the check leaves the form", async (status) => {
     apiMock.post.mockImplementation(reject(status, "x"));
     await act(async () => {
