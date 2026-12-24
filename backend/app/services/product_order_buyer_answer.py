@@ -24,7 +24,7 @@ from datetime import datetime
 from typing import Any, cast
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, and_, or_
 from sqlalchemy.orm import Session
 
 from app import pricing
@@ -112,7 +112,12 @@ def contests_no_show(order: ProductOrder) -> bool:
 def uncontested() -> ColumnElement[bool]:
     """The SQL side of `contests_no_show`, for the phone block's count."""
     return or_(
-        ProductOrder.buyer_answer.is_(None),
-        ProductOrder.buyer_answer.notin_(CONTESTS_NO_SHOW),
+        # IS DISTINCT FROM: an order she never answered (NULL) stays in the count.
+        and_(
+            *(
+                ProductOrder.buyer_answer.is_distinct_from(said)
+                for said in CONTESTS_NO_SHOW
+            )
+        ),
         ProductOrder.buyer_answer_at < ProductOrder.closed_at,
     )
