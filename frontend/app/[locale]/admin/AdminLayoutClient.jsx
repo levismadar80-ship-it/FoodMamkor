@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
@@ -29,6 +29,7 @@ import {
   Megaphone,
   Lock,
   SignOut,
+  List,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -42,6 +43,7 @@ import BrandLoader from "@/components/BrandLoader";
 import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
+import Dialog from "@/components/ui/Dialog";
 
 // MEH-3818: the longest the phone strip waits for the counts before it shows
 // its tabs anyway (the same 2.5 s cap as the settings page).
@@ -158,13 +160,6 @@ function AdminShell({ children }) {
   // a slow or hanging read never holds the strip empty for the 15 s timeout.
   const [countsKnown, setCountsKnown] = useState(false);
   if (!countsKnown && (stats !== null || countsError)) setCountsKnown(true);
-  // The same latch without the timer: the counts themselves have answered.
-  // When the timer drew the strip first, every tab that can carry a count
-  // keeps a hidden badge's width until they do, so a late answer of 1–9
-  // moves no tab. A late 0 still drops that width (and a queue at 0 leaves
-  // the strip): the slow path only, where the tabs had no number to show.
-  const [countsAnswered, setCountsAnswered] = useState(false);
-  if (!countsAnswered && (stats !== null || countsError)) setCountsAnswered(true);
   useEffect(() => {
     const timer = setTimeout(() => setCountsKnown(true), COUNTS_WAIT_MS);
     return () => clearTimeout(timer);
@@ -188,41 +183,19 @@ function AdminShell({ children }) {
     router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
   }, [isUnauthenticated, pathname, router]);
 
-  // MEH-2426: the phone nav strip is ~1700px wide and always opened at its
-  // start, so on a queue further along (חוויות, מתכונים) the highlighted tab
-  // sat off-screen or half-cut. Bring the current tab into view — by scrolling
-  // the STRIP only (scrollIntoView would also scroll the page vertically).
-  // Re-runs when the counts land, because they decide which queues exist, and
-  // when the tabs first appear (countsKnown): on a slow read the COUNTS_WAIT_MS
-  // timer shows the tabs before the counts land, and without countsKnown here
-  // nothing re-ran, so the strip sat at its start until they did (staging run 48362357901).
-  // MEH-3870: a LAYOUT effect, so the strip is scrolled before the browser
-  // paints the tabs. In a plain effect the tabs were painted at the strip's
-  // start for a frame and then jumped ~1100px sideways (CLS 0.107 on a phone).
-  const stripRef = useRef(null);
-  // The phone «עוד» panel: holds the path it was opened on, so it is closed
+  // The phone menu sheet: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.
-  const [moreOpenOn, setMoreOpenOn] = useState(null);
+  const [menuOpenOn, setMenuOpenOn] = useState(null);
   const takesOver = useEntryPlaceholderShown(loading || !user, pathname);
   // Cleared on the next page, so going back to the page it was opened on
   // does not find it open again.
-  if (moreOpenOn !== null && moreOpenOn !== pathname) setMoreOpenOn(null);
-  const moreOpen = moreOpenOn === pathname;
-  useLayoutEffect(() => {
-    const strip = stripRef.current;
-    const current = strip?.querySelector('[aria-current="page"]');
-    if (!strip || !current) return;
-    const s = strip.getBoundingClientRect();
-    const c = current.getBoundingClientRect();
-    if (c.left >= s.left && c.right <= s.right) return;
-    strip.scrollBy({ left: c.left - s.left - (s.width - c.width) / 2 });
-  }, [pathname, stats, countsError, user, countsKnown]);
+  if (menuOpenOn !== null && menuOpenOn !== pathname) setMenuOpenOn(null);
+  const menuOpen = menuOpenOn === pathname;
 
-  // The phone strip's live height, published as `--admin-strip-h` so a sticky
+  // The phone bar's live height, published as `--admin-strip-h` so a sticky
   // bar on an admin page (the edit page's section jump row) sticks below it
   // instead of sliding under it. A callback ref with a cleanup (React 19): the
-  // strip mounts only after auth resolves, and its height changes when the
-  // «עוד» panel opens. display:none (md+) measures 0.
+  // bar mounts only after auth resolves. display:none (md+) measures 0.
   const stripBoxRef = useCallback((el) => {
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const root = document.documentElement;
@@ -281,25 +254,16 @@ function AdminShell({ children }) {
   };
   const itemsOf = (section) =>
     section.key === "queues" ? visibleQueues(stats, countsError, isActive) : section.items;
-  // Phone strip (design pass 10/12, item 3): the approvals and the live
-  // queues stay in the strip; the «עוד» section folds behind one «עוד» tab
-  // that opens its items below the strip, like the sidebar's <details>. The
-  // strip was ~1700px wide with every item inline. The current page always
-  // has a tab in the strip: a «עוד» page or a queue shows its own tab FIRST,
-  // at the strip's start, where it is in view with no scroll, and badges
-  // that land after the counts grow tabs after it, not before it (MEH-3870:
-  // as the last tab it moved 0.002 CLS when the counts answered late).
-  const moreSection = NAV_SECTIONS.find((section) => section.collapsible);
-  const activeMore = moreSection.items.find((item) => isActive(item.href)) || null;
-  const activeQueue = QUEUES.find((item) => isActive(item.href)) || null;
-  const lead = activeMore || activeQueue;
-  const stripItems = [
-    ...(lead ? [lead] : []),
-    ...NAV_SECTIONS.filter((section) => !section.collapsible)
-      .flatMap((section) => itemsOf(section))
-      .filter((item) => item !== lead),
-  ];
-  const moreRest = moreSection.items.filter((item) => item !== activeMore);
+  // Phone (design review 24/12): a tab strip cut its third tab to one letter and
+  // «עוד» opened a loose wrap. One button now opens the sidebar's own grouped
+  // list, and the bar names the page the admin is on.
+  const allItems = NAV_SECTIONS.flatMap((section) => section.items);
+  const current = allItems.find((item) => isActive(item.href)) || allItems[0];
+  // The closed menu hides every queue's own badge, so the button carries the
+  // sum: new businesses plus every queue with something waiting.
+  const waiting = [allItems[0], ...QUEUES].reduce((sum, item) => sum + (queueCount(stats, item) ?? 0), 0);
+  let pendingCount = waiting > 0 ? waiting : null;
+  if (countsError) pendingCount = COUNT_UNKNOWN;
 
   const badgeProps = (badgeCount) => ({
     "aria-label":
@@ -312,42 +276,6 @@ function AdminShell({ children }) {
         : t("common.items_pending_title", { count: badgeCount }),
   });
 
-  const renderStripTab = (n) => {
-    const active = isActive(n.href);
-    const Icon = n.Icon;
-    // MEH-1701: the same badge the desktop sidebar shows — an admin
-    // on a phone could not see anywhere in the nav that a queue is
-    // waiting. Same decision source (badgeCountFor), smaller pill.
-    const badgeCount = badgeCountFor(n);
-    const reserveBadge = !countsAnswered && Boolean(n.stat);
-    return (
-      <Link
-        key={n.href}
-        href={n.href}
-        className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
-          active ? "bg-primary text-white" : "text-fg-muted"
-        }`}
-        aria-current={active ? "page" : undefined}
-      >
-        <Icon size={14} />
-        {t(`layout.nav.${n.key}`)}
-        {badgeCount !== null && (
-          <span
-            className="bg-warning-200 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
-            {...badgeProps(badgeCount)}
-          >
-            {badgeCount}
-          </span>
-        )}
-        {reserveBadge && (
-          <span aria-hidden="true" className="invisible text-2xs font-bold px-1.5 py-0.5 leading-none">
-            1
-          </span>
-        )}
-      </Link>
-    );
-  };
-
   const renderSidebarItem = (n) => {
     const active = isActive(n.href);
     const Icon = n.Icon;
@@ -356,7 +284,7 @@ function AdminShell({ children }) {
       <Link
         key={n.href}
         href={n.href}
-        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-sm text-sm transition ${
+        className={`flex items-center gap-2.5 min-h-touch md:min-h-0 px-3 py-2.5 rounded-sm text-sm transition ${
           active
             ? "bg-primary text-white"
             : "text-fg-muted hover:bg-background hover:text-text"
@@ -437,47 +365,44 @@ function AdminShell({ children }) {
         </div>
       </aside>
 
-      {/* Mobile: horizontal scrollable nav. MEH-2587: sticks below the LIVE
-          header height (`--chrome-top`, published by Header.jsx) — `top-16`
-          (64px) parked it under the 82px header, hiding the top 18px of the
-          tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div ref={stripBoxRef} data-top-bar="always" className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
-        {/* MEH-3870: the nav itself is the scroller, so its own box never moves
-            when the tabs replace the placeholder and the strip scrolls to the
-            current one; only new tab nodes appear inside it. */}
-        {/* The «עוד» toggle sits outside the scroller, pinned at the strip's
-            end (a flex sibling of the scroller), so it is in view however many
-            queues are live. It is drawn from the first frame (static copy, and
-            the «עוד» list needs no counts), so its box never moves the tabs. */}
-        <nav ref={stripRef} data-testid="admin-tab-strip" className="flex-1 min-w-0 flex gap-1 px-3 py-2 whitespace-nowrap overflow-x-auto">
-          {!countsKnown && (
-            // Same box as one tab, so the strip has its final height at once.
-            <span aria-hidden="true" className="invisible flex items-center min-h-touch gap-1.5 px-3 py-1.5 text-xs">
-              <Gauge size={14} />
-              {t("layout.nav.dashboard")}
-            </span>
-          )}
-          {countsKnown && stripItems.map((item) => renderStripTab(item))}
-        </nav>
+      {/* Phone: the page's name and the menu button. MEH-2587: sticks below the
+          LIVE header height (`--chrome-top`, published by Header.jsx). */}
+      <div ref={stripBoxRef} data-top-bar="always" data-testid="admin-phone-bar" className="md:hidden w-full flex items-center justify-between gap-3 px-3 py-2 bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
+        <p className="min-w-0 text-sm font-semibold text-text" data-testid="admin-phone-current">
+          {t(`layout.nav.${current.key}`)}
+        </p>
         <Pressable
           type="button"
-          data-testid="admin-more-toggle"
-          aria-expanded={moreOpen}
-          aria-controls="admin-more-panel"
-          onClick={() => setMoreOpenOn(moreOpen ? null : pathname)}
-          className={`shrink-0 me-3 flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition focus-ring ${
-            moreOpen ? "bg-surface-card text-text" : "text-fg-muted"
-          }`}
+          data-testid="admin-menu-toggle"
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpenOn(pathname)}
+          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-sm border border-border text-sm text-text focus-ring"
         >
-          {t("layout.nav_sections.more")}
-          <CaretDown size={12} className={`transition ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          <List size={18} aria-hidden="true" />
+          {t("layout.menu")}
+          {pendingCount !== null && (
+            <span
+              className="bg-warning-200 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
+              {...badgeProps(pendingCount)}
+            >
+              {pendingCount}
+            </span>
+          )}
         </Pressable>
-        {moreOpen && (
-          <div id="admin-more-panel" data-testid="admin-more-panel" className="basis-full flex flex-wrap gap-1 px-3 pb-2">
-            {moreRest.map((item) => renderStripTab(item))}
-          </div>
-        )}
       </div>
+      {menuOpen && (
+        <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
+          <nav aria-label={t("layout.menu")}>
+            {NAV_SECTIONS.map((section) => (
+              <div key={section.key} className="space-y-1 pt-4 first:pt-0">
+                <p className="text-xs text-fg-muted px-3 pb-1">{t(`layout.nav_sections.${section.key}`)}</p>
+                {itemsOf(section).map(renderSidebarItem)}
+              </div>
+            ))}
+          </nav>
+        </Dialog>
+      )}
 
       {/* Content — offset by sidebar width on desktop. MEH-3026 (F3): a div,
           not <main> — the root layout's <main id="main-content"> already wraps

@@ -5,7 +5,7 @@
  *  - /admin/producers opened with an EMPTY table («אין עסקים…») and then
  *    filled it, which also inserted the SLA line above the toolbar (0.04
  *    shift). For that beat the queue read "nothing to approve".
- *  - the phone nav strip showed its fixed tabs first and inserted the queue
+ *  - the phone nav strip (now one menu bar) showed its fixed tabs first and inserted the queue
  *    tabs among them when the counts arrived, pushing the rest aside (part of
  *    the 0.09 on /admin, with the logout button: AdminMobileLogout.test.jsx).
  *
@@ -75,62 +75,43 @@ describe("MEH-3818 — /admin/producers", () => {
   });
 });
 
-describe("MEH-3818 — the phone nav strip", () => {
-  const stripLinks = () =>
-    [...document.querySelectorAll("div.md\\:hidden nav a")].map((a) => a.getAttribute("href"));
-  const placeholder = () => document.querySelector("div.md\\:hidden nav span[aria-hidden='true']");
+describe("MEH-3818 — the admin phone bar", () => {
+  const bar = () => screen.queryByTestId("admin-phone-bar");
+  const badge = () => screen.getByTestId("admin-menu-toggle").querySelector("span");
+  const logout = () => screen.queryByTestId("admin-mobile-logout");
 
-  it("holds its height with a hidden placeholder, then shows its tabs with the queue tabs already in place", async () => {
+  it("is drawn before the counts answer; the badge and the home's logout follow", async () => {
+    nav.pathname = "/admin";
     api.get.mockImplementation(() => held());
     render(intl(<AdminLayout><div /></AdminLayout>));
     await act(async () => {});
-    expect(stripLinks()).toEqual([]);
-    expect(placeholder()).not.toBeNull();
+    expect(bar()).not.toBeNull();
+    expect(badge()).toBeNull();
+    expect(logout()).toBeNull();
 
     await act(async () => release({ data: { stats: { ...Object.fromEntries(QUEUES.map((q) => [q.stat, 0])), pending_kashrut_requests: 1 } } }));
-    const links = stripLinks();
-    expect(links).toContain("/admin/kashrut");
-    expect(links).not.toContain("/admin/category-requests");
-    // Design pass 10/12: «עוד» screens (settings…) left the strip for its «עוד»
-    // panel; reports is the last inline tab, drawn only with the queues.
-    expect(links).toContain("/admin/producers");
-    expect(placeholder()).toBeNull();
+    expect(badge()).not.toBeNull();
+    expect(logout()).not.toBeNull();
   });
 
-  it("a failed first read still shows the tabs and the home's logout", async () => {
+  it("a failed first read still shows the home's logout", async () => {
     nav.pathname = "/admin";
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     render(intl(<AdminLayout><div /></AdminLayout>));
     expect(await screen.findByTestId("admin-mobile-logout")).toBeInTheDocument();
-    expect(stripLinks()).toContain("/admin/reports");
   });
 
-  it("keeps its tabs while a refetch after a failure is in flight", async () => {
-    api.get.mockImplementation(() => Promise.reject(new Error("down")));
-    const { rerender } = render(intl(<AdminLayout><div /></AdminLayout>));
-    await act(async () => {});
-    expect(stripLinks()).toContain("/admin/reports");
-
-    api.get.mockImplementation(() => held());
-    nav.pathname = "/admin/settings";
-    rerender(intl(<AdminLayout><div /></AdminLayout>));
-    await act(async () => {});
-    expect(api.get).toHaveBeenLastCalledWith("/admin/dashboard");
-    expect(stripLinks()).toContain("/admin/settings");
-    expect(placeholder()).toBeNull();
-  });
-
-  it("shows its tabs after 2.5 s when the counts never answer", async () => {
+  it("shows the logout after 2.5 s when the counts never answer", async () => {
     vi.useFakeTimers();
     try {
+      nav.pathname = "/admin";
       api.get.mockImplementation(() => new Promise(() => {}));
       render(intl(<AdminLayout><div /></AdminLayout>));
       await act(async () => {});
-      expect(stripLinks()).toEqual([]);
       await act(async () => { vi.advanceTimersByTime(2499); });
-      expect(stripLinks()).toEqual([]);
+      expect(logout()).toBeNull();
       await act(async () => { vi.advanceTimersByTime(1); });
-      expect(stripLinks()).toContain("/admin/reports");
+      expect(logout()).not.toBeNull();
     } finally {
       vi.useRealTimers();
     }
