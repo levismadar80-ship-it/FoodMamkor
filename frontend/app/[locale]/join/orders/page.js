@@ -50,7 +50,7 @@ const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 /** @type {Record<string, { src: string, width: number, height: number }>} */
 const SHOTS = {
   customer_1: { src: "/join/orders/customer-1-add.webp", width: 800, height: 795 },
-  customer_2: { src: "/join/orders/customer-2-total.webp", width: 800, height: 840 },
+  customer_2: { src: "/join/orders/customer-2-total.webp", width: 800, height: 768 },
   customer_3: { src: "/join/orders/customer-3-when.webp", width: 720, height: 1400 },
   owner_nav: { src: "/join/orders/owner-tab.webp", width: 975, height: 180 },
   owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 800, height: 843 },
