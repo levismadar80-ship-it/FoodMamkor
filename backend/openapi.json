@@ -4457,6 +4457,11 @@
             "title": "Items",
             "type": "array"
           },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
+          },
           "note": {
             "anyOf": [
               {
@@ -14158,6 +14163,11 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
           },
           "note": {
             "anyOf": [
