@@ -99,7 +99,7 @@ describe("GroupBuyOutsideCounts", () => {
   });
 
   it("shows the server's words when a save is refused", async () => {
-    const detail = "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את המספר אם הקבוצה תרד מתחת ליעד";
+    const detail = "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד";
     api.patch.mockRejectedValue({ response: { data: { detail } } });
     show({ outside_participants: 1 });
     const field = type(PEOPLE, 0);

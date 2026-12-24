@@ -45,7 +45,7 @@ function goalChange(gb, outside) {
 
 /** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void }} props `emails`: someone joined on the site */
 function GoalDialog({ kind, emails, onAnswer }) {
-  const t = useTranslations("group_buys.dashboard.outside");
+  const t = useTranslations("group_buys.dashboard");
   return (
     <Dialog
       labelledBy="group-buy-outside-title"
@@ -54,11 +54,11 @@ function GoalDialog({ kind, emails, onAnswer }) {
       testId="group-buy-outside-dialog"
       className="space-y-3"
     >
-      <p id="group-buy-outside-title" className="font-medium text-base text-text">{t(`${kind}_title`)}</p>
-      <p className="text-sm text-fg-muted">{t(`${kind}_body`)}{emails && ` ${t("email_note")}`}</p>
+      <p id="group-buy-outside-title" className="font-medium text-base text-text">{t(`outside.${kind}_title`)}</p>
+      <p className="text-sm text-fg-muted">{t(`outside.${kind}_body`)}{emails && ` ${t("outside.email_note")}`}</p>
       <div className="flex gap-3 justify-start pt-1">
         <Button size="sm" onClick={() => onAnswer(true)} data-testid="group-buy-outside-confirm">
-          {t("confirm")}
+          {t("outside.confirm")}
         </Button>
         <Pressable
           type="button"
@@ -66,7 +66,7 @@ function GoalDialog({ kind, emails, onAnswer }) {
           onClick={() => onAnswer(false)}
           className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition"
         >
-          {t("back")}
+          {t("actions.back")}
         </Pressable>
       </div>
     </Dialog>
@@ -75,7 +75,7 @@ function GoalDialog({ kind, emails, onAnswer }) {
 
 /** @param {{ gb: any, onSaved: () => Promise<void> | void }} props */
 export default function GroupBuyOutsideCounts({ gb, onSaved }) {
-  const t = useTranslations("group_buys.dashboard.outside");
+  const t = useTranslations("group_buys.dashboard");
   const [asking, setAsking] = useState(/** @type {string | null} */ (null));
   const answer = useRef(/** @type {(yes: boolean) => void} */ (() => {}));
 
@@ -98,7 +98,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
       await api.patch(`/group-buys/${gb.id}/settings`, { [field]: n });
       await onSaved(); // reloads the row: the field shows the stored number
     } catch (error) {
-      showToast.error(detailToMessage(/** @type {any} */ (error).response?.data?.detail) || t("failed"));
+      showToast.error(detailToMessage(/** @type {any} */ (error).response?.data?.detail) || t("settings.failed"));
       throw error;
     }
   };
@@ -109,7 +109,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
     <div className="mt-4 pt-4 border-t border-border space-y-2" data-testid="group-buy-outside-counts">
       <SignupCountField
         id={`outside-people-${gb.id}`}
-        label={t("people_label")}
+        label={t("outside.people_label")}
         value={gb.outside_participants ?? 0}
         max={gb.max_participants == null ? PEOPLE_MAX : freePlaces(gb.max_participants, gb.commits_count)}
         cap={gb.max_participants ?? undefined}
@@ -122,7 +122,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
       {gb.max_units != null && (
         <SignupCountField
           id={`outside-units-${gb.id}`}
-          label={t("units_label")}
+          label={t("outside.units_label")}
           value={gb.outside_units ?? 0}
           max={freePlaces(gb.max_units, gb.units_total)}
           cap={gb.max_units}
@@ -132,7 +132,7 @@ export default function GroupBuyOutsideCounts({ gb, onSaved }) {
           data-testid="group-buy-outside-units"
         />
       )}
-      <p id={hint} className="text-xs text-fg-muted">{t("hint")}</p>
+      <p id={hint} className="text-xs text-fg-muted">{t("outside.hint")}</p>
       {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
     </div>
   );
