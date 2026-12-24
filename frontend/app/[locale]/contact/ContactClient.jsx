@@ -80,8 +80,6 @@ export default function ContactClient() {
     /** @type {{ name?: string, email?: string, message?: string }} */ ({})
   );
 
-  // MEH-3191: editing a field clears its own error, so a fixed field stops
-  // announcing aria-invalid before the next submit.
   // The send button is far down the form, and the form is replaced by a short
   // thank-you: without this a phone is left looking at the footer.
   const successRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -91,6 +89,8 @@ export default function ContactClient() {
     successRef.current?.focus({ preventScroll: true });
   }, [status]);
 
+  // MEH-3191: editing a field clears its own error, so a fixed field stops
+  // announcing aria-invalid before the next submit.
   const set = (field) => (e) => {
     setForm({ ...form, [field]: e.target.value });
     if (fieldErrors[field]) setFieldErrors({ ...fieldErrors, [field]: undefined });
