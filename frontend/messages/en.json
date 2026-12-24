@@ -8514,7 +8514,7 @@
       },
       "faq": {
         "heading": "Your questions and answers",
-        "intro": "Questions customers keep asking. The answers show in your shop, and the site's chat answers from them. Up to {max}.",
+        "intro": "What do customers keep asking? Up to {max} answers, shown in your shop and in Mehamakor's chat.",
         "ready_label": "Pick a topic and we'll suggest a question you can change:",
         "question_label": "The question",
         "question_placeholder": "e.g. How far ahead should I order?",
