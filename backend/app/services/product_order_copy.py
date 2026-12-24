@@ -60,9 +60,7 @@ REVIEW_REQUEST_BODY = (
 # §14ג): who sold it and her number. The WhatsApp template's approved text
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
-CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה.\n{facts}לפרטי ההזמנה: {link}\n\n{seller}"
-)
+CONFIRMED_BODY = "בית העסק אישר את ההזמנה.\n{facts}לפרטי ההזמנה: {link}\n\n{seller}"
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
@@ -72,7 +70,7 @@ SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ול
 # button text for one order in every email (Fable's check, 24/12/2026).
 RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
-    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
+    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור. נעדכן אתכם כשתהיה תשובה.\n"
     # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
     "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n{seller}"
 )
@@ -92,7 +90,7 @@ CUSTOM_WAITING_BODY = (
 )
 CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
+    "הבקשה שלכם נשלחה אל {business_name}. בית העסק יחזור אליכם עם מחיר, "
     "ואז תוכלו לאשר אותו או לוותר.\n"
     "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nלפרטי הבקשה: {link}"
 )
@@ -114,19 +112,21 @@ ITEM_VARIANT = " · {variant}"
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
 
-# Subject and opening line per way an order closes without a hand-over.
+# Subject and opening line per way an order closes without a hand-over. The
+# subject names the business; the line says «בית העסק» with a singular verb,
+# because a plural verb after a name reads oddly (Fable, 24/12/2026).
 CLOSED_EMAIL = {
     "declined": (
-        "{business_name} לא יכולים למלא את ההזמנה",
-        "{business_name} לא יכולים למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
+        "ההזמנה מ{business_name} לא אושרה",
+        "בית העסק לא יכול למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
     ),
     "cancelled": (
         "ההזמנה מ{business_name} בוטלה",
-        "{business_name} ביטלו את ההזמנה שלכם ל{day}. לא חויבתם.",
+        "בית העסק ביטל את ההזמנה שלכם ל{day}. לא חויבתם.",
     ),
     "expired": (
         "ההזמנה מ{business_name} לא אושרה בזמן",
-        "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+        "בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
     ),
     # Neither the business's decline nor its silence: the site took the
     # business off (a system cancel), or the buyer did not answer the change
@@ -152,7 +152,7 @@ READY_BODY = {
 # True only of an order the business never took on. Once confirmed the site
 # cannot know (she may have paid the business directly), so it is cut.
 NOT_CHARGED = " לא חויבתם."
-CLOSED_NOTE_LINE = "מה כתבו: {note}"
+CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
 
 

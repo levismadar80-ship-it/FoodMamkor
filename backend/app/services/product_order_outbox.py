@@ -717,7 +717,7 @@ def _business_text(
             f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
             f"לתשלום: {total} {MARKET.currency_symbol}\n"
             + (f"הערת הלקוח: {note}\n" if note else "")
-            + f"\n{'לאישור ההזמנה' if pending else 'לפרטי ההזמנה'}: {link}"
+            + f"\n{'לאישור או לדחייה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
         summary = NEW_ORDER_SUMMARY.format(
             total=total,
@@ -746,7 +746,7 @@ def _business_text(
         body = (
             f"ההזמנה של {_no_links(customer)} מחכה לתשובה כבר "
             f"{REMIND_BUSINESS_AFTER_HOURS} שעות. "
-            f"אם לא תענו עד {deadline}, היא תתבטל.\nלאישור ההזמנה: {link}"
+            f"אם לא תענו עד {deadline}, היא תתבטל.\nלאישור או לדחייה: {link}"
         )
         return template, WAITING_SUBJECT, body
     # buyer_cancelled, buyer_cant_come — email only; the template slot is unused.

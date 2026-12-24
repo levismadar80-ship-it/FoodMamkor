@@ -246,7 +246,7 @@ _ONCE = "קיבלתם את המייל כי ביקשתם עדכון על המוע
 def _alert_body(when: str, business: str, link: str) -> str:
     return (
         f"{_LEAD.format(b=business, w=when)}\n{_HOLD}\n\n"
-        f"[להזמנה בדף של {business}]\n{link}\n\n{_ONCE}\n\nצוות מהמקור"
+        f"[לעמוד של בית העסק]\n{link}\n\n{_ONCE}\n\nצוות מהמקור"
     )
 
 
@@ -257,5 +257,5 @@ def _alert_html(when: str, business: str, link: str) -> str:
     return frame(
         f"התפנה מקום אצל {b}",
         f"<p {para}>{_LEAD.format(b=b, w=w)}</p><p {para}>{_HOLD}</p>",
-        button(link, f"להזמנה בדף של {business}") + note_row(f"<p {small}>{_ONCE}</p>"),
+        button(link, "לעמוד של בית העסק") + note_row(f"<p {small}>{_ONCE}</p>"),
     )

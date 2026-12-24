@@ -205,10 +205,10 @@ def _email_copy(
     # רכש לא מגיעה לעיר»). {city} is the VISITOR's spelling — it is her city.
     # MEH-3594: no «צוות מהמקור» line here. The unsubscribe line follows it,
     # so text_to_html could not drop it, and the frame footer signed it again.
-    subject = f"{producer_name} מגיעים עכשיו גם ל{city}"
+    subject = f"המשלוחים של {producer_name} מגיעים עכשיו גם ל{city}"
     # MEH-4467: the button says where it goes, and the opt-out is a quiet link
     # under it, apart from the closing line.
-    news = f"ביקשתם שנעדכן כש{producer_name} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
+    news = f"ביקשתם שנעדכן כשהמשלוחים של {producer_name} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
     order = f"להזמנה מ{producer_name}"
     order = order if len(order) <= MAX_LABEL else "להזמנה"
     opt_out = "להסרה מהעדכונים"

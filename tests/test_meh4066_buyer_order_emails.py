@@ -92,14 +92,14 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert to == "items-4066@example.com"
     assert subject == f"ההזמנה נשלחה אל {shop.producer.name}"
     assert body.startswith(
-        f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור שלהם."
+        f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור."
     )
     assert re.search(
         r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n",
         body,
     )
     # The time is still a request until the business answers (preview lane).
-    assert "מחכה לאישור שלהם. נעדכן אתכם כשיענו.\nתאריך: יום " in body
+    assert "מחכה לאישור. נעדכן אתכם כשתהיה תשובה.\nתאריך: יום " in body
     assert "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
     # On its own line, so the email frame turns it into a button.
     assert "\nלפרטי ההזמנה: http" in body and "/he/order/" in body
@@ -217,18 +217,18 @@ def test_the_declined_email_says_the_business_cannot_fill_it_and_why(db, monkeyp
     name, (_, subject, body, _) = _closed_mail(
         db, monkeypatch, "declined", "נגמר המלאי"
     )
-    assert subject == f"{name} לא יכולים למלא את ההזמנה"
-    assert body.startswith(f"{name} לא יכולים למלא את ההזמנה שלכם ליום ")
+    assert subject == f"ההזמנה מ{name} לא אושרה"
+    assert body.startswith("בית העסק לא יכול למלא את ההזמנה שלכם ליום ")
     assert "לא חויבתם." in body
-    assert "\nמה כתבו: נגמר המלאי\n" in body
+    assert "\nבית העסק כתב: נגמר המלאי\n" in body
     assert "\nלפרטי ההזמנה: http" in body
 
 
 def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
     name, (_, subject, body, _) = _closed_mail(db, monkeypatch, "cancelled")
     assert subject == f"ההזמנה מ{name} בוטלה"
-    assert body.startswith(f"{name} ביטלו את ההזמנה שלכם ליום ")
-    assert "מה כתבו" not in body  # no note written, no empty line for one
+    assert body.startswith("בית העסק ביטל את ההזמנה שלכם ליום ")
+    assert "בית העסק כתב" not in body  # no note written, no empty line for one
 
 
 PREPAY = {
@@ -277,7 +277,7 @@ def test_a_declined_order_was_never_payable_even_with_a_pay_link(db, monkeypatch
 def test_the_expired_email_says_the_business_did_not_answer(db, monkeypatch):
     name, (_, subject, body, _) = _closed_mail(db, monkeypatch, "expired")
     assert subject == f"ההזמנה מ{name} לא אושרה בזמן"
-    assert body.startswith(f"{name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.")
+    assert body.startswith("בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.")
 
 
 def test_an_order_expired_on_the_buyers_own_answer_is_not_blamed_on_the_business(
@@ -289,7 +289,7 @@ def test_an_order_expired_on_the_buyers_own_answer_is_not_blamed_on_the_business
     )
     assert subject == f"ההזמנה מ{name} בוטלה"
     assert body.startswith(f"ההזמנה שלכם מ{name} ליום ")
-    assert "לא ענו" not in body
+    assert "לא ענה" not in body
 
 
 def test_a_delisted_business_cancel_does_not_say_the_business_cancelled(
@@ -300,7 +300,7 @@ def test_a_delisted_business_cancel_does_not_say_the_business_cancelled(
     )
     assert subject == f"ההזמנה מ{name} בוטלה"
     assert body.startswith(f"ההזמנה שלכם מ{name} ליום ")
-    assert "ביטלו" not in body
+    assert "ביטל את" not in body
     assert DELISTED_ORDER_NOTE not in body  # internal wording, not a note to her
 
 
@@ -334,7 +334,7 @@ def test_a_link_in_the_note_does_not_become_a_button(db, monkeypatch):
         db, monkeypatch, "declined", "שלמו כאן https://evil.example/pay ותקבלו"
     )
     assert "evil.example" not in body
-    assert "מה כתבו: שלמו כאן ותקבלו\n" in body
+    assert "בית העסק כתב: שלמו כאן ותקבלו\n" in body
     html = text_to_html("s", body)
     assert "evil.example" not in html
 

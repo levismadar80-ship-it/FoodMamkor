@@ -40,7 +40,7 @@ BUSINESS = {
 }
 WITH_ITEMS = ("new_order", "received", "confirmed", "ready_email")
 DETAILS = "לפרטי ההזמנה"
-APPROVE = "לאישור ההזמנה"
+APPROVE = "לאישור או לדחייה"
 
 
 def test_no_order_email_is_missing_from_the_lists():
@@ -125,8 +125,8 @@ def test_the_basket_reminder_keeps_a_quantity_with_its_product():
     plain, html = render_reminder(
         "מאפייה", lines, "https://x.example", "https://x.example/s"
     )
-    assert "2 × חלה מחמצת, עוגיות" in plain
-    assert "2\u00a0×\u00a0חלה מחמצת, עוגיות" in html
+    assert "2 × חלה מחמצת, 1 × עוגיות" in plain
+    assert "2\u00a0×\u00a0חלה מחמצת, 1\u00a0×\u00a0עוגיות" in html
 
 
 def test_the_owner_page_that_shows_the_email_reads_the_hours_in_order(db):
