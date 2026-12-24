@@ -4,11 +4,12 @@
 Usage:
     python scripts/pr/model-approval.py check <pr> [<pr> ...]
     python scripts/pr/model-approval.py brief <pr>
+    python scripts/pr/model-approval.py answer <pr>
     python scripts/pr/model-approval.py report <YYYY-MM-DD>
     python scripts/pr/model-approval.py --self-test
 
 Why (Sapir 24/12/2026: basic things go to a stronger model, by fixed rules,
-without asking her; she approved the split and asked how to do it). This is
+without asking her; she approved the split, then dropped the trial week). This is
 the fixed half. It reads which files changed and which lines were added, never
 the PR's own words, and says one of two things:
 
@@ -17,23 +18,26 @@ MODEL: a model that did not write the change may judge it. `brief` prints
        that model's instructions, tied to the head commit; a later push needs
        a new verdict.
 
-report: every verdict posted as a PR comment since that date, against what
-       happened next: held label gone with no further change (agreed), a
-       change pushed after an OK (read it: she may have asked for it), or
-       still waiting.
+answer: APPROVED only if the PR is still MODEL and the last verdict comment,
+       written from the project's account, says OK about the newest commit.
+report: every verdict since that date and what happened to the PR next, then
+       three approved ones picked at random for Sapir to look at.
 
-It is an allowlist: a path no rule knows goes to Sapir. TRIAL: a verdict is
-recorded, and Sapir still decides. This script removes no label, approves
-nothing and merges nothing (workflow rule 30 is unchanged). Steps and the end
-date: docs/ops/model-approval-trial.md. Exit 0 when every
-PR is MODEL, 1 when any is SAPIR, 2 when GitHub could not be read in full.
+It is an allowlist: a path no rule knows goes to Sapir. A file
+named OFF in SWITCH sends everything to Sapir, and so does a missing folder.
+This script removes no label, approves nothing on GitHub and merges nothing.
+Steps: docs/ops/model-approval.md. Exit 0 when every PR is
+MODEL (or APPROVED), 1 when any is not, 2 when GitHub could not be read in full.
 """
 import json
+import random
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 REPO = "levismadar80-ship-it/foodmamkor"
+SWITCH = Path("/mnt/project-files/model-approval")
 MAX_FILES = 100  # Vercel's hard rule: 100 changed files or more is never low risk
 
 # What a model may judge. First the paths; any other path goes to Sapir.
@@ -142,8 +146,39 @@ Why: <one or two sentences, naming the screen>
 """
 
 
+def switched_off(folder):
+    """Why no model may answer now, or ''. Not knowing counts as off."""
+    if not folder.is_dir():
+        return f"the off switch cannot be read ({folder})"
+    return "Sapir switched model approval off" if (folder / "OFF").exists() else ""
+
+
+def not_approved(verdict, head):
+    """Why the last verdict is no approval of this commit, or ''."""
+    if not verdict:
+        return "no verdict from the project's account"
+    if verdict[0] != "OK":
+        return f"the verdict is {verdict[0]}"
+    if verdict[1] != head:
+        return f"the verdict is about {verdict[1][:9]}, the newest commit is {head[:9]}"
+    return ""
+
+
+def comments_of(n):
+    out, page = [], 1
+    while True:
+        got = api(f"issues/{n}/comments?per_page=100&page={page}")
+        out, page = out + got, page + 1
+        if len(got) < 100:
+            return out
+
+
 def run(cmd, numbers):
     code = 0
+    off = switched_off(SWITCH)
+    if off:
+        print(f"SAPIR, every PR: {off}")
+        return 1
     for n in numbers:
         try:
             pr, files = read_pr(n)
@@ -158,49 +193,73 @@ def run(cmd, numbers):
             print(f"#{n} SAPIR: " + "; ".join(why[:4]) + more)
         elif cmd == "brief":
             print(BRIEF.format(n=n, sha=pr["head"]["sha"]))
+        elif cmd == "answer":
+            try:
+                no = not_approved(verdict_in(comments_of(n)), pr["head"]["sha"])
+            except (OSError, ValueError, KeyError) as e:
+                print(f"#{n} UNREAD: {e}")
+                code = 2
+                continue
+            code = max(code, 1 if no else 0)
+            print(f"#{n} NOT APPROVED: {no}" if no else f"#{n} APPROVED by a model at {pr['head']['sha'][:9]}")
         else:
             print(f"#{n} MODEL: may be judged at {pr['head']['sha'][:9]}")
     return code
 
 
-def outcome(verdict, held, later_changes):
-    """What Sapir's side did after the model's verdict."""
+def outcome(merged, held, later_changes, reverted):
+    """What happened to the PR after the model's verdict."""
+    if reverted:
+        return "reverted"
     if later_changes:
         return "changed after the verdict"
-    if held:
-        return "still waiting"
-    return "agreed" if verdict == "OK" else "she approved, the model did not"
+    return "merged as judged" if merged else "held" if held else "waiting to merge"
 
 
 def verdict_in(comments):
-    """The last verdict comment: (verdict, commit), or None."""
+    """The last verdict from the project's account: (verdict, commit), or None.
+
+    The repo is public, so anyone can write a comment that looks like one.
+    """
     found = None
     for c in comments:
-        m = re.search(r"^Model verdict: (OK|FIX|ASK HER)\s*$\s*^Commit: ([0-9a-f]{7,40})\s*$", c["body"] or "", re.M)
+        if c.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
+            continue
+        m = re.search(r"^Model verdict: (OK|FIX|ASK HER)\s*$\s*^Commit: ([0-9a-f]{40})\s*$", c["body"] or "", re.M)
         found = (m[1], m[2]) if m else found
     return found
 
 
+def search(query):
+    r = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f", "per_page=100", "-f",
+                        f"q=repo:{REPO} is:pr {query}"], capture_output=True, text=True)
+    if r.returncode:
+        raise OSError(r.stderr.strip()[:200] or "gh search failed")
+    return json.loads(r.stdout)
+
+
 def report(since):
-    asked = subprocess.run(
-        ["gh", "api", "-X", "GET", "search/issues", "-f", "per_page=100", "-f",
-         f'q=repo:{REPO} is:pr in:comments "Model verdict" updated:>={since}'], capture_output=True, text=True)
-    if asked.returncode:
-        print("UNREAD: " + asked.stderr.strip()[:200])
+    counts, passed = {}, []
+    try:
+        hits = search(f'in:comments "Model verdict" updated:>={since}')
+        reverts = " ".join(f"{i['title']} {i['body']}" for i in search(f"revert in:title created:>={since}")["items"])
+        for n in sorted(i["number"] for i in hits["items"]):
+            found = verdict_in(comments_of(n))
+            if not found:
+                continue
+            pr, commits = api(f"pulls/{n}"), api(f"pulls/{n}/commits?per_page=100")
+            at = next((i for i, c in enumerate(commits) if c["sha"] == found[1]), None)
+            later = at is None or any(len(c["parents"]) == 1 for c in commits[at + 1:])
+            held = any(label["name"] == "do-not-merge" for label in pr["labels"])
+            what = outcome(pr["merged"], held, later, bool(re.search(rf"#{n}\b", reverts)))
+            counts[what] = counts.get(what, 0) + 1
+            passed += [n] if found[0] == "OK" else []
+            print(f"#{n} {found[0]}: {what}")
+    except (OSError, ValueError, KeyError) as e:
+        print(f"UNREAD: {e}")
         return 2
-    counts, hits = {}, json.loads(asked.stdout)
-    for n in sorted(i["number"] for i in hits["items"]):
-        found = verdict_in(api(f"issues/{n}/comments?per_page=100"))
-        if not found:
-            continue
-        commits = api(f"pulls/{n}/commits?per_page=100")
-        at = next((i for i, c in enumerate(commits) if c["sha"].startswith(found[1])), None)
-        later = at is None or any(len(c["parents"]) == 1 for c in commits[at + 1:])
-        held = any(label["name"] == "do-not-merge" for label in api(f"issues/{n}")["labels"])
-        what = outcome(found[0], held, later)
-        counts[what] = counts.get(what, 0) + 1
-        print(f"#{n} {found[0]}: {what}")
     print(f"{sum(counts.values())} verdicts of {hits['total_count']} PRs found: {counts}")
+    print(f"for Sapir to look at: {random.sample(passed, min(3, len(passed)))}")
     return 0
 
 
@@ -233,13 +292,21 @@ def self_test():
         ("a patch GitHub left out", [f("frontend/components/A.jsx", None)], True),
     ]
     bad = [name for name, files, hers in cases if bool(reasons(files)) != hers]
-    note = {"body": "Model verdict: OK\nCommit: abcdef1\nWhy: fine"}
+    sha, old = "a" * 40, "b" * 40
+    note = {"body": f"Model verdict: OK\nCommit: {sha}\nWhy: fine", "author_association": "OWNER"}
     more = [
-        ("a verdict is read", verdict_in([note]) == ("OK", "abcdef1")),
-        ("a mention is no verdict", verdict_in([{"body": "Model verdict: OK, I think"}]) is None),
-        ("agreed", outcome("OK", False, False) == "agreed"),
-        ("a later change is not agreement", outcome("OK", False, True) != "agreed"),
-        ("held is not agreement", outcome("OK", True, False) != "agreed"),
+        ("a verdict is read", verdict_in([note]) == ("OK", sha)),
+        ("a mention is no verdict", verdict_in([{**note, "body": "Model verdict: OK, I think"}]) is None),
+        ("a stranger's verdict is not read", verdict_in([{**note, "author_association": "NONE"}]) is None),
+        ("the last verdict counts", verdict_in([note, {**note, "body": note["body"].replace("OK", "FIX")}]) == ("FIX", sha)),
+        ("OK on the newest commit approves", not not_approved(("OK", sha), sha)),
+        ("OK on an older commit does not", bool(not_approved(("OK", old), sha))),
+        ("FIX does not", bool(not_approved(("FIX", sha), sha))),
+        ("no verdict does not", bool(not_approved(None, sha))),
+        ("a missing switch folder is off", bool(switched_off(Path("/no/such/folder")))),
+        ("merged", outcome(True, False, False, False) == "merged as judged"),
+        ("a later change is said", outcome(True, False, True, False) == "changed after the verdict"),
+        ("a revert is said", outcome(True, False, False, True) == "reverted"),
     ]
     bad += [name for name, ok in more if not ok]
     for name in bad:
@@ -253,7 +320,7 @@ def main(argv):
         return self_test()
     if len(argv) == 2 and argv[0] == "report" and re.fullmatch(r"\d{4}-\d\d-\d\d", argv[1]):
         return report(argv[1])
-    if len(argv) < 2 or argv[0] not in ("check", "brief") or not all(a.isdigit() for a in argv[1:]):
+    if len(argv) < 2 or argv[0] not in ("check", "brief", "answer") or not all(a.isdigit() for a in argv[1:]):
         print(__doc__)
         return 2
     return run(argv[0], argv[1:])

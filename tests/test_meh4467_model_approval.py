@@ -1,4 +1,4 @@
-"""The fixed half of the model-approval trial (docs/ops/model-approval-trial.md).
+"""The fixed half of model approval (docs/ops/model-approval.md).
 
 It runs the script's own cases, then checks on the real module that each
 subject Sapir kept is refused even beside a harmless file.
@@ -38,3 +38,21 @@ def test_a_harmless_file_alone_may_go_to_a_model():
 ])
 def test_what_sapir_kept_is_never_a_models(path):
     assert model_approval.reasons([HARMLESS, {**HARMLESS, "filename": path}])
+
+
+def test_the_off_switch_stops_every_pr(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(model_approval, "SWITCH", tmp_path)
+    assert model_approval.switched_off(tmp_path) == ""
+    (tmp_path / "OFF").touch()
+    monkeypatch.setattr(model_approval, "read_pr", lambda n: pytest.fail("read a PR while switched off"))
+    assert model_approval.run("answer", ["1"]) == 1
+    assert "SAPIR, every PR" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("commit, code", [("a" * 40, 0), ("b" * 40, 1)])
+def test_answer_approves_only_the_judged_commit(tmp_path, monkeypatch, commit, code):
+    monkeypatch.setattr(model_approval, "SWITCH", tmp_path)
+    monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"head": {"sha": "a" * 40}}, [HARMLESS]))
+    note = {"body": f"Model verdict: OK\nCommit: {commit}\nWhy: x", "author_association": "OWNER"}
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: [note])
+    assert model_approval.run("answer", ["1"]) == code

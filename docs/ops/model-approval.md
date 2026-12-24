@@ -1,14 +1,14 @@
-# Trial week: a model answers for Sapir on basic PRs
+# A model approves basic PRs
 
 Sapir, 24/12/2026: basic things should be checked and approved by a stronger
-model, by fixed rules, without asking her. She approved the split below and
-chose a trial week first. **Until she says otherwise after the trial, she still
-decides every PR.** The model only writes what it would have decided, next to
-her decision. Rule 30 stands: nobody but her clears `do-not-merge`.
+model, by fixed rules, without asking her. She approved the split below. She
+first chose a trial week, and the same evening replaced it: «אני מעדיפה
+שהמודל יאשר וייבדוק לבד הוא יותר חכם ממני». So for the left column a model's
+OK is her approval. The right column still waits for her, and so does going live.
 
 ## Who answers
 
-| A model may judge | Stays with Sapir |
+| A model decides | Stays with Sapir |
 |---|---|
 | A look she already approved, on more screens (link her approval) | A new page, a new look, a new term, marketing text |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
@@ -22,39 +22,33 @@ Sapir, and no model overrides that. It answers for held PRs only (label
 `do-not-merge`, or screens about to be sent to her); a PR that needs no word
 from her today still needs none.
 
-## Each held PR, 24/12 to 31/12/2026
+## Each held PR
 
-1. The thread that is about to show the screens to Sapir runs
-   `python scripts/pr/model-approval.py check <pr>`. SAPIR: stop here, ask her
-   as usual.
+1. The thread that owns the PR runs `python scripts/pr/model-approval.py check <pr>`.
+   SAPIR: ask her as usual.
 2. MODEL: start one fresh subagent on a stronger model than the author's
    (`model: fable`), with the text of `… brief <pr>`, the diff and the before
    and after screenshots. Never the author, never the author's opinion.
-3. Post its three answer lines as they came, as one comment on the PR, before
-   she answers. Do not tell her the verdict first: it would steer her answer.
-   FIX is not an answer from her: fix it, and run the model again on the new commit.
-4. Ask her as usual.
+3. Post its answer as it came, as one comment on the PR.
+4. FIX: fix it, and run the model again on the new commit. ASK HER: ask her.
+5. OK: run `… answer <pr>`. Only when it prints APPROVED may the thread take
+   off a `do-not-merge` label that was there for Sapir's look, and hand the PR
+   to the merge list. A hold with any other reason (another PR first, a red
+   check, her own «wait») stays: rule 30 is otherwise unchanged.
 
-## At the end of the week
+`answer` checks again that the PR is on the model's side, that the verdict was
+written from the project's own account and that it is about the newest commit. Any later push,
+a merge from staging too, needs a new verdict.
 
-`python scripts/pr/model-approval.py report 2026-12-24` lists each verdict and
-what happened next. Read by hand every PR it calls «changed after the
-verdict». Send Sapir the count and each case where the model said OK and she
-did not. She decides then whether the model may answer alone. Bring at least 20
-verdicts; with fewer, say so and offer another week.
+## What keeps it safe
 
-Why 20 and not a promise of safety: 20 agreements in a row still leave room
-for about 1 wrong OK in 7 (95% bound, 3 divided by 20). What limits the harm is
-that staging is not the live site, and going live still waits for her.
-
-## If she lets the model answer alone after the trial
-
-These join the fixed rules; without them the model does not start.
-
-- **One off switch**, and one serious mistake turns it off until she looks.
-- **Every week** she sees a few of the PRs the model approved, picked at random.
-- **Every approval is followed up:** was the PR reverted, or did the same screen
-  need a fix within 7 days.
+- **Off switch.** A file named `OFF` in `/mnt/project-files/model-approval/`
+  sends every PR to Sapir at once, in every thread. So does a thread that
+  cannot see that folder. Sapir says «תפסיק» and any thread creates it. A thread
+  also creates it itself after one serious mistake, and tells her.
+- **Every week** `… report <date>` lists the verdicts, which PRs changed or were
+  reverted afterwards, and three approved ones picked at random. Sapir gets those three.
+  First report: 31/12/2026.
 - The model never edits its own rules. A change to them is a PR that waits for her.
 
 ## What this copies
@@ -67,7 +61,8 @@ Read 24/12/2026 in the owner's Chrome, as notes: Cursor's approval-agent docs
 - **Anything cut short or unfinished goes to a person; an answer belongs to one
   commit; the author never approves** (Rootly). There, 43% of approvals by people
   were on an older commit than the one that merged.
-- **A week without power, then 90% agreement** (Rewind). Later about 40% of PRs
+- **Rewind first ran a week without power** and asked for 90% agreement. Sapir
+  chose to skip that week. Later there about 40% of PRs
   were approved by the model, with 0 reverts so far; Rewind calls the sample small.
 - **Why the list stays narrow:** Rootly tried a wide rule, with no kept subjects,
   on its history. Of 8 PRs where a person had raised something real, the model
