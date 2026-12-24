@@ -891,7 +891,6 @@ orders_guide.after_steps.ready.title 40f6f138fee5
 orders_guide.after_steps.review.body e3e392265dc5
 orders_guide.after_steps.review.title aa6ddf7ca816
 orders_guide.after_title d60846bed37e
-orders_guide.after_wa 4e8b820560b8
 orders_guide.answers_label 82f16b9ba084
 orders_guide.back_link 4c64a30880be
 orders_guide.chip_off 4fbd57555773
@@ -900,7 +899,6 @@ orders_guide.contact_line cb4c6b81a44b
 orders_guide.cost_body cf4fd5370ec6
 orders_guide.cta b90c15e8b5ce
 orders_guide.customer_2_alt 5b6141cc2e58
-orders_guide.customer_3_alt 68500582bd43
 orders_guide.faq_cancel_a cf26c0592dcd
 orders_guide.faq_cancel_q d037c131e743
 orders_guide.faq_delivery_q af86af2bb3b1

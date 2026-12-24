@@ -38,8 +38,8 @@ const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 /** @param {{ shot: GuideShot, alt: string }} props */
 export function Shot({ shot, alt }) {
   return (
-    <div className="max-h-[22rem] overflow-hidden rounded-md border border-border bg-surface-card">
-      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="(max-width: 640px) 100vw, 600px" className="block h-auto w-full" />
+    <div className="mx-auto w-full max-w-[20rem] overflow-hidden rounded-md border border-border bg-surface-card sm:mx-0">
+      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="320px" className="block h-auto w-full" />
     </div>
   );
 }
