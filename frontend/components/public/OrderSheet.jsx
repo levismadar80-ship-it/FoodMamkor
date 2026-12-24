@@ -122,6 +122,12 @@ export function forgetOrderDrafts() {
 onSignOut(forgetOrderDrafts);
 
 /** @param {Record<string, any>} form */
+/** What is sent, and how: a customer's order, or one the owner writes down (MEH-4200). */
+const SEND = /** @type {const} */ ({ customer: ["order", sendOrder], owner: ["manual", addOwnerOrder] });
+/** The server's own words, or whether the answer never came (MEH-4467). */
+function sendFailedText(res, t) {
+  return detailToMessage(res?.data?.detail) || t(answerLost(res) ? "no_answer" : "failed");
+}
 function keptPart(form) {
   return Object.fromEntries(KEPT_FIELDS.map((k) => [k, form[k]]));
 }
@@ -313,9 +319,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setBusy(true);
     setError(null);
     try {
-      const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
+      const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind: manual ? "manual" : "order", body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -332,7 +338,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
-      setError(detailToMessage(res?.data?.detail) || t(answerLost(res) ? "no_answer" : "failed"));
+      setError(sendFailedText(res, t));
       const slotGone = res?.data?.detail?.code === "order_slot_gone" || res?.data?.detail === SLOT_GONE_DETAIL;
       if (res?.status === CONFLICT && slotGone) {
         const rejected = JSON.stringify([fulfilment, slot, place]);
