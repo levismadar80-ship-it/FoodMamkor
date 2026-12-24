@@ -243,7 +243,7 @@ describe("ProducerOAuthButtons — finish(): error branches (:44-61)", () => {
     const { onSuccess, onError } = mount();
     await googleSignIn();
 
-    expect(toastMock.error).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה", { duration: 5000 });
+    expect(toastMock.error).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה");
     expect(onError).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה", { redirectToLogin: true });
     expect(onSuccess).not.toHaveBeenCalled();
     expect(localStorage.getItem("token")).toBeNull();
@@ -254,7 +254,7 @@ describe("ProducerOAuthButtons — finish(): error branches (:44-61)", () => {
     const { onError } = mount();
     await googleSignIn();
 
-    expect(toastMock.error).toHaveBeenCalledWith(T("producer_already_account"), { duration: 5000 });
+    expect(toastMock.error).toHaveBeenCalledWith(T("producer_already_account"));
     expect(onError).toHaveBeenCalledWith(T("producer_already_account"), { redirectToLogin: true });
   });
 
