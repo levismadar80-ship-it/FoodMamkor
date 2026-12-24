@@ -208,9 +208,10 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
+        <p className="text-fg-muted">{t("cancel_body")}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
+          <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel_go")}</Button>
           <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
         </ActionRow>
       </div>

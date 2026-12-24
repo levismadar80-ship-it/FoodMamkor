@@ -77,7 +77,7 @@ export default function AdminGroupBuysPage() {
   // Cancelling mails everyone who joined, and a cancelled group cannot reopen.
   const askToMove = (gb, status) => {
     if (status !== "cancelled") { updateStatus(gb, status); return; }
-    ask({ title: tAsk("group_buy.title", { title: gb.title }), body: tAsk("group_buy.body"), confirm: tActions("cancel"), cancels: true, run: () => updateStatus(gb, status) });
+    ask({ title: tAsk("group_buy.title", { title: gb.title }), body: tAsk("group_buy.body"), confirm: tActions("cancel"), run: () => updateStatus(gb, status) });
   };
 
   const statusLabel = (s) => {

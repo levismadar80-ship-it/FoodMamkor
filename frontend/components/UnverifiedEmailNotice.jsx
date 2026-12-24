@@ -58,10 +58,10 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
           <Pressable
             type="button"
             onClick={handleResend}
-            busy={resendSending}
+            disabled={resendSending}
             className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium self-start disabled:opacity-50"
           >
-            {t("auth.verify.resend")}
+            {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
           </Pressable>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>

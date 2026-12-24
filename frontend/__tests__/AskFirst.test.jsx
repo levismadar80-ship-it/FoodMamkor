@@ -29,7 +29,7 @@ const open = (props) => {
 };
 
 describe("useAskFirst", () => {
-  it("the press only asks: the action has not run, the focus is on «ביטול»", () => {
+  it("the press only asks: the action has not run, the focus is on «חזרה»", () => {
     const run = vi.fn();
     open({ run });
     expect(run).not.toHaveBeenCalled();
@@ -41,10 +41,10 @@ describe("useAskFirst", () => {
     open({ run: vi.fn() });
     const row = screen.getByTestId("ask-first-confirm").parentElement;
     expect(row).toHaveAttribute("data-action-row");
-    expect([...row.children].map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.settings.security.common.cancel]);
+    expect([...row.children].map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.dashboard.producer.orders.actions.back]);
   });
 
-  it("«ביטול» and Escape close it, nothing runs and the focus goes back", () => {
+  it("«חזרה» and Escape close it, nothing runs and the focus goes back", () => {
     const run = vi.fn();
     const trigger = open({ run });
     fireEvent.click(screen.getByTestId("ask-first-cancel"));
@@ -74,11 +74,6 @@ describe("useAskFirst", () => {
     fireEvent.click(screen.getByTestId("ask-first-confirm"));
     await waitFor(() => expect(getToasts().at(-1)).toMatchObject({ message: "כבר נמחק", type: "error" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("a cancel is backed out of with «חזרה», never a second «ביטול»", () => {
-    open({ run: vi.fn(), cancels: true });
-    expect(screen.getByTestId("ask-first-cancel")).toHaveTextContent(he.dashboard.producer.orders.actions.back);
   });
 
   it("the dialog is in <body>, so a card's own spacing cannot move it", () => {

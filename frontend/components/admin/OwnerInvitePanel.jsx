@@ -468,7 +468,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             </Button>
           )}
           {pending && (
-            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), cancels: true, run: cancel })} busy={busy} variant="secondary" size="sm">
+            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), run: cancel })} busy={busy} variant="secondary" size="sm">
               {t("cancel_invite")}
             </Button>
           )}

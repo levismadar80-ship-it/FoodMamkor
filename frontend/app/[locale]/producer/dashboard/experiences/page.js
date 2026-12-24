@@ -181,7 +181,7 @@ export default function ManageExperiencesPage() {
   // Switching off cancels every sign-up and mails them; switching on harms no one.
   const askToToggle = (ex) => {
     if (!ex.is_active) { toggleActive(ex); return; }
-    ask({ title: tAsk("experience.cancel_title", { title: ex.title }), body: tAsk("event.cancel_body"), confirm: tAsk("experience.cancel_confirm"), cancels: true, run: () => toggleActive(ex) });
+    ask({ title: tAsk("experience.cancel_title", { title: ex.title }), body: tAsk("event.cancel_body"), confirm: tAsk("experience.cancel_confirm"), run: () => toggleActive(ex) });
   };
 
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);

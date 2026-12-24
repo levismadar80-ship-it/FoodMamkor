@@ -1,4 +1,4 @@
-/** Deleting a recipe asks first, by its name; «ביטול» deletes nothing (lib/use-ask-first.jsx). */
+/** Deleting a recipe asks first, by its name; «חזרה» deletes nothing (lib/use-ask-first.jsx). */
 import { it, expect, vi } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";

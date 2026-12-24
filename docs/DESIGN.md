@@ -922,8 +922,8 @@ header lists what it cannot see):
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
-  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. When the action is itself a cancel, the way out
-  reads «חזרה», so two buttons never both say «ביטול».
+  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action the way out always
+  reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
 - **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
 Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
 reason: the small tools beside one row of a list, back/next around a label, a
@@ -937,8 +937,8 @@ button names the action («מחיקת המתכון»), never «כן» or «אי�
 dangerous button may sit next to a daily one only because it asks first. While
 the action runs its button is loading; if it fails, the error is a toast,
 because a line on the page behind can be off a phone's screen. The action comes
-first and «ביטול» after it, both one width; red only when something is deleted,
-removed or stopped (a new link in place of the old one is not red), and the focus starts on «ביטול». A delete that can be taken
+first and «חזרה» after it, both one width; red only when something is deleted,
+removed or stopped (a new link in place of the old one is not red), and the focus starts on «חזרה». A delete that can be taken
 back uses `lib/use-undo-delete.js` instead. The browser's own grey box
 (`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
 is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
