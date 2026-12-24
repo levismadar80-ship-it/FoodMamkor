@@ -784,8 +784,7 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # the producer_license_number privacy precedent.
     address: str | None = None
     # MEH-509 PR3: admin-only risk surface. NULL on both = "not scored yet
-    # OR Anthropic call failed (fail-open)" — frontend renders the grey
-    # "אין מידע" badge. Never exposed via ProducerDetailOut (public).
+    # OR Anthropic call failed (fail-open)" — the admin UI shows no badge. Never exposed via ProducerDetailOut (public).
     risk_score: int | None = None
     risk_reasoning: str | None = None
     # MEH-759 (ADR-022 gate 2): declaration audit trail. Admin-only — these

@@ -59,6 +59,7 @@ def build() -> dict[str, object]:
         cities_match,
         delivery_time,
         experiences,
+        group_buys_requests,
         market_stands,
         partner_stores,
         payment_link,
@@ -259,6 +260,7 @@ def build() -> dict[str, object]:
         # Digits in the one-time code SMS/email (order phone check).
         "one_time_code_digits": one_time_secret.CODE_DIGITS,
         "product_name_max": _column_length("products", "name"),
+        "name_change_note_max": group_buys_requests.NAME_CHANGE_NOTE_MAX,
         # MEH-4443: caps a validator enforces, so no JSON schema shows them.
         "person_name_max": schemas.PERSON_NAME_MAX,
         "description_max": schemas.DESCRIPTION_MAX,
