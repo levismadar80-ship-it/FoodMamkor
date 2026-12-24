@@ -101,10 +101,10 @@ siblings_problem() {
       echo " 'Siblings: looked at' needs 'N of M screens' (or strings), N no larger than M."; return 0
     fi
     unseen="$(printf '%s' "$1" | grep -oiE ', not seen:.*$' | sed -E 's/^, not seen:[[:space:]]*//I')"
-    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]]; then
+    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]] || ! printf '%s' "$unseen" | grep -q '[^[:punct:][:space:]]'; then
       echo " 'Siblings:' does not say what was not seen: 'not seen: <which, or none>'."; return 0
     fi
-    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && printf '%s' "$unseen" | grep -qiE '^none[.]?$'; then
+    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && printf '%s' "$unseen" | grep -qiE '^none([^[:alnum:]]|$)'; then
       echo " 'Siblings:' looked at $seen of $total and says 'not seen: none'. Name the rest."; return 0
     fi
     # The reason for the places left must stand before «not seen».
@@ -220,6 +220,8 @@ self_test() {
   run_case "screens, empty not seen"         3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen:\n'
   run_case "screens, the template's words"   3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: <which, or none>\n'
   run_case "12 not looked at, says none"     3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none\n'
+  run_case "12 not looked at, none left"     3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none left\n'
+  run_case "not seen: a dash"                3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: --\n'
   run_case "more looked at than there are"   3 "fix: x" "$code" "$two"$'Siblings: looked at 60 of 52 screens, found 6, fixed 6, left 0, not seen: none\n'
   run_case "screens, do not add up"          3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 1, left 0, not seen: 12 admin screens\n'
   run_case "left 2, only not seen after it"  3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2, not seen: 12 admin screens\n'
