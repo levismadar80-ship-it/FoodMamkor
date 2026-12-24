@@ -149,6 +149,9 @@ READY_BODY = {
         "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
 }
+# True only of an order the business never took on. Once confirmed the site
+# cannot know (she may have paid the business directly), so it is cut.
+NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
 

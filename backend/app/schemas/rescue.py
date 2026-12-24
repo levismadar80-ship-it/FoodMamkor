@@ -439,6 +439,9 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     # it. Only a cancelled row can carry True; the page says so in words.
     # Required (no default) so the generated zod adds no default export.
     cancelled_by_business: bool
+    # She may have paid the business ahead (marked, stored terms or today's
+    # link): once it is cancelled the page says whom to ask about the money.
+    may_have_paid: bool = False
 
 
 class RescueHistoryOut(BaseModel):

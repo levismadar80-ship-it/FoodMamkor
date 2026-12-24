@@ -74,13 +74,18 @@ def cancel_live_group_buys(
     have joined her own group, and she is told about the decision separately.
     """
     # Imported here: prepay_refunds -> booking_cancellations -> this module.
-    from app.services.prepay_refunds import group_buy_cancel_mails, queue_mails
+    from app.services.prepay_refunds import (
+        group_buy_cancel_mails,
+        group_payers,
+        queue_mails,
+    )
 
     live: list[GroupBuy] = _live_query(db, producer).with_for_update().all()
     for gb in live:
         # MEH-3897: a funded group may hold payments made to the business's
         # own link; its owners are told what to return (read before the write).
         queue_mails(background_tasks, group_buy_cancel_mails(db, gb, "delisted"))
+        payers = group_payers(db, gb)
         emails = [
             email
             for (email,) in db.query(User.email)
@@ -99,6 +104,7 @@ def cancel_live_group_buys(
                 str(gb.id),
                 delisted=True,
                 test_cause=bool(producer.is_test),  # MEH-2952
+                payers=payers,
             )
     return len(live)
 

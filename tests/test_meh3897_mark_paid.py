@@ -224,7 +224,7 @@ def test_a_paid_order_the_buyer_cancels_gets_a_firm_refund_email(
         == 200
     )
     [mail] = _refunds(sent)
-    assert "סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר 15 ₪" in mail["body"]
+    assert ", 15 ₪).\nסימנתם שהתקבל תשלום. ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n" in mail["body"]
     assert "אם התשלום" not in mail["body"]
 
 

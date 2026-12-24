@@ -4568,6 +4568,11 @@
               }
             ]
           },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
+          },
           "repeat": {
             "anyOf": [
               {
@@ -10054,6 +10059,11 @@
             "title": "Min Participants",
             "type": "integer"
           },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
+          },
           "next_tier": {
             "anyOf": [
               {
@@ -10166,6 +10176,11 @@
           "product_name": {
             "title": "Product Name",
             "type": "string"
+          },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
           },
           "status": {
             "title": "Status",
@@ -10398,6 +10413,11 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
           },
           "next_tier": {
             "anyOf": [
@@ -14269,6 +14289,11 @@
                 "type": "null"
               }
             ]
+          },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
           },
           "repeat": {
             "anyOf": [
@@ -32348,6 +32373,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "may_have_paid": {
+            "default": false,
+            "title": "May Have Paid",
+            "type": "boolean"
           },
           "offer_id": {
             "format": "uuid",

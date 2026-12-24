@@ -246,6 +246,7 @@ class TestOwnerStatusChange:
         assert resp.status_code == 200
         assert resp.json()["status"] == "cancelled"
         assert self._status_in_db(db, gb) == "cancelled"
+        assert client.get(f"/group-buys/{gb.id}").json()["missed_deadline"] is False
 
     def test_owner_closes_open_after_deadline(self, client, db):
         producer, owner = _producer_user(db, email="own2@test.com")
@@ -253,6 +254,7 @@ class TestOwnerStatusChange:
         resp = self._patch(client, gb, "cancelled", owner)
         assert resp.status_code == 200
         assert self._status_in_db(db, gb) == "cancelled"
+        assert client.get(f"/group-buys/{gb.id}").json()["missed_deadline"] is True
 
     def test_owner_marks_funded_fulfilled(self, client, db):
         producer, owner = _producer_user(db, email="own3@test.com")
