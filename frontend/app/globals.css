@@ -12,7 +12,9 @@
    is 2.5:1 on our field colour, below WCAG AA; the shared inputs already used
    fg-muted. In the base layer, so a placeholder: class on a field still wins. */
 @layer base {
-  ::placeholder { color: theme("textColor.fg-muted"); opacity: 1; }
+  /* Same selector as the preflight rule it replaces: a bare ::placeholder loses to it. */
+  input::placeholder,
+  textarea::placeholder { color: theme("textColor.fg-muted"); }
 }
 
 /* WhatsApp colour tokens — single source of truth. All #25D366 references
