@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
 import { cancelDeadline, fulfilmentsOffered, orderBody, slotsFor } from "@/lib/order-sheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -427,6 +428,19 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-address").value).toBe("הרצל 1");
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
     expect(screen.getByTestId("order-sheet-phone").value).toBe("0501234567");
+  });
+
+  // 23/12: on a shared device the next person's order opened with them.
+  it("a sign-out forgets the name and phone", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    const { unmount } = renderSheet();
+    fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    unmount();
+    runSignOutCleanups();
+    renderSheet();
+    expect(screen.getByTestId("order-sheet-name").value).toBe("");
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("");
   });
 
   it("starts empty for another business", async () => {

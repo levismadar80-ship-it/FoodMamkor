@@ -91,6 +91,7 @@ import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { markOrderSent } from "@/lib/order-sent-mark";
+import { onSignOut } from "@/lib/sign-out-cleanup";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
@@ -111,11 +112,12 @@ const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
-/** Tests only: start every case from an empty sheet. */
+/** On sign-out, and in tests: the next sheet starts empty. */
 export function forgetOrderDrafts() {
   drafts.clear();
   forgetChosenWay();
 }
+onSignOut(forgetOrderDrafts);
 
 /** @param {Record<string, any>} form */
 function keptPart(form) {

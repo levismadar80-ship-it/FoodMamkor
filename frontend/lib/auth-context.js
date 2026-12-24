@@ -37,6 +37,7 @@ import {
 } from "./use-user-city";
 import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
 import { clearOrderAgainHint } from "./order-again-hint";
+import { runSignOutCleanups } from "./sign-out-cleanup";
 
 const AuthContext = createContext(null);
 
@@ -77,6 +78,9 @@ export function AuthProvider({ children }) {
   const [authUnreachable, setAuthUnreachable] = useState(false);
   // MEH-3305: the second step's ticket, while the login page asks for a code.
   const [passkeyTicket, setPasskeyTicket] = useState(null);
+  // Goes up on every deliberate sign-out: components/ForgetOnSignOut.jsx drops
+  // the pages still in memory, with what the last person typed in them.
+  const [signOutCount, setSignOutCount] = useState(0);
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -321,7 +325,9 @@ export function AuthProvider({ children }) {
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
+    runSignOutCleanups();
     setUser(null);
+    setSignOutCount((count) => count + 1);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});
   };
@@ -377,6 +383,7 @@ export function AuthProvider({ children }) {
         cancelPasskeyStep,
         deleteAccount,
         logout,
+        signOutCount,
         updateProfile,
         changePassword,
         refreshUser,
