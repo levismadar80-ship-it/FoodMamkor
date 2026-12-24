@@ -124,7 +124,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     rows.append({"kind": "review_request", "channel": "email", "text": review})
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
-    received = outbox.received_body(order, name, link)
+    received = outbox.received_body(order, name, link, outbox.seller_line(db, producer))
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails

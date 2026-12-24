@@ -93,14 +93,15 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert body.startswith(
         f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור שלהם."
     )
-    assert re.search(r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n", body)
+    assert re.search(
+        r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n",
+        body,
+    )
     # The time is still a request until the business answers (preview lane).
     assert "מחכה לאישור שלהם. נעדכן אתכם כשיענו.\nתאריך: יום " in body
-    assert (
-        "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
-    )
+    assert "\nלתשלום: 56 ₪\nהתשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n" in body
     # On its own line, so the email frame turns it into a button.
-    assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
+    assert "\nלפרטי ההזמנה: http" in body and "/he/order/" in body
 
 
 def test_a_received_email_for_an_order_answered_since_is_dropped(db, monkeypatch):
@@ -215,7 +216,7 @@ def test_the_declined_email_says_the_business_cannot_fill_it_and_why(db, monkeyp
     assert body.startswith(f"{name} לא יכולים למלא את ההזמנה שלכם ליום ")
     assert "לא חויבתם." in body
     assert "\nמה כתבו: נגמר המלאי\n" in body
-    assert "\nפרטים: http" in body
+    assert "\nלפרטי ההזמנה: http" in body
 
 
 def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
@@ -311,7 +312,8 @@ def test_a_link_in_an_item_name_does_not_become_a_button(db, monkeypatch):
 def test_the_business_preview_lists_the_received_email_and_not_the_closed_one(db):
     shop = Shop(db)
     rows = {
-        (m["kind"], m["channel"]): m["text"] for m in customer_messages(db, shop.producer)
+        (m["kind"], m["channel"]): m["text"]
+        for m in customer_messages(db, shop.producer)
     }
     assert ("received", "email") in rows
     assert ("closed_email", "email") not in rows  # MEH-4345: a fallback only

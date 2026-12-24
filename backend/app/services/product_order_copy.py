@@ -37,7 +37,7 @@ BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
 BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
 BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
-    "כדאי לחזור לתיאום. לפרטי ההזמנה: {link}"
+    "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
 )
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).
@@ -61,19 +61,20 @@ REVIEW_REQUEST_BODY = (
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה.\n{facts}פרטי ההזמנה: {link}\n\n{seller}"
+    "{business_name} אישרו את ההזמנה.\n{facts}לפרטי ההזמנה: {link}\n\n{seller}"
 )
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
 # MEH-4066: what the big sites send a buyer with an account. Copy drafted
-# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
-# own line, so the email frame (email_layout.text_to_html) draws a button.
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «לפרטי ההזמנה: <link>» sits on its own
+# line, so the email frame (email_layout.text_to_html) draws a button. One
+# button text for one order in every email (Fable's check, 24/12/2026).
 RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
     # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
-    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nפרטי ההזמנה: {link}"
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n{seller}"
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
 # wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:
@@ -83,7 +84,7 @@ CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
 CUSTOM_NEW_BODY = (
     "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
     "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
-    "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
+    "כדי לענות שולחים מחיר, והלקוח מאשר אותו.\nלבקשה: {link}"
 )
 CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
 CUSTOM_WAITING_BODY = (
@@ -93,7 +94,7 @@ CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
 CUSTOM_RECEIVED_BODY = (
     "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
     "ואז תוכלו לאשר אותו או לוותר.\n"
-    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
+    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nלפרטי הבקשה: {link}"
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
@@ -141,14 +142,15 @@ READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
 READY_BODY = {
     "pickup": (
         "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. מחכים לכם.\n"
-        "{facts}פרטי ההזמנה: {link}"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
     "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
+        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
 }
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
-CLOSED_LINK_LINE = "פרטים: {link}"
+CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
 
 
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:

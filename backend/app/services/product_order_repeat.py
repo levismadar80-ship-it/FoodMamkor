@@ -255,7 +255,7 @@ def _mail_skipped(
             subject=f"הזמנה קבועה לא נוצרה השבוע: {repeat.customer_name}",
         ),
         f"ההזמנה הקבועה של {repeat.customer_name} ל{when} לא נוצרה.\n"
-        f"הסיבה: {reason}\n\n{warning}\n\nההזמנות: {business_link()}",
+        f"הסיבה: {reason}\n\n{warning}\n\nלכל ההזמנות: {business_link()}",
         test_cause=test,
     )
     enqueue_email(
@@ -293,7 +293,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             _buyer_email(db, repeat),
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"ההזמנה הקבועה מ{name} נעצרה, כי {why}. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
     elif by == "customer":
@@ -317,7 +318,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"בית העסק {name} עצר את ההזמנה הקבועה. "
             "הזמנות שכבר נוצרו ממנה לא השתנו. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
 

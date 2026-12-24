@@ -440,8 +440,8 @@ def _fee_line(order: ProductOrder) -> str:
 
 
 def _delivery_address_line(order: ProductOrder) -> str:
-    """Where to deliver, for the business only; "" for a pickup. The buyer
-    typed it, so a link in it never becomes a button (_no_links)."""
+    """Where to deliver, for the business and for the buyer to check; "" for a
+    pickup. The buyer typed it, so a link in it never becomes a button (_no_links)."""
     if str(order.fulfilment) == "pickup":
         return ""
     # A street that ends with its city is not given the city twice; one named
@@ -452,9 +452,13 @@ def _delivery_address_line(order: ProductOrder) -> str:
 
 
 def _phone_text(order: ProductOrder) -> str:
-    """The buyer's phone as people dial it («0501234567»), as stored when abroad."""
+    """The buyer's phone as the owner's board shows it («050-123-4567»,
+    localPhone in frontend/lib/product-orders.js), as stored when abroad."""
     phone = str(order.customer_phone)
-    return local_digits(phone) or _no_links(phone)
+    local = local_digits(phone)
+    if local is None:
+        return _no_links(phone)
+    return f"{local[:3]}-{local[3:6]}-{local[6:]}" if len(local) == 10 else local
 
 
 def _local(at: datetime) -> datetime:
@@ -717,8 +721,9 @@ def _business_text(
             hours=str(REMIND_BUSINESS_AFTER_HOURS), deadline=deadline, link=link
         )
         body = (
-            f"הזמנה מחכה לתשובה כבר {REMIND_BUSINESS_AFTER_HOURS} שעות. "
-            f"אם לא תענו עד {deadline}, היא תתבטל. לאישור ההזמנה: {link}"
+            f"ההזמנה של {_no_links(customer)} מחכה לתשובה כבר "
+            f"{REMIND_BUSINESS_AFTER_HOURS} שעות. "
+            f"אם לא תענו עד {deadline}, היא תתבטל.\nלאישור ההזמנה: {link}"
         )
         return template, WAITING_SUBJECT, body
     # buyer_cancelled, buyer_cant_come — email only; the template slot is unused.
@@ -733,9 +738,9 @@ def _business_text(
     else:
         subject = BUYER_CANCELLED_SUBJECT
         body = (
-            f"ההזמנה של {customer} ל"
+            f"ההזמנה של {_no_links(customer)} ל"
             f"{_day(order.slot_start)} {_hours_text(order)} "
-            f"בוטלה. פרטים: {link}"
+            f"בוטלה.\nלפרטי ההזמנה: {link}"
         )
     return wt.ProductOrderClosedV1(business_name="", link=link), subject, body
 
@@ -949,15 +954,27 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
         + hours
         + FULFILMENT_LINE.format(fulfilment=_FULFILMENT[str(order.fulfilment)])
         + address_line_for(order, place)
+        + _delivery_address_line(order)
         + items_block(order)
         + total
     )
 
 
-def received_body(order: ProductOrder, name: str, link: str) -> str:
+def seller_line(db: Session, producer: Producer) -> str:
+    """MEH-4008: who sells, and her number when she gave one."""
+    name = wa_param(str(producer.name))
+    number = seller_id_number(db, producer.id)
+    if number:
+        return SELLER_LINE.format(name=name, number=number)
+    return SELLER_LINE_NO_NUMBER.format(name=name)
+
+
+def received_body(order: ProductOrder, name: str, link: str, seller: str) -> str:
     """The «נשלחה» email, also shown to the owner (product_order_customer_messages).
     No pickup address: the buyer sees it once the business confirmed."""
-    return RECEIVED_BODY.format(business_name=name, facts=order_facts(order), link=link)
+    return RECEIVED_BODY.format(
+        business_name=name, facts=order_facts(order), link=link, seller=seller
+    )
 
 
 def _item_images(order: ProductOrder) -> list[str | None]:
@@ -994,7 +1011,7 @@ def _received_email(
         )
         subject = CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _Message(_mail(address, subject, body, test, "order_received"))
-    body = received_body(order, name, link)
+    body = received_body(order, name, link, seller_line(db, producer))
     subject = RECEIVED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
@@ -1020,9 +1037,11 @@ def _ready_email(
         business_name=name,
         facts=order_facts(order, pickup_place(db, order)),
         link=link,
+        seller=seller_line(db, producer),
     )
     subject = READY_SUBJECT.format(business_name=name)
-    return _Message(_mail(address, subject, body, test, "order_ready"))
+    html = _order_html(subject, body, order)
+    return _Message(_mail(address, subject, body, test, "order_ready", html=html))
 
 
 def _closed_variant(db: Session, order: ProductOrder) -> str:
@@ -1087,17 +1106,11 @@ def _confirmed_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    number = seller_id_number(db, producer.id)
-    seller = (
-        SELLER_LINE.format(name=name, number=number)
-        if number
-        else SELLER_LINE_NO_NUMBER.format(name=name)
-    )
     body = CONFIRMED_BODY.format(
         business_name=name,
         facts=order_facts(order, pickup_place(db, order)),
         link=link,
-        seller=seller,
+        seller=seller_line(db, producer),
     )
     subject = CONFIRMED_SUBJECT.format(business_name=name)
     return _Message(

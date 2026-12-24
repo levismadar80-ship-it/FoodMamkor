@@ -111,7 +111,7 @@ class TestWhoIsDue:
         assert to == user.email
         assert subject.startswith("פרסומת: ")
         assert producer.name in subject
-        assert "לחם 0 ×2" in body
+        assert "2 × לחם 0" in body
         assert f"/producer/{producer.id}?cart={str(products[0].id)}:2" in body
         assert "/unsubscribe/cart-reminders?token=" in body
         assert k["kind"] == "cart_reminder"

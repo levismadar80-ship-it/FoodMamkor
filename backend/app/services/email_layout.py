@@ -144,6 +144,7 @@ _FIELD = re.compile(
     r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
 )
 _ITEM = re.compile(r"^\d+\s*×\s*\S")
+_QUANTITY = re.compile(r"(\d+) × (?=\S)")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
 
@@ -161,6 +162,12 @@ _ITEM_PRICE = re.compile(
     + r")$"
 )
 ITEM_IMAGE_SIZE = 48
+
+
+def keep_quantities(text: str) -> str:
+    """«2 × חלה»: the line never breaks between the number, the × and the
+    first word of the name (Fable's check of the emails, 24/12/2026)."""
+    return _QUANTITY.sub("\\1\u00a0×\u00a0", text)
 
 
 def _item_row(line: str, image: str | None) -> str:
@@ -182,7 +189,7 @@ def _item_row(line: str, image: str | None) -> str:
         '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
         f'cellspacing="0" role="presentation"><tr>{pic}'
         f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
-        f"{html_escape(what)}</td>"
+        f"{html_escape(keep_quantities(what))}</td>"
         f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
         f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
         "</tr></table></td></tr>"

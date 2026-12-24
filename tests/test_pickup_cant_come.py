@@ -275,7 +275,7 @@ def test_the_business_email_asks_to_call_back(db, monkeypatch):
     assert to == shop.owner.email
     assert subject == f"{shop.producer.name}: בקשה לתאם מועד איסוף אחר"
     assert body.startswith("התקבלה בקשה מדנה לוי: לא מסתדר להגיע לאיסוף ביום ")
-    assert "כדאי לחזור לתיאום. לפרטי ההזמנה: " in body
+    assert "כדאי לחזור לתיאום.\nלפרטי ההזמנה: " in body
     assert wire.wa == []  # email only
 
 

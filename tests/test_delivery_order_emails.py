@@ -68,7 +68,7 @@ def test_the_business_reads_where_to_deliver_the_fee_and_a_phone_to_dial(
     _, body = _send(db, monkeypatch, "new_order", **DELIVERY)
     assert "\nכתובת למשלוח: דיזנגוף 1, דירה 4, תל אביב-יפו\n" in body
     assert "\nדמי משלוח: 29 ₪\nלתשלום: " in body
-    assert re.search(r"\nטלפון: 05\d{8}\n", body)
+    assert re.search(r"\nטלפון: 05\d-\d{3}-\d{4}\n", body)
 
 
 def test_a_city_in_the_street_line_is_not_said_twice(db, monkeypatch):
