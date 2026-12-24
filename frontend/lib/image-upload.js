@@ -22,7 +22,7 @@ import { detailToMessage } from "@/lib/errors";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 
-/** What the server's upload routes take, as the «wrong type» messages say. */
+/** What the «wrong type» messages name. HEIC is refused here on purpose: most browsers can't show it back. */
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /**
@@ -54,7 +54,7 @@ export async function sendImage(file, to = "image", ...args) {
   const fd = new FormData();
   fd.append("file", file);
   const url = (await /** @type {any} */ (ROUTES[to])(fd, ...args))?.data?.url;
-  if (typeof url !== "string" || !url) throw new Error("upload answered without a url");
+  if (typeof url !== "string" || !url) throw Object.assign(new Error("upload answered without a url"), { reason: "no-url" });
   return url;
 }
 

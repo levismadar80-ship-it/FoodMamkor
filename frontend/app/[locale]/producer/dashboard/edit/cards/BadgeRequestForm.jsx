@@ -97,7 +97,7 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
 
   const { uploading, pick } = useImageUpload({ to: "kashrutCert", words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
   const upload = (/** @type {any} */ e) => {
-    setSubmitted(false);
+    if (e.target.files?.[0]) setSubmitted(false);
     return pick(e, setCertUrl);
   };
 

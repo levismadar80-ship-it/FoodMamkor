@@ -48,7 +48,8 @@ export default function useGalleryUpload(addImage) {
           // Added at once, not after the loop: a later failure keeps this one.
           addImage(url);
         } catch (err) {
-          reason ??= errorMessage(err, tError);
+          // An answer without a photo is not a network problem: the general line.
+          if (/** @type {any} */ (err)?.reason !== "no-url") reason ??= errorMessage(err, tError);
           // Past the limit every remaining file would get the same answer.
           if (/** @type {any} */ (err)?.response?.status === RATE_LIMITED) {
             failed += files.length - i;

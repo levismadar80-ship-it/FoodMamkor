@@ -10,7 +10,7 @@
  *           refuses a photo another account uploaded (MEH-3247).
  * Does NOT: crop anything from the screenshot, or require a photo: a row
  *           without one becomes a product without a photo.
- * Related:  components/MenuReviewRow.jsx · components/dashboard/
+ * Related:  components/MenuReviewRow.jsx · 
  *           lib/image-upload.js (the upload itself).
  * History:  MEH-4590 (creation).
  */

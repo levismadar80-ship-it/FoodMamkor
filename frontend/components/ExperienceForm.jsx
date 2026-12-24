@@ -326,9 +326,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
-  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
-  // would save the PREVIOUS image_url while the owner is watching a new one
-  // upload, which reads as the upload having been ignored.
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
 
@@ -371,6 +368,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   // Two differences from EventForm, both because this form shows its errors
   // inline (MEH-1809): a failure lands on the field and not in a toast, and
   // the photo already attached stays when a new one fails.
+  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
+  // would save the PREVIOUS image_url while the owner is watching a new one
+  // upload, which reads as the upload having been ignored.
   const { uploading, pick } = useImageUpload({
     words: { failed: t("error_image_upload") },
     onError: (m) => setFieldErrors((errs) => (m || errs.image_url ? { ...errs, image_url: m ?? undefined } : errs)),

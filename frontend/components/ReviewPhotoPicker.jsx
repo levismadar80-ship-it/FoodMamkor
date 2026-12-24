@@ -33,8 +33,7 @@ import serverConstants from "@/lib/server-constants.json";
 // The server's cap (backend services/review_photos.py), read, never copied.
 const MAX_REVIEW_PHOTOS = serverConstants.max_review_photos;
 const TILE_PX = 64;
-// MEH-4399: the routes this picker uploads to, written out so the API
-// contract check and the unwired-route guard see each call.
+// MEH-4399: the two places this picker sends to (routes: lib/image-upload.js).
 const UPLOADERS = {
   review: (/** @type {File} */ file) => sendImage(file, "reviewPhoto"),
   // MEH-4467: the sender has no account here, so the robot check stands in.
