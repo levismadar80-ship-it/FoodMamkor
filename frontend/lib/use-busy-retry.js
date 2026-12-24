@@ -8,9 +8,7 @@
  */
 import { useState } from "react";
 
-/**
- * @param {(() => unknown) | null | undefined} onRetry
- */
+/** @param {(() => unknown) | null | undefined} onRetry */
 export function useBusyRetry(onRetry) {
   const [busy, setBusy] = useState(false);
   const retry = async () => {

@@ -3,7 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { useBusyRetry } from "@/lib/use-busy-retry";
-import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * AdminLoadError — a failed admin fetch, rendered as a failure.
@@ -43,16 +43,9 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
     >
       <p className="text-sm text-text mb-2">{message ?? t("admin.common.error_loading")}</p>
       {onRetry && (
-        <Pressable
-          type="button"
-          onClick={retry}
-          disabled={busy}
-          aria-busy={busy}
-          data-testid={`${testId}-retry`}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current disabled:opacity-60"
-        >
+        <Button type="button" variant="outlined" size="sm" onClick={retry} loading={busy} data-testid={`${testId}-retry`}>
           {t("error.retry")}
-        </Pressable>
+        </Button>
       )}
     </div>
   );

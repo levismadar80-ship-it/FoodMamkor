@@ -50,7 +50,7 @@ export default function AdminAnalyticsPage() {
     setAttempt((n) => n + 1);
   };
 
-  if (loadError) return <AdminLoadError onRetry={retry} testId="admin-analytics-load-error" />;
+  if (loadError) return <AdminLoadError message={t("analytics.load_error")} onRetry={retry} testId="admin-analytics-load-error" />;
   if (!data) return <SkeletonTiles count={4} label={t("common.loading")} />;
 
   // Two stacked line series for monthly chart
