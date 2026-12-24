@@ -22,8 +22,7 @@
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
-import useDialogFocus from "@/hooks/useDialogFocus";
-import useBackCloses from "@/lib/use-back-closes";
+import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
@@ -587,44 +586,10 @@ export default function ProductsSection({
     });
   };
 
-  // MEH-2491: both dialogs declare aria-modal; this keeps Tab inside them and
-  // returns focus to the button that opened them (the row's delete, or the
-  // add form's submit).
-  const deleteDialogRef = useRef(null);
-  const duplicateDialogRef = useRef(null);
   // A confirmed delete removes the row, and its button, before close: focus
   // falls back to the products section rather than the top of the page (the
   // section, not its heading: embedded mode renders no heading).
   const sectionRef = useRef(null);
-  useDialogFocus(deleteDialogRef, !!confirmDelete, () => sectionRef.current);
-  useDialogFocus(duplicateDialogRef, confirmDuplicate, () => sectionRef.current);
-  // MEH-4467: the phone's Back declines, as Escape does. Without it Back left
-  // the page, and a product she was filling in went with it.
-  useBackCloses(!!confirmDelete, () => setConfirmDelete(null));
-  useBackCloses(confirmDuplicate && !saving, () => setConfirmDuplicate(false));
-
-  // MEH-1447: Escape closes the delete-confirm dialog. Mirrors
-  // admin/producers DeleteConfirmDialog (MEH-1023/1027).
-  useEffect(() => {
-    if (!confirmDelete) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") setConfirmDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDelete]);
-
-  // MEH-2137 chunk 3: same Escape contract for the duplicate-name dialog.
-  // Escape means "let me rename it", so it declines — the form stays filled
-  // and nothing is sent, exactly as declining the old native confirm did.
-  useEffect(() => {
-    if (!confirmDuplicate) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape" && !saving) setConfirmDuplicate(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDuplicate, saving]);
 
   // MEH-4590: only the first read draws nothing. A reload keeps the list, and
   // the import with its result, on screen until the new rows arrive.
@@ -1074,86 +1039,67 @@ export default function ProductsSection({
         </form>
       )}
 
-      {/* MEH-1447: confirm before DELETE (replaces one-click delete). Contract
-          copied from admin/producers DeleteConfirmDialog (MEH-1023/1027):
-          aria-modal, Escape closes, buttons disabled while busy, failure keeps
-          the dialog open with the error shown. */}
+      {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
+          keeps the dialog open with the error shown. */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
-          <div
-            ref={deleteDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-delete-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
-          >
-            <p id="product-delete-title" className="font-medium text-base text-text">
-              {t("delete_confirm.title", { name: confirmDelete.name })}
-            </p>
-            <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            <div className="flex gap-3 justify-start pt-1">
-              <Button
-                type="button"
-                onClick={() => handleDelete(confirmDelete.id)}
-                variant="danger" size="sm"
-              >
-                {t("delete_confirm.confirm")}
-              </Button>
-              <Pressable
-                type="button"
-                data-autofocus
-                onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
-              >
-                {t("delete_confirm.cancel")}
-              </Pressable>
-            </div>
+        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
+          <p id="product-delete-title" className="font-medium text-base text-text">
+            {t("delete_confirm.title", { name: confirmDelete.name })}
+          </p>
+          <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
+          <div className="flex gap-3 justify-start pt-1">
+            <Button
+              type="button"
+              onClick={() => handleDelete(confirmDelete.id)}
+              variant="danger" size="sm"
+            >
+              {t("delete_confirm.confirm")}
+            </Button>
+            <Pressable
+              type="button"
+              data-autofocus
+              onClick={() => setConfirmDelete(null)}
+              className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+            >
+              {t("delete_confirm.cancel")}
+            </Pressable>
           </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm — same dialog contract as
-          the delete one above (aria-modal, Escape closes, buttons disabled while
-          busy). Confirming adds the product as-is; declining sends nothing and
-          leaves the form filled so the name can be changed. */}
+      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm. Confirming adds the
+          product as-is; declining (Escape and the phone's Back too) sends
+          nothing and leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
-          <div
-            ref={duplicateDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-duplicate-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
-          >
-            <p id="product-duplicate-title" className="font-medium text-base text-text">
-              {t("duplicate_name_confirm.title")}
-            </p>
-            <div className="flex gap-3 justify-start pt-1">
-              <Button
-                type="button"
-                data-testid="duplicate-confirm"
-                disabled={saving}
-                onClick={() => {
-                  setConfirmDuplicate(false);
-                  submitAdd();
-                }}
-                variant="primary" size="sm"
-              >
-                {t("duplicate_name_confirm.confirm")}
-              </Button>
-              <Pressable
-                type="button"
-                data-testid="duplicate-cancel"
-                data-autofocus
-                disabled={saving}
-                onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
-              >
-                {t("duplicate_name_confirm.cancel")}
-              </Pressable>
-            </div>
+        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
+          <p id="product-duplicate-title" className="font-medium text-base text-text">
+            {t("duplicate_name_confirm.title")}
+          </p>
+          <div className="flex gap-3 justify-start pt-1">
+            <Button
+              type="button"
+              data-testid="duplicate-confirm"
+              disabled={saving}
+              onClick={() => {
+                setConfirmDuplicate(false);
+                submitAdd();
+              }}
+              variant="primary" size="sm"
+            >
+              {t("duplicate_name_confirm.confirm")}
+            </Button>
+            <Pressable
+              type="button"
+              data-testid="duplicate-cancel"
+              data-autofocus
+              disabled={saving}
+              onClick={() => setConfirmDuplicate(false)}
+              className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+            >
+              {t("duplicate_name_confirm.cancel")}
+            </Pressable>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

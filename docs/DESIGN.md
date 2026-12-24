@@ -1462,10 +1462,9 @@ second overlay in a file whose first one has it. The chat panel
 `md` / `lg` widths, `max-h-[90dvh]` scroll), the focus contract above, a body
 scroll lock, backdrop + Escape dismiss unless `dismissible={false}` (pass it
 while a request is in flight), and `as="form"` for a dialog that submits. The
-guard fails on a new hand-built centred overlay; the four that stay on their
-own shell (LoginPromptModal interrupt tier, Lightbox, ProductsSection's
-confirms, and the phone bottom sheets) are listed with their reason in
-`OVERLAY_OWNERS`.
+guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
+sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
+sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
 
 ## Icons (MEH-3089)
 
