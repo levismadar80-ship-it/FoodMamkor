@@ -95,7 +95,7 @@ describe("the count past the minimum (MEH-3289)", () => {
 
 describe("a group that missed its deadline (MEH-3287)", () => {
   it("cancelled after the deadline below the minimum says why, once", async () => {
-    await show({ status: "cancelled", deadline: PAST, commits_count: 1 });
+    await show({ status: "cancelled", deadline: PAST, commits_count: 1, missed_deadline: true });
     expect(screen.getByText("missed")).not.toBeNull();
     expect(screen.queryByText("deadline_passed")).toBeNull();
     expect(screen.queryByText("cancelled")).toBeNull();
@@ -103,6 +103,12 @@ describe("a group that missed its deadline (MEH-3287)", () => {
 
   it("cancelled after the deadline with the minimum reached says cancelled", async () => {
     await show({ status: "cancelled", deadline: PAST, commits_count: 5 });
+    expect(screen.getByText("cancelled")).not.toBeNull();
+    expect(screen.queryByText("missed")).toBeNull();
+  });
+
+  it("cancelled early, seen after the deadline, does not claim it ran out of time", async () => {
+    await show({ status: "cancelled", deadline: PAST, commits_count: 1, missed_deadline: false });
     expect(screen.getByText("cancelled")).not.toBeNull();
     expect(screen.queryByText("missed")).toBeNull();
   });

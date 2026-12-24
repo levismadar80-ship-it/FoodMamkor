@@ -603,7 +603,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             that missed its minimum (MEH-3287), and that one says why. */}
         {cancelled && (
           <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
-            {t(expired && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
+            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
           </div>
         )}
         {fulfilled && (
