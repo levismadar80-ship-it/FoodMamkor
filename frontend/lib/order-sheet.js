@@ -94,9 +94,9 @@ export function cancelDeadline(slotStart, cutoffHours) {
  * from a business with a 24-hour cutoff. The sheet then says so, and does not
  * name a time that passed as one she can still cancel by.
  * @param {string} deadline
- * @param {number} [now] epoch ms
+ * @param {number} now epoch ms
  */
-export function cancelPassed(deadline, now = Date.now()) {
+export function cancelPassed(deadline, now) {
   return Date.parse(deadline) <= now;
 }
 
