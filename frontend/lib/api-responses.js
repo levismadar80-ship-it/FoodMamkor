@@ -50,6 +50,7 @@ import {
   AdminCreateProducerAdminProducersPostResponse,
   AuthorizeApproveOauthAuthorizeApprovePostResponse,
   ListConnectionsOauthConnectionsGetResponse,
+  ListOwnerPasskeysAuthOwnerPasskeyGetResponse,
   AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
@@ -182,6 +183,8 @@ export const OAuthCheckSchema = AuthorizeCheckOauthAuthorizeCheckPostResponse;
 export const OAuthDecisionSchema = AuthorizeApproveOauthAuthorizeApprovePostResponse;
 // MEH-2109: the «עוזרי AI מחוברים» card on /settings → security.
 export const OAuthConnectionsSchema = ListConnectionsOauthConnectionsGetResponse;
+// MEH-4467: the «כניסה בלי סיסמה» card, same tab.
+export const OwnerPasskeysSchema = ListOwnerPasskeysAuthOwnerPasskeyGetResponse;
 
 // --- admin ----------------------------------------------------------------
 export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreateProducerAdminProducersPostResponse, {
