@@ -67,6 +67,18 @@ def _row_id(producer_id: Any, day: date) -> uuid.UUID:
     return uuid.uuid5(_ROW_NAMESPACE, f"{producer_id}:{day.isoformat()}")
 
 
+def order_names(db: Session, order_ids: list[Any]) -> dict[Any, str]:
+    """Order id → what a summary calls it. An order has no title: its day tells
+    the business which one it was, also when it was counted two days after its
+    reminder."""
+    orders = db.query(ProductOrder).filter(ProductOrder.id.in_(order_ids))
+    return {
+        o.id: "הזמנת מוצרים ל-"
+        + _notice_day(as_utc(agreed_end(o)).astimezone(ISRAEL_TZ).date())
+        for o in orders
+    }
+
+
 def _open_orders(db: Session, producer: Any, now: datetime) -> list[Any]:
     """The business's site orders whose time passed, still not marked."""
     charged_from = billing_month.billed_from(db, producer.id)
