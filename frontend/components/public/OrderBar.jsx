@@ -98,7 +98,12 @@ export function takesSiteOrdersFirst(producer) {
 /** MEH-4001: «להזמנה» scrolls to the products, where «הוספה» starts an order. */
 export function scrollToProducts() {
   const el = typeof document !== "undefined" ? document.getElementById(PRODUCTS_SECTION_ID) : null;
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!el) return;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  // MEH-4467: the keyboard goes where the eye does.
+  el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
 }
 
 /**

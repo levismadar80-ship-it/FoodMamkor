@@ -151,7 +151,7 @@ export default function CartBusinessCard({ producerId, picks }) {
 
   return (
     <section className="rounded-lg border border-border bg-surface p-4" data-testid="cart-business" data-producer-id={producerId}>
-      <div className="flex items-center gap-3 pb-3">
+      <div className="flex flex-wrap items-center gap-3 pb-3">
         {businessLoading ? (
           // Not the «בית עסק» fallback: that is for a read that failed, and
           // while loading it looks like the business's name.
@@ -224,7 +224,7 @@ function BusinessName({ producer, href, name }) {
     </>
   );
   return href ? (
-    <Link href={href} className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
+    <Link href={href} className="flex-auto basis-40 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
       {face}
       <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />
     </Link>

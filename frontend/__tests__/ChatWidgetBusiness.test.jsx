@@ -67,6 +67,14 @@ beforeEach(() => {
 describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", (_label, desktop) => {
   beforeEach(() => mockMatchMedia(desktop));
 
+  it("the phone's Back closes the panel and stays on the page", async () => {
+    renderPage();
+    fireEvent.click(screen.getByTestId("business-chat-open"));
+    await screen.findByRole("dialog");
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("shows no floating launcher and no panel until the page's button is tapped", () => {
     renderPage();
     expect(screen.getByTestId("business-chat-prompt")).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));

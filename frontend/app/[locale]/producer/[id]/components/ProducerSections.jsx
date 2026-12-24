@@ -418,7 +418,7 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
+        <section id="section-products" className="mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>

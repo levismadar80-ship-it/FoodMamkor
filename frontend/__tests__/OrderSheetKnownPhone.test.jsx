@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { push, auth } = vi.hoisted(() => ({ push: vi.fn(), auth: { value: null } }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }) => <a href={href}>{children}</a>, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 

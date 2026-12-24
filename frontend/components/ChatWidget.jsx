@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import useBackCloses from "@/lib/use-back-closes";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
@@ -143,6 +144,8 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const [openingMessage] = useState(() => ({ role: "assistant", content: t("opening") }));
 
   const [open, setOpen] = useState(false);
+  // MEH-4467: the phone's Back closes the panel, as every other overlay.
+  useBackCloses(open, () => setOpen(false));
   const [messages, setMessages] = useState([openingMessage]);
   // MEH-3489: the business the panel is scoped to (null = the site chat).
   // The opening line is kept in a ref so the API filter below drops it by
