@@ -27,6 +27,13 @@ describe("keepNumbersWhole", () => {
     expect(boxes(container)).toEqual(["מ-₪50", "Cabernet 2021", "B12"]);
   });
 
+  it("boxes no words in a long Latin run with no number, and one box for a code next to a time", () => {
+    const text = "יין Old Vine Reserve Red Blend, ויטמין B12 18:30 בלבד";
+    const { container } = render(createElement("p", null, keepNumbersWhole(text)));
+    expect(container.textContent).toBe(text);
+    expect(boxes(container)).toEqual(["B12 18:30"]); // one left-to-right run
+  });
+
   it("leaves text with no Hebrew alone", () => {
     expect(keepNumbersWhole("Open until 18:30")).toBe("Open until 18:30");
   });
