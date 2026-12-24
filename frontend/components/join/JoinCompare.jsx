@@ -106,7 +106,9 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, pag
   return (
     <section className="mb-10 sm:mb-20" data-testid="join-compare">
       {!page && <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>}
-      <SectionHeading className="text-center mb-8">{t("heading")}</SectionHeading>
+      <SectionHeading size={page ? "content" : undefined} className={page ? "mb-3" : "text-center mb-8"}>
+        {t("heading")}
+      </SectionHeading>
       {list(shown)}
       {more.length > 0 && (
         <MoreDetails label={t("more_rows", { count: more.length })} testId="join-compare-more" className="mt-2" center>
