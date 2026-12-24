@@ -167,7 +167,7 @@ Tests NEW: backend/tests/test_reviews.py
 
 <scope>
 Touch only files above.
-DB schema changes: Alembic revision, held by its two CI checks (`.claude/rules/db.md`). Show exact SQL in the PR.
+DB schema changes: Alembic revision (`.claude/rules/db.md`): an addition is held by its two CI checks, deleting or changing existing data waits for Sapir. Show exact SQL in the PR.
 </scope>
 
 <constraints>

@@ -334,7 +334,7 @@ Tests NEW: backend/tests/test_reviews.py
 </file_locations>
 
 <scope>
-Touch only files above. DB schema: Alembic revision, held by its two CI checks (show SQL in the PR).
+Touch only files above. DB schema: Alembic revision (show SQL in the PR); deleting or changing existing data waits for Sapir (db.md).
 </scope>
 
 <constraints>

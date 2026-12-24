@@ -53,11 +53,19 @@ A new or dropped table needs no workflow edit: the CI step compares the
 migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
 MEH-4428; `EXPECTED_TABLES` is retired). CC may write
 revision files under `backend/alembic/versions/**`; apply is automatic on boot.
-A revision does not wait for Sapir (23/12/2026: she no longer reviews them, and
-approved these checks in her place). It merges when both checks above are green
-and the rule-5a reviewer has read what no check compares: rows, and an UPDATE
-that overwrites values. ADR-032 §3 still stops a `DROP` and deleting or
-rewriting rows for her word: a written waiver can pass the checks.
+
+**What waits for Sapir (24/12/2026, on a card: «רק מחיקה או שינוי של מידע»):**
+
+- **An addition does not wait for her:** a new table, a nullable column or one
+  with a default, an index, a constraint on new rows. It merges when both checks
+  above are green and the rule-5a reviewer has read it.
+- **What deletes or changes existing data waits for her**, with a short plain
+  explanation: dropping a table or column, a `DELETE` or `UPDATE` of rows (a
+  backfill too), a type change, `NOT NULL` on an existing column, or SQL the
+  check cannot read. After her yes the revision file carries
+  `# sapir-ok: <link to her message>`; without it squawk's job fails
+  (`SAPIR_RULES`). The script reads that a link is there; the reviewer opens it
+  and checks that she said yes to this change.
 
 חריג merge-revision ריק — ראו ADR-025 Amendment 18/07/2026.
 

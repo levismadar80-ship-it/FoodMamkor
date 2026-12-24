@@ -252,7 +252,7 @@ None / [list any clarifications needed]
 ### Critical RED rules (from CLAUDE.md)
 
 > **Never add/remove DB columns without generating an Alembic revision.**  
-> **A revision merges when `Migrations on a copy of staging` and `squawk on new migrations` are green (`.claude/rules/db.md`, MEH-4467).**
+> **An addition merges when `Migrations on a copy of staging` and `squawk on new migrations` are green; a revision that deletes or changes existing data waits for Sapir (`.claude/rules/db.md`, MEH-4467).**
 
 > **Never add new env vars without listing them explicitly and waiting for confirmation.**
 
@@ -294,7 +294,7 @@ When Claude receives a task, run this decision tree:
 |---------|--------|
 | 2 consecutive build failures | Stop, describe problem, ask Smadar |
 | Discovered need for new env var | Stop, list var explicitly, wait for confirm |
-| Discovered need for migration | Draft the revision; its two CI checks hold it (`.claude/rules/db.md`) |
+| Discovered need for migration | Draft the revision. An addition: its two CI checks hold it. Deletes or changes existing data: ask Sapir first (`.claude/rules/db.md`) |
 | Test reveals broken behavior in OTHER component | Stop, scope-check with Smadar (file separate MEH?) |
 | Hebrew copy "doesn't read naturally" | Stop, return to Smadar for taste decision |
 | Conflict between MEH spec and code reality | Stop, surface gap to Smadar |
