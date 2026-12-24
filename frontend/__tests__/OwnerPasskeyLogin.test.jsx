@@ -38,7 +38,7 @@ const CTA = he.auth.login.passkey_cta;
 const LAST = he.auth.login.passkey_last;
 const ASKED = { ticket: "tk", options: { challenge: "c", rpId: "site" } };
 const onSuccess = vi.fn();
-const onError = vi.fn();
+const onStart = vi.fn();
 const auth = { current: /** @type {any} */ (null) };
 function Grab() {
   auth.current = useAuth(); // eslint-disable-line react-hooks/immutability
@@ -47,7 +47,7 @@ function Grab() {
 const page = () => (
   <AuthProvider>
     <Grab />
-    <PasskeyLoginButton onSuccess={onSuccess} onError={onError} />
+    <PasskeyLoginButton onSuccess={onSuccess} onStart={onStart} />
   </AuthProvider>
 );
 const button = () => screen.queryByTestId("passkey-login");
@@ -147,7 +147,7 @@ describe("signing in", () => {
     renderHe(page());
     fireEvent.click(button());
     await waitFor(() => expect(button().disabled).toBe(false));
-    expect(onError.mock.calls.filter(([message]) => message)).toEqual([]);
+    expect(screen.queryByTestId("passkey-login-error")).toBeNull();
     expect(localStorage.getItem("token")).toBeNull();
   });
 
@@ -162,8 +162,10 @@ describe("signing in", () => {
     });
     renderHe(page());
     fireEvent.click(button());
-    await waitFor(() => expect(onError).toHaveBeenLastCalledWith("אי אפשר יותר", expect.anything()));
-    expect(button()).toBeNull();
+    // Said where the button was, which is gone.
+    expect((await screen.findByTestId("passkey-login-error")).textContent).toContain("אי אפשר יותר");
+    await waitFor(() => expect(button()).toBeNull());
+    expect(onStart).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBeNull();
     expect(signalUnknownCredential).toHaveBeenCalledWith({ rpId: "site", credentialId: "cred" });
   });

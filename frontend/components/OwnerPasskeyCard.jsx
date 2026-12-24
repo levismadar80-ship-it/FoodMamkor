@@ -20,7 +20,7 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -32,11 +32,13 @@ import { formatDate } from "@/lib/format-date";
 import { createPasskey, passkeysSupported } from "@/lib/webauthn";
 import {
   deviceName,
+  dropUnknownPasskey,
   forgetPasskeyDevice,
   passkeyPromptClosed,
+  readPasskeyDevice,
   rememberPasskeyDevice,
 } from "@/lib/owner-passkey";
-import { useHydrated } from "@/lib/use-client-store";
+import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 import { IdentityProof } from "@/components/IdentityReauth";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -44,6 +46,24 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 const NOT_FOR_THIS_ACCOUNT = [403, 404];
+/** The server keeps a ticket 5 minutes; a little less, so the device never makes a passkey for a dead one. */
+const TICKET_MS = 4.5 * 60_000;
+
+/**
+ * Focus follows what the person did: the control she used leaves the screen
+ * when a form opens or closes (as in the password card above it).
+ * @param {unknown} step - changes when the screen does
+ */
+function useFocusOnStep(step) {
+  const ref = useRef(/** @type {any} */ (null));
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    ref.current?.querySelector("input, button")?.focus();
+  }, [step]);
+  return ref;
+}
 
 /** @typedef {{ id: string, name: string | null, created_at: string, last_used_at: string | null }} Device */
 /** @typedef {"password" | "google" | "apple"} Method */
@@ -58,8 +78,8 @@ export function useOwnerPasskeys() {
   });
 }
 
-/** @param {{ row: Device, method: Method | undefined, onRemoved: (row: Device) => void }} props */
-function DeviceRow({ row, method, onRemoved }) {
+/** @param {{ row: Device, method: Method | undefined, onOpen: () => void, onRemoved: (row: Device) => void, onGone: () => void }} props */
+function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
   const t = useTranslations("settings.security.owner_passkey");
   const tApps = useTranslations("settings.security.connected_apps");
   const tError = useTranslations("error");
@@ -69,6 +89,8 @@ function DeviceRow({ row, method, onRemoved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const name = row.name || t("unnamed");
+  const added = t("added_on", { date: formatDate(row.created_at, locale) });
+  const step = useFocusOnStep(open);
 
   /** @param {object} proof */
   const remove = async (proof) => {
@@ -76,22 +98,26 @@ function DeviceRow({ row, method, onRemoved }) {
     setError(null);
     try {
       const { data } = await api.post(`/auth/owner-passkey/${row.id}/delete`, proof);
-      // Every other device was signed out with it; this one goes on.
-      localStorage.setItem("token", data.access_token);
+      // Every other device was signed out with it; this one goes on, unless
+      // she signed out while it was on its way: then the new session ends too.
+      if (localStorage.getItem("token")) localStorage.setItem("token", data.access_token);
+      else api.post("/auth/logout").catch(() => {});
       onRemoved(row);
     } catch (err) {
+      // Removed already, from another device: the list says what is left.
+      if (/** @type {any} */ (err)?.response?.status === 404) return onGone();
       setError(formErrorMessage(err, tError, tCommon("error_retry")));
       setBusy(false);
     }
   };
 
   return (
-    <li className="py-4 first:pt-0" data-testid="owner-passkey-row">
+    <li ref={step} className="py-4 first:pt-0" data-testid="owner-passkey-row">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="font-medium text-text break-words"><bdi>{name}</bdi></p>
           <p className="text-sm text-fg-muted">
-            {t("added_on", { date: formatDate(row.created_at, locale) })}
+            {added}
             {" · "}
             {row.last_used_at
               ? tApps("last_used", { date: formatDate(row.last_used_at, locale) })
@@ -103,8 +129,11 @@ function DeviceRow({ row, method, onRemoved }) {
             variant="text"
             size="sm"
             className="shrink-0"
-            aria-label={t("remove_aria", { name })}
-            onClick={() => setOpen(true)}
+            aria-label={t("remove_aria", { name, added })}
+            onClick={() => {
+              onOpen();
+              setOpen(true);
+            }}
           >
             {t("remove")}
           </Button>
@@ -141,8 +170,10 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
-  // What the server asks the device to sign, once the proof was accepted.
+  // What the server asks the device to sign, once the proof was accepted, and when.
   const [ceremony, setCeremony] = useState(/** @type {any} */ (null));
+
+  const step = useFocusOnStep(ceremony ? (busy && "device") || "ready" : open);
 
   const close = () => {
     setOpen(false);
@@ -153,10 +184,16 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
 
   /** @param {any} asked */
   const create = async (asked) => {
+    if (Date.now() - asked.at > TICKET_MS) {
+      setCeremony(null);
+      setError(t("add_failed"));
+      return;
+    }
     setBusy(true);
     setError(null);
+    let credential;
     try {
-      const credential = await createPasskey(asked.options);
+      credential = await createPasskey(asked.options);
       const { data } = await api.post("/auth/owner-passkey/register/verify", {
         ticket: asked.ticket,
         credential,
@@ -173,6 +210,8 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
       }
       setBusy(false);
       if (passkeyPromptClosed(err)) return;
+      // The device made one and the server refused it: it must not offer it on /login.
+      if (credential && /** @type {any} */ (err)?.response?.status < 500) dropUnknownPasskey(asked.options.rp?.id, credential.id);
       setCeremony(null);
       setError(formErrorMessage(err, tError, t("add_failed")));
     }
@@ -184,8 +223,9 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
     setError(null);
     try {
       const { data } = await api.post("/auth/owner-passkey/register/options", proof);
-      setCeremony(data);
-      if ("password" in proof) await create(data);
+      const asked = { ...data, at: Date.now() };
+      setCeremony(asked);
+      if ("password" in proof) await create(asked);
       else setBusy(false);
     } catch (err) {
       setBusy(false);
@@ -193,8 +233,9 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
     }
   };
 
+  let body;
   if (!open) {
-    return (
+    body = (
       <Button
         variant="outlined"
         size="sm"
@@ -208,33 +249,34 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
         {t("add")}
       </Button>
     );
-  }
-  // The device's window closed, or a Google / Apple popup came first: the
-  // device wants a tap of its own.
-  if (ceremony) {
-    return (
+  } else if (ceremony) {
+    // The device's window closed, or a Google / Apple popup came first: the
+    // device wants a tap of its own.
+    body = (
       <div className="space-y-3" data-testid="owner-passkey-ready">
-        <p className="text-sm text-fg-muted">{t("ready")}</p>
+        <p id="owner-passkey-ready-text" className="text-sm text-fg-muted">{t("ready")}</p>
         {error && <InlineMessage size="xs">{error}</InlineMessage>}
         <div className="flex gap-2">
-          <Button size="sm" loading={busy} onClick={() => create(ceremony)}>{t("ready_cta")}</Button>
+          <Button size="sm" loading={busy} aria-describedby="owner-passkey-ready-text" onClick={() => create(ceremony)}>{t("ready_cta")}</Button>
           <Button variant="ghost" size="sm" disabled={busy} onClick={close}>{tCommon("cancel")}</Button>
         </div>
       </div>
     );
+  } else {
+    body = (
+      <IdentityProof
+        id="owner-passkey-proof"
+        method={method}
+        onProof={prove}
+        onCancel={close}
+        onError={setError}
+        submitLabel={t("proof_submit")}
+        busy={busy}
+        error={error}
+      />
+    );
   }
-  return (
-    <IdentityProof
-      id="owner-passkey-proof"
-      method={method}
-      onProof={prove}
-      onCancel={close}
-      onError={setError}
-      submitLabel={t("proof_submit")}
-      busy={busy}
-      error={error}
-    />
-  );
+  return <div ref={step}>{body}</div>;
 }
 
 export default function OwnerPasskeyCard() {
@@ -243,9 +285,13 @@ export default function OwnerPasskeyCard() {
   const hydrated = useHydrated();
   const { data, error, mutate } = useOwnerPasskeys();
   const [note, setNote] = useState(/** @type {string | null} */ (null));
-  const hidden = NOT_FOR_THIS_ACCOUNT.includes(/** @type {any} */ (error)?.response?.status);
+  const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
+  // A failed read is told only where a device was added: to anyone else this is
+  // not yet a thing they have, or the server has it switched off.
+  const remembered = useStoredValue(readPasskeyDevice, null);
   const rows = /** @type {Device[]} */ (data?.passkeys ?? []);
-  if (hidden || (!data && !error) || (data && !data.enabled && rows.length === 0)) return null;
+  const failed = Boolean(error && remembered) && !NOT_FOR_THIS_ACCOUNT.includes(/** @type {any} */ (error)?.response?.status);
+  if (data ? !data.enabled && rows.length === 0 : !failed) return null;
 
   const method = /** @type {Method | undefined} */ (data?.proofs[0]);
   /** @param {(prev: Device[]) => Device[]} change */
@@ -263,10 +309,12 @@ export default function OwnerPasskeyCard() {
     if (rows.length === 1) forgetPasskeyDevice();
     setRows((prev) => prev.filter((r) => r.id !== row.id));
     setNote(t("removed_note", { name: row.name || t("unnamed") }));
+    // Her row left with the button she pressed.
+    /** @type {HTMLElement | null | undefined} */ (cardRef.current?.querySelector("[data-testid=owner-passkey-add]"))?.focus();
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6" data-testid="owner-passkey-card">
+    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="owner-passkey-card">
       <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
       <p className="text-sm text-fg-muted">{t("body")}</p>
       {/* Always mounted, so a screen reader announces the text when it lands. */}
@@ -286,7 +334,14 @@ export default function OwnerPasskeyCard() {
       {rows.length > 0 && (
         <ul className="mt-4 divide-y divide-border">
           {rows.map((row) => (
-            <DeviceRow key={row.id} row={row} method={method} onRemoved={onRemoved} />
+            <DeviceRow
+              key={row.id}
+              row={row}
+              method={method}
+              onOpen={() => setNote(null)}
+              onRemoved={onRemoved}
+              onGone={() => mutate()}
+            />
           ))}
         </ul>
       )}
@@ -299,6 +354,7 @@ export default function OwnerPasskeyCard() {
             onAdded={onAdded}
             onAlreadyHere={() => {
               rememberPasskeyDevice("added");
+              mutate(); // added in another tab, or its answer was lost on the way
               setNote(t("already_here"));
             }}
             onOpen={() => setNote(null)}

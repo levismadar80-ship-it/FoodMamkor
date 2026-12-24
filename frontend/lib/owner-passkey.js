@@ -64,7 +64,6 @@ export function passkeyWasNotLast() {
  * @param {string | undefined} credentialId
  */
 export async function dropUnknownPasskey(rpId, credentialId) {
-  forgetPasskeyDevice();
   const api = /** @type {any} */ (globalThis.window?.PublicKeyCredential);
   if (!rpId || !credentialId || typeof api?.signalUnknownCredential !== "function") return;
   try {

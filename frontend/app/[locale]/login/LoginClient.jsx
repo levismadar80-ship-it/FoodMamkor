@@ -316,7 +316,7 @@ function LoginPageBody() {
         {/* Only where a business owner added this device; first, because it
             is the quickest way in for her. */}
         {!passkeyTicket && (
-          <PasskeyLoginButton onSuccess={(me) => router.push(landingFor(me))} onError={oauthFailed} />
+          <PasskeyLoginButton onSuccess={(me) => router.push(landingFor(me))} onStart={() => oauthFailed("")} />
         )}
 
         {/* Social-first auth (S9 locked order): Google → Apple, then "או". */}

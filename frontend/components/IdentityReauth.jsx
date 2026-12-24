@@ -13,7 +13,7 @@
  * History:  MEH-3248 (inside AccountDeleteCard); MEH-4467 (moved here).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
@@ -29,15 +29,32 @@ export const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
 const APPLE_JS =
   "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
 
+/**
+ * `whileOpen(fn)` runs `fn` only while the form is on the screen: a popup
+ * finished after «ביטול» must not delete or change anything.
+ */
+function useWhileOpen() {
+  const openRef = useRef(false);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+  /** @template T @param {(value: T) => (void | Promise<void>)} fn @returns {(value: T) => (void | Promise<void>)} */
+  return (fn) => (value) => (openRef.current ? fn(value) : undefined);
+}
+
 /** @param {{ onToken: (token: string) => (void | Promise<void>), onError: (message: string) => void, testId: string }} props */
 export function GoogleReauth({ onToken, onError, testId }) {
   const t = useTranslations("auth.oauth");
   const tError = useTranslations("error");
+  const whileOpen = useWhileOpen();
   // MEH-3690: our own button; the code swap hands back the Google ID token
   // that the server re-checks, as the rendered button's did.
   const { start, busy } = useGoogleCodeSignIn(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, {
-    onIdToken: onToken,
-    onError: (err) => onError(formErrorMessage(err, tError, t("google_error"))),
+    onIdToken: whileOpen(onToken),
+    onError: whileOpen((/** @type {unknown} */ err) => onError(formErrorMessage(err, tError, t("google_error")))),
   });
   return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId={testId} />;
 }
@@ -45,6 +62,7 @@ export function GoogleReauth({ onToken, onError, testId }) {
 /** @param {{ onToken: (token: string) => (void | Promise<void>), testId: string }} props */
 export function AppleReauth({ onToken, testId }) {
   const t = useTranslations("auth.oauth");
+  const whileOpen = useWhileOpen();
   const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
   useEffect(() => {
     if (!clientId) return undefined;
@@ -71,7 +89,7 @@ export function AppleReauth({ onToken, testId }) {
     } catch {
       return; // popup closed: nothing to do, the prompt stays on screen
     }
-    if (res?.authorization?.id_token) await onToken(res.authorization.id_token);
+    if (res?.authorization?.id_token) await whileOpen(onToken)(res.authorization.id_token);
   };
   return (
     <Pressable

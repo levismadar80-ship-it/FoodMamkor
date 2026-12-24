@@ -3,7 +3,7 @@
  * Cells: 0 / 1 / many devices × adding closed / proof / one more tap; removing
  * closed / proof; off, load error, a browser that cannot, no way to prove.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -65,6 +65,11 @@ beforeEach(() => {
   localStorage.setItem("token", "old");
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 describe("what the card shows", () => {
   it("off and no device: nothing", async () => {
     api.get.mockResolvedValue(list([], { enabled: false }));
@@ -97,7 +102,16 @@ describe("what the card shows", () => {
     expect(screen.queryByTestId("owner-passkey-card")).toBeNull();
   });
 
+  it("a failed read where no device was added: nothing, it may be switched off", async () => {
+    api.get.mockRejectedValue(refuse(500, null));
+    renderCard();
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId("owner-passkey-card")).toBeNull();
+  });
+
   it("a failed read says so, and «נסו שוב» reads again", async () => {
+    localStorage.setItem(PASSKEY_DEVICE_KEY, "added");
     api.get.mockRejectedValueOnce(refuse(500, null)).mockResolvedValue(list([]));
     renderCard();
     fireEvent.click(await screen.findByTestId("owner-passkey-failed-retry"));
@@ -196,8 +210,8 @@ describe("adding this device", () => {
     expect(screen.queryByText(C.add_failed)).toBeNull();
   });
 
-  it("this device already has one: said, and remembered for /login", async () => {
-    api.get.mockResolvedValue(list([row("Windows")]));
+  it("this device already has one: said, remembered for /login, and the list is read again", async () => {
+    api.get.mockResolvedValueOnce(list([])).mockResolvedValue(list([row("Windows")]));
     server();
     device.create.mockRejectedValue(Object.assign(new Error("x"), { name: "InvalidStateError" }));
     renderCard();
@@ -205,7 +219,49 @@ describe("adding this device", () => {
     typePassword(screen, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     expect(await screen.findByText(C.already_here)).toBeTruthy();
+    expect(await screen.findByTestId("owner-passkey-row")).toBeTruthy();
     expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+  });
+
+  it("«ביטול» while Google is still answering: the late proof is not sent", async () => {
+    api.get.mockResolvedValue(list([], { proofs: ["google"] }));
+    renderCard();
+    await openAdd();
+    const late = google.handlers;
+    fireEvent.click(screen.getByRole("button", { name: he.settings.security.common.cancel }));
+    late.onIdToken("google-token");
+    late.onError(new Error("x"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("owner-passkey-add")).toHaveFocus();
+  });
+
+  it("left waiting too long: the device is not asked, and she proves herself again", async () => {
+    api.get.mockResolvedValue(list([], { proofs: ["google"] }));
+    server();
+    renderCard();
+    await openAdd();
+    fireEvent.click(screen.getByTestId("owner-passkey-proof-google"));
+    const ready = await screen.findByRole("button", { name: C.ready_cta });
+    await waitFor(() => expect(ready).toHaveFocus());
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 5 * 60_000);
+    fireEvent.click(ready);
+    expect(await screen.findByText(C.add_failed)).toBeTruthy();
+    expect(device.create).not.toHaveBeenCalled();
+    expect(screen.getByTestId("owner-passkey-proof-google")).toBeTruthy();
+  });
+
+  it("the server refused what the device made: the device is told to forget it", async () => {
+    const signalUnknownCredential = vi.fn();
+    vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+    api.get.mockResolvedValue(list([]));
+    api.post.mockResolvedValueOnce({ data: { ticket: "tk", options: { challenge: "c", rp: { id: "site" } } } }).mockRejectedValueOnce(refuse(400, "לא"));
+    renderCard();
+    await openAdd();
+    typePassword(screen, "pw");
+    fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
+    expect(await screen.findByText("לא")).toBeTruthy();
+    expect(signalUnknownCredential).toHaveBeenCalledWith({ rpId: "site", credentialId: "cred" });
   });
 });
 
@@ -240,6 +296,30 @@ describe("removing a device", () => {
     fireEvent.click(line.getByRole("button", { name: C.remove_submit }));
     await waitFor(() => expect(screen.getAllByTestId("owner-passkey-row")).toHaveLength(1));
     expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+  });
+
+  it("signed out before the answer came: she stays signed out", async () => {
+    api.get.mockResolvedValue(list([row("iPhone")]));
+    api.post.mockImplementation(async (url) => {
+      if (url.endsWith("/delete")) localStorage.removeItem("token");
+      return { data: { access_token: "new" } };
+    });
+    renderCard();
+    fireEvent.click(await screen.findByText(C.remove));
+    typePassword(screen, "pw");
+    fireEvent.click(screen.getByRole("button", { name: C.remove_submit }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/auth/logout"));
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("removed already from another device: the list is read again", async () => {
+    api.get.mockResolvedValueOnce(list([row("iPhone")])).mockResolvedValue(list([]));
+    api.post.mockRejectedValue(refuse(404, "x"));
+    renderCard();
+    fireEvent.click(await screen.findByText(C.remove));
+    typePassword(screen, "pw");
+    fireEvent.click(screen.getByRole("button", { name: C.remove_submit }));
+    await waitFor(() => expect(screen.queryByTestId("owner-passkey-row")).toBeNull());
   });
 
   it("refused: the row and the session stay", async () => {
