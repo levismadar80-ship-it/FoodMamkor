@@ -85,6 +85,8 @@ describe("join types config", () => {
   it("builds one category parameter per known category, and null when none is known", () => {
     const farm = JOIN_TYPES.find((t) => t.slug === "farm");
     expect(joinTypeQuery(farm, SITE_CATEGORIES)).toBe("category=13&category=14");
+    // No site category means «workshop»: its businesses are those with a live one.
+    expect(joinTypeQuery(JOIN_TYPES.find((t) => t.slug === "workshops"), SITE_CATEGORIES)).toBe("experience=true");
     expect(joinTypeQuery({ categories: ["nothing"] }, SITE_CATEGORIES)).toBeNull();
   });
 });

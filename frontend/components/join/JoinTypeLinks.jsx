@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * Module:   JoinTypeLinks
- * Purpose:  A row of links to the six /join/for/<type> pages, at the foot of
+ * Purpose:  A row of links to the seven /join/for/<type> pages, at the foot of
  *           /join and of each type page (the type switcher Toast keeps per
  *           concept), so an owner finds the page for her kind of business
- *           and search engines find all six.
+ *           and search engines find all of them.
  * Does NOT: decide which types exist (lib/join-types.js does).
  * Related:  app/[locale]/join/for/[type]/page.js
  * History:  MEH-4619 (creation, 21/12/2026).

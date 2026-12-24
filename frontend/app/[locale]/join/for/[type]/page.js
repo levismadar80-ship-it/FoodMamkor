@@ -25,13 +25,13 @@ export const instant = false;
 
 /**
  * Module:   join/for/[type]/page
- * Purpose:  One /join page per food type (cakes, bakery, farm, dairy and
- *           eggs, pantry, cooked to order), for owners who search «אתר
+ * Purpose:  One /join page per type (cakes, bakery, farm, dairy and eggs,
+ *           pantry, cooked to order, food workshops), for owners who search «אתר
  *           הזמנות לעוגות» and never heard of Mehamakor (Sapir 21/12/2026).
  *           Title beside a sample of such a shop → three things the page gives
- *           → two type questions → the logos of listed businesses → the
+ *           → two type questions, three for workshops → the logos of listed businesses → the
  *           other types → closing band.
- * Touches:  GET /categories and GET /producers?category=… (public, cached an
+ * Touches:  GET /categories and GET /producers?category=… or ?experience=true (public, cached an
  *           hour); the logo row fails soft and hides under 3 businesses.
  * Does NOT: claim a tool the site lacks (every point maps to an entry in
  *           lib/business-features.js), say whether a licence is required
