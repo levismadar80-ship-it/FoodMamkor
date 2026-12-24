@@ -123,14 +123,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1852 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1853 (58%) · L1 1083 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
 | L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1732 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1082 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1733 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1083 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
