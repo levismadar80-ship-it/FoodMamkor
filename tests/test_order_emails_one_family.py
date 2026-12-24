@@ -10,6 +10,7 @@ History:  MEH-4467 (creation)
 """
 
 import re
+from datetime import timedelta
 
 import pytest
 
@@ -17,9 +18,10 @@ from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.cart_reminder import render_reminder
 from app.services.email_layout import INLINE_URL_LABEL, text_to_html
+from app.utils.clock import utc_now
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
-from tests.test_meh3296_order_notifications import Wire, due_order, owe_now
+from tests.test_meh3296_order_notifications import due_order, owe_now
 
 # Every email of one order, with the status it goes out in. `review_request`
 # is left out: it opens the review page, not the order.
@@ -46,9 +48,17 @@ def test_no_order_email_is_missing_from_the_lists():
 
 
 def _send(db, monkeypatch, kind, **over):
-    wire = Wire(monkeypatch)
+    sent = []
+
+    def fake_mail(to, subject, body, html=None, **kwargs):
+        sent.append((subject, body, html))
+        return "sent"
+
+    monkeypatch.setattr(outbox.email_service, "send_email_result", fake_mail)
     buyer = make_user(db, email="family@example.com")
     status = {**BUYER, **BUSINESS}[kind]
+    if status == "pending":
+        over.setdefault("expires_at", utc_now() + timedelta(hours=5))
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     db.add(
         ProductOrderItem(
@@ -59,7 +69,7 @@ def _send(db, monkeypatch, kind, **over):
     db.refresh(order)
     owe_now(db, order, kind, "email")
     outbox.dispatch_due(db)
-    ((_, subject, body, html),) = wire.mail
+    ((subject, body, html),) = sent
     return order, body, html or text_to_html(subject, body)
 
 

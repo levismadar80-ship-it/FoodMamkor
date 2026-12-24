@@ -305,7 +305,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             BUSINESS_SUBJECT.format(
                 business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
             ),
-            f"{repeat.customer_name} ביטלו את ההזמנה הקבועה. "
+            f"ההזמנה הקבועה של {repeat.customer_name} בוטלה לבקשת הלקוח. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע. "
             "הזמנות שכבר נוצרו ממנה לא השתנו.",
             test_cause=test,

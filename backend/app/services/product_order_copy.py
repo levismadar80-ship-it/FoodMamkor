@@ -44,7 +44,7 @@ BUYER_CANT_COME_BODY = (
 NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
 NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
 NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
-NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לאשר אותה."
 BUSINESS_ITEMS_HEADING = "מה הוזמן:"
 # MEH-3691 (04/12): every email to the business opens with its own name.
 BUSINESS_SUBJECT = "{business_name}: {subject}"

@@ -205,7 +205,7 @@ _ORDER_BODY = (
 def test_facts_one_per_line_become_a_details_card():
     html = text_to_html("s", _ORDER_BODY)
     assert html.count("#faf7f2") == 1  # one card
-    assert ">דנה לוי</td>" in html and ">2 × חלה</td>" in html
+    assert ">דנה לוי</td>" in html and ">2\u00a0×\u00a0חלה</td>" in html
     assert _buttons(html) == [("https://x.example/o", "לאישור ההזמנה")]
 
 
@@ -218,7 +218,7 @@ def test_a_single_label_line_stays_a_sentence():
 
 def test_the_preheader_is_the_first_sentence_without_links():
     html = text_to_html("s", _ORDER_BODY)
-    assert 'display:none' in html
+    assert "display:none" in html
     assert "הזמנה חדשה ממהמקור מחכה לאישור שלכם." in html.split("<table", 1)[0]
 
 
@@ -227,7 +227,7 @@ def test_an_item_shows_its_photo_and_its_price_apart():
     html = text_to_html("s", body, ["https://img.example/h.jpg", None])
     assert html.count('src="https://img.example/h.jpg"') == 1
     assert 'alt=""' in html  # decorative: the name is beside it
-    assert ">חלה</td>" not in html and ">2 × חלה</td>" in html
+    assert ">חלה</td>" not in html and ">2\u00a0×\u00a0חלה</td>" in html
     assert ">24 ₪</td>" in html and ">כ-30 ₪</td>" in html
 
 
@@ -235,11 +235,12 @@ def test_a_photo_that_is_not_https_is_dropped():
     html = text_to_html("s", "לקוח: דנה\n2 × חלה · 24 ₪", ["http://x/h.jpg"])
     assert "http://x/h.jpg" not in html
 
+
 def test_a_single_item_under_its_heading_keeps_its_photo():
     body = "ההזמנה נשלחה.\n\nמה הזמנתם:\n1 × חלה · 24 ₪\n\nלפרטי ההזמנה: https://x.example/o"
     html = text_to_html("s", body, ["https://img.example/first.jpg"])
     assert 'src="https://img.example/first.jpg"' in html
-    assert ">1 × חלה</td>" in html
+    assert ">1\u00a0×\u00a0חלה</td>" in html
     assert _buttons(html) == [("https://x.example/o", "לפרטי ההזמנה")]
 
 
@@ -248,7 +249,7 @@ def test_identical_item_lines_keep_separate_photo_slots():
     first = "https://img.example/first.jpg"
     last = "https://img.example/last.jpg"
     html = text_to_html("s", f"מה הזמנתם:\n{item}\n{item}\n{item}", [first, None, last])
-    _before, first_row, middle_row, last_row = html.split(">1 × חלה</td>")
+    _before, first_row, middle_row, last_row = html.split(">1\u00a0×\u00a0חלה</td>")
     assert html.count(f'src="{first}"') == 1
     assert html.count(f'src="{last}"') == 1
     assert first in _before

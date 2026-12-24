@@ -740,7 +740,7 @@ def _business_text(
         body = (
             f"ההזמנה של {_no_links(customer)} ל"
             f"{_day(order.slot_start)} {_hours_text(order)} "
-            f"בוטלה.\nלפרטי ההזמנה: {link}"
+            f"בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: {link}"
         )
     return wt.ProductOrderClosedV1(business_name="", link=link), subject, body
 

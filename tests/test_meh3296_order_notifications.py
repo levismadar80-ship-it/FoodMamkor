@@ -641,7 +641,7 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     _, subject, body, _ = wire.mail[0]
     assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
-    assert " בוטלה.\nלפרטי ההזמנה: " in body
+    assert " בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: " in body
 
 
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():
