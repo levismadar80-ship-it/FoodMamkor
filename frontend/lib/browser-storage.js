@@ -144,6 +144,7 @@ export function markSignedOut() {
 /** The last sign-out in this browser, as an opaque value to compare. */
 export function lastSignOut() {
   try {
+    // eslint-disable-next-line no-restricted-syntax -- compared in a listener, never drawn
     return localStorage.getItem(SIGNED_OUT_AT);
   } catch {
     return null;

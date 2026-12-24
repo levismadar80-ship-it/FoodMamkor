@@ -5,6 +5,7 @@
  * Why here: The browser scrolls a focused element only up to the edge of the
  *           window and does not know a header is painted over that edge. axe
  *           reads a page at rest and cannot see it; only pressing the keys can.
+ *           Also: a link to a place on a page (`#faq`) lands below the header.
  * Does NOT: check that a focus ring is drawn, or the order of the controls.
  * History:  MEH-4467 (creation).
  */
@@ -85,5 +86,36 @@ for (const route of ["/", "/producers", "/about"]) {
     });
     expect(moved.count, "links in a sticky bar").toBeGreaterThan(0);
     expect(moved.jumps).toEqual([]);
+  });
+}
+
+// The same edge for a link to a place on the page: the browser puts the target
+// at the top of the window, under the header, unless the target keeps room.
+// The questions on /about and the list on the home page had none.
+for (const route of ["/", "/about", "/help", "/terms"]) {
+  test(`${route}: every place a link can point to lands below the header`, async ({ page }) => {
+    await page.goto(route);
+    await hydrated(page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last(), "last footer link");
+    const found = await page.evaluate(async () => {
+      const pinnedOver = (target: Element, over: Element | null) => {
+        for (let node = over; node; node = node.parentElement) {
+          if (/fixed|sticky/.test(getComputedStyle(node).position)) return !node.contains(target);
+        }
+        return false;
+      };
+      const targets = Array.from(document.querySelectorAll("main :is(section, article, details, div, form, h1, h2, h3)[id]"))
+        .filter((el) => el.getClientRects().length > 0 && !el.closest("[role=dialog], .leaflet-container"));
+      const under: string[] = [];
+      for (const el of targets) {
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(done));
+        const box = el.getBoundingClientRect();
+        const over = document.elementFromPoint(box.left + box.width / 2, Math.max(1, box.top + 2));
+        if (box.top < 0 || pinnedOver(el, over)) under.push(`${el.id} (y ${Math.round(box.top)})`);
+      }
+      return { count: targets.length, under };
+    });
+    expect(found.count, "places with an id").toBeGreaterThan(0);
+    expect(found.under, "places that land under a sticky bar").toEqual([]);
   });
 }

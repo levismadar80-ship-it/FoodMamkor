@@ -1,3 +1,4 @@
+/* eslint-disable design-system/no-html-button, testing-library/no-node-access -- a bare opener; focus is read from the document */
 /**
  * MEH-3196 — withdrawing cookie consent is as easy as giving it.
  *

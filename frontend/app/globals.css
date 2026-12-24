@@ -175,20 +175,23 @@
    under the sticky header. This keeps room for the header and one more bar
    (section tabs) above it. On the controls, not `scroll-padding` on <html>:
    that would add to every `scroll-mt-*` the sections already carry. Zero
-   specificity, so such a utility on a control still wins. */
-:where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+   specificity, so such a utility on a control still wins.
+   `[id]`: a link to a place on a page (`#order-products`, `#business`) had the
+   same fault wherever nobody wrote a `scroll-mt-*` on its target: the heading
+   landed under the header. Any element with an id can be such a target. */
+:where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: calc(var(--chrome-top, 82px) + 4.5rem);
 }
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
    links scrolled the page up behind it. */
 :where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"])
-  :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+  :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
 @media (max-width: 1023.98px) {
   :where([data-top-bar="below-lg"])
-    :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+    :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
     scroll-margin-top: 0;
   }
 }

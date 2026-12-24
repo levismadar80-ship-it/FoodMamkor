@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax, testing-library/no-unnecessary-act -- the test plays the other tab: it reads storage, and waits for the listener */
 /**
  * MEH-4467 — she signs out in one tab; another open tab must not keep showing
  * her. The session is one per browser, the user in memory is one per tab.

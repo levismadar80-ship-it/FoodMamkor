@@ -1,3 +1,4 @@
+/* eslint-disable design-system/no-html-heading, design-system/no-html-anchor -- bare stand-ins; the test is about the levels */
 /**
  * MEH-4467 — headings go down one level at a time. A list of business cards
  * (h3 names) stood right under the page's h1 on every list page, and a guide's
