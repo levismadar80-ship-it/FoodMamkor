@@ -103,7 +103,7 @@
 | `VAPID_SUBJECT` | `str` | יש | MEH-2123: .co.il, and `contact@` rather than `admin@` — the latter was never a real mailbox. |
 | `WATCHDOG_ENABLED` | `bool` | יש | MEH-509 PR2b: after-hours watchdog feature flag. |
 | `WEBAUTHN_ORIGIN` | `str` | ריק | — |
-| `WEBAUTHN_RP_ID` | `str` | ריק | MEH-3305: admin passkeys (WebAuthn), and the business owners' passkeys (MEH-4467, off by the code constant `OWNER_PASSKEYS_ON`). |
+| `WEBAUTHN_RP_ID` | `str` | ריק | MEH-3305: admin passkeys (WebAuthn). |
 | `WEEKLY_OWNER_SUMMARY_ENABLED` | `bool` | יש | — |
 | `WHATSAPP_ACCESS_TOKEN` | `str` | ריק | — |
 | `WHATSAPP_API_VERSION` | `str` | יש | — |
