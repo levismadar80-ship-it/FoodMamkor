@@ -153,7 +153,10 @@ export default function RescueOfferAction({ offer, reservation }) {
         </>
       ) : (
         <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
-          <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[offer.state])}</span>
+          {/* The notice above already says the business cancelled; here only the way on. */}
+          {!(businessCancelled && offer.state === "cancelled") && (
+            <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[offer.state])}</span>
+          )}
           <Link href="/rescue" className="text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
         </InlineMessage>
       )}
