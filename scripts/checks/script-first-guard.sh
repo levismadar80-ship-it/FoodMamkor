@@ -5,7 +5,8 @@
 #           and its body does not say which script made it. A change like that
 #           is one codemod, not six hand edits (scripts.md, MEH-4467).
 # Touches:  reads the PR diff and the PR body, writes stdout, one mktemp file.
-# Does NOT: block. It also cannot see edits that differ from file to file, or
+# Does NOT: block. It also cannot see edits that differ from file to file, a
+#           line only added or only removed (one import in many files), or
 #           know that a script was used when the body does not say so.
 # Related:  lib/same_edit.py (the rule and its cases), reuse-line-guard.sh
 #           (same body reader), scripts/codemods/.
@@ -43,7 +44,7 @@ if ! found="$(git diff --unified=0 --no-ext-diff --diff-filter=AM "$base...HEAD"
   exit 0
 fi
 if [ -n "$found" ]; then
-  echo "::warning::WARNING script-first-guard: $found. Name the script that made it in the PR body (scripts/codemods/…), or write «By hand: <why>» (MEH-4467)."
+  echo "::warning::WARNING script-first-guard: $found. Name what made it in the PR body, «Script: scripts/codemods/…», or write «By hand: <why>» (MEH-4467)."
 else
   echo "script-first-guard: OK, no edit repeated by hand in many files."
 fi

@@ -16,8 +16,9 @@ MIN_FILES = 6
 SOURCE = re.compile(r"^(frontend|backend|tests|scripts)/.*\.(jsx?|tsx?|mjs|py|css)$")
 GENERATED = re.compile(r"/generated/|\.snap$|-snapshots/|^frontend/public/|^backend/alembic/")
 WORDS = re.compile(r"[\w-]+|\S")
-# The body says how the change was made: a codemod, a script by path, sed.
-SAID = re.compile(r"codemod|scripts/[\w./-]+\.(?:mjs|js|py|sh)|\bsed\b|by hand:", re.I)
+# The body says how the change was made: a codemod by path, or a line `Script: …` / `By hand: …`.
+SAID = re.compile(r"scripts/codemods/[\w-]+\.\w+|^\W*(?:script|by hand):\W*\w", re.I | re.M)
+COMMENT = re.compile(r"<!--.*?-->", re.S)  # the template's own hints are not an answer
 
 
 def swaps(old: str, new: str) -> tuple[str, str]:
@@ -33,7 +34,7 @@ def swaps(old: str, new: str) -> tuple[str, str]:
 
 def repeated(diff: str) -> list[tuple[str, str, list[str]]]:
     seen: dict[tuple[str, str], set[str]] = defaultdict(set)
-    path, minus, plus = "", [], []
+    path, minus, plus, header = "", [], [], False
 
     def flush() -> None:
         if len(minus) == len(plus):
@@ -47,10 +48,10 @@ def repeated(diff: str) -> list[tuple[str, str, list[str]]]:
     for line in diff.splitlines():
         if line.startswith("diff --git ") or line.startswith("@@"):
             flush()
-        elif line.startswith("--- "):
-            continue
-        elif line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else ""
+            header = line.startswith("diff")
+        elif header:
+            if line.startswith("+++ "):
+                path = line[6:] if line.startswith("+++ b/") else ""
         elif path and SOURCE.match(path) and not GENERATED.search(path):
             if line.startswith("-"):
                 minus.append(line[1:])
@@ -63,7 +64,7 @@ def repeated(diff: str) -> list[tuple[str, str, list[str]]]:
 
 def finding(diff: str, body: str) -> str:
     # A script added or changed in the same diff is the script that did it.
-    if SAID.search(body) or re.search(r"^\+\+\+ b/scripts/codemods/", diff, re.M):
+    if SAID.search(COMMENT.sub("", body)) or re.search(r"^\+\+\+ b/scripts/codemods/", diff, re.M):
         return ""
     hits = repeated(diff)
     if not hits:
@@ -86,7 +87,11 @@ def self_test() -> int:
         ("five files", diff(5, "rounded-md", "rounded-lg"), "", False),
         ("the body names the codemod", six, "Reuse: scripts/codemods/card.mjs", False),
         ("the body says why by hand", six, "By hand: six files, each read", False),
-        ("the word script alone is not an answer", six, "TypeScript checks pass", True),
+        ("the body names another script", six, "- **Script:** sed over the six files", False),
+        ("the word script alone is not an answer", six, "TypeScript checks pass, no codemod", True),
+        ("another script in the body is not an answer", six, "Ran scripts/prepush.sh", True),
+        ("the template's comment is not an answer", six, "<!-- By hand: say why\nscripts/codemods/x.mjs -->", True),
+        ("a changed line that looks like a header", diff(6, "a", "b").replace("-  <p", "--- <p").replace("+  <p", "+++ <p"), "", True),
         ("the diff brings its codemod", six + "\n" + diff(1, "a", "b", "scripts/codemods/x{}.mjs"), "", False),
         ("generated files", diff(8, "a", "b", "frontend/lib/generated/{}.ts"), "", False),
         ("docs", diff(8, "a", "b", "docs/{}.md"), "", False),
