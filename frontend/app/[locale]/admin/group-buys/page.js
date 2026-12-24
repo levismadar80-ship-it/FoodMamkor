@@ -140,17 +140,15 @@ export default function AdminGroupBuysPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-4 text-sm mb-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3 *:whitespace-nowrap">
                       <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
                       <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
-                      <span className="text-fg-muted">|</span>
                       <span className="text-fg-muted">
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
                             minimum of 0 made the percent meaningless; with no minimum the
                             «of N needed» part is left out. */}
                         {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
                       </span>
-                      <span className="text-fg-muted">|</span>
                       <span className="text-fg-muted text-xs">
                         {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                       </span>
