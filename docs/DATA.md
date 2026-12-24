@@ -3178,7 +3178,7 @@ POST   /admin/recipes/{id}/request-changes  admin     — feedback required → 
 POST   /admin/recipes/{id}/reject           admin     — feedback optional → rejected
 ```
 
-### A decision from an old list — `expected_status` (`services/admin_seen.py`, MEH-4467)
+### A decision from an old list — `expected_status` (`refuse_if_decided_since` in `app/api_errors.py`, MEH-4467)
 
 Approve, reject and toggle-status of a business, and approve, request-changes and reject of a recipe or an experience, take the status the admin's screen showed: `?expected_status=` where the route has no body, a body field where it has one. A different status → 409 `admin_business_status_changed` / `admin_item_status_changed`, nothing written and nothing sent; the screen loads its list again. Left out → not checked. A read, not a row lock (an approval must not make the owner's save wait, MEH-2908), so two decisions within the same milliseconds are not told apart. `tests/test_admin_decision_from_old_list.py` fails on a new admin decision route that takes neither `expected_status` nor `seen` and has no reason in its list.
 

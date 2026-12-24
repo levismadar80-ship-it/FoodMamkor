@@ -33,8 +33,7 @@ from app.services.experience_notifications import (
     notify_host_changes_requested,
     notify_host_rejected,
 )
-from app.api_errors import api_error_detail
-from app.services.admin_seen import refuse_if_decided_since
+from app.api_errors import api_error_detail, refuse_if_decided_since
 
 router = APIRouter(prefix="/admin/experiences", tags=["admin-experiences"])
 
@@ -71,7 +70,7 @@ def admin_list_experiences(
 def approve_experience(
     experience_id: UUID,
     background_tasks: BackgroundTasks,
-    # MEH-4467: the status the admin's list showed (services/admin_seen.py).
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
     expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),

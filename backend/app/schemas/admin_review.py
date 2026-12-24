@@ -345,7 +345,7 @@ class ProducerRejectIn(BaseModel):
 
     preset_key: str | None = None
     reason: str | None = Field(None, max_length=2000)
-    # MEH-4467: the status the admin's screen showed (services/admin_seen.py).
+    # MEH-4467: the status the admin's screen showed (app/api_errors.py).
     expected_status: str | None = Field(None, max_length=20)
 
 

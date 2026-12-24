@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -57,7 +57,6 @@ from app.services.producer_approval import (
 )
 from app.services.producer_queries import attach_badge_fields, get_producer_or_404
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
-from app.services.admin_seen import refuse_if_decided_since  # MEH-4467
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
 logger = logging.getLogger(__name__)
@@ -104,7 +103,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-3914: the English address the admin confirmed after a 422
     # `slug_required` (assert_slug_decided).
     slug: str | None = Query(default=None, max_length=60),
-    # MEH-4467: the status the admin's list showed (services/admin_seen.py).
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
     expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
