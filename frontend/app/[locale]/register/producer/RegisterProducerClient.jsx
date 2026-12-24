@@ -978,9 +978,10 @@ function RegisterProducerPageBody({ routeKind }) {
 
   // MEH-2565: below md the form sits on the page, not in a white card — the
   // card's padding plus the inner boxes cost ~60px of a 375px screen.
+  // MEH-4467: the answer after sending sits on the page too, like every other one.
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className="md:bg-surface md:rounded-md md:p-8">
+      <div className={step < STEP.CONFIRM ? "md:bg-surface md:rounded-md md:p-8" : ""}>
         {/* MEH-960: hero pitch is wizard chrome — hide on CONFIRM so it doesn't
             double up with the success-screen heading. Mirrors the
             step < STEP.CONFIRM guard on the banners + stepper. */}

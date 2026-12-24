@@ -42,7 +42,7 @@ const HEADER_PX = 80;
 function Title({ heading, children }) {
   if (heading === "page") return <PageTitle kind="page">{children}</PageTitle>;
   return (
-    <SectionHeading as={heading === "panel" ? "h3" : "h2"} size={SECTION_SIZE[heading]}>
+    <SectionHeading as={heading === "panel" ? "h3" : "h2"} size={SECTION_SIZE[heading]} className={heading === "step" ? "leading-tight" : ""}>
       {children}
     </SectionHeading>
   );

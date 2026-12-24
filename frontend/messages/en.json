@@ -463,7 +463,7 @@
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "We got your details. Now check your email",
-          "inbox_body": "We sent an email with the next step to the address you typed. You can go on to the dashboard before you open it.",
+          "inbox_body": "We sent an email with the next step. You can go on to the dashboard before you open it.",
           "inbox_hint": "Didn't get it? Check your spam folder. Once you log in, you can send it again or fix the address.",
           "back_home": "Back to home"
         },

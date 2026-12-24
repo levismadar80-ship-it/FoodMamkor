@@ -129,8 +129,8 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 // true of every address and says nothing about an account (MEH-328).
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
-    expect(S_HE.inbox_body).toBe("שלחנו לכתובת שהקלדתם מייל עם הצעד הבא. אפשר להמשיך ללוח הבקרה גם לפני שפותחים אותו.");
+    expect(S_HE.inbox_body).toBe("שלחנו מייל עם הצעד הבא. אפשר להמשיך ללוח הבקרה גם לפני שפותחים אותו.");
     expect(S_HE.inbox_hint).toBe("לא הגיע? בדקו בספאם. אחרי הכניסה לחשבון אפשר לשלוח אותו שוב או לתקן את הכתובת.");
-    expect(S_EN.inbox_body).toBe("We sent an email with the next step to the address you typed. You can go on to the dashboard before you open it.");
+    expect(S_EN.inbox_body).toBe("We sent an email with the next step. You can go on to the dashboard before you open it.");
   });
 });
