@@ -15717,6 +15717,28 @@
       },
       "OrdersMonthOut": {
         "properties": {
+          "accepted_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Orders"
+          },
+          "cancelled_by_business": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Business"
+          },
           "channels": {
             "additionalProperties": {
               "type": "integer"

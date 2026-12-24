@@ -12,7 +12,7 @@
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx (the same card
  *           shape and CSV), backend/app/services/product_order_month_report.py
  * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026) ·
- *           MEH-4575 (מאיפה הגיעו ההזמנות)
+ *           MEH-4575 (מאיפה הגיעו ההזמנות) · MEH-3180 (הזמנות שבית העסק ביטל)
  */
 
 import { useEffect, useState } from "react";
@@ -53,6 +53,24 @@ function MonthFacts({ data }) {
         </p>
       )}
     </>
+  );
+}
+
+const PERCENT = 100;
+
+/** MEH-3180: orders the business accepted and then cancelled. None → no line;
+ * the server sends no numbers while the line is switched off.
+ * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
+function CancelledLine({ data }) {
+  const t = useTranslations("dashboard.producer.orders.month");
+  const cancelled = data.cancelled_by_business ?? 0;
+  const accepted = data.accepted_orders ?? 0;
+  if (cancelled === 0 || accepted === 0) return null;
+  const percent = Math.round((cancelled / accepted) * PERCENT);
+  return (
+    <p className="text-sm text-text" data-testid="orders-month-cancelled">
+      {t("cancelled", { cancelled, accepted, percent })}
+    </p>
   );
 }
 
@@ -158,11 +176,17 @@ function MonthBody({ shown, failed, retry }) {
   }
   if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
   if (shown.orders === 0 && shown.payments.length === 0) {
-    return <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>;
+    return (
+      <>
+        <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>
+        <CancelledLine data={shown} />
+      </>
+    );
   }
   return (
     <>
       <MonthFacts data={shown} />
+      <CancelledLine data={shown} />
       <TopProducts data={shown} />
       <ChannelCounts data={shown} />
       <AccountantFile data={shown} />
