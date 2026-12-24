@@ -29,9 +29,9 @@ const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
 // A choice that cannot be taken but still answers a tap (a full time slot:
 // the tap shows what is open instead). Dashed and faded, still 44px.
 const MUTED = "bg-surface text-fg-muted border-dashed border-border";
-// MEH-4600: a day tile, 48px wide (the date «21.12» fits) and 44px+ high.
-// On a 375-390 phone five whole tiles show and a cut-off sixth says the row
-// scrolls sideways, as on Ontopo.
+// MEH-4600: a day tile, at least 48px wide (the date «21.12» fits; a longer
+// word like «Tomorrow» widens its own tile) and 44px+ high. On a phone a
+// cut-off last tile says the row scrolls sideways, as on Ontopo.
 const TILE =
   "shrink-0 min-w-12 px-1 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
