@@ -88,13 +88,15 @@ export default function Dialog({
     if (dismissible) onClose();
   };
   const Panel = as;
+  // m-0: drawn in place, a parent's `space-y-*` gives the overlay a margin, and
+  // the sheet then stops short of the bottom edge.
   const overlay = (
     <div
       role="presentation"
       className={[
         mobileSheet
-          ? "fixed inset-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
-          : "fixed inset-0 flex items-center justify-center bg-black/40 enter-scrim p-4",
+          ? "fixed inset-0 m-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
+          : "fixed inset-0 m-0 flex items-center justify-center bg-black/40 enter-scrim p-4",
         interrupt ? "z-modal-interrupt" : "z-modal",
       ].join(" ")}
       onClick={(e) => {
