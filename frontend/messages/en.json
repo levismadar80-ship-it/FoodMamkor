@@ -6260,7 +6260,7 @@
         "steps_title": "How to use the shop with what you already have",
         "note": "This comparison was checked in December 2026. WhatsApp and Instagram are Meta services, and Mehamakor is not connected to Meta.",
         "steps": {
-          "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check and publish.",
+          "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check it and send it to us for approval, and then the shop goes live.",
           "link": "Put the shop link in your Instagram bio and in the WhatsApp group description.",
           "post": "Keep posting as usual, and when someone asks about a price or your hours, send the link."
         },
@@ -6302,7 +6302,7 @@
         "table_title": "What is the difference between your site and Mehamakor?",
         "rows": {
           "found": {
-            "topic": "How people who don't know you arrive",
+            "topic": "New customers",
             "other": "From a Google search or your ads",
             "ours": "From a search for a product or city, or from the map"
           },
@@ -6319,7 +6319,7 @@
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Later there will be a commission, only on orders and paid sign-ups that came through Mehamakor"
+            "ours": "The shop is free. Later there will be a commission only on orders and paid sign-ups that came through Mehamakor"
           },
           "update": {
             "topic": "Updating prices",
@@ -6334,7 +6334,7 @@
         },
         "steps_title": "How to start when you already have a site",
         "steps": {
-          "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. You check and approve.",
+          "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. You check it and send it to us for approval, and then the shop goes live.",
           "photos": "Add photos. They don't move over from your site by themselves.",
           "main_link": "Choose where the main button leads: your site, WhatsApp or the phone."
         },
