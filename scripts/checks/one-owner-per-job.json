@@ -97,6 +97,13 @@
       "known": []
     },
     {
+      "id": "group-buy-days-left",
+      "what": "how many days are left to join a group buy",
+      "owner": "frontend/lib/group-buy-deadline.js",
+      "signal": "deadline[^;]*\\/\\s*\\(?(86_?400_?000|864e5|\\w*DAY\\w*|1000 \\* 60|24 \\* 60)",
+      "known": []
+    },
+    {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
       "owner": "frontend/components/CitySearch.jsx",

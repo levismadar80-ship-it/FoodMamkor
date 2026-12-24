@@ -35,6 +35,6 @@ const DAY_MS = 86400000;
  * @returns {number}
  */
 export function groupBuyDaysLeft(deadline, nowMs) {
-  const end = parseNaiveUtc(deadline)?.getTime() ?? Number.NaN;
-  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - nowMs) / DAY_MS)) : 0;
+  const deadlineMs = parseNaiveUtc(deadline)?.getTime() ?? Number.NaN;
+  return Number.isFinite(deadlineMs) ? Math.max(0, Math.ceil((deadlineMs - nowMs) / DAY_MS)) : 0;
 }
