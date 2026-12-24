@@ -57,7 +57,7 @@ export default function OrderAnswer({ order, busy, onAnswer }) {
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
         {options.map((answer) => (
           <Button key={answer} variant="outlined" disabled={busy} onClick={() => pick(answer)} data-testid={`order-answer-${answer}`}>
-            {t(noShow && answer === "received" ? "received_no_show" : answer)}
+            {t(`pick_${noShow && answer === "received" ? "received_no_show" : answer}`)}
           </Button>
         ))}
       </div>
