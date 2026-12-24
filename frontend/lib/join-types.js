@@ -1,9 +1,9 @@
 // @ts-check
 /**
  * Module:   join-types
- * Purpose:  The six /join/for/<type> pages (Sapir 21/12/2026: «six food
- *           types»): each page's slug, the site categories whose businesses
- *           it shows, and the message keys of its three points and two
+ * Purpose:  The seven /join/for/<type> pages (Sapir 21/12/2026: «six food
+ *           types»; food workshops added 24/12): each page's slug, the site
+ *           categories whose businesses it shows, and the message keys of its three points and two
  *           questions. Owners search «אתר הזמנות לעוגות», not «מהמקור»;
  *           one page per food type answers that search.
  * Does NOT: hold copy (messages `join_types`, one block per key), or decide which
@@ -31,8 +31,8 @@ const WORKSHOPS = Object.freeze({
   categories: [],
   query: "experience=true",
   page: true,
-  hero: { src: "/join/for/workshops-details.webp", width: 780, height: 1056 },
-  screen: { src: "/join/for/workshops-signups.webp", width: 712, height: 472 },
+  hero: { src: "/join/for/workshops-date.webp", width: 800, height: 1320 },
+  screen: { src: "/join/for/workshops-list.webp", width: 713, height: 590 },
   ownerScreen: true,
 });
 
