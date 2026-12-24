@@ -189,6 +189,9 @@ export default function Header() {
   const fromHome = pathname === "/";
   // One search per screen: the page shows its own, so the header has none.
   const ownSearch = pageHasOwnSearch(pathname);
+  // The admin panel is a management tool: no shopper search or cart in it.
+  const inAdmin = pathname === "/admin" || Boolean(pathname?.startsWith("/admin/"));
+  const noShopperSearch = ownSearch || inAdmin;
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
@@ -361,13 +364,13 @@ export default function Header() {
       if (active instanceof HTMLElement && active.isContentEditable) return;
       e.preventDefault();
       // The page's own field, where it has one (home opens the shared sheet).
-      const own = ownSearch ? document.querySelector('main input[type="search"]') : null;
+      const own = noShopperSearch ? document.querySelector('main input[type="search"]') : null;
       if (own instanceof HTMLElement) own.focus();
-      else openSearchFromKey();
+      else if (!inAdmin) openSearchFromKey();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [ownSearch]);
+  }, [noShopperSearch, inAdmin]);
 
   // MEH-907: the add-business CTA (and its MEH-669 producer/admin role-gate)
   // was removed from the Header — see the action-cluster comment below. The
@@ -569,9 +572,9 @@ export default function Header() {
             // On a page with its own search (home, whose bar docks here, and
             // /help) this one keeps its box so the row does not move, but is
             // not painted or reachable.
-            className={`flex ${DESKTOP_SEARCH_CLASS} ${ownSearch ? "invisible" : ""}`}
-            aria-hidden={ownSearch || undefined}
-            tabIndex={ownSearch ? -1 : undefined}
+            className={`flex ${DESKTOP_SEARCH_CLASS} ${noShopperSearch ? "invisible" : ""}`}
+            aria-hidden={noShopperSearch || undefined}
+            tabIndex={noShopperSearch ? -1 : undefined}
             disabled={!searchReady}
             data-testid="header-search"
           >
@@ -599,7 +602,7 @@ export default function Header() {
                 sits under the title on home and docks into this row on scroll,
                 so on home the header leaves it out (HomeHero renders it), as on
                 every page with a search of its own (lib/page-search.js). */}
-            {!ownSearch && (
+            {!noShopperSearch && (
               <DiscoverySearchBar className="md:hidden flex-1"
                 showLocation={hasDiscoveryArea}
                 locationTestId="header-discovery-location"
@@ -620,7 +623,7 @@ export default function Header() {
             {assistantButton}
             {/* The cart closes the row on a phone on every page (Sapir 22/12, as
                 decided 14/12); on desktop the account follows it. */}
-            <HeaderCartLink />
+            {!inAdmin && <HeaderCartLink />}
             {user ? (
               <UserMenu
                 user={user}

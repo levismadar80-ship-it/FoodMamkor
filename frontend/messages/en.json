@@ -2603,7 +2603,8 @@
         "approvals": "Approvals",
         "queues": "Queues",
         "more": "More"
-      }
+      },
+      "menu": "Menu"
     },
     "dashboard": {
       "title": "Needs attention",
