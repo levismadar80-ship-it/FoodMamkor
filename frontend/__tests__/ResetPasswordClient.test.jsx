@@ -35,7 +35,6 @@ import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClie
 const mockPush = vi.fn();
 const paramsRef = { current: new URLSearchParams("") };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush, replace: vi.fn() }),
   useSearchParams: () => paramsRef.current,
 }));
 
@@ -44,6 +43,7 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: mockPush, replace: vi.fn() }),
   Link: ({ children, href, ...props }) => (
     <a href={typeof href === "string" ? href : "#"} {...props}>
       {children}

@@ -19,8 +19,11 @@ import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import EditProducerPage from "@/app/[locale]/admin/producers/[id]/edit/page";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
   useRouter: () => ({ push }),
+}));
+vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "p-9" }),
 }));
 

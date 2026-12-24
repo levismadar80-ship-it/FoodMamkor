@@ -16,7 +16,7 @@ import PasswordInput from "@/components/PasswordInput";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH, validateEmail } from "@/lib/validators";
-import { isReturnablePath, safeInternalRedirect } from "@/lib/safe-redirect";
+import { isReturnablePath, landingPath } from "@/lib/safe-redirect";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -83,7 +83,7 @@ function RegisterPageBody() {
   // MEH-837: honor a post-signup ?redirect= the same way /login does, clamped
   // to an internal path via the MEH-810 helper (open-redirect guard). Missing/
   // empty/external → "/" (preserves prior hardcoded behavior).
-  const redirectTo = safeInternalRedirect(params.get("redirect"));
+  const redirectTo = landingPath(params.get("redirect"));
   const [form, setForm] = useState({ email: "", name: "", password: "" });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");

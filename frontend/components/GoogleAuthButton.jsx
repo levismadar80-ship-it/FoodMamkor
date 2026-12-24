@@ -34,10 +34,10 @@ export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = f
   /** @param {string} credential */
   const signIn = async (credential) => {
     try {
-      await loginWithGoogle(credential, { termsAccepted: termsRef.current });
+      const me = await loginWithGoogle(credential, { termsAccepted: termsRef.current });
       // MEH-3675: the credential goes to the caller too — the owner-invite
       // page sends it once more so a fresh sign-in replaces the email code.
-      onSuccess?.(credential);
+      onSuccess?.(credential, me);
     } catch (err) {
       // MEH-3305: the recovery-code form lives on /login (the ticket stays in
       // the auth context across the client-side move); on /login it shows in place.
