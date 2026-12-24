@@ -271,11 +271,27 @@ async function stubExperiencesCount(page: Page): Promise<void> {
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), empty);
 }
 
+/**
+ * Repeats of this spec one backend can serve. GET /register/producer/prefill
+ * is 30/hour per IP (MEH-1724 F-4) and each repeat asks it up to 14 times (up
+ * to 7 in each project, desktop and mobile sharing one IP). The PR burn-in runs
+ * a changed spec x10, and from the third repeat on the lookup answered 429
+ * instead of 404 (PR 7621, 24/12). The server limit stays.
+ */
+const PREFILL_REPEATS = 2;
+
+/** Call before opening a prefill link. Gated on the run's repeat index, never on the page. */
+function onlyRepeatsTheLookupServes(): void {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index (the lookup's 30/hour per IP), not on the page
+  test.skip(test.info().repeatEachIndex >= PREFILL_REPEATS, "the prefill lookup's 30/hour per IP: only the first two repeats can ask");
+}
+
 async function openPrefillAsGuest(
   browser: Browser,
   token: string,
   contextOptions: Record<string, unknown> = {},
 ): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+  onlyRepeatsTheLookupServes();
   // No storageState — the business owner is not logged in and has never
   // visited the site. That is the whole point of this half of the spec.
   const context = await browser.newContext(contextOptions);
@@ -588,6 +604,7 @@ test.describe("MEH-2238 — a signed-in admin follows the link", () => {
   test.use({ storageState: "e2e/.auth/admin.json" });
 
   test("the prefill link is gated, not crashed", async ({ page }) => {
+    onlyRepeatsTheLookupServes();
     const lead = await createLead({ ...LEAD, name: `${LEAD.name} admin-view` });
     const token = await mintToken(lead.id);
 
