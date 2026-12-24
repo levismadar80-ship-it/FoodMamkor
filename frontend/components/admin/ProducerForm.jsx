@@ -293,6 +293,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1943 chunk 3: the delivery 422s resolve to the owner DeliveryCard's
   // copy (dashboard.producer.delivery.errors.<code>) — one home per sentence.
   const tDelivery = useTranslations("dashboard.producer.delivery");
+  const tPlaces = useTranslations("settings.locations");
   const tAvail = useTranslations("dashboard.producer.availability");
   const router = useRouter();
   const { run, isBusy } = useAdminAction();
@@ -1179,27 +1180,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
       )}
 
-      <Section title={t("producers.form.sections.delivery_pickup")}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* MEH-2048: the pickup checkbox is gone. Since MEH-2046 the filter,
-              the card tag and the map pin all derive pickup from
-              ProducerLocation rows (the locations editor above), and admin.py
-              already drops the field on write (MEH-2060) — so a checkbox here
-              could only claim pickup that no consumer surface would show. */}
-          {/* MEH-3333: on the edit page the admin manages the business's
-              locations (pickup points included) with the owner's own editor,
-              against /admin/producers/{id}/locations. A business being created
-              has no id yet, so the create form keeps the pointer text. */}
-          {!producerId && (
-            <p className="text-sm text-fg-muted self-center">
-              {t("producers.form.fields.pickup_managed_in_locations")}
-            </p>
-          )}
-          {/* MEH-903 A: the legacy comma-separated delivery_area_cities input was
-              removed — cities are now entered once via the CitiesAutocomplete in
-              the location-mode block above (single store: delivery_areas). */}
-        </div>
-      </Section>
+      {/* MEH-3333: a business being created has no id for the locations editor
+          below, so the create form keeps the pointer text. On the edit page this
+          section had nothing in it (MEH-4467). */}
+      {!producerId && (
+        <Section title={t("producers.form.sections.delivery_pickup")}>
+          <p className="text-sm text-fg-muted">
+            {t("producers.form.fields.pickup_managed_in_locations")}
+          </p>
+        </Section>
+      )}
 
       <Section title={t("producers.form.sections.description_price")}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1246,15 +1236,21 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.images")}>
         <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          aria-label={t("producers.form.sections.images")}
-          onChange={handleImageUpload}
-          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-          className="min-h-touch md:min-h-0 text-sm w-full max-w-full"
-        />
+        {/* MEH-4467: the native control read «Choose Files» in a Hebrew page. */}
+        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            aria-label={t("producers.form.sections.images")}
+            onChange={handleImageUpload}
+            disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
+            className="peer sr-only"
+          />
+          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm peer-disabled:cursor-default peer-disabled:opacity-50">
+            {t("producers.form.fields.add_images")}
+          </span>
+        </label>
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
           <InlineMessage className="mt-2" data-testid="gallery-upload-error">
@@ -1411,7 +1407,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         save. It saves by itself, so it needs nothing from the form's button. */}
     {producerId && (
       <div className="mt-6 max-w-4xl" data-testid="admin-locations-editor">
-        <Section title={t("producers.form.sections.delivery_pickup")}>
+        <Section title={tPlaces("section_heading")}>
           <LocationsEditor basePath={`/admin/producers/${producerId}/locations`} reportDirty={reportDirty} />
         </Section>
       </div>

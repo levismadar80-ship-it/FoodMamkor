@@ -2929,6 +2929,7 @@
           "delivery_excluded_label": "Except:",
           "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
+          "add_images": "Add photos",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
           "delivery_area_cities_placeholder": "Tel Aviv, Haifa, Jerusalem",

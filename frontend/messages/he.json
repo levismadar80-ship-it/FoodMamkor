@@ -2929,6 +2929,7 @@
           "delivery_excluded_label": "חוץ מ:",
           "delivery_excluded_hint": "לא חובה",
           "pickup_points": "נקודות איסוף ברחבי הארץ",
+          "add_images": "הוספת תמונות",
           "pickup_managed_in_locations": "נקודות איסוף מנוהלות בעריכת מיקומים",
           "delivery_area_cities": "ערי משלוח (מופרדות בפסיק)",
           "delivery_area_cities_placeholder": "תל אביב, חיפה, ירושלים",
