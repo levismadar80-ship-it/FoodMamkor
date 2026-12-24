@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
+import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -37,6 +37,8 @@ import FirstMomentCard from "@/components/producer/FirstMomentCard";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
 import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
+import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
+import Button from "@/components/ui/Button";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
@@ -490,7 +492,8 @@ export default function ProducerDashboardPage() {
   // `??` covers the render that sets the latch, before the new state is read.
   // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
   // setup checklist lives inside it — one card, not a welcome above a list.
-  const welcomeShown = slotOpen && welcome.show;
+  const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
+  const welcomeShown = slotOpen && welcome.show && !stopped;
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   // Changes requested: the changes banner speaks; the welcome claims no stage,
   // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
@@ -642,6 +645,37 @@ export default function ProducerDashboardPage() {
   const tasksWait = hasAttention(data?.attention, profile, { isOrganizer, hasWorkshops: hasWorkshops(profile) });
   const numbersFirst = isApproved && !tasksWait;
 
+  const onBreak = savedAvailability === "on_vacation";
+  const availability = !isOrganizer && isApproved && (
+        <AvailabilityStatusCard
+          saved={savedAvailability}
+          savedUntil={producer.vacation_until}
+          selected={vacationSelected}
+          openingDate={producer.opening_date}
+          vacationUntil={vacationUntil}
+          setVacationUntil={setVacationUntil}
+          dateError={vacationDateError}
+          clearDateError={() => setVacationDateError("")}
+          today={today}
+          onPause={startPause}
+          onResume={() => setAvailabilityState("accepting_orders")}
+          onCancel={cancelPause}
+          onSave={() => setAvailabilityState("on_vacation")}
+          noReturnDate={noReturnDate}
+          setNoReturnDate={setNoReturnDate}
+          confirmedAt={producer.availability_confirmed_at}
+          onConfirmed={markConfirmed}
+        >
+          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
+          <OpeningDateField
+            openingDate={producer.opening_date}
+            onSaved={(value) =>
+              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
+            }
+          />
+        </AvailabilityStatusCard>
+      );
+
   return (
     // MEH-4467: one gap between blocks, set here; it also overrides the
     // margin a shared banner carries for its other screens.
@@ -723,25 +757,20 @@ export default function ProducerDashboardPage() {
           (admin.py:332) — the old settings tab checked a status the backend
           never emits, so its banner was dead code. */}
       {producer.status === "inactive" && (
-        <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm space-y-3"
+        <OwnerStatusCard
+          icon={PauseCircle}
+          tone="paused"
+          title={t("status.inactive.title")}
           role="alert"
           data-testid="status-inactive-banner"
+          actions={
+            <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
+              {t("status.inactive.support_cta")}
+            </Button>
+          }
         >
-          <p className="font-semibold text-warning-800 flex items-center gap-2">
-            <Warning size={18} weight="fill" aria-hidden="true" />
-            {t("status.inactive.title")}
-          </p>
-          <p className="text-warning-700">{t("status.inactive.body")}</p>
-          <Pressable
-            type="button"
-            onClick={() => setSupportOpen(true)}
-            className="text-primary hover:underline font-medium"
-            data-testid="status-inactive-support"
-          >
-            {t("status.inactive.support_cta")}
-          </Pressable>
-        </div>
+          <p>{t("status.inactive.body")}</p>
+        </OwnerStatusCard>
       )}
 
       {!isApproved && welcomeCard}
@@ -810,7 +839,9 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {!isApproved && setup}
+      {/* MEH-4467: a shop on a break says so before anything else. */}
+      {onBreak && availability}
+      {!isApproved && !(stopped && isComplete) && setup}
 
       {/* MEH-3108: what is waiting for the owner; nothing when nothing is. */}
       <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
@@ -888,35 +919,7 @@ export default function ProducerDashboardPage() {
           could not use or understand (new-business walkthrough 18/11). */}
       {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
           (offer/PostsCard.jsx) can link here. */}
-      {!isOrganizer && isApproved && (
-        <AvailabilityStatusCard
-          saved={savedAvailability}
-          savedUntil={producer.vacation_until}
-          selected={vacationSelected}
-          openingDate={producer.opening_date}
-          vacationUntil={vacationUntil}
-          setVacationUntil={setVacationUntil}
-          dateError={vacationDateError}
-          clearDateError={() => setVacationDateError("")}
-          today={today}
-          onPause={startPause}
-          onResume={() => setAvailabilityState("accepting_orders")}
-          onCancel={cancelPause}
-          onSave={() => setAvailabilityState("on_vacation")}
-          noReturnDate={noReturnDate}
-          setNoReturnDate={setNoReturnDate}
-          confirmedAt={producer.availability_confirmed_at}
-          onConfirmed={markConfirmed}
-        >
-          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
-          <OpeningDateField
-            openingDate={producer.opening_date}
-            onSaved={(value) =>
-              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
-            }
-          />
-        </AvailabilityStatusCard>
-      )}
+      {!onBreak && availability}
 
       {/* MEH-3767: the always-on rescue-bags card (MEH-2884) and «הלינק
           שלי» (MEH-53) left the home. Live bags are a row of «מה ממתין לטיפול»
@@ -934,10 +937,9 @@ export default function ProducerDashboardPage() {
           (pending OR incomplete), where the green collapse still gives value
           ("סיימת הכל, מחכים לאישור" while complete-but-pending). */}
 
-      {/* MEH-4463 (15/12): once approved AND complete the checklist is gone,
-          and with it the questions customers ask. They come back here, in
-          the same slot, only while one is still open on the page. */}
-      {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
+      {/* MEH-4463: the questions customers ask, one closed row while one is
+          still open on the page. Until 24/12 the checklist held them open. */}
+      {producer.status !== "draft" && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} besideChecklist={completenessFirst} />}
       {profile && !isOrganizer && <PresenceGaps producer={profile} ordersOn={ordersSettings?.ok === true && Boolean(ordersSettings.value)} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —

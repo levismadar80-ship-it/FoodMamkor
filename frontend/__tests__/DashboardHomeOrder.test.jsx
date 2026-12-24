@@ -13,7 +13,7 @@
  * tasks, open cards) every order case and every «closed» case is red.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -183,11 +183,50 @@ describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", ()
     expect(order(...ALL)).toEqual([first, "owner-attention", "dashboard-search"]);
   });
 
-  it("changes requested: that banner is first, above the welcome", async () => {
+  it("changes requested: that card is first and the welcome is gone", async () => {
     Object.assign(st, { status: "pending", attention: ONE, profile: { ...NEW, requested_changes: "חסרה תמונה" } });
     await show();
     const first = screen.getByText("חסרה תמונה", { exact: false });
-    expect(first.compareDocumentPosition(screen.getByTestId("owner-welcome")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(first.compareDocumentPosition(screen.getByTestId("owner-attention")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("a page that stopped: one card says what to do (MEH-4467)", () => {
+  const STOPPED = [
+    ["changes requested", { status: "pending" }, { requested_changes: "חסרה תמונה" }, "changes-requested-banner"],
+    ["rejected", { status: "rejected" }, {}, "status-rejected-banner"],
+    ["inactive", { status: "inactive" }, {}, "status-inactive-banner"],
+  ];
+  const NEW = { ...COMPLETE, created_at: new Date(NOW).toISOString() };
+
+  it.each(STOPPED)("%s, new and complete: the card, no welcome and no checklist with nothing to do", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, ...over } });
+    await show();
+    expect(screen.getByTestId(card)).toBeInTheDocument();
+    expect(order("owner-welcome", "profile-completeness-card")).toEqual([]);
+  });
+
+  it.each(STOPPED)("%s, a detail missing: the checklist stays, under the card", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, images: [], ...over } });
+    await show();
+    expect(order("owner-welcome", "profile-completeness-card", card)).toEqual([card, "profile-completeness-card"]);
+  });
+
+  it("not live yet: the customer questions are one closed row; a draft has none", async () => {
+    Object.assign(st, { status: "pending", profile: NEW });
+    await show();
+    expect(screen.getByTestId("customer-questions-card").open).toBe(false);
+    cleanup();
+    st.status = "draft";
+    await show();
+    expect(screen.queryByTestId("customer-questions-card")).toBeNull();
+  });
+
+  it("on a break: the availability card comes before the tasks", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
   });
 });
 
