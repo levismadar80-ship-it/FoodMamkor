@@ -733,6 +733,9 @@ def _business_text(
             hours=_hours_text(order),
             link=link,
         )
+    elif kind != "buyer_cancelled":
+        # MEH-4467: a kind with no words here must fail, never say «בוטלה».
+        raise ValueError(f"no business text for {kind}")
     else:
         subject = BUYER_CANCELLED_SUBJECT
         body = (
@@ -1306,6 +1309,8 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email")
+# MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
+_ANSWER_BOUND = ("change_proposed", "change_email")
 
 
 def _reminder_still_due(kind: str, order: ProductOrder, now: datetime) -> bool:
@@ -1332,10 +1337,12 @@ def _still_relevant(
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
-        return in_state and (
-            row.kind not in _SLOT_BOUND
-            or bool((order.handover_end or order.slot_end) > now)
-        )
+        until = None
+        if row.kind in _SLOT_BOUND:
+            until = order.handover_end or order.slot_end
+        elif row.kind in _ANSWER_BOUND:
+            until = order.expires_at
+        return in_state and (until is None or bool(until > now))
     if row.kind in ("day_before", "day_of"):
         return _reminder_still_due(str(row.kind), order, now)
     return True

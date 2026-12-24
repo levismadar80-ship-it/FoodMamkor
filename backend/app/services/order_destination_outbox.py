@@ -15,12 +15,13 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           product_order_notifications. Does NOT verify a destination: phase 1
           adds them through the admin route only (routers/admin_order_destinations.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
-          (_owe_born and the buyer-cancel branch call in here),
+          (_owe_born and _owe_for_move call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
           docs/decisions/ADR-045-order-delivery-routes.md
 History:  MEH-4424 (creation; ADR-045 phase 1) · MEH-4429 (an email copy
           carries an unsubscribe link and List-Unsubscribe headers; the link
-          pauses the destination as `opted_out`, like a WhatsApp opt-out)
+          pauses the destination as `opted_out`, like a WhatsApp opt-out) ·
+          MEH-4467 (an accepted change and an expired order)
 
 What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
@@ -178,7 +179,7 @@ def _skip_code(
         return "not_relevant"  # answered before the backup was needed
     over = {  # MEH-3768, MEH-4467: as on the owner's route
         "new_order": ("cancelled", "declined", "expired"),
-        "change_accepted": ("cancelled",),
+        "change_accepted": ("cancelled", "no_show"),
     }
     if status in over.get(str(row.kind), ()):
         return "not_relevant"

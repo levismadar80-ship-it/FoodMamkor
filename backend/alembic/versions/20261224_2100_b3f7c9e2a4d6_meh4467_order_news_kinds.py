@@ -11,7 +11,12 @@ in the lane of the business's extra addresses) and `change_email`.
 Expand-only (ADR-007): no column, no table; two wider CHECKs that every
 existing row still meets. During the deploy overlap the older dispatcher meets
 such a row as a kind it does not know and raises (MEH-3624), so the row ends
-`failed` and nothing wrong is sent.
+`failed` and nothing wrong is sent. One exception: in the lane of the
+business's extra addresses the older code words every kind it does not know as
+«הזמנה בוטלה», which is untrue for `change_accepted`. It needs a buyer to
+accept a change in those minutes at a business with an extra address. After a
+code rollback, skip the pending rows of these kinds first. From this release
+on, an unknown kind raises in both lanes.
 
 Downgrade deletes the rows of the new kinds first (the narrower CHECK would
 reject them): the record of those emails is lost, nothing else.

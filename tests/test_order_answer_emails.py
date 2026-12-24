@@ -117,6 +117,19 @@ def test_an_extra_address_gets_the_words_the_owner_gets(db, monkeypatch):
     assert "לא נענתה בזמן" in body
 
 
+def test_an_extra_address_never_gets_cancelled_words_for_an_unknown_kind(db):
+    """The fallback said «הזמנה בוטלה» for any kind it did not know."""
+    order = due_order(db, Shop(db), "confirmed")
+    with pytest.raises(ValueError):
+        outbox._business_text("some_new_kind", order, outbox.utc_now())
+
+
+def test_the_new_business_emails_hold_a_name_so_a_resend_checks_the_account():
+    from app.services.email_log import CUSTOMER_DETAIL_KINDS
+
+    assert {f"order_{kind}" for kind in MOVES} <= CUSTOMER_DETAIL_KINDS
+
+
 # --- the buyer ------------------------------------------------------------------
 
 
@@ -154,6 +167,18 @@ def test_a_delivered_change_whatsapp_sends_no_email(db, monkeypatch):
     email = "change-ok-4467@example.com"
     wire, _, _ = _propose(db, monkeypatch, buyer_email=email)
     assert [m for m in wire.mail if m[0] == email] == []
+
+
+@pytest.mark.parametrize("kind", ["change_proposed", "change_email"])
+def test_a_change_whose_deadline_passed_is_not_told(db, monkeypatch, kind):
+    wire = Wire(monkeypatch)
+    order = due_order(db, Shop(db), "change_proposed")
+    order.expires_at = outbox.utc_now() - timedelta(minutes=1)
+    channel = "email" if kind == "change_email" else "whatsapp"
+    row = owe_now(db, order, kind, channel)
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row)[:2] == ("skipped", "not_relevant")
+    assert wire.mail == []
 
 
 def test_a_guest_whatsapp_cannot_reach_owes_no_email(db, monkeypatch):
