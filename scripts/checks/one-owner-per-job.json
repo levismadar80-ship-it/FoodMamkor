@@ -163,7 +163,7 @@
           "file": "frontend/components/SaveButton.jsx"
         },
         {
-          "file": "frontend/lib/auth-context.js"
+          "file": "frontend/lib/guest-favorites-merge.js"
         }
       ]
     },

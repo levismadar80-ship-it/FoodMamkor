@@ -48,7 +48,7 @@ No extra secrets needed — only the auto-provided `GITHUB_TOKEN`.
 
 **One E2E run at a time (MEH-2398).** The steps above are older than MEH-1044: the job now builds the frontend on `localhost`, but every run still calls the **one** staging backend (`NEXT_PUBLIC_API_URL` in `e2e.yml`). Parallel runs from several PRs filled its connection pool and ended with 0 tests executed ("ZERO COVERAGE"). The Chromium job and the WebKit shadow job each sit in a job-level concurrency group (`e2e-staging-backend`, `e2e-staging-backend-webkit`, `cancel-in-progress: false`), so runs queue instead of overlapping. The blocking WebKit core job (MEH-3153) joins `e2e-staging-backend-webkit` on a push or manual run; on a PR it gets its own group, like the Chromium shards on a PR.
 
-**Burn-in of changed specs (MEH-4371).** On a PR in public CI mode, the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
+**Burn-in of changed specs (MEH-4371).** On a ready PR with `merge-queue` or `run-e2e`, and on a queue batch, in public CI mode (MEH-4782), the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
 
 GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older pending E2E job is cancelled by a newer one. A `cancelled` E2E on a PR therefore means "superseded in the queue", not a pass and not a failure (workflow rule 21): re-run it when the queue clears. E2E carries no merge vote, so this never blocks a merge.
 
@@ -250,6 +250,16 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 ```
 
 צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
+
+## חסימה בשרת שאף טסט לא הגיע אליה (MEH-4467)
+
+אחוז הכיסוי לא מראה בדיקת הרשאה אחת שאין לה טסט. אחרי הרצה מלאה של pytest עם `--cov=backend/app`:
+
+```bash
+backend/.venv/bin/python scripts/ci/untested_refusals.py   # קורא את .coverage
+```
+
+הסקריפט מדפיס קובץ ושורה לכל מקום שעונה 401, 403, 429 או 503, או שעוצר את עליית השרת, ושאף טסט לא הריץ. מוסיפים טסט שנחסם שם (דוגמאות: `tests/test_refusals_out_of_reach.py`), או כותבים על השורה `guard-ok: <סיבה>` כשאי אפשר להגיע אליה. מה הוא לא רואה כתוב בראש הסקריפט. ב-CI הוא רץ רק בהרצה מלאה (`merge-queue`, `run-e2e`, batch או release), אחרי איחוד הכיסוי, ב-job בשם `pytest` של `pr-checks.yml`, וחסימה בלי טסט מפילה אותו.
 
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 

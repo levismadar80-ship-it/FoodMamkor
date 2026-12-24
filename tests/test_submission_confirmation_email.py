@@ -36,17 +36,17 @@ def test_subject_is_the_approved_string():
     subject, _ = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
-    assert subject == "קיבלנו את הפרופיל. תשובה בדרך כלל תוך 3 ימי עסקים"
+    assert subject == "קיבלנו את החנות שלכם. תשובה בדרך כלל תוך 3 ימי עסקים"
 
 
 def test_body_carries_every_approved_line_and_both_interpolations():
     _, body = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
-    assert "הפרופיל של מאפיית שקד נשלח לבדיקה ב-18/08/2026." in body
+    assert "החנות של מאפיית שקד נשלחה לבדיקה ב-18/08/2026." in body
     assert "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים." in body
-    assert "כשהעסק יאושר הוא יעלה לאתר ונעדכן אתכם במייל." in body
-    assert "בינתיים אפשר להמשיך לעדכן את הפרופיל בלוח הבקרה. כל שינוי נשמר." in body
+    assert "כשהחנות תאושר היא תעלה לאוויר, ונעדכן אתכם במייל." in body
+    assert "בינתיים אפשר להמשיך לעדכן את החנות בלוח הבקרה. כל שינוי נשמר." in body
     # 20/11: the dashboard the line names is linked.
     assert "/producer/dashboard\n" in body
     assert "יש שאלה? אפשר פשוט להשיב למייל הזה." in body

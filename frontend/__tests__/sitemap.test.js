@@ -151,10 +151,10 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
     // with limit=1 per slug, and those are not part of this walk.
     const listCalls = global.fetch.mock.calls
       .map((call) => String(call[0]))
-      .filter((u) => u.includes("/producers?limit=100"));
+      .filter((u) => u.includes("/producers?sort=newest&limit=100"));
     expect(listCalls).toEqual([
-      "https://api.example.test/producers?limit=100&offset=0",
-      "https://api.example.test/producers?limit=100&offset=100",
+      "https://api.example.test/producers?sort=newest&limit=100&offset=0",
+      "https://api.example.test/producers?sort=newest&limit=100&offset=100",
     ]);
   });
 
@@ -399,7 +399,7 @@ describe("MEH-3638 — sitemap follows Google's multilingual + sitemap rules", (
         json: async () => {
           const u = String(url);
           if (u.endsWith("/organizers")) return organizers;
-          if (u.includes("/producers?limit=100")) return producers;
+          if (u.includes("/producers?sort=newest&limit=100")) return producers;
           return [];
         },
       }),

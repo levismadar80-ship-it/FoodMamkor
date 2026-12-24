@@ -25,6 +25,7 @@ from app.models import User
 from app.rate_limit import limiter
 from app.schemas.identity_check import AccessRequestIn, AccessRequestOut
 from app.services.access_request import request_access
+from app.services.human_check import require_human  # MEH-4467
 from app.services.business_identity import signup_match
 
 router = APIRouter(tags=["producers"])
@@ -41,6 +42,7 @@ def producer_access_request(
     current_user: "User | None" = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> AccessRequestOut:
+    require_human(request, "access_request")
     match = signup_match(db, body.phone, current_user)
     if match is None or match.owner_email is None:
         return AccessRequestOut(sent=False)

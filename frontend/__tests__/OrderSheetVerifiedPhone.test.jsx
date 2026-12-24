@@ -12,7 +12,8 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { forgetAllSavedDeliveryAddresses, readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { forgetPersonalStorage } from "@/lib/browser-storage";
+import { readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderBody, sameIlPhone } from "@/lib/order-sheet";
 
@@ -291,7 +292,7 @@ describe("OrderSheet saved delivery address", () => {
     saveDeliveryAddress(account, destination);
     saveDeliveryAddress("other-account", destination);
     localStorage.setItem("unrelated", "1");
-    forgetAllSavedDeliveryAddresses();
+    forgetPersonalStorage();
     expect(readSavedDeliveryAddress(account)).toBeNull();
     expect(readSavedDeliveryAddress("other-account")).toBeNull();
     expect(localStorage.getItem("unrelated")).toBe("1");

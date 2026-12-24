@@ -93,6 +93,10 @@ OWNER_TOMORROW_TZ = MARKET.time_zone
 # the Israel clock (services/document_expiry_email.py skips Saturday).
 DOCUMENT_EXPIRY_CRON = "0 9 * * *"
 DOCUMENT_EXPIRY_TZ = MARKET.time_zone
+# MEH-3180: the billing notice, its reminders and its end, 09:10 on the Israel
+# clock (services/billing_notice.py skips Shabbat and festivals).
+BILLING_NOTICE_CRON = "10 9 * * *"
+BILLING_NOTICE_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"

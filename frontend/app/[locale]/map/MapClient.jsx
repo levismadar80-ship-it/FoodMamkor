@@ -134,7 +134,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [gpsLoading, setGpsLoading] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
-  // nearest when the visitor has a GPS fix, newest otherwise. GPS comes from
+  // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
   // useUserLocation (localStorage since MEH-2014) — the same source the cards
   // use for their distance labels, so "מרחק" orders by exactly what the user
   // sees.
@@ -166,7 +166,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [nearMeFlyHome, setNearMeFlyHome] = useState(0);
   // MEH-1864: the auto default is now read from two places (here and the
   // rating-data fallback below), so it is named once instead of spelled twice.
-  const autoSort = userLoc ? "nearest" : "newest";
+  const autoSort = userLoc ? "nearest" : "daily";
   // The requested axis, before the rating-data gate below (the gate needs
   // `feed`, which is established further down).
   const requestedSort = sortBy ?? autoSort;
@@ -362,7 +362,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-4467: the ref object itself, so the React Compiler can keep the
   // callbacks below memoized (a `sync.mapApiRef` dependency is a property
   // read it cannot prove stable). Also read by the sheet-pan effect below.
-  const { mapApiRef } = sync;
+  const { mapApiRef, withMap } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -541,7 +541,7 @@ export default function MapPage({ initialChipGate = null }) {
     // Drop an explicit "nearest" too. Leaving it would sort by a location that
     // no longer exists, which sortProducers renders as the unchanged input
     // order — a list that silently stops meaning what its label says. `null`
-    // returns the select to auto, which is "newest" once the fix is gone.
+    // returns the select to auto, which is "daily" once the fix is gone.
     setSortBy((prev) => (prev === "nearest" ? null : prev));
   }, []);
 
@@ -553,14 +553,14 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    mapApiRef.current?.goToMyLocation(
+    withMap((api) => api.goToMyLocation(
       () => setLocationModalOpen(true),
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
       ({ lat, lng }) => setPendingNearMe({ lat, lng })
-    );
-  }, [mapApiRef]);
+    ));
+  }, [withMap]);
 
   // MEH-4540: the empty-near-me check, run once the list is loaded. While a
   // load is in flight (the first one, or a chip reload) it waits. A failed
@@ -1011,6 +1011,7 @@ export default function MapPage({ initialChipGate = null }) {
       visibleProducers={sortedProducers}
       hoveredProducerId={filters.hoveredProducerId}
       activeProducerId={filters.activeProducerId}
+      selectedLocation={selectedLocation}
       cardRefs={sync.cardRefs}
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}

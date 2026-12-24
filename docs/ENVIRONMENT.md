@@ -263,6 +263,7 @@
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
+| `SENTRY_RELEASE_READ_TOKEN` | `scripts/release/release_check.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
 | `STAGING_URL` | `.github/scripts/staging_smoke.py` |
@@ -275,7 +276,7 @@
 | `secrets.ANTHROPIC_API_KEY_CI` | `pr-screenshots.yml` |
 | `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
 | `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
-| `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml` |
+| `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml`, `sync-generated-conflicts.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
 | `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
@@ -287,14 +288,16 @@
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
 | `secrets.RAILWAY_STAGING_TOKEN` | `deploy.yml`, `staging-smoke.yml` |
+| `secrets.SENTRY_RELEASE_READ_TOKEN` | `release-check.yml` |
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `vrt-update.yml` |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` |
+| `secrets.VRT_BOT_APP_ID` | `sync-generated-conflicts.yml`, `vrt-update.yml` |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `sync-generated-conflicts.yml`, `vrt-update.yml` |
+| `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +20 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 

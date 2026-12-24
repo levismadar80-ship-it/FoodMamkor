@@ -19,6 +19,7 @@ from app.config import settings
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     button,
+    button_table,
     frame,
     greeting_html,
     heading_from_subject,
@@ -160,10 +161,10 @@ def send_welcome_email(
     producer_body = (
         f"{greeting}\n\n"
         f"{subject}\n\n"
-        f"העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה,\n"
-        f"וכשהוא מוכן שולחים אותו לבדיקה.\n\n"
+        f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
+        f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
         f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
-        f"כשהעמוד מאושר, נשלח מייל עם הקישור אליו.\n\n"
+        f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -192,21 +193,20 @@ def send_welcome_email(
         ),
         preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
     )
+    dashboard_button = button_table(
+        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
+    )
     producer_html = frame(
         subject,
         greeting_html(greeting)
         + f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהעמוד מאושר, נשלח מייל עם הקישור אליו.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
-            <a href="{settings.frontend_url}/producer/dashboard"
-            style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;
-            font-size:15px;font-weight:bold;padding:14px 36px;border-radius:10px;">
-            ללוח הבקרה
-            </a>
+            {dashboard_button}
             </div>
         """,
-        preheader="העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.",
+        preheader="העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.",
     )
 
     if role == "producer":
@@ -479,16 +479,16 @@ def send_owner_invite_email(
     """
     greeting = f"היי {first_name}," if (first_name or "").strip() else "היי,"
     privacy_url = f"{settings.frontend_url}{_PRIVACY_PATH}"
-    subject = f"הדף של {business} במהמקור מוכן, נשאר רק לאשר"
+    subject = f"החנות של {business} במהמקור מוכנה, נשאר רק לאשר"
     body = (
         f"{greeting}\n\n"
-        f"כמו שסיכמנו, הכנתי את הדף של {business} במהמקור.\n\n"
-        f"נשאר צעד אחד: לבדוק את הדף, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
-        f"הרישוי. אחרי האישור הדף באוויר, ואפשר לנהל אותו ישירות.\n\n"
-        f"[בדיקה ואישור הדף]\n"
+        f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.\n\n"
+        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
+        f"הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.\n\n"
+        f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
         f"הקישור תקף ל-7 ימים ונועד לשימוש אישי.\n\n"
-        f"המייל הגיע בטעות, או שהדף כבר לא רלוונטי? אפשר להשיב למייל הזה והדף יוסר.\n\n"
+        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.\n\n"
         f"איך אנחנו שומרים על המידע: {privacy_url}\n\n"
         f"צוות מהמקור"
     )
@@ -503,14 +503,14 @@ def send_owner_invite_email(
         html_escape(subject),
         greeting_html(greeting)
         + f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את הדף של {business_html} במהמקור.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את הדף, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור הדף באוויר, ואפשר לנהל אותו ישירות.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
-        button(link, "בדיקה ואישור הדף")
+        button(link, "בדיקה ואישור החנות")
         + note_row(
             f"""\
             <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהדף כבר לא רלוונטי? אפשר להשיב למייל הזה והדף יוסר.</p>
+            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.</p>
             <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0 0 16px;">
@@ -519,7 +519,7 @@ def send_owner_invite_email(
             </p>
             """
         ),
-        preheader=f"כמו שסיכמנו, הכנתי את הדף של {business} במהמקור.",
+        preheader=f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.",
     )
     send_email(
         email, subject, body, html=html_body, test_cause=test_cause, kind="owner_invite"
@@ -550,10 +550,10 @@ def send_owner_invite_code_email(
     """
     business_html = html_escape(business)
     code_html = html_escape(code)
-    subject = f"קוד האימות לדף של {business} במהמקור"
+    subject = f"קוד האימות לחנות של {business} במהמקור"
     body = (
         f"קוד האימות: {code}\n\n"
-        f"הקוד תקף ל-10 דקות ומשמש לאישור הדף של {business} במהמקור.\n\n"
+        f"הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business} במהמקור.\n\n"
         f"המייל הגיע בטעות? אפשר להתעלם ממנו.\n\n"
         f"מהמקור"
     )
@@ -562,7 +562,7 @@ def send_owner_invite_code_email(
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
             <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1C1A17;margin:0 0 24px;" dir="ltr">{code_html}</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור הדף של {business_html} במהמקור.</p>
+            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
             <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )

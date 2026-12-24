@@ -31,16 +31,19 @@ import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Button from "@/components/ui/Button";
 import RollingAmount from "@/components/ui/RollingAmount";
+import MinOrderProgress from "@/components/public/MinOrderProgress";
+import { formatAgorot } from "@/lib/money";
 
 /**
  * @param {{
  *   producer: any,
  *   count: number,
  *   totalAgorot: number,
+ *   minimumAgorot?: number | null,
  *   onOpen: () => void,
  * }} props
  */
-export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
+export default function OrderBar({ producer, count, totalAgorot, minimumAgorot = null, onOpen }) {
   const t = useTranslations();
   // MEH-3816: on «הוספת הזמנה» the owner orders for her customer; her own
   // contact button beside the bar is no use there.
@@ -56,14 +59,25 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
       data-chat-hide=""
     >
       {!manual && <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />}
-      <Button
-        size="lg"
-        onClick={onOpen}
-        data-testid="order-bar-open"
-        className="pointer-events-auto w-full max-w-md shadow-lg"
-      >
-        <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
-      </Button>
+      <div className="relative w-full max-w-md">
+        {/* Over the button, not above it in the flow: it comes and goes, and
+            the button must stay where the finger is. */}
+        <MinOrderProgress
+          leaves
+          total={totalAgorot}
+          minimum={manual ? null : minimumAgorot}
+          shortText={t("producer.detail.order_cart.min_short", { sum: formatAgorot((minimumAgorot ?? 0) - totalAgorot) })}
+          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg"
+        />
+        <Button
+          size="lg"
+          onClick={onOpen}
+          data-testid="order-bar-open"
+          className="pointer-events-auto w-full shadow-lg"
+        >
+          <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
+        </Button>
+      </div>
     </div>
   );
 }

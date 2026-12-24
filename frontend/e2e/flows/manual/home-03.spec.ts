@@ -538,7 +538,10 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(first).toBeVisible(FIRST_PAINT);
     await first.scrollIntoViewIfNeeded();
     await layoutSettled(first);
-    await first.click();
+    // The name, not the card: a click on the card lands on its middle, and on
+    // desktop a wide badge on the photo reaches it. The badge is a button that
+    // explains itself, so no page opened (run 51556655301, a kosher badge).
+    await first.getByRole("heading", { level: 3 }).click();
     await expect(page).not.toHaveURL(/\/$/);
     // The business page records its view here; written by hand because the feed is stubbed.
     await page.evaluate((v) => localStorage.setItem("recently_viewed", v), stamped([P5.id, P1.id, P2.id]));

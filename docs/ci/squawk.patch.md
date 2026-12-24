@@ -34,6 +34,8 @@ setting `lock_timeout`. History has already run; this checks what comes next.
   adding-foreign-key-constraint, prefer-timestamp-tz (why: the script header).
 - **Escape hatch:** `# squawk-ok: <rule> — <why>` in the revision file; a
   waiver without a reason fails, and every waiver is printed.
+- **Blocking since 23/12 (MEH-4467)** for a PR with a revision, through the merge
+  queue (`.mergify.yml`). What follows is the state on 08/12.
 - **Advisory, not a merge gate:** it is not a leg of `CI gate`. Making it one
   means a job in `pr-checks.yml`; left for later, said in docs/MIGRATIONS.md.
 

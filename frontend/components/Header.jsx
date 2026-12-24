@@ -424,6 +424,7 @@ export default function Header() {
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
+        data-top-bar="always"
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
@@ -607,7 +608,6 @@ export default function Header() {
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
-                searchDisabled={!searchReady}
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope}

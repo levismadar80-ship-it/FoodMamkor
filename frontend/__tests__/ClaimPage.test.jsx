@@ -462,7 +462,7 @@ describe("submitting", () => {
   });
 
   it.each([
-    ["the server's own reason", httpError(409, "העמוד הזה כבר שויך לחשבון."), "העמוד הזה כבר שויך לחשבון."],
+    ["the server's own reason", httpError(409, "החנות הזאת כבר שויכה לחשבון."), "החנות הזאת כבר שויכה לחשבון."],
     ["the generic line when there is none", new Error("network"), he.claim.submit_error],
   ])("a failed claim shows %s and stays on the page", async (_label, error, shown) => {
     api.post.mockImplementation((url) =>

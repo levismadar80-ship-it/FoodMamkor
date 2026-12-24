@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen, fireEvent, renderHook } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -101,6 +101,29 @@ describe("dashboard — each screen has its own title", () => {
     expect(document.title).toBe("כלים | מהמקור");
     rerender({ label: null, path: "/producer/dashboard/somewhere" });
     expect(document.title).toBe("לוח בקרה | מהמקור");
+  });
+
+  // MEH-4467: nine tools shared «כלים | מהמקור», and every /admin screen had the
+  // home page's title.
+  it("a screen opened from a tab is named by its own h1, once the h1 is there", async () => {
+    document.title = "לוח בקרה | מהמקור";
+    const main = document.body.appendChild(document.createElement("main"));
+    // The page she left stays mounted and hidden; its h1 is not this screen's.
+    main.innerHTML = '<div style="display: none !important"><h1>המתכונים שלי</h1></div>';
+    const { unmount } = renderHook(() =>
+      useDashboardTitle("כלים", "he", "/producer/dashboard/share", 2, true),
+    );
+    expect(document.title).toBe("(2) כלים | מהמקור");
+    const screen = main.appendChild(document.createElement("div"));
+    screen.innerHTML = "<h1>שיתוף <button>i</button></h1>";
+    await waitFor(() => expect(document.title).toBe("(2) שיתוף | מהמקור"));
+    unmount();
+    expect(document.title).toBe("לוח בקרה | מהמקור");
+    main.remove();
+  });
+
+  it("the admin shell calls the hook", () => {
+    expect(read("app/[locale]/admin/AdminLayoutClient.jsx")).toContain("useDashboardTitle(");
   });
 
   it("the dashboard shell calls the hook", () => {

@@ -235,9 +235,12 @@ test.describe("locations editor — list, add, primary", () => {
 // ── MEH-2944 — an address that is not found is marked by dragging the pin ───
 // Two input types, because Leaflet drags through different listeners: the
 // mouse on `desktop`, touch on `mobile` (hasTouch), sent as real CDP touches.
+// Only Chromium has CDP. On WebKit the phone drags with the mouse: Leaflet
+// listens to both, so the pin, the saved place and the map are still checked;
+// a finger's drag on an iPhone is not.
 type Point = { x: number; y: number };
 async function dragAlong(page: Page, isMobile: boolean, from: Point, steps: Point[]) {
-  if (isMobile) {
+  if (isMobile && page.context().browser()?.browserType().name() === "chromium") {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
     for (const p of steps) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
@@ -269,7 +272,7 @@ test.describe("locations editor — dragging the pin", () => {
     const pin = map.locator(".leaflet-marker-icon");
     await expect(form(page).getByText("אפשר לגרור את הסיכה כדי לדייק את המיקום")).toBeVisible();
     await expect(pin).toBeVisible();
-    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן את הנקודה על המפה");
+    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן על המפה מיקום מדויק");
     // One line says the address was not found, not the search field's as well.
     await expect(form(page).getByTestId("address-search-no-results-hint")).toHaveCount(0);
     await map.scrollIntoViewIfNeeded();

@@ -104,7 +104,7 @@ describe("CustomerQuestions", () => {
         producer={producer(["kosher", "payment"], [], ["kosher", "allergens", "prices", "delivery_fee", "payment", "ingredients"])}
       />,
     );
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 4 מתוך 6 שאלות");
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בחנות שלכם: 4 מתוך 6 שאלות");
     const topic = (id) => screen.getByTestId(`customer-questions-topic-${id}`);
     expect(topic("filters").textContent).toContain(fill(Q.topic_count, { done: 1, total: 2 }));
     expect(topic("price").textContent).toContain(fill(Q.topic_count, { done: 2, total: 3 }));
@@ -119,7 +119,7 @@ describe("CustomerQuestions", () => {
 
   it("one asked question: «0 מתוך 1», one topic only", () => {
     render(<Card producer={producer(["payment"], [], ["payment"])} />);
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 0 מתוך שאלה אחת");
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בחנות שלכם: 0 מתוך שאלה אחת");
     expect(screen.queryByTestId("customer-questions-topic-filters")).toBeNull();
     expect(screen.getByTestId("customer-questions-topic-price")).toBeTruthy();
   });
@@ -154,7 +154,7 @@ describe("CustomerQuestions", () => {
     expect(screen.getByRole("link", { name: new RegExp(Q.answer) })).toBeTruthy();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["kosher", "payment"] } });
-    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
     expect(await screen.findByRole("button", { name: PAY })).toBeTruthy();
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
@@ -200,7 +200,7 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["prices", "payment"] } });
-    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
     expect(await screen.findByText(Q.items.prices.q)).toBeTruthy();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: false });
   });

@@ -30,9 +30,9 @@ export default function WhatsNewRow() {
   return (
     <div
       data-testid="whats-new-row"
-      className="py-3 flex items-center justify-between gap-3"
+      className="py-3 flex items-center gap-3"
     >
-      <div className="min-w-0">
+      <div className="flex-1 min-w-0">
         <p id="whats-new-row-title" className="font-semibold text-text text-sm flex items-center gap-2">
           {/* MEH-3676: the logo leads the one row that speaks for מהמקור (Sapir 22/11, option ג׳). */}
           <SeedMark size={ROW_MARK_PX} className="shrink-0" />
@@ -53,6 +53,8 @@ export default function WhatsNewRow() {
       >
         {t("row_cta")}
       </Link>
+      {/* The ⋮ column of the row above (CommunityRow), kept empty so the links line up. */}
+      <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
     </div>
   );
 }

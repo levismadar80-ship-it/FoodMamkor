@@ -474,6 +474,11 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-23 | MEH-4467 | No paid place «כרגע» instead of for good: `pricing.page.never_body`, `about_business.faq.revenue_model.a`, he+en | «מקום בראש הרשימה, תגים, אימות ופרסומות. כסף לא משנה מי מופיע ראשון.» · «לא ממכירת מקום בראש הרשימה.» | «תגים ואימות. כרגע אנחנו גם לא מוכרות פרסום או מקום בראש הרשימה. אם זה ישתנה, נכתוב «ממומן» ליד מי ששילם.» · «כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.» | Sapir 23/12: paid promotion may come later, so the site does not promise it never will; the meaning approved on a card, the wording by the Hebrew skills and a cold read |
+| 2026-12-23 | MEH-4467 | The list order changes daily: a shopper question on /about (`shopper_faq.items.order`), the business answer (`about_business.faq.visibility.a`) and the first sort option (`producers.sort.daily`), he+en | visibility: «אין קידום בתשלום. אף עסק לא קונה מקום גבוה יותר. …» | «איך נקבע הסדר של בתי העסק ברשימה?» · «הסדר מתחלף כל יום, כדי שכל בית עסק יופיע לפעמים למעלה. כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.» · sort: «מתחלף כל יום» · visibility: «כרגע אין קידום בתשלום, ואף עסק לא קונה מקום גבוה יותר. הסדר ברשימה מתחלף כל יום, אז כל עסק מופיע לפעמים למעלה. …» | Sapir 23/12 approved the daily order for fairness, and said no paid promotion is true for now, not for ever. Claims are held by `SiteClaimsEnforced`. |
+| 2026-12-23 | MEH-4407 (final word) | «חנות» instead of «אתר» (and of what was left of «עמוד») for what a business gets on Mehamakor, in every text an owner reads: `join.*`, `register.*`, `dashboard.producer.*`, `guides.*`, `about_business.*`, `pricing.*`, `business_features.*`, `claim.*`, `draft_preview.*`, `recommend.own.*`, the owner emails and the owner assistant (he+en). Also «לינק» → «קישור», «פרופיל» → «החנות», and «קונים» → «לקוחות» in the surprise bags | `נכין לכם אתר במהמקור` · `האתר שלכם` · `האתר עוד לא באוויר` | first offer `נפתח לכם חנות אונליין במהמקור`, everywhere else `החנות שלכם`; texts only for workshop hosts and market organizers `העמוד שלכם` | Sapir approved on 23/12 21:12 UTC («מאשרת סופית תשנה בכל המקומות שצריך»). «אתר» promises a separate site with its own domain, and what a business gets is a shop inside Mehamakor (ADR-049). The word lives in `scripts/checks/owner-word.json` |
+| 2026-12-23 | MEH-4407 (follow-up) | «אתר» also in the business FAQ (`about_business.faq.*`, `join.faq.a_cost/a_integrations`), the price list (`pricing.page.*`, `pricing.preview.*`), the pages by type (`join_types.*`), their search text, and the email about a page we prepared (`draft_merge_emails.py`) (he+en) | `העמוד שלכם בחינם, בלי הגבלת זמן` · `פותחים עמוד` · `העמוד נשאר באתר` | `האתר שלכם בחינם, בלי הגבלת זמן` · `פותחים אתר` · `האתר שלכם נשאר באוויר` | Sapir approved every sentence on 23/12. Other emails and the guides keep «עמוד»: they send to the dashboard, which says «עמוד». |
+| 2026-12-23 | MEH-4407 | «אתר» instead of «עמוד» wherever we tell a business owner what we build for them (Sapir: «זה לא עמוד זה אתר», «צריך לשמור על אחידות»): `join.draft.*`, `join.subhead`, `join.trust_hint`, `join.meta_line`, `join.how.step2_title`, `join.how.step3_title`, `join.video.*`, `join.compare.heading/col_page/note`, `join.features.heading`, `home.cta.body_l2/l3`, `recommend.own.*`, `presence_check.result.cta*`, `business_features.groups.page.*`, `business_features.items.draft_claim.*`, `draft_preview.*`, `claim.*`, `join.compare.rows.*.page`, `join.benefits.found_text`, `join.prepare.item_license`, `presence_check.result.fill.*` (part), `recommend.own.field_website_label`, the admin claim-link message, `seo.join.*`, `seo.claim.*`, `seo.draft_preview.*` (he+en) | `העמוד עצמו בחינם` / `לפתוח עמוד בחינם` | `האתר בחינם` / `לפתוח אתר בחינם`. Dashboard instructions, terms and privacy keep «עמוד»: there «האתר» is Mehamakor. |
 | 2026-12-14 | MEH-4467 | Shared FAQ answer «האתר עוד חדש. זה באמת יביא לי לקוחות?» shortened (`about_business.faq.new_site.a`, he+en) | three paragraphs: the page, the tools, our traffic work, ordering from ChatGPT, Claude and Gemini, «מי שמצטרף עכשיו הוא מהראשונים בתחום שלו» | «העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.» | Sapir 09/12 found the long answer hard to read and approved this text word for word; it waited for #6144. Ordering from a chat stays in the «?» after «ChatGPT» (`chatgpt_how`) and the tool list. Guard: `BusinessFaqNewSite.test.jsx`. |
 | 2026-12-13 | MEH-4406 (follow-up) | /join FAQ: four new questions (`join.faq.{q,a}_no_time`, `_orders`, `_leave`, `about_business.faq.license`), order cost · licence · no time · integrations · new site · orders · customers · leaving · Google; price, updates, home and branches moved to `about_business.faq.*`, `join.faq.*_revenue` dropped (the full FAQ has `revenue_model`); `about_business.faq.new_site.a` opens with the answering sentence; licence wording elsewhere (`about.consumer.values.safety.body`, `seo.experiences.description`, he+en) | no licence question · «בקטגוריות מסוימות נדרש רישיון ייצור בישראל, ושם נבקש אותו.» · «בתי עסק מקומיים מורשים» | «צריך רישיון כדי להצטרף?» «לא. עסק בלי רישיון מופיע באתר כרגיל. אם יש לכם רישיון או אישור פטור, נבדוק אותו ונוסיף לעמוד תג «מאומת».» · «בקטגוריות מסוימות החוק דורש רישיון ייצור. בית עסק שהציג לנו רישיון או אישור פטור, ובדקנו אותו, מקבל תג "מאומת".» · «בתי עסק מקומיים» | Research doc 7/12 («שאלות נפוצות לעמוד ההצטרפות», Drive): the questions that stop a signup, Etsy/Airbnb keep the signup list short. Sapir 13/12 «מאשרת הכל וגם את הפער», then the licence wording «לא חובה» (Sapir 06/12: no licence = listed without «מאומת»). `a_orders` names the channel neutrally (brand-lexicon whatsapp-only-channel). |
 | 2026-12-12 | MEH-3200 | The ADR-011 tagline left the footer's «לבתי עסק» group (`nav.footer.brand_tagline` removed, he+en) | `מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.` above the business links | the group is links only | Sapir 12/12 (phone screenshots): not sure it belongs in the footer. Wording unchanged and still locked (ADR-011); no site surface now. Guards: `adr011-tagline.test.js`, `FooterMobileAccordion.test.jsx`. |
@@ -638,8 +643,8 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Registration success — tier trust line
 | Field | Value |
 |---|---|
-| **Current (he)** | `כל בית עסק במהמקור נבדק לפני שהוא עולה: זהות וסיפור. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` (MEH-4321, Sapir «מאשרת» 05/12) |
-| **en** | `Every business on Mehamakor goes through a personal introduction — identity, story, and a conversation. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.` (⏳ en pending Sapir review) |
+| **Current (he)** | `אנחנו מאשרות כל בית עסק לפני שהוא עולה. תג «מאומת» מתווסף אחרי שבדקנו מסמך רישוי או פטור רשמי.` (shortened 23/12, MEH-4237; before it MEH-4321, 05/12) |
+| **en** | `We approve every business before it goes live. A “Verified” badge is added after we check an official licensing or exemption document.` |
 | **i18n key** | `auth.register.producer.success.tier_trust` |
 | **Status** | 🕐 key-only — pending S7 register port (06A/06B) to render; Sapir closes after mobile smoke |
 | **Why** | Replaces the pre-ADR-022 "checks every business" over-claim (which no longer existed verbatim in code). Per-tier honest framing: personal vetting for all; the מאומת badge is document-gated. Source MEH-758 / ADR-022 / S11-FINAL. |
@@ -843,15 +848,15 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | Proposed key | he |
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
-| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם טיוטה` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. אנחנו בונות טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
+| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נפתח לכם חנות אונליין במהמקור` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. נבנה לכם חנות אונליין עם המוצרים, בכתובת ⁦mehamakor.co.il/שם-העסק⁩, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
-| `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
-| `join.video.aria` *(new)* | `סרטון: ככה נראה עמוד של בית עסק במהמקור` |
-| `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות עמודים אמיתיים של בתי עסק` |
+| `join.video.heading` *(new)* | `חנות של בית עסק, בטלפון` |
+| `join.video.aria` *(new)* | `סרטון: ככה נראית חנות של בית עסק במהמקור` |
+| `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות אתרים אמיתיים של בתי עסק` |
 | `join.features.eyebrow` *(new)* | `מה מקבלים` |
-| `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. העמוד עובד בשבילכם.` |
+| `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. האתר עובד בשבילכם.` |
 | `join.features.shelf_aria` *(new)* | `החלקים` |
 | `join.features.more` *(new)* | `כל {n} הכלים` — phone only; `{n}` = visible items in that group |
 | `join.features.panel_hint` *(new)* | `הכלים בחלק הזה מוצגים למטה` |
@@ -888,7 +893,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 | g | card_title | card_line |
 |---|---|---|
-| page | `עמוד משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם טיוטה.` |
+| page | `חנות אונליין משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את החנות.` |
 | found | `שימצאו אתכם` | `במפה, בחיפוש לפי עיר ותזונה, ובגוגל.` |
 | contact | `שיפנו אליכם` | `פנייה בלחיצה, בערוץ שבחרתם. בדיקת משלוח לעיר של הלקוח.` |
 | return | `שיחזרו לקנות` | `קניות קבוצתיות, סדנאות, מתכונים, הטבות וסלי הפתעה.` · flag off → `card_line_no_rescue` (approval item 2) |
@@ -902,7 +907,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 | page | gallery_story | Image | `גלריה וסיפור` | `תמונות, "אודות" ו"מאחורי העסק"` |
 | page | product_details | Tag | `מוצרים` | `עם מחיר, רכיבים ואלרגנים` |
 | page | hours | Clock | `שעות` | `פתיחה, הזמנה וחגים` |
-| page | draft_claim | PencilSimple | `טיוטה מוכנה` | `אנחנו כותבים, אתם מאשרים` |
+| page | draft_claim | PencilSimple | `אתר מוכן` | `אנחנו כותבים, אתם מאשרים` |
 | found | vanity_link | LinkSimple | `קישור קצר` | `לאינסטגרם ולוואטסאפ` |
 | found | discovery | MapPin | `במפה ובחיפוש` | `לפי עיר, תזונה ובדף הבית` |
 | found | share_cards | ShareNetwork | `כרטיסים לשיתוף` | `לסטורי ולביקורות` |
@@ -1312,7 +1317,7 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `join.faq.a_price` | `אתם. המחיר בעמוד הוא שלכם.` |
 | `join.faq.a_revenue` | `כרגע לא מרוויחים. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות שהגיעו דרך האתר, ורק מבית עסק שכבר רואה תוצאות. לא ממכירת מקום בראש הרשימה, לא מפרסומות ולא ממכירת מידע.` |
 | `about_business.faq.cost.a` | `העמוד שלכם חינם. בתקופת ההשקה גם כל הכלים חינם. כשההזמנות בתשלום שלכם דרך האתר יגיעו ל-{threshold} ₪ בחודש, אודיע לכם {noticeDays} יום מראש, בכתב, ואז תבחרו: מנוי של {monthly} ₪ לחודש עם עמלה מופחתת, או עמלה קטנה על כל הזמנה בלי מנוי. אם זה לא מתאים, העמוד נשאר שלכם בחינם.` |
-| `about_business.faq.revenue_model.a` | `כרגע לא מרוויחה. מהמקור הוא פרויקט צעיר, ואני בונה אותו כי אני מאמינה שאוכל אמיתי ומקומי צריך בית. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות, ורק מבית עסק שהאתר כבר מביא לו תוצאות. לא ממכירת מקום בראש הרשימה. כך האתר מרוויח רק אם הוא עובד בשבילכם.` |
+| `about_business.faq.revenue_model.a` | `כרגע לא מרוויחה. מהמקור הוא פרויקט צעיר, ואנחנו בונות אותו כי אנחנו מאמינות שאוכל מקומי צריך בית. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות, ורק מבית עסק שמהמקור כבר מביאה לו תוצאות. לא ממכירת מקום בראש הרשימה. כך אנחנו מרוויחות רק אם זה עובד בשבילכם.` |
 | `terms.sections.pricing.free` | `ההצטרפות לאתר ועמוד בית העסק ניתנים בחינם. המחירים של הכלים בתשלום מפורסמים ב<pricinglink>עמוד המחירון</pricinglink>.` |
 | `terms.sections.pricing.launch` | `בתקופת ההשקה לא נגבה תשלום מבתי העסק. חיוב של בית עסק יתחיל רק לאחר הודעה בכתב, {noticeDays} יום מראש. בית עסק רשאי לבחור להישאר עם העמוד בלבד, בלי כלים בתשלום: העמוד יישאר באתר בחינם, בלי הגבלת זמן, גם אחרי ההודעה.` |
 | `terms.sections.pricing.scope` | `העמלה חלה רק על הזמנות שנרשמו בכלים של האתר. קשר ישיר בין בית העסק ללקוחותיו, בוואטסאפ, בטלפון או במייל, אינו מחויב. התשלום של הלקוחות עובר ישירות לבית העסק. העמלה היא תשלום של בית העסק לאתר על השימוש בכלים, ואינה משנה את האמור בסעיף «מהות השירות»: האתר אינו צד לעסקה בין בית העסק ללקוחותיו.` |
@@ -1339,7 +1344,7 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `pricing.page.cancel_body` | `אפשר לבטל בכל רגע. מנוי חודשי נשאר פעיל עד סוף החודש ששולם. במנוי שנתי מוחזר החלק היחסי של החודשים המלאים שנותרו.` |
 | `pricing.page.unpaid_title` | `אם חיוב לא שולם` |
 | `pricing.page.unpaid_body` | `נשלח תזכורת. אם הוא עדיין לא שולם, אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה עד שהוא מוסדר. העמוד נשאר באתר.` |
-| `pricing.page.compare_body` | `אפליקציות משלוחים גובות עשרות אחוזים מכל הזמנה. כאן הפניות אליכם בחינם, והעמלה היא {percent}% רק על הזמנה שנרשמה בכלים של האתר.` |
+| `pricing.page.compare_body` | `אפליקציות משלוחים גובות עשרות אחוזים מכל הזמנה. כאן לא משלמים על פניות מלקוחות, והעמלה חלה רק על הזמנה שנרשמה בכלים של מהמקור.` |
 | `pricing.page.vat` | `המחירים כוללים מע"מ, אם יחול.` |
 | `pricing.page.sub_title` | `מנוי עמלה מופחתת` |
 | `pricing.page.fee_note` | `משלמים רק על חודש שבו ההזמנות בתשלום הגיעו ל-{threshold} ₪.` |
@@ -1378,11 +1383,11 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `join.benefits.direct_pain` | `לקוחות לא יודעים איך להשיג אתכם?` (14/12, same) |
 | `join.benefits.one_place_pain` | `מקבלים הזמנות בהודעות ומאבדים את הסדר?` (14/12, same) |
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
-| `join.benefits.direct_text` | `כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
+| `join.benefits.direct_text` | `כפתור באתר שלכם פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
 | `join.benefits.one_place_text` | `הזמנות, משלוחים וביקורות מנוהלים מלוח בקרה אחד. בתקופת ההשקה הכול חינם.` |
 | `seo.join_tools.title` / `.og_title` | `כל הכלים לבתי עסק` |
-| `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: עמוד משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם.` |
+| `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: אתר משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם, ואם אין זמן, נכין לכם את האתר.` |
 | `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
 
 Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing.page.tools_link` (the link to /join/tools), `pricing.page.back_link`, `join.cta`, `join.trust_hint`.

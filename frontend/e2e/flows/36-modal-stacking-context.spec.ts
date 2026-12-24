@@ -76,11 +76,21 @@ test.describe("MEH-2215 — login prompt is not trapped in a stacking context", 
   // below the fold for one seeded business in six, where a hit test finds nothing.
   test.use({ viewport: { width: 393, height: 960 } });
 
-  test("guest tap on the gallery heart opens a modal that paints over Header AND tab bar", async ({
+  test("a guest's gallery heart, when the browser keeps nothing, opens a modal that paints over Header AND tab bar", async ({
     page,
     request,
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "the trapped wrapper is lg:hidden");
+
+    // MEH-4785: a guest's save stays in the browser, and the prompt opens only
+    // when the browser refuses to keep it.
+    await page.addInitScript(() => {
+      const keep = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === "guest_favorites") throw new DOMException("blocked", "QuotaExceededError");
+        keep.call(this, key, value);
+      };
+    });
 
     const pageErrors = watchPageErrors(page);
     // The reported surface is the IMAGED gallery, so require a photo rather

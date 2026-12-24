@@ -152,6 +152,7 @@ host:oauth-redirect-test.googleusercontent.com	ai_clients	Gemini's OAuth redirec
 host:oauth-redirect.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
 host:oauth2.googleapis.com	google	Google sign-in token check
 host:openfreemap.org	none	the map's credit link (attribution text); the background images come from our own domain, nothing is sent
+host:ora.ai	none	a link to our public score page there; opened by the visitor, nothing is sent
 host:orders.co.il	none	example of an ordering-site address in a pattern
 host:places.googleapis.com	google	address search and business ratings
 host:pusher.com	none	CSP allowance for the Vercel preview toolbar
@@ -198,7 +199,7 @@ npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
 npm:framer-motion	none	animation
-npm:leaflet	osm	map tiles from OpenStreetMap
+npm:leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)
 npm:leaflet.markercluster	osm	map marker clustering (no network of its own)
 npm:lenis	none	scrolling
@@ -209,7 +210,7 @@ npm:qrcode	none	draws QR codes in the browser
 npm:react	none	framework
 npm:react-day-picker	none	calendar date picker, bundled; sends nothing out
 npm:react-dom	none	framework
-npm:react-leaflet	osm	map tiles from OpenStreetMap
+npm:react-leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:server-only	none	build marker
 npm:swr	none	data fetching from our own API
 npm:zod	none	validation

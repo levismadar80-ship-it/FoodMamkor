@@ -31,7 +31,7 @@ from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
-from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
+from app.services.cuisine_filter import clear_styles_off_category  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
     alert_after_edit,
@@ -443,7 +443,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
         # show it only beside admin-verified kashrut, so no re-review.
         "kashrut_dairy",
-        # MEH-4368: «סגנון מטבח» (CategoriesCard, prepared-food businesses).
+        # MEH-4368: «סגנון מטבח» (CategoriesCard, cooked-food categories).
         # Closed list + max 3 in ProducerUpdate; the owner's own declaration,
         # so no re-review.
         "cuisine_styles",
@@ -663,8 +663,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
             db.add(
                 ProducerCategory(producer_id=producer.id, category_id=cid, position=pos)
             )
-        # MEH-4368: the styles describe «מוצרים מוכנים»; they go with it.
-        clear_styles_without_prepared(db, producer, category_ids)
+        # MEH-4368: the styles go with the categories that have them.
+        clear_styles_off_category(db, producer, category_ids)
 
     db.commit()
     db.refresh(producer)
