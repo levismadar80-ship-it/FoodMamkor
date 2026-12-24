@@ -233,7 +233,7 @@ KEEPS_THE_SESSION_BEFORE = {
     "change_password": "token_version ends every session",
     "update_profile": "an email change: token_version ends every session",
     "accept_owner_invite_existing": "token_version ends every session",
-    "verify_email": "signs in only a browser that holds no session",
+    "_use_verify_token": "signs in only a browser that holds no session",
 }
 
 
