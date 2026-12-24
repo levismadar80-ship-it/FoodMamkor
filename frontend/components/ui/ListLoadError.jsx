@@ -15,6 +15,8 @@
  *           reminder (CartReminderSetting.jsx); a business's reviews.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
+ * align="start" is for a card whose own text starts at the edge.
+ *
  * @example
  * <ListLoadError message={loadFailedText} onRetry={retry} testId="producers-load-error" />
  */
@@ -25,12 +27,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
  * @param {{ message: import("react").ReactNode, onRetry?: (() => void) | null,
- *   testId: string, retryTestId?: string, className?: string }} props
+ *   testId: string, retryTestId?: string, className?: string, align?: "center" | "start" }} props
  */
-export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12" }) {
+export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12", align = "center" }) {
   const t = useTranslations("error");
   return (
-    <div data-testid={testId} className={`text-center ${className}`}>
+    <div data-testid={testId} className={`${align === "start" ? "text-start" : "text-center"} ${className}`}>
       <InlineMessage size="inherit" className="mb-3">{message}</InlineMessage>
       {onRetry && (
         <Button variant="outlined" onClick={onRetry} data-testid={retryTestId}>{t("retry")}</Button>

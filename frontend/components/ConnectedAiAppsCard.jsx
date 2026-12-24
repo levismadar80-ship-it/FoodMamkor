@@ -152,6 +152,7 @@ export default function ConnectedAiAppsCard() {
           onRetry={() => mutate()}
           testId="connected-apps-failed"
           className="py-2"
+          align="start"
         />
       )}
 

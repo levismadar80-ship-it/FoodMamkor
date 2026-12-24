@@ -127,7 +127,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
   const backHere = encodeURIComponent(getPathname({ href: "/staff-invite", locale }));
   // MEH-4467: a session the server could not confirm is not a guest.
-  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  if (!user && authUnreachable) return <AuthUnreachableState />;
   if (!user) {
     return (
       <StatusPage

@@ -30,6 +30,7 @@ import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -255,7 +256,7 @@ export default function AccountDeleteCard() {
           )}
           </>)}
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
-          <div className="flex gap-2">
+          <ActionRow>
             {!provider && !business.failed && (
               <Button
                 type="submit"
@@ -276,7 +277,7 @@ export default function AccountDeleteCard() {
             >
               {tCommon("cancel")}
             </Pressable>
-          </div>
+          </ActionRow>
         </form>
       )}
     </section>

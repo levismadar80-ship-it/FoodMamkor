@@ -25,6 +25,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { validateIsraeliPhone } from "@/lib/validators";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -132,7 +133,7 @@ function SettingsPageBody() {
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (!user) return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : null;
+  if (!user) return authUnreachable ? <AuthUnreachableState /> : null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -628,7 +629,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
 
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button
             type="submit"
             disabled={saving}
@@ -639,7 +640,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
           <Button variant="ghost" size="lg" disabled={saving} onClick={() => toggle(false)}>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </form>}
     </section>
   );
