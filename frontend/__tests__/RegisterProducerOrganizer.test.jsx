@@ -394,7 +394,7 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     const step = screen.getByTestId("register-frame-details").textContent;
     for (const key of ["steps.business.title", "fields.producer_name_label", "fields.phone_hint"]) {
       expect(step).toContain(`${K}.${key}${end}`);
-      if (!end) expect(step).not.toContain(`${K}.${key}_organizer`);
+      expect(step.includes(`${K}.${key}_organizer`)).toBe(end !== "");
     }
   });
 

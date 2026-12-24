@@ -21,8 +21,15 @@ import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 import { typedDir } from "@/lib/typed-dir";
 
+/** The same three lines, for a business and for a market's organizer (MEH-4467). */
+const WORDS = {
+  business: { title: "auth.register.producer.steps.business.title", name: "auth.register.producer.fields.producer_name_label", phone: "auth.register.producer.fields.phone_hint" },
+  organizer: { title: "auth.register.producer.steps.business.title_organizer", name: "auth.register.producer.fields.producer_name_label_organizer", phone: "auth.register.producer.fields.phone_hint_organizer" },
+};
+
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ accountRequester, bounceShown, detailsAttempted, fieldErrors, form, fulfilment, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, requestFocus, runRequiredGate, set, setAndSave, setDetailsAttempted, setError, setStep, setStepError, t }) {
+  const words = isOrganizer ? WORDS.organizer : WORDS.business;
   // Where the robot check draws its rare tick box (RegisterIdentityCheck).
   const robotBoxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const existingPage = useIdentityMatch(form.phone, !!isUpgrade, robotBoxRef);
@@ -46,14 +53,14 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
     + (fulfilmentMarked ? marketProblem?.bad.length ?? 1 : 0);
   return (
     <div className="space-y-4" data-testid="register-frame-details">
-            <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t(isOrganizer ? "auth.register.producer.steps.business.title_organizer" : "auth.register.producer.steps.business.title"), STEP.DETAILS)}</h2>
+            <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t(words.title), STEP.DETAILS)}</h2>
             <p className="text-sm text-fg-muted">
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
 
             <Input
               id="producer-business-name"
-              label={t(isOrganizer ? "auth.register.producer.fields.producer_name_label_organizer" : "auth.register.producer.fields.producer_name_label")}
+              label={t(words.name)}
               data-testid="register-details-name"
               placeholder={t("auth.register.producer.fields.producer_name")}
               value={form.producer_name}
@@ -99,7 +106,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                   story is in the card under «הבא». */}
               <div className="mt-1 grid text-xs">
                 <p className={`[grid-area:1/1] text-fg-muted ${phoneTaken ? "invisible" : ""}`} aria-hidden={phoneTaken || undefined}>
-                  {t(isOrganizer ? "auth.register.producer.fields.phone_hint_organizer" : "auth.register.producer.fields.phone_hint")}
+                  {t(words.phone)}
                 </p>
                 {phoneTaken && (
                   <p className="[grid-area:1/1] text-text" data-testid="register-phone-existing">
