@@ -82,31 +82,31 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.coming_monthly": {
-    sha: "2560142def56",
+    sha: "6cd93088f479",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_yearly": {
-    sha: "587a3152233d",
+    sha: "76cbe30070a9",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_threshold": {
-    sha: "c0d7671bbad5",
+    sha: "6c0eaefca876",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_bagFee": {
-    sha: "03c339d4c4cd",
+    sha: "1356bf943b52",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.coming_subBagFee": {
-    sha: "794421654a03",
+    sha: "e487122f9501",
     claims: [
       { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
