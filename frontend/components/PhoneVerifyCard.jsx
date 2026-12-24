@@ -313,7 +313,8 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       disabled={sending || cooldown > 0}
       variant={codeSent ? "text" : "primary"}
       size={codeSent ? "sm" : "md"}
-      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
+      // While she waits this is a line to read, not a dimmed button.
+      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs disabled:opacity-100 disabled:!text-fg-muted" : "w-full sm:w-auto"}
     >
       {sendCodeLabel(t, { cooldown, sending, codeSent })}
     </Button>

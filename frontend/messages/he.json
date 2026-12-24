@@ -12218,7 +12218,7 @@
     "send_cta": "שלחו קוד אימות",
     "resend_cta": "לא קיבלתם קוד? שלחו שוב",
     "sending": "בשליחה…",
-    "resend_in": "לא קיבלתם קוד? שלחו שוב בעוד {seconds, plural, one {שנייה} two {שתי שניות} other {# שניות}}",
+    "resend_in": "לא קיבלתם קוד? אפשר לשלוח שוב בעוד {seconds, plural, one {שנייה} two {שתי שניות} other {# שניות}}",
     "code_label": "קוד אימות",
     "code_missing": "כתבו את 6 הספרות של הקוד",
     "code_placeholder": "קוד בן 6 ספרות",
