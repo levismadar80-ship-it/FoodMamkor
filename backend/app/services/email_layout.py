@@ -156,6 +156,18 @@ _ITEM_PRICE = re.compile(
 ITEM_IMAGE_SIZE = 48
 
 
+# MEH-4467: «08:00–09:00» in a right-to-left line draws its ends swapped.
+_TIME_RANGE = re.compile(r"\d{1,2}:\d{2}\s?[–-]\s?\d{1,2}:\d{2}")
+
+
+def _escape_ranges(text: str) -> str:
+    """Escape the text, keeping each hour range left to right."""
+    return _TIME_RANGE.sub(
+        lambda m: f'<span dir="ltr" style="unicode-bidi:isolate;">{m.group(0)}</span>',
+        html_escape(text),
+    )
+
+
 def _item_row(line: str, image: str | None) -> str:
     """One item: its photo when the sender gave one (https only, decorative:
     the name is right beside it, so alt=""), the name, and the line's price on
@@ -204,7 +216,7 @@ def _card_html(
                 f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
                 f"{html_escape(label or '')}</td>"
                 f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
-                f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
+                f'text-align:right;vertical-align:top;">{_escape_ranges(value)}</td></tr>'
             )
     return (
         '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
@@ -265,13 +277,13 @@ def _inline(line: str) -> str:
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        out.append(html_escape(line[last : m.start()]))
+        out.append(_escape_ranges(line[last : m.start()]))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
             f"{INLINE_URL_LABEL}</a>{html_escape(tail)}"
         )
         last = m.end()
-    out.append(html_escape(line[last:]))
+    out.append(_escape_ranges(line[last:]))
     return "".join(out)
 
 
