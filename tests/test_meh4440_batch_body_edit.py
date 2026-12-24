@@ -1,7 +1,7 @@
 """
 Module:   test_meh4440_batch_body_edit
 Purpose:  a body edit on a Mergify batch PR starts no PR Checks job and does
-          not replace the two checks the queue waits for (MEH-4440, 23/12/2026).
+          not replace the three checks the queue waits for (MEH-4440, 23/12/2026).
 Touches:  reads .github/workflows/pr-checks.yml and .mergify.yml.
 Does NOT: run GitHub Actions: it evaluates the root jobs' `if` and `name`
           expressions with a small stand-in for the operators they use.
@@ -88,7 +88,7 @@ def test_the_queue_does_not_read_the_skipped_run():
     edit = ("edited", "mergify[bot]", BATCH)
     normal = ("synchronize", "mergify[bot]", BATCH)
     names = {k: j["name"] for k, j in JOBS.items() if "matrix" not in j["name"]}
-    assert waited & {_run(n, *normal) for n in names.values()} == {"CI gate (required)", "Repo guards"}
+    assert waited & {_run(n, *normal) for n in names.values()} == {"CI gate (required)", "Repo guards", "Full checks"}
     assert not waited & {_run(n, *edit) for n in names.values()}
     # GitHub may post a skipped job under its unevaluated name; that must miss too.
     assert not waited & {n for n in names.values()}

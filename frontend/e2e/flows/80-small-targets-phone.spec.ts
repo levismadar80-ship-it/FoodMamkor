@@ -18,6 +18,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { runLayoutChecks } from "../_screen-checks.mjs";
 import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
+import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
 
 const PUBLIC = [
   "/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/categories", "/producers/season",
@@ -25,7 +26,9 @@ const PUBLIC = [
   "/about/for-businesses/guides", "/about/for-businesses/guides/product-pricing",
   "/about/for-businesses/guides/self-check", "/join", "/join/check", "/join/tools", "/join/pricing",
   "/join/orders", "/join/group-buys", "/login", "/register", "/register/producer", "/register/organizer",
-  "/contact", "/recommend", "/ruach-hasadeh", "/delivery-days-demo",
+  "/contact", "/recommend", "/ruach-hasadeh",
+  // Seeded on the run's own backend only; on staging this address is a 404.
+  ...(LOCAL_BACKEND ? [`/${MANY.slug}`] : []),
 ];
 // A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
 // is a 404 by design when its build flag is off.

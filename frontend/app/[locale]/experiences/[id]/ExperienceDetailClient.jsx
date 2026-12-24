@@ -53,6 +53,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -318,7 +319,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </Link>
           )}
 
-          <PageTitle kind="page" className="mb-3">
+          <PageTitle kind="page" className="mb-3" lang={hebrewLang(ex.title)}>
             {ex.title}
           </PageTitle>
 
@@ -540,7 +541,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
 
           {ex.description && (
-            <div className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90">
+            <div className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
               {ex.description}
             </div>
           )}

@@ -1,6 +1,6 @@
 /**
- * MEH-3703 — the weekly surprise-bag routine on the dashboard: the strip
- * under the counters («לדלג על מחר») and the settings page.
+ * MEH-3703 — the weekly surprise-bag routine on the dashboard: the «מחר»
+ * card («לדלג על מחר») and the settings page.
  *
  * Copy is read from the real messages/he.json (renderHe). Dates are built
  * from a fixed Thursday passed as `today`, so nothing reads the runner's clock.
@@ -38,8 +38,10 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: (...a) => post(...a), delete: (...a) => del(...a) },
 }));
 
-const { default: Strip, tomorrowRows, tomorrowOf } = await import("@/components/dashboard/RescueScheduleStrip");
-const { default: Form, upcomingDays } = await import("@/components/dashboard/RescueScheduleForm");
+const { StripFor, tomorrowFrom } = await import("./helpers/rescue-strip");
+const { tomorrowOf } = await import("@/lib/rescue-day");
+const { default: Form } = await import("@/components/dashboard/RescueScheduleForm");
+const { upcomingDays } = await import("@/lib/rescue-routine");
 
 // Thursday 10/12/2026. Tomorrow is Friday (bit 32).
 const THU = "2026-12-10";
@@ -96,46 +98,50 @@ describe("which points the strip shows", () => {
       row({ producer_location_id: "unapproved", publishing: false }),
       row({ producer_location_id: "cancelled", closed_days: [FRI] }),
     ];
-    expect(tomorrowRows(rows, THU).map((r) => r.producer_location_id)).toEqual(["fri"]);
+    expect(tomorrowFrom(rows, THU).points.map((p) => p.id)).toEqual(["fri"]);
   });
 
   it("keeps a skipped tomorrow, marked, so the skip can be taken back", () => {
-    const [shown] = tomorrowRows([row({}, { skip_dates: [FRI] })], THU);
+    const [shown] = tomorrowFrom([row({}, { skip_dates: [FRI] })], THU).points;
     expect(shown.skipped).toBe(true);
   });
 });
 
 describe("the strip", () => {
-  it("renders nothing when no point publishes tomorrow (0 points)", async () => {
-    get.mockResolvedValue({ data: [row({}, { weekdays: 16 })] });
-    const { container } = render(<Strip today={THU} onChanged={() => {}} />);
-    await waitFor(() => expect(get).toHaveBeenCalled());
+  it("renders nothing when no point publishes tomorrow (0 points)", () => {
+    const rows = [row({}, { weekdays: 16 })];
+    const { container } = render(<StripFor rows={rows} today={THU} />);
     expect(container.querySelector("[data-testid='rescue-schedule-strip']")).toBeNull();
   });
 
   it("one point: tomorrow's bag in one line, without the place", async () => {
-    get.mockResolvedValue({ data: [row()] });
-    render(<Strip today={THU} onChanged={() => {}} />);
+    const rows = [row()];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("בלוח של מחר: 4 סלים ב-15\u00A0₪");
     expect(line.textContent).not.toContain("הסניף בכרמל");
     // The window is isolated left-to-right (LRI … PDI), or inside the Hebrew
     // line it reads backwards, «20:00–18:00» (screenshot, 25/11).
     expect(line.textContent).toContain("\u206618:00–20:00\u2069");
-    expect(screen.getByTestId("rescue-schedule-edit-link").getAttribute("href")).toBe("/producer/dashboard/rescue/schedule");
   });
 
-  it("many points: each line names its place", async () => {
-    get.mockResolvedValue({ data: [row(), row({ producer_location_id: L2, label: "הדוכן בשוק" })] });
-    render(<Strip today={THU} onChanged={() => {}} />);
-    const lines = await screen.findAllByTestId("rescue-schedule-line");
-    expect(lines.map((l) => l.textContent.split(",")[0])).toEqual(["הסניף בכרמל", "הדוכן בשוק"]);
+  it("many points: one summary, and each place behind «לפי נקודה» (closed, then open)", () => {
+    const rows = [row(), row({ producer_location_id: L2, label: "הדוכן בשוק" }, { qty: 2 })];
+    render(<StripFor rows={rows} today={THU} />);
+    expect(screen.getByTestId("rescue-tomorrow-summary").textContent).toBe("שתי נקודות · 6 סלים · אין עדיין הזמנות");
+    const byPoint = screen.getByTestId("rescue-tomorrow-by-point");
+    expect(byPoint.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("rescue-schedule-row")).toBeNull();
+    fireEvent.click(byPoint);
+    expect(byPoint.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByTestId("rescue-schedule-place").map((l) => l.textContent)).toEqual(["הסניף בכרמל", "הדוכן בשוק"]);
+    expect(screen.getAllByTestId("rescue-schedule-line")).toHaveLength(2);
   });
 
   it("skipping tomorrow is one call; the server cancels a bag already up", async () => {
-    get.mockResolvedValue({ data: [row()] });
+    const rows = [row()];
     const onChanged = vi.fn();
-    render(<Strip today={THU} onChanged={onChanged} />);
+    render(<StripFor rows={rows} today={THU} onChanged={onChanged} />);
     fireEvent.click(await screen.findByTestId("rescue-schedule-skip"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(put).toHaveBeenCalledTimes(1);
@@ -145,11 +151,11 @@ describe("the strip", () => {
   });
 
   it("asks first when tomorrow's bag has reservations (closed, then open, then yes)", async () => {
-    get.mockResolvedValue({ data: [row()] });
+    const rows = [row()];
     const reserved = { response: { status: 409, data: { detail: "יש הזמנות לסל של היום הזה" } } };
     put.mockRejectedValueOnce(reserved).mockRejectedValueOnce(reserved); // the server refuses until confirmed
     const onChanged = vi.fn();
-    render(<Strip today={THU} onChanged={onChanged} />);
+    render(<StripFor rows={rows} today={THU} onChanged={onChanged} />);
     expect(screen.queryByTestId("rescue-schedule-ask")).toBeNull();
     fireEvent.click(await screen.findByTestId("rescue-schedule-skip"));
     expect((await screen.findByTestId("rescue-schedule-ask")).textContent).toContain(s.skip_has_orders);
@@ -164,8 +170,8 @@ describe("the strip", () => {
   });
 
   it("a skipped tomorrow offers «לבטל את הדילוג», which removes the skip", async () => {
-    get.mockResolvedValue({ data: [row({}, { skip_dates: [FRI] })] });
-    render(<Strip today={THU} onChanged={() => {}} />);
+    const rows = [row({}, { skip_dates: [FRI] })];
+    render(<StripFor rows={rows} today={THU} />);
     expect((await screen.findByTestId("rescue-schedule-line")).textContent).toBe(s.strip_skipped);
     fireEvent.click(screen.getByTestId("rescue-schedule-unskip"));
     await waitFor(() => expect(del).toHaveBeenCalledWith(`/producers/me/rescue/locations/${L1}/schedule/skips/${FRI}`));
@@ -186,10 +192,10 @@ describe("the settings page", () => {
     expect((await screen.findByTestId("rescue-schedule-no-points")).textContent).toContain(s.no_points);
   });
 
-  it("a point without an exact address shows why, and no form", async () => {
+  it("only points without an exact address: the same sentence and link, and no form", async () => {
     get.mockResolvedValue({ data: [row({ exact: false, schedule: null })] });
     render(<Form today={THU} />);
-    expect((await screen.findByTestId("rescue-schedule-not-exact")).textContent).toBe(s.point_not_exact);
+    expect((await screen.findByTestId("rescue-schedule-no-points")).textContent).toContain(s.no_points);
     expect(screen.queryByTestId("rescue-schedule-save")).toBeNull();
   });
 
@@ -218,7 +224,8 @@ describe("the settings page", () => {
   it("the routine offers free cancel up to 12 hours before pickup and saves 720 minutes (MEH-4023)", async () => {
     get.mockResolvedValue({ data: [row()] });
     render(<Form today={THU} />);
-    const cancel = await screen.findByTestId("rescue-schedule-cancel");
+    fireEvent.click(await screen.findByTestId("rescue-schedule-more"));
+    const cancel = screen.getByTestId("rescue-schedule-cancel");
     expect([...cancel.querySelectorAll("option")].map((o) => Number(o.value))).toEqual([30, 60, 120, 180, 360, 720]);
     expect(cancel.querySelector('option[value="720"]').textContent).toBe("12 שעות לפני האיסוף");
     fireEvent.change(cancel, { target: { value: "720" } });
@@ -243,7 +250,8 @@ describe("the settings page", () => {
   it("the bag's worth: loaded in shekels, sent in agorot above the price, cleared at or below it", async () => {
     get.mockResolvedValue({ data: [row({}, { price_agorot: 1500, value_min_agorot: 4000 })] });
     render(<Form today={THU} />);
-    const worth = await screen.findByTestId("rescue-schedule-worth");
+    fireEvent.click(await screen.findByTestId("rescue-schedule-more"));
+    const worth = screen.getByTestId("rescue-schedule-worth");
     expect(worth.value).toBe("40");
     fireEvent.click(screen.getByTestId("rescue-schedule-save"));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
@@ -257,27 +265,31 @@ describe("the settings page", () => {
   it("no worth stored: the field is empty and the save sends none", async () => {
     get.mockResolvedValue({ data: [row({}, { value_min_agorot: null })] });
     render(<Form today={THU} />);
-    expect((await screen.findByTestId("rescue-schedule-worth")).value).toBe("");
+    fireEvent.click(await screen.findByTestId("rescue-schedule-more"));
+    expect(screen.getByTestId("rescue-schedule-worth").value).toBe("");
     fireEvent.click(screen.getByTestId("rescue-schedule-save"));
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(put.mock.calls[0][1]).toMatchObject({ value_min_agorot: null });
   });
 
-  it("many points: one form each; a day in the list toggles its skip", async () => {
-    get.mockResolvedValue({ data: [row({}, { weekdays: FRIDAY }), row({ producer_location_id: L2, label: "הדוכן בשוק", schedule: null })] });
+  it("a day in the list toggles its skip", async () => {
+    get.mockResolvedValue({ data: [row({}, { weekdays: FRIDAY })] });
     render(<Form today={THU} />);
-    expect(await screen.findAllByTestId("rescue-schedule-point")).toHaveLength(2);
+    fireEvent.click(await screen.findByTestId("rescue-schedule-upcoming-toggle"));
     const [first] = screen.getAllByTestId("rescue-schedule-upcoming-day");
     expect(first.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(first);
     await waitFor(() => expect(put).toHaveBeenCalledWith(`/producers/me/rescue/locations/${L1}/schedule/skips/2026-12-18`));
   });
 
-  it("a response of the wrong shape says the page could not load", async () => {
-    get.mockResolvedValue({ data: [{ producer_location_id: "not-a-uuid" }] });
+  it("a response of the wrong shape says the page could not load, and «נסו שוב» loads it again", async () => {
+    get.mockResolvedValueOnce({ data: [{ producer_location_id: "not-a-uuid" }] }).mockResolvedValue({ data: [row()] });
     render(<Form today={THU} />);
     expect(await screen.findByText(s.failed)).toBeTruthy();
-    expect(screen.queryByTestId("rescue-schedule-point")).toBeNull();
+    expect(screen.queryByTestId("rescue-schedule-save")).toBeNull();
+    fireEvent.click(screen.getByTestId("rescue-schedule-reload"));
+    expect(await screen.findByTestId("rescue-schedule-save")).toBeTruthy();
+    expect(screen.queryByText(s.failed)).toBeNull();
   });
 
   it("a server refusal is shown in Hebrew", async () => {

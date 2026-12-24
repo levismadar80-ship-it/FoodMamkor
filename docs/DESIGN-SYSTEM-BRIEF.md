@@ -92,7 +92,7 @@ These are the rules that prevent "AI slop." None are importable.
 ## 5 · DNA locks — never generate copy/UI that violates
 
 - Editorial choice, never bought; a marketplace is the goal, not today (ADR-047; neither word in copy) · money never
-  buys ranking, a badge or verification; commissions on bookings are allowed, so
+  buys a badge or verification, and no place is sold today (ADR-030 Amendment); commissions on bookings are allowed, so
   never write «בלי עמלות» (ADR-042) · manual approval per business · the license
   decides the מאומת badge, not entry (ADR-022).
 - Forbidden marketing premises: `שכנות מבשלות מהבית` /

@@ -5,6 +5,7 @@
  * reads from the wizard arrives as a prop of the same name. The form lives in
  * RegisterProducerClient.jsx.
  */
+import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
@@ -22,7 +23,9 @@ import { typedDir } from "@/lib/typed-dir";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ accountRequester, bounceShown, detailsAttempted, fieldErrors, form, fulfilment, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, requestFocus, runRequiredGate, set, setAndSave, setDetailsAttempted, setError, setStep, setStepError, t }) {
-  const existingPage = useIdentityMatch(form.phone, !!isUpgrade);
+  // Where the robot check draws its rare tick box (RegisterIdentityCheck).
+  const robotBoxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const existingPage = useIdentityMatch(form.phone, !!isUpgrade, robotBoxRef);
   const phoneTaken = !!existingPage && validateIsraeliPhone(form.phone);
   // MEH-2640: one question, one gate. MEH-4423: «דוכן בשוק» needs at least one
   // stand, and every row she started needs a name and a town (the server
@@ -308,7 +311,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                 inserted above the fields pushed every field below it, and
                 «הבא» itself, while she was using them. Here it pushes
                 nothing on the form. */}
-            <RegisterIdentityCheck match={existingPage} phone={form.phone} requester={accountRequester} />
+            <RegisterIdentityCheck hostRef={robotBoxRef} match={existingPage} phone={form.phone} requester={accountRequester} />
           </div>
   );
 }

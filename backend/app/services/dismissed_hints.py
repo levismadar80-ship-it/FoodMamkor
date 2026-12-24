@@ -8,8 +8,9 @@ Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
 (frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu and
-allergens rows only, never orders or reviews) and the topics the chat could not
-answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506).
+allergens rows only, never orders or reviews), the topics the chat could not
+answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), and the
+updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
 
 from __future__ import annotations
@@ -37,12 +38,17 @@ _ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
 # are written (FaqCard.jsx).
 TOPIC_HINTS: tuple[str, ...] = tuple(f"chat_topic:{key}" for key in TOPICS)
 
+# The home's «קבוצת העדכונים» row, hidden with «כבר הצטרפתי» (Sapir 23/12).
+# WhatsApp never tells the site who joined, so the owner says it herself.
+COMMUNITY_HINT = "community:joined"
+
 ALLOWED_HINTS: frozenset[str] = frozenset(
     [
         *(hint_key(q) for q in QUESTION_IDS),
         *CHECKLIST_HINTS,
         *ATTENTION_HINTS,
         *TOPIC_HINTS,
+        COMMUNITY_HINT,
     ]
 )
 

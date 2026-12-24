@@ -33,6 +33,10 @@ SOURCES = sorted(
 # file -> (number of NOT IN subqueries in it, why none can yield NULL).
 SUBQUERY_REASONS = {
     "app/services/rescue_digest.py": (1, "selects ProducerLocation.id, a primary key"),
+    "app/services/product_order_unreached_alert.py": (
+        1,
+        "selects ProductOrderNotification.order_id, a NOT NULL column",
+    ),
     "app/services/draft_twins.py": (1, "selects User.producer_id filtered isnot(None)"),
 }
 

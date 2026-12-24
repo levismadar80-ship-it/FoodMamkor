@@ -486,7 +486,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/user_phone_verify.py` | the send / confirm logic behind POST /users/me/verify-phone and /verify-phone/confirm, plus the two state changes the decision names: a phone change clears … |
 | `services/vacation_state.py` | Single source of truth for the AdminSetting-backed vacation mode state. Returns a 'tuple[bool, date \| None]' that both the admin-facing typed wrapper and the … |
 | `services/verification_status.py` | MEH-2520 — is a business's public verification signal still true today? |
-| `services/verify_session.py` | Build the reply of GET /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
+| `services/verify_session.py` | Build the reply of /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
 | `services/weekly_owner_summary.py` | Once a week, each live business owner gets a short email with the last 7 days of her page: views, WhatsApp clicks, other contact clicks and new saves to … |
 | `services/whatsapp.py` | WhatsApp Cloud API client (MEH-508). |
 | `services/whatsapp_template_bodies.py` | The exact body text of each WhatsApp template as submitted to Meta, one entry per template name. … |
@@ -612,7 +612,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy-pickup.js` | The group buy's pickup window as one line — «יום שישי, 5 בדצמבר, 09:00–13:00», or two dates when it spans days (MEH-3597). … |
 | `group-buy-progress.js` | MEH-2540: progress toward the group price, for the list card and the page. |
 | `group-buy-transitions.js` | MEH-2868 — which status a group buy may move to, from each status, as the server enforces it. … |
-| `guest-to-login-inline.js` | Send a visitor with no stored session from a signed-in-only page to /login before the page's JavaScript loads, instead of after it hydrates and the auth check … |
 | `guide-blocks.js` | MEH-3623: the three business guides each carried the same buildBlocks(): turn a page's block outline into the translated blocks GuideArticle renders. … |
 | `guide-dashboard-links.js` | Where each business guide points into the dashboard (a screenshot of the place + a link to it), and which 2–3 guides close it under «מדריכים נוספים». |
 | `guide-metadata.js` | MEH-3590: one generateMetadata for the three business guides — they were three copies, and the share image had to be added to each by hand. |
@@ -1211,7 +1210,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/LinkEverywhere.jsx` | MEH-3331 — «קישור אחד לכל מקום»: the places a business puts its page link once (Instagram bio, Facebook page button, Google profile, WhatsApp Business … |
 | `producer/MonthValueLine.jsx` | One line on the dashboard home: what the business got through the site this month, as bookings and their value (MEH-3194 point 1 — the value is shown before … |
 | `producer/NewToolPill.jsx` | The «חדש» pill on a «כלים» tile (or an «עריכה» hub tile, MEH-3723) whose tool arrived in a release of the last 14 days (MEH-3200 part 2, copy approved 14/11). … |
-| `producer/OrdersIntroCard.jsx` | «חדש: הזמנות מראש מהעמוד שלכם» — tells a business that on-site ordering exists and takes it to the «הזמנות» tab. … |
+| `producer/OrdersIntroCard.jsx` | «חדש: הזמנות מראש מהאתר שלכם» — tells a business that on-site ordering exists and takes it to the «הזמנות» tab. … |
 | `producer/OwnerAttentionCard.jsx` | «מה ממתין לטיפול» — the top of the dashboard home lists what is waiting for the owner right now, each row one tap from the tool that handles it (MEH-3108; … |
 | `producer/OwnerGuidesCard.jsx` | The «מדריכים» group on the dashboard's tools tab: one row per business guide, with its reading time. … |
 | `producer/OwnerWelcomeCard.jsx` | A one-time «ברוכים הבאים למהמקור» note from the founder (Sapir, MEH-3323) at the top of the dashboard home for a new business (≤ 30 days old), closed … |
@@ -1468,7 +1467,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producers/holiday/[holidaySlug]/HolidayOffers.jsx` | «לקראת {name}» on a holiday page: events and group buys dated around the holiday (lib/holiday-offers.js picks them). … |
 | `[locale]/recommend/OwnBusinessRequestClient.jsx` | The form a business owner uses to ask for a sample page of her own business (/recommend?mine=1, linked from the /join draft card). … |
 | `[locale]/recommend/RecommendClient.jsx` | The public form a visitor uses to recommend a business that is not on Mehamakor yet. … |
-| `[locale]/recommend/RecommendFormParts.jsx` | The pieces the two /recommend forms share (the community recommendation and the business's own «הכינו לי עמוד» request): the page title, the honeypot field … |
+| `[locale]/recommend/RecommendFormParts.jsx` | The pieces the two /recommend forms share (the community recommendation and the business's own «הכינו לי אתר» request): the page title, the honeypot field … |
 | `[locale]/register/RegisterClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/RegisterProducerClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/registerProducerShared.js` | Constants and pure helpers of the business registration wizard. MEH-3294: moved verbatim out of RegisterProducerClient.jsx so the wizard and its step files … |

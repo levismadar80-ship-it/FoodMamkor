@@ -53,9 +53,6 @@ from sqlalchemy.orm import Session
 
 from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
-    create_access_token,
-    generate_fingerprint,
-    hash_fingerprint,
     require_verified_email,
 )
 from app.constants import TERMS_VERSION
@@ -67,7 +64,7 @@ from app.services.admin_producer_emails import (  # moved out of routers.admin (
     _producer_approved_html,
 )
 from app.services.account_guards import is_super_admin
-from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
+from app.routers.auth import issue_session
 from app.routers.producer_owner_invite import (
     _ALREADY_OWNED,
     _LINK_INVALID,
@@ -260,7 +257,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     locked.token_version = (locked.token_version or 0) + 1  # type: ignore[assignment]
     locked.terms_accepted_at = now  # type: ignore[assignment]
     locked.terms_version = TERMS_VERSION  # type: ignore[assignment]
-    u_id, u_email, u_version = locked.id, locked.email, locked.token_version
+    u_id, u_email = locked.id, locked.email
     db.commit()
     # MEH-3258: she now owns a business — her reviews on it and on businesses
     # sharing its categories leave the stored rating (post-commit, fail-open).
@@ -295,13 +292,4 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         )
 
     db.refresh(locked)
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, locked)
-    _set_fingerprint_cookie(response, fp)
-    return Token(
-        access_token=create_access_token(
-            u_id,  # type: ignore[arg-type]
-            u_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        )
-    )
+    return Token(access_token=issue_session(response, locked))

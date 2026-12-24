@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import LanguageToggle from "@/components/LanguageToggle";
+import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 
 // LanguageToggle reads next-intl (useLocale/useTranslations) + the next-intl
 // -aware router/pathname from "@/i18n/navigation". Mock both — this suite
@@ -57,6 +57,11 @@ describe("LanguageToggle", () => {
     expect(btn).toContainElement(label);
     // Globe leads, the affordance label follows.
     expect(globe.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("a menu row is named by the words it shows (WCAG 2.5.3)", () => {
+    render(<LanguageToggle variant="bare"><LanguageNames /></LanguageToggle>);
+    expect(screen.getByRole("button", { name: "עברית / English" })).toBe(screen.getByTestId("language-toggle"));
   });
 
   it('variant="text" on /he: the word English, in English, and no Globe', () => {

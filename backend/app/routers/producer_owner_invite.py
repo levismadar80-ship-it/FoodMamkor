@@ -19,8 +19,7 @@ Does NOT: create a `users` row at invite time (closed decision 2 — that is wha
           touch the `/claim` flow for DRAFT businesses (routers/producer_claim.py
           — a different precondition and a different mechanism; see below).
 Related:  backend/app/routers/producer_claim.py (the DRAFT sibling) ·
-          backend/app/routers/auth.py `_set_refresh_cookie` /
-          `_set_fingerprint_cookie` / `reset_password` (the session and the
+          backend/app/routers/auth.py `issue_session` / `reset_password` (the session and the
           password policy this reuses) ·
           backend/app/services/auth_emails.py `send_owner_invite_email` ·
           backend/app/services/onboarding_followup.py (reads
@@ -83,9 +82,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
-    create_access_token,
-    generate_fingerprint,
-    hash_fingerprint,
+    end_presented_session,
     hash_password,
     require_admin,
 )
@@ -102,7 +99,7 @@ from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
 )
-from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
+from app.routers.auth import issue_session
 from app.schemas.schemas import (
     OwnerInviteAccept,
     OwnerInviteEmailCodeRequest,
@@ -903,7 +900,7 @@ async def accept_owner_invite(
     # before its own existence lookup too (auth.py), for the neighbouring
     # reason that the two branches must take the same time.
     pwd_hash = await asyncio.to_thread(hash_password, body.password)
-    return await run_db_worker_for_session(
+    token = await run_db_worker_for_session(
         db,
         _claim_and_create,
         db,
@@ -911,6 +908,9 @@ async def accept_owner_invite(
         (producer, farmer_stamp, invited_name, pwd_hash),
         (response, background_tasks),
     )
+    # MEH-4467: the reply carries a new session; the one she came with ends.
+    await run_db_worker_for_session(db, end_presented_session, request, db)
+    return token
 
 
 def _checks_before_password(
@@ -1099,16 +1099,7 @@ def _claim_and_create(
 
     # The same session login issues, so she lands in the dashboard signed in
     # rather than at a login form she has no muscle memory for.
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
-    return Token(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        )
-    )
+    return Token(access_token=issue_session(response, user))
 
 
 @public_router.get("/{token}", response_model=OwnerInvitePublicOut)

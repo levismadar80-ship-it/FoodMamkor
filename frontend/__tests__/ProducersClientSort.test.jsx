@@ -4,11 +4,11 @@ import ProducersClient from "@/components/ProducersClient";
 import { setUserLocation, clearUserLocation } from "@/lib/user-location";
 
 // MEH-1483: /producers backend-driven sort select (?sort=). Pins:
-//  (1) the select renders near the counter, default "newest";
+//  (1) the select renders near the counter, default "daily";
 //  (2) picking "rating" writes ?sort=rating to the URL AND threads sort into the
 //      refetch (the [sortOrder] effect fetches sorted page 1);
 //  (3) a ?sort=rating deep-link hydrates the select + fetches sorted;
-//  (4) the default (newest) never sends a sort param — byte-identical to today.
+//  (4) the default (daily) never sends a sort param — byte-identical to today.
 
 let params = {}; // drives useSearchParams().get / getAll
 
@@ -86,7 +86,7 @@ vi.mock("@/components/CategoryIcons", () => {
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 // MEH-2233: forwards imagePriority so the first-screen set is observable.
 vi.mock("@/components/ProducerCard", () => ({
-  default: ({ imagePriority }) => <div data-testid="card" data-priority={imagePriority ?? "lazy"} />,
+  default: ({ producer, imagePriority }) => <div data-testid="card" data-id={producer.id} data-priority={imagePriority ?? "lazy"} />,
 }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
@@ -187,19 +187,43 @@ vi.mock("@/lib/toast", () => ({
 afterEach(() => clearUserLocation());
 
 describe("ProducersClient sort select (MEH-1483)", () => {
-  it("renders the sort select defaulting to newest — distance enabled even without a fix", () => {
+  it("renders the sort select defaulting to the daily order — distance enabled even without a fix", () => {
     render(<ProducersClient {...PROPS} />);
     const select = screen.getByTestId("producers-sort");
-    expect(select).toHaveValue("newest");
-    // MEH-2294: newest · rating · distance. MEH-2616: distance is a trigger,
+    expect(select).toHaveValue("daily");
+    // MEH-2294: daily · newest · rating · distance. MEH-2616: distance is a trigger,
     // never a grey option (the /map decision, MEH-2014).
-    expect(select.querySelectorAll("option")).toHaveLength(3);
+    expect(select.querySelectorAll("option")).toHaveLength(4);
     expect(screen.getByTestId("producers-sort-distance")).not.toBeDisabled();
   });
 
-  it("default (newest) mount never sends a sort param to /producers", () => {
+  it("default (daily) mount never sends a sort param to /producers", () => {
     render(<ProducersClient {...PROPS} />);
     expect(sortCalls()).toHaveLength(0);
+  });
+
+  it("picking newest asks the API for it: the default is the daily order, not created_at", async () => {
+    render(<ProducersClient {...PROPS} />);
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    expect(window.location.search).toContain("sort=newest");
+    await waitFor(() => expect(sortCalls().some(([, cfg]) => cfg.params.sort === "newest")).toBe(true));
+  });
+
+  it("page 1 drawn yesterday: today's order repeats some and skips one, and every business shows once", async () => {
+    const rows = (from, to) => Array.from({ length: to - from }, (_, i) => ({ id: `d${from + i}`, name: `עסק ${from + i}`, categories: [] }));
+    // Today: d30 moved up to page 1 and d3 down to page 2.
+    const today = { 0: [...rows(0, 3), ...rows(30, 31), ...rows(4, 24)], 24: [...rows(3, 4), ...rows(24, 30)] };
+    apiGet.mockImplementation((_, cfg) =>
+      Promise.resolve({ data: today[cfg?.params?.offset ?? 0] ?? [], headers: { "x-total-count": "31" } }),
+    );
+    render(<ProducersClient {...PROPS} initialItems={rows(0, 24)} totalPages={2} initialTotal={31} />);
+    const shown = () => screen.getAllByTestId("card").map((c) => c.dataset.id);
+    for (const want of [30, 31]) {
+      await waitFor(() => expect(ioCallback).not.toBeNull());
+      act(() => ioCallback([{ isIntersecting: true }]));
+      await waitFor(() => expect(shown()).toHaveLength(want));
+    }
+    expect(new Set(shown()).size).toBe(31);
   });
 
   it("picking rating syncs ?sort=rating to the URL and refetches with sort=rating", async () => {
@@ -213,9 +237,9 @@ describe("ProducersClient sort select (MEH-1483)", () => {
     });
   });
 
-  // MEH-4467 pin: the reset moved from an effect into render. Back to newest
+  // MEH-4467 pin: the reset moved from an effect into render. Back to daily
   // still shows the server page again, with no fetch for it.
-  it("rating then newest: the sorted page is replaced by the server page, no refetch", async () => {
+  it("rating then daily: the sorted page is replaced by the server page, no refetch", async () => {
     const ratingItems = [{ id: "r1", categories: [] }, { id: "r2", categories: [] }, { id: "r3", categories: [] }];
     apiGet.mockImplementation((url, cfg) =>
       Promise.resolve(
@@ -229,7 +253,7 @@ describe("ProducersClient sort select (MEH-1483)", () => {
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
     await waitFor(() => expect(screen.getAllByTestId("card")).toHaveLength(3));
     const callsBefore = apiGet.mock.calls.length;
-    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "daily" } });
     expect(screen.getAllByTestId("card")).toHaveLength(1);
     expect(apiGet.mock.calls.slice(callsBefore).filter(([url]) => url === "/producers")).toHaveLength(0);
   });
@@ -304,21 +328,21 @@ describe("ProducersClient distance sort (MEH-2294)", () => {
     render(<ProducersClient {...PROPS} />);
     // No origin → effective order is the default, and the backend is never
     // asked for a distance sort it would 422.
-    expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
+    expect(screen.getByTestId("producers-sort")).toHaveValue("daily");
     expect(sortCalls()).toHaveLength(0);
     act(() => setUserLocation(LAT, LNG));
     await waitFor(() => expect(distanceCalls().length).toBeGreaterThan(0));
     expect(screen.getByTestId("producers-sort")).toHaveValue("distance");
   });
 
-  it("below the rating threshold the control stays: newest + distance, with or without a fix", () => {
+  it("below the rating threshold the control stays: daily + newest + distance, with or without a fix", () => {
     const { unmount } = render(<ProducersClient {...PROPS} ratingSortEnabled={false} />);
     const opts = () => [...screen.getByTestId("producers-sort").querySelectorAll("option")].map((o) => o.value);
-    expect(opts()).toEqual(["newest", "distance"]);
+    expect(opts()).toEqual(["daily", "newest", "distance"]);
     unmount();
     setUserLocation(LAT, LNG);
     render(<ProducersClient {...PROPS} ratingSortEnabled={false} />);
-    expect(opts()).toEqual(["newest", "distance"]);
+    expect(opts()).toEqual(["daily", "newest", "distance"]);
     // Default stays byte-identical: no sort param on mount even with a fix.
     expect(sortCalls()).toHaveLength(0);
   });
@@ -368,7 +392,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
     await waitFor(() => expect(toastInfo).toHaveBeenCalledWith("map.client.errors.permission_denied"));
-    expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
+    expect(screen.getByTestId("producers-sort")).toHaveValue("daily");
     expect(sortCalls()).toHaveLength(0);
   });
 
@@ -381,7 +405,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
     await waitFor(() => expect(toastInfo).toHaveBeenCalledWith(key));
-    expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
+    expect(screen.getByTestId("producers-sort")).toHaveValue("daily");
   });
 
   it("no geolocation API: error toast, no request", () => {
@@ -435,7 +459,7 @@ describe("ProducersClient distance as a location trigger (MEH-2616)", () => {
       expect(screen.getByTestId("producers-sort")).toBeDisabled();
       act(() => vi.advanceTimersByTime(15000));
       expect(screen.getByTestId("producers-sort")).not.toBeDisabled();
-      expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
+      expect(screen.getByTestId("producers-sort")).toHaveValue("daily");
     } finally {
       vi.useRealTimers();
     }

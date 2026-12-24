@@ -32,10 +32,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   setFavoritedLocal: vi.fn(),
 }));
 
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 const toastSpy = vi.fn();
 // MEH-685: showToast gained semantic methods. AuthProvider now calls

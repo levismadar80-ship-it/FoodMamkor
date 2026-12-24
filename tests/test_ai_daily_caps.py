@@ -455,10 +455,13 @@ def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
     )
 
 
-def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch):
+def test_validate_over_the_ceiling_answers_without_the_model(client, db, monkeypatch):
     """Behaviour, not shape: with the day's ceiling spent, the pre-check
     returns the no-hint answer and never reaches the model."""
     import app.routers.experiences as experiences_router
+    from tests.conftest import auth_header, make_user
+
+    headers = auth_header(make_user(db, email="host@example.com"))
 
     calls: list[object] = []
     monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: False)
@@ -467,11 +470,11 @@ def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch
         "validate_experience",
         lambda *a, **k: calls.append(a) or {"status": "FLAGGED"},
     )
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
     assert res.status_code == 200
     assert res.json()["status"] == "APPROVED"
     assert calls == []
     # Control: under the ceiling the model's verdict comes through.
     monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: True)
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
     assert res.json()["status"] == "FLAGGED" and len(calls) == 1

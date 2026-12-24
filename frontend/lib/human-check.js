@@ -4,7 +4,8 @@
  * Purpose:  The hidden robot check of the public forms (Cloudflare Turnstile):
  *           gets a one-time token when a person presses send, as the extra
  *           argument the form passes to `api.post`.
- * Touches:  loads challenges.cloudflare.com's script, on the first send only.
+ * Touches:  loads challenges.cloudflare.com's script, on the first send only
+ *           (in the business sign-up, once a phone is typed: the duplicate check).
  *           Never on page load: the newsletter form is in every page's footer.
  * Does NOT: decide anything. The server does; with no token it refuses, in
  *           Hebrew, and the form shows that line · run without
@@ -17,7 +18,7 @@
 import { env } from "@/lib/env.client";
 import { detailToMessage } from "@/lib/errors";
 
-/** @typedef {"order_phone_code" | "contact" | "newsletter" | "business_suggestion"} HumanForm */
+/** @typedef {"order_phone_code" | "contact" | "newsletter" | "business_suggestion" | "signup" | "business_signup" | "forgot_password" | "registration" | "category_request" | "delivery_waitlist" | "report" | "request_photo" | "signup_import" | "identity_check" | "access_request" | "pricing_fill" | "chat"} HumanForm */
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const HEADER = "X-Human-Check";

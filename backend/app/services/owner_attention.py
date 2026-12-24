@@ -13,11 +13,12 @@ Related:  backend/app/routers/producer_me.py `dashboard` (the only caller) ·
           frontend/components/producer/OwnerAttentionCard.jsx.
 History:  MEH-3108 (creation); MEH-3430 (product count for the menu row);
           MEH-3445 (products with no allergen declaration); MEH-3767 (live
-          rescue bags — the home's rescue card became this row).
+          rescue bags — the home's rescue card became this row); MEH-3180 (the
+          billing notice under way).
 """
 
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -35,6 +36,7 @@ from app.models import (
     RescueOffer,
 )
 from app.models.models import GroupBuy
+from app.services import billing_track
 from app.utils.clock import utc_now
 from app.services.review_conflicts import conflict_free  # MEH-3258
 
@@ -50,6 +52,12 @@ class SignupItem(TypedDict):
     count: int
 
 
+class BillingNoticeItem(TypedDict):
+    choose_until: date
+    # False = nothing is asked of her: a launch joiner, or she already chose.
+    waiting: bool
+
+
 class OwnerAttention(TypedDict):
     unreplied_reviews: int
     new_signups: list[SignupItem]
@@ -58,6 +66,7 @@ class OwnerAttention(TypedDict):
     products: int  # MEH-3430: 0 → the «העלו תפריט» row
     products_no_allergens: int  # MEH-3445: > 0 → the «לסימון» row
     live_rescue_offers: int  # MEH-3767: > 0 → the rescue-bags row
+    billing_notice: BillingNoticeItem | None  # MEH-3180: a notice runs
 
 
 def _unreplied_reviews(db: Session, producer_id: UUID) -> int:
@@ -185,6 +194,20 @@ def _live_rescue_offers(db: Session, producer_id: UUID) -> int:
     return int(n or 0)
 
 
+def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
+    # MEH-3180: the written notice of terms §11 is under way. The row links to
+    # the screen where the track is chosen.
+    notice: Any = billing_track.open_notice(db, producer_id)
+    if notice is None:
+        return None
+    producer: Any = db.get(Producer, producer_id)
+    waiting = (
+        billing_track.must_choose(notice.kind, producer)
+        and billing_track.chosen_for(db, notice) is None
+    )
+    return {"choose_until": notice.ends_on, "waiting": waiting}
+
+
 def owner_attention(
     db: Session, producer_id: UUID, host_user_id: Any
 ) -> OwnerAttention:
@@ -208,6 +231,7 @@ def owner_attention(
             "products": -1,
             "products_no_allergens": 0,
             "live_rescue_offers": 0,
+            "billing_notice": None,
         }
 
 
@@ -220,4 +244,5 @@ def _counts(db: Session, producer_id: UUID, host_user_id: Any) -> OwnerAttention
         "products": _products(db, producer_id),
         "products_no_allergens": _products_no_allergens(db, producer_id),
         "live_rescue_offers": _live_rescue_offers(db, producer_id),
+        "billing_notice": _billing_notice(db, producer_id),
     }

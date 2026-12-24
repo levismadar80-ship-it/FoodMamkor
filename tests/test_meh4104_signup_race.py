@@ -76,7 +76,7 @@ def _assert_lost_race_reply(resp, caplog):
     assert resp.status_code == 200, resp.text
     assert resp.json() == {"detail": _REGISTER_ACK_DETAIL}
     # MEH-328/MEH-3087: same cookie as every other signup reply.
-    assert "signup_marker=" in resp.headers.get("set-cookie", "")
+    assert "__Secure-SignupMarker=" in resp.headers.get("set-cookie", "")
 
 
 def _users(db):

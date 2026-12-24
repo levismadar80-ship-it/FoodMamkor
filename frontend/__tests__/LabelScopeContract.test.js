@@ -410,7 +410,6 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(new Set()),
   isFavorited: () => false,

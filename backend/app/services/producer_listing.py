@@ -20,6 +20,7 @@ the badge / favorites attachment all preserved.
 # because pyproject.toml is protected by MEH-442 protect-lint-config hook.
 
 from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 from typing import Any
 
@@ -43,12 +44,12 @@ from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
+    sort_order,
     card_products,
     attach_badge_fields,
     attach_favorites_counts,
     attach_rescue_today,
     haversine_min_km,
-    weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
@@ -317,6 +318,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     sort_origin: tuple[float, float] | None = None,
     near_city: str | None = None,
     first: tuple[Any, ...] = (),
+    as_of: datetime | None = None,
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """Initial q + count_q.
 
@@ -428,24 +430,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     # MEH-1829: non-None only on the distance sort — doubles as the "select
     # the distance too" switch below.
     distance_expr = None
-    if sort == "rating":
-        # MEH-1483: rated first, NULL/unreviewed last, tiebreak reviews_count
-        # DESC, then created_at DESC. The `unrated` key is a boolean order key
-        # (FALSE < TRUE → rated first) — the portable nulls-last idiom this
-        # codebase already uses instead of .nullslast() (see search.py:85-87).
-        # MEH-2617: the primary key is the Bayesian average, not the raw mean,
-        # so one 5.0 review no longer outranks a 4.8 from twelve.
-        unrated = or_(
-            Producer.avg_rating.is_(None),
-            func.coalesce(Producer.reviews_count, 0) < 1,
-        )
-        order = (
-            unrated,
-            weighted_rating_expr().desc(),
-            Producer.reviews_count.desc(),
-            Producer.created_at.desc(),
-        )
-    elif sort == "distance" and sort_origin is not None:
+    if sort == "distance" and sort_origin is not None:
         # MEH-1829: nearest-location distance ASC, NULLs LAST. Same
         # `haversine_min_km` expression the geo path uses (one formula — the
         # MEH-271 Smell #1 rule), minus its `<= radius_km` filter: a producer
@@ -455,20 +440,20 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
         # ties so two co-located businesses order deterministically.
         origin_lat, origin_lng = sort_origin
         distance_expr = haversine_min_km(origin_lat, origin_lng)
-        order = (  # type: ignore[assignment]
+        order: tuple[Any, ...] = (
             distance_expr.is_(None),
             distance_expr.asc(),
             Producer.created_at.desc(),
         )
     else:
-        order = (Producer.created_at.desc(),)  # type: ignore[assignment]
+        order = sort_order(sort, as_of)
     if near_city:
         # FALSE < TRUE, so "not located" sorts after "located" — the same
         # boolean-key idiom as the rating and distance branches above.
         # coalesce: a NULL Producer.city makes the condition NULL, not FALSE,
         # and Postgres sorts NULL last — which split the deliverers' group.
         located = func.coalesce(_located_in_city_condition(near_city), False)
-        order = (~located, *order)  # type: ignore[assignment]
+        order = (~located, *order)
     # MEH-2787: a unique, always-LAST tiebreaker, appended once rather than
     # written into each branch above — that is what makes it reach all four
     # (default created_at, rating, distance, near_city) AND stay last, which a
@@ -1220,6 +1205,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             sort_origin=sort_origin,
             near_city=(filters.get("near_city") or "").strip() or None,
             first=days.first,
+            as_of=filters.get("created_before"),
         )
         q, count_q = _apply_scalar_filters(q, count_q, **filters)
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.

@@ -44,7 +44,7 @@ COVERED: dict[str, str] = {
     "delivery_checker": "«יש משלוח אליי?»",
     "waitlist": "אפשר להצטרף לרשימת המתנה ולקבל מייל",
     "save_share": "**איך שומרים בית עסק ומקבלים עדכונים?**",
-    "follower_updates": "שם אפשר גם לבחור לקבל עדכונים",
+    "follower_updates": "אפשר גם לבחור שם לקבל עדכונים",
     "reviews_contacted": "**מי יכול לכתוב ביקורת?**",
     "verified_badge": "«מאומת» אומר שמישהי מהצוות בדקה",
     "kashrut_verified": "«כשרות מאומתת» אומר",

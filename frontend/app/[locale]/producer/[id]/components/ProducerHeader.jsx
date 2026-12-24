@@ -40,6 +40,7 @@ import SERVER from "@/lib/server-constants.json";
 import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -363,7 +364,7 @@ export default function ProducerHeader({
           until MEH-2562 added the third action, «קבלת עדכונים»). */}
       <div className="flex items-center flex-wrap gap-2 lg:pe-72">
         {hasImages && (
-          <PageTitle kind="page" className="me-3">
+          <PageTitle kind="page" className="me-3" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
@@ -376,7 +377,7 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`}>
+        <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
           {producer.short_description}
         </p>
       )}

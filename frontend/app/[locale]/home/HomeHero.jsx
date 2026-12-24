@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -80,6 +80,27 @@ export const HERO_END_ID = "home-hero-end";
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
+
+/**
+ * MEH-4467: until the page knows whether it offers a city, the place button may
+ * already read «חיפה?» (globals.css), so a tap waits and then does what it said.
+ * @param {{ city: string | null, ready: boolean, onPick: (city: string) => void } | undefined} offer
+ * @param {string | null | undefined} label the place already chosen, if any
+ * @param {() => void} pickPlace opens the place dialog
+ */
+function usePlaceTap(offer, label, pickPlace) {
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current || !offer?.ready) return;
+    asked.current = false;
+    if (offer.city && !label) offer.onPick(offer.city);
+    else pickPlace();
+  });
+  return () => {
+    if (offer && !offer.ready) asked.current = true;
+    else pickPlace();
+  };
+}
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -179,17 +200,21 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const toolbar = useDiscoveryToolbarState("/");
+  const pickPlace = () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"));
+  const offer = discoveryEntry?.savedCity;
+  // From home's own state, not the toolbar's copy, which is registered later.
+  const locationLabel = discoveryEntry
+    ? cityLabel(discoveryEntry.city) || (discoveryEntry.near ? t("home.location.near_me") : null)
+    : toolbar?.locationLabel;
+  const onLocation = usePlaceTap(offer, locationLabel, pickPlace);
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
-    // From home's own state, not the toolbar's copy, which is registered later.
-    locationLabel: discoveryEntry
-      ? cityLabel(discoveryEntry.city) || (discoveryEntry.near ? t("home.location.near_me") : null)
-      : toolbar?.locationLabel,
+    locationLabel,
     locationAriaName: t("home.location.fulfillment_and_area"),
-    onLocation: () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/")),
+    onLocation,
     onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
-    savedCity: discoveryEntry?.savedCity,
+    savedCity: offer,
     toolbar, reserveFilter: true, className: "shadow-sm",
   };
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
@@ -197,15 +222,23 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   // Where the search bar docks: the scroll offset at which its slot (28px
   // above the photo's lower edge) reaches the top. Only the band behind the
   // docked bar reads it, so a first paint without it moves nothing.
+  const dockObserver = useRef(/** @type {ResizeObserver | null} */ (null));
+  // Written after the paint, so coming back to home does not wait for it: a
+  // change on <html> restyles every element.
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero || typeof ResizeObserver === "undefined") return undefined;
+    if (!hero || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
     const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
-    const observer = new ResizeObserver(set);
-    observer.observe(hero);
+    dockObserver.current = new ResizeObserver(set);
+    dockObserver.current.observe(hero);
     set();
-    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
+  }, []);
+  // Removed together with the photo, in a layout effect: later, it made the tap
+  // that opened a business page wait for that restyle once more.
+  useLayoutEffect(() => () => {
+    dockObserver.current?.disconnect();
+    document.documentElement.style.removeProperty("--home-dock");
   }, []);
 
   return (
@@ -298,6 +331,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       // Sapir 15/12: it opens half over the photo's lower edge (Booking,
       // Expedia), a floating card; the page band behind it appears only once
       // it has docked (globals.css «home search band», scroll-driven).
+      data-top-bar="always"
       className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
       {/* Sapir 22/12: the cart sits at the row's end, after the bar, as the
           header has it on every other page; on home the header row is hidden
@@ -326,6 +360,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         width is that column: at most 34rem, and the row minus its padding, two
         gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
     <div data-home-search-entry-desktop
+      data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
       <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
         <DiscoverySearchBar wide {...bar}

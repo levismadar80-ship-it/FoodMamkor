@@ -19,7 +19,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -29,7 +29,7 @@ from app.utils.clock import utc_now
 # ============================================================
 
 
-class ProducerPageView(Base):
+class ProducerPageView(UpdatedAt, Base):
     """Raw row per GET /producers/{id} hit (minus bot user-agents).
 
     The row is the source of truth for:
@@ -87,7 +87,7 @@ class ProducerPageView(Base):
     created_at = Column(UtcDateTime, default=utc_now, nullable=False, index=True)
 
 
-class ProducerWhatsAppClick(Base):
+class ProducerWhatsAppClick(CreatedAt, UpdatedAt, Base):
     """Raw row per click on a WhatsApp CTA on a producer detail page.
 
     Distinct from `HomeProductWhatsAppClick` — that table tracks clicks on
@@ -125,7 +125,7 @@ class ProducerWhatsAppClick(Base):
     city = Column(String(60), nullable=True)
 
 
-class ProducerAnalyticsDaily(Base):
+class ProducerAnalyticsDaily(CreatedAt, UpdatedAt, Base):
     """MEH-2079 chunk A: the anonymous daily roll-up that lets the raw
     analytics tables be pruned without the owner's dashboard losing history.
 
@@ -211,7 +211,7 @@ class ProducerAnalyticsDaily(Base):
     )
 
 
-class ContactClick(Base):
+class ContactClick(CreatedAt, UpdatedAt, Base):
     """MEH-82: one row per click on a non-WhatsApp contact method (phone/instagram/website/email).
 
     Tracked via POST /producers/{id}/contact-click so the producer dashboard
@@ -245,7 +245,7 @@ class ContactClick(Base):
     )
 
 
-class AgentUsageDaily(Base):
+class AgentUsageDaily(CreatedAt, UpdatedAt, Base):
     """How often AI assistants call the site's MCP servers, one row per Israel
     day × server × (client family | tool) (07/12/2026, refs MEH-2109), and
     since 12/12 × (connect family | call "family:tool").
