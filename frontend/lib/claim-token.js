@@ -263,6 +263,11 @@ const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 const REVIEW_QUERY = /([?&]rt=)[^&#\s"']+/g;
 const REVIEW_QUERY_ENCODED = /((?:%3F|%26)rt%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
+// MEH-4467: `/register/producer?prefill=<token>`, the sign-up link an admin sends
+// a business: it answers with the name and phone we hold for her, no login asked.
+const PREFILL = /([?&]prefill=|\/prefill\/)[^&#/?\s"']+/g;
+const PREFILL_ENCODED = /((?:%3F|%26)prefill%3D|%2Fprefill%2F)(?:(?!%26|%23|%2F)[^&#\s"'])+/gi;
+
 /**
  * Pages whose address holds a credential, told by the route alone: the token
  * may be short, or sit after a `#` the caller cannot see (/order/<id>).
@@ -309,7 +314,9 @@ export function redactClaimPath(value) {
     .replace(TOKEN_QUERY, "$1[token]")
     .replace(TOKEN_QUERY_ENCODED, "$1[token]")
     .replace(REVIEW_QUERY, "$1[token]")
-    .replace(REVIEW_QUERY_ENCODED, "$1[token]");
+    .replace(REVIEW_QUERY_ENCODED, "$1[token]")
+    .replace(PREFILL, "$1[token]")
+    .replace(PREFILL_ENCODED, "$1[token]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and

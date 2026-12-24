@@ -176,6 +176,7 @@ def test_real_app_trace_carries_no_token_anywhere(db):
         (f"lang=he&reset_token={TOKEN}", "lang=he&reset_token=[token]"),
         # MEH-4467: the owner's review-invite link.
         ("https://x.example/some-farm?rt=a.b-c_d#reviews", "https://x.example/some-farm?rt=[token]#reviews"),
+        ("/register/producer?prefill=a-b_c&x=1", "/register/producer?prefill=[token]&x=1"),
         ("/p?art=1&sort=2", "/p?art=1&sort=2"),
         # 40-char floor: a build artifact is left alone.
         ("/rate/page-8f21c0.js", "/rate/page-8f21c0.js"),

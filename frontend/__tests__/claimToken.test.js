@@ -128,7 +128,7 @@ describe("carriesToken — one answer for every recorder that keeps the address 
   it.each(routes)("%s/<token>, in both languages, whatever the token looks like", (route) => {
     for (const at of [`${route}/x`, `/en${route}/abcDEF123_-xyz`]) expect(carriesToken(at)).toBe(true);
   });
-  it.each(["/reset-password?token=a.b", "/some-farm?rt=a.b.c", "/login?redirect=%2Fsome-farm%3Frt%3Da.b.c", "/verify-email", "/order/1"])("%s", (url) => {
+  it.each(["/register/producer?prefill=a-b_c", "/login?redirect=%2Fregister%2Fproducer%3Fprefill%3Da-b_c", "/reset-password?token=a.b", "/some-farm?rt=a.b.c", "/login?redirect=%2Fsome-farm%3Frt%3Da.b.c", "/verify-email", "/order/1"])("%s", (url) => {
     expect(carriesToken(url)).toBe(true);
   });
   it.each(["/", "/claim", "/reset-password", "/producers?city=x&art=1", "/orders", "/en/map", "/views/x", null])("not %s", (url) => {
@@ -136,6 +136,8 @@ describe("carriesToken — one answer for every recorder that keeps the address 
   });
   it("the review link is redacted, plain and encoded", () => {
     expect(redactClaimPath("/some-farm?rt=a.b-c_d#reviews")).toBe("/some-farm?rt=[token]#reviews");
+    expect(redactClaimPath("GET /register/producer/prefill/a-b_c failed")).toBe("GET /register/producer/prefill/[token] failed");
+    expect(redactClaimPath("/register/producer?prefill=a-b_c&x=1")).toBe("/register/producer?prefill=[token]&x=1");
     expect(redactClaimPath("/login?redirect=%2Fsome-farm%3Frt%3Da.b%26x%3D1")).toBe("/login?redirect=%2Fsome-farm%3Frt%3D[token]%26x%3D1");
   });
 });

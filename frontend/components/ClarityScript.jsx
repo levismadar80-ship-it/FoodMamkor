@@ -20,6 +20,8 @@ export default function ClarityScript({ projectId }) {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
   const [keepsToken, setKeepsToken] = useState(false);
+  // The page whose address was read and holds no credential.
+  const [clearPage, setClearPage] = useState(/** @type {string | null} */ (null));
 
   useEffect(() => {
     const check = () => setConsented(hasFullCookieConsent());
@@ -30,16 +32,20 @@ export default function ClarityScript({ projectId }) {
 
   // This only keeps Clarity from loading on a token address. It cannot unload a
   // Clarity already running in the tab; the emailed link is a fresh page load.
-  // `consented` turns true only in the browser, so `window` exists below it.
-  if (!consented) return null;
-  const { search, hash } = window.location;
-  const address = `${pathname || ""}${search}`;
-  const onToken = carriesToken(address + hash);
-  // /order/<id> counts only with its `#t=`: her own order, opened from her
-  // account, leaves no credential behind.
-  const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || carriesToken(`/${hash}`));
-  if (leavesToken && !keepsToken) setKeepsToken(true);
-  if (keepsToken || onToken) return null;
+  // In an effect because Next writes the new address after it renders the page,
+  // and before the consent check because a visitor may accept cookies a page
+  // later, and «back» still returns to the token.
+  useEffect(() => {
+    const { search, hash } = window.location;
+    const onToken = carriesToken(`${pathname || ""}${search}${hash}`);
+    // /order/<id> counts only with its `#t=`: her own order, opened from her
+    // account, leaves no credential behind.
+    const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || carriesToken(`/${hash}`));
+    if (leavesToken) setKeepsToken(true);
+    setClearPage(onToken ? null : pathname);
+  }, [pathname]);
+
+  if (!consented || keepsToken || clearPage === null || clearPage !== pathname) return null;
 
   return (
     <Script id="ms-clarity" strategy="afterInteractive">
