@@ -14,7 +14,7 @@ from uuid import UUID
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool, field_validator
 
 
 BillingStateName = Literal["launch", "notice", "active", "page_only", "unpaid"]
@@ -127,14 +127,21 @@ class BillingPricesOut(BaseModel):
 
 class BillingAccountOut(BaseModel):
     state: BillingStateName
-    # Set while a notice runs; all None / empty otherwise.
+    # The last day of a notice that runs; None otherwise.
     choose_until: date | None
+    # The first day without paid orders: a notice ended and nothing was
+    # approved (terms §11 «nochoice»). None otherwise.
+    stopped_since: date | None
+    # That notice was the end of the launch joiner's reduced months.
+    reduced_ended: bool
+    # What can be approved now, during a notice or after it. One entry for a
+    # launch joiner, who picks no track (§11 «early»). Empty = nothing to do.
     offered: list[BillingTrackName]
-    # The launch joiner's notice asks for nothing (terms §11 «early»).
-    must_choose: bool
+    # The track for the day after the notice is approved already.
+    approved: bool
     # The commission is the launch joiner's (prices.subscriber_booking_percent).
     reduced_rate: bool
-    # The track that runs, or the one chosen to start on `track_starts_on`.
+    # The track that runs, or the one approved to start on `track_starts_on`.
     track: BillingTrackName | None
     track_starts_on: date | None
     prices: BillingPricesOut
@@ -144,6 +151,17 @@ class BillingTrackIn(BaseModel):
     track: BillingTrackName
     # The price list on the screen when the button was pressed.
     price_list_version: int
+    # The tick on the updated terms. Without it nothing is saved or charged.
+    terms_accepted: StrictBool
+
+    @field_validator("terms_accepted")
+    @classmethod
+    def _accepted(cls, value: bool) -> bool:
+        if value is not True:
+            raise ValueError(
+                "כדי להמשיך צריך לסמן שאתם מאשרים את תנאי השימוש המעודכנים."
+            )
+        return value
 
 
 class BillingNoticeOut(BaseModel):

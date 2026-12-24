@@ -172,6 +172,21 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
     "terms11-yearly-price-kept",
+    # §11 «change»: a price increase applies only after a new tick; without one
+    # nothing is charged, paid orders stop, and an unfinished yearly plan is
+    # refunded pro rata. An approval holds the price list it was given on
+    # (billing_tracks.price_list_version), but nothing asks for a second one.
+    "terms11-price-rise-needs-approval",
+    # §11 «nochoice»: an order counted on a day with no approved track carries no
+    # commission and is not in the month's sum. The ledger writes an order sent
+    # on such a day to that day (billing_ledger._counted_at), but
+    # billing_statement.monthly_statement does not leave those days out.
+    "terms11-unapproved-days-left-out",
+    # A business that did not approve takes no new paid order: every place that
+    # receives one refuses (capabilities.orders_stopped), and the shop list and
+    # the order menu hide the button. The pages of its paid events, workshops,
+    # group buys and surprise bags still show the form until it is pressed.
+    "customer-pages-hide-stopped-orders",
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",

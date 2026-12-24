@@ -2679,6 +2679,10 @@
       },
       "BillingAccountOut": {
         "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
           "choose_until": {
             "anyOf": [
               {
@@ -2690,10 +2694,6 @@
               }
             ],
             "title": "Choose Until"
-          },
-          "must_choose": {
-            "title": "Must Choose",
-            "type": "boolean"
           },
           "offered": {
             "items": {
@@ -2710,6 +2710,10 @@
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
           },
+          "reduced_ended": {
+            "title": "Reduced Ended",
+            "type": "boolean"
+          },
           "reduced_rate": {
             "title": "Reduced Rate",
             "type": "boolean"
@@ -2724,6 +2728,18 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "stopped_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped Since"
           },
           "track": {
             "anyOf": [
@@ -2757,8 +2773,10 @@
         "required": [
           "state",
           "choose_until",
+          "stopped_since",
+          "reduced_ended",
           "offered",
-          "must_choose",
+          "approved",
           "reduced_rate",
           "track",
           "track_starts_on",
@@ -3134,6 +3152,10 @@
             "title": "Price List Version",
             "type": "integer"
           },
+          "terms_accepted": {
+            "title": "Terms Accepted",
+            "type": "boolean"
+          },
           "track": {
             "enum": [
               "monthly",
@@ -3146,7 +3168,8 @@
         },
         "required": [
           "track",
-          "price_list_version"
+          "price_list_version",
+          "terms_accepted"
         ],
         "title": "BillingTrackIn",
         "type": "object"

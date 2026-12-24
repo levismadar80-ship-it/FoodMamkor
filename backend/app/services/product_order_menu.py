@@ -26,7 +26,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.config import settings
 from app.models.catalog import Product, ProducerLocation
@@ -37,6 +37,8 @@ from app.models.product_orders import (
     ProducerOrderWindow,
 )
 from app.services import order_places
+from app.pricing import billing_is_on
+from app.services.capabilities import orders_stopped, stopped_among
 from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -119,7 +121,7 @@ def is_test_run(producer: Producer | None, buyer: User | None) -> bool:
     )
 
 
-def takes_orders(
+def _set_up_for_orders(
     producer: Producer | None,
     row: ProducerOrderSettings | None,
     buyer: User | None = None,
@@ -138,6 +140,19 @@ def takes_orders(
         and row.enabled
         and row.business_id_number
     )
+
+
+def takes_orders(
+    producer: Producer | None,
+    row: ProducerOrderSettings | None,
+    buyer: User | None = None,
+) -> bool:
+    """_set_up_for_orders, and billing did not stop new paid orders: a business
+    that did not approve the payment terms takes none (MEH-3180, terms §11)."""
+    if producer is None or not _set_up_for_orders(producer, row, buyer):
+        return False
+    db = object_session(producer) if billing_is_on() else None
+    return db is None or not orders_stopped(db, producer.id)
 
 
 def auto_confirms(row: ProducerOrderSettings) -> bool:
@@ -433,8 +448,12 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
         .all()
     )
     by_producer = {row.producer_id: row for row in rows}
+    # takes_orders, with the billing stop read once for the whole page.
+    stopped = stopped_among(db, ids)
     takers = [
-        by_producer[p.id] for p in producers if takes_orders(p, by_producer.get(p.id))
+        by_producer[p.id]
+        for p in producers
+        if p.id not in stopped and _set_up_for_orders(p, by_producer.get(p.id))
     ]
     with_menu = _with_menu_products(db, takers)
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
