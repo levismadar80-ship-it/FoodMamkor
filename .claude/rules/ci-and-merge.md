@@ -319,3 +319,7 @@ and votes in `staging_health.py`; the whole-suite WebKit run stays nightly and
 non-voting. Add a spec to the list only after it was green on recent nights. The
 nightly skips when the newest nightly or manual run on the same staging commit
 that executed the suite was green (MEH-3507).
+
+---
+
+**VRT-baseline regen (MEH-991) pushes with the VRT bot App token, which starts CI** (measured 21/12: commit f3a840f got 17 check runs). Only when `vrt-update.yml` warns it fell back to `GITHUB_TOKEN` does the PR need a follow-up push (merge staging).

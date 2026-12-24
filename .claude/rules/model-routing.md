@@ -1,3 +1,9 @@
+---
+paths:
+  - ".claude/agents/**"
+  - "docs/templates/00-model-selection-guide.md"
+---
+
 # Model routing — which model and effort for which work
 
 For Claude Code sessions in this repo. Sapir's decision, 16/11/2026. What

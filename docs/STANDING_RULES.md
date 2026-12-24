@@ -69,7 +69,9 @@ narrowest file that is read when the rule matters:**
 - **No room, no rule.** Every rules file has a size cap
   (`scripts/checks/rules-size-caps.tsv`) and the total may not go up:
   shorten another rule in the same PR
-  (`always-loaded-rules-cap-guard.sh`; raising the total is Sapir's call).
+  (what every session loads stays within 200 lines; a new rules file starts
+  with `paths:` and a line in CLAUDE.md that says when to read it;
+  `always-loaded-rules-cap-guard.sh`; raising the total is Sapir's call).
 - **Same day, docs-only PR.** Memory then keeps one line that ends with
   `Repo: <path>`, or nothing. What a thread is waiting for is state: it goes
   in memory, Linear or the «איפה עצרנו» doc, never here.

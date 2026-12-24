@@ -1,3 +1,17 @@
+---
+paths:
+  - "HANDOFF.md"
+  - "docs/CONTEXT.md"
+  - "docs/STANDING_RULES.md"
+  - "docs/CONTRIBUTING.md"
+  - ".github/**"
+  - ".mergify.yml"
+  - "scripts/pr/**"
+  - "scripts/prepush.sh"
+  - "scripts/merge-staging.sh"
+  - ".claude/commands/**"
+---
+
 # Full workflow rules
 
 Rules only. Why a rule exists: [docs/rules-history/](../../docs/rules-history/README.md)

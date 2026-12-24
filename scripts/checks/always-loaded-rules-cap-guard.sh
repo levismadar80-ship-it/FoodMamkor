@@ -2,7 +2,7 @@
 #
 # Module:   always-loaded-rules-cap-guard.sh
 # Purpose:  Keep the working rules from growing back: a size cap in bytes for every
-#           rules file, and a total that no PR may raise. It checks three things.
+#           rules file, and a total that no PR may raise. It checks four things.
 #           Lines: CLAUDE.md plus every `.claude/rules/**/*.md` that no
 #              `paths:` narrows (loaded in every session) stay under LIMIT.
 #           Bytes: every file in list_rule_files has a row in CAPS and is not
@@ -11,6 +11,8 @@
 #           Base: the two sums of caps (all files; always-loaded files) may not be
 #              higher than in the base branch. Moving room between files is
 #              fine. So when a cap is full, a new rule needs a cut in the same PR.
+#           Told: every scoped file in .claude/rules/ is named in CLAUDE.md, whose
+#              table says when to read it. Otherwise nobody knows it exists.
 # Touches:  nothing; reads the files and prints. `--lower` rewrites CAPS, down only.
 # Does NOT: judge what a rule says. CLAUDE.md's own 80-line cap stays with
 #           claude-md-line-cap-guard.sh.
@@ -25,6 +27,8 @@
 #           24/12/2026: bytes, scoped files, nested CLAUDE.md files, STANDING_RULES
 #           and the base comparison (Sapir: fix it once, at the root). In four
 #           days under the line cap the same lines had grown 7% in bytes.
+#           24/12/2026: LIMIT 1,330 -> 200 (Sapir). Everything that serves part of
+#           the work is scoped, and CLAUDE.md says at which step to read it.
 #
 # RATCHET: LIMIT is the measured total on the day it was last lowered, plus a
 #   few lines. When you move more out, lower LIMIT in the same PR. Raising it
@@ -40,7 +44,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-LIMIT=1165
+LIMIT=200
 RULES_DIR=".claude/rules"
 CAPS="scripts/checks/rules-size-caps.tsv"
 # --lower leaves this much room, so a one-word fix needs no cut elsewhere.
@@ -214,6 +218,16 @@ lower_caps() {
   cat "$out" > "$root/$CAPS"; rm -f "$out"
 }
 
+# not_told <root>: scoped rules files that CLAUDE.md never names, one per line.
+not_told() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in "$RULES_DIR"/*) ;; *) continue ;; esac
+    loads_always "$1" "$f" && continue
+    grep -qE "(^|[^a-z-])$(basename "$f" .md)\\.md" "$1/CLAUDE.md" || echo "$f"
+  done < <(list_rule_files "$1")
+}
+
 total_of() { awk '{ s += $1 } END { print s + 0 }'; }
 
 self_test() {
@@ -238,11 +252,14 @@ self_test() {
   check "subdirectory read" "yes" "$(grep -q 'sub/' <<<"$out" && echo yes || echo no)"
   n="$(total_of <<<"$out")"
   check "total (2+4+3+4+4)" "17" "$n"
+  check "a scoped file CLAUDE.md does not name" "$RULES_DIR/scoped.md" "$(not_told "$tmp")"
+  printf 'read `unscoped.md`\n' > "$tmp/CLAUDE.md"; check "another name that ends the same" "$RULES_DIR/scoped.md" "$(not_told "$tmp")"
+  printf 'read `scoped.md`\n' > "$tmp/CLAUDE.md"; check "a scoped file CLAUDE.md names" "" "$(not_told "$tmp")"
   # anchored to the repo (MEH-1909): the real rules dir yields files, and the
-  # scoped frontend.md is left out while workflow.md is in.
+  # scoped workflow.md is left out while security.md (the deny-list) is in.
   out="$(always_loaded "$REPO_ROOT")"
-  check "repo: workflow.md counted" "yes" "$(grep -q ' .claude/rules/workflow.md$' <<<"$out" && echo yes || echo no)"
-  check "repo: frontend.md (scoped) not counted" "no" "$(grep -q ' .claude/rules/frontend.md$' <<<"$out" && echo yes || echo no)"
+  check "repo: security.md counted" "yes" "$(grep -q ' .claude/rules/security.md$' <<<"$out" && echo yes || echo no)"
+  check "repo: workflow.md (scoped) not counted" "no" "$(grep -q ' .claude/rules/workflow.md$' <<<"$out" && echo yes || echo no)"
   # bytes: a small repo of its own, one change at a time
   local r="$tmp/r" sums
   fresh() {
@@ -320,6 +337,13 @@ list="$(always_loaded "$REPO_ROOT")"
 total="$(total_of <<<"$list")"
 if [ "$total" -eq 0 ]; then
   echo "  FAIL CLAUDE.md:1"; echo "      Read 0 always-loaded lines; the guard cannot see its subject."; exit 1
+fi
+
+untold="$(not_told "$REPO_ROOT")"
+if [ -n "$untold" ]; then
+  echo "  FAIL CLAUDE.md:1"
+  echo "      not named in CLAUDE.md «Which rules to read, and when»: $(tr '\n' ' ' <<<"$untold")"
+  echo "      Say there at which step to read it, or nobody will."; exit 1
 fi
 
 if [ "$total" -gt "$LIMIT" ]; then

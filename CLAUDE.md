@@ -9,8 +9,6 @@ git checkout -b feature/meh-XX-description origin/staging
 
 Claude Code may name `main` as the base branch (GitHub issue #24516); use `staging` instead. See [.claude/rules/workflow.md](./.claude/rules/workflow.md) § Branch-base verification.
 
----
-
 # מהמקור — CLAUDE.md
 > A thin layer for agents. Project context: [docs/CONTEXT.md](./docs/CONTEXT.md). Domain rules: `.claude/rules/`. Long-form: `docs/`. `AGENTS.md` is a symlink to this file, so edit only `CLAUDE.md`.
 
@@ -30,8 +28,24 @@ Claude Code may name `main` as the base branch (GitHub issue #24516); use `stagi
 - A PR description ends with `Closes MEH-XX` for Linear auto-close ([docs/CONTRIBUTING.md](./docs/CONTRIBUTING.md)).
 - staging → main happens only on Sapir's «go merge» ([docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md)).
 
-## Workflow + execution rules
-The rules are in `.claude/rules/` (Claude Code loads them; other agents read them by name): workflow and PR review ([workflow.md](./.claude/rules/workflow.md)), security ([security.md](./.claude/rules/security.md)), skills supply chain ([skills.md](./.claude/rules/skills.md)), Sapir's Chrome ([browser.md](./.claude/rules/browser.md): only the keeper thread drives it; read it before any `mcp__claude-in-chrome__*` call), model per task ([model-routing.md](./.claude/rules/model-routing.md)), scripts for recurring steps ([scripts.md](./.claude/rules/scripts.md)), and the rest by file name. Scoped files load only when their `paths:` match, so read them at the moment they name: [ci-and-merge.md](./.claude/rules/ci-and-merge.md) before a PR, CI read or merge; [linear.md](./.claude/rules/linear.md) before queue or card work; [decisions.md](./.claude/rules/decisions.md) before putting a decision to Sapir. `always-loaded-rules-cap-guard.sh` caps what loads in every session. MCPs registered only on Sapir's PC (Resend, Postgres) need a standalone Claude Code there.
+## Which rules to read, and when
+Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/rules/security.md) load in every session. The rest of `.claude/rules/` loads when a matching file is read; a moment that touches no file needs a Read. **Read the file before the step, and again after `/compact`:**
+
+| Before you… | Read in `.claude/rules/` |
+|---|---|
+| plan, edit or commit on any task, a one-line copy fix included (skills, copy approval, risk tier, docs, session start and end) | `workflow.md`; then `code-change.md` and `code-execution.md` for code |
+| do a recurring step by hand (CI read, PR, sync, release) | `scripts.md` |
+| write or run a test, start the rule-5a review, or see a test fail or pass on retry | `testing.md`, `testing-specs.md` |
+| open or close a PR, read CI, merge, or create a recurring check | `ci-and-merge.md` |
+| work the queue, open or edit a Linear card; put a decision to Sapir | `linear.md`, `workflow.md` (rules 22, 27, 34); `decisions.md` |
+| start a subagent or change the model; write a prompt or a spec | `model-routing.md`; `prompting.md` |
+| correct a document; act on a claim from another chat; add a pattern | `file-preservation.md`; `meta-patterns.md` |
+| touch Chrome (`mcp__claude-in-chrome__*`): only the keeper thread drives it | `browser.md` |
+| edit backend or workflows; the schema; code that sends messages or email; logs and Sentry | `security-code.md`, `backend.md`; `db.md`; `notifications.md`; `observability.md` |
+| edit frontend (middleware or config: also `security-code.md`); RTL; badges and filters | `frontend.md`; `rtl.md`; `labels.md` |
+| add or change a skill; a feature doc; a service or status; a deploy | `skills.md`; `feature-docs.md`; `system-map.md`; `deployment.md` |
+
+`always-loaded-rules-cap-guard.sh` caps what loads in every session and fails a rules file this table does not name. MCPs registered only on Sapir's PC (Resend, Postgres) need a standalone Claude Code there.
 
 ## Conditional-UI states (5-state rule)
 כל רינדור מותנה (רשימות, filter, reveal, disclosure) מגדיר ב-`acceptance_criteria` את המצבים **0 פריטים / פריט 1 / רבים**, ו**פתוח/סגור** לכל reveal (MEH-1551).
@@ -46,8 +60,6 @@ Every doc and its content: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «
 **What the cloud sandbox reaches depends on its environment's allowed hosts** (MEH-2090, MEH-4767): on 21/12 one environment reached `mehamakor.co.il` and staging (with the bypass headers in testing.md), another got proxy 403 for both; `*.up.railway.app` and Vercel URLs are blocked. Measure with one `curl` before relying on it. A smoke check you could not run is reported as "smoke verification deferred to user (CC sandbox limitation, see MEH-2090)".
 
 **A paginated listing proves presence, not absence** (MEH-293, MEH-1797). Before acting on "X doesn't exist", fetch the full set in one window or say it is unverified; for branches, `git ls-remote origin | grep <branch>`.
-
-**VRT-baseline regen (MEH-991) pushes with the VRT bot App token, which starts CI** (measured 21/12: commit f3a840f got 17 check runs). Only when `vrt-update.yml` warns it fell back to `GITHUB_TOKEN` does the PR need a follow-up push (merge staging).
 
 **Append-only logs go in a docs-only PR (MEH-1372, rule 31).** `docs/CHANGELOG.md` and `HANDOFF.md` in a code PR turn `changelog-branch-guard.sh` red. Merge `origin/staging` before every push (rule 25).
 

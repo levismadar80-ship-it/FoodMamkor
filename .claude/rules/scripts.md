@@ -1,3 +1,8 @@
+---
+paths:
+  - "scripts/**"
+---
+
 # Scripts for recurring steps — run the script, not the steps
 
 A step a thread does again and again has a script here, and a thread runs it

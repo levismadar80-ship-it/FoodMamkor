@@ -1,3 +1,15 @@
+---
+paths:
+  - "tests/**"
+  - "frontend/e2e/**"
+  - "frontend/__tests__/**"
+  - "frontend/**/*.test.*"
+  - "frontend/**/*.spec.*"
+  - "docs/TESTING.md"
+  - ".claude/commands/adversarial-review*.md"
+  - "scripts/checks/**"
+---
+
 # Testing rules
 
 Rules 5, 5a, 20 and the pre-merge pipeline. A heading whose body is in
@@ -135,7 +147,7 @@ asks also:
 
 `auth.py` / `upload.py` / permissions / `backend/app/routers/**` also get the
 built-in `/security-review`, and the first three a web-search CVE check
-([security.md](./security.md)).
+([security-code.md](./security-code.md)).
 
 **The cold read: Hebrew copy is read by someone who did not write it (MEH-4124).**
 A PR that adds or changes Hebrew in `frontend/messages/he.json` gets a fresh
