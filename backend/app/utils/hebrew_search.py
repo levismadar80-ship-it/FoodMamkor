@@ -279,7 +279,9 @@ def _stripped_number_forms(stripped: str) -> list[str]:
     «אימונים». So a form that adds or drops a final letter is left out here.
     """
     if stripped.endswith("ים"):
-        return [form for form in number_forms(stripped) if form[-1] not in _FINAL_TO_REGULAR]
+        return [
+            form for form in number_forms(stripped) if form[-1] not in _FINAL_TO_REGULAR
+        ]
     return [] if stripped[-1] in _FINAL_TO_REGULAR else number_forms(stripped)
 
 

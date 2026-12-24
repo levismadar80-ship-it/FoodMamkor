@@ -34,9 +34,7 @@ def _found(client, word):
 
 
 @pytest.mark.parametrize("plural, singular", PAIRS)
-def test_either_number_finds_a_product_named_in_the_other(
-    client, db, plural, singular
-):
+def test_either_number_finds_a_product_named_in_the_other(client, db, plural, singular):
     one = make_producer(db, name="מאפיית הדרים")
     many = make_producer(db, name="משק הגפן")
     db.add(Product(producer_id=one.id, name=singular, description=""))
