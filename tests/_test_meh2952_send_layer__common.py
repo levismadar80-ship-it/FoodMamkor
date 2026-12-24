@@ -989,6 +989,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test or producer.is_test",
     ),
+    ("services/billing_unmarked_orders.py", "_follow_up", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
     # about storage, not about any business or user, so no test cause.
     ("services/image_mirror.py", "check_bucket_size", "send_email"): (
