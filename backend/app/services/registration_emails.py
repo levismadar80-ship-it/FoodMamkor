@@ -205,7 +205,9 @@ def send_owner_cancellation(
     subject = f'ביטול הרשמה ל-"{title}"'
     body = f"{subject}\n\nשם: {m.name}\n\n{m.manage_url}\n\nצוות מהמקור"
     e = html_escape
-    html = _shell(e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL))
+    html = _shell(
+        e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL)
+    )
     send_email(
         to,
         subject,

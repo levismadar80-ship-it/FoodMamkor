@@ -147,6 +147,7 @@ def _subject_with_count(template: str, count: int) -> str:
             template = template.replace(many, one)
     return template.replace(_COUNT_TOKEN, str(count))
 
+
 _SUBJECT_BY_MARK: dict[int, str] = {
     1: _SUBJECT,
     3: _SUBJECT_DAY_3,
