@@ -12,6 +12,7 @@ import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import oneOwner from "./eslint-rules/one-owner.mjs";
 import structural from "./eslint-rules/structural.mjs";
+import pageDirection from "./eslint-rules/page-direction.mjs";
 import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
@@ -317,6 +318,26 @@ export default [
     files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
     plugins: { "one-owner": oneOwner },
     rules: { "one-owner/no-second-owner": "warn" },
+  },
+
+  // A public screen follows <html dir>, or /en is laid out backwards.
+  {
+    files: ["{app,components}/**/*.{js,jsx,ts,tsx}"],
+    ignores: [
+      // Hebrew-only screens: admin, and the owner's text fields she types Hebrew into.
+      "app/[[]locale[]]/admin/**",
+      "components/admin/**",
+      "app/[[]locale[]]/producer/dashboard/**",
+      // The Hebrew logo, and pictures drawn for Hebrew posts.
+      "components/brand/LogoLockup.jsx",
+      "components/StoryCardCanvas.jsx",
+      "components/producer/FeedPostCanvas.jsx",
+      // Shown before the language is known.
+      "app/global-error.js",
+      "app/global-not-found.js",
+    ],
+    plugins: { "page-direction": pageDirection },
+    rules: { "page-direction/no-pinned-rtl": "warn" },
   },
 
   // AST coverage supplements the legacy guards until coverage/exception parity is proven.

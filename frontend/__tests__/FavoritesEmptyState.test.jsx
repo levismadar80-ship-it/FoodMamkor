@@ -186,9 +186,9 @@ describe("MEH-1628 · favorites list alerts hint", () => {
       Promise.resolve({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] }),
     );
     const { container } = render(<FavoritesClient />);
-    await waitFor(() => expect(container.querySelector("p[dir='rtl']")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('[data-icon="Bell"]')?.closest("p")).toBeTruthy());
 
-    const hint = container.querySelector("p[dir='rtl']");
+    const hint = container.querySelector('[data-icon="Bell"]')?.closest("p");
     // Two bells was the bug shape the sibling-glyph deletion closes: one from
     // the old standalone <Bell>, one from the interpolated tag.
     expect(hint.querySelectorAll('[data-icon="Bell"]')).toHaveLength(1);

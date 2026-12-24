@@ -145,15 +145,12 @@ export default function MapProducerCard({ producer, active, onClick }) {
       // MEH-1243 (🔒 Pin-Echo): selected = 2px category-color border + 6% tint +
       // padding 8→7px, so the 1px→2px border swap keeps border+padding = 9px on
       // every side (border-box) → identical content box, zero layout jump.
-      style={{
-        direction: "rtl",
-        ...(active && {
-          borderWidth: "2px",
-          borderColor: categoryColor,
-          backgroundColor: categoryTint(categoryColor, 0.06),
-          padding: "7px",
-        }),
-      }}
+      style={active ? {
+        borderWidth: "2px",
+        borderColor: categoryColor,
+        backgroundColor: categoryTint(categoryColor, 0.06),
+        padding: "7px",
+      } : undefined}
     >
       {/* Thumbnail — START (right in RTL, first child). #EAF3DE placeholder tile. */}
       <div

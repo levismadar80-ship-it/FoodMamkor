@@ -1,0 +1,121 @@
+/**
+ * /en is laid out left to right all the way down. The root was fixed in
+ * MEH-1892; public components that pinned right-to-left on themselves were
+ * not, so the map's filter row ran backwards there. The lint rule holds the
+ * attribute; the row's own behaviour (wheel, arrow keys, fade side) is here.
+ * What only a real engine computes is in e2e/flows/39-en-locale-direction.spec.ts.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ESLint, Linter } from "eslint";
+import { NextIntlClientProvider } from "next-intl";
+import plugin from "../eslint-rules/page-direction.mjs";
+import en from "@/messages/en.json";
+import ChipScrollRow from "@/components/ChipScrollRow";
+import DateCalendar from "@/components/ui/DateCalendar";
+
+const CHIPS = [
+  { key: "all", label: "All" },
+  { key: "bread", label: "Bakery" },
+  { key: "meat", label: "Meat & fish" },
+];
+
+function renderRow() {
+  const { container } = render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
+      <ChipScrollRow variant="category" activeKey="all" chips={CHIPS} onChipClick={() => {}} />
+    </NextIntlClientProvider>,
+  );
+  const row = container.querySelector("div.overflow-x-auto");
+  row.scrollBy = vi.fn();
+  return row;
+}
+
+function setScroll(row, scrollLeft) {
+  for (const [k, value] of Object.entries({ scrollWidth: 1000, clientWidth: 500, scrollLeft })) {
+    Object.defineProperty(row, k, { value, configurable: true });
+  }
+  act(() => { fireEvent.scroll(row); });
+}
+
+const fade = (row, side) => row.style.getPropertyValue(`--chip-fade-${side}`);
+
+describe.each([
+  // dir, wheel down scrolls by, key that moves to the next chip, which mask stop fades at the row's end
+  ["ltr", 50, "ArrowRight", "start"],
+  ["rtl", -50, "ArrowLeft", "end"],
+])("filter row on a dir=%s page", (dir, wheelLeft, nextKey, endStop) => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    document.documentElement.setAttribute("dir", dir);
+    window.matchMedia = (query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} });
+  });
+  afterEach(() => {
+    document.documentElement.removeAttribute("dir");
+    window.matchMedia = original;
+  });
+
+  it("sets no direction of its own", () => {
+    expect(renderRow().closest("[dir]")).toBe(document.documentElement);
+  });
+
+  it("the wheel moves toward the row's end", () => {
+    const row = renderRow();
+    setScroll(row, dir === "ltr" ? 100 : -100);
+    fireEvent.wheel(row, { deltaY: 50, deltaMode: 0 });
+    expect(row.scrollBy).toHaveBeenCalledWith({ left: wheelLeft });
+  });
+
+  it("the arrow key moves focus to the chip on that side", () => {
+    renderRow();
+    const [first, second] = screen.getAllByRole("button").filter((b) => b.hasAttribute("data-roving-chip"));
+    first.focus();
+    fireEvent.keyDown(first, { key: nextKey });
+    expect(document.activeElement).toBe(second);
+  });
+
+  it("at its start, the row fades only on the side that hides chips", () => {
+    const row = renderRow();
+    setScroll(row, 0);
+    expect(fade(row, endStop)).toBe("48px");
+    expect(fade(row, endStop === "end" ? "start" : "end")).toBe("0px");
+  });
+});
+
+describe("the calendar on /en", () => {
+  const month = new Date(2026, 11, 24);
+  it.each([["en", "ltr", "December"], ["he", "rtl", "דצמבר"]])("%s: %s, month named in the page's language", (locale, dir, name) => {
+    const { container } = render(
+      <NextIntlClientProvider locale={locale} messages={{}} timeZone="Asia/Jerusalem">
+        <DateCalendar selected={month} onSelect={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(container.querySelector("[dir]").getAttribute("dir")).toBe(dir);
+    expect(container.textContent).toContain(name);
+  });
+});
+
+describe("page-direction/no-pinned-rtl", () => {
+  const linter = new Linter();
+  const ids = (code) =>
+    linter
+      .verify(code, [{ files: ["**/*.jsx"], languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { p: plugin }, rules: { "p/no-pinned-rtl": "error" } }], "components/X.jsx")
+      .map((m) => m.messageId || `fatal: ${m.message}`);
+
+  it.each(['<div dir="rtl" />;', "<div dir={'rtl'} />;", "<div dir={`rtl`} />;", '<div style={{ direction: "rtl" }} />;', 'const s = { "direction": "rtl" };'])("reports %s", (code) => {
+    expect(ids(code)).toEqual(["pinned"]);
+  });
+  it.each(['<div dir="ltr" />;', '<div dir="auto" />;', '<div dir={isEn ? "ltr" : "rtl"} />;', 'const x = { align: "rtl" };', '// dir="rtl"'])("leaves alone %s", (code) => {
+    expect(ids(code)).toEqual([]);
+  });
+
+  it("is on for public components and off for Hebrew-only files", async () => {
+    const eslint = new ESLint();
+    const on = async (file) => !!(await eslint.calculateConfigForFile(file)).rules["page-direction/no-pinned-rtl"]?.[0];
+    expect(await on("components/ChipScrollRow.jsx")).toBe(true);
+    expect(await on("app/[locale]/map/components/FilterChipsBar.jsx")).toBe(true);
+    expect(await on("app/[locale]/admin/copy/page.js")).toBe(false);
+    expect(await on("app/[locale]/producer/dashboard/page.js")).toBe(false);
+    expect(await on("components/brand/LogoLockup.jsx")).toBe(false);
+  });
+});

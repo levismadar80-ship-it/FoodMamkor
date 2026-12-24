@@ -336,7 +336,7 @@ export function ProfileTab() {
             onChange={setCity}
             placeholder={t("field_city_placeholder")}
           />
-          <p className="text-xs text-fg-muted mt-1 text-right">
+          <p className="text-xs text-fg-muted mt-1 text-start">
             {t("field_city_hint")}
           </p>
         </div>
@@ -356,7 +356,7 @@ export function ProfileTab() {
           {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
               «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
           {isOAuth ? (
-            <p className="text-xs text-fg-muted mt-1 text-right">
+            <p className="text-xs text-fg-muted mt-1 text-start">
               {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
             </p>
           ) : (
@@ -591,7 +591,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
             hideLabel={t("eye_hide_confirm")}
           />
           {mismatch && (
-            <InlineMessage size="xs" className="mt-1 text-right">{t("mismatch_error")}</InlineMessage>
+            <InlineMessage size="xs" className="mt-1 text-start">{t("mismatch_error")}</InlineMessage>
           )}
         </div>
 

@@ -20,6 +20,7 @@
  *   maxDate?: Date,
  * }} props
  */
+import { useLocale } from "next-intl";
 import { DayPicker } from "react-day-picker";
 // The one locale, not "react-day-picker/locale": that entry re-exports every
 // date-fns locale (~190 modules), which a test runner loads in full.
@@ -50,6 +51,7 @@ const ACCENT = /** @type {import("react").CSSProperties} */ ({
 
 /** @param {{ selected?: Date, onSelect: (d: Date | undefined) => void, minDate?: Date, maxDate?: Date }} props */
 export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
+  const isEn = useLocale() === "en";
   /** @type {any[]} */
   const disabledDays = [];
   if (minDate) disabledDays.push({ before: minDate });
@@ -57,8 +59,9 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
   return (
     <DayPicker
       mode="single"
-      locale={he}
-      dir="rtl"
+      // The library's own default is English.
+      locale={isEn ? undefined : he}
+      dir={isEn ? "ltr" : "rtl"}
       weekStartsOn={0}
       selected={selected}
       onSelect={onSelect}

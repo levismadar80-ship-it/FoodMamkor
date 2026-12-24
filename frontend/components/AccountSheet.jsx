@@ -172,7 +172,6 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("nav.account")}
-        dir="rtl"
         // MEH-868: clear the floating pill AND the safe-area inset (the pill
         // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
         // so a flat 88px overlapped it on notched devices).

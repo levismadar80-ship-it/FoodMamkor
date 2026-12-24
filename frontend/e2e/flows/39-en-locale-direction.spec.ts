@@ -34,4 +34,41 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
     );
     expect(computed, "Hebrew is the RTL default and must stay RTL").toBe("rtl");
   });
+
+  // The root was right and the map's filter row still ran backwards: it pinned
+  // rtl on itself. The first chip sits at the page's own start in each language.
+  for (const { path, side } of [{ path: "/en/map", side: "left" }, { path: "/map", side: "right" }] as const) {
+    test(`${path}: the first filter chip is on the ${side}`, async ({ page }) => {
+      await page.goto(path);
+      const chips = page.locator("[data-roving-chip]:visible");
+      await expect(chips.nth(1)).toBeVisible();
+      const [first, second] = await Promise.all([chips.nth(0).boundingBox(), chips.nth(1).boundingBox()]);
+      if (side === "left") expect(first!.x).toBeLessThan(second!.x);
+      else expect(first!.x).toBeGreaterThan(second!.x);
+    });
+  }
+
+  // jsdom has no bidi. A Hebrew sentence a business wrote ends on its left on
+  // /en too, and the paragraph itself stays on the page's side.
+  test("/en: Hebrew text keeps its full stop at its own end", async ({ page }) => {
+    await page.goto("/en");
+    const r = await page.evaluate(() => {
+      const p = document.createElement("p");
+      p.lang = "he";
+      p.style.width = "600px";
+      p.textContent = "ירקות מהשדה.";
+      document.body.append(p);
+      const rect = (from: number, to: number) => {
+        const range = document.createRange();
+        range.setStart(p.firstChild!, from);
+        range.setEnd(p.firstChild!, to);
+        return range.getBoundingClientRect();
+      };
+      const out = { stop: rect(11, 12).left, word: rect(0, 5).left, text: rect(0, 12).left, box: p.getBoundingClientRect().left };
+      p.remove();
+      return out;
+    });
+    expect(r.stop, "the full stop is left of the first word").toBeLessThan(r.word);
+    expect(r.text - r.box, "the paragraph starts at the page's side").toBeLessThan(2);
+  });
 });
