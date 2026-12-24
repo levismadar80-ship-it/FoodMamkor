@@ -9,9 +9,10 @@ Purpose:  MEH-3962 — the evening before, each business with orders for
 Touches:  reads product_orders (+ items), producers, users; queues one email
           per owner through services/email_outbox.enqueue_email (Resend,
           durable). No column is written.
-Does NOT: write on a Jewish festival either: the send hours avoid Shabbat
-          only (a festival guard is a follow-up). Does NOT: message the buyer (product_order_outbox.py owes her the day-before
-          WhatsApp). Does NOT send WhatsApp to the owner: a summary is email
+Does NOT: write inside Shabbat or a festival, but for the second of two rest
+          days that touch (hebrew_calendar.evening_hour, MEH-4467).
+          Does NOT message the buyer (product_order_outbox.py owes her the
+          day-before WhatsApp). Does NOT send WhatsApp to the owner: a summary is email
           only (.claude/rules/notifications.md). Does NOT hold the schedule
           (app/startup.py, job_heartbeat.OWNER_TOMORROW_CRON).
 Related:  services/admin_digest.py:128 (the advisory-lock shape),
@@ -38,6 +39,7 @@ from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services.email_outbox import enqueue_email
+from app.services.hebrew_calendar import is_evening_hour
 from app.services.product_order_copy import item_line_text
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
@@ -139,14 +141,14 @@ def build_tomorrow_email(
     return subject, "\n".join(lines)
 
 
-# The hour of each Israel weekday (Monday = 0) the email goes out: Friday
-# before Shabbat, Saturday after it, so none is sent on Shabbat.
-SEND_HOUR = {0: 18, 1: 18, 2: 18, 3: 18, 4: 12, 5: 21, 6: 18}
+# The hour of a working day; the eve of a rest day and the day itself have
+# their own (hebrew_calendar.evening_hour), so none is sent on either.
+SEND_HOUR = 18
 
 
 def due(local: datetime) -> bool:
-    """True at the send hour of that weekday on the Israel clock."""
-    return local.hour == SEND_HOUR[local.weekday()]
+    """True at the send hour of that day on the Israel clock."""
+    return is_evening_hour(local, SEND_HOUR)
 
 
 def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:

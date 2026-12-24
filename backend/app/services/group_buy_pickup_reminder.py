@@ -8,7 +8,7 @@ Touches:  group_buys (pickup_reminder_sent_at), group_buy_commits + users
 Does NOT: remind a group with no pickup window, a delivery-only group, an open
           or closed one, or a business that is no longer public; never mails
           the business (it set the time).
-Related:  startup._run_group_buy_pickup_reminder_job (17:00 Israel) ·
+Related:  startup._run_group_buy_pickup_reminder_job (the hour of the day) ·
           registration_reminders.py (the evening-before shape, MEH-3312) ·
           group_buy_expiry.py (lock + outbox shape)
 History:  MEH-3610 (creation)
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 def _until_end_of_tomorrow(now: datetime) -> datetime:
-    """Naive UTC for the end of tomorrow on the Israel clock: a 17:00 run
+    """Naive UTC for the end of tomorrow on the Israel clock: a run
     covers tomorrow's pickups, and any later today it has not mailed yet."""
     local = as_utc(now).astimezone(ISRAEL_TZ)
     end_local = datetime.combine(local.date() + timedelta(days=2), time(0), ISRAEL_TZ)

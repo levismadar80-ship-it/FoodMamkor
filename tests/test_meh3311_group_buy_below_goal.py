@@ -4,16 +4,20 @@ stayed, once; when it is back at the goal everyone hears it, once.
 Before: a leave reverted funded → open silently, and the one-way latch
 (funded_notified_at, MEH-1651) meant a re-crossing sent nothing either.
 The latch stays one-way; two more one-way stamps bound each participant to
-three emails in all, however often the group flaps.
+three emails in all, however often the group flaps. The business, which
+prepares by the count, hears every drop and every return (MEH-4467).
 """
 
 import pytest
 
 import app.services.group_buy_goal_flap as flap
-from app.models.models import GroupBuyCommit
+from app.models.models import GroupBuyCommit, User
+from app.services.group_buy_notifications import business_below_goal
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from test_group_buys_api import _make_group_buy, _producer_user
+
+PASSWORD = "Zx7Yp9Mq2Lr4"  # guard-ok: make_user's test default
 
 
 @pytest.fixture
@@ -30,7 +34,20 @@ def mail(monkeypatch):
         "send_funded_notifications",
         lambda owner, emails, *a, **kw: calls.append(("funded", sorted(emails), owner)),
     )
+    monkeypatch.setattr(
+        flap,
+        "send_business_news",
+        lambda emails, news, **kw: calls.append(("business", emails, news)),
+    )
     return calls
+
+
+def _to_members(mail):
+    return [m for m in mail if m[0] != "business"]
+
+
+def _to_business(mail):
+    return [news for kind, _to, news in (m for m in mail if m[0] == "business")]
 
 
 def _member(db, gb, email):
@@ -67,7 +84,7 @@ def test_dropping_below_goal_tells_those_who_stayed(client, db, mail):
     assert _leave(client, gb, a).status_code == 200
     db.refresh(gb)
     assert gb.status == "open"
-    assert mail == [("below", ["b@example.com"])]
+    assert _to_members(mail) == [("below", ["b@example.com"])]
     assert gb.below_goal_notified_at is not None
 
 
@@ -83,25 +100,68 @@ def test_a_leave_that_stays_at_goal_sends_nothing(client, db, mail):
     assert mail == []
 
 
-def test_back_at_goal_mails_everyone_once_without_the_business(client, db, mail):
+def test_back_at_goal_mails_every_member_once(client, db, mail):
     gb, (a, _b) = _funded_group(db)
     _leave(client, gb, a)
     _join(client, db, gb, "new@example.com")
     db.refresh(gb)
     assert gb.status == "funded"
-    assert mail == [
+    assert _to_members(mail) == [
         ("below", ["b@example.com"]),
         ("funded", ["b@example.com", "new@example.com"], None),
     ]
 
 
-def test_a_second_flap_sends_nothing_more(client, db, mail):
+def test_a_second_flap_is_told_to_the_business_only(client, db, mail):
     gb, (a, _b) = _funded_group(db)
     _leave(client, gb, a)
     newcomer = _join(client, db, gb, "new@example.com")
     _leave(client, gb, newcomer)
     _join(client, db, gb, "again@example.com")
-    assert [kind for kind, *_ in mail] == ["below", "funded"]
+    assert [kind for kind, *_ in _to_members(mail)] == ["below", "funded"]
+    assert [kind for kind, *_ in _to_business(mail)] == [
+        "group_buy_below_goal_business",
+        "group_buy_back_at_goal_business",
+    ] * 2
+
+
+def test_the_business_hears_the_count_and_the_goal(client, db, mail):
+    gb, (a, _b) = _funded_group(db)
+    _leave(client, gb, a)
+    _join(client, db, gb, "new@example.com")
+    (owner,) = db.query(User.email).filter(User.producer_id == gb.producer_id).one()
+    told = [to for kind, to, *_ in mail if kind == "business"]
+    assert told == [[owner], [owner]]
+    below, back = (body for _kind, _subject, body in _to_business(mail))
+    assert "עכשיו יש בה הצטרפות אחת, והיעד הוא 2. כדאי לחכות עם ההכנות." in below
+    assert "חזרה ליעד: יש בה עכשיו שתי הצטרפויות. אפשר להמשיך בהכנות." in back
+    assert str(gb.id) in back
+
+
+@pytest.mark.parametrize(
+    ("joins", "text"),
+    [
+        (0, "עכשיו אין בה הצטרפויות"),
+        (1, "עכשיו יש בה הצטרפות אחת"),
+        (2, "עכשיו יש בה שתי הצטרפויות"),
+        (8, "עכשיו יש בה 8 הצטרפויות"),
+    ],
+)
+def test_every_count_reads_as_hebrew(joins, text):
+    _kind, _subject, body = business_below_goal("קמח מלא", joins, 10)
+    assert f"{text}, והיעד הוא 10." in body
+
+
+def test_a_deleted_account_tells_like_a_leave(client, db, mail):
+    gb, (a, _b) = _funded_group(db)
+    r = client.post(
+        "/auth/me/delete", json={"password": PASSWORD}, headers=auth_header(a)
+    )
+    assert r.status_code == 200, r.text
+    assert _to_members(mail) == [("below", ["b@example.com"])]
+    ((kind, _subject, body),) = _to_business(mail)
+    assert kind == "group_buy_below_goal_business"
+    assert "הצטרפות אחת" in body  # without the one who left
 
 
 def test_a_group_never_announced_as_funded_sends_nothing(client, db, mail):

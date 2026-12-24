@@ -1790,7 +1790,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > «מהמקור: הקבוצה "{title}" לא הגיעה ליעד»
 > (`services/group_buy_expiry.py`, `notify_participant_expired`). `funded`
 > groups are not touched. The status change is the only stamp: a second run
-> selects nothing. No email to the business.
+> selects nothing. The business gets one email too (`group_buy_closed_business`,
+> MEH-4467), unless it got the refund note of MEH-3897 for the same close.
 >
 > **MEH-2621 (MEH-2615 split, chunk 1) — pickup and delivery as two answers.**
 > Two new nullable `Text` columns on `group_buys`: `pickup_note`,
@@ -1899,7 +1900,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 >
 > **MEH-3312 — the evening-before reminder (2026-11-15).** Migration
 > `b8e4f2a6c9d1` adds `registrations.reminder_sent_at` (TIMESTAMP NULL, naive
-> UTC). A daily job at 17:00 Israel (`REGISTRATION_REMINDER_CRON`, Sentry
+> UTC). A daily job at 17:00 Israel (noon on the eve of Shabbat or a festival, 21:00
+> when it is over, MEH-4467; `REGISTRATION_REMINDER_CRON`, Sentry
 > heartbeat `registration-reminder-daily`) mails every `registered` sign-up to
 > an active event, or an approved, active, non-recurring experience, dated
 > tomorrow on the Israel clock: «תזכורת: "{title}" מחר», with time, place and
@@ -2069,7 +2071,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 
 > **slk item 2b — big-buyer price (MEH-4439, 2026-12-08).** Migration `b3d5f7a9c1e4` adds `group_buys.bulk_min_units` (INTEGER NULL) and `group_buys.bulk_price_per_unit` (NUMERIC(10,2) NULL), CHECK `group_buys_bulk_price_check`: both NULL, or both set with min ≥ 2, price > 0 and below `price_per_unit_group`. `POST /group-buys` takes both optional fields (both or neither; min ≤ 100 and ≤ `max_units`; price below the group price; Hebrew 422). `GET /group-buys` and `/group-buys/{id}` return them (None when the unit cap was lowered below the minimum). `GET /producers/me/group-buys/{id}/pickups` gains `unit_price` per row. A participant whose own order reaches the minimum pays the lower of the group price and the bulk price (`group_buy_pricing.participant_unit_price`), read by the ledger, the refunds, the final-price email and the pickups list. A group with a bulk price is priced at close like tiers: the payment link opens only after the deadline stamp.
 
-> **MEH-3311 — a funded group buy that drops below its goal (2026-11-15).** Migration `a7d3e9c1b5f2` adds two nullable naive-UTC columns to `group_buys`: `below_goal_notified_at`, `refunded_notified_at`. When `DELETE /group-buys/{id}/commit` reverts `funded → open` on a group whose funded email went out (`funded_notified_at` set), everyone who stayed gets one email «מהמקור: הקבוצה "{title}" ירדה מתחת ליעד» and `below_goal_notified_at` is stamped. When a later join re-crosses the minimum, every participant gets the funded email again (not the business) and `refunded_notified_at` is stamped. Each stamp is set once, so a flapping group mails a participant at most three times in all; `funded_notified_at` stays one-way (MEH-1651). The account-deletion revert (`group_buy_delist.withdraw_user_commits`) sends nothing. Service: `app/services/group_buy_goal_flap.py`.
+> **MEH-3311 — a funded group buy that drops below its goal (2026-11-15).** Migration `a7d3e9c1b5f2` adds two nullable naive-UTC columns to `group_buys`: `below_goal_notified_at`, `refunded_notified_at`. When `DELETE /group-buys/{id}/commit` reverts `funded → open` on a group whose funded email went out (`funded_notified_at` set), everyone who stayed gets one email «מהמקור: הקבוצה "{title}" ירדה מתחת ליעד» and `below_goal_notified_at` is stamped. When a later join re-crosses the minimum, every participant gets the funded email again and `refunded_notified_at` is stamped. Each stamp is set once, so a flapping group mails a participant at most three times in all; `funded_notified_at` stays one-way (MEH-1651). Since MEH-4467 (24/12/2026) the business hears of every drop and every return, with the count (`group_buy_below_goal_business`, `group_buy_back_at_goal_business`), and the account-deletion revert (`group_buy_delist.withdraw_user_commits`) sends the same emails as a leave. Service: `app/services/group_buy_goal_flap.py`.
 
 > **MEH-3592 — caps, a stop switch, quantity edits, the last 24 hours and a waitlist (2026-11-21).** Migration `2189efe602b9` (Expand-only, Sapir approved 21/11) adds `group_buys.max_units` (int, null = no cap in units), `group_buys.joins_closed_at` (naive UTC, null = joins open) and the table `group_buy_waitlist` (`group_buy_id`, `user_id`, `quantity`, `offered_at`, `created_at`; unique per group buy + user; cascades with both). `GroupBuyOut` adds `max_units`, `joins_closed: bool`, `units_left: int | null` (null without a cap); `GroupBuyDetail` adds `user_waitlisted: bool`; `GroupBuyCreate` accepts `max_units`. Logic: `app/services/group_buy_capacity.py`; routes: `app/routers/group_buy_capacity.py`.
 > - `POST /group-buys/{id}/commit` also refuses (400) when the business stopped joins («בית העסק עצר את ההצטרפות לקבוצה הזאת») or the quantity passes `max_units` («נשארו רק N יחידות…» / «קבוצת הרכישה מלאה»); a join removes her waitlist row; a join into a `funded` group also emails the business a count and a unit total (no names, MEH-1651 privacy contract).

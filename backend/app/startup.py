@@ -28,6 +28,7 @@ from app.services.job_heartbeat import (
     WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
+    EVENING_REMINDER_HOUR,
     REGISTRATION_REMINDER_CRON,
     REGISTRATION_REMINDER_TZ,
     GROUP_BUY_PICKUP_REMINDER_CRON,
@@ -478,15 +479,27 @@ def _run_admin_pending_reminder_job() -> None:
         db.close()
 
 
+def _evening_run() -> bool:
+    """MEH-4467: the reminders' cron fires at 12, 17 and 21; one of them is the
+    day's (hebrew_calendar.evening_hour). A run up to 3 hours late counts, as
+    the jobs' misfire grace allows."""
+    from app.services.hebrew_calendar import is_evening_hour
+    from app.utils.clock import israel_now
+
+    return is_evening_hour(israel_now(), EVENING_REMINDER_HOUR, late=3)
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed evening raises an issue.
 @heartbeat(
     "registration-reminder-daily",
     cron_monitor_config(REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ),
 )
 def _run_registration_reminder_job() -> None:
-    """MEH-3312: the evening-before reminder to on-site registrants. Fresh
-    session per run; any exception is swallowed so the scheduler thread
-    never dies."""
+    """MEH-3312: the evening-before reminder to on-site registrants, at the
+    day's one hour (_evening_run). Fresh session per run; any exception is
+    swallowed so the scheduler thread never dies."""
+    if not _evening_run():
+        return
     from app.database import SessionLocal
     from app.services.registration_reminders import send_registration_reminders
 
@@ -680,9 +693,12 @@ def _run_group_buy_expiry_job() -> None:
     ),
 )
 def _run_group_buy_pickup_reminder_job() -> None:
-    """MEH-3610: mail each participant of a funded group before its pickup.
-    Fresh session per run; any exception is swallowed so the scheduler thread
-    never dies. The stamp makes a rerun send nothing twice."""
+    """MEH-3610: mail each participant of a funded group before its pickup, at
+    the day's one hour (_evening_run). Fresh session per run; any exception is
+    swallowed so the scheduler thread never dies. The stamp makes a rerun send
+    nothing twice."""
+    if not _evening_run():
+        return
     from app.database import SessionLocal
     from app.services.group_buy_pickup_reminder import send_pickup_reminders
 
@@ -705,7 +721,7 @@ def _run_group_buy_pickup_reminder_job() -> None:
 )
 def _run_owner_tomorrow_job() -> None:
     """Fresh session per run; any exception is swallowed so the scheduler
-    thread never dies. The service sends only at the weekday's hour, once."""
+    thread never dies. The service sends only at the day's hour, once."""
     from app.database import SessionLocal
     from app.services.owner_tomorrow_email import send_tomorrow_emails
 
@@ -1217,7 +1233,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=6 * 3600,
     )
-    # MEH-3610: the group-buy pickup reminder, 17:00 Israel like MEH-3312's.
+    # MEH-3610: the group-buy pickup reminder, at MEH-3312's hours.
     followup_scheduler.add_job(
         _run_group_buy_pickup_reminder_job,
         CronTrigger.from_crontab(

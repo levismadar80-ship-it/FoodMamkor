@@ -8,6 +8,7 @@ Does NOT: know minor days (Chanuka, Purim, fasts, chol ha-moed): only the days
           on which an observant business does not work. Does NOT compute
           candle-lighting: the window is a fixed wide margin, earlier than any
           candle-lighting and later than any havdalah in Israel.
+Also:     evening_hour — when an evening-before email goes out (MEH-4467).
 Related:  frontend/lib/hebrew-holidays.js (the same idea on the browser's ICU
           Hebrew calendar), app/services/product_order_slots.py (is_rest_time),
           app/services/product_order_clock.py (active hours),
@@ -31,6 +32,7 @@ TISHRI, NISAN, SIVAN = 7, 1, 3  # months counted from Nisan, as R&D do
 # weekly Shabbat before this module existed.
 REST_STARTS_ON_EVE = time(14, 0)
 REST_ENDS_ON_DAY = time(21, 0)
+EVE_NOON = 12
 
 
 def _is_leap(year: int) -> bool:
@@ -132,6 +134,22 @@ def festival_days(gregorian_year: int) -> frozenset[date]:
 def is_rest_day(day: date) -> bool:
     """Shabbat or a festival day in Israel."""
     return day.weekday() == 5 or day in festival_days(day.year)  # 5 = Saturday
+
+
+def evening_hour(day: date, ordinary: int) -> int:
+    """The hour an evening-before email leaves on `day` (MEH-4467): `ordinary`
+    on a working day, 21:00 once a rest day is over, and noon on its eve, before
+    Shabbat begins (in winter that is before 17:00). When two rest days touch,
+    the second is told at 21:00 of the first: no working hour lies between."""
+    if is_rest_day(day):
+        return REST_ENDS_ON_DAY.hour
+    return EVE_NOON if is_rest_day(day + timedelta(days=1)) else ordinary
+
+
+def is_evening_hour(local: datetime, ordinary: int, late: int = 0) -> bool:
+    """Whether a run at this Israel time is the day's one. `late`: whole hours
+    a run may come after its time (a deploy over it) and still count."""
+    return 0 <= local.hour - evening_hour(local.date(), ordinary) <= late
 
 
 def rest_windows(start: date, end: date) -> list[tuple[datetime, datetime]]:
