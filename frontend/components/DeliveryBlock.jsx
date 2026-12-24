@@ -17,7 +17,7 @@ import NextDeliveryLine from "@/components/NextDeliveryLine";
 import PickupSchedule from "@/components/PickupSchedule"; // MEH-3512
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
-import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow"; // MEH-3511
+import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
@@ -237,7 +237,7 @@ function AreaGroup({ label, rows, t, feeOf = () => null, days = null, producer =
 function AreaList({ rows, feeOf, days, producer, allRows = rows, keyOf }) {
   const shared = sharedCutoff(allRows);
   return (
-    <ul className={LIST_CARD}>
+    <ul className={LIST_ROWS}>
       {bucketRows(rows, keyOf).map((bucket) => (
         <AreaTermsRow
           key={bucket[0].id ?? bucket[0].city}
@@ -342,7 +342,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
-    <li className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
+    <li className="flex items-center justify-between gap-3 py-3 text-sm">
       <div className="min-w-0">
         {/* Sapir 20/11 («עמוס»): the city joins the name's line, muted, only
             when a distinct label owns it. MEH-4016: not when the label already
@@ -438,7 +438,7 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
     <div className="mb-4">
-      <ul className={LIST_CARD}>
+      <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
         ))}

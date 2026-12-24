@@ -16,7 +16,7 @@
  * several zones → one card each, in the order the rows arrive.
  */
 import { useTranslations } from "next-intl";
-import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow";
+import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 
@@ -61,7 +61,7 @@ function ZoneCard({ rows, producer }) {
   const first = rows[0];
   return (
     <li data-testid="nationwide-zone">
-      <ul className={LIST_CARD}>
+      <ul className={LIST_ROWS}>
         <AreaTermsRow
           rows={rows}
           fee={first.delivery_fee ?? null}

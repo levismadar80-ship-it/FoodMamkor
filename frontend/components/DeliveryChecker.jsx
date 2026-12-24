@@ -219,9 +219,9 @@ export default function DeliveryChecker({
   const day = result?.status === "yes" ? daysText(result.days, locale) || null : null;
 
   return (
-    // MEH-2592 C: a soft green band instead of a bordered card, a round field
-    // (CitySearch's `pill`), and the label as the band's heading.
-    <div className="mb-4 rounded-lg bg-green-50 p-3.5" data-testid="delivery-checker">
+    // MEH-2592 C: a round field (CitySearch's `pill`) under its label. No green
+    // band: it was a box inside the delivery row (MEH-4467).
+    <div className="mb-4" data-testid="delivery-checker">
       <div
         data-testid="delivery-checker-input"
         className="[&_label]:text-base [&_label]:font-bold [&_label]:mb-2"

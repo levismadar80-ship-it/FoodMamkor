@@ -234,10 +234,9 @@ export function OrderWindowScheduleBlock({
     // MEH-2803: one labelled SET inside ProducerHoursSection's «שעות» section —
     // the section owns the heading; this owns its label and its card.
     <div data-testid="hours-set" data-set={setKey}>
-      {/* The Info-card container (same classes as components/OpeningHours.jsx (deleted in MEH-2810));
-          since MEH-2809 both hours sets render through this one card. */}
+      {/* MEH-4467: no frame, the hours already sit in a row of «משלוח, שעות
+          והגעה»; since MEH-2809 both hours sets render through this block. */}
       <div
-        className="border border-border rounded-md bg-surface overflow-hidden"
         data-testid={tid("schedule")}
       >
         {/* MEH-2803 option ב׳: the label is the card's own header row, with a
@@ -249,7 +248,7 @@ export function OrderWindowScheduleBlock({
             again directly underneath — the same schedule twice in one card.
             Two layers means one at a time. */}
         {!expanded && (
-        <div className="px-3.5 py-2">
+        <div className="py-2">
           {rows.map((row) => (
             <div
               key={row.fromDay}
@@ -292,7 +291,7 @@ export function OrderWindowScheduleBlock({
               // (qa-meh1917-order-window.mjs P6 [deleted probe, docs/media-archive.md]), which is under the tap target.
               // The floor is explicit rather than tuned via padding so a future
               // font-size change cannot quietly drop it back under.
-              className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
             >
               {expanded ? t("hide_week") : t("show_week")}
               <CaretDown
@@ -305,7 +304,7 @@ export function OrderWindowScheduleBlock({
             {expanded && (
               <div
                 id={tid("week")}
-                className="border-t border-border px-3.5 py-2"
+                className="border-t border-border py-2"
                 data-testid={tid("week")}
               >
                 {openDays.map((day) => {
@@ -356,7 +355,7 @@ export function OrderWindowScheduleBlock({
             override into the page's single status (MEH-1305 A). */}
         {upcoming.length > 0 && (
           <div
-            className="border-t border-border px-3.5 py-2"
+            className="border-t border-border py-2"
             data-testid={tid("special")}
           >
             <div className="py-1 text-sm font-medium text-text">{t("special_heading")}</div>
@@ -398,7 +397,7 @@ function SetHeader({ label, setKey }) {
   return (
     <h3
       data-testid="hours-set-label"
-      className="flex items-center gap-2 border-b border-border px-3.5 py-2.5 text-sm font-semibold text-text"
+      className="flex items-center gap-2 border-b border-border py-2.5 text-sm font-semibold text-text"
     >
       <Icon size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
       {label}
@@ -462,19 +461,19 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
       closedLabel
     );
   return (
-    <div className="border border-border rounded-md bg-surface overflow-hidden">
+    <div>
       <table className="w-full text-sm" data-testid="hours-table" aria-label={tableLabel}>
         <thead>
           <tr className="border-b border-border text-text">
             {/* The day column needs no heading: its cells are day names. */}
-            <td className="px-3.5 py-2.5 max-sm:px-2.5" />
+            <td className="py-2.5" />
             <th scope="col" className="px-2 py-2.5 text-start font-semibold max-sm:px-1.5">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarCheck size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
                 {ordersLabel}
               </span>
             </th>
-            <th scope="col" className="px-3.5 py-2.5 text-start font-semibold max-sm:px-2.5">
+            <th scope="col" className="ps-2 py-2.5 text-start font-semibold">
               <span className="inline-flex items-center gap-1.5">
                 <Storefront size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
                 {visitLabel}
@@ -495,7 +494,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                 data-today={isToday ? "true" : undefined}
                 className={`align-top ${isToday ? "font-medium text-text" : "text-fg-muted"}`}
               >
-                <th scope="row" className={`px-3.5 py-1.5 text-start max-sm:px-2.5 ${isToday ? "font-medium" : "font-normal"}`}>
+                <th scope="row" className={`pe-2 py-1.5 text-start ${isToday ? "font-medium" : "font-normal"}`}>
                   {/* MEH-4467: inside a row of BusinessInfo the table is 32px
                       narrower on a phone. A day name never breaks inside, and the
                       chip moves under it. */}
@@ -514,7 +513,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                   </span>
                 </th>
                 <td className="px-2 py-1.5 max-sm:px-1.5">{cell(ordersMap?.[d])}</td>
-                <td className="px-3.5 py-1.5 max-sm:px-2.5">{cell(visitMap?.[d])}</td>
+                <td className="ps-2 py-1.5">{cell(visitMap?.[d])}</td>
               </tr>
             );
           })}
@@ -527,7 +526,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           aria-expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? tWindow("hide_week") : tWindow("show_week")}
           <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
@@ -589,9 +588,9 @@ export function ExtraHoursSets({ producer }) {
     }
     return (
       <div key={item.kind} data-testid="hours-set" data-set="extra" data-kind={item.kind}>
-        <div className="border border-border rounded-md bg-surface overflow-hidden">
+        <div>
           <SetHeader label={label} setKey="extra" />
-          <p className="px-3.5 py-3.5 text-sm text-fg-muted" data-testid="extra-hours-always-open-line">
+          <p className="py-3.5 text-sm text-fg-muted" data-testid="extra-hours-always-open-line">
             {t("always_open")}
           </p>
         </div>
@@ -700,9 +699,9 @@ export function ProducerHoursSection({ producer }) {
         )}
         {storeHours && !merged && !storeMap && (
           <div data-testid="hours-set" data-set="visit">
-            <div className="border border-border rounded-md bg-surface overflow-hidden">
+            <div>
               <SetHeader label={visitLabel} setKey="visit" />
-              <p data-testid="hours-raw" className="px-3.5 py-2.5 text-sm text-text">
+              <p data-testid="hours-raw" className="py-2.5 text-sm text-text">
                 <HoursText text={storeHours.trim()} />
               </p>
             </div>

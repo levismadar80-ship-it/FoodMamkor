@@ -4,7 +4,7 @@
  * Module:   ProductThumb
  * Purpose:  A product's square photo at thumbnail size, or — when it has none
  *           or the photo fails to load — the typographic no-photo cell: the
- *           product's initial on a light green tint (MEH-1305 E), never an
+ *           product's initial on a sand tint, the lead card's no-photo color (MEH-1305 E, MEH-4467), never an
  *           icon. One look for the product row on a business page and a line
  *           of the order sheet.
  * Does NOT: decide the size or the corner radius (the caller's `className`),
@@ -50,10 +50,10 @@ export default function ProductThumb({ src, name, className, px, initialClassNam
         <Image ref={softPhoto} src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => setFailedSrc(img)} />
       ) : (
         <div
-          className="w-full h-full bg-primary/[0.06] flex items-center justify-center"
+          className="w-full h-full bg-background-alt flex items-center justify-center"
           {...(decorative ? { "aria-hidden": true } : { "aria-label": t("producer.card.aria.image_missing", { name }), role: "img" })}
         >
-          <span className={`font-headline-md text-primary/40 ${initialClassName}`} aria-hidden="true">
+          <span className={`font-headline-md text-primary/70 ${initialClassName}`} aria-hidden="true">
             {name?.trim()?.[0] || "•"}
           </span>
         </div>
