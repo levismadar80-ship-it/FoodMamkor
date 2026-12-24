@@ -196,6 +196,11 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
         // the live page: the pin element is a DIV with no alt attribute at all.
         // `title` is applied to any element (:7903) — measured present.
         title={label}
+        // On the small map every pin does what the expand button does, so the
+        // pins are not buttons of their own: two close points were two touch
+        // targets on top of each other (WCAG 2.5.8, axe target-size, MEH-4467).
+        // In the opened map each pin is reached by keyboard and shows its name.
+        keyboard={!onExpand}
       >
         <Tooltip
           direction="top"
