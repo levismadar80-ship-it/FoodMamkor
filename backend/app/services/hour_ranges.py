@@ -1,3 +1,4 @@
+# guard-ok: mypy --strict reads this file through email_layout.py, which imports it and is in [tool.mypy].files
 """
 Module:   hour_ranges
 Purpose:  Keep «10:00–11:00» in reading order inside Hebrew text. The en dash
