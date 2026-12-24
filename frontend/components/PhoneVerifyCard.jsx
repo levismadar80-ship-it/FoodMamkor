@@ -242,7 +242,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
         type="button"
         onClick={handleSend}
         disabled={sending || cooldown > 0}
-        className="btn-whatsapp-outline min-h-touch text-sm font-medium rounded-full px-4 py-2 disabled:opacity-50"
+        className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
       >
         {sendLabel}
       </Pressable>
