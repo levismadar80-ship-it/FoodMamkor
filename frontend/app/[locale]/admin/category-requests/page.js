@@ -71,7 +71,7 @@ export default function AdminCategoryRequestsPage() {
     [...requests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
   // A waiting group counts what still waits, not what was already decided.
-  const waitingCount = (group) => group.examples.filter((row) => row.status === "pending").length;
+  const waitingCount = (group) => group.requests.filter((row) => row.status === "pending").length;
   const renderGroup = (group) => (
             <div
               key={group.requested_name}
