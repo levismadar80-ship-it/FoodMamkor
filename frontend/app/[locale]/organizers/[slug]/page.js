@@ -167,13 +167,14 @@ export default async function OrganizerPage(props) {
         />
       )}
     <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
-      {/* MEH-2547: a masthead — the organizer's first photo as a cover (a
-          green band when there is none), and a round initial overlapping its
-          edge, the way Meetup and Luma head a group/calendar page. */}
+      {/* MEH-2547: a masthead, the organizer's first photo as a cover and a
+          round initial overlapping its edge (Meetup, Luma). 24/12/2026: with
+          no photo there is no band (it read as a cover that failed to load);
+          the initial and the share button share a plain row. */}
       <header>
-        <div className="relative md:px-4 md:pt-6">
-          {image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper
+        {image ? (
+          <div className="relative md:px-4 md:pt-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper */}
             <img
               src={optimizeCloudinary(image, { aspectRatio: "16:9", width: COVER_W })}
               // MEH-4605: the delivered size (16:9 at COVER_W). The classes
@@ -185,50 +186,64 @@ export default async function OrganizerPage(props) {
               data-testid="organizer-cover"
               className="w-full h-[170px] md:h-[320px] object-cover md:rounded-xl bg-border"
             />
-          ) : (
-            <div
-              aria-hidden="true"
-              data-testid="organizer-cover-band"
-              className="w-full h-[64px] md:h-[88px] md:rounded-xl bg-green-50"
-            />
-          )}
-          {/* MEH-3018: share, where the recipe and business pages put it — the
-              white circle in the cover's inline-END corner (top-left in RTL,
-              MEH-2671), on the green band too, so it never depends on a photo. */}
-          <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
-            <ShareButton
-              variant="overlay"
-              subject="organizer"
-              url={pageUrl}
-              title={organizer.name}
-              description={organizer.short_description || organizer.description}
-              city={organizer.city}
-            />
-          </div>
-          {/* MEH-3341: every photo the organizer uploaded, through the
-              business page's Lightbox — a pill in the cover's bottom inline-END
-              corner (the avatar holds the start corner). Renders nothing for
-              0 or 1 photos. */}
-          {image && (
+            {/* MEH-3018: share, where the recipe and business pages put it: the
+                white circle in the cover's inline-END corner (MEH-2671). */}
+            <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
+              <ShareButton
+                variant="overlay"
+                subject="organizer"
+                url={pageUrl}
+                title={organizer.name}
+                description={organizer.short_description || organizer.description}
+                city={organizer.city}
+              />
+            </div>
+            {/* MEH-3341: every photo the organizer uploaded, through the
+                business page's Lightbox: a pill in the cover's bottom inline-END
+                corner (the avatar holds the start corner). Renders nothing for
+                0 or 1 photos. */}
             <GalleryViewAllButton
               images={organizer.images}
               className="absolute bottom-3 end-3 md:end-7 z-10"
             />
-          )}
-          {initial && (
-            // MEH-3461: the shared Avatar (was a hand-drawn circle).
-            <Avatar
-              name={organizer.name}
-              fallback=""
-              size={80}
-              aria-hidden="true"
-              data-testid="organizer-avatar"
-              className="absolute -bottom-10 start-4 md:start-14 ring-4 ring-background"
-              letterClassName="font-headline-md text-3xl font-bold"
-            />
-          )}
-        </div>
-        <div className="px-4 pt-14 space-y-4 md:px-14">
+            {initial && (
+              // MEH-3461: the shared Avatar (was a hand-drawn circle).
+              <Avatar
+                name={organizer.name}
+                fallback=""
+                size={80}
+                aria-hidden="true"
+                data-testid="organizer-avatar"
+                className="absolute -bottom-10 start-4 md:start-14 ring-4 ring-background"
+                letterClassName="font-headline-md text-3xl font-bold"
+              />
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 px-4 pt-6 md:px-14" data-testid="organizer-plain-top">
+            {initial && (
+              <Avatar
+                name={organizer.name}
+                fallback=""
+                size={80}
+                aria-hidden="true"
+                data-testid="organizer-avatar"
+                letterClassName="font-headline-md text-3xl font-bold"
+              />
+            )}
+            <div className="ms-auto">
+              <ShareButton
+                variant="overlay"
+                subject="organizer"
+                url={pageUrl}
+                title={organizer.name}
+                description={organizer.short_description || organizer.description}
+                city={organizer.city}
+              />
+            </div>
+          </div>
+        )}
+        <div className={`px-4 space-y-4 md:px-14 ${image ? "pt-14" : "pt-4"}`}>
           <PageTitle kind="page" lang={hebrewLang(organizer.name)}>{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">

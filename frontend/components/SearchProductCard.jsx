@@ -33,12 +33,12 @@ import { useStoredValue } from "@/lib/use-client-store";
 import { useCityLabel } from "@/lib/place-names-context";
 
 const THUMB_PX = 160;
+const SMALL_THUMB_PX = 64;
 
 /**
- * The card's body: photo, name, business, price. `textRow` drops the square:
- * used when no product in the list has a photo (24/12/2026, one rule with the
- * business page). With some photos, the others keep the letter square, so all
- * names start on the same line.
+ * The card's body: photo, name, business, price. `textRow` is the list where
+ * not every product has a photo (24/12/2026): a text card, with a small photo
+ * beside the words where there is one, and never a letter square.
  */
 function CardBody({ card, textRow }) {
   const t = useTranslations("producers.product_results");
@@ -46,7 +46,9 @@ function CardBody({ card, textRow }) {
   return (
     <>
       {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
-      <span className="flex flex-1 flex-col gap-0.5 p-3">
+      <span className={textRow ? "flex flex-1 items-start gap-3 p-3" : "contents"}>
+      {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0 rounded-md" decorative />}
+      <span className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">{card.name}</span>
         <span className="text-xs text-fg-muted line-clamp-1" data-testid="search-product-business">
           {card.producer_city ? t("business_in_city", { business: card.producer_name, city: cityLabel(card.producer_city) }) : card.producer_name}
@@ -55,6 +57,7 @@ function CardBody({ card, textRow }) {
           <ProductPrice product={card} />
         </span>
       </span>
+      </span>
     </>
   );
 }
@@ -62,7 +65,7 @@ function CardBody({ card, textRow }) {
 /**
  * @param {{ card: any, demo?: boolean, textRow?: boolean }} props
  *   `demo`: no link and no cart; the counter moves on screen only.
- *   `textRow`: the caller's answer for its whole list (no photo anywhere);
+ *   `textRow`: the caller's answer for its whole list (a photo missing somewhere);
  *   alone (the /join demo) the card answers for itself.
  */
 export default function SearchProductCard({ card, demo = false, textRow }) {

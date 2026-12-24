@@ -55,6 +55,8 @@ const RECENT_KEY = "mehamakor_recent_searches";
 const MAX_RECENT = 5;
 const DEBOUNCE_MS = 300;
 const MAX_PER_SECTION = 5;
+// 24/12/2026: products sit under the businesses, a few only.
+const MAX_PRODUCTS = 3;
 // Businesses offered under a search that found nothing.
 const NO_RESULTS_BUSINESSES = 3;
 // MEH-1685: total visible suggestions across ALL sections (Baymard choice-
@@ -158,6 +160,8 @@ export default function HeroSearch({
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
+  // The two product lines were written with this group (MEH-4019).
+  const tProducts = useTranslations("search.smart");
   const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const router = useRouter();
@@ -263,12 +267,14 @@ export default function HeroSearch({
     const categories = results.categories.slice(0, MAX_PER_SECTION);
     const cities = results.cities.slice(0, MAX_PER_SECTION);
     const offers = offersOf(results).slice(0, MAX_PER_SECTION);
-    const [pCap, oCap, cCap, cityCap] = allocateCaps(
-      [producers.length, offers.length, categories.length, cities.length],
+    const products = (results.products || []).slice(0, MAX_PRODUCTS);
+    const [pCap, prodCap, oCap, cCap, cityCap] = allocateCaps(
+      [producers.length, products.length, offers.length, categories.length, cities.length],
       isDesktop ? MAX_TOTAL_DESKTOP : MAX_TOTAL_MOBILE
     );
     return {
       producers: producers.slice(0, pCap),
+      products: products.slice(0, prodCap),
       offers: offers.slice(0, oCap),
       categories: categories.slice(0, cCap),
       cities: cities.slice(0, cityCap),
@@ -280,6 +286,9 @@ export default function HeroSearch({
     const rows = [];
     for (const p of visible.producers) {
       rows.push({ kind: "producer", id: p.id, data: p });
+    }
+    for (const product of visible.products) {
+      rows.push({ kind: "product", id: product.id, data: product });
     }
     for (const offer of visible.offers) {
       rows.push({ kind: "offer", id: offer.id, data: offer });
@@ -373,6 +382,10 @@ export default function HeroSearch({
     if (row.kind === "producer") {
       const path = producerPath(row.data);
       router.push(path);
+    } else if (row.kind === "product") {
+      // The business page opens the product's own sheet for `?product=`.
+      const { id, producer_id, producer_slug } = row.data;
+      router.push(`${producerPath({ slug: producer_slug, id: producer_id })}?product=${encodeURIComponent(id)}`);
     } else if (row.kind === "offer") {
       router.push(offerPath(row.data));
     } else if (row.kind === "category") {
@@ -610,6 +623,28 @@ export default function HeroSearch({
                     onHover={() => setHighlightIdx(i)}
                   >
                     <BusinessLine name={p.name} label={highlightMatch(p.name, trimmed, { inverted: true })} image={p.image} city={p.city} />
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
+
+          {visible.products.length > 0 && (
+            <Section title={tProducts("section_products")} testId="hero-search-products">
+              {visible.products.map((product) => {
+                const i = cursor++;
+                return (
+                  <Row
+                    key={`product-${product.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "product", data: product })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <div className="font-medium">{highlightMatch(product.name, trimmed, { inverted: true })}</div>
+                    <div className="text-xs text-fg-muted mt-0.5">
+                      {tProducts("product_by_prefix")} {product.producer_name}
+                    </div>
                   </Row>
                 );
               })}

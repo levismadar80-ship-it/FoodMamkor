@@ -641,8 +641,6 @@ unused	producer.detail.header.vacation_return
 unused	producer.detail.order_cart.open_line
 unused	reviews.submit_update
 unused	reviews.summary_based_on
-unused	search.smart.product_by_prefix
-unused	search.smart.section_products
 unused	share_page.native
 unused	sweep_tail.followers.share_cta
 unused	sweep_tail.followers.share_cta_copied

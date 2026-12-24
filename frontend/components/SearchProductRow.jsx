@@ -62,8 +62,8 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
   const cards = given ?? own.cards;
   // 0 products: nothing at all, the business list stays where it was.
   if (cards.length === 0) return null;
-  // No photo anywhere in the row → no squares at all.
-  const textRow = cards.every((card) => !card.image_url);
+  // Photo tiles only when every product has one; otherwise text cards.
+  const textRow = cards.some((card) => !card.image_url);
   return (
     <section aria-labelledby="search-products-heading" className="mb-6" data-testid="search-product-row">
       <SectionHeading id="search-products-heading" size="content" className="mb-3">

@@ -87,13 +87,14 @@ describe("SearchProductRow", () => {
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });
 
-  it("some photos: the others keep the letter square, so names line up", async () => {
+  it("some photos: text cards, a small photo only where there is one", async () => {
     renderRow([
       card(),
       card({ id: "55555555-5555-4555-8555-555555555555", image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }),
     ]);
     const cards = await screen.findAllByTestId("search-product-card");
-    for (const one of cards) expect(within(one).getByTestId("product-thumb")).toBeTruthy();
+    // Only the card with a photo draws one; no letter square for the others.
+    expect(cards.map((one) => Boolean(within(one).queryByTestId("product-thumb")))).toEqual([false, true]);
   });
 
   it("many products from several businesses: one card each", async () => {
