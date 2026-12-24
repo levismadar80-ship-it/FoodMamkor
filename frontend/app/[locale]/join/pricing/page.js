@@ -69,7 +69,7 @@ const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "canc
 
 /** @param {{ children: import("react").ReactNode, onDark?: boolean }} props */
 function StepBadge({ children, onDark = false }) {
-  const tone = onDark ? "bg-background/15 text-background" : "bg-primary/10 text-primary";
+  const tone = onDark ? "bg-background/10 text-background" : "bg-primary/10 text-primary";
   return (
     <span
       aria-hidden="true"
