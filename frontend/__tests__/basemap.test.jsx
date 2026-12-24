@@ -9,6 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { OSM_BASEMAP, addBasemap, basemapWatch, ownBasemap } from "@/lib/basemap";
 import BasemapTiles from "@/components/BasemapTiles";
 import worker from "../../infra/cloudflare/image-cache/worker.js";
+import smokeCheck from "../../scripts/checks/smoke_production.py?raw";
 import { LANGS } from "../../scripts/map-tiles/langs.mjs";
 import { MIN_ZOOM, covers, gridFor } from "../../scripts/map-tiles/coverage.mjs";
 
@@ -37,6 +38,12 @@ describe("the background a map asks for", () => {
     const { maxNativeZoom, minZoom, zoomOffset } = ownBasemap(lang).options;
     expect(maxNativeZoom + zoomOffset).toBe(LANGS[lang]);
     expect(minZoom + zoomOffset).toBe(MIN_ZOOM);
+  });
+
+  // Here and not in pytest: a PR that only changes VERSION runs no backend tests.
+  it("is of the drawing the uptime check asks for", () => {
+    const [, asked] = smokeCheck.match(/^MAP_TILES = "(.+)"$/m);
+    expect(ownBasemap("he").url.replace("{z}/{x}/{y}.webp", "14")).toBe(asked);
   });
 
   it.each([ownBasemap("he"), OSM_BASEMAP])("credits OpenStreetMap (ODbL)", ({ options }) => {

@@ -179,8 +179,10 @@ def test_quick_run_fails_when_the_cloudinary_image_breaks(smoke, monkeypatch):
         (404, b"Not found", {"content-type": "text/plain"}),
         (503, b"Storage error", {"content-type": "text/plain"}),
         (200, b"R" * 100, {"content-type": "image/webp"}),  # the Worker's blank tile
+        (503, b"R" * 3000, {"content-type": "image/webp"}),
+        (200, b"R" * 3000, {"content-type": "text/html"}),
     ],
-    ids=["gone", "storage-down", "blank"],
+    ids=["gone", "storage-down", "blank", "error-with-a-picture", "a-page-not-a-picture"],
 )
 def test_quick_run_fails_when_our_map_background_breaks(smoke, monkeypatch, answer):
     inner, _ = fake_site()
@@ -196,11 +198,3 @@ def test_each_half_hour_asks_for_another_map_tile(smoke):
     ticks = smoke.MAP_TILE_COLUMNS * smoke.MAP_TILE_ROWS
 
     assert len({smoke.map_tile_url(n * 1800) for n in range(ticks)}) == ticks
-
-
-def test_the_map_tile_is_of_the_version_the_site_draws(smoke):
-    """A new drawing changes VERSION in basemap.js; the check must follow it."""
-    source = (CHECKS.parents[1] / "frontend" / "lib" / "basemap.js").read_text(encoding="utf-8")
-    version = source.split('const VERSION = "')[1].split('"')[0]
-
-    assert f"/tiles/{version}/" in smoke.map_tile_url(0)
