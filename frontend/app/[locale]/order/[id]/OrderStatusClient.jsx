@@ -144,7 +144,7 @@ function PriceParts({ order }) {
   const estimate = estimateKind(order.items) && (order.final_total_agorot ?? null) === null;
   const products = shekelsText(toPayAgorot(order) - fee);
   return (
-    <div className="text-sm text-text" data-testid="order-price-parts">
+    <div className="border-b border-border pb-2 text-sm text-text" data-testid="order-price-parts">
       <p>{t(estimate ? "products_sum_estimate" : "products_sum", { total: products })}</p>
       <p>{order.delivery_city ? t("delivery_sum_city", { total: shekelsText(fee), city: isolate(order.delivery_city) }) : t("delivery_sum", { total: shekelsText(fee) })}</p>
     </div>
