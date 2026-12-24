@@ -210,7 +210,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           setSavedContents(null);
           setContentsFailed(true);
         }),
-    [typicalSeen],
+    [typicalSeen, setItems, setAllergens, setSavedContents],
   );
 
   // «נסו שוב» takes the error down while the new answer is on its way.

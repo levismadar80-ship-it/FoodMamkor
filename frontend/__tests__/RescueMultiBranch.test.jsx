@@ -161,6 +161,7 @@ describe("the bags tab with several points", () => {
     const bag = (id, loc) => ({
       id,
       producer_location_id: loc,
+      // eslint-disable-next-line no-restricted-syntax -- MEH-3861: a test fixture, never hydrated
       date: israelToday(),
       status: "active",
       qty_total: 3,
