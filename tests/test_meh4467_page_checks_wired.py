@@ -143,6 +143,10 @@ def test_the_admin_app_is_warned_on_a_new_draft(client, conn):  # noqa: F811
 def test_the_admin_app_reads_them_on_the_business(client, db, conn):  # noqa: F811
     shop = make_producer(db, status="approved")
     args = {"business_id": str(shop.id)}
+    [no_hours] = _ok(_result(client, conn["token"], "admin_get_business", args))["page_contradictions"]
+    assert "no opening hours" in no_hours
+    shop.opening_hours = "ראשון עד חמישי 09:00-17:00"
+    db.commit()
     assert _ok(_result(client, conn["token"], "admin_get_business", args))["page_contradictions"] == []
     shop.price_range = LABEL
     _add(db, shop, "זעתר", 15)
