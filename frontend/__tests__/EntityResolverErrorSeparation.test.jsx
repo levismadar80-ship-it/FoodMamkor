@@ -145,8 +145,7 @@ describe("MEH-2101 — a missing entity is a 404, an unavailable backend is not"
     });
 
     it("a real id whose payload lost its id still draws the page", async () => {
-      const { id: _id, ...rest } = entity;
-      serverFetch.mockResolvedValue(response(200, rest));
+      serverFetch.mockResolvedValue(response(200, { ...entity, id: undefined }));
       await expect(
         generateMetadata({
           params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111", locale: "he" }),
