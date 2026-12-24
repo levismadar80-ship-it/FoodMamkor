@@ -613,6 +613,6 @@ export function registerProducerMessages(messages) {
 export function clientMessagesFor(route, messages) {
   const parts = route === "/" ? ["/"] : route.split("/").map((_, i, all) => all.slice(0, i + 1).join("/"));
   const extra = parts.flatMap((k) => ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (k)] ?? []);
-  const trimmed = trimForRoute(parts[0], pickNamespaces(messages, extra));
+  const trimmed = trimForRoute(route, pickNamespaces(messages, extra));
   return { ...rootClientMessages(messages), ...trimmed };
 }

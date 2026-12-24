@@ -35,6 +35,7 @@ import {
   CUSTOMER_PAGE_KEEPS,
   CUSTOMER_PAGE_OMITS,
   CUSTOMER_PAGE_ROUTES,
+  clientMessagesFor,
   routeMessages,
   routePageMessages,
   PAGE_NAMESPACES,
@@ -358,6 +359,17 @@ describe("route message namespaces (MEH-4088)", () => {
       expect(got.rescue.home, route).toBeTruthy();
     }
     expect(routeMessages("rescue")(he).rescue, "other routes keep the whole namespace").toEqual(he.rescue);
+  });
+
+  it("the tests' helper trims the same pages the site does", () => {
+    for (const messages of [he, en]) {
+      for (const route of CUSTOMER_PAGE_ROUTES) {
+        const got = clientMessagesFor(route, messages);
+        expect(got.rescue, route).not.toHaveProperty("dashboard");
+        expect(got.group_buys, route).not.toHaveProperty("dashboard");
+        expect(Object.keys(got.settings), route).toEqual(["products"]);
+      }
+    }
   });
 
   // Source text on purpose, as above: a removed key renders as its own name.
