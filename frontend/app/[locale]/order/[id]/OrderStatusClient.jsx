@@ -379,7 +379,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-4467: the deadline the sheet named is said again after sending. */}
       {view.cancel === "cancel" && order.cancel_until && (
         <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
-          {t("cancel_until", { cutoff: `${dayLabel(order.cancel_until, locale)} ${hhmm(order.cancel_until)}` })}
+          {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)} ${hhmm(order.cancel_until)}` })}
         </p>
       )}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
