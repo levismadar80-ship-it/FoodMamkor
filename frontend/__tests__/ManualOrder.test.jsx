@@ -18,6 +18,7 @@ vi.mock("@/lib/auth-context", () => {
   return { useOptionalAuth: () => auth };
 });
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded";
@@ -102,6 +103,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(body).not.toHaveProperty("repeat_weekly");
     // The token goes to the tab in memory, never into the address bar.
     expect(push).toHaveBeenCalledWith("/producer/dashboard/orders");
+    expect(takeOrderSent("orders")).toBe(false); // the flower is the buyer's
     expect(peekAddedOrder()).toEqual({ id: ORDER, token: TOKEN });
   });
 

@@ -105,23 +105,26 @@ def test_a_business_owner_is_refused_on_admin_reads(client, db):
 # --------------------------------------------------------------------------
 
 
-def test_validate_experience_refuses_an_oversized_description(client):
+def test_validate_experience_refuses_an_oversized_description(client, db):
     res = client.post(
         "/experiences/validate",
         json={"title": "סדנת אפייה", "description": "א" * 5001},
+        headers=auth_header(make_user(db, email="host@example.com")),
     )
     assert res.status_code == 422
 
 
 @pytest.mark.parametrize("field", ["category", "city", "location_type"])
-def test_validate_experience_refuses_oversized_short_fields(client, field):
+def test_validate_experience_refuses_oversized_short_fields(client, db, field):
     res = client.post(
-        "/experiences/validate", json={"title": "סדנת אפייה", field: "א" * 201}
+        "/experiences/validate",
+        json={"title": "סדנת אפייה", field: "א" * 201},
+        headers=auth_header(make_user(db, email="host@example.com")),
     )
     assert res.status_code == 422
 
 
-def test_validate_experience_still_accepts_a_normal_body(client, monkeypatch):
+def test_validate_experience_still_accepts_a_normal_body(client, db, monkeypatch):
     import app.routers.experiences as experiences_router
 
     monkeypatch.setattr(
@@ -133,6 +136,7 @@ def test_validate_experience_still_accepts_a_normal_body(client, monkeypatch):
     res = client.post(
         "/experiences/validate",
         json={"title": "סדנת אפייה", "description": "א" * 5000, "city": "ח" * 100},
+        headers=auth_header(make_user(db, email="host@example.com")),
     )
     assert res.status_code == 200
 

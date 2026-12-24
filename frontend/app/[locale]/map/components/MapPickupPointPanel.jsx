@@ -63,19 +63,26 @@ export function panelPoint(producer, location) {
 }
 
 /**
+ * True when a point is a real address she can drive to, not a home shown only
+ * roughly. `precision` missing = an old row, which the API serialises as exact.
+ * @param {any} point
+ */
+export function isExactPoint(point) {
+  return Boolean(point) && (point.precision ?? "exact") === "exact";
+}
+
+/**
  * @param {{ producer: any, location: any, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
  * `lead`: the business's main-channel contact button, first in the row (Sapir 21/12: most
  * businesses work by order or delivery, so contact comes before the way there).
- * `actions`: the heart, last in the row, after the nav icons.
+ * `actions`: the route tile (MEH-4784) and the heart, last in the row, after the nav icons.
  */
 export default function MapPickupPointPanel({ producer, location, lead = null, actions = null }) {
   const tMini = useTranslations("map.mini");
   const point = panelPoint(producer, location);
   // Pickup details only for a pickup pin she actually tapped.
   const pickup = isPickupPoint(location);
-  // `precision` missing = an old row, which the API serialises as exact.
-  const exact = Boolean(point) && (point.precision ?? "exact") === "exact";
-  const navLinks = exact ? coordsNavLinks(point.lat, point.lng) : null;
+  const navLinks = isExactPoint(point) ? coordsNavLinks(point.lat, point.lng) : null;
   const hours = pickup ? location.opening_hours || "" : "";
   // MEH-4195: the invite shows as its own link, not inside the note's text.
   const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";

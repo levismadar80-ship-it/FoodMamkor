@@ -11,8 +11,8 @@
  *           finished or started over) and `mehamakor.presence_score` (one
  *           number, a year, and the ids of the questions that lost points,
  *           which count for 90 days).
- * Does NOT: send anything to the server, or keep a screenshot, a name or a
- *           phone. Storage that is off or full only means nothing is kept.
+ * Does NOT: send anything to the server, or keep a name or a phone.
+ *           Storage that is off or full only means nothing is kept.
  * Related:  components/join/PresenceCheck.jsx · components/producer/PresenceGaps.jsx ·
  *           components/ProfileCompletenessCard.jsx · docs/SYSTEM_MAP.md.
  */
@@ -29,6 +29,10 @@ const PROGRESS_DAYS = 14;
 const SCORE_DAYS = 365;
 const GAPS_DAYS = 90;
 const MAX_SCORE = 100;
+// Up when an answer changes its meaning: an unfinished check from before is
+// then dropped, not read wrongly. 2 (23/12): the maps answer says how many reviews.
+// 3 and 4 (23/12): a question was added, so a saved step would open another question.
+const PROGRESS_VERSION = 4;
 
 /** The gaps the dashboard marks: the setup checklist's rows and PresenceGaps'
  * rows. A website, AI, mentions, answers to reviews and photos on Google Maps
@@ -81,17 +85,17 @@ function knownAnswers(saved) {
 function knownStart(raw) {
   if (!raw || !Array.isArray(raw.places)) return null;
   return {
-    places: raw.places, url: String(raw.url ?? ""), owner: Boolean(raw.owner), name: "", shot: null,
-    failed: raw.failed === "site" || raw.failed === "shot" ? raw.failed : null,
+    places: raw.places, url: String(raw.url ?? ""), owner: Boolean(raw.owner), name: "",
+    failed: raw.failed === "site" ? "site" : null,
     suggested: knownAnswers(raw.suggested), origin: raw.origin && typeof raw.origin === "object" ? raw.origin : {},
   };
 }
 
 /** @param {Progress} progress @param {number} [now] */
 export function saveProgress({ step, answers, start }, now = Date.now()) {
-  // The screenshot and the business name the site gave stay in memory only.
+  // The business name the site gave stays in memory only.
   const kept = start && { places: start.places, url: start.url, owner: start.owner, suggested: start.suggested, origin: start.origin, failed: start.failed };
-  write(PROGRESS_KEY, { at: now, step, answers, start: kept });
+  write(PROGRESS_KEY, { v: PROGRESS_VERSION, at: now, step, answers, start: kept });
 }
 
 export const clearProgress = () => drop(PROGRESS_KEY);
@@ -102,7 +106,7 @@ export const clearProgress = () => drop(PROGRESS_KEY);
  */
 export function parseProgress(raw, now) {
   const data = parseFresh(raw, PROGRESS_DAYS, now);
-  if (!data) return null;
+  if (data?.v !== PROGRESS_VERSION) return null;
   const answers = knownAnswers(data.answers);
   const step = Number.isInteger(data.step) && data.step > 0 && data.step < QUESTIONS.length ? data.step : null;
   if (step === null || Object.keys(answers).length === 0) return null;

@@ -15,6 +15,7 @@ from app.schemas.schemas import (
     CategoryRequestOut,
     CategoryRequestUpdate,
 )
+from app.services.human_check import require_human  # MEH-4467
 from app.services.auth_notifications import notify_admin_new_category_request
 from app.utils.clock import utc_now
 
@@ -30,6 +31,7 @@ def submit_category_request(
     user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> CategoryRequestOut | CategoryRequest:
+    require_human(request, "category_request")
     # MEH-386 (BOLA): producer_id from the body cannot be trusted when the
     # caller is anonymous — anyone could claim to represent any producer.
     # Use the caller's own producer_id from the JWT when authenticated;

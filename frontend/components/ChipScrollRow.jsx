@@ -461,6 +461,7 @@ export default function ChipScrollRow({
               }}
               type="button"
               data-roving-chip=""
+              data-replay-tap="" // a tap before React runs is kept (MEH-4467)
               onClick={() => onChipClick(chip.key)}
               aria-pressed={active}
               // MEH-2199 chunk 1: roving tabindex — the row is ONE tab stop.

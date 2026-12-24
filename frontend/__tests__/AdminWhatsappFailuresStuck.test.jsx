@@ -49,7 +49,7 @@ describe("admin WhatsApp failures — stuck `accepted` rows (MEH-2122 Chunk E)",
 
   // MEH-2122: the hint line above the table, approved word for word 10/11.
   const HINT =
-    "הודעות ש-Meta קיבלה לפני יותר מיום, ועדיין לא הגיע עליהן אישור מסירה. אם יש הרבה כאלה, ייתכן שאישורי המסירה לא מגיעים אלינו.";
+    "הודעות ש-Meta קיבלה לפני יותר מיום, בלי אישור מסירה. אם יש הרבה, ייתכן שהאישורים לא מגיעים אלינו.";
 
   it("one stuck row: the hint shows, with the approved copy", async () => {
     await renderWith([row({ id: 4 })]);

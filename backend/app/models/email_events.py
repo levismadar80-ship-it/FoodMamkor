@@ -24,7 +24,7 @@ import uuid
 from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -42,7 +42,7 @@ EMAIL_EVENT_TYPES = (
 )
 
 
-class EmailEvent(Base):
+class EmailEvent(UpdatedAt, Base):
     __tablename__ = "email_events"
     __table_args__ = (
         Index("ix_email_events_kind_created_at", "kind", "created_at"),

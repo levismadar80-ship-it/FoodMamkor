@@ -12,7 +12,6 @@ import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 import ManageExperiencesPage from "@/app/[locale]/producer/dashboard/experiences/page";
 import AdminTestimonialsPage from "@/app/[locale]/admin/testimonials/page";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
-import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip";
 import RescueTab from "@/components/dashboard/RescueTab";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import RecipeForm from "@/components/RecipeForm";
@@ -66,7 +65,6 @@ describe("a failed list", () => {
 
   it.each([
     ["messages blocked outside production", "/admin/whatsapp/blocked", () => <WhatsappBlockedSection />, "whatsapp-blocked-error"],
-    ["tomorrow's routine bags", "/producers/me/rescue/schedules", () => <RescueScheduleStrip onChanged={() => {}} />, "rescue-schedule-error"],
   ])("%s: a section that is hidden when empty shows a failure", async (_n, url, ui, testId) => {
     failing.add(url);
     show(ui());
@@ -114,18 +112,31 @@ describe("the rescue tab", () => {
   const ORDERS = "/producers/me/rescue/orders";
   const LOCATIONS = "/producers/me/locations";
   const OFFERS = "/producers/me/rescue/offers";
+  const SCHEDULES = "/producers/me/rescue/schedules";
   beforeEach(() => { answers["/producers/me"] = { name: "מאפייה", status: "approved" }; });
 
-  it("failed orders are not «no orders»", async () => {
-    failing.add(ORDERS);
+  // MEH-4480: one screen for the day, so one message for its three lists. The
+  // «nothing is out» lead is what a failed list must never be mistaken for.
+  it.each([["orders", ORDERS], ["bags", OFFERS], ["weekly schedule", SCHEDULES]])(
+    "a failed %s read says so, and the retry takes the error down at once",
+    async (_n, url) => {
+      failing.add(url);
+      show(<RescueTab />);
+      expect(await screen.findByTestId("rescue-load-failed")).toBeInTheDocument();
+      if (url !== SCHEDULES) expect(screen.queryByTestId("rescue-lead")).toBeNull();
+      failing.clear();
+      fireEvent.click(screen.getByTestId("rescue-load-retry"));
+      expect(screen.queryByTestId("rescue-load-failed")).toBeNull();
+      expect(await screen.findByTestId("rescue-lead")).toBeInTheDocument(); // really nothing out
+      expect(screen.queryByTestId("rescue-load-failed")).toBeNull();
+      expect(calls(url)).toBe(2);
+    },
+  );
+
+  it("an unreadable schedule answer is a failure, not «no bag tomorrow»", async () => {
+    answers[SCHEDULES] = { not: "a list" };
     show(<RescueTab />);
-    expect(await screen.findByTestId("rescue-orders-error")).toBeInTheDocument();
-    expect(screen.queryByTestId("rescue-orders-empty")).toBeNull();
-    expect(screen.queryByText(he.rescue.dashboard.loading)).toBeNull();
-    failing.clear();
-    fireEvent.click(screen.getByTestId("rescue-orders-error-retry"));
-    expect(await screen.findByTestId("rescue-orders-empty")).toBeInTheDocument();
-    expect(screen.queryByTestId("rescue-orders-error")).toBeNull();
+    expect(await screen.findByTestId("rescue-load-failed")).toBeInTheDocument();
   });
 
   it("failed pickup points say so next to the form, and the retry loads them", async () => {
@@ -146,26 +157,9 @@ describe("the rescue tab", () => {
     expect(screen.getByTestId("rescue-publish-today")).toBeDisabled();
     expect(screen.getByTestId("rescue-publish-tomorrow")).toBeDisabled();
   });
-
-  it("failed bags say so, and the retry takes the error down at once", async () => {
-    failing.add(OFFERS);
-    show(<RescueTab />);
-    await screen.findByTestId("rescue-offers-error");
-    failing.clear();
-    fireEvent.click(screen.getByTestId("rescue-offers-error-retry"));
-    expect(screen.queryByTestId("rescue-offers-error")).toBeNull();
-    await settle();
-    expect(screen.queryByTestId("rescue-offers-error")).toBeNull();
-  });
 });
 
 describe("answers that come late or in a shape we cannot read", () => {
-  it("the routine strip: an unreadable answer is a failure, not «no bag tomorrow»", async () => {
-    answers["/producers/me/rescue/schedules"] = { not: "a list" };
-    show(<RescueScheduleStrip onChanged={() => {}} />);
-    expect(await screen.findByTestId("rescue-schedule-error")).toBeInTheDocument();
-  });
-
   it("the screenshots queue: the first view's late failure does not hide the second view's", async () => {
     const rejects = {};
     api.get.mockImplementation((_u, { params }) => new Promise((_ok, no) => { rejects[params.status] = no; }));

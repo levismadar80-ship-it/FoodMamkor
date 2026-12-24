@@ -70,7 +70,7 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
       {/* `relative`: the buttons' sr-only text is absolutely positioned; without a
           positioned scroller it escapes the clip and a 390 phone lays the page out at 784. */}
       <ul
-        className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0"
+        className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 md:scroll-px-0"
         data-testid="search-product-list"
       >
         {cards.map((card) => (

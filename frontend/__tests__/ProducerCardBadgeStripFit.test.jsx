@@ -89,14 +89,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
     delete: vi.fn(),
   },
   toastSpy: vi.fn(),
-  enqueueSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -117,9 +116,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
-vi.mock("@/lib/post-login-action", () => ({
-  enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
-}));
 
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),

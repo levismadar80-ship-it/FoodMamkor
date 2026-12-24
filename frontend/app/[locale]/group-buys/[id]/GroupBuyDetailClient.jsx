@@ -63,6 +63,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 const QTY_MIN = 1;
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 const QTY_MAX = 100;
 const HTTP_NOT_FOUND = 404;
 
@@ -630,11 +631,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
             <div className="mt-5">
               <p className="text-sm text-fg-muted">{cityLabel(gb.city)}</p>
-              <PageTitle kind="page" className="mt-1">{gb.title}</PageTitle>
+              <PageTitle kind="page" className="mt-1" lang={hebrewLang(gb.title)}>{gb.title}</PageTitle>
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}
               {distinctFrom(gb.product_name, gb.title) && (
-                <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name">{gb.product_name}</p>
+                <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>{gb.product_name}</p>
               )}
               {/* MEH-3610: the pickup time right under the title, as on the bag
                   page — on a phone the «where» section starts below the fold. */}
@@ -662,7 +663,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
           <div className="min-w-0 lg:col-start-1">
             {gb.description && (
-              <p className="text-lg text-text/90 leading-relaxed whitespace-pre-line">{gb.description}</p>
+              <p className="text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
             )}
 
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and

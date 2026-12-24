@@ -118,7 +118,7 @@ describe("ui/Input", () => {
     );
     const input = screen.getByLabelText("שם");
     expect(input.className).toContain("border-primary");
-    expect(input.className).not.toContain("border-border");
+    expect(input.className).not.toContain("border-control");
     expect(input).not.toHaveAttribute("aria-invalid");
     expect(screen.getByText("נראה טוב")).toBeInTheDocument();
     expect(screen.queryByText("עזרה")).not.toBeInTheDocument();

@@ -1013,12 +1013,11 @@ MAX_PRODUCER_CATEGORIES = 5  # MEH-2925: 3 → 5 (Sapir, D5a 11/11)
 # MEH-1577: upper bound for producers.delivery_fee / free_delivery_above.
 # Both are Postgres INTEGER (max 2147483647), and without a ceiling a larger
 # value clears the Pydantic layer and raises NumericValueOutOfRange at flush —
-# a 500 on a path whose whole design (no DB CHECK, see migration c7e2a4b91f38)
-# is to return a clean 422 instead. ₪1,000,000 is orders of magnitude above any
-# real delivery fee or free-delivery threshold, so it blocks the overflow AND
-# catches an extra-zero typo, while staying a product cap rather than a
-# storage-limit leak. Same posture as MAX_PRODUCER_CATEGORIES above: Pydantic
-# layer only, no DB CHECK.
+# a 500 on a path whose whole design is to return a clean 422 instead.
+# ₪1,000,000 is orders of magnitude above any real delivery fee or free-delivery
+# threshold, so it blocks the overflow AND catches an extra-zero typo, while
+# staying a product cap rather than a storage-limit leak. The DB CHECK of
+# MEH-4467 behind it refuses negatives and has no ceiling.
 MAX_DELIVERY_MONEY = 1_000_000
 
 
@@ -1234,6 +1233,7 @@ from app.schemas.registration import (  # noqa: E402
     ProducerRegistrationResponse as ProducerRegistrationResponse,
     RegisterAck as RegisterAck,
     ResetPasswordRequest as ResetPasswordRequest,
+    VerifyEmailRequest as VerifyEmailRequest,
     Token as Token,
     UserRegister as UserRegister,
 )

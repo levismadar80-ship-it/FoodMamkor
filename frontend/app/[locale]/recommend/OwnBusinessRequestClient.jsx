@@ -59,7 +59,7 @@ export default function OwnBusinessRequestClient() {
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
-  // «הכינו לי עמוד» waits while a photo is still uploading.
+  // «הכינו לי אתר» waits while a photo is still uploading.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
   // The page is kept alive on the way out: next visit opens on an empty form.

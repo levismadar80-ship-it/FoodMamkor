@@ -54,6 +54,7 @@ import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * @param {object} props
@@ -824,6 +825,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           <p
             className="hidden sm:[display:-webkit-box] text-sm text-text/85 line-clamp-2"
             data-testid="card-description"
+            lang={hebrewLang(descriptionText)}
           >
             {descriptionText}
           </p>

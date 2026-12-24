@@ -48,6 +48,7 @@ import { cityLabelFor } from "@/lib/city-label-server";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 import PageTitle from "@/components/ui/PageTitle";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 const ROUTE = "/[locale]/organizers/[slug]";
 // MEH-4605: the cover's delivered width and its 16:9 height.
@@ -225,7 +226,7 @@ export default async function OrganizerPage(props) {
           )}
         </div>
         <div className="px-4 pt-14 space-y-4 md:px-14">
-          <PageTitle kind="page">{organizer.name}</PageTitle>
+          <PageTitle kind="page" lang={hebrewLang(organizer.name)}>{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
               {cityLabelFor(locale, organizer.city)}
@@ -241,7 +242,7 @@ export default async function OrganizerPage(props) {
             </p>
           )}
           {organizer.description && (
-            <p className="text-base leading-relaxed text-text whitespace-pre-line">
+            <p className="text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
               {organizer.description}
             </p>
           )}

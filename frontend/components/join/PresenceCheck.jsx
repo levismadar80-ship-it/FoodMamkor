@@ -4,12 +4,13 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           up to thirteen tap questions one per screen (lib/presence-flow.js
+ *           up to fourteen tap questions one per screen (lib/presence-flow.js
  *           skips those already answered), then the result (PresenceResult).
- *           The answers stay on this device; only a website link or a
- *           screenshot she chose to give is sent, to be read (PresenceOpening).
- * Touches:  PostHog only (`presence_check_answered`, `presence_check_completed`, through trackEvent,
- *           which sends nothing without cookie consent); localStorage through
+ *           The answers stay on this device; only a website link
+ *           she chose to give is sent, to be read (PresenceOpening).
+ * Touches:  PostHog only (`presence_check_started` with the kinds of places
+ *           picked, `presence_check_question` for each question shown,
+ *           `presence_check_completed`; never an answer to a question), through trackEvent, which sends nothing without cookie consent; localStorage through
  *           lib/presence-saved.js (an unfinished check, the last score).
  * Does NOT: score (lib/presence-check.js does). The intro is
  *           the whole server HTML; the server reads no query (`?q=` is only the
@@ -19,7 +20,7 @@
  * History:  MEH-4407 (creation).
  */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -29,6 +30,7 @@ import { trackEvent } from "@/lib/analytics";
 import { QUESTIONS, scorePresence } from "@/lib/presence-check";
 import PageTitle from "@/components/ui/PageTitle";
 import InlineMessage from "@/components/ui/InlineMessage";
+import PresenceAskChatGpt from "@/components/join/PresenceAskChatGpt";
 import PresenceMapsSearch from "@/components/join/PresenceMapsSearch";
 import PresenceOpening from "@/components/join/PresenceOpening";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition } from "@/lib/presence-flow";
@@ -85,7 +87,7 @@ function Intro({ last, canResume, onStart, onResume, onForget }) {
 function Question({ index, answers, settled, suggested, name, onName, note, notice, onAnswer, onBack }) {
   const t = useTranslations("presence_check");
   const q = QUESTIONS[index];
-  const example = t(`q.ai.example.${answers.type || "other"}`);
+  const example = t(`q.ai.example.${answers.type || "other"}`, { area: t("q.ai.area.mine") });
   const { current, total } = stepPosition(index, settled);
   const percent = Math.round(((current - 1) / total) * 100);
   // MEH-4407 prefill: her own answer wins; a suggestion is only pre-selected
@@ -110,6 +112,7 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
         <p className="mb-6 text-sm text-fg-muted" data-testid="presence-suggested">{note}</p>
       )}
       {MAPS_QUESTIONS.includes(q.id) && <PresenceMapsSearch name={name} onName={onName} />}
+      {q.id === "ai" && <PresenceAskChatGpt type={answers.type || "other"} />}
       <ul className="flex flex-col gap-3">
         {q.answers.map((a) => (
           <li key={a.id}>
@@ -168,6 +171,14 @@ export default function PresenceCheck() {
     if (shownStep.current !== step) focusHeading();
     shownStep.current = step;
   }, [step]);
+  // Where people stop: each question counts once per check, however often it is shown.
+  const counted = useRef(/** @type {Set<string>} */ (new Set()));
+  useEffect(() => {
+    const id = QUESTIONS[step]?.id;
+    if (!id || counted.current.has(id)) return;
+    counted.current.add(id);
+    trackEvent("presence_check_question", { question: id });
+  }, [step]);
 
   // The phone's Back after «restart» returns to the result: the one that was
   // there, not a score for the answers restart has just cleared.
@@ -193,8 +204,6 @@ export default function PresenceCheck() {
     // and send the completion event twice.
     if (answeredStep.current === step) return;
     answeredStep.current = step;
-    // Which question, never the answer: shows where owners stop (MEH-4407).
-    trackEvent("presence_check_answered", { question: questionId });
     const next = { ...answers, [questionId]: answerId };
     setAnswers(next);
     const known = settledAnswers({ places, suggested }, next);
@@ -216,6 +225,8 @@ export default function PresenceCheck() {
     setAnswers({});
     setStart(null);
     scored.current = false;
+    counted.current.clear();
+    trackEvent("presence_check_started", { places: "" });
     stepTo(0);
   };
 
@@ -223,14 +234,18 @@ export default function PresenceCheck() {
   const begin = (given) => {
     setStart(given);
     if (given.name) setName(given.name);
+    if (!start) trackEvent("presence_check_started", { places: given.places.join(",") });
     stepTo(0);
   };
 
   const resume = () => {
     if (!saved) return;
+    // Counted on the visit that began it.
+    for (const { id } of QUESTIONS.slice(0, saved.step + 1)) counted.current.add(id);
     setAnswers(saved.answers);
     setStart(saved.start);
-    stepTo(saved.step);
+    // A question saved before may no longer need asking: go on from the next one that does.
+    stepTo(stepFrom(saved.step - 1, 1, settledAnswers(saved.start ?? NO_START, saved.answers)));
   };
 
   if (step === INTRO) {
@@ -243,8 +258,8 @@ export default function PresenceCheck() {
   return (
     <Question
       key={step} index={step} answers={answers} settled={settled} suggested={suggested} name={name} onName={setName}
-      note={from === "site" ? t("link.suggested") : from === "shot" ? t("shot.suggested") : t("where.suggested")}
-      notice={step === 0 && start?.failed ? t(start.failed === "shot" ? "shot.failed" : "link.failed") : ""}
+      note={from === "site" ? t("link.suggested") : t("where.suggested")}
+      notice={step === 0 && start?.failed ? t("link.failed") : ""}
       onAnswer={answer} onBack={() => stepTo(stepFrom(step, -1, settled))}
     />
   );
