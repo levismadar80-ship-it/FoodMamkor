@@ -14,9 +14,9 @@ paths:
 
 # Changing product code: the full text
 
-Moved verbatim from `workflow.md` on 20/12/2026 (same reason as
-[ci-and-merge.md](./ci-and-merge.md)). Loads when product code is read.
-**Read it before the first edit to product code if it has not loaded.**
+The full text of rules `workflow.md` only names. **Read it before the first edit
+to product code if it has not loaded.** Stories and precedents:
+[history](../../docs/rules-history/2026-12-24/code-change.md).
 
 ---
 
@@ -57,8 +57,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     scratch directory outside every glob the runners scan; if one must run
     under vitest, invoke it by explicit path from there and do not save it in
     the tree.
-    Reason: a probe under a glob that can't be deleted (rule 32b) leaves a
-    permanent local `1 failed` and a blocking Stop hook (12/11).
+    A probe under a glob that can't be deleted (rule 32b) blocks the Stop hook.
 
 ---
 
@@ -79,25 +78,15 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     Food Network (github.com/openfoodfoundation/openfoodnetwork) — ideas
     only, it is AGPL-3.0, so no code is copied. The PR
     body carries `Existing solution: <what was checked, what was used or
-    declined and why>` or `Existing solution: n/a — <reason>`;
-    `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for
-    PR #5577 and later, a warning before) fails a PR that changes product
-    code without it. Whether the search was good no machine can tell, so
-    the rule-5a reviewer reads the line against the diff. The reply to
-    Sapir says in one line what was checked. Precedent, 30/11: a private
-    in-view hook was half written for MEH-3987 before the search showed the
-    installed framer-motion has a documented `useInView`, and that motion
-    14.9 has an undocumented switch for the same case.
+    declined and why>` or `Existing solution: n/a — <reason>`
+    (`scripts/checks/existing-solution-guard.sh`, blocking); the rule-5a reviewer
+    reads the line against the diff. The reply to Sapir says in one line what was
+    checked.
     **The same holds for a check, a checklist, a review or a process (Sapir
-    15/12/2026).** Before building one, look for a ready-made skill first:
+    15/12/2026).** Before building one, look for a ready-made skill:
     github.com/vercel-labs/agent-skills, github.com/anthropics/skills,
-    skills.sh, claude-plugins.dev. A fitting one is read and vetted under
-    [skills.md](./skills.md) and used or proposed to Sapir; the PR's
-    `Existing solution:` line names what was searched. Precedent: Vercel's
-    web-design-guidelines and react-best-practices skills were public
-    while the repo grew its own page checks, and nobody recommended them
-    (PR #6646). A monthly scan for new skills is in
-    `docs/ops/recurring-checks.md`.
+    skills.sh, claude-plugins.dev. A fitting one is vetted under
+    [skills.md](./skills.md) and used or proposed to Sapir, unasked.
 
 ---
 
@@ -108,13 +97,10 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     from the live site, what the feature produced for each, and what
     reality is (the price they charge, what their page says, what an owner
     actually wrote). The other option is `Real data: n/a — <reason>` (copy
-    only, internal). Test inputs the author wrote are not real data. Precedent,
-    10/12: the pricing calculator's text fill passed every test, and dropped
-    «שעה וחצי» on the first real owner text, because the test text had been
-    given «שעה 2.5» to pass. `scripts/checks/real-data-guard.sh` (Repo
-    guards; warns until 17/12, blocks from then) checks that the section is
-    there. Whether the cases are real and the comparison honest, the rule-5a
-    reviewer reads.
+    only, internal). Test inputs the author wrote are not real data.
+    `scripts/checks/real-data-guard.sh` (blocking) checks that the section is
+    there; the rule-5a reviewer reads whether the cases are real and the
+    comparison honest.
 
 ---
 
@@ -125,13 +111,9 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
     block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
     the footer or an email; or `Announced: n/a — <reason>`.
-    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6557)
-    fails without it; whether the place is right, the rule-5a reviewer reads.
-    Precedent: standing orders, deposits, staff accounts, restock alerts and
-    the weekly summary shipped, every PR declared «Whats-new: none» or tier
-    ג׳, and no page said they exist until the 09/12 audit. A monthly
-    features-vs-copy check (`docs/audits/announce-check.md`) catches what a
-    PR line cannot: a tool whose line said «later».
+    `scripts/checks/announced-guard.sh` (blocking) fails without it; whether the
+    place is right, the rule-5a reviewer reads. A monthly features-vs-copy check
+    (`docs/audits/announce-check.md`) catches a tool whose line said «later».
 
 ---
 
@@ -149,19 +131,13 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
-    and says so. Precedent: a new environment variable missing from
-    `docs/env-registry.toml` threw PRs out of the merge queue on 21/12 (#7094)
-    and again on 22/12 (#7142).
+    and says so.
 
     **A post-mortem** ([docs/INCIDENTS/TEMPLATE.md](../../docs/INCIDENTS/TEMPLATE.md))
     is written the same day when users saw it on production: the site or
     sign-in down, data lost or shown to the wrong person, an order or a
     message lost, or a release rolled back or hotfixed. Its actions are sorted
     into Mitigate, Repair, Prevent and Detect, each with an owner and a card or PR.
-    Source: Google SRE, sre.google/workbook/postmortem-culture («mostly
-    mitigative» actions are named there as the flaw to fix) and «Postmortem
-    Action Items», research.google/pubs/pub45906; read through search excerpts
-    on 23/12, not in full. The list of triggers above is ours.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
     and blocks from 30/12. It reads the lines; whether the cause is the real
     one, the rule-5a reviewer reads.

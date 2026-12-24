@@ -41,9 +41,7 @@ Sources: Cursor · Devin · V0 · Manus · Windsurf (2026).
 
 ## Linter-enforced reinforcement (MEH-443)
 
-The 5 core ESLint rules in `frontend/eslint.config.mjs` (warn mode) are
-the runtime enforcement of exec §7 (Lazy Edit) and exec §8 (Atomic Edits).
-They surface concretely the same patterns these principles guard against:
+These limits hold exec §7 and §8 at run time:
 
 | Linter rule | Stack | Reinforces |
 |---|---|---|
@@ -53,38 +51,27 @@ They surface concretely the same patterns these principles guard against:
 | `PLR0913 max-args=5`, `C901 max-complexity=10`, `PLR0911 max-returns=6` | Ruff (backend) | exec §8 — same intent at the Python layer |
 | `PLR0915 max-statements=50`, `PLR0912 max-branches=12` | Ruff (backend) | exec §7 — keeps Python functions small enough to lazy-edit |
 
-The frontend rows above are warnings that no gate holds. What is held is how
-hard a function is to read: `sonarjs/cognitive-complexity`, limit 15, whose
-points over the limit may only go down (`npm run lint:ratchet`, blocking from
-30/12/2026, MEH-4467). Backend Ruff PL rules are errors with
+The frontend rows are warnings. Backend Ruff PL rules are errors, with
 `per-file-ignores` naming their refactor ticket (MEH-444).
 
-The same ratchet (`scripts/checks/eslint-ratchet.mjs`, GATED list) also holds
-the design-system rules (MEH-3829): a raw `<button>`, `<select>`, `<textarea>`,
-checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `components/ui/`
-(`design-system/no-html-*`, local plugin `frontend/eslint-rules/design-system.mjs`),
-a colour in the `style` prop that is not a CSS variable or `COLOR.*`
-(`design-system/no-raw-color-style`, MEH-4474),
-a field named only by its placeholder, a read-only or always-disabled field,
-and the whole `jsx-a11y` recommended set. Their totals may only go down.
-It also holds `react-runtime/ref-needs-forward-ref` (MEH-4133, local plugin
-`frontend/eslint-rules/react-runtime.mjs`): `ref=` on a repo component whose
-module never calls `forwardRef`, the shape of the MEH-4129 blank «אודות». Total 0.
-And `clock/no-clock-in-render` (MEH-4100, local plugin `frontend/eslint-rules/clock.mjs`):
-`new Date()` / `Date.now()`, or a repo function whose `now` falls back to it,
-while a public client component renders. Pass `useNow()`. Total 0.
-And `one-owner/no-second-owner` (MEH-4467, local plugin
-`frontend/eslint-rules/one-owner.mjs`): a file doing a UI job another file
-owns, read from `scripts/checks/one-owner-per-job.json`. Total 0.
-The MEH-3531 `structural/*` rules (local plugin `frontend/eslint-rules/structural.mjs`)
-supplement the existing source guards. Their ratchet starts at zero; these
-checks do not retire the legacy guards or authorize new baseline findings.
-Since MEH-4467 (15/12) the ratchet also scans `frontend/__tests__/` and gates
-the test-quality plugins there: `vitest/*` (a test with no assert, a hollow
-`expect`, a conditional `expect`) and `testing-library/*` (node access, manual
-cleanup, `waitFor` around a `getBy`). A helper that asserts is named
-`expect…` / `assert…` so `vitest/expect-expect` sees it
-(`assertFunctionNames` in `frontend/eslint.config.mjs`).
+**The ESLint ratchet** (`npm run lint:ratchet`,
+`scripts/checks/eslint-ratchet.mjs`, GATED list) holds totals that may only go
+down:
+
+| Rule | What it refuses |
+|---|---|
+| `sonarjs/cognitive-complexity` | a function over 15 (blocking from 30/12/2026) |
+| `design-system/no-html-*` | a raw `<button>`, `<select>`, `<textarea>`, checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `components/ui/` |
+| `design-system/no-raw-color-style` | a colour in the `style` prop that is not a CSS variable or `COLOR.*` |
+| form fields, `jsx-a11y` | a field named only by its placeholder, a read-only or always-disabled field, the recommended a11y set |
+| `react-runtime/ref-needs-forward-ref` | `ref=` on a repo component whose module never calls `forwardRef` |
+| `clock/no-clock-in-render` | `new Date()` / `Date.now()`, or a function that falls back to it, while a public client component renders; pass `useNow()` |
+| `one-owner/no-second-owner` | a file doing a UI job another file owns (`one-owner-per-job.json`) |
+| `structural/*` (MEH-3531) | supplements the source guards; does not retire them or authorize new baseline findings |
+| `vitest/*`, `testing-library/*` in `frontend/__tests__/` | a test with no assert, a hollow or conditional `expect`, node access, manual cleanup, `waitFor` around a `getBy` |
+
+A helper that asserts is named `expect…` / `assert…`, so
+`vitest/expect-expect` sees it.
 
 ---
 
@@ -133,19 +120,16 @@ Canonical exemplars, one per language style:
 
 New files mirror whichever style matches the language.
 
-**The header feeds the code index (MEH-3604).** `python3 scripts/code_index.py
-<word>` lists each module's `Purpose:` line (or first sentence), computed from
-the code and not kept in git (MEH-4440; how to search: `docs/CODE_INDEX.md`), and `tests/test_meh3604_code_index.py`
-fails on a new module with no header at the top of the file (a tool pragma such
-as `// eslint-disable` is not a header). Before writing a helper or component,
-search the index.
+**The header feeds the code index (MEH-3604).** Before writing a helper or
+component, search it: `python3 scripts/code_index.py <word>`
+(`docs/CODE_INDEX.md`). `tests/test_meh3604_code_index.py` fails on a new module
+with no header at the top of the file (a tool pragma is not a header).
 
 ---
 
 ## §15 — Sentinel markers (grep-able anchors)
 
-Three inline-comment conventions that make `grep` precise. CC's primary
-navigation is grep (Cherny, Anthropic, March 2026), not a vector index.
+Inline-comment conventions that make `grep` precise.
 
 **1. `# MEH-XXX:` — history anchor.** Near any non-trivial decision, drop
 `# MEH-XXX:` (or `// MEH-XXX:` for JS/JSX). Marks the Linear issue that
@@ -162,14 +146,9 @@ but is structurally locked. Example:
 # (root cause of MEH-265 incident).
 ```
 
-The anti-knowledge is more valuable than the positive code next to it.
-Prose sibling: `.claude/rules/backend.md` "Never add PostGIS".
-
-**3. `# REUSES: <file:line>` — pattern provenance.** When copying a pattern
-from another file: `# REUSES: backend/app/routers/producers.py:142 —
-slowapi limit + Hebrew error`. `<examples>` blocks in prompts are
-ephemeral; REUSES anchors are permanent — they give the next CC session
-the provenance for free.
+**3. `# REUSES: <file:line>` — pattern provenance.** When copying a pattern from
+another file: `# REUSES: backend/app/routers/producers.py:142 — slowapi limit +
+Hebrew error`.
 
 **4. A "temporary" carries its expiry (MEH-3144).** A comment with `TODO`,
 `FIXME`, `HACK`, `@deprecated`, "strangler" or "DELETE THIS FILE" needs
@@ -203,11 +182,10 @@ An agent reads a big file in slices and misses what is outside the slice.
   (a router helper → `backend/app/services/`, a dashboard card → its own file).
   Growth prints a warning now; lower the baseline number when the file shrinks,
   never raise it.
-- Don't split a big file you aren't otherwise changing — no refactor-only PRs
-  before launch. **Exception (Sapir 20/11):** the 11 test/script files that were
-  over the cap when tests joined the scan are split on purpose, mechanically
-  (move whole groups, prove the same test IDs collect before and after).
-  **And (Sapir 23/12)** the five backend files that sat at the limit.
+- Don't split a big file you aren't otherwise changing; no refactor-only PRs
+  before launch. Exceptions are Sapir's (20/11: 11 test and script files; 23/12:
+  five backend files), split mechanically: move whole groups and prove the same
+  test IDs collect before and after.
 - **How a test file was split (MEH-3540).** pytest: `tests/<stem>.py` imports
   its tests from `tests/_<stem>__pNN.py` (node ids unchanged; a test missing
   from that import list never runs, and `tests/test_meh3540_split_parts_collected.py`
@@ -222,11 +200,9 @@ An agent reads a big file in slices and misses what is outside the slice.
 
 ## §17 — New files are type-checked (13/11/2026)
 
-Types are the fastest feedback an agent gets. No TypeScript conversion — only
-new files opt in. The legacy list in
-`scripts/checks/typed-new-modules-baseline.txt` was drained on 09/12/2026
-(628 files on 14/11, MEH-3158): it holds only its header, and nothing is
-ever added back to it.
+No TypeScript conversion; only new files opt in. The legacy list in
+`scripts/checks/typed-new-modules-baseline.txt` is empty, and nothing is ever
+added back to it.
 
 - **New `backend/app/**/*.py`** → add it to `[tool.mypy].files` in
   `backend/pyproject.toml` in the same PR. The `Backend mypy (ratchet)` job
