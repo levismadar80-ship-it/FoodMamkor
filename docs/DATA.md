@@ -1040,7 +1040,7 @@ business_push_subscriptions (
 -- One row per GET /producers/{id} hit (minus bot user-agents).
 -- Feeds the producer dashboard (profile_views, search_appearances,
 -- views_by_day, top_cities) and the admin dashboard top_cities panel.
--- IP is HASHED (SHA-256 with a rotating salt from SECRET_KEY), never
+-- IP is HASHED (SHA-256 with a fixed salt from SECRET_KEY), never
 -- stored raw — privacy minimization per חוק הגנת הפרטיות תיקון 13.
 producer_page_views (
   id uuid PK,
@@ -2656,7 +2656,7 @@ PATCH  /producers/me/weekly-summary               producer  — { enabled } → 
 
 # Producer detail — public (tracked, anonymous)
 GET    /producers/{id}?from=search|map|...        public    — GET that also logs a producer_page_views row
-                                                              (bot UAs filtered, IP SHA-256 hashed with rotating salt,
+                                                              (bot UAs filtered, IP SHA-256 hashed with a secret salt,
                                                               city copied from authed viewer.city when present, NULL
                                                               otherwise; referrer normalized to an allowlist)
 POST   /producers/{id}/item-click                 public    — MEH-4623: a product sheet or gallery photo opened on the

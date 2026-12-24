@@ -5,7 +5,7 @@ This module owns two pieces of infrastructure:
 
 1. **Event recording** — `record_analytics_event()` inserts a row into
    `producer_page_views` after a successful `GET /producers/{id}` hit.
-   Hashes the client IP (SHA-256 with a rotating salt from settings) so we
+   Hashes the client IP (SHA-256 with a secret salt from settings) so we
    dedupe uniques without storing raw PII. Resolves the viewer's city from
    the authenticated user when available, nullable otherwise. Filters out
    common bot user-agents so analytics stay meaningful.
@@ -163,12 +163,12 @@ def is_bot_user_agent(ua: Optional[str]) -> bool:
 
 
 def hash_ip(ip: Optional[str]) -> Optional[str]:
-    """SHA-256 hex of (ip + rotating salt). None in → None out.
+    """SHA-256 hex of (ip + secret salt). None in → None out.
 
-    The salt is `settings.secret_key` so it rotates whenever the deploy
-    rotates its JWT secret, limiting how far back a rainbow-table attack
-    could go. We only use the first 32 bytes of the secret to stay inside
-    hashlib's fast path.
+    The salt is `settings.secret_key`. Nothing changes it on a schedule, so
+    one address keeps one hash until that secret is replaced; what limits the
+    data is its 90-day deletion (retention_purge.py). We only use the first
+    32 bytes of the secret to stay inside hashlib's fast path.
     """
     if not ip:
         return None

@@ -323,7 +323,7 @@ Detail: [ADMIN.md](./ADMIN.md)
 
 Shipped as one atomic PR. No new JS dependencies — charts are inline
 SVG following the admin dashboard precedent. Privacy-minimized: IPs are
-SHA-256 hashed with a rotating salt (the JWT secret), raw IP is never
+SHA-256 hashed with a secret salt (the JWT secret), raw IP is never
 stored.
 
 | Status | Version | Feature | Where |
