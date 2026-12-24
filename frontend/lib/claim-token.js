@@ -11,7 +11,8 @@
  *           breadcrumb).
  * Touches:  window.sessionStorage only.
  * Does NOT: validate the token — the server does (POST /producer-claim/preview).
- * Related:  app/[locale]/claim/ClaimClient.jsx ·
+ * Related:  components/ClarityScript.jsx and lib/sentry-replay-gate.js (ask
+ *           `carriesToken` before they record) · app/[locale]/claim/ClaimClient.jsx ·
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx ·
  *           sentry.*.config.js · components/SpeedInsightsRedacted.jsx ·
  *           backend producer_claim.py · backend producer_owner_invite.py.
@@ -257,6 +258,33 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 const TOKEN_QUERY = /([?&]token=)[^&#\s"']+/g;
 const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
+// MEH-4467: `?rt=<token>`, the owner's «ask for a review» link: whoever holds it
+// can leave a review marked as a verified customer's, for 30 days.
+const REVIEW_QUERY = /([?&]rt=)[^&#\s"']+/g;
+const REVIEW_QUERY_ENCODED = /((?:%3F|%26)rt%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+
+/**
+ * Pages whose address holds a credential, told by the route alone: the token
+ * may be short, or sit after a `#` the caller cannot see (/order/<id>).
+ */
+const TOKEN_ROUTE =
+  /(?:\/|%2F)(?:claim|owner-invite|staff-invite|registration|draft-preview|v|c|order|favorites(?:\/|%2F)shared)(?:\/|%2F)[^/]|\/verify-email(?:$|[/?])/i;
+
+/**
+ * May a recorder that keeps the page's address (Clarity, Sentry replay) see this
+ * one? One answer for both, and anything the redaction above would rewrite
+ * counts too, so a new kind of link is added here once. Until MEH-4467 each
+ * recorder kept its own list of routes, and both had missed /reset-password,
+ * /registration and the preview links.
+ *
+ * @param {string | null | undefined} url  a path, with the query and hash if known
+ * @returns {boolean}
+ */
+export function carriesToken(url) {
+  const address = url || "";
+  return TOKEN_ROUTE.test(address) || redactClaimPath(address) !== address;
+}
+
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;
   return value
@@ -279,7 +307,9 @@ export function redactClaimPath(value) {
     .replace(CLAIM_QUERY, "$1[token]")
     .replace(CLAIM_QUERY_ENCODED, "$1[token]")
     .replace(TOKEN_QUERY, "$1[token]")
-    .replace(TOKEN_QUERY_ENCODED, "$1[token]");
+    .replace(TOKEN_QUERY_ENCODED, "$1[token]")
+    .replace(REVIEW_QUERY, "$1[token]")
+    .replace(REVIEW_QUERY_ENCODED, "$1[token]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and

@@ -55,6 +55,48 @@ describe("ClarityScript on the claim link", () => {
     expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
   });
 
+  // MEH-4467: both recorders kept their own list and had missed these.
+  it.each([
+    "/reset-password?token=Ab3_dE-9xYz.reset42",
+    "/en/reset-password?token=Ab3_dE-9xYz.reset42",
+    "/registration/abcDEF123_-xyz",
+    "/draft-preview/abc.def.ghi",
+    "/v/Ab3dE9xYz012",
+    "/newsletter/unsubscribe?token=abc.def.ghi",
+    "/some-farm?rt=abc.def.ghi",
+  ])("%s: not loaded, nor on the next page (back returns to it)", (url) => {
+    window.history.replaceState(null, "", url);
+    pathname = url.split("?")[0];
+    const { rerender } = render(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+    pathname = "/producers";
+    rerender(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the claim page swapped its address", "/claim/abc.def.ghi", "/claim"],
+    ["her own order, opened from her account", "/order/0b6c1c1e-0000-4000-8000-000000000000", "/producers"],
+  ])("%s: loaded from the next page on", (_why, from, next) => {
+    pathname = from;
+    const { rerender } = render(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+    pathname = next;
+    rerender(<ClarityScript projectId="p1" />);
+    expect(screen.getByTestId("ms-clarity")).toBeInTheDocument();
+  });
+
+  it("an order link with its token: off for the rest of the tab", () => {
+    window.history.replaceState(null, "", "/order/0b6c1c1e-0000-4000-8000-000000000000#t=EXAMPLE-not-a-real-token");
+    pathname = "/order/0b6c1c1e-0000-4000-8000-000000000000";
+    const { rerender } = render(<ClarityScript projectId="p1" />);
+    window.history.replaceState(null, "", "/");
+    pathname = "/producers";
+    rerender(<ClarityScript projectId="p1" />);
+    expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
+  });
+
   it.each([["/claim"], ["/owner-invite"], ["/"], ["/producer/dashboard"], ["/producer/dashboard/orders/day"]])("%s: loaded", (path) => {
     pathname = path;
     render(<ClarityScript projectId="p1" />);

@@ -5,24 +5,21 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { usePathname } from "next/navigation";
+import { carriesToken } from "@/lib/claim-token";
 
-// MEH-2324: /claim/<token> carries a bearer credential in its path, and a
-// session recorder keeps the page URL. The claim page swaps the address to
-// /claim on mount; Clarity waits for that. MEH-2974: /owner-invite/<token>
-// is the same shape and the same risk, so it waits the same way.
-// MEH-3896: /c/<code>, the short claim link, is the same credential.
-// MEH-4783: /favorites/shared/<token>, the link to someone's saved businesses,
-// also encoded in /login?redirect=… when a guest there taps a heart.
-// MEH-3975: /verify-email holds the verify token and ?claim=<code> in its
-// query; the path is all this sees, so the whole page is off.
-// MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
-// recorder keeps the whole address, the hash included.
-const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|(?:\/|%2F)favorites(?:\/|%2F)shared(?:\/|%2F)|\/verify-email(?:$|[/?])/i;
+// MEH-2324: a session recorder keeps the page's address, so Clarity does not
+// load while the address holds a credential (`carriesToken`, one list with
+// Sentry replay). These pages swap the token out of the address on mount, so
+// Clarity only waits for the swap; on any other the token stays in the address
+// and in the tab's history, and «back» returns to it.
+const SWAPS_ADDRESS = /\/(?:claim|owner-invite|staff-invite|c|verify-email)(?:$|[/?])/i;
+
+const isOrderPage = (/** @type {string | null} */ pathname) => /\/order\//.test(pathname || "");
 
 export default function ClarityScript({ projectId }) {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
-  const [sawSharedList, setSawSharedList] = useState(false);
+  const [keepsToken, setKeepsToken] = useState(false);
 
   useEffect(() => {
     const check = () => setConsented(hasFullCookieConsent());
@@ -31,13 +28,18 @@ export default function ClarityScript({ projectId }) {
     return () => window.removeEventListener(COOKIE_CONSENT_EVENT, check);
   }, []);
 
-  // This only keeps Clarity from loading on a token path. It cannot unload a
+  // This only keeps Clarity from loading on a token address. It cannot unload a
   // Clarity already running in the tab; the emailed link is a fresh page load.
-  // A shared list keeps its token in the address, and «back» from a business
-  // returns to it, so a tab that opened one stays without Clarity (MEH-4783).
-  if (!sawSharedList && (pathname || "").includes("/favorites/shared/")) setSawSharedList(true);
-  // `consented` turns true only in the browser, so `window` exists here.
-  if (!consented || sawSharedList || CLAIM_TOKEN_PATH.test((pathname || "") + window.location.search)) return null;
+  // `consented` turns true only in the browser, so `window` exists below it.
+  if (!consented) return null;
+  const { search, hash } = window.location;
+  const address = `${pathname || ""}${search}`;
+  const onToken = carriesToken(address + hash);
+  // /order/<id> counts only with its `#t=`: her own order, opened from her
+  // account, leaves no credential behind.
+  const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || carriesToken(`/${hash}`));
+  if (leavesToken && !keepsToken) setKeepsToken(true);
+  if (keepsToken || onToken) return null;
 
   return (
     <Script id="ms-clarity" strategy="afterInteractive">

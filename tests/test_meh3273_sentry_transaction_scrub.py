@@ -174,6 +174,9 @@ def test_real_app_trace_carries_no_token_anywhere(db):
         ),
         (f"https://x.example/he/verify-email?token={TOKEN}&a=1", "https://x.example/he/verify-email?token=[token]&a=1"),
         (f"lang=he&reset_token={TOKEN}", "lang=he&reset_token=[token]"),
+        # MEH-4467: the owner's review-invite link.
+        ("https://x.example/some-farm?rt=a.b-c_d#reviews", "https://x.example/some-farm?rt=[token]#reviews"),
+        ("/p?art=1&sort=2", "/p?art=1&sort=2"),
         # 40-char floor: a build artifact is left alone.
         ("/rate/page-8f21c0.js", "/rate/page-8f21c0.js"),
         # a param that merely contains "token" mid-name after ? is still a token
