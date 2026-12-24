@@ -135,10 +135,10 @@ def _refund_ask(m: BusinessReservation, deposit: bool, paid: bool) -> str:
         opening = "סימנתם שהמקדמה התקבלה, ולכן" if paid else "אם המקדמה כבר התקבלה,"
         return f"{opening} צריך להחזיר אותה באותה דרך שבה שולמה."
     opening = "סימנתם שהתשלום מראש התקבל, ולכן" if paid else "אם התשלום מראש כבר התקבל,"
-    return f"{opening} צריך להחזיר {_amount(m)} באותה דרך שבה שולם."
+    return f"{opening} צריך להחזיר {_sum_text(m)} באותה דרך שבה שולם."
 
 
-def _amount(m: BusinessReservation) -> str:
+def _sum_text(m: BusinessReservation) -> str:
     return f"{shekels_text(m.total_agorot)} {MARKET.currency_symbol}"
 
 
@@ -158,7 +158,7 @@ def send_business_refund_email(
     """
     name = " ".join(m.producer_name.split())
     # The sum stays a fact in the opening line (a deposit's is not ours to say).
-    amount = f", {_amount(m)}" if m.by_customer and not deposit else ""
+    amount = f", {_sum_text(m)}" if m.by_customer and not deposit else ""
     body = (
         "שלום,\n\n"
         f"שריון של {_bags(m.qty)} בוטל עכשיו (קוד האיסוף {m.pickup_code}{amount}).\n"
