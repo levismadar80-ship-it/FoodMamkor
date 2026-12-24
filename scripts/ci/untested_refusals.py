@@ -13,7 +13,7 @@ Does NOT: prove that a test would notice the check being removed, only that a
           raised by a library (slowapi's 429), each caller of a helper that
           sends the answer itself (db_bulkhead `_send_busy`), or which side of
           `403 if x else 409` ran.
-Related:  docs/TESTING.md. Meant for the `pytest` job of
+Related:  docs/TESTING.md. Runs in the `pytest` job of
           .github/workflows/pr-checks.yml, after the shards' coverage is
           combined; the whole-suite floor (89) is there too.
 History:  MEH-4467 (creation: 34 of 147 refusals had never run in a test).
