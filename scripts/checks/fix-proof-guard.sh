@@ -82,7 +82,7 @@ no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->
 
 # siblings_problem <value>: what is wrong with the `Siblings:` line, or nothing.
 siblings_problem() {
-  local left
+  local counts found fixed left
   if printf '%s' "$1" | grep -qiE '^one of a kind.{10,}'; then return 0; fi
   if printf '%s' "$1" | grep -qiE '^NOT A CONTROL'; then
     echo " 'Siblings: NOT A CONTROL': the search does not see the bug you fixed, so it cannot see the same bug elsewhere. Widen it."; return 0
@@ -90,11 +90,20 @@ siblings_problem() {
   if ! printf '%s' "$1" | grep -qiE 'found [0-9]+, fixed [0-9]+, left [0-9]+'; then
     echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints, or 'one of a kind, <why>'."; return 0
   fi
-  left="$(printf '%s' "$1" | grep -oiE ', left [0-9]+' | tail -n 1 | grep -oE '[0-9]+')"
+  counts="$(printf '%s' "$1" | grep -oiE 'found [0-9]+, fixed [0-9]+, left [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | tr '\n' ' ')"
+  read -r found fixed left <<< "$counts"
+  if [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
+    echo " 'Siblings:' found $found, but fixed $fixed and left $left do not add up to it."; return 0
+  fi
   if [ "$left" -gt 0 ] && ! printf '%s' "$1" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
     echo " 'Siblings:' leaves $left place(s) and does not say why each is right as it is, or which card or PR fixes it."
   fi
 }
+
+# blocks_from <check rc>: the first day that finding fails a PR; empty = never.
+blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; esac; }
+# blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR that day.
+blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
 
 # check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing.
 check() {
@@ -169,6 +178,18 @@ self_test() {
   run_case "left 0"                          0 "fix: x" "$code" "$two"$'Siblings: `a: b` hit the old bug in a.js; found 3, fixed 3, left 0\n'
   run_case "one of a kind, with a reason"    0 "fix: x" "$code" "$two"$'Siblings: one of a kind, the only webhook reader\n'
   run_case "one of a kind, no reason"        3 "fix: x" "$code" "$two"$'Siblings: one of a kind\n'
+  run_case "numbers that do not add up"      3 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 9, fixed 1, left 0\n'
+  run_case "a count inside the search text"  0 "fix: x" "$code" "$two"$'Siblings: `found 7, fixed 1, left 1` hit the old bug in a.js; found 1, fixed 1, left 0\n'
+  day_case() { # name, expected (warn|block), check rc, day
+    local got=warn
+    cases=$(( cases + 1 ))
+    blocks "$3" "$4" && got=block
+    if [ "$got" = "$2" ]; then echo "  [ok] $1 -> $got"; else echo "  [XX] $1 -> $got, expected $2"; status=1; fi
+  }
+  day_case "no proof, the day before"        warn  1 2026-12-29
+  day_case "no proof, the day itself"        block 1 "$BLOCK_FROM"
+  day_case "no Siblings, the day before"     warn  3 2027-01-05
+  day_case "no Siblings, the day itself"     block 3 "$SIBLINGS_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''
   run_case "a fix in tests and docs only"    0 "fix: x" $'tests/test_api.py\nfrontend/__tests__/a.test.js\ndocs/DATA.md' ''
@@ -187,8 +208,9 @@ main() {
   log="$(self_test)" || { echo "$log"; echo "fix-proof-guard: SELF-TEST FAILED, the guard itself is broken."; exit 1; }
   if [ "${1:-}" = "--self-test" ]; then echo "$log"; exit 0; fi
   out="$(check)"; rc=$?
-  case "$rc" in 1) from="$BLOCK_FROM" ;; 3) from="$SIBLINGS_FROM" ;; *) echo "$out"; exit 0 ;; esac
-  if [[ "${FIX_PROOF_TODAY:-$(date -u +%F)}" < "$from" ]]; then
+  from="$(blocks_from "$rc")"
+  [ -n "$from" ] || { echo "$out"; exit 0; }
+  if ! blocks "$rc" "${FIX_PROOF_TODAY:-$(date -u +%F)}"; then
     echo "::warning::fix-proof-guard: WARNING (blocks from $from):$out"; exit 0
   fi
   echo "::error::fix-proof-guard:$out"; exit 1
