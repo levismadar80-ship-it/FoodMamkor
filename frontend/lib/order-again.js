@@ -20,7 +20,7 @@
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
-import { noteRepeat } from "@/lib/repeat-mark";
+import { forgetRepeat, noteRepeat } from "@/lib/repeat-mark";
 import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
 import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
 
@@ -158,6 +158,7 @@ export function takeOrderAgain(producerId) {
     if (typeof stash.at !== "number" || Date.now() - stash.at > MAX_AGE_MS) return null;
     if (!Array.isArray(stash.lines)) return null;
     if (stash.repeat === true) noteRepeat(producerId);
+    else forgetRepeat(); // this order replaces no weekly one
     return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
     return null;

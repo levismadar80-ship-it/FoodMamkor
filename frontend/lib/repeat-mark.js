@@ -11,6 +11,8 @@
  * Related:  lib/order-again.js (sets it), components/public/OrderSheet.jsx
  */
 
+import { onSignOut } from "@/lib/sign-out-cleanup";
+
 /** @type {string | null} */
 let repeatAt = null;
 
@@ -22,6 +24,7 @@ export function noteRepeat(producerId) {
 export function forgetRepeat() {
   repeatAt = null;
 }
+onSignOut(forgetRepeat);
 
 /** Whether this business's order sheet opens with the repeat ticked. @param {string} producerId */
 export function opensRepeating(producerId) {

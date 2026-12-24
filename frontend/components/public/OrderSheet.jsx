@@ -119,7 +119,6 @@ const drafts = new Map();
 export function forgetOrderDrafts() {
   drafts.clear();
   forgetChosenWay();
-  forgetRepeat();
 }
 onSignOut(forgetOrderDrafts);
 

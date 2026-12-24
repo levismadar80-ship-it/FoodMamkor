@@ -182,13 +182,12 @@ function OrderAgain({ order, primary }) {
 /**
  * MEH-4125: «לשנות את ההזמנה» — the order is cancelled and the business page
  * opens with the same lines in the cart, where she fixes it and sends again.
- * @param {{ order: any, onConfirm: (scope: import("./OrderChangeScope").ChangeScope) => void, onClose: () => void, busy: boolean, error: string | null }} props
+ * `onlyStop`: the cancel went through and stopping the weekly repeat failed.
+ * @param {{ order: any, onlyStop: boolean, onConfirm: (scope: import("./OrderChangeScope").ChangeScope) => void, onClose: () => void, busy: boolean, error: string | null }} props
  */
-function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
+function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-change-dialog";
-  // The cancel went through and only stopping the weekly repeat is left.
-  const onlyStop = order.status === "cancelled";
   const [scope, setScope] = useState(/** @type {import("./OrderChangeScope").ChangeScope} */ ("once"));
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
@@ -232,7 +231,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const view = statusView(order);
   const canReview = order.status === "handed" && Boolean(order.review_url);
   const [state, setState] = useState(
-    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean }} */ ({}),
+    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
@@ -277,7 +276,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
     if (scope === "weekly") {
       // After the cancel: a refused cancel must leave the repeat as it was.
       if (!(await run(stopRepeatAsBuyer, true))) {
-        setState({ changing: true, error: t("change_repeat_failed") });
+        setState({ changing: true, stopLeft: true, error: t("change_repeat_failed") });
         return;
       }
       // Marked only once the old repeat is stopped, so there are never two.
@@ -420,6 +419,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {state.changing && (
         <ChangeDialog
           order={order}
+          onlyStop={Boolean(state.stopLeft)}
           busy={Boolean(state.busy)}
           error={state.error ?? null}
           onClose={close}

@@ -15,7 +15,9 @@ vi.mock("@/lib/preview-mode", async (load) => ({ ...(await load()), useManualOrd
 vi.mock("@/lib/auth-context", async (load) => ({ ...(await load()), useOptionalAuth: () => auth }));
 
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { noteRepeat } from "@/lib/repeat-mark";
+import { forgetRepeat, noteRepeat, opensRepeating } from "@/lib/repeat-mark";
+import { stashOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
 
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
 const product = { id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false };
@@ -32,6 +34,7 @@ const box = () => screen.getByRole("checkbox", { name: he.order_repeat.sheet_lab
 
 beforeEach(() => {
   forgetOrderDrafts();
+  forgetRepeat();
   manual.on = false;
   auth.user = { id: "u1", name: "דנה" };
 });
@@ -73,10 +76,23 @@ describe("the order that replaces a weekly one", () => {
     expect(screen.queryByRole("checkbox", { name: he.order_repeat.sheet_label })).toBeNull();
   });
 
-  it("sign-out forgets it", () => {
+  it("an order the owner adds: not a weekly one", () => {
+    manual.on = true;
     noteRepeat("a");
-    forgetOrderDrafts();
     open();
-    expect(box()).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: he.order_repeat.sheet_label, checked: true })).toBeNull();
+  });
+
+  it("sign-out forgets it, also before a sheet was opened", () => {
+    noteRepeat("a");
+    runSignOutCleanups();
+    expect(opensRepeating("a")).toBe(false);
+  });
+
+  it("another cart brought from an order that replaces nothing forgets it", () => {
+    noteRepeat("a");
+    stashOrderAgain("a", [{ product_id: BREAD, qty: 1, name: "חלה" }]);
+    takeOrderAgain("a");
+    expect(opensRepeating("a")).toBe(false);
   });
 });

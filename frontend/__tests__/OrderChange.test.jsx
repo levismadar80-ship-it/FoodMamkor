@@ -274,6 +274,8 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(stop.mock.invocationCallOrder[0]);
     expect(stop).toHaveBeenCalledWith(REF);
     expect(push).toHaveBeenCalledTimes(1);
+    // Nothing failed, so the dialog never turned into the «try again» one.
+    expect(screen.getByTestId("order-change-confirm").textContent).toContain(T.change_go);
     expect(takeOrderAgain(SHOP)?.reason).toBe("change");
     expect(opensRepeating(SHOP)).toBe(true);
     expect(opensRepeating("another")).toBe(false);
