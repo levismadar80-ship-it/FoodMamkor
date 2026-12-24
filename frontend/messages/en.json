@@ -6197,7 +6197,7 @@
     },
     "compare_page": {
       "h1": "People looking for what you sell can find you here",
-      "lead": "On Mehamakor people look for food and workshops by product and area. Open a free shop, and your products show up in the search and on the map. On social media, at the market and on your own site you carry on as usual.",
+      "lead": "On Mehamakor people look for food and workshops by product and area. Open a free shop, and your products show up in the search. On social media, at the market and on your own site you carry on as usual.",
       "pick_label": "Do you already have a site?",
       "tab_social": "No site yet",
       "tab_site": "We have a site",
@@ -6344,8 +6344,8 @@
       "faq_title": "Questions businesses ask",
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
-        "when": "A commission will apply only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days before we start charging.",
-        "fee": "Orders by WhatsApp, by phone or on your own site have no commission. You can also keep just the shop, without taking orders in it, for free.",
+        "when": "A commission will apply only to paid orders and sign-ups through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days before we start charging.",
+        "fee": "Orders by WhatsApp, by phone or on your own site have no commission. You can also keep just the shop, without taking orders or paid sign-ups in it, for free.",
         "money": "Customers pay you directly. Once there is a commission, we send a summary of the orders before each charge.",
         "early": "Whoever joins during the launch pays a reduced commission in the first {earlyMonths} months of billing, with no subscription fee.",
         "link": "How much will the commission be? The rate is in the price list"
@@ -6378,8 +6378,8 @@
           "second_price": "₪36"
         }
       },
-      "keep_title": "You stop nothing. You add a shop.",
-      "keep_text": "The shop works next to your social media, phone, stand or site.",
+      "keep_title": "Keep selling as you do today, and add a shop on Mehamakor",
+      "keep_text": "Orders from social media, the phone, your stand or your site keep coming in as usual. The shop on Mehamakor is one more place where customers can find you.",
       "faq_when": {
         "q": "When don't you need us?",
         "a": "When your regular customers buy everything you make, and you are not looking for more."

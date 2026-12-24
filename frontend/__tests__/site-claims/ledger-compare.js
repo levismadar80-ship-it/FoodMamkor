@@ -97,23 +97,22 @@ export const COMPARE_CLAIMS = {
       { says: "once approved it goes live", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
-  "join.compare_page.keep_title": { sha: "7ff7edb0a414", noClaim: "a heading; the text under it carries the claims" },
-  "join.compare_page.keep_text": { sha: "dc339ae6e061", noClaim: "names where the business sells today; the table under it carries the claims" },
+  "join.compare_page.keep_title": { sha: "fd7b21e1bba9", noClaim: "a heading; the text under it carries the claims" },
+  "join.compare_page.keep_text": { sha: "23814122ea8d", noClaim: "names where the business sells today; the table under it carries the claims" },
   "join.compare_page.faq_when.q": { sha: "74190cb9ed47", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.faq_when.a": { sha: "666fd4458808", noClaim: "says who does not need a shop here; no feature is promised" },
   "join.compare_page.cost.fee": {
-    sha: "33595f901403",
+    sha: "e631b9e51aa5",
     claims: [
       { says: "only what came through Mehamakor counts", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר שלכם לא נספרות") },
       { says: "the shop without orders stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
   "join.compare_page.lead": {
-    sha: "ea16886a3c60",
+    sha: "7bf47fc126d9",
     claims: [
       { says: "an approved business is public, so people searching for food reach it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
       { says: "the search reads its products", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
-      { says: "the map draws it", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::draws one pin per business: the branch, or the first point of a pickup-only business" },
       { says: "workshops are listed too", check: () => hasFeature("experiences") },
     ],
   },
@@ -358,7 +357,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.faq_title": { sha: "ad3a1c4a8887", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.cost.when": {
-    sha: "4d89d92a7d46",
+    sha: "3421a7d515d8",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} and {noticeDays} are the price list's numbers", check: () => VALUES.threshold === latestPriceList().thresholdPaidBookingsPerMonth.toLocaleString("en-US") && VALUES.noticeDays === String(latestPriceList().noticeDays) && latestPriceList().noticeDays > 0 },

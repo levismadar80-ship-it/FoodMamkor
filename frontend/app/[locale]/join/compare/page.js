@@ -23,9 +23,9 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           too?» as a page to send to an owner who asks and to find in search.
  *           Two comparisons behind one choice: no site yet (social media,
  *           messages, phone, a stand or a street shop), and the business's own
- *           site or online shop (#site). Each gives a straight
- *           answer first, says when we are not needed, and marks the stronger
- *           side of every topic, theirs included.
+ *           site or online shop (#site). What a business gains comes first;
+ *           the full table, which marks the stronger side of every topic,
+ *           theirs included, opens on a tap.
  * Touches:  nothing: a static server page (the choice is a client island).
  * Does NOT: own the short blocks on /join and /join/tools
  *           (components/join/JoinCompare.jsx) or the price numbers
