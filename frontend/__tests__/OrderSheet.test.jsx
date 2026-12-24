@@ -13,7 +13,7 @@ import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
-import { cancelDeadline, fulfilmentsOffered, orderBody, slotsFor } from "@/lib/order-sheet";
+import { cancelDeadline, cancelPassed, fulfilmentsOffered, orderBody, slotsFor } from "@/lib/order-sheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -70,6 +70,12 @@ describe("order-sheet helpers", () => {
     expect(cancelDeadline("nope", 12)).toBeNull();
   });
 
+  it("knows when that deadline is already behind her", () => {
+    const deadline = "2026-11-19T22:00:00.000Z";
+    expect(cancelPassed(deadline, Date.parse(deadline) - 1)).toBe(false);
+    expect(cancelPassed(deadline, Date.parse(deadline))).toBe(true);
+  });
+
   it("sends the city and address only for a delivery, and no empty note", () => {
     const base = {
       producerId: PRODUCER, picks: { [BREAD]: 2 }, slotStart: "s", name: " דנה ", phone: "050", code: "123456",
@@ -96,6 +102,14 @@ function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_
     </NextIntlClientProvider>,
   );
 }
+
+const DAY_MS = 86_400_000;
+/** The menu's first slot, moved to start `ms` from now. */
+const slotIn = (/** @type {number} */ ms) => ({
+  ...MENU.slots[0],
+  start: new Date(Date.now() + ms).toISOString(),
+  end: new Date(Date.now() + ms + 3_600_000).toISOString(),
+});
 
 describe("OrderSheet", () => {
   beforeEach(() => {
@@ -279,6 +293,23 @@ describe("OrderSheet", () => {
     expect([...radios].map((b) => [b.textContent, b.getAttribute("aria-checked")])).toEqual([["איסוף עצמי", "true"], ["משלוח", "false"]]);
   });
 
+  it("does not name a cancel time that already passed", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    expect(screen.getByTestId("order-sheet-terms").textContent).toBe(
+      "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
+    );
+  });
+
+  it("says nothing of cancelling on a day order, whose hour is set later", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    expect(document.body.textContent).not.toContain("אי אפשר לבטל");
+    expect(document.body.textContent).not.toContain("אפשר לבטל או לשנות עד");
+  });
+
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
     // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -286,7 +317,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: MENU.slots.slice(0, 1) }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: [slotIn(5 * DAY_MS)] }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
       </NextIntlClientProvider>,
     );
     const only = screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]");

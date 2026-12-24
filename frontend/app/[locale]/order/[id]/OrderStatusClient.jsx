@@ -130,6 +130,27 @@ function Lines({ order }) {
   );
 }
 
+/**
+ * What the sum below is made of, when a delivery fee is part of it: the
+ * products and the delivery. Without it, food for 40 read as «לתשלום 69»
+ * with nothing to explain the difference. A custom request has no lines: its
+ * products are the price the business set.
+ * @param {{ order: any }} props
+ */
+function PriceParts({ order }) {
+  const t = useTranslations("order_status");
+  const fee = order.delivery_fee_agorot ?? 0;
+  if (!fee) return null;
+  const estimate = estimateKind(order.items) && (order.final_total_agorot ?? null) === null;
+  const products = shekelsText(toPayAgorot(order) - fee);
+  return (
+    <div className="border-b border-border pb-2 text-sm text-text" data-testid="order-price-parts">
+      <p>{t(estimate ? "products_sum_estimate" : "products_sum", { total: products })}</p>
+      <p>{order.delivery_city ? t("delivery_sum_city", { total: shekelsText(fee), city: isolate(order.delivery_city) }) : t("delivery_sum", { total: shekelsText(fee) })}</p>
+    </div>
+  );
+}
+
 /** @param {{ order: any, busy: boolean, onAccept: () => void, onCancel: () => void }} props */
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
@@ -379,6 +400,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       <Lines order={order} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
+      {view.toPay && <PriceParts order={order} />}
       {view.toPay && (
         <p className="font-medium text-text">
           {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
