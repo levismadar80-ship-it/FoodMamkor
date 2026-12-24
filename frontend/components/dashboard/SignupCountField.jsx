@@ -85,7 +85,10 @@ export default function SignupCountField(props) {
           }}
           onBlur={save}
           onKeyDown={(/** @type {any} */ e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key !== "Enter") return;
+            // Else the same press lands on a confirm dialog the save opens.
+            e.preventDefault();
+            e.currentTarget.blur();
           }}
           className="w-16 sm:w-20 text-center numeric"
         />
