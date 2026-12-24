@@ -9,7 +9,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from app.models.catalog import ProductVariant
-from app.services.page_contradictions import admin_warning, page_contradictions
+from app.services.page_contradictions import admin_warning, missing_hours, page_contradictions
 
 
 def _p(name, price, unit="unit", **more):
@@ -231,3 +231,23 @@ def test_the_admin_warning_names_both_sides():
     text = admin_warning(found)
     assert "«מ-₪52»" in text and "«זעתר» costs 15.5 ₪" in text
     assert admin_warning([]) is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "lines"),
+    [
+        ({"has_physical_location": True}, 1),
+        ({"has_physical_location": True, "opening_hours": " "}, 1),
+        # The hours of a second branch are not the hours of the main one.
+        ({"has_physical_location": True, "locations": [NS(is_primary=False, opening_hours="Sun 8:00-10:00")]}, 1),
+        ({"has_physical_location": True, "locations": [NS(is_primary=True, opening_hours="Sun 8:00-10:00")]}, 0),
+        ({"has_physical_location": True, "opening_hours": "Sun 8:00-10:00"}, 0),
+        ({"has_physical_location": True, "by_arrangement": True}, 0),
+        ({"has_physical_location": True, "kind": "organizer"}, 0),
+        ({"has_physical_location": False}, 0),
+        ({}, 0),
+    ],
+)
+def test_a_place_to_visit_with_no_hours_is_told_to_the_page_builder(fields, lines):
+    assert len(missing_hours(_shop(**fields))) == lines
+    assert page_contradictions(_shop(**fields)) == []

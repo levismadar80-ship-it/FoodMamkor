@@ -243,6 +243,29 @@ def admin_lines(found: Iterable[Contradiction]) -> list[str]:
     return [_ADMIN_TEXT[c["kind"]].format(**c) for c in found]
 
 
+def missing_hours(producer: Any) -> list[str]:
+    """A place to visit with neither hours nor «בתיאום מראש»: a visitor
+    cannot tell when to come. For the page builder only; the owner has it as
+    a step on the setup card (frontend/lib/producer-completeness.js)."""
+    if (
+        (getattr(producer, "kind", None) or "producer") == "organizer"
+        or getattr(producer, "has_physical_location", None) is not True
+        or getattr(producer, "by_arrangement", None)
+    ):
+        return []
+    hours = [getattr(producer, "opening_hours", None)] + [
+        loc.opening_hours
+        for loc in getattr(producer, "locations", None) or []
+        if loc.is_primary
+    ]
+    if any((h or "").strip() for h in hours):
+        return []
+    return [
+        "The place has no opening hours and by_arrangement is off."
+        " Find which it is, or ask the business; never guess hours."
+    ]
+
+
 def admin_warning(found: Iterable[Contradiction]) -> str | None:
     lines = admin_lines(found)
     if not lines:
