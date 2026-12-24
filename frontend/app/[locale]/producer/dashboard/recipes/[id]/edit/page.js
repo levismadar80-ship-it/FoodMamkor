@@ -17,8 +17,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RecipeForm from "@/components/RecipeForm";
 import { SkeletonForm } from "@/components/Skeleton";
-import BackLink from "@/components/ui/BackLink";
 import DashboardPage from "@/components/ui/DashboardPage";
+import EditLoadError from "@/components/producer/EditLoadError";
 
 export default function EditRecipePage() {
   const t = useTranslations("recipes.edit");
@@ -29,7 +29,8 @@ export default function EditRecipePage() {
   const recipeId = params?.id;
   const { user, loading: authLoading } = useAuth();
   const [recipe, setRecipe] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(/** @type {any} */ (null));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
@@ -40,24 +41,22 @@ export default function EditRecipePage() {
     api
       .get(`/producers/me/recipes/${recipeId}`)
       .then((r) => setRecipe(r.data))
-      .catch(() => setError(tApi("recipe_not_found")));
+      .catch(setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, recipeId]);
+  }, [user, authLoading, recipeId, attempt]);
+
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
 
   if (authLoading || !user) return null;
 
-  if (error) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-10">
-        <BackLink href="/producer/dashboard/recipes" label={t("back")} />
-        <p className="mt-4 text-fg-muted">{error}</p>
-      </div>
-    );
-  }
-
   return (
     <DashboardPage template="form" back={{ href: "/producer/dashboard/recipes", label: t("back") }} title={t("heading")}>
-      {recipe ? (
+      {error ? (
+        <EditLoadError error={error} missingText={tApi("recipe_not_found")} onRetry={retry} />
+      ) : recipe ? (
         <RecipeForm
           mode="edit"
           initial={recipe}

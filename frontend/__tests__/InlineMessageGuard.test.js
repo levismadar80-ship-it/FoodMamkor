@@ -97,6 +97,17 @@ describe("InlineMessageGuard (MEH-3072)", () => {
     expect(stale).toEqual([]);
   });
 
+  // MEH-4467: a tinted box with no padding reads as marked-up text (the Google
+  // profile page, 24/12/2026). The padding is the caller's, so check each caller.
+  const barePanels = (/** @type {string} */ src) =>
+    (src.match(/<InlineMessage\b(?:=>|[^>])*?variant="box"(?:=>|[^>])*>/g) || []).filter((tag) => !/\bp[xy]?-\d/.test(tag));
+
+  it("a boxed message has padding inside its tint", () => {
+    expect(barePanels('<InlineMessage tone="info" variant="box" className="mt-4">')).toHaveLength(1);
+    expect(barePanels('<InlineMessage variant="box" onClick={() => go()} className="px-4 py-3">')).toHaveLength(0);
+    expect(files.filter((f) => barePanels(f.src).length > 0).map((f) => f.rel)).toEqual([]);
+  });
+
   it("the one red: no text-danger-* on an InlineMessage", () => {
     const bad = files.filter((f) => /<InlineMessage[^>]*text-danger-\d/.test(f.src)).map((f) => f.rel);
     expect(bad).toEqual([]);

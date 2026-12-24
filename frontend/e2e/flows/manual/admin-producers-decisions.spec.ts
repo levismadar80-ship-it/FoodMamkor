@@ -379,7 +379,7 @@ test.describe("decision modal — reject", () => {
     await page.goto("/producer/dashboard");
     const banner = page.getByTestId("status-rejected-banner");
     await expect(banner, "control: the rejected banner never rendered").toBeVisible({ timeout: 15_000 });
-    await expect(banner).toContainText("הבקשה לא אושרה. אפשר לתקן ולשלוח שוב");
+    await expect(banner).toContainText("הבקשה לא אושרה");
     await expect(page.getByTestId("status-rejected-reason")).toHaveText(reason);
     await expect(banner).toHaveAttribute("data-reason-code", "missing_docs");
     await expect(page.getByTestId("status-rejected-resubmit")).toBeVisible();

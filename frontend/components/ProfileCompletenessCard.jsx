@@ -9,7 +9,6 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
-import CustomerQuestions from "@/components/CustomerQuestions";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -518,8 +517,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       {rowHidden && (
         <DismissHintNotice text={tQ("row_hidden")} onUndo={dh.undo} testId="completeness-row-hidden" />
       )}
-      <CustomerQuestions producer={producer} dh={dh} />
-      <DismissedHintsFooter dh={dh} />
+      <DismissedHintsFooter dh={dh} part="rest" />
     </>
   );
   const doneCount = steps.filter((s) => s.done).length;
@@ -539,7 +537,6 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
             {t("green_headline")}
           </p>
         </div>
-        {/* MEH-4463: what customers ask and the page does not answer yet. */}
         {extras}
         {footer && <div className="mt-4">{footer}</div>}
       </div>

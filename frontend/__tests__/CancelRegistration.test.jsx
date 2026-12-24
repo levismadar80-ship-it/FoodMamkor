@@ -34,7 +34,7 @@ describe("cancel page", () => {
     api.get.mockResolvedValue({ data: INFO });
     api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled" } });
     page();
-    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe('ביטול הרשמה ל-"סדנת מחמצת"'));
+    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe("ביטול ההרשמה לסדנה «סדנת מחמצת»"));
     expect(api.get).toHaveBeenCalledWith("/registrations/tok_abc");
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));

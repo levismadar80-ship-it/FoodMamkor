@@ -1915,7 +1915,6 @@
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
     "form": {
-      "heading_edit": "עריכת מתכון",
       "heading_create": "פרסום מתכון חדש",
       "title_label": "שם המתכון",
       "description_label": "תיאור קצר",
@@ -1923,8 +1922,8 @@
       "ingredients_placeholder": "500 גרם קמח\n10 גרם מלח\n350 מל מים",
       "instructions_label": "הוראות הכנה",
       "instructions_placeholder": "מערבבים את הקמח עם המלח…",
-      "prep_time_label": "זמן הכנה (דק)",
-      "cook_time_label": "זמן בישול (דק)",
+      "prep_time_label": "זמן הכנה (דקות)",
+      "cook_time_label": "זמן בישול (דקות)",
       "servings_label": "מספר מנות",
       "image_label": "תמונה",
       "image_remove": "הסרת תמונה",
@@ -1935,7 +1934,7 @@
       "products_loading": "טעינת מוצרים…",
       "no_products": "עדיין אין מוצרים בעסק. אפשר לפרסם את המתכון בלי קישור.",
       "submit_saving": "בשמירה…",
-      "submit": "שמירת מתכון",
+      "submit": "שמירה",
       "cancel": "ביטול",
       "toast_updated": "המתכון עודכן",
       "toast_created": "המתכון נשלח לאישור",
@@ -1963,7 +1962,7 @@
     "dashboard": {
       "back": "חזרה לכלים",
       "heading": "המתכונים שלי",
-      "btn_close_form": "סגרו",
+      "btn_close_form": "סגירה",
       "btn_open_form": "+ פרסום מתכון חדש",
       "loading": "בטעינה…",
       "empty_title": "עדיין אין מתכונים",
@@ -2128,7 +2127,7 @@
       "units_requested": "{count, plural, one {הוזמנה עד כה: יחידה אחת} two {הוזמנו עד כה: שתי יחידות} other {הוזמנו עד כה: # יחידות}}",
       "units_requested_with_unit": "הוזמנו עד כה: {count} ({unit})",
       "deadline_prefix": "מועד אחרון: {date}",
-      "view_public": "צפו בדף הציבורי ←",
+      "view_public": "צפייה בדף הציבורי",
       "form": {
         "heading": "קבוצת רכישה חדשה",
         "concept_intro": "קבוצת רכישה: כשמספיק לקוחות מצטרפים, כולם מקבלים את המחיר הקבוצתי.",
@@ -4889,7 +4888,7 @@
       "field_duration_placeholder": "180",
       "field_location_type": "סוג מיקום",
       "required_sr": "(חובה)",
-      "location_home": "בבית פרטי",
+      "location_home": "בית פרטי",
       "location_public": "מקום ציבורי",
       "field_city": "עיר",
       "field_city_placeholder": "חפשו עיר…",
@@ -5651,7 +5650,7 @@
     "submit": "שליחה",
     "submit_loading": "בשליחה…",
     "open_mail_fallback": "פתיחת מייל ישירות ←",
-    "error_default": "שליחת הטופס נכשלה. ניתן לשלוח אלינו מייל ישירות לכתובת למטה.",
+    "error_default": "שליחת הטופס נכשלה. אפשר לשלוח לנו מייל ישירות.",
     "mailto_subject": "פנייה דרך האתר",
     "mailto_body_prefix": "שם:",
     "mailto_body_email": "מייל:",
@@ -5995,7 +5994,7 @@
           "empty": "כדי ליצור פוסט צריך להוסיף לפחות מוצר אחד.",
           "empty_cta": "להוספת מוצרים",
           "load_error": "לא הצלחנו לטעון את המוצרים",
-          "retry": "לנסות שוב",
+          "retry": "נסו שוב",
           "caption_week": "מה יש אצלנו השבוע: {items}. כל הפרטים והמחירים בקישור:",
           "caption_new": "חדש אצלנו: {item}. כל הפרטים בקישור:",
           "caption_holiday": "לקראת {holiday}: {items}. כל הפרטים בקישור:",
@@ -7608,9 +7607,9 @@
       "changes_requested": {
         "title": "נשאר להשלים",
         "cta": "להשלמת הפרטים",
+        "asked_on": "ביקשנו ב-<date></date>",
         "aria": "בקשת השלמה מצוות מהמקור",
-        "resubmit_cta": "השלמנו, שלחו לבדיקה",
-        "resubmit_sending": "שולחים…",
+        "resubmit_cta": "שליחה לבדיקה",
         "resubmit_error": "השליחה לא הצליחה. נסו שוב.",
         "sent_title": "נשלח לבדיקה",
         "sent_body": "הפרטים נשלחו. נעדכן אחרי שצוות מהמקור יבדוק אותם."
@@ -7628,7 +7627,7 @@
         "orders": "{count, plural, one {הזמנה אחת מחכה לאישור} two {# הזמנות מחכות לאישור} other {# הזמנות מחכות לאישור}}",
         "orders_cta": "לאשר",
         "menu": "עוד אין מוצרים בחנות שלכם. אפשר להעלות תפריט במקום להקליד.",
-        "menu_cta": "העלו תפריט",
+        "menu_cta": "העלאת תפריט",
         "menu_hidden": "הסתרנו את ההצעה להעלות תפריט.",
         "allergens": "{count, plural, one {למוצר אחד לא סומנו אלרגנים} two {ל-# מוצרים לא סומנו אלרגנים} other {ל-# מוצרים לא סומנו אלרגנים}}",
         "allergens_cta": "לסימון",
@@ -7645,7 +7644,8 @@
           "body": "הצוות שלנו בודק את הפרטים, בדרך כלל תוך 3 ימי עסקים. חנות מלאה מאושרת מהר יותר."
         },
         "rejected": {
-          "title": "הבקשה לא אושרה. אפשר לתקן ולשלוח שוב",
+          "title": "הבקשה לא אושרה",
+          "fix_cta": "לתיקון",
           "by_code": {
             "missing_docs": "חסרים מסמכים, או שלא ניתן לקרוא אותם",
             "missing_image": "חסרה תמונה ראשית",
@@ -7685,6 +7685,7 @@
           "on_vacation": "בהפסקה"
         },
         "vacation_return_label": "חזרה ב:",
+        "returning": "חוזרים ב-<date></date>",
         "remove_vacation_date_aria": "הסירו תאריך חזרה",
         "pause": "יציאה להפסקה",
         "resume": "חזרה לקבל הזמנות",
@@ -8942,7 +8943,7 @@
           "more": "מוצגות {shown} מתוך {total}. אפשר להקליד עוד כדי לצמצם."
         },
         "load_error": "לא הצלחנו לטעון את ההזמנות. נסו שוב.",
-        "retry": "לנסות שוב",
+        "retry": "נסו שוב",
         "card": {
           "slot": "{kind} ב{day} {from}–{until}",
           "slot_day": "{kind} ב{day}, השעה בתיאום",
@@ -9779,7 +9780,7 @@
     "products": {
       "section_heading": "מוצרים",
       "where": "המוצרים יוצגו ברשימה בחנות שלכם, עם השם, התיאור והמחיר שממלאים כאן.",
-      "add_cta": "הוסיפו מוצר",
+      "add_cta": "הוספת מוצר",
       "errors": {
         "upload_type": "רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF",
         "upload_size": "הקובץ גדול מדי. מקסימום 4MB",
@@ -9800,7 +9801,7 @@
       "empty": {
         "title": "הוסיפו את המוצר הראשון שלכם",
         "description": "הוסיפו 3 מוצרים פופולריים עם תמונה ומחיר. זה לוקח 5 דקות, ולקוחות רואים מיד מה יש לכם.",
-        "cta": "+ הוסיפו מוצר ראשון",
+        "cta": "+ הוספת מוצר ראשון",
         "sample_label": "דוגמה: כך ייראה מוצר שלכם",
         "sample_name": "לחם מחמצת כוסמין",
         "sample_price": "32 ₪ לכיכר"
@@ -9893,7 +9894,7 @@
       "save_edit_cta": "שמרו שינויים",
       "save_edit_saving": "בשמירה…",
       "cancel_edit_cta": "בטלו",
-      "add_submit_cta": "הוסיפו מוצר",
+      "add_submit_cta": "הוספת מוצר",
       "add_submitting": "בהוספה…",
       "card": {
         "edit_aria_template": "ערכו {name}",
@@ -9967,11 +9968,11 @@
       },
       "duplicate_name_confirm": {
         "title": "יש כבר מוצר בשם הזה. להמשיך?",
-        "confirm": "הוסיפו מוצר",
+        "confirm": "הוספה בכל זאת",
         "cancel": "בטלו"
       },
       "menu_import": {
-        "button": "העלו תפריט",
+        "button": "העלאת תפריט",
         "strip_title": "יש לכם תפריט או מחירון?",
         "strip_body": "צלמו אותו, ואנחנו נמלא את המוצרים. אתם רק בודקים ומפרסמים.",
         "reading": "קוראים את התפריט…",
@@ -11416,7 +11417,7 @@
       "interest_success_bare": "קיבלנו. הפרטים עברו לבית העסק לתיאום מועד."
     },
     "cancel": {
-      "title": "ביטול הרשמה ל-\"{title}\"",
+      "title": "ביטול ההרשמה {kind, select, event {לאירוע} other {לסדנה}} «{title}»",
       "confirm": "ביטול ההרשמה",
       "cancelling": "מבטלים…",
       "done": "ההרשמה בוטלה.",
@@ -12473,7 +12474,7 @@
     "lead": "הרבה לקוחות מחפשים קודם בגוגל. פרופיל עסק בגוגל עם קישור לחנות שלכם במהמקור עוזר להם למצוא אתכם.",
     "loading": "טוענים…",
     "load_error": "לא הצלחנו לטעון את הכלי. נסו שוב.",
-    "retry": "לנסות שוב",
+    "retry": "נסו שוב",
     "unavailable": "החיבור לגוגל לא זמין כרגע, אז אי אפשר לחבר או לבדוק את הפרופיל. המדריך למטה עובד גם בלי זה.",
     "guide_title": "איך פותחים או מעדכנים פרופיל בגוגל",
     "step_1": "נכנסים ל-Google Business Profile, ופותחים פרופיל לעסק או מאמתים פרופיל שכבר קיים.",

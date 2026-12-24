@@ -182,7 +182,7 @@ function Consent({ check, params }) {
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
         {error && (
-          <InlineMessage tone="error" variant="box" className="mt-4">
+          <InlineMessage tone="error" variant="box" className="mt-4 rounded-md px-4 py-3">
             {error}
           </InlineMessage>
         )}

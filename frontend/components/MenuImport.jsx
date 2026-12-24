@@ -3,7 +3,7 @@
 
 /**
  * Module:   MenuImport
- * Purpose:  «העלו תפריט» on the products card (MEH-3430). The owner picks
+ * Purpose:  «העלאת תפריט» on the products card (MEH-3430). The owner picks
  *           photos or a PDF of her menu, the server reads it with Claude and
  *           returns rows, she checks and edits them here, and publishes.
  *           Placement (rule 37, decided 18/11): 0–2 products → a strip with a

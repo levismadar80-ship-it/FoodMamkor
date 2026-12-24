@@ -82,7 +82,7 @@ export default function AvailabilityStatusCard(props) {
                 : t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
               {away && savedUntil && (
                 <span className="font-normal text-fg-muted">
-                  {" "}· {t("availability.vacation_return_label")} <bdi>{formatDate(savedUntil, locale)}</bdi>
+                  {" "}· {t.rich("availability.returning", { date: () => <bdi>{formatDate(savedUntil, locale)}</bdi> })}
                 </span>
               )}
               {away && !savedUntil && (

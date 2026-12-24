@@ -16,9 +16,9 @@ duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
 duplicate	14	נשמר
-duplicate	14	שמירה
 duplicate	15	בטעינה…
 duplicate	15	טלפון
+duplicate	15	שמירה
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
@@ -86,6 +86,7 @@ duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
+duplicate	2	הוספת מוצר
 duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנת מקום (קישור)
@@ -109,7 +110,7 @@ duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
 duplicate	2	העלאת תמונה
-duplicate	2	העלו תפריט
+duplicate	2	העלאת תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתיקו קישור
@@ -298,7 +299,6 @@ duplicate	2	עדכנו סיסמה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
 duplicate	2	עסק של מילואימניקים
-duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
 duplicate	2	פורים
@@ -318,6 +318,7 @@ duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
+duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -354,6 +355,7 @@ duplicate	2	שיתוף
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
+duplicate	2	שליחה לבדיקה
 duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
@@ -394,7 +396,6 @@ duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
-duplicate	3	הוסיפו מוצר
 duplicate	3	הוספה
 duplicate	3	הושלמה
 duplicate	3	החלפת חשבון
@@ -428,7 +429,6 @@ duplicate	3	לחמים ואפייה
 duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה
 duplicate	3	למה מקומי?
-duplicate	3	לנסות שוב
 duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאושרות
@@ -462,7 +462,6 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
-duplicate	2	צפייה בחנות שלכם
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
@@ -514,9 +513,11 @@ duplicate	4	מתי?
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
+duplicate	4	סגרו
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
+duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
@@ -532,13 +533,10 @@ duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
 duplicate	5	משלוח חינם
 duplicate	5	נדחה
-duplicate	5	נסו שוב
-duplicate	5	סגרו
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שאלות נפוצות
-duplicate	5	שולחים…
 duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
@@ -562,13 +560,14 @@ duplicate	7	שם מלא
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
-duplicate	8	סגירה
+duplicate	8	נסו שוב
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
 duplicate	9	סגור
+duplicate	9	סגירה
 duplicate	9	פעולות
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו

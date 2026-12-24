@@ -41,7 +41,7 @@ function RequiredConsent({ id, error, children, ...box }) {
       >
         {children}
       </Checkbox>
-      {error && <p id={`${id}-error`} className="ps-7 text-xs text-error text-start">{error}</p>}
+      {error && <p id={`${id}-error`} className="ps-7 mt-1 text-xs text-error text-start">{error}</p>}
     </div>
   );
 }

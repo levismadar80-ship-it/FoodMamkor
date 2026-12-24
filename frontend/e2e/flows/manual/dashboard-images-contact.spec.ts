@@ -240,7 +240,7 @@ test.describe("diet semantics in the edit tab", () => {
   test("the new-product form explains the diet chips and guides name, description and price", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "products");
-    await body(page, "products").getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await body(page, "products").getByRole("button", { name: "הוספת מוצר" }).click();
     const b = body(page, "products");
     // MEH-4007: the diet helper sits behind «פרטים נוספים» on a new product.
     await b.getByTestId("product-more-details-toggle").click();

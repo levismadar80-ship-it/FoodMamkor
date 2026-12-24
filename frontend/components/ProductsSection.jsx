@@ -655,7 +655,7 @@ export default function ProductsSection({
           name, description and price all surface in the same public list. */}
       <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
-      {/* MEH-3430: «העלו תפריט» — a strip at 0–2 products, a button at 3+.
+      {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
         <MenuImport

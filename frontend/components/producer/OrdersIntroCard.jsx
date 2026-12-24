@@ -86,12 +86,12 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
         {t("title")}
       </h2>
       <p className="text-sm text-text">{t("body")}</p>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link
           href={ORDERS_HREF}
           onClick={close}
           data-testid="orders-intro-cta"
-          className="min-h-touch inline-flex items-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring"
+          className="min-h-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring"
         >
           {t("cta")}
         </Link>
