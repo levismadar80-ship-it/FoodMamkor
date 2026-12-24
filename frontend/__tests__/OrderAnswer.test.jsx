@@ -4,7 +4,7 @@
  * business reads that she says she came. Rendered with the real he.json.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -94,8 +94,9 @@ describe("answering", () => {
     post.mockResolvedValue({ data: order({ answer_options: NO_SHOW, buyer_answer: "came" }) });
     const onChange = vi.fn();
     show({ answer_options: NO_SHOW }, onChange);
-    await act(async () => fireEvent.click(screen.getByTestId("order-answer-came")));
+    fireEvent.click(screen.getByTestId("order-answer-came"));
     expect(post).toHaveBeenCalledWith("/product-orders/status/report", { token: TOKEN, answer: "came" }, { _noAuth: true });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     expect(onChange.mock.calls[0]?.[0].buyer_answer).toBe("came");
   });
 
@@ -115,8 +116,9 @@ describe("answering", () => {
     post.mockResolvedValue({ data: order({ status: "handed", answer_options: AFTER, buyer_answer: "received" }) });
     show({ status: "handed", answer_options: AFTER, buyer_answer: "not_received" });
     fireEvent.click(screen.getByTestId("order-answer-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-answer-received")));
-    expect(screen.getByTestId("order-answer-said")).toBeTruthy();
+    expect(screen.queryByTestId("order-answer-said")).toBeNull();
+    fireEvent.click(screen.getByTestId("order-answer-received"));
+    expect(await screen.findByTestId("order-answer-said")).toBeTruthy();
   });
 
   it("a single possible answer already given has nothing to change to", () => {
@@ -128,8 +130,8 @@ describe("answering", () => {
     const detail = "אי אפשר לענות על ההזמנה הזאת כרגע";
     post.mockRejectedValue({ response: { status: 409, data: { detail } } });
     show({ status: "handed", answer_options: AFTER });
-    await act(async () => fireEvent.click(screen.getByTestId("order-answer-received")));
-    expect(screen.getByText(detail)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("order-answer-received"));
+    expect(await screen.findByText(detail)).toBeTruthy();
     expect(screen.getByTestId("order-answer")).toBeTruthy();
   });
 });
