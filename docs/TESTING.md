@@ -259,7 +259,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 backend/.venv/bin/python scripts/ci/untested_refusals.py   # קורא את .coverage
 ```
 
-הסקריפט מדפיס קובץ ושורה לכל מקום שעונה 401, 403, 429 או 503, או שעוצר את עליית השרת, ושאף טסט לא הריץ. מוסיפים טסט שנחסם שם (דוגמאות: `tests/test_refusals_out_of_reach.py`), או כותבים על השורה `guard-ok: <סיבה>` כשאי אפשר להגיע אליה. מה הוא לא רואה כתוב בראש הסקריפט. עוד לא רץ ב-CI.
+הסקריפט מדפיס קובץ ושורה לכל מקום שעונה 401, 403, 429 או 503, או שעוצר את עליית השרת, ושאף טסט לא הריץ. מוסיפים טסט שנחסם שם (דוגמאות: `tests/test_refusals_out_of_reach.py`), או כותבים על השורה `guard-ok: <סיבה>` כשאי אפשר להגיע אליה. מה הוא לא רואה כתוב בראש הסקריפט. ב-CI הוא רץ רק בהרצה מלאה (`merge-queue`, `run-e2e`, batch או release), אחרי איחוד הכיסוי, ב-job בשם `pytest` של `pr-checks.yml`, וחסימה בלי טסט מפילה אותו.
 
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
