@@ -24,6 +24,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -137,7 +138,7 @@ function useDestinations(active) {
 /** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
 export default function OrderDestinationsCard({ active }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
-  const tError = useTranslations("error");
+  const tList = useTranslations("registration.list");
   const { rows, failed, reload, recordAdded } = useDestinations(active);
   const [adding, setAdding] = useState(false);
   // One next step at a time, shown in its own row; a resend replaces it.
@@ -160,10 +161,7 @@ export default function OrderDestinationsCard({ active }) {
         {t("guide_link")}
       </Link>
       {failed && (
-        <InlineMessage>
-          {t("failed")}
-          <Button variant="text" size="sm" onClick={reload}>{tError("retry")}</Button>
-        </InlineMessage>
+        <ListLoadError inline message={tList("load_error")} onRetry={reload} testId="destinations-load-error" />
       )}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
       {rows && rows.length > 0 && (

@@ -189,7 +189,6 @@
       "google_error": "Google sign-in failed",
       "apple_error": "Apple sign-in failed",
       "apple_continue": "Continue with Apple",
-      "apple_continue_f": "Continue with Apple",
       "producer_quick_signup": "Quick sign-up",
       "producer_only_email_name": "We'll only receive your name and email",
       "or": "or",
@@ -2529,7 +2528,7 @@
       "consent_label": "The business agreed in writing to this experience and its details",
       "updated": "Changes saved. The experience went back to the approval queue",
       "created": "The experience was sent to the approval queue",
-      "load_error": "We couldn't load the experiences. Try refreshing the page."
+      "load_error": "We couldn't load the experiences."
     },
     "business_events": {
       "title": "The business's events",
@@ -2542,7 +2541,7 @@
       "consent_required": "Tick that the business approved in writing before saving",
       "created": "The event was added to the business's page",
       "updated": "Changes saved",
-      "load_error": "We couldn't load the events. Try refreshing the page."
+      "load_error": "We couldn't load the events."
     },
     "common": {
       "range_total": "of {total}",
@@ -2564,7 +2563,7 @@
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
-      "error_loading": "Error loading data",
+      "error_loading": "We couldn't load the information.",
       "error_generic": "Something went wrong. Try again in a moment.",
       "no_data": "No data yet",
       "no_results": "No data yet",
@@ -2757,7 +2756,9 @@
           "tag_on_owner": "A draft is ready",
           "tag_on_draft": "The business signed up",
           "merge": "Move the draft to the owner",
-          "confirm": "Move the draft “{draft}” to the account of “{own}”? Their name, contact details, photos, products and pickup points replace the draft's, and their duplicate page is deleted. This can't be undone.",
+          "question": "Move the draft to the account of “{own}”?",
+          "question_named": "Move the draft “{draft}” to the account of “{own}”?",
+          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. The page the business opened is then deleted, and it can't be restored.",
           "confirm_yes": "Move",
           "done": "The draft was moved to the owner",
           "error": "The move failed",
@@ -2969,7 +2970,7 @@
       "toast_status_updated": "Status updated",
       "reject": {
         "confirm": "This will send an email to the business. Continue?",
-        "presets_error": "We couldn't load the rejection reasons. Refresh the page and try again.",
+        "presets_error": "We couldn't load the rejection reasons.",
         "invalid_input": "Choose a reason, and add details when 'Other' is selected.",
         "toast_rejected": "The application was rejected and the email was sent."
       },
@@ -3199,7 +3200,7 @@
         "error_json": "The text is not valid JSON.",
         "error_shape": "Expected an array of products, or an object with rows.",
         "unknown_units": "Units not recognised, saved as per unit. Check before approving: {units}",
-        "load_failed": "Couldn't load the drafts. Try refreshing.",
+        "load_failed": "Couldn't load the drafts.",
         "draft_group": "Group: {name}"
       },
       "test_business": {
@@ -3246,7 +3247,7 @@
         "label": "This business is licensed to sell alcohol",
         "saved": "Saved.",
         "error": "We couldn't save. Please try again.",
-        "load_error": "We couldn't load the mark. Refresh the page."
+        "load_error": "We couldn't load the mark."
       },
       "slug_confirm": {
         "title": "English address for the page",
@@ -3283,14 +3284,14 @@
         "save_changes": "Save changes",
         "status_on": "Orders are on",
         "status_off": "Orders are off",
-        "load_error": "We couldn't load the settings. Refresh the page."
+        "load_error": "We couldn't load the settings."
       },
       "identity_matches": {
         "title": "Pages that look like this business",
         "intro": "Other pages with the same phone, email, website, Instagram or Facebook. An unpublished page that has an owner can be merged into this one.",
         "check": "Check for similar pages",
         "loading": "Checking…",
-        "load_error": "The check failed. Refresh the page to try again.",
+        "load_error": "The check failed.",
         "empty": "No other page shares a phone, email, website, Instagram or Facebook with this one.",
         "merge": "Merge into this page",
         "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
@@ -3382,7 +3383,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading recipes",
+      "error_loading": "We couldn't load the recipes.",
       "empty": "No recipes in this status",
       "columns": {
         "title": "Title",
@@ -3434,7 +3435,6 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading experiences",
       "empty": "No experiences in this status",
       "columns": {
         "title": "Title",
@@ -3590,7 +3590,7 @@
         "rejected": "Rejected",
         "revoked": "Revoked"
       },
-      "load_error": "Error loading requests",
+      "load_error": "We couldn't load the requests.",
       "no_requests": "No requests",
       "approved_toast": "Badge approved",
       "rejected_toast": "Request rejected",
@@ -3674,7 +3674,7 @@
         "name_label": "The supervising body, as printed",
         "approved_toast": "Stamp approved",
         "rejected_toast": "Stamp rejected",
-        "load_error": "We couldn't load the stamps. Try refreshing."
+        "load_error": "We couldn't load the stamps."
       }
     },
     "reports": {
@@ -3763,7 +3763,7 @@
     },
     "settings": {
       "title": "Settings",
-      "load_error": "Error loading settings. Try refreshing the page.",
+      "load_error": "We couldn't load the site settings.",
       "sections": {
         "holiday": "Holiday window",
         "holiday_tooltip": "Enable before holidays. Shows a site banner: 'Happy holiday. Some businesses are not accepting orders this week'. Disable after the holiday.",
@@ -3830,11 +3830,13 @@
         "item_label": "Item",
         "hint_label": "Explanation (optional)",
         "active": "In use",
-        "inactive": "No longer in use",
+        "inactive": "Not in use",
         "add": "Add item",
         "saving": "Saving…",
         "save": "Save checklist",
-        "saved": "Saved ✓"
+        "saved": "Saved ✓",
+        "edit": "Edit",
+        "edit_item": "Edit “{label}”"
       }
     },
     "content": {
@@ -3876,8 +3878,7 @@
     },
     "category_requests": {
       "title": "Category requests",
-      "subtitle": "Categories that businesses asked to add, grouped by name. {count, plural, one {# group} other {# groups}}",
-      "load_error": "Error loading",
+      "subtitle": "Categories businesses asked to add, grouped by name. {count, plural, =0 {Nothing waiting} one {One group waiting} other {{count} groups waiting}}",
       "status_updated": "Status updated",
       "update_error": "Update error",
       "empty": "No category requests yet",
@@ -3890,7 +3891,6 @@
         "merged": "Merged"
       },
       "columns": {
-        "id": "ID",
         "business": "Business",
         "date": "Date",
         "status": "Status",
@@ -3901,13 +3901,15 @@
         "reject": "Reject",
         "merge": "Merge",
         "reset": "Reset"
-      }
+      },
+      "decided": "Handled requests ({count})",
+      "waiting": "{count, plural, one {# waiting} other {# waiting}}"
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
       "subtitle": "Last 7 days: customers who didn't receive the message",
       "empty": "No undelivered messages in the last 7 days, great",
-      "load_error": "Error loading messages",
+      "load_error": "We couldn't load the messages.",
       "columns": {
         "phone": "Recipient",
         "kind": "Message type",
@@ -3927,13 +3929,31 @@
         "title": "Messages blocked in the test environment",
         "subtitle": "In the test environment WhatsApp is sent only to approved numbers. Here you can see what every other message would have said.",
         "content": "Message content"
+      },
+      "kinds": {
+        "text": "Free-text message",
+        "producer_welcome": "Welcome to Mehamakor, to the business",
+        "after_hours_response_he": "Automatic reply outside working hours",
+        "vacation_response_he": "Automatic reply while Mehamakor is on a break",
+        "producer_otp": "Phone verification code",
+        "favorite_alert_he": "Update on a saved business",
+        "kashrut_expiry_reminder": "Kashrut certificate about to expire",
+        "rescue_codes_digest": "Surprise bags to collect today, to the business",
+        "admin_business_pending": "Business waiting for approval, to the admin",
+        "product_order_custom": "New custom request for a business",
+        "product_order_change": "Business asked to change an order",
+        "product_order_closed": "Order cancelled",
+        "product_order_tomorrow": "Reminder of tomorrow's order",
+        "product_order_today": "Reminder of today's pickup",
+        "owner_email_failing": "Emails to the business are bouncing",
+        "other": "Other message"
       }
     },
     "audit_log": {
       "title": "Admin audit log",
       "subtitle": "Every change made from an admin account: when, who, what and on what. Rows cannot be edited or deleted.",
       "empty": "No actions recorded yet.",
-      "load_error": "Could not load the log",
+      "load_error": "We couldn't load the log.",
       "load_more": "Show earlier actions",
       "deleted_actor": "Deleted account",
       "columns": {
@@ -4113,7 +4133,7 @@
       },
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
-      "load_error": "Could not load the posts",
+      "load_error": "We couldn't load the posts.",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",
@@ -4158,7 +4178,7 @@
         "cancelled": "Cancelled",
         "fulfilled": "Fulfilled"
       },
-      "load_error": "Error loading data",
+      "load_error": "We couldn't load the group buys.",
       "update_error": "Status update error",
       "all": "All",
       "empty": "No group buys",
@@ -4191,7 +4211,7 @@
       "year_note": "Only fees from the site are counted here. Other business income counts toward the ceiling but is not shown here.",
       "rows_title": "Businesses with bookings this month",
       "empty": "No business has had a booking through the site this month yet.",
-      "load_error": "We could not load the billing data. Try refreshing the page.",
+      "load_error": "We could not load the billing data.",
       "row_bookings": "{count, plural, one {# booking through the site} other {# bookings through the site}}, worth <amount></amount>",
       "row_over": "Reached <amount></amount> this month. {months, plural, one {This is the first month in a row} other {# months in a row so far}}.",
       "row_under": "Has not reached <amount></amount> this month, so would not pay.",
@@ -4234,6 +4254,7 @@
       }
     },
     "analytics": {
+      "load_error": "We could not load the analytics data.",
       "title": "Analytics",
       "subtitle": "Platform insights",
       "monthly_growth": "Monthly growth",
@@ -4574,7 +4595,11 @@
       "load_error": "Failed to load requests",
       "update_error": "Failed to update the request",
       "approved_toast": "Name approved and updated",
-      "rejected_toast": "Request rejected"
+      "rejected_toast": "Request rejected",
+      "reject_title": "Reject the name “{name}”?",
+      "reject_body": "The name stays “{name}”. A rejection can’t be undone.",
+      "note_label": "Internal note (optional)",
+      "reject_confirm": "Reject"
     },
     "passkeys": {
       "title": "Passkey",
@@ -4618,7 +4643,137 @@
       "no_screen": "No screen found that uses this group",
       "count": "{count, plural, one {# string} other {# strings}}",
       "groups": "{count, plural, one {# group} other {# groups}}",
-      "empty": "No copy matches the search"
+      "empty": "No copy matches the search",
+      "names": {
+        "a11y": "A11y",
+        "nav": "Nav",
+        "auth": "Auth",
+        "account": "Account",
+        "error": "Error",
+        "home": "Home",
+        "common": "Common",
+        "category": "Category",
+        "category_names": "Category names",
+        "seo": "Seo",
+        "producer": "Producer",
+        "recipes": "Recipes",
+        "group_buys": "Group buys",
+        "map": "Map",
+        "admin": "Admin",
+        "events": "Events",
+        "experiences": "Experiences",
+        "errors": "Errors",
+        "about": "About",
+        "modals": "Modals",
+        "cuisine": "Cuisine",
+        "kashrut": "Kashrut",
+        "opening_hours": "Opening hours",
+        "trust": "Trust",
+        "forms": "Forms",
+        "producers": "Producers",
+        "reviews": "Reviews",
+        "newsletter_unsubscribe": "Newsletter unsubscribe",
+        "order_destination_verify": "Order destination verify",
+        "newsletter_confirm": "Newsletter confirm",
+        "order_copies_unsubscribe": "Order copies unsubscribe",
+        "cart_reminder_unsubscribe": "Cart reminder unsubscribe",
+        "weekly_summary_unsubscribe": "Weekly summary unsubscribe",
+        "owner_email_unsubscribe": "Owner email unsubscribe",
+        "delivery_waitlist_host_confirm": "Delivery waitlist host confirm",
+        "delivery_waitlist_unsubscribe": "Delivery waitlist unsubscribe",
+        "contact": "Contact",
+        "recommend": "Recommend",
+        "search": "Search",
+        "favorites": "Favorites",
+        "report": "Report",
+        "share": "Share",
+        "share_page": "Share page",
+        "gallery": "Gallery",
+        "whatsapp": "Whatsapp",
+        "directory": "Directory",
+        "story": "Story",
+        "footer": "Footer",
+        "accessibility": "Accessibility",
+        "join": "Join",
+        "about_business": "About business",
+        "privacy": "Privacy",
+        "terms": "Terms",
+        "stories": "Stories",
+        "guides": "Guides",
+        "dashboard": "Dashboard",
+        "sweep_tail": "Sweep tail",
+        "settings": "Settings",
+        "screenshot_import": "Screenshot import",
+        "process": "Process",
+        "filters": "Filters",
+        "whats_this": "Whats this",
+        "about_badges": "About badges",
+        "about_why_local": "About why local",
+        "chat": "Chat",
+        "holiday_pages": "Holiday pages",
+        "season_page": "Season page",
+        "diet_pages": "Diet pages",
+        "draft_preview": "Draft preview",
+        "claim": "Claim",
+        "organizers": "Organizers",
+        "qr_card": "Qr card",
+        "rescue": "Rescue",
+        "holidays": "Holidays",
+        "badges": "Badges",
+        "contact_fields": "Contact fields",
+        "contact_cta": "Contact cta",
+        "registration": "Registration",
+        "filter_axes": "Filter axes",
+        "map_category_chips": "Map category chips",
+        "categories_page": "Categories page",
+        "category_pages": "Category pages",
+        "region_only_pages": "Region only pages",
+        "region_pages": "Region pages",
+        "business_features": "Business features",
+        "owner_invite": "Owner invite",
+        "hub_alert_hint": "Hub alert hint",
+        "empty_pages": "Empty pages",
+        "pricing": "Pricing",
+        "orders_guide": "Orders guide",
+        "rescue_guide": "Rescue guide",
+        "group_buys_guide": "Group buys guide",
+        "account_deleted": "Account deleted",
+        "page_freshness": "Page freshness",
+        "phone_verify": "Phone verify",
+        "order_status": "Order status",
+        "order_again": "Order again",
+        "product_variants": "Product variants",
+        "product_weekdays": "Product weekdays",
+        "price_unit": "Price unit",
+        "product_price": "Product price",
+        "page_fill": "Page fill",
+        "my_orders": "My orders",
+        "google_profile": "Google profile",
+        "staff_invite": "Staff invite",
+        "prepay": "Prepay",
+        "owner_assistant": "Owner assistant",
+        "order_repeat": "Order repeat",
+        "hub_faq": "Hub faq",
+        "time_of_day": "Time of day",
+        "market_stands": "Market stands",
+        "partner_stores": "Partner stores",
+        "restock": "Restock",
+        "handover_choice": "Handover choice",
+        "mcp_docs": "Mcp docs",
+        "oauth_authorize": "Oauth authorize",
+        "appearance": "Appearance",
+        "presence_check": "Presence check",
+        "social_consent": "Social consent",
+        "option_groups": "Option groups",
+        "dish_choice": "Dish choice",
+        "place_features": "Place features",
+        "cart": "Cart",
+        "shopper_faq": "Shopper faq",
+        "join_types": "Join types",
+        "order_handover": "Order handover",
+        "choice_disclosure": "Choice disclosure",
+        "help": "Help"
+      }
     },
     "testimonials": {
       "subtitle": "{count, plural, one {One business waiting} other {# businesses waiting}}",
@@ -4678,7 +4833,7 @@
       "start": "Start test",
       "started": "The test started. Refresh the page in a few minutes to see where it stands.",
       "started_partial": "The test started with {ran} only. {skipped} reached its {limit, select, day {daily} other {monthly}} question limit; test with it once the limit resets.",
-      "load_error": "Could not load the list of tests. Refresh the page.",
+      "load_error": "Could not load the list of tests.",
       "usage_month": "Questions sent this month (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "usage_day": "Questions sent in the last 24 hours (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "no_keys": "Neither Gemini nor Claude is connected yet, so a test cannot run. Their connection details are added in the site settings.",
@@ -4693,7 +4848,8 @@
         "other": "Something went wrong during the test. If it keeps happening, ask for a technical check."
       },
       "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
-      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer"
+      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer",
+      "limit_reached": "{model} reached its {limit, select, day {daily} other {monthly}} question limit. You can ask it again {limit, select, day {in a few hours} other {at the start of next month}}."
     }
   },
   "events": {
@@ -4960,7 +5116,6 @@
       "heading": "Something went wrong. Please try again",
       "message": "The page didn't load this time. It usually works on the second try.",
       "retry": "Try again",
-      "home": "Back to home",
       "contact_prefix": "If this continues,",
       "contact_link": "contact us"
     },
@@ -4972,9 +5127,7 @@
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
-      "message": "The link may be old, or the business is no longer active. Find other businesses near you.",
-      "discover": "Find businesses on the map",
-      "home": "Back to home"
+      "message": "The link may be old, or the business is no longer active. Find other businesses near you."
     },
     "producer_gone": {
       "heading": "This business is no longer on Mehamakor",
@@ -4984,13 +5137,11 @@
       "producer": {
         "heading": "You don't have access to the dashboard",
         "message": "The dashboard is open to business owners only. The account you signed in with isn't linked to a business.",
-        "cta": "Register a business",
-        "home": "Back to home"
+        "cta": "Register a business"
       },
       "admin": {
         "heading": "You don't have access to the admin area",
-        "message": "This area is open to the admin team only. The account you signed in with isn't part of it.",
-        "home": "Back to home"
+        "message": "This area is open to the admin team only. The account you signed in with isn't part of it."
       }
     }
   },
@@ -8224,7 +8375,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
-        "fetch_error": "Couldn't load categories. Refresh the page and try again.",
+        "fetch_error": "Couldn't load the categories.",
         "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
         "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
@@ -8760,7 +8911,7 @@
         "pending_heading": "A name-change request is awaiting approval",
         "pending_detail": "You asked to change the name to «{name}». The current name stays visible on the site until approval.",
         "loading": "Loading…",
-        "load_error": "Couldn't load your request status. Please refresh.",
+        "load_error": "Couldn't check whether a name change request is waiting for approval.",
         "submit_error": "Sending the request failed. Please try again."
       },
       "draft": {
@@ -8943,7 +9094,7 @@
           "placeholder": "Name or phone",
           "loading": "Searching…",
           "empty": "No order found. You can also search by part of the name or the end of the number.",
-          "failed": "The search didn't work. Try again in a moment.",
+          "failed": "The search didn't work.",
           "count": "{count, plural, =0 {No orders found} one {One order found} other {# orders found}}",
           "more": "Showing {shown} of {total}. Type more to narrow it down."
         },
@@ -9224,7 +9375,7 @@
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",
         "preview_no_place": "There are pickup hours but no address or pickup point yet, so customers won't see pickup times.",
-        "preview_load_failed": "We couldn't load the order form. Try refreshing the page.",
+        "preview_load_failed": "We couldn't load the order form.",
         "preview_fix_link": "Go to the orders tab",
         "preview_place_link": "Add an address or pickup point",
         "staff_note": "Handling the orders of {name}.",
@@ -9256,7 +9407,7 @@
           "who_admin": "Mehamakor team",
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
-          "failed": "We couldn't load the history. Try again."
+          "failed": "We couldn't load the history."
         },
         "destinations": {
           "title": "Send orders to someone else too",
@@ -9264,7 +9415,6 @@
           "guide_link": "In the guide: three ways to share your orders",
           "open": "Add someone",
           "empty": "You haven't added anyone yet. Orders reach only you.",
-          "failed": "We couldn't load the list. Try refreshing the page.",
           "status": {
             "live": "Orders go there",
             "waiting": "Not confirmed yet",
@@ -9340,7 +9490,7 @@
             "email": "Email"
           },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
-          "failed": "We couldn't load the messages. Please try again."
+          "failed": "We couldn't load the messages."
         },
         "quick_replies": {
           "title": "Ready-made replies",
@@ -9589,7 +9739,7 @@
         "sent": "The link was sent for approval.",
         "removed": "The video was removed from your shop.",
         "save_error": "Saving failed. Try again.",
-        "load_error": "We couldn't load your video details. Try refreshing.",
+        "load_error": "We couldn't load your video details.",
         "remove_confirm_live": "The video will come off the shop, and a new one will need approval again.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
@@ -10075,7 +10225,7 @@
         "hint_csv": "When the list changes, upload a new file.",
         "not_primary": "This list doesn't update your shop, because another list is already connected.",
         "paused_csv": "Updating stopped because the file had far fewer products than last time. Check the file and upload it again.",
-        "load_error": "We couldn't load your connected lists. Refresh the page.",
+        "load_error": "We couldn't load your connected lists.",
         "read_unclear": "The list was sent, but we couldn't show the result. Refresh the page and check your products."
       },
       "describe": {
@@ -10746,7 +10896,7 @@
       "city_label": "City",
       "city_placeholder": "e.g. Haifa",
       "loading": "Loading today's bags…",
-      "failed": "We couldn't load the bags right now. Try refreshing.",
+      "failed": "We couldn't load the bags right now.",
       "empty_title": "No rescue bags yet today",
       "empty_title_city": "No rescue bags in {city} yet today",
       "empty_subtitle": "Worth checking again this afternoon",
@@ -13215,7 +13365,7 @@
     "dish_count": "{count, plural, =0 {Not linked to any dish} one {Linked to one dish} other {Linked to # dishes}}",
     "stock_aria": "{name} in stock",
     "done": "Close add-ons",
-    "load_failed": "Add-ons did not load. Try refreshing the page.",
+    "load_failed": "Add-ons did not load.",
     "stock_failed": "Stock was not updated. Try again.",
     "rule_one_required": "One, required",
     "rule_one_optional": "One, optional",

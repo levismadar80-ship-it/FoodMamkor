@@ -123,6 +123,19 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
+  // Both texts stay on the row after a later decision, so a row holds both.
+  it.each([
+    ["rejected", `${he.admin.experiences.modal.reject_label}: לא מתאים לאתר`],
+    ["changes_requested", `${he.admin.experiences.modal.changes_label}: חסרה כתובת`],
+    ["approved", null],
+  ])("an open %s row shows the text of its own decision", async (status, text) => {
+    await renderWith([{ ...PENDING, status, rejection_reason: "לא מתאים לאתר", admin_feedback: "חסרה כתובת" }]);
+    expect(screen.queryByTestId("admin-experience-decision-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PENDING.title }));
+    expect(screen.getByText(PENDING.description)).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-experience-decision-note")?.textContent ?? null).toBe(text);
+  });
+
   it("0 rows → the empty copy, and no table at all", async () => {
     await renderWith([]);
     expect(screen.getByText(X.empty)).toBeInTheDocument();
@@ -179,11 +192,22 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
-  it("a load failure surfaces the backend detail and still shows the empty state", async () => {
+  it("an approve that lands while the next read fails keeps the rows, with the error above", async () => {
+    await renderWith([PENDING]);
+    apiMock.state.getError = new Error("down");
+    fireEvent.click(screen.getByRole("button", { name: X.actions.approve }));
+    expect(await screen.findByTestId("admin-experiences-load-error")).toBeInTheDocument();
+    expect(screen.getByText(PENDING.title)).toBeInTheDocument();
+  });
+
+  it("a load failure surfaces the backend detail  with a retry, never the empty state", async () => {
     apiMock.state.getError = { response: { data: { detail: "אין הרשאה" } } };
     await renderWith([]);
-    expect(screen.getByText("אין הרשאה")).toBeInTheDocument();
-    expect(screen.getByText(X.empty)).toBeInTheDocument();
+    expect(screen.getByTestId("admin-experiences-load-error")).toHaveTextContent("אין הרשאה");
+    expect(screen.queryByText(X.empty)).toBeNull();
+    apiMock.state.getError = null;
+    fireEvent.click(screen.getByTestId("admin-experiences-load-error-retry"));
+    expect(await screen.findByText(X.empty)).toBeInTheDocument();
   });
 });
 

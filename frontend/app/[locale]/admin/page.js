@@ -9,6 +9,7 @@ import { QUEUES, queueCount } from "./queues";
 import { useAdminDashboard } from "./dashboard-data";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 /**
@@ -39,11 +40,11 @@ import PageTitle from "@/components/ui/PageTitle";
  */
 export default function AdminHome() {
   const t = useTranslations("admin");
-  const { data, loadError, errorDetail } = useAdminDashboard();
+  const { data, loadError, errorDetail, retry } = useAdminDashboard();
   const error = loadError ? detailToMessage(errorDetail) || t("common.error_loading") : "";
 
   if (error) {
-    return <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">{error}</div>;
+    return <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />;
   }
   if (!data) {
     return <SkeletonTiles count={4} label={t("common.loading")} />;

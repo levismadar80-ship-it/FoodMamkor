@@ -36,7 +36,7 @@ import { SkeletonTable } from "@/components/Skeleton";
  *   1. Admin adds leads manually (city + category + name + phone/instagram).
  *   2. Each lead advances through a status pipeline: new → contacted →
  *      replied → registered (or declined).
- *   3. "הכן פרופיל" mints a single-use prefill token that pre-populates
+ *   3. "הכיני פרופיל" mints a single-use prefill token that pre-populates
  *      the /register/producer form — prospect's only friction is a password.
  *   4. Three WhatsApp templates per spec: חמותה / מקצועי / קצר.
  *   5. Call-script modal shown before the admin picks up the phone.
@@ -317,11 +317,11 @@ export default function AdminOutreachPage() {
                         </p>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.city")}>{lead.city || "—"}</td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.category")}>{lead.category || "—"}</td>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.city")} data-empty={lead.city ? undefined : ""}>{lead.city || "—"}</td>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.category")} data-empty={lead.category ? undefined : ""}>{lead.category || "—"}</td>
                     {/* MEH-2426: dir="ltr" moved from the <td> to the value, so
                         the stacked-card label keeps the RTL start side. */}
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")} data-empty={lead.phone ? undefined : ""}>
                       {lead.phone ? (
                         <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
@@ -330,7 +330,7 @@ export default function AdminOutreachPage() {
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")}>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")} data-empty={instagramHandle(lead.instagram) ? undefined : ""}>
                       {instagramHandle(lead.instagram) ? (
                         <ExternalLink
                           dir="ltr"

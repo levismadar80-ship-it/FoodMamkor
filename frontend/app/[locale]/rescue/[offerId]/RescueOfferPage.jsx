@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import EntityCover from "@/components/EntityCover";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
@@ -95,10 +95,14 @@ export default function RescueOfferPage({ offerId }) {
     onCancelled: () => load(true),
   });
 
+  const retry = () => {
+    setFailed(false);
+    load();
+  };
   if (failed) {
     return (
       <Shell t={t}>
-        <InlineMessage tone="error">{t("list.failed")}</InlineMessage>
+        <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
         <Link href="/rescue" className="mt-2 inline-block text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
       </Shell>
     );

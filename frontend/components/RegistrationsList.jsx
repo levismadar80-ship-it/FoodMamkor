@@ -32,6 +32,7 @@ import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
@@ -53,14 +54,16 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
   const [rows, setRows] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
 
-  const onToggle = (e) => {
-    if (!e.currentTarget.open || rows !== null) return;
+  const load = () => {
     setFailed(false);
     api
       // Literal paths, so the API-contract audit can resolve both routes.
       .get(kind === "events" ? `/events/${itemId}/registrations` : `/experiences/${itemId}/registrations`)
       .then((r) => setRows(Array.isArray(r.data) ? r.data : []))
       .catch(() => setFailed(true));
+  };
+  const onToggle = (e) => {
+    if (e.currentTarget.open && rows === null) load();
   };
 
   const replaceRow = (row) => setRows((all) => (all ?? []).map((r) => (r.id === row.id ? row : r)));
@@ -79,9 +82,7 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
       </summary>
       <div className="mt-2">
         {failed ? (
-          <InlineMessage size="inherit">
-            {t("load_error")}
-          </InlineMessage>
+          <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
         ) : rows === null ? (
           <SkeletonBlock as="div" className="h-5 w-40 rounded" aria-busy="true" />
         ) : rows.length === 0 ? (

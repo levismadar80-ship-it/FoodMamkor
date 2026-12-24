@@ -32,6 +32,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
 import DailyLimitField from "@/components/dashboard/orders/DailyLimitField";
 import LeadDaysField from "@/components/dashboard/orders/LeadDaysField";
@@ -345,6 +346,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
   const tHelp = useTranslations("dashboard.producer.orders.help");
   const [products, setProducts] = useState(/** @type {any[] | null} */ (initial));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Decided once, on the first list: flipping the first «פתוח להזמנה באתר»
   // must not snap the card shut under her hand.
   const [startFolded, setStartFolded] = useState(/** @type {boolean | null} */ (null));
@@ -365,7 +367,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
       live = false;
     };
     // onError: the page passes a stable callback (useCallback).
-  }, [initial, onError]);
+  }, [initial, onError, attempt]);
 
   // MEH-3216: the page's «מה חסר» checklist counts the open products.
   useEffect(() => {
@@ -380,7 +382,13 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
   useEffect(() => {
     if (drafted.opens && details.current) details.current.open = true;
   }, [drafted.opens]);
-  if (failed) return <InlineMessage tone="error">{t("load_error")}</InlineMessage>;
+  if (failed) {
+    const retry = () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    };
+    return <ListLoadError inline message={t("load_error")} onRetry={retry} testId="order-products-load-error" />;
+  }
   if (!products || products.length === 0) return null;
   const folded = startFolded === null ? setUp && products.some((p) => p.is_orderable) : startFolded;
   return (

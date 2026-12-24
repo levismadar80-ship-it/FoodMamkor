@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { Receipt } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } from "@/lib/generated/api.zod";
-import InlineMessage from "@/components/ui/InlineMessage";
 import { formatEventDate } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
@@ -14,6 +13,7 @@ import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
 import { formatAgorot } from "@/lib/money";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 
@@ -222,6 +222,7 @@ export default function AdminBillingPage() {
   const t = useTranslations("admin");
   const [data, setData] = useState(/** @type {any} */ (null));
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     api
@@ -234,7 +235,12 @@ export default function AdminBillingPage() {
         else setLoadError(true);
       })
       .catch(() => setLoadError(true));
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
 
   const header = (
     <div className="mb-6">
@@ -250,13 +256,7 @@ export default function AdminBillingPage() {
     return (
       <div>
         {header}
-        <InlineMessage
-          variant="box"
-          className="rounded-md p-3"
-          data-testid="admin-billing-error"
-        >
-          {t("billing.load_error")}
-        </InlineMessage>
+        <AdminLoadError message={t("billing.load_error")} onRetry={retry} testId="admin-billing-error" />
       </div>
     );
   }

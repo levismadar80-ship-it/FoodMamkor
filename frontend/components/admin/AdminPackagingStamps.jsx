@@ -23,9 +23,9 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -35,6 +35,7 @@ export default function AdminPackagingStamps() {
   const t = useTranslations("admin.kashrut.stamps");
   const [rows, setRows] = useState(/** @type {StampRow[] | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -51,7 +52,12 @@ export default function AdminPackagingStamps() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   /** @param {string} id */
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
@@ -60,7 +66,7 @@ export default function AdminPackagingStamps() {
     <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
       <h2 className="font-semibold text-text">{t("title")}</h2>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
-      {failed && <InlineMessage tone="error">{t("load_error")}</InlineMessage>}
+      {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       {rows && rows.length > 0 && (
         <AdminPagedList rows={rows}>

@@ -13,6 +13,7 @@ import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
   const t = useTranslations("errors.boundary");
+  const tHome = useTranslations("errors.not_found");
   const locale = useLocale();
   useEffect(() => {
     Sentry.captureException(error);
@@ -54,7 +55,7 @@ export default function GlobalError({ error, reset }) {
             href="/"
             className="border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:ring-2 focus-visible:ring-primary"
           >
-            {t("home")}
+            {tHome("home")}
           </Link>
         </div>
         <p className="mt-6 text-sm text-fg-muted">

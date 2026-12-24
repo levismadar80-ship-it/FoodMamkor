@@ -13,6 +13,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -34,9 +35,12 @@ export default function AdminExperiencesPage() {
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that
   // an effect calls; `reload` after a write.
   const list = useAdminList("/admin/experiences", { params: { status: tab } });
-  const { rows, loading } = list;
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
-    ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
+    ? detailToMessage(list.error.response?.data?.detail) || t("business_experiences.load_error")
     : "";
 
   // Modal state for request-changes / reject
@@ -134,18 +138,18 @@ export default function AdminExperiencesPage() {
         ))}
       </div>
 
-      {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">
-          {error}
-        </div>
+      {list.error && !loading && (
+        <AdminLoadError testId="admin-experiences-load-error" message={error} onRetry={() => load()} />
       )}
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
-        <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
-          {t("experiences.empty")}
-        </div>
+        !list.error && (
+          <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
+            {t("experiences.empty")}
+          </div>
+        )
       ) : (
         // MEH-2426: overflow-x-auto, not -hidden — between md and lg the six
         // columns can still outgrow the card, and -hidden clipped the actions
@@ -210,6 +214,11 @@ export default function AdminExperiencesPage() {
   );
 }
 
+function decisionNote(ex) {
+  if (ex.status === "rejected") return ex.rejection_reason;
+  return ex.status === "changes_requested" ? ex.admin_feedback : null;
+}
+
 // MEH-2426: the AI verdict rendered raw ("PENDING"). Labels are the ones the
 // column tooltip already defines (ממתין / דורש תיקון) plus the recipes queue's
 // approved/rejected; an unknown value still shows as-is rather than vanishing.
@@ -242,7 +251,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
+            aria-expanded={expanded}
+            className="min-h-touch md:min-h-8 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>
@@ -329,6 +339,16 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               {ex.requirements && (
                 <p>
                   <span className="font-medium">{t("experiences.requirements_label")}</span> {ex.requirements}
+                </p>
+              )}
+              {/* What the admin wrote to the host. Both texts stay on the row
+                  after a later decision, so each shows only in its own status. */}
+              {decisionNote(ex) && (
+                <p className="whitespace-pre-wrap" data-testid="admin-experience-decision-note">
+                  <span className="font-medium">
+                    {t(ex.status === "rejected" ? "experiences.modal.reject_label" : "experiences.modal.changes_label")}:
+                  </span>{" "}
+                  {decisionNote(ex)}
                 </p>
               )}
               {ex.moderation_reason && (

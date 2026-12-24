@@ -1163,6 +1163,7 @@ from app.schemas.group_buys_requests import (  # noqa: E402
     GroupBuyWaitlistRequest as GroupBuyWaitlistRequest,
     ProducerNameChangeRequestCreate as ProducerNameChangeRequestCreate,
     ProducerNameChangeRequestOut as ProducerNameChangeRequestOut,
+    ProducerNameChangeRequestOwnerOut as ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate as ProducerNameChangeRequestUpdate,
 )
 from app.schemas.producer import (  # noqa: E402

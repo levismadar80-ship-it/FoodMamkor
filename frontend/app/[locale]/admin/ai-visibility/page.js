@@ -24,6 +24,7 @@ import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 const Count = z.number().int().nonnegative();
@@ -72,6 +73,24 @@ function modelLines(run) {
   });
 }
 
+/**
+ * The connected models with no question left, and which limit stopped them. The
+ * month wins when both are used up, as in the runner's limit_hit: a day's wait
+ * does not help.
+ * @param {z.infer<typeof Payload>} data
+ */
+function limitsReached({ models, usage }) {
+  const rows = [
+    { name: "gemini", model: MODEL_NAMES.gemini, use: usage.gemini },
+    { name: "claude", model: MODEL_NAMES.claude, use: usage.claude },
+  ];
+  return rows.flatMap(({ name, model, use }) => {
+    if (!models.includes(name)) return [];
+    if (use.month >= use.month_limit) return [{ name, model, limit: "month" }];
+    return use.day >= use.day_limit ? [{ name, model, limit: "day" }] : [];
+  });
+}
+
 /** @param {string | null} error */
 const errorKey = (error) =>
   error === null ? null : Object.hasOwn(KNOWN_ERRORS, error) ? KNOWN_ERRORS[error] : "other"; // eslint-disable-line security/detect-object-injection -- own keys only
@@ -85,6 +104,7 @@ export default function AdminAiVisibilityPage() {
   const [slugs, setSlugs] = useState("");
   const [repeats, setRepeats] = useState(2);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
     api
@@ -93,9 +113,10 @@ export default function AdminAiVisibilityPage() {
         const parsed = Payload.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad ai-visibility payload");
         setData(parsed.data);
+        setLoadFailed(false);
       })
-      .catch(() => showToast.error(t("load_error")));
-  }, [t]);
+      .catch(() => setLoadFailed(true));
+  }, []);
 
   useEffect(load, [load]);
 
@@ -154,6 +175,12 @@ export default function AdminAiVisibilityPage() {
             </option>
           ))}
         </Select>
+        {/* Above the button: a check that cannot run is said before the press. */}
+        {(data ? limitsReached(data) : []).map(({ name, model, limit }) => (
+          <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
+            {t("limit_reached", { model, limit })}
+          </p>
+        ))}
         <Button
           type="button"
           variant="primary"
@@ -164,6 +191,10 @@ export default function AdminAiVisibilityPage() {
           {t("start")}
         </Button>
       </section>
+
+      {loadFailed ? (
+        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={() => { setLoadFailed(false); load(); }} />
+      ) : null}
 
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
@@ -200,7 +231,10 @@ export default function AdminAiVisibilityPage() {
                   )}
                 </p>
                 <ul className="text-fg-muted">
-                  {modelLines(run).map((line) => (
+                  {/* The rates are worked out when a run ends well. A run in
+                      progress, or one that broke off, has none: that is not
+                      «no answers». */}
+                  {(run.status === "done" || run.error === "no answers" ? modelLines(run) : []).map((line) => (
                     <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
                       {line.pct === null
                         ? t("model_line_no_answers", { model: line.model, calls: line.calls })
