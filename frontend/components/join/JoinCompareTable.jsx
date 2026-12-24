@@ -33,8 +33,8 @@ const CELL = "px-3 sm:px-5";
 export default function JoinCompareTable({ rows }) {
   const t = useTranslations("join.compare");
   return (
-    <section className="mx-auto max-w-4xl" data-testid="join-compare">
-      <SectionHeading id={HEADING_ID} className="mb-8 text-center leading-tight text-balance sm:mb-10">
+    <section data-testid="join-compare">
+      <SectionHeading id={HEADING_ID} className="mb-6 leading-tight text-balance sm:mb-8">
         {t("heading")}
       </SectionHeading>
       <div role="table" aria-labelledby={HEADING_ID} className="relative my-2">

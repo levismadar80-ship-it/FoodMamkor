@@ -57,7 +57,6 @@ function ContactLine() {
  * @param {object} props
  * @param {string} props.title
  * @param {string | string[]} [props.body]  one line, several (one <p> each), or none
- * @param {import("react").ReactNode} [props.children]  a line of the caller's own under the body (a link, say)
  * @param {string} props.ctaHref
  * @param {string} props.ctaLabel  the guest/consumer label
  * @param {string} [props.meta]  small line under the button
@@ -71,7 +70,6 @@ function ContactLine() {
 export default function ClosingCtaBand({
   title,
   body,
-  children,
   ctaHref,
   ctaLabel,
   meta,
@@ -109,7 +107,6 @@ export default function ClosingCtaBand({
             {line}
           </p>
         ))}
-        {children}
         <div className="mt-7">
           <BusinessCtaLink href={ctaHref} data-testid={ctaTestId} trackPlacement={ctaPlacement} className={CTA_CLASS}>
             {ctaLabel}

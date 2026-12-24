@@ -71,7 +71,7 @@ describe("/join/instagram", () => {
     await renderPage();
     const cost = screen.getByTestId("join-instagram-cost");
     expect(cost).toHaveTextContent("עמלה");
-    // The price answer and the sign-up button share the closing band now, so the price link is named.
+    // The price answer and the sign-up button share a section, so the price link is named.
     expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");
     expect(screen.getByTestId("join-instagram-cta")).toHaveAttribute("href", "/register/producer");
     expect(screen.getByTestId("join-instagram-hero-cta")).toHaveAttribute("href", "/register/producer");
