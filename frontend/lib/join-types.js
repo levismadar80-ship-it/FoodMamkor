@@ -6,7 +6,7 @@
  *           it shows, and the message keys of its three points and two
  *           questions. Owners search «אתר הזמנות לעוגות», not «מהמקור»;
  *           one page per food type answers that search.
- * Does NOT: hold copy (messages `join_types.<key>`), or decide which
+ * Does NOT: hold copy (messages `join_types`, one block per key), or decide which
  *           businesses are listed (the public GET /producers does).
  * Related:  app/[locale]/join/for/[type]/page.js · lib/category-taxonomy.js
  *           (the category slugs) · components/join/RecentBusinesses.jsx
@@ -20,7 +20,7 @@ const JOIN_TYPES_BASE = "/join/for";
  * slug: the URL part. key: the messages block. categories: site category
  * slugs (lib/category-taxonomy.js) whose businesses the page lists. screen: a
  * real screen of a demo business that shows one of the type's three points
- * (its text is `join_types.<key>.screen_alt`). leads: the shops shown first
+ * (its text is screen_alt in its own block). leads: the shops shown first
  * beside the title, chosen for their photo; one that is no longer listed is
  * skipped and the newest business takes its place.
  * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[], leads: readonly string[], screen: { src: string, width: number, height: number } }>}
