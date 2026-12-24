@@ -78,6 +78,15 @@ describe("/register errors sit on their fields", () => {
     expect(screen.getByTestId("register-name")).toHaveAccessibleDescription(`${V}.name_required`);
   });
 
+  it.each(["short", "eleven-char ", "              "])("a refused password %j says why, under the field", (password) => {
+    render(<RegisterClient />);
+    type("register-name", "דנה");
+    type("register-email", "dana@example.com");
+    type("register-password", password);
+    submit();
+    expect(screen.getByTestId("register-password")).toHaveAccessibleDescription(`${V}.password_min`);
+  });
+
   it("the consent message leaves once the box is ticked", () => {
     render(<RegisterClient />);
     type("register-name", "דנה");

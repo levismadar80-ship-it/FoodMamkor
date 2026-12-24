@@ -233,9 +233,8 @@ function RegisterPageBody() {
   const emailInvalid =
     (emailTouched && form.email.length > 0 && !validateEmail(form.email)) ||
     (submitAttempted && !validateEmail(form.email));
-  // The submit gate names the first failing rule in the form-level message;
-  // a field whose own message is that same text shows only the red mark, so
-  // the sentence is not printed twice (finding 57).
+  // Each field prints its own message. The submit gate's copy of the first one
+  // is sr-only (errorOnField), so nothing is printed twice (finding 57).
   const nameMessage = t("auth.register.consumer.validation.name_required");
   const emailMessage = t("auth.register.consumer.validation.email_invalid");
   const passwordInvalid = submitAttempted && form.password.trim().length < PASSWORD_MIN_LENGTH;
@@ -459,8 +458,7 @@ function RegisterPageBody() {
               onChange={set("password")}
               ariaLabel={t("auth.register.consumer.fields.password_aria")}
               invalid={passwordInvalid}
-              // Once she types, the checklist below says what is missing.
-              error={passwordInvalid && !form.password ? passwordMessage : undefined}
+              error={passwordInvalid ? passwordMessage : undefined}
             />
           </div>
           <Checkbox
