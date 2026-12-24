@@ -85,7 +85,11 @@ export function useCombobox({ listId, optionId, open, count, active, setActive, 
     /** @param {number} index */
     optionProps: (index) => ({
       id: optionId(index),
-      onMouseEnter: () => setActive(index),
+      onMouseEnter: () => {
+        // A key press that moved nothing (already at the end) must not scroll now.
+        movedByKey.current = false;
+        setActive(index);
+      },
     }),
   };
 }

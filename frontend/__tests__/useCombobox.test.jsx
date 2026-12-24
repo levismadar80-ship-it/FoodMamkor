@@ -15,7 +15,7 @@ function Field({ rows = ROWS, start = 0, startOpen = true, canRest = false, onPl
   return (
     <>
       <input
-        aria-label="עיר"
+        aria-label="בחירה"
         {...box.inputProps}
         onKeyDown={(e) => { if (!box.handleArrow(e)) onPlain(e.key); if (e.key === "Escape") setOpen(false); }}
       />
@@ -34,6 +34,7 @@ const press = (key) => fireEvent.keyDown(field(), { key });
 /** The row the screen reader is told about, found the way it finds it. */
 const spoken = () => {
   const id = field().getAttribute("aria-activedescendant");
+  // eslint-disable-next-line testing-library/no-node-access -- an id is the only link aria-activedescendant gives
   return id ? document.getElementById(id)?.textContent ?? "MISSING ROW" : null;
 };
 
@@ -94,5 +95,15 @@ describe("useCombobox", () => {
     expect(scrolled).toEqual([]);
     press("ArrowUp");
     expect(scrolled).toEqual(["חולון"]);
+  });
+
+  it("a key press that moved nothing leaves no scroll waiting for the next hover", () => {
+    const scrolled = [];
+    Element.prototype.scrollIntoView = function scroll() { scrolled.push(this.textContent); };
+    render(<Field start={2} />);
+    press("ArrowDown");
+    fireEvent.mouseEnter(screen.getByText("חיפה"));
+    expect(spoken()).toBe("חיפה");
+    expect(scrolled).toEqual([]);
   });
 });
