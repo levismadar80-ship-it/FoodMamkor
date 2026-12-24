@@ -96,7 +96,7 @@ export default async function StoryPage({ params }) {
 
   return (
     <section className="min-h-svh bg-background text-text">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <ReadingProgress />
         <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-xl mb-8">
           <Image

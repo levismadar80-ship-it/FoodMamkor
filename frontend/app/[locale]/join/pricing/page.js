@@ -116,14 +116,14 @@ export default async function PricingPage({ params }) {
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
-      <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
-        <header className="mb-8 text-center sm:mb-10">
-          <SeedMark size={56} className="mx-auto mb-4" />
+      <div className="read-lines mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
+        <header className="mb-8 sm:mb-10 sm:text-center">
+          <SeedMark size={56} className="mb-4 hidden sm:mx-auto sm:block" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
           <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
+          <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <p className="mt-6">
             <BusinessCtaLink
               href="/register/producer"
@@ -213,7 +213,7 @@ export default async function PricingPage({ params }) {
             </OptionCard>
           </div>
           <div
-            className="mt-3 flex flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
+            className="mt-3 flex w-fit flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4 sm:px-6"
             data-testid="pricing-stay-free"
           >
             <p className="font-headline-md text-lg font-bold text-primary-dark">
@@ -230,7 +230,7 @@ export default async function PricingPage({ params }) {
         </section>
 
         {/* ── Joining during the launch: about every business reading this now, so it stays open ── */}
-        <section className={`${CARD} mb-12 sm:mb-16`} data-testid="pricing-early">
+        <section className={`${CARD} mb-12 w-fit sm:mb-16`} data-testid="pricing-early">
           <Gift size={24} className="mb-3 text-primary" aria-hidden="true" />
           <SectionHeading size="content" className="mb-2 text-primary-dark">{t("early_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t(pricingCopyKey("early_body", bags), v)}</p>
@@ -258,7 +258,7 @@ export default async function PricingPage({ params }) {
 
         {/* ── Not for sale: never, and not today (ADR-030 Amendment) ── */}
         <section
-          className="mb-10 flex items-start gap-4 rounded-lg border border-primary/20 bg-background-alt px-5 py-5 sm:px-7"
+          className="mb-10 flex w-fit items-start gap-4 rounded-lg border border-primary/20 bg-background-alt px-5 py-5 sm:px-7"
           data-testid="pricing-never"
         >
           <Prohibit size={24} className="mt-1 shrink-0 text-primary" aria-hidden="true" />

@@ -129,15 +129,15 @@ export default async function OrdersGuidePage({ params }) {
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
-      <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
-        <header className="mb-8 text-center">
-          <SeedMark size={48} className="mx-auto mb-4" />
+      <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
+        <header className="mb-8 sm:text-center">
+          <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
           <p className="mb-3 text-sm font-medium text-accent">{tBusiness("eyebrow")}</p>
           <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
-          <ul className="mt-5 flex flex-wrap justify-center gap-2" data-testid="orders-guide-chips">
+          <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
+          <ul className="mt-5 flex flex-wrap gap-2 sm:justify-center" data-testid="orders-guide-chips">
             {["chip_pay", "chip_approve", "chip_off"].map((key) => (
               <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">
                 <Check size={14} weight="bold" className="text-primary" aria-hidden="true" />
@@ -145,7 +145,9 @@ export default async function OrdersGuidePage({ params }) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", "orders-guide-register") })}</p>
+          <p className="mt-5 text-sm text-text/85 sm:max-w-none">
+            {t.rich("fit", { link: (chunks) => <span className="whitespace-nowrap">{linkTo("/register/producer", "orders-guide-register")(chunks)}</span> })}
+          </p>
           <p className="mt-5">
             <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta">{t("cta")}</Link>
           </p>

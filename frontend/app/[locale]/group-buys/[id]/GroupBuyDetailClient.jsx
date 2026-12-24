@@ -663,7 +663,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
           <div className="min-w-0 lg:col-start-1">
             {gb.description && (
-              <p className="text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
+              <p className="max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
             )}
 
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and

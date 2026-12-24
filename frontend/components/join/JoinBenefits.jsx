@@ -31,8 +31,8 @@ export default function JoinBenefits() {
   const t = useTranslations("join");
   return (
     <section className="mb-14 sm:mb-20" data-testid="join-benefits">
-      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("features.eyebrow")}</p>
-      <SectionHeading className="text-center mb-8">{t("features.heading")}</SectionHeading>
+      <p className="text-sm font-medium text-fg-muted sm:text-center mb-2">{t("features.eyebrow")}</p>
+      <SectionHeading className="sm:text-center mb-8">{t("features.heading")}</SectionHeading>
       <ul className="flex flex-col gap-6">
         {BENEFITS.map(({ key, Icon }) => (
           <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
@@ -46,12 +46,12 @@ export default function JoinBenefits() {
                 {t(`benefits.${key}_pain`)}
               </p>
               <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
-              <p className="text-text/85 leading-relaxed" data-testid="join-benefit-text">{t(`benefits.${key}_text`)}</p>
+              <p className="max-w-read text-text/85 leading-relaxed" data-testid="join-benefit-text">{t(`benefits.${key}_text`)}</p>
             </div>
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-center">
+      <p className="mt-8 sm:text-center">
         <Link
           href={JOIN_TOOLS_PATH}
           data-testid="join-tools-link"
