@@ -74,7 +74,6 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             id="cat-req-name"
             error={missing.of("cat-req-name")}
             type="text"
-            autoFocus
             data-autofocus
             required
             {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.requested_name)}

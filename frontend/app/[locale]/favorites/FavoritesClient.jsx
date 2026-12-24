@@ -500,7 +500,7 @@ export default function FavoritesClient() {
   // the server could not confirm is not «signed out»: her saves are in the
   // account, so she gets a retry and not an empty guest list.
   if (!authLoading && !user) {
-    return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : <GuestFavorites />;
+    return authUnreachable ? <AuthUnreachableState /> : <GuestFavorites />;
   }
 
   return (

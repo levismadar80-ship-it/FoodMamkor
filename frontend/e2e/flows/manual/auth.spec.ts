@@ -389,7 +389,7 @@ test.describe("manual › /register says nothing when a field is merely correct 
 
     await name.click();
     await email.click();
-    await expect(page.getByText("שם מלא הוא שדה חובה", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("register-name")).toHaveAccessibleDescription("שם מלא הוא שדה חובה");
 
     await email.fill("foo");
     await name.click();
