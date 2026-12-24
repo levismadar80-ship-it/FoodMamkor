@@ -17,7 +17,9 @@
 // App code reports through lib/sentry-capture.js, never `@sentry/nextjs`
 // directly: a report made before the SDK has loaded is queued there and loads
 // it now; a tag is queued and waits (MEH-4088). Unhandled errors and rejections are queued here.
-// MEH-3733: first, before anything that could parse — turns off Zod's eval probe.
+// MEH-4467: before any module that reads storage — a browser that blocks it throws on the read.
+import "./lib/storage-fallback";
+// MEH-3733: before anything that could parse — turns off Zod's eval probe.
 import "./lib/zod-csp";
 import { onFirstCapture } from "./lib/sentry-capture";
 import { navigationStarted } from "./lib/nav-progress";
