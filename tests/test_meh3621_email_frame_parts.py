@@ -95,3 +95,21 @@ def test_every_stop_line_we_send_goes_to_the_small_print():
         assert html.count("צוות מהמקור") == 1, line
         assert f">{line}</a>" in html, line
         assert "border-radius:10px" not in html, line
+
+
+def test_a_divider_of_the_plain_text_is_not_drawn():
+    from app.services.email_layout import text_to_html
+
+    html = text_to_html("כותרת", "שלום,\n\n---\n\nטקסט\n\nצוות מהמקור\n")
+    assert "---" not in html
+    assert "טקסט" in html
+
+
+def test_the_open_question_stands_under_the_answers():
+    from app.services import page_freshness as pf
+
+    _, body = pf.build_email(
+        "א", "https://c.example", "https://d.example", question="איך משלמים?"
+    )
+    assert body.index("https://d.example") < body.index("איך משלמים?")
+    assert body.index("איך משלמים?") < body.index("צוות מהמקור")

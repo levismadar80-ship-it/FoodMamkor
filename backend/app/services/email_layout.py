@@ -532,6 +532,8 @@ def text_to_html(
     out = _BodyRows(item_images)
     letter, stops = _split_stop_links(_paragraphs(body))
     for para in _drop_signoff(letter):
+        if para == ["---"]:
+            continue  # a divider of the plain text; the spacing divides here
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()

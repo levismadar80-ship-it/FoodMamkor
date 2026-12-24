@@ -100,7 +100,7 @@ class TestNumbers:
         _to, subject, body = _step5(sent_log)
         assert subject == onboarding_followup._EMAIL_5B_SUBJECT
         assert "צפיות בחנות שלכם: 3\n" in body
-        assert body.index("צפיות בחנות שלכם") < body.index('תג "מאומת"')
+        assert body.index("צפיות בחנות שלכם") < body.index("תג «מאומת»")
 
     def test_every_row_from_the_real_tables(self, db, sent_log):
         """Review finding: each of the four cells is read from its own table,
