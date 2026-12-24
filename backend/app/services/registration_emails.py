@@ -66,7 +66,7 @@ def customer_shell(heading: str, rows_html: str, button_html: str = "") -> str:
 def linked_name(sentence: str, name: str, url: str) -> str:
     """`sentence` escaped, with the last mention of the business as a link to
     its page: a sentence that says «פנו אליהם» has to say where."""
-    before, found, after = sentence.rpartition(name)
+    before, found, after = sentence.rpartition(name) if name else ("", "", "")
     if not (url and name and found):
         return html_escape(sentence)
     e = html_escape

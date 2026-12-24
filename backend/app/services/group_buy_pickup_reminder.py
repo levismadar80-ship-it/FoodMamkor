@@ -23,8 +23,8 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.services.group_buy_notifications import notify_pickup_reminder
-from app.services.group_buy_pickup_place import place_line
-from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
+from app.services.group_buy_pickup_place import pickup_text
+from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.models.utc_datetime import as_utc
@@ -73,12 +73,7 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
             continue  # nobody comes to pick up; stamped so it is not re-read
         reminded += 1
         producer = gb.producer
-        pickup = place_line(gb.pickup_location) + pickup_lines(
-            gb.pickup_starts_at,  # type: ignore[arg-type]
-            gb.pickup_ends_at,  # type: ignore[arg-type]
-            gb.pickup_note,  # type: ignore[arg-type]
-            gb.delivery_note,  # type: ignore[arg-type]
-        )
+        pickup = pickup_text(gb)
         for (email,) in (
             db.query(User.email)
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)

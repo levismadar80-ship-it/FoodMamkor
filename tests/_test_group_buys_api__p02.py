@@ -143,7 +143,7 @@ class TestFundedNotificationDispatch:
         # dropped, then both participants hear it is back. Never the business,
         # never the funded email's own latch (MEH-1651) re-armed.
         extra = sends[first_round:]
-        below = 'מהמקור: הקבוצה "רכש קמח מלא" ירדה מתחת ליעד'
+        below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
         back = next(m["subject"] for m in sends if m["to"] == "flap_b1@test.com")
         assert sorted((m["to"], m["subject"]) for m in extra) == sorted(
             [
@@ -569,7 +569,7 @@ class TestCancelNotification:
             notify_participant_cancelled("buyer@test.com", "רכש קמח מלא", "מאפיית הגליל")
 
         assert sent["to"] == "buyer@test.com"
-        assert sent["subject"] == 'מהמקור: הקבוצה "רכש קמח מלא" בוטלה'
+        assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
             'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה על ידי מאפיית הגליל.\n'

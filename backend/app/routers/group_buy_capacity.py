@@ -19,7 +19,13 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
+from app.models.models import (
+    GroupBuy,
+    GroupBuyCommit,
+    GroupBuyWaitlist,
+    ProducerLocation,
+    User,
+)
 from app.rate_limit import limiter
 from app.routers.group_buys import _is_public
 from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
@@ -310,7 +316,11 @@ def _set_pickup_window(
             pickup_window_he(gb.pickup_starts_at, gb.pickup_ends_at),  # type: ignore[arg-type]
             note_lines(gb.pickup_note, gb.delivery_note),  # type: ignore[arg-type]
             first=first,
-            place=place_line(gb.pickup_location),
+            # By id, not the relationship: a branch set in this same request is
+            # not flushed yet, and the relationship would still say the old one.
+            place=place_line(db.get(ProducerLocation, gb.pickup_location_id))
+            if gb.pickup_location_id
+            else "",
             test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
         )
 
@@ -403,9 +413,10 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
         _set_max_participants(gb, data.max_participants, people)
     if "max_units" in sent:
         _set_max_units(gb, data.max_units, units)
+    # The place before the time: the new-time mail names the place (MEH-4467).
+    _set_allergens_and_place(db, gb, data, background_tasks)
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
-    _set_allergens_and_place(db, gb, data, background_tasks)
     if data.joins_open is not None:
         gb.joins_closed_at = (
             None if data.joins_open else (gb.joins_closed_at or utc_now())  # type: ignore[assignment]

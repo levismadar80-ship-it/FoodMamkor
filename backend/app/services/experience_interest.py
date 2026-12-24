@@ -179,12 +179,12 @@ class DateOpenedEmail:
 
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
     """Copy approved 29/11 (MEH-4018 table): subject «נפתח מועד ל{שם החוויה}»,
-    body «{שם העסק} פתחו מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
+    body «בית העסק {שם העסק} פתח מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
     footer «לא רוצים עוד עדכונים על החוויה הזו? הסרה». No text a visitor
     typed goes in it (registrations.py, MEH-3373)."""
     title = " ".join((m.title or "").split())
     subject = f"נפתח מועד ל«{title}»"
-    line = f"{m.host_name} פתחו מועד ל«{title}»: {m.date_text}."
+    line = f"בית העסק {m.host_name} פתח מועד ל«{title}»: {m.date_text}."
     footer = "לא רוצים עוד עדכונים על החוויה הזו?"
     body = (
         f"{GREETING}\n\n{line}\n\nלהרשמה: {m.item_url}\n\n"

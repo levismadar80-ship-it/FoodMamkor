@@ -56,12 +56,11 @@ from app.services import group_buy_no_show as no_show  # MEH-3735
 from app.services.producer_listing import is_business
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
-    pickup_lines,
 )  # MEH-3597
 from app.services.group_buy_pickup_place import (  # MEH-3610
     location_out,
     own_location,
-    place_line,
+    pickup_text,
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.utils.clock import utc_now
@@ -362,24 +361,12 @@ def _maybe_notify_funded(
         str(gb.producer_id),
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
     )
 
 
 def _delivery_only(gb: GroupBuy) -> bool:
     return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
-
-
-def _pickup_text(gb: GroupBuy) -> str:
-    # MEH-3610: the branch first, then the time and the notes. A
-    # delivery-only group names no branch (same rule as the page).
-    place = "" if _delivery_only(gb) else place_line(gb.pickup_location)
-    return place + pickup_lines(
-        gb.pickup_starts_at,  # type: ignore[arg-type]
-        gb.pickup_ends_at,  # type: ignore[arg-type]
-        gb.pickup_note,  # type: ignore[arg-type]
-        gb.delivery_note,  # type: ignore[arg-type]
-    )
 
 
 def _notify_late_joiner(
@@ -400,7 +387,7 @@ def _notify_late_joiner(
         str(gb.id),
         str(gb.producer_id),
         test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
         late_joiner=True,
     )
 

@@ -11,6 +11,7 @@ from datetime import datetime, time, timedelta
 import pytest
 
 import app.routers.registrations as reg_router
+from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import Experience, Registration
 from app.utils.clock import israel_today
 
@@ -284,7 +285,10 @@ class TestRegistrantsTold:
         assert sent["course"] == [
             (
                 "dana@example.com",
-                (f"{D1:%d.%m.%Y}, 18:00", f"{D3:%d.%m.%Y}, 19:30"),
+                (
+                    f"{day_he(D1)}, 18:00",
+                    f"{day_he(D3)}, 19:30 (במקום {day_he(D2)}, 18:00)",
+                ),
             )
         ]
         assert sent["moved"] == []

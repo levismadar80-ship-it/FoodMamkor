@@ -73,7 +73,7 @@ class TestNoShowMail:
         m = mails[0]
         assert m["to"] == "buyer@example.com"
         assert m["subject"] == "הסל במאפיית ההצלה לא נאסף"
-        assert "בית העסק מאפיית ההצלה סימן שהסל ששריינתם ל-" in m["body"]
+        assert "בית העסק מאפיית ההצלה סימן שהסל ששריינתם ליום " in m["body"]
         assert FIRST in m["body"] and SECOND not in m["body"]
         assert "אם זו טעות, כתבו לנו ונבדוק: " in m["body"]
         assert m["body"].rstrip().endswith("/contact")
