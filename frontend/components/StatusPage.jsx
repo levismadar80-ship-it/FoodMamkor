@@ -28,7 +28,7 @@ import Pressable from "@/components/ui/Pressable";
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
-  "min-h-touch w-full inline-flex items-center justify-center bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 const SECONDARY =
   "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 

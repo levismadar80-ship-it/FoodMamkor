@@ -34,11 +34,14 @@ describe("cancel page", () => {
     api.get.mockResolvedValue({ data: INFO });
     api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled" } });
     page();
-    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe('ביטול הרשמה ל-"סדנת מחמצת"'));
+    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe('ביטול ההרשמה: סדנת מחמצת'));
     expect(api.get).toHaveBeenCalledWith("/registrations/tok_abc");
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));
     await waitFor(() => expect(screen.getByTestId("registration-cancel-done").textContent).toBe(X.done));
+    // The heading is the answer now, with the workshop's name under it.
+    expect(screen.getByRole("heading").textContent).toBe("ההרשמה בוטלה");
+    expect(screen.getByText("סדנת מחמצת")).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/registrations/tok_abc/cancel");
     expect(screen.queryByTestId("registration-cancel-confirm")).toBeNull();
     expect(screen.getByText(X.back_experience).getAttribute("href")).toBe("/experiences/x1");
@@ -46,7 +49,7 @@ describe("cancel page", () => {
     expect(document.querySelector("main")).toBeNull();
   });
 
-  it("already cancelled → «ההרשמה בוטלה.», no button", async () => {
+  it("already cancelled → «ההרשמה בוטלה», no button", async () => {
     api.get.mockResolvedValue({ data: { ...INFO, kind: "event", status: "cancelled" } });
     page();
     expect(await screen.findByTestId("registration-cancel-done")).toBeInTheDocument();
@@ -59,6 +62,7 @@ describe("cancel page", () => {
     api.post.mockResolvedValue({ data: { ...INFO, status: "cancelled" } });
     page();
     await waitFor(() => expect(screen.getByTestId("registration-cancel-waitlisted").textContent).toBe(X.waitlisted));
+    expect(screen.getByRole("heading").textContent).toBe("יציאה מרשימת ההמתנה: סדנת מחמצת");
     expect(screen.getByTestId("registration-cancel-confirm").textContent).toBe(X.confirm_waitlist);
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));
     await waitFor(() => expect(screen.getByTestId("registration-cancel-done").textContent).toBe(X.done_waitlist));

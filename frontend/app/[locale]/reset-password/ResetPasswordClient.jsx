@@ -3,8 +3,10 @@
 
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LinkBreak } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import StatusPage from "@/components/StatusPage";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -61,25 +63,13 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.title")}
-      >
-        <div
-          role="alert"
-          className="bg-danger-50 border border-danger-200 rounded-md p-4 grid gap-2"
-        >
-          <p className="text-danger-700 font-medium">
-            {t("auth.passwordRecovery.reset.invalid_link")}
-          </p>
-          <Link
-            href="/forgot-password"
-            className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm justify-self-start"
-          >
-            {t("auth.passwordRecovery.reset.request_new_link")}
-          </Link>
-        </div>
-      </AuthSplitLayout>
+      <StatusPage
+        testid="reset-password-page"
+        icon={LinkBreak}
+        title={<span role="alert">{t("auth.passwordRecovery.reset.invalid_link")}</span>}
+        body={t("auth.passwordRecovery.reset.invalid_link_body")}
+        primary={{ href: "/forgot-password", label: t("auth.passwordRecovery.reset.request_new_link") }}
+      />
     );
   }
 

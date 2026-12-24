@@ -351,16 +351,11 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   if (view === VIEW.INVALID) {
     return (
-      // Body only, no heading. The approved copy for this state is ONE
-      // sentence (<hebrew_copy>: «הקישור כבר לא בתוקף. אפשר להשיב למייל
-      // ההזמנה ונשלח קישור חדש.»), and the first draft put a heading above it
-      // that said the same thing in fewer words — a string nobody approved,
-      // stating twice what the approved sentence already says. The screenshot
-      // is what made that obvious. StatusPage renders body-only (the claim
-      // page's load-error state does the same).
+      // The same title as every other link that stopped working.
       <StatusPage
         testid="owner-invite-invalid"
         icon={LinkBreak}
+        title={t("invalid.title")}
         body={t("invalid.body")}
         primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
       />

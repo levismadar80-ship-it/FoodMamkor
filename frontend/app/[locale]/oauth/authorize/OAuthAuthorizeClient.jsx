@@ -238,7 +238,7 @@ function AuthorizeBody() {
   const { user, loading, authUnreachable } = useAuth();
   if (check === "loading" || loading) return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-200px)]" />;
   if (check === "invalid") {
-    return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
+    return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} primary={{ href: "/", label: t("home") }} testid="oauth-invalid" />;
   }
   // MEH-4467: a session the server could not confirm is not a guest.
   if (!user && authUnreachable) return <AuthUnreachableState />;

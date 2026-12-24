@@ -118,7 +118,8 @@
       },
       "reset": {
         "loading": "Loading…",
-        "invalid_link": "The reset link is invalid",
+        "invalid_link": "This link is no longer active",
+        "invalid_link_body": "You can ask for a new password reset link.",
         "request_new_link": "Request a new link",
         "title": "New password",
         "subtitle": "At least {min} characters",
@@ -1849,14 +1850,19 @@
       "other_hours": "Other hours",
       "ask_as_usual": "Open as usual on the holiday days?",
       "ask_closed": "Closed on the holiday days?",
-      "ask_stop": "Don't send me reminders before holidays",
+      "ask_stop": "Stop the reminders before holidays?",
       "confirm": "Confirm",
-      "done_as_usual": "Updated. Your shop will show «Regular hours on the holiday» on these days.",
-      "done_closed": "Updated. Your shop will show «Not accepting orders» on these days.",
-      "done_stop": "Updated.",
-      "already_set": "The holiday days are already set in your shop. You can change them under «Other hours».",
+      "done_as_usual": "Your shop will show «Regular hours on the holiday» on these days.",
+      "done_closed": "Your shop will show «Not accepting orders» on these days.",
+      "done_stop": "We won't send you reminders before holidays anymore.",
+      "already_set": "The holiday days are already set",
       "dead_body": "You can update your holiday hours from your dashboard.",
-      "edit_hours": "Update holiday hours"
+      "edit_hours": "Update holiday hours",
+      "done_title": "Updated",
+      "already_set_body": "You can change them under «Other hours».",
+      "refused_title": "We couldn't save the holiday hours",
+      "refused_body": "You can update them under «Other hours».",
+      "home": "Back to home"
     },
     "posts": {
       "page_title": "Updates and offers",
@@ -5563,10 +5569,10 @@
     "show_all": "{count, plural, one {Show the review} other {Show all # reviews}}"
   },
   "newsletter_unsubscribe": {
-    "meta_title": "Unsubscribe from the newsletter",
+    "meta_title": "Unsubscribe from Mehamakor updates",
     "loading": "Unsubscribing…",
     "success_title": "You've been unsubscribed",
-    "success_body": "You won't receive the newsletter anymore. You're always welcome back.",
+    "success_body": "We won't send you Mehamakor updates anymore. You can sign up again any time.",
     "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
@@ -5590,13 +5596,13 @@
     "meta_title": "Stop order emails",
     "success_title": "No more orders will be sent here",
     "success_body": "This address will no longer receive orders from the business. Orders still reach the business itself.",
-    "error_title": "This link isn't valid"
+    "error_title": "This link is no longer active"
   },
   "cart_reminder_unsubscribe": {
     "meta_title": "Stop order reminders",
     "success_title": "Reminders turned off",
     "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
-    "error_title": "We couldn't stop the reminders"
+    "error_title": "This link is no longer active"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
@@ -5619,11 +5625,11 @@
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
     "loading": "Confirming…",
-    "success_title": "Thanks! Your email was passed to {producer}.",
-    "expired_resent_title": "This link has expired. We've emailed you a new one.",
-    "expired_title": "This link has expired. A newer link was already sent to your email.",
+    "success_title": "Thanks! Your email was passed to {producer}",
     "error_title": "This link is no longer active",
-    "cta_home": "Back to home"
+    "cta_home": "Back to home",
+    "expired_resent_body": "We've emailed you a new one.",
+    "expired_body": "A newer link was already sent to your email."
   },
   "delivery_waitlist_unsubscribe": {
     "meta_title": "Stop delivery updates",
@@ -11442,10 +11448,10 @@
       "interest_success_bare": "We sent them to the business to arrange a date."
     },
     "cancel": {
-      "title": "Cancel sign-up for \"{title}\"",
+      "title": "Cancel sign-up: {title}",
       "confirm": "Cancel the sign-up",
       "cancelling": "Cancelling…",
-      "done": "Your sign-up was cancelled.",
+      "done": "Your sign-up was cancelled",
       "not_found": "This link is no longer active",
       "home": "Back to home",
       "generic": "Something went wrong. Try again.",
@@ -11454,9 +11460,12 @@
       "page_title": "Cancel sign-up",
       "waitlisted": "You're on the waitlist. If a spot opens up, we'll email you.",
       "confirm_waitlist": "Leave the waitlist",
-      "done_waitlist": "You've left the waitlist.",
+      "done_waitlist": "You've left the waitlist",
       "confirm_interest": "Remove my details",
-      "done_interest": "Your details were removed. We won't email you when a date opens."
+      "done_interest": "Your details were removed",
+      "title_waitlist": "Leave the waitlist: {title}",
+      "title_interest": "Remove your details: {title}",
+      "done_interest_body": "We won't email you when a date opens."
     }
   },
   "filter_axes": {
@@ -11904,7 +11913,8 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "body": "This link is no longer valid. Write to us and we will send a new one.",
+      "title": "This link is no longer active",
+      "body": "Write to us and we'll send you a new one.",
       "contact": "Contact us"
     }
   },
@@ -12229,7 +12239,7 @@
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
-    "done_title": "Thanks! We marked your shop as checked today.",
+    "done_title": "Thanks! We marked your shop as checked today",
     "dead_title": "This link is no longer active",
     "dead_body": "You can update your shop from your dashboard."
   },
@@ -12842,6 +12852,7 @@
     "loading": "Checking the request…",
     "invalid_title": "This connection link is not valid",
     "invalid_body": "Start the connection again from your AI assistant.",
+    "home": "Back to home",
     "title": "{app} wants to connect to your shop",
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
@@ -13485,9 +13496,10 @@
     "empty": "No orders are waiting to be handed over on this list.",
     "refresh": "Refresh the list",
     "live_note": "An order that was cancelled, or that the business marked as handed over, leaves the list. The link works until {day} at {time}.",
-    "dead_title": "The link to this list no longer works",
-    "dead_body": "Ask the business to send you a new one.",
-    "failed": "The list did not load. Try again in a moment."
+    "dead_title": "This link is no longer active",
+    "dead_body": "Ask the business to send you a new link to the list.",
+    "failed": "The list did not load. Try again in a moment.",
+    "home": "Back to home"
   },
   "choice_disclosure": {
     "change": "Change"

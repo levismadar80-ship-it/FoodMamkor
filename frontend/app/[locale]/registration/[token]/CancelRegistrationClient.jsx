@@ -2,27 +2,21 @@
 "use client";
 
 /**
- * MEH-2768 — «ביטול הרשמה ל-"{title}"». Loads what the token points at
+ * MEH-2768 — «ביטול ההרשמה: {title}». Loads what the token points at
  * (GET /registrations/{token}) and cancels on one explicit tap
  * (POST /registrations/{token}/cancel) — never on page load, so a mail
  * scanner that pre-fetches the link cannot cancel anyone. Both routes are
- * idempotent; an already-cancelled sign-up just reads «ההרשמה בוטלה.»
+ * idempotent; an already-cancelled sign-up just reads «ההרשמה בוטלה»
  */
 
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { formatEventDate } from "@/lib/format-date";
-import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
-import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
 import StatusPage from "@/components/StatusPage";
 import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
-
-const BTN =
-  "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
 
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
@@ -101,55 +95,68 @@ export default function CancelRegistrationClient({ token }) {
     );
   }
 
+  if (!info || state === "loading") {
+    return (
+      <StatusPage testid="registration-cancel">
+        <SkeletonBlock as="div" className="h-6 w-48 rounded mx-auto" aria-busy="true" />
+      </StatusPage>
+    );
+  }
+
+  const when =
+    info.status === "interested" || leftInterest
+      ? tDetail("by_arrangement")
+      : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const back = { href: itemHref, label: info.kind === "event" ? t("back_event") : t("back_experience") };
+
+  if (info.status === "cancelled") {
+    return (
+      <StatusPage
+        testid="registration-cancel"
+        icon="seed"
+        title={
+          <span role="status" data-testid="registration-cancel-done">
+            {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
+          </span>
+        }
+        body={info.title}
+        primary={back}
+      >
+        <p className="mt-1 text-fg-muted numeric" data-testid="registration-cancel-when">
+          {when}
+        </p>
+        {leftInterest && <p className="mt-3 text-fg-muted">{t("done_interest_body")}</p>}
+      </StatusPage>
+    );
+  }
+
+  // MEH-3314: the same link takes a waitlisted visitor off the list.
+  const waitlisted = info.status === "waitlisted";
+  const interested = info.status === "interested";
+  const title = waitlisted ? "title_waitlist" : interested ? "title_interest" : "title";
+  const confirm = waitlisted ? "confirm_waitlist" : interested ? "confirm_interest" : "confirm";
+  const busy = state === "cancelling";
   return (
-    // The layout already renders <main id="main-content"> (layout.js) — one landmark.
-    <section className="max-w-md mx-auto px-4 py-12" data-testid="registration-cancel">
-      {state === "loading" && <SkeletonBlock as="div" className="h-6 w-48 rounded" aria-busy="true" />}
-      {info && (state === "ready" || state === "cancelling") && (
-        <div className="space-y-5">
-          <PageTitle kind="tool">{t("title", { title: info.title })}</PageTitle>
-          <p className="text-fg-muted numeric" data-testid="registration-cancel-when">
-            {info.status === "interested" || leftInterest
-              ? tDetail("by_arrangement")
-              : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </p>
-          {info.status === "cancelled" ? (
-            <p role="status" className="font-semibold text-text" data-testid="registration-cancel-done">
-              {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
-            </p>
-          ) : (
-            <>
-              {/* MEH-3314: the same link takes a waitlisted visitor off the list. */}
-              {info.status === "waitlisted" && (
-                <p className="text-text" data-testid="registration-cancel-waitlisted">
-                  {t("waitlisted")}
-                </p>
-              )}
-              {failed && (
-                <InlineMessage>
-                  {t("generic")}
-                </InlineMessage>
-              )}
-              <Pressable
-                type="button"
-                onClick={cancel}
-                disabled={state === "cancelling"}
-                className={BTN}
-                data-testid="registration-cancel-confirm"
-              >
-                {state === "cancelling"
-                  ? t("cancelling")
-                  : info.status === "waitlisted"
-                    ? t("confirm_waitlist")
-                    : info.status === "interested"
-                      ? t("confirm_interest")
-                      : t("confirm")}
-              </Pressable>
-            </>
-          )}
-          <BackLink href={itemHref} label={info.kind === "event" ? t("back_event") : t("back_experience")} />
-        </div>
+    <StatusPage
+      testid="registration-cancel"
+      icon="seed"
+      title={t(title, { title: info.title })}
+      primary={{
+        label: busy ? t("cancelling") : t(confirm),
+        onClick: busy ? undefined : cancel,
+        testid: "registration-cancel-confirm",
+      }}
+      secondary={back}
+    >
+      <p className="text-fg-muted text-lg numeric" data-testid="registration-cancel-when">
+        {when}
+      </p>
+      {waitlisted && (
+        <p className="mt-3 text-text" data-testid="registration-cancel-waitlisted">
+          {t("waitlisted")}
+        </p>
       )}
-    </section>
+      {failed && <InlineMessage className="mt-3">{t("generic")}</InlineMessage>}
+    </StatusPage>
   );
 }

@@ -62,14 +62,14 @@ describe("HostConfirmClient (MEH-2674)", () => {
     rejectWith(410, { detail: "x", resent: true });
     renderWith("tok");
     await screen.findByTestId("host-confirm-expired-resent");
-    expect(screen.getByRole("heading").textContent).toBe(T.expired_resent_title);
+    expect(screen.getByRole("heading").textContent).toBe(T.error_title);
   });
 
   it("410 not resent, and 410 with an unknown body, → «קישור עדכני יותר כבר נשלח»", async () => {
     rejectWith(410, { detail: "x", resent: false });
     const first = renderWith("tok");
     await screen.findByTestId("host-confirm-expired");
-    expect(screen.getByRole("heading").textContent).toBe(T.expired_title);
+    expect(screen.getByRole("heading").textContent).toBe(T.error_title);
     first.unmount();
     rejectWith(410, "gone");
     renderWith("tok2");

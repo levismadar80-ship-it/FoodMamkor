@@ -35,6 +35,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   );
 
   const other = { href: EDIT_HREF, label: t("other_hours"), testid: "holiday-hours-other" };
+  const home = { href: "/", label: t("home"), testid: "holiday-hours-home" };
   const texts = {
     as_usual: { ask: t("ask_as_usual"), done: t("done_as_usual") },
     closed: { ask: t("ask_closed"), done: t("done_closed") },
@@ -45,15 +46,26 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
     // MEH-4568 review: nothing written = the days were already set (an
     // earlier answer, or the editor); never claim a change that did not happen.
     if (choice !== "stop" && result?.written === 0) {
-      return <StatusPage icon="seed" title={t("already_set")} primary={other} testid="holiday-hours-already" />;
+      return (
+        <StatusPage
+          icon="seed"
+          title={t("already_set")}
+          body={t("already_set_body")}
+          primary={other}
+          testid="holiday-hours-already"
+        />
+      );
     }
-    return <StatusPage icon="seed" title={texts.done} testid="holiday-hours-done" />;
+    return (
+      <StatusPage icon="seed" title={t("done_title")} body={texts.done} primary={home} testid="holiday-hours-done" />
+    );
   }
   if (status === "refused") {
     return (
       <StatusPage
         icon={LinkBreak}
-        title={tErr("api.holiday_hours_cannot_save")}
+        title={t("refused_title")}
+        body={t("refused_body")}
         primary={other}
         testid="holiday-hours-refused"
       />

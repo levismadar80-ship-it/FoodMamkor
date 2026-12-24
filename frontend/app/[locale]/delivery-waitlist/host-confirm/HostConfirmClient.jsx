@@ -93,7 +93,8 @@ export default function HostConfirmClient({ token }) {
     return (
       <StatusPage
         icon={EnvelopeSimple}
-        title={state.resent ? t("expired_resent_title") : t("expired_title")}
+        title={t("error_title")}
+        body={state.resent ? t("expired_resent_body") : t("expired_body")}
         primary={{ href: "/", label: t("cta_home") }}
         testid={state.resent ? "host-confirm-expired-resent" : "host-confirm-expired"}
       />
