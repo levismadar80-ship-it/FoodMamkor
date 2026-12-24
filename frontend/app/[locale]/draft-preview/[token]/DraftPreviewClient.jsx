@@ -166,10 +166,10 @@ function AboutMehamakor({ token }) {
       <MoreDetails label={t("more")} testId="draft-preview-more">
         <PriceLine />
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <Link href="/about">
+          <Link href="/about" className="tap-area">
             {t("who")}
           </Link>
-          <Link href="/join">
+          <Link href="/join" className="tap-area">
             {tJoin("how.eyebrow")}
           </Link>
         </p>
