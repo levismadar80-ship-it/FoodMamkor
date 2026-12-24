@@ -450,8 +450,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
-        {/* MEH-4293: a parcel is not repeated weekly (the server refuses it). */}
-        {!shipping && <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />}
+        {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
+            Kept mounted, drawing nothing, so the offer is counted once per form. */}
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping} onChange={(repeat) => set({ repeat })} />
         {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
