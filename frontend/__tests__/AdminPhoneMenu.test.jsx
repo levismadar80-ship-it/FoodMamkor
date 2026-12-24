@@ -50,7 +50,6 @@ describe("admin phone menu", () => {
 
   it("closed: the button sits in the header, with no second bar and no sheet", async () => {
     await renderAt("/admin/outreach", ZERO);
-    // eslint-disable-next-line testing-library/no-node-access -- where the portal landed is the claim
     expect(headerSlot().contains(screen.getByTestId("admin-menu-toggle"))).toBe(true);
     expect(screen.queryByTestId("admin-phone-bar")).toBeNull();
     expect(screen.queryByTestId("admin-menu")).toBeNull();
