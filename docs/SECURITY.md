@@ -1360,7 +1360,7 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 
 ## 17b-5. A photo with a sample-page request → the one upload with no account (MEH-4399)
 
-`POST /upload/request-photo` (`backend/app/routers/upload.py`) takes one photo from anyone, for the «הכינו לי עמוד» form (`/recommend?mine=1`); `photo_urls` on `POST /business-suggestions` attaches up to 3. A business asking for a page has no account yet, which is why it is open. What holds it:
+`POST /upload/request-photo` (`backend/app/routers/upload.py`) takes one photo from anyone, for the «הכינו לי אתר» form (`/recommend?mine=1`); `photo_urls` on `POST /business-suggestions` attaches up to 3. A business asking for a page has no account yet, which is why it is open. What holds it:
 - **Size, type, metadata**: the review photo's pipeline (17b-4): `read_validated_image`, then `review_photos.strip_metadata` (no EXIF/GPS; HEIC → Cloudinary `format="jpg"`). 10/hour per IP (`REQUEST_PHOTO_LIMIT`).
 - **Not shown on the site, so no AI check**: the URL is written only into the lead's notes, which only the admin reads, and `is_allowed_new_url` refuses a `mehamakor/` asset outside the caller's own folders, so it cannot be put on a product or a gallery. The asset itself is a plain Cloudinary delivery URL: whoever holds the URL can open it, and nothing moderates it. The name is a fresh UUID in `mehamakor/requests/`, never the file name.
 - **Only this route's output attaches**: `request_photos.is_request_photo` (the strict `_CANONICAL` shape, the asset id the destroy path parses, our cloud name when set, the `mehamakor/requests/` prefix); any other URL is a 422 and nothing is stored. Ignored on a community suggestion.

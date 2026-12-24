@@ -231,7 +231,7 @@ export function ContactChannelsCard({
         <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} {...serverTextLimit(SHARED.field_max.ProducerUpdate.secondary_phone_label)}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
         {/* MEH-4399: the channel value fields live in one component, shared
-            with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626
+            with the «הכינו לי אתר» form (MEH-1597 placeholders, MEH-2626
             updates link, MEH-1115 order-form explainer are there now). */}
         {/* MEH-3326: the brand-post switch sits under the Instagram field and
             saves on its own tap. */}

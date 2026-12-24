@@ -25,7 +25,7 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks (MEH-3816) |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | each guard's verdict, the same as CI's «Repo guards» |
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
-| Change the same thing in more than 5 files | a codemod in `scripts/codemods/` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
+| Change the same thing in more than 5 files | a codemod in `scripts/codemods/`; for the word «חנות» (ADR-049): `python scripts/checks/owner_word.py list`, `prepare <word> <out.tsv>`, read it, `apply <in.tsv>` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
 | Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
 | See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |

@@ -72,7 +72,6 @@ claim.invalid.body	16
 dashboard.producer.availability.intro	19
 dashboard.producer.billing.notice_lead	20
 dashboard.producer.certificates.intro	28
-dashboard.producer.contact_channels.subtitle	15
 dashboard.producer.custom_questions.subtitle	23
 dashboard.producer.days_share.intro	15
 dashboard.producer.delivery.catalog_intro	15
@@ -117,8 +116,7 @@ dashboard.producer.qr.body	16
 dashboard.producer.staff.intro	33
 dashboard.producer.status.pending.body	16
 dashboard.producer.testimonials.hint	22
-dashboard.producer.vanity_link.hint	16
-dashboard.producer.vanity_link.why_body	19
+dashboard.producer.vanity_link.why_body	18
 dashboard.producer.weekly_summary.helper	16
 diet_pages.pages.gluten_free.intro_types	17
 diet_pages.pages.lactose_free.intro_types	17
@@ -200,7 +198,6 @@ page_fill.intro	19
 phone_verify.description	21
 producer.detail.custom_request.after_send	16
 producer.detail.header.gluten_facility.shared	18
-producer.detail.order_cart.owner_line	16
 producer.detail.order_sheet.cart_reminder_hint	30
 producer.detail.order_sheet.refund_line	20
 producer.posts.closed_hint	19
@@ -209,7 +206,7 @@ producers.product_results.cart_full	18
 product_weekdays.editor_where	16
 recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15
-recommend.own.subtitle	17
+recommend.own.subtitle	16
 recommend.subtitle	15
 rescue.confirm.terms	18
 rescue.confirm.terms_no_cancel	17

@@ -24,8 +24,8 @@ const NS = "dashboard.producer.analytics.search_terms";
 
 describe("SearchTermsCard", () => {
   it.each([
-    ["en", "Shown {shown, plural, one {# time} other {# times}} · {clicked} opened your page · {contacted} contacted you", "Shown 1,234 times · 5,678 opened your page · 9 contacted you"],
-    ["he", "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לעמוד {clicked} · פנו אליכם {contacted}", "הופעתם 1,234 פעמים · נכנסו לעמוד 5,678 · פנו אליכם 9"],
+    ["en", "Shown {shown, plural, one {# time} other {# times}} · {clicked} opened your shop · {contacted} contacted you", "Shown 1,234 times · 5,678 opened your shop · 9 contacted you"],
+    ["he", "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לחנות שלכם {clicked} · פנו אליכם {contacted}", "הופעתם 1,234 פעמים · נכנסו לחנות שלכם 5,678 · פנו אליכם 9"],
   ])("formats large search counts in %s", (locale, message, expected) => {
     intl.locale = locale;
     intl.funnel = message;

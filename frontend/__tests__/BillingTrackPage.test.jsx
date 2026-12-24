@@ -109,7 +109,7 @@ describe("a notice that asks for a choice", () => {
   it("picks nothing for her, and says what happens without a choice", async () => {
     await show(NOTICE);
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
-    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("תעברו למסלול «רק העמוד», עם עמלה של 4.5%");
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("תעברו למסלול «רק החנות», עם עמלה של 4.5%");
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("צריך לבחור אחת מהאפשרויות");
     expect(server.posts).toEqual([]);
@@ -131,7 +131,7 @@ describe("a notice that asks for a choice", () => {
   it("a refusal is shown and nothing reads as saved", async () => {
     server.answer = () => Promise.reject({ response: { data: { detail: "המחירים השתנו" } } });
     await show(NOTICE);
-    fireEvent.click(screen.getByRole("radio", { name: /^רק העמוד/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^רק החנות/ }));
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("המחירים השתנו");
     expect(screen.queryByTestId("billing-track-saved")).toBeNull();
@@ -187,7 +187,7 @@ describe("after the notice", () => {
   it.each([
     [{ track: "commission", reduced_rate: true }, "עמלה מופחתת", "1.5%"],
     [{ track: "commission", reduced_rate: false }, "עמלה של 4.5%", "4.5%"],
-    [{ track: "page_only", reduced_rate: false, state: "page_only" }, "רק העמוד", "4.5%"],
+    [{ track: "page_only", reduced_rate: false, state: "page_only" }, "רק החנות", "4.5%"],
   ])("shows the track that runs: %o", async (extra, name, percent) => {
     await show({ ...LAUNCH, state: "active", track_starts_on: "2027-03-01", ...extra });
     const card = screen.getByTestId("billing-running");

@@ -175,7 +175,7 @@ const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינ�
 const EXCLUDED_LABEL = "משלוחים לכל הארץ, חוץ מהערים האלה:";
 const CITIES_LABEL = "ערים שמשלוחים אליהן";
 // MEH-3972: no cities is a valid save («משלוחים בתיאום מראש»); a hint, not an error.
-const CITIES_HINT = "אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».";
+const CITIES_HINT = "אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».";
 
 type Region = { key: string; name: string; cities: string[] };
 /** A missing key must fail with a readable control message, not a TypeError on `.cities` later. */

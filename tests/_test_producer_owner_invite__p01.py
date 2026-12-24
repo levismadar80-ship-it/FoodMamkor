@@ -608,7 +608,7 @@ class TestInviteEmail:
 
         _to, subject, body = captured["args"]
         html = captured["kwargs"]["html"]
-        assert subject == "הדף של <script>מחלבה במהמקור מוכן, נשאר רק לאשר"
+        assert subject == "החנות של <script>מחלבה במהמקור מוכנה, נשאר רק לאשר"
         assert body.startswith("היי דנה,")
         assert "הקישור תקף ל-7 ימים" in body
         assert "https://example.com/owner-invite/abc" in body

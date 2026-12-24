@@ -605,7 +605,7 @@ export default function ProducerDashboardPage() {
         // That card is on «שיתוף» since MEH-3767; the gate stays.
         // MEH-2884 (placement audit item 5): ONE empty state for the numbers
         // — the activity pulse's own empty card is gone — and it carries the
-        // action its copy asks for («שתפו את העמוד שלכם»): a «שתפו» button,
+        // action its copy asks for («שתפו את החנות שלכם»): a «שתפו» button,
         // only once there is a public page to share (approved + slug).
         // MEH-1345: this zero-state and ActivityPulse's rendered the SAME
         // title-less copy — two identical anonymous cards on a fresh

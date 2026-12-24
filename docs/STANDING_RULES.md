@@ -367,7 +367,8 @@ These are the cross-cutting rules:
 - **Logo:** the five-petal mark from `frontend/public/` only; the old
   grocery-bag "MEHA MEKOR" logo is obsolete.
 - **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
-  no badge copy that repeats what the badge says («נבדק ידנית»).
+  no badge copy that repeats what the badge says («נבדק ידנית»). What a
+  business gets is «חנות», never «אתר», «עמוד» or «מיני אתר»: BRAND §11.
 - **Baskets are not the main focus** (25/11): group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).

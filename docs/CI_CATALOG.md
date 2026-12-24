@@ -123,11 +123,11 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1850 (58%) · L1 1076 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1851 (58%) · L1 1076 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 119 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
 | L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1731 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
 | L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1076 | `Backend tests (pytest)` | PR שנוגע ב-backend |
@@ -236,6 +236,8 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`openapi-codegen-drift-guard.sh`](../scripts/checks/openapi-codegen-drift-guard.sh) | Keep the codegen chain honest — backend Pydantic  →  backend/openapi.json  →  frontend/lib/generated/ backend/openapi.json is the committed, reviewable contract. frontend/lib/generated/ is NOT committed since MEH-4440: it is made at install by… | Repo guards |
 | [`optional-chunk-guard.sh`](../scripts/checks/optional-chunk-guard.sh) | Hold MEH-3946: a lazily loaded add-on goes through optionalChunk() (frontend/lib/optional-chunk.js), so a failed download renders nothing instead of the whole-page error screen. | Repo guards |
 | [`outreach-wording-guard.sh`](../scripts/checks/outreach-wording-guard.sh) | Keep wording that confused businesses out of the messages the outreach skills send: conditional or scam-like money words, «וכך יישאר», and promises to delete a page. | Repo guards |
+| [`owner-word-guard.sh`](../scripts/checks/owner-word-guard.sh) | An owner reads one word for what she has here, «אתר», never «עמוד» or «דף» (ADR-049). | Repo guards |
+| [`owner_word.py`](../scripts/checks/owner_word.py) | keep one name for the shop a business has here, and make changing it one command. | ידני |
 | [`page-dates-guard.sh`](../scripts/checks/page-dates-guard.sh) | FAIL when a page's text changed and its «עודכן» date did not (MEH-4459, Sapir 08/12/2026: «כל תאריך עדכון» comes from the code, never a hand-written month). | Repo guards |
 | [`page-weight-gate-selftest.sh`](../scripts/checks/page-weight-gate-selftest.sh) | Runs the self-test of scripts/checks/page-weight-gate.mjs in Repo guards, so a change that breaks the gate's comparison goes red on the PR that makes it (MEH-4088). | Repo guards |
 | [`page-weight-gate.mjs`](../scripts/checks/page-weight-gate.mjs) | Stop a pull request that makes the home page or /producers heavier than staging by more than a fixed allowance, before it merges. | `e2e.yml` |

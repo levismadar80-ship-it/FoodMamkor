@@ -3,7 +3,7 @@
 /**
  * Module:   ReviewPhotoPicker
  * Purpose:  Up to 3 photos on a form, as a row of tiles. The review form
- *           (MEH-3034, placement option ב) and the «הכינו לי עמוד» request
+ *           (MEH-3034, placement option ב) and the «הכינו לי אתר» request
  *           (MEH-4399, `kind` + `max` + `hint`):
  *           the chosen photos as 64px tiles, then a dashed «+ תמונה» tile in
  *           the same row, so the row keeps one height and the publish button

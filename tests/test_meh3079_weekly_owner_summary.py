@@ -323,11 +323,11 @@ class TestEmailContent:
         _favorite(db, producer.id)
         wos.send_weekly_summaries(db)
         (mail,) = sent
-        assert mail["subject"] == "השבוע היו 7 צפיות בעמוד שלכם"
+        assert mail["subject"] == "השבוע היו 7 צפיות בחנות שלכם"
         # the green heading in the body says the same thing as the subject
-        assert "השבוע היו 7 צפיות בעמוד שלכם" in mail["html"]
+        assert "השבוע היו 7 צפיות בחנות שלכם" in mail["html"]
         assert "מאפיית הבדיקה" in mail["body"]
-        assert "צפיות בעמוד: 7" in mail["body"]
+        assert "צפיות בחנות שלכם: 7" in mail["body"]
         assert "קליקים בוואטסאפ: 2" in mail["body"]
         assert "שמירות במועדפים: 1" in mail["body"]
         # zero rows are left out, never shown as 0
@@ -340,7 +340,7 @@ class TestEmailContent:
         assert wos.decode_unsubscribe_token(token) == producer.id
 
     def test_subject_singular(self):
-        assert wos.subject_for(1) == "השבוע הייתה צפייה אחת בעמוד שלכם"
+        assert wos.subject_for(1) == "השבוע הייתה צפייה אחת בחנות שלכם"
 
 
 # ---------------------------------------------------------------------------

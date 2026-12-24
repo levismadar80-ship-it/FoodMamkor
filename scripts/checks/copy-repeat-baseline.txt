@@ -70,6 +70,7 @@ pair	terms.sections.pricing.early
 pair	terms.sections.pricing.launch
 pair	terms.sections.pricing.scope
 pair	terms.sections.responsibility.body
+pair	terms.sections.service.body
 pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro
 pair	terms.sections.verified.verified_badge_body
@@ -82,7 +83,6 @@ sibling	about_business.meta_title	about_business.meta_description
 sibling	about_business.meta_title	about_business.og_description
 sibling	about_business.og_title	about_business.meta_description
 sibling	about_business.og_title	about_business.og_description
-sibling	about_business.showcase.heading	about_business.showcase.intro
 sibling	about_why_local.meta_title	about_why_local.intro
 sibling	about_why_local.meta_title	about_why_local.meta_description
 sibling	about_why_local.meta_title	about_why_local.og_description
@@ -119,10 +119,9 @@ sibling	admin.reports.flagged.heading	admin.reports.flagged.subtitle
 sibling	admin.settings.sections.friday_tooltip_label	admin.settings.sections.friday_hint
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
-sibling	auth.register.producer.gate.producer_heading	auth.register.producer.gate.admin_body
 sibling	auth.register.producer.heading	auth.register.producer.default_description
+sibling	business_features.groups.page.card_title	business_features.groups.page.lead
 sibling	category_pages.h1	category_pages.meta_description
-sibling	claim.claimed.title	claim.claimed.body
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
@@ -134,9 +133,7 @@ sibling	dashboard.producer.delivery.free_above_label	dashboard.producer.delivery
 sibling	dashboard.producer.delivery.zone_cities_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.zone_free_above_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.zones_label	dashboard.producer.delivery.map_preview_arranged_hint
-sibling	dashboard.producer.description_card.heading	dashboard.producer.description_card.intro
 sibling	dashboard.producer.kashrut.approved_heading	dashboard.producer.kashrut.intro
-sibling	dashboard.producer.kashrut.approved_heading	dashboard.producer.kashrut.kitchen_helper
 sibling	dashboard.producer.kashrut.heading	dashboard.producer.kashrut.filter_hint
 sibling	dashboard.producer.kashrut.heading	dashboard.producer.kashrut.intro
 sibling	dashboard.producer.license.heading	dashboard.producer.license.required_hint
@@ -148,7 +145,6 @@ sibling	dashboard.producer.orders.settings.cutoff_label	dashboard.producer.order
 sibling	dashboard.producer.owner_story.bio_label	dashboard.producer.owner_story.intro
 sibling	dashboard.producer.owner_story.heading	dashboard.producer.owner_story.intro
 sibling	dashboard.producer.request_review.title	dashboard.producer.request_review.body
-sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.help
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.help
 sibling	events.form.repeat.label	events.form.repeat.until_hint
@@ -171,13 +167,13 @@ sibling	phone_verify.title	phone_verify.description
 sibling	pricing.page.h1	pricing.page.free_lead
 sibling	pricing.page.notice_title	pricing.page.dispute_body
 sibling	pricing.page.notice_title	pricing.page.early_body
+sibling	pricing.page.step2_title	pricing.page.results_lead
 sibling	pricing.page.sub_title	pricing.page.early_body
 sibling	privacy.heading	privacy.meta_description
 sibling	privacy.meta_title	privacy.meta_description
 sibling	process.meta.og_title	process.meta.description
 sibling	process.meta.title	process.meta.description
 sibling	recommend.field_name_label	recommend.subtitle
-sibling	recommend.own.title	recommend.own.subtitle
 sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint

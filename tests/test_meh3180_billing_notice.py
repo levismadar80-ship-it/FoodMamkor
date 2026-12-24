@@ -282,7 +282,7 @@ def test_page_only_does_not_promise_orders_free_of_commission():
     _, reminder = billing_notice.build_reminder_email(
         "א", LAST_DAY, None, pl, joiner=False
     )
-    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in reminder
+    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in reminder
     assert "לא הגיעו ל-1,000 ₪, אין עמלה" in reminder
 
 
@@ -296,7 +296,7 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     [(_, _, body)] = mail["sent"]
     assert "3% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
     assert "אין צורך לבחור או לעשות דבר" in body
-    assert "אפשר גם להישאר רק עם העמוד" in body  # §11 «launch»
+    assert "אפשר גם להישאר רק עם החנות" in body  # §11 «launch»
     assert "5%" not in body
     view = account(client, owner)
     assert view["must_choose"] is False
@@ -325,7 +325,7 @@ def test_no_answer_by_the_last_day_leaves_the_page_only(
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in body
+    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in body
     assert "אין צורך לעשות דבר" not in body
 
     clock(LAST_DAY)  # the last day is still inside the notice
