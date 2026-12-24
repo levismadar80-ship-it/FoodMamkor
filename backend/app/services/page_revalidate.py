@@ -5,7 +5,8 @@ Purpose:  After a commit that changed what a business page shows, tell the
           site to drop its cached business pages, so the change is on the page
           seconds later while the pages stay cached for an hour otherwise.
 Touches:  outbound HTTPS POST to {frontend_url}/revalidate.json (httpx), with
-          the shared secret REVALIDATE_SECRET in a header. No DB writes.
+          the shared secret REVALIDATE_SECRET in a header, and outside
+          production the host's bypass secret. No DB writes.
 Does NOT: refresh one page by slug (one tag, «producers», covers them all:
           the listing, the category pages and every business page read it) ·
           retry a failed call (the hourly expiry is the fallback) · decide
@@ -16,7 +17,9 @@ Related:  frontend/app/revalidate.json/route.js (the receiver);
           a global listener cannot miss a write path).
 History:  MEH-4637 (creation, cut Vercel ISR writes: a 60 s timer became an
           hour plus a refresh on change); 22/12/2026 a missing secret in
-          production is an ops alert at boot, not a silent no-op.
+          production is an ops alert at boot, not a silent no-op; 24/12/2026
+          staging passes the host's login wall, which had refused every call
+          since the first one (MEH-4758).
 """
 
 from __future__ import annotations
@@ -80,6 +83,20 @@ def _secret() -> str:
     # Read from the environment, not Settings: one optional secret, read on
     # every send so a value set on Railway takes effect without a code change.
     return os.getenv("REVALIDATE_SECRET", "").strip()
+
+
+def _headers(secret: str) -> dict[str, str]:
+    """The refresh secret, and on staging the way past the host's login wall.
+
+    Vercel answers 401 there before our route runs, so without its header no
+    refresh ever reached staging (MEH-4758). Never sent in production, which
+    has no wall. httpx does not follow redirects, so it stays on our own host.
+    """
+    headers = {"x-revalidate-secret": secret}
+    bypass = os.getenv("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
+    if bypass and not is_production():
+        headers["x-vercel-protection-bypass"] = bypass
+    return headers
 
 
 def touches_public(session: Session) -> bool:
@@ -169,9 +186,9 @@ def _refusal_level(resp: httpx.Response) -> int:
     Sentry instead of failing quietly for an hour.
 
     One is known and not ours: staging sits behind the host's login wall, which
-    answers 401 or 403 with a page of its own before revalidate.json runs. The
-    route itself always answers JSON with `error`. In production that wall
-    would be a real fault, so there it stays an error.
+    answers 401 or 403 before revalidate.json runs. To a call like ours it
+    answers JSON too, with `error` as an object; our route's `error` is text.
+    In production that wall would be a real fault, so there it stays an error.
     """
     if resp.status_code not in _CONFIG_ERRORS:
         return logging.WARNING
@@ -180,7 +197,7 @@ def _refusal_level(resp: httpx.Response) -> int:
             body = resp.json()
         except ValueError:
             body = None
-        if not (isinstance(body, dict) and "error" in body):
+        if not (isinstance(body, dict) and isinstance(body.get("error"), str)):
             return logging.WARNING
     return logging.ERROR
 
@@ -195,7 +212,7 @@ def send_now() -> bool:
         resp = httpx.post(
             url,
             json={"tags": list(TAGS)},
-            headers={"x-revalidate-secret": secret},
+            headers=_headers(secret),
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as exc:
