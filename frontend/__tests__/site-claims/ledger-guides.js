@@ -118,7 +118,7 @@ export const GUIDE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.revenue_model.a": {
-    sha: "9985a05b6486",
+    sha: "884f35a39c35",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
@@ -127,7 +127,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.new_site.a": {
-    sha: "4fc175e148e1",
+    sha: "a3ba8a412890",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -332,6 +332,7 @@ export const GUIDE_CLAIMS = {
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
     ],
   },
+  "about_business.faq.new_site.q": { sha: "3c78cd87e68e", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.revenue_model.q": { sha: "6edb0d77776a", noClaim: "a question; its answer carries the claims" },
   "guides.seasonal_calendar.body.s4.i0": {
     sha: "2685885f20e1",
