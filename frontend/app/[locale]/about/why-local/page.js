@@ -153,7 +153,7 @@ export default async function WhyLocalPage({ params }) {
               three one-line paragraphs. Same keys, same words. */}
           <section>
             <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 mt-10 sm:mt-12">
-              <SectionHeading size="content" className="mb-3 text-primary">
+              <SectionHeading size="content" className="mb-3 text-primary-dark">
                 {t("changes_h")}
               </SectionHeading>
               {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver

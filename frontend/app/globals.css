@@ -63,11 +63,11 @@
    the night ground five of them stood at 2.4 to 3.5:1, so they are mixed with
    white there. A browser without color-mix() shows the text colour instead. */
 :root[data-theme="dark"] .cat-ink {
-  color: color-mix(in srgb, var(--cat-ink) 55%, white) !important;
+  color: color-mix(in srgb, var(--cat-ink) 65%, white) !important;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] .cat-ink {
-    color: color-mix(in srgb, var(--cat-ink) 55%, white) !important;
+    color: color-mix(in srgb, var(--cat-ink) 65%, white) !important;
   }
 }
 
