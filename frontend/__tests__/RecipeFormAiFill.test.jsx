@@ -116,14 +116,18 @@ describe("«יש לכם מתכון כתוב?» — the fill box (MEH-3740)", () 
     expect(screen.queryByTestId("form-fill-recipe")).toBeNull();
   });
 
-  it("open: the approved button stays off under 20 characters; cancel closes", async () => {
+  it("open: under 20 characters the approved button says so and sends nothing; cancel closes", async () => {
     await renderForm();
     fireEvent.click(toggle());
     const read = screen.getByTestId("form-fill-recipe-read");
     expect(read).toHaveTextContent(PF.read);
-    expect(read).toBeDisabled();
+    const short = he.forms.missing.text.replace("{min}", "20");
+    fireEvent.click(read);
+    expect(screen.getByText(short)).toBeInTheDocument();
+    expect(screen.getByTestId("form-fill-recipe-text")).toHaveFocus();
+    expect(apiMock.post).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId("form-fill-recipe-text"), { target: { value: TEXT } });
-    expect(read).toBeEnabled();
+    expect(screen.queryByText(short)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: PF.cancel }));
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
   });

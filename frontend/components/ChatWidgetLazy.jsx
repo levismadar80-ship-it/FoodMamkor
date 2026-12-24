@@ -10,6 +10,7 @@ import { usePathname } from "@/i18n/navigation";
 // MEH-1202: isProducerDetail moved to a shared helper so BottomNav's new gate
 // and this FAB gate share one owner (no keep-in-sync drift).
 import { isProducerDetail } from "@/lib/producer-route";
+import { useHydrated } from "@/lib/use-client-store";
 
 // Client boundary so `ssr: false` is valid: the root layout is a Server
 // Component (it exports generateMetadata), where next/dynamic ssr:false is
@@ -51,6 +52,12 @@ const FORM_ROUTES = [
 // overlapped the first card of the canonical 2-col favorites grid.
 export default function ChatWidgetLazy() {
   const pathname = usePathname();
+  // MEH-4300: this sits in its own Suspense boundary, which hydrates after the
+  // page. A tap on a link before that moves the path first: the server drew no
+  // chat for /producer/dashboard, the hydration drew one for /cart, and React
+  // threw #418. Nothing is drawn until this boundary itself has hydrated.
+  const hydrated = useHydrated();
+  if (!hydrated) return null;
   // /map is the second page where the FAB does damage instead of good: the
   // launcher owns the bottom-END corner at z-9999 (ChatWidget.jsx:178-182,
   // insetInlineEnd — bottom-LEFT in RTL) and sits on top of the desktop

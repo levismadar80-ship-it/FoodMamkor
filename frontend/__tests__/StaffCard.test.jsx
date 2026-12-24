@@ -44,6 +44,18 @@ describe("MEH-3526 StaffCard", () => {
     expect(listStaff).not.toHaveBeenCalled();
   });
 
+  it.each([["#staff", 1], ["", 0]])("address hash %j: scrolls to the card %i times once it mounts", async (hash, times) => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    window.location.hash = hash;
+    listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
+    renderCard();
+    expect(await screen.findByTestId("tools-group-staff")).toHaveAttribute("id", "staff");
+    expect(scroll).toHaveBeenCalledTimes(times);
+    window.location.hash = "";
+    delete Element.prototype.scrollIntoView;
+  });
+
   // MEH-4031: its own «צוות» group, so it no longer reads as part of «תוכן».
   // The heading is inside the component, so the «ordering off» case above
   // (empty DOM) also proves the heading never stands alone.

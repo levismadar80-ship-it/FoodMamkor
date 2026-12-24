@@ -31,6 +31,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { withSeen } from "@/lib/use-seen";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -94,6 +96,7 @@ const toItems = (rows) =>
 export default function ChecklistSettings({ preload } = {}) {
   const t = useTranslations("admin.settings.checklist");
   const [items, setItems] = useState(null);
+  const [opened, setOpened] = useState(/** @type {any[] | null} */ (null)); // MEH-3625: as the server sent it
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -104,7 +107,10 @@ export default function ChecklistSettings({ preload } = {}) {
       // include_inactive: editing a list you cannot fully see is not editing —
       // a retired item has to stay reachable to be brought back.
       .get("/admin/checklist-items?include_inactive=true")
-      .then((res) => setItems(toItems(res.data)))
+      .then((res) => {
+        setItems(toItems(res.data));
+        setOpened(res.data);
+      })
       .catch(() => setLoadError(true));
   }, []);
 
@@ -121,7 +127,10 @@ export default function ChecklistSettings({ preload } = {}) {
     // A body that is not a list is a failed read, as it was for the
     // card's own load (toItems throws on it, and .catch showed the error).
     if (preload.error || !Array.isArray(preload.data)) setLoadError(true);
-    else if (items === null) setItems(toItems(preload.data));
+    else if (items === null) {
+      setItems(toItems(preload.data));
+      setOpened(preload.data);
+    }
   }
 
   // Every mutation clears the confirmation. "נשמר" is a claim about the list
@@ -158,7 +167,7 @@ export default function ChecklistSettings({ preload } = {}) {
     setSaving(true);
     setSaveError(null);
     try {
-      const { data } = await api.put("/admin/checklist-items", {
+      const { data } = await api.put("/admin/checklist-items", withSeen({
         items: items.map((item) => ({
           id: item.id,
           label: item.label,
@@ -166,8 +175,9 @@ export default function ChecklistSettings({ preload } = {}) {
           hint: item.hint || null,
           active: item.active,
         })),
-      });
+      }, opened && { items: opened }));
       setItems(toItems(data));
+      setOpened(data);
       setSaved(true);
     } catch (err) {
       // Surfaced rather than swallowed: a 404 here means another admin retired
@@ -176,7 +186,7 @@ export default function ChecklistSettings({ preload } = {}) {
       setSaveError(
         err?.response?.status === 404
           ? t("save_error_gone")
-          : t("save_error"),
+          : detailToMessage(err?.response?.data?.detail) || t("save_error"),
       );
     } finally {
       setSaving(false);

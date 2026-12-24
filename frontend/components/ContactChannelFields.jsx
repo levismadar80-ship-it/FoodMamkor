@@ -4,7 +4,7 @@
 /**
  * Module:   ContactChannelFields
  * Purpose:  The value fields of a business's contact channels (Instagram,
- *           site, WhatsApp updates, email, Facebook, order form), one look and
+ *           site, WhatsApp updates, email, Facebook, TikTok, order form), one look and
  *           one set of labels; a form can reword some with `labels`.
  * Does NOT: hold state, save, or choose the primary channel: the caller owns
  *           the values and any error («ערוצי קשר» in the dashboard keeps its
@@ -18,6 +18,7 @@
 
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import SHARED from "@/lib/server-constants.json";
 import WhatsThis from "@/components/WhatsThis";
 
@@ -33,9 +34,19 @@ const CONTACT_CHANNEL_FIELDS = [
   "whatsapp_group",
   "contact_email",
   "facebook",
+  "tiktok", // MEH-4564
   "external_order_form",
   "reservation_url", // MEH-4564
 ];
+
+// The field names that differ from their channel's name. Each field shows the
+// icon customers see for that channel (Sapir 23/12, «כמו איזי»); decorative,
+// the label names the field.
+const FIELD_CHANNEL = {
+  contact_email: "email",
+  external_order_form: "external_order",
+  reservation_url: "reservation",
+};
 
 /**
  * @param {(key: string) => string} t `contact_fields` translator
@@ -63,6 +74,8 @@ function fieldProps(t) {
     },
     contact_email: { type: "email", inputMode: "email", maxLength: FIELD_MAX.contact_email, label: t("field_email"), placeholder: t("email_placeholder") },
     facebook: { type: "url", maxLength: FIELD_MAX.facebook, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
+    // Text, not url: a bare handle is accepted, the server stores the address.
+    tiktok: { type: "text", maxLength: FIELD_MAX.tiktok, label: t("field_tiktok"), placeholder: t("tiktok_placeholder") },
     external_order_form: { type: "url", maxLength: FIELD_MAX.external_order_form, label: t("field_external_order") },
     // MEH-4564: the table-booking link (Ontopo, Tabit…).
     reservation_url: {
@@ -105,10 +118,12 @@ export default function ContactChannelFields({
         // A caller's own label for one field (the «הכינו לי עמוד» form marks
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
+        const Icon = CHANNEL_ICONS[FIELD_CHANNEL[field] || field];
         return (
           <div key={field}>
             <Input
               dir="ltr"
+              startAdornment={<Icon size={20} className="text-fg-muted" />}
               {...rest}
               helperText={helpers ? helperText : undefined}
               value={values[field] || ""}
@@ -117,7 +132,7 @@ export default function ContactChannelFields({
             />
             {/* MEH-1115: what an external order form is, right under its field. */}
             {field === "external_order_form" && helpers && (
-              <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
+              <WhatsThis content={tWhat("order_form")} label={rest.label} testId="whats-this-order-form" />
             )}
             {/* MEH-3326: a caller's row under one field (the dashboard puts
                 the brand-post switch under Instagram). */}

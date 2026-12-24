@@ -141,12 +141,31 @@ def test_a_failing_schedule_never_breaks_the_save(db, monkeypatch):
     assert producer.description == "נשמר בכל זאת"
 
 
-def test_wrong_secret_answer_is_logged_as_error(monkeypatch, caplog):
+REFUSED = httpx.Response(401, json={"error": "unauthorized"})
+LOGIN_WALL = httpx.Response(401, text="<html>Authentication Required</html>")
+
+
+@pytest.mark.parametrize(
+    ("answer", "production", "level"),
+    [
+        (REFUSED, True, "ERROR"),
+        (REFUSED, False, "ERROR"),
+        # The host's login wall in front of staging: known, and no route of
+        # ours answered. In production the same page is a real fault.
+        (LOGIN_WALL, True, "ERROR"),
+        (LOGIN_WALL, False, "WARNING"),
+        (httpx.Response(401, json=["x"]), False, "WARNING"),
+        (httpx.Response(404, text="no"), False, "ERROR"),
+        (httpx.Response(500), True, "WARNING"),
+    ],
+)
+def test_the_level_of_a_refusal(monkeypatch, caplog, answer, production, level):
     monkeypatch.setenv("REVALIDATE_SECRET", "s3")
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(401))
+    monkeypatch.setattr(page_revalidate, "is_production", lambda: production)
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: answer)
     with caplog.at_level("WARNING", logger="app.services.page_revalidate"):
         assert page_revalidate.send_now() is False
-    assert [r.levelname for r in caplog.records] == ["ERROR"]
+    assert [r.levelname for r in caplog.records] == [level]
 
 
 @pytest.mark.parametrize(

@@ -94,7 +94,8 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
         tuple(SERVICE_AXES),
         "How the user gets the food; businesses offering ANY of these. "
         "walk_in_store = a store with opening hours; pickup also counts "
-        "walk-in stores (you can collect there), as on the site.",
+        "walk-in stores and businesses whose site orders are collected at "
+        "their address, as on the site.",
     ),
     "delivers_to": {
         "type": "string",

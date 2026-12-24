@@ -32,7 +32,7 @@ import { toEventEntry } from "@/lib/event-entry";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
-import { EVENT_CATEGORIES, OTHER_CATEGORY } from "@/lib/event-categories";
+import { EVENT_CATEGORIES, OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
 import { downloadIcs } from "@/lib/event-ics";
 import Button from "@/components/ui/Button";
 import RegistrationCta from "@/components/RegistrationCta";
@@ -46,6 +46,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -69,6 +70,8 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  */
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
+  const tEvents = useTranslations("events");
+  const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
   const locale = useLocale();
   const { id } = useParams();
@@ -231,12 +234,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
-              {event.category}
+              {eventCategoryLabel(tEvents, event.category, "event", locale)}
             </Link>
           ) : (
             <span data-testid="event-category" className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3">
               <CatIcon size={12} weight="bold" aria-hidden="true" />
-              {event.category}
+              {eventCategoryLabel(tEvents, event.category, "event", locale)}
             </span>
           ))}
           <PageTitle kind="page" className="mb-3">
@@ -311,8 +314,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-text">{event.location || event.city}</p>
-                    {event.location && event.city && <p className="text-sm text-fg-muted">{event.city}</p>}
+                    <p className="font-semibold text-text">{event.location || cityLabel(event.city)}</p>
+                    {event.location && event.city && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
                   </div>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="event-nav-links" />}
@@ -350,7 +353,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   url={pageUrl}
                   title={event.title}
                   city={event.city}
-                  category={event.category}
+                  category={eventCategoryLabel(tEvents, event.category, "event", locale)}
                 />
                 {!isPast && (
                   <Button

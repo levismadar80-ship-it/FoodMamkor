@@ -20,8 +20,7 @@ import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
 import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
-import ReviewExcerpt from "./ReviewExcerpt";
-import { parseHasLocation } from "./ProducerSections";
+import { parseHasLocation } from "../lib/info-rows";
 import { getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { israelToday } from "@/lib/israel-date";
@@ -40,6 +39,7 @@ import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
 import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -115,11 +115,11 @@ export default function ProducerHeader({
   panelKey = 0,
   onUpdatesChanged,
   updatesSignal,
-  initialReviewExcerpt = undefined,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3033: cached visitor location only — this page never asks for one.
   const userLoc = useUserLocation();
@@ -275,7 +275,7 @@ export default function ProducerHeader({
         key="category"
         // MEH-4605: ProducerDetail passes the breadcrumb's own target.
         href={primaryCategoryHref ?? categoryHref(primaryCategory, null)}
-        className="group inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
+        className="group tap-area inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
         data-testid="producer-header-category-link"
       >
         <CategoryGlyph category={primaryCategory} />
@@ -305,16 +305,16 @@ export default function ProducerHeader({
           key="city"
           href="#section-location"
           data-testid="producer-header-city-link"
-          aria-label={`${producer.city} · ${t("producer.detail.sections.location")}`}
-          className="group inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
+          aria-label={`${cityLabel(producer.city)} · ${t("producer.detail.sections.location")}`}
+          className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
           <span className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary">
-            {producer.city}
+            {cityLabel(producer.city)}
           </span>
         </a>
       ) : (
-        <span key="city">{producer.city}</span>
+        <span key="city">{cityLabel(producer.city)}</span>
       ),
     );
   }
@@ -325,7 +325,7 @@ export default function ProducerHeader({
   // (MEH-1307). REUSES: components/ProducerCard.jsx:354-363.
   // A delivery-only business (has_physical_location false) has no place to
   // be «כ-1 ק״מ» from — the page hides its location section for the same
-  // reason (ProducerSections parseHasLocation), so no distance either.
+  // reason (lib/info-rows.js parseHasLocation), so no distance either.
   const points = userLoc && producer.has_physical_location !== false ? producerPoints(producer) : [];
   const distanceKm =
     points.length > 0
@@ -649,12 +649,12 @@ export default function ProducerHeader({
           <div
             aria-hidden="true"
             data-testid="alerts-panel-scrim"
-            className="fixed inset-0 z-alerts-sheet bg-black/40 lg:hidden"
+            className="fixed inset-0 z-alerts-sheet bg-black/40 enter-scrim lg:hidden"
           />
           <div
             ref={alertsPanelRef}
             data-testid="alerts-reentry-panel"
-            className="vv-pin fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
+            className="vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
           >
             <AlertPrefsPanel
               key={panelKey}
@@ -674,10 +674,6 @@ export default function ProducerHeader({
           A banner returns here only when an owner-authored free-text vacation
           message field exists (MEH-1335 family); until then the status line is
           vacation's single surface. */}
-
-      {/* Pull-quote (MEH-1048) — moved below the header groups per the mockup;
-          self-guards on reviews_count (zero → hidden entirely, per 1e). */}
-      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} initialExcerpt={initialReviewExcerpt} />
     </div>
   );
 }

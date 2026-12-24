@@ -353,6 +353,8 @@ export const ProducerListSchema = z.object({
   open_saturday: z.boolean().optional(),
   // MEH-4476: gates the «בלי תעודת כשרות» chip (services/kashrut_status.py).
   no_kashrut_certificate: z.boolean().optional(),
+  // MEH-2572: gates the «כשרות מאומתת» chip (the same server file).
+  has_current_kashrut: z.boolean().optional(),
   products_count: z.number().nullable().optional(),          // → products
   // MEH-1719: the SEVENTH recurrence, and the first one that is not about
   // badges at all. MEH-1704 declared what `badges.js::earnsBadge` reads and
@@ -537,6 +539,7 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   secondary_phone_label: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
@@ -623,6 +626,12 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
         expires_at: z.string(),
       }),
     )
+    .optional(),
+  // MEH-3506: the questions the business answered itself
+  // (ProducerDetailOut.faqs, in the order it wrote them). Declared for the
+  // same reason as `posts`: an undeclared key never reaches «שאלות נפוצות».
+  faqs: z
+    .array(z.object({ id: z.string(), question: z.string(), answer: z.string() }))
     .optional(),
 });
 
@@ -749,6 +758,7 @@ export const OrganizerPageSchema = z.object({
   established_year: z.number().int().nullable().optional(),
   primary_contact_method: z.string().nullable().optional(),
   contact_email: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   whatsapp_group: z.string().nullable().optional(),
   external_order_form: z.string().nullable().optional(),
   upcoming_events: z

@@ -35,20 +35,13 @@
 import { useTranslations } from "next-intl";
 import {
   CalendarBlank,
-  CalendarCheck,
-  EnvelopeSimple,
-  FacebookLogo,
-  Globe,
-  InstagramLogo,
-  Phone,
-  Receipt,
   UsersThree,
-  WhatsappLogo,
 } from "@phosphor-icons/react";
 
 import FavoriteButton from "@/components/FavoriteButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OfferBadge from "@/components/OfferBadge";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { contactHref, getResolvedMethod } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { storeOpenStatus } from "@/lib/store-open-status";
@@ -64,18 +57,18 @@ const DEAL_TAG =
 
 // Sapir 21/12 («זה אחיד»): the row's first column is the business's own main
 // channel, whatever it chose, with the same word the business page uses
-// (producer.detail.contact_card.aria) and the same icons as ContactCard.jsx.
+// (producer.detail.contact_card.aria) and the same icons (lib/channel-icons.js).
 // Every link rides the map's list (ProducerListOut; Instagram, Facebook and
 // table booking joined it on 21/12).
 const CONTACT_TILE = {
-  whatsapp: { Icon: WhatsappLogo, newTab: true },
-  phone: { Icon: Phone, newTab: false },
-  website: { Icon: Globe, newTab: true, href: (p) => withReferralParams(contactHref("website", p)) },
-  email: { Icon: EnvelopeSimple, newTab: false },
-  external_order: { Icon: Receipt, newTab: true },
-  instagram: { Icon: InstagramLogo, newTab: true },
-  facebook: { Icon: FacebookLogo, newTab: true },
-  reservation: { Icon: CalendarCheck, newTab: true },
+  whatsapp: { Icon: CHANNEL_ICONS.whatsapp, newTab: true },
+  phone: { Icon: CHANNEL_ICONS.phone, newTab: false },
+  website: { Icon: CHANNEL_ICONS.website, newTab: true, href: (p) => withReferralParams(contactHref("website", p)) },
+  email: { Icon: CHANNEL_ICONS.email, newTab: false },
+  external_order: { Icon: CHANNEL_ICONS.external_order, newTab: true },
+  instagram: { Icon: CHANNEL_ICONS.instagram, newTab: true },
+  facebook: { Icon: CHANNEL_ICONS.facebook, newTab: true },
+  reservation: { Icon: CHANNEL_ICONS.reservation, newTab: true },
 };
 
 /**

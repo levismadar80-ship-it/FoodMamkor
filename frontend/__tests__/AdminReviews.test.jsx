@@ -138,6 +138,14 @@ describe("AdminReviewsPage", () => {
     expect(await screen.findByText("2 מתוך 2")).toBeInTheDocument();
   });
 
+  it("shows no «0 מתוך 0» while the reviews are on their way", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockImplementationOnce(() => new Promise(() => {}));
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
+    expect(await screen.findByText("טוענת ביקורות...")).toBeInTheDocument();
+    expect(screen.queryByText(/מתוך/)).not.toBeInTheDocument();
+  });
+
   it("renders empty state when no reviews", async () => {
     mockResponse.current = { data: [] };
     render(<AdminReviewsPage />, { wrapper: FreshSwr });

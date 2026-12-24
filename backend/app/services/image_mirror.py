@@ -648,6 +648,7 @@ def check_bucket_size(size: int) -> None:
             "עד 10GB זה בחינם. מעבר לזה Cloudflare גובה 0.015 דולר לכל GB בחודש, "
             "כלומר כ-15 סנט לכל 10GB נוספים.\n"
             "המייל הזה נשלח פעם בלילה, כל עוד הדלי מעל 8GB.",
+            kind="admin_ops_alert",
         )
 
 

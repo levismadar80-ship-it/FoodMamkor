@@ -44,7 +44,7 @@ describe("OpeningDateField", () => {
     expect(day(10)).not.toBeDisabled();
     pickDate(input, "2027-02-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
-    await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: "2027-02-01" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: "2027-02-01", seen: { opening_date: null } }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("2027-02-01"));
   });
 
@@ -53,7 +53,7 @@ describe("OpeningDateField", () => {
     render(<OpeningDateField openingDate="2027-02-01" onSaved={onSaved} />);
     expect(dateValue(screen.getByLabelText(/opening_date_label/))).toBe("2027-02-01");
     fireEvent.click(screen.getByRole("button", { name: /opening_date_remove/ }));
-    await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: null }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: null, seen: { opening_date: "2027-02-01" } }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(null));
   });
 

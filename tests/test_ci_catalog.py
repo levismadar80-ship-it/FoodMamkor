@@ -204,3 +204,70 @@ def test_mask_counts_hides_numbers_and_nothing_else() -> None:
     assert cat.mask_counts(renamed) != cat.mask_counts(block)
     dashed = block.replace(f"| {n} |", "| — |", 1)
     assert cat.mask_counts(dashed) != cat.mask_counts(block)  # a count becoming «—» is drift
+
+
+# ── the guards table (every script in scripts/checks/) ──────────────────────
+
+
+def test_purpose_is_read_from_every_header_shape() -> None:
+    p = cat.purpose_of
+    assert p("#!/bin/sh\n# Module:   a\n# Purpose:  Fail when a page of the site that people open every day has\n"
+             "#           no row in the list. It reads the tree.\n# Does NOT: x\n") == (
+        "Fail when a page of the site that people open every day has no row in the list."
+    )
+    assert p("/**\n * Purpose:  Stop it.\n *           Because of B.\n */") == "Stop it. Because of B."
+    assert p('"""\nModule:   m\nPurpose:  Block until the push is\n          live.\nTouches:  nothing\n"""') == (
+        "Block until the push is live."
+    )
+    assert p("# Purpose:  WARN until BLOCK_FROM, BLOCKING from that date. A PR names its skills.\n") == (
+        "A PR names its skills."
+    )
+    assert p("# a guard with no header line\n") == ""
+    long = p("# Purpose:  " + "word " * 200 + "\n")
+    assert long.endswith("…") and len(long) <= cat.MAX_PURPOSE + 1
+
+
+def test_guards_say_who_runs_them(tmp_path: Path) -> None:
+    checks, wf = tmp_path / "checks", tmp_path / "wf"
+    checks.mkdir()
+    wf.mkdir()
+    for name in ("run-all.sh", "a-guard.sh", "ratchet.mjs", "by-hand.py", "helper.py", "x.test.mjs", "base.txt"):
+        (checks / name).write_text("# Purpose:  Fail on it.\n", encoding="utf-8")
+    (checks / "a-guard.sh").write_text("# see by-hand.py\npython3 helper.py\n", encoding="utf-8")
+    (checks / "helper.py").write_text('"""\nPurpose:  Help.\nRelated:  by-hand.py\n"""\n', encoding="utf-8")
+    (wf / "pr.yml").write_text("run: npm run lint:it # by-hand.py\n", encoding="utf-8")
+    pkg = tmp_path / "package.json"
+    pkg.write_text('{"scripts": {"lint:it": "node ../checks/ratchet.mjs", "lint": "eslint ."}}', encoding="utf-8")
+
+    rows = cat.guards(checks, wf, pkg)
+    assert {g.file: g.run_by for g in rows} == {
+        "a-guard.sh": "Repo guards",
+        "ratchet.mjs": "`pr.yml`",
+        "by-hand.py": "ידני",  # named only in comments, so nothing runs it
+    }
+    assert "scripts/checks/a-guard.sh: no `Purpose:` line" in "\n".join(cat.guard_problems(rows))
+    assert cat.guard_problems([]) != []
+
+
+def test_a_script_named_only_in_a_message_still_gets_a_row(tmp_path: Path) -> None:
+    (tmp_path / "manual.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "a-guard.sh").write_text('# Purpose:  Fail.\necho "run python3 manual.py"\n', encoding="utf-8")
+    rows = cat.guards(tmp_path, tmp_path, tmp_path / "none.json")
+    assert [g.file for g in rows] == ["a-guard.sh", "manual.py"]
+    said = "\n".join(cat.guard_problems(rows))
+    assert "a-guard.sh: not executable" in said and "manual.py: no `Purpose:`" in said
+    (tmp_path / "a-guard.sh").chmod(0o755)
+    assert "not executable" not in "\n".join(cat.guard_problems(cat.guards(tmp_path, tmp_path, tmp_path / "x")))
+
+
+def test_every_guard_has_a_purpose_and_a_row() -> None:
+    rows = cat.guards()
+    assert cat.guard_problems(rows) == []
+    listed = {g.file for g in rows}
+    on_disk = {p.name for p in cat.GUARDS.glob("*.sh")} - {"run-all.sh"}
+    assert len(on_disk) > 100 and on_disk <= listed
+    current = cat.DOC.read_text(encoding="utf-8")
+    assert cat.generated_block(current, cat.G_BEGIN, cat.G_END) == cat.render_guards(rows), (
+        "the guards table in docs/CI_CATALOG.md is out of date. Regenerate with:\n"
+        "  python scripts/ci/ci_catalog.py"
+    )

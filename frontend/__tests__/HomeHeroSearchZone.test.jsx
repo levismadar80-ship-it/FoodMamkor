@@ -64,6 +64,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePat
 // this file rather than dragging the i18n navigation stack into a spec about
 // the hero's own layout.
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}

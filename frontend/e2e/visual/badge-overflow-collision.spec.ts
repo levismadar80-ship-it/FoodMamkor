@@ -157,6 +157,8 @@ for (const viewport of [
 
         const panel = page.locator('[data-testid="badge-overflow-popover"]');
         await expect(panel).toBeVisible();
+        // It slides in (MEH-4467 `enter-sheet` / `enter-popover`): measure where it lands, not a frame on the way.
+        await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
         const panelBox = (await panel.boundingBox())!;
         expect(panelBox, `card ${i}: panel has no box`).toBeTruthy();
 

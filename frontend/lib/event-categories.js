@@ -66,3 +66,27 @@ export function findExperienceCategory(value) {
   if (!value) return null;
   return EXPERIENCE_CATEGORIES.find((c) => c.key === value || c.labelKey === value) ?? null;
 }
+
+// MEH-4467: the tag a visitor reads. On /en an event row and the event page
+// printed the stored Hebrew value («שוק»). A value outside the list is shown
+// as it is stored, never as a missing key. /he keeps the stored word: its label
+// for «בישול» is the longer filter name, and nothing there was to change.
+const TAG_LISTS = {
+  event: { list: EVENT_CATEGORIES, namespace: "categories" },
+  experience: { list: EXPERIENCE_CATEGORIES, namespace: "experience_categories" },
+};
+
+/**
+ * @template {string | null | undefined} T
+ * @param {(key: string) => string} tEvents translator of the `events` namespace
+ * @param {T} value the stored category
+ * @param {"event" | "experience"} type
+ * @param {string} locale
+ * @returns {T | string}
+ */
+export function eventCategoryLabel(tEvents, value, type, locale) {
+  if (locale !== "en") return value;
+  const { list, namespace } = TAG_LISTS[type];
+  const found = value ? list.find((c) => c.key === value || c.labelKey === value) : null;
+  return found ? tEvents(`${namespace}.${found.labelKey}`) : value;
+}
