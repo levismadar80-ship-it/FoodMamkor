@@ -14,6 +14,8 @@ model_approval = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(model_approval)
 
 ON = "on\ncmsg_" + "x" * 24
+SAID = [{"html_url": "https://github.com/x/y/pull/12#issuecomment-1", "body": "Look verdict: OK"},
+        {"html_url": "https://github.com/x/y/issues/9#issuecomment-2", "body": "Model verdict: OK"}]
 HARMLESS = {"filename": "frontend/components/ProducerCard.jsx", "status": "modified", "patch": "+x", "changes": 1}
 
 
@@ -75,12 +77,10 @@ def test_answer_approves_only_the_judged_commit(tmp_path, monkeypatch, commit, c
 ])
 def test_report_sees_a_revert_in_the_forms_the_repo_uses(monkeypatch, capsys, title, body, what):
     sha = "a" * 40
-    found = [{"number": 12, "title": "feat: card", "body": ""}]
-    monkeypatch.setattr(model_approval, "search", lambda q: {
-        "total_count": 1, "items": [{"title": title, "body": body}] if "in:title" in q else found})
+    monkeypatch.setattr(model_approval, "search", lambda q: {"items": [{"title": title, "body": body}]})
     note = {"body": f"Model verdict: OK\nCommit: {sha}\nWhy: x", "author_association": "OWNER"}
     monkeypatch.setattr(model_approval, "comments_of", lambda n: [note])
-    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}] if "commits" in path else SAID)
     monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
     assert model_approval.report("2026-12-24") == 0
     assert f"#12 OK: {what}\n" in capsys.readouterr().out
@@ -101,11 +101,10 @@ def test_look_gives_the_design_brief_even_when_sapir_keeps_the_pr(tmp_path, monk
 
 def test_report_counts_what_the_model_sent_back(monkeypatch, capsys):
     sha = "a" * 40
-    monkeypatch.setattr(model_approval, "search", lambda q: {
-        "total_count": 0 if "in:title" in q else 1, "items": [] if "in:title" in q else [{"number": 12}]})
+    monkeypatch.setattr(model_approval, "search", lambda q: {"items": []})
     notes = [{"body": f"Look verdict: {v}\nCommit: {sha}\nWhy: x", "author_association": "OWNER"} for v in ("FIX", "FIX", "OK")]
     monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
-    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}] if "commits" in path else SAID)
     monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
     assert model_approval.report("2026-12-24") == 0
     assert "#12 look OK: merged as judged, sent back 2 times\n" in capsys.readouterr().out
@@ -119,12 +118,11 @@ def test_report_counts_what_the_model_sent_back(monkeypatch, capsys):
 ])
 def test_report_goes_by_the_newest_verdict_of_either_kind(monkeypatch, capsys, kinds, line):
     sha = "a" * 40
-    monkeypatch.setattr(model_approval, "search", lambda q: {
-        "total_count": 0 if "in:title" in q else 1, "items": [] if "in:title" in q else [{"number": 12}]})
+    monkeypatch.setattr(model_approval, "search", lambda q: {"items": []})
     notes = [{"body": f"{kind} verdict: {'OK' if v == 'edited' else v}\nCommit: {sha}\nWhy: x", "author_association": "OWNER",
               "created_at": 1, "updated_at": 2 if v == "edited" else 1} for kind, v in kinds]
     monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
-    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}] if "commits" in path else SAID)
     monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
     assert model_approval.report("2026-12-24") == 0
     out = capsys.readouterr().out
