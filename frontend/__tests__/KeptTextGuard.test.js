@@ -52,7 +52,7 @@ function walk(dir, out = []) {
 }
 
 /** Comments name the tags too. @param {string} src */
-const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((line) => !line.trimStart().startsWith("//")).join("\n");
 /** @param {string} src */
 const losesText = (src) => WINDOW.test(code(src)) && TEXT_FIELD.test(code(src)) && !HOOK.test(code(src));
 

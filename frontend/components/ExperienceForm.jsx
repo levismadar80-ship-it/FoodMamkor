@@ -59,7 +59,7 @@ import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/Exper
 import ExperienceMoreFields from "@/components/ExperienceMoreFields";
 import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
-import { useKeptDraft } from "@/lib/use-kept-draft";
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -320,7 +320,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
-  const [form, setForm, forgetForm] = useKeptDraft(`experience:${adminProducerId ?? "me"}:${mode === "edit" ? initial?.id : "new"}`, seed(initial));
+  const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);

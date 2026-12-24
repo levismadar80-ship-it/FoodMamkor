@@ -4,8 +4,9 @@
  * never lost»). Each form: closed and opened again → the text is there; sent,
  * or «ביטול» → it opens empty; another item → its own text.
  */
+import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -16,11 +17,12 @@ const { api, push } = vi.hoisted(() => ({
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []), robotRefusal: () => null }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
-vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ push }),
-  Link: ({ href, children, ...rest }) => <a href={String(href)} {...rest} onClick={(e) => { e.preventDefault(); rest.onClick?.(e); }}>{children}</a>,
-}));
+const session = vi.hoisted(() => ({ user: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => session, useOptionalAuth: () => session }));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: Button } = await import("@/components/ui/Button");
+  return { useRouter: () => ({ push }), Link: ({ children, onClick }) => <Button type="button" onClick={onClick}>{children}</Button> };
+});
 
 import EventForm from "@/components/EventForm";
 import ExperienceForm from "@/components/ExperienceForm";
@@ -34,12 +36,15 @@ import { forgetKeptDrafts, useKeptDraft } from "@/lib/use-kept-draft";
 import { blankDraft, draftFrom } from "@/lib/option-groups";
 
 /** @param {any} ui */
-const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>{ui}</NextIntlClientProvider>);
+let shown = /** @type {any} */ (null);
+const show = (ui) => { shown = render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>{ui}</NextIntlClientProvider>); };
+const close = () => shown.unmount();
 const type = (el, value) => fireEvent.change(el, { target: { value } });
 const noop = () => {};
 
 beforeEach(() => {
   forgetKeptDrafts();
+  session.user = null;
   for (const fn of Object.values(api)) fn.mockReset().mockResolvedValue({ data: [] });
 });
 
@@ -48,9 +53,9 @@ describe("useKeptDraft", () => {
   const open = (key, start) => renderHook(() => useKeptDraft(key, start));
 
   it("opens with the kept value, per key", () => {
-    const first = open("a", "");
-    act(() => first.result.current[1]("שלום"));
-    first.unmount();
+    const view = open("a", "");
+    act(() => view.result.current[1]("שלום"));
+    view.unmount();
     expect(open("a", "").result.current[0]).toBe("שלום");
     expect(open("b", "").result.current[0]).toBe("");
   });
@@ -65,23 +70,94 @@ describe("useKeptDraft", () => {
   });
 
   it("drops a text typed over a value that changed since", () => {
-    const first = open("item", { name: "ישן" });
-    act(() => first.result.current[1]({ name: "עריכה" }));
-    first.unmount();
+    const view = open("item", { name: "ישן" });
+    act(() => view.result.current[1]({ name: "עריכה" }));
+    view.unmount();
     expect(open("item", { name: "עודכן בשרת" }).result.current[0]).toEqual({ name: "עודכן בשרת" });
   });
 
   it("forgets when asked, and everything on sign-out", () => {
-    const first = open("a", "");
-    act(() => first.result.current[1]("x"));
-    act(() => first.result.current[2]());
-    first.unmount();
+    const view = open("a", "");
+    act(() => view.result.current[1]("x"));
+    act(() => view.result.current[2]());
+    view.unmount();
     expect(open("a", "").result.current[0]).toBe("");
-    const second = open("a", "");
-    act(() => second.result.current[1]("y"));
-    second.unmount();
+    const utils = open("a", "");
+    act(() => utils.result.current[1]("y"));
+    utils.unmount();
     runSignOutCleanups();
     expect(open("a", "").result.current[0]).toBe("");
+  });
+});
+
+describe("a text that must not come back", () => {
+  /** @param {string} key @param {any} start */
+  const open = (key, start) => renderHook(() => useKeptDraft(key, start));
+
+  it("a photo that finishes uploading after «ביטול»", () => {
+    const view = open("a", { title: "", photo: "" });
+    act(() => view.result.current[1]((old) => ({ ...old, title: "לא צריך" })));
+    act(() => view.result.current[2]());
+    view.unmount();
+    act(() => view.result.current[1]((old) => ({ ...old, photo: "url" })));
+    expect(open("a", { title: "", photo: "" }).result.current[0]).toEqual({ title: "", photo: "" });
+  });
+
+  it("a photo that finishes after she only left is kept", () => {
+    const view = open("a", { title: "", photo: "" });
+    act(() => view.result.current[1]((old) => ({ ...old, title: "עוגה" })));
+    view.unmount();
+    act(() => view.result.current[1]((old) => ({ ...old, photo: "url" })));
+    expect(open("a", { title: "", photo: "" }).result.current[0]).toEqual({ title: "עוגה", photo: "url" });
+  });
+
+  it("a change that lands after sign-out", () => {
+    session.user = { id: "u1" };
+    const view = open("a", "");
+    act(() => view.result.current[1]("x"));
+    runSignOutCleanups();
+    act(() => view.result.current[1]("xy"));
+    view.unmount();
+    session.user = { id: "u2" };
+    expect(open("a", "").result.current[0]).toBe("");
+  });
+
+  it("an expired session: hers again when she signs in, never the next person's", () => {
+    session.user = { id: "u1" };
+    const view = open("a", "");
+    act(() => view.result.current[1]("0501234567"));
+    session.user = null;
+    view.rerender();
+    act(() => view.result.current[1]("0501234568"));
+    view.unmount();
+    expect(open("a", "").result.current[0]).toBe("");
+    session.user = { id: "u2" };
+    expect(open("a", "").result.current[0]).toBe("");
+    session.user = { id: "u1" };
+    expect(open("a", "").result.current[0]).toBe("0501234568");
+  });
+
+  it("a guest's text goes with her when she signs in", () => {
+    const view = open("a", "");
+    act(() => view.result.current[1]("x"));
+    view.unmount();
+    session.user = { id: "u1" };
+    expect(open("a", "").result.current[0]).toBe("x");
+  });
+
+  it("a page Next kept alive comes back empty after «ביטול», and keeps again", () => {
+    const seen = { current: /** @type {any} */ (null) };
+    const Field = () => { seen.current = useKeptDraft("a", ""); return null; };
+    const ui = (mode) => <Activity mode={mode}><Field /></Activity>;
+    const view = render(ui("visible"));
+    act(() => seen.current[1]("x"));
+    act(() => seen.current[2]());
+    view.rerender(ui("hidden"));
+    view.rerender(ui("visible"));
+    expect(seen.current[0]).toBe("");
+    act(() => seen.current[1]("y"));
+    view.unmount();
+    expect(open("a", "").result.current[0]).toBe("y");
   });
 });
 
@@ -96,7 +172,7 @@ const WINDOWS = [
   ["add-on group", () => <OptionGroupEditor groupId={null} initial={blankDraft()} products={[]} onClose={noop} onStored={noop} onSaved={noop} onDeleted={noop} />, byId("option-group-name")],
   ["order change", () => <ProposeDialog order={ORDER} slots={[]} onClose={noop} onDone={noop} />, () => screen.getByLabelText(/^הודעה|הערה|סיבה|מה/, { selector: "textarea" })],
   ["order cancel", () => <CancelDialog order={ORDER} onClose={noop} onDone={noop} />, () => screen.getByRole("textbox")],
-  ["event", () => <EventForm />, () => document.getElementById("title")],
+  ["event", () => <EventForm />, () => screen.getByLabelText(/^כותרת/)],
   ["workshop", () => <ExperienceForm />, () => screen.getByLabelText(new RegExp(`^${he.experiences.new.field_title}`))],
   ["recipe", () => <RecipeForm />, () => screen.getByLabelText(/^שם המתכון/)],
 ];
@@ -106,7 +182,7 @@ describe.each(WINDOWS)("%s", (_name, ui, field) => {
     show(ui());
     expect(field().value).toBe("");
     type(field(), "מה שכתבתי");
-    cleanup();
+    close();
     show(ui());
     expect(field().value).toBe("מה שכתבתי");
   });
@@ -114,7 +190,7 @@ describe.each(WINDOWS)("%s", (_name, ui, field) => {
 
 describe("what drops the text", () => {
   it.each([
-    ["event", () => <EventForm />, () => document.getElementById("title")],
+    ["event", () => <EventForm />, () => screen.getByLabelText(/^כותרת/)],
     ["workshop", () => <ExperienceForm />, WINDOWS[5][2]],
     ["recipe", () => <RecipeForm onCancel={noop} />, WINDOWS[6][2]],
     ["add-on group", WINDOWS[1][1], WINDOWS[1][2]],
@@ -123,7 +199,7 @@ describe("what drops the text", () => {
     type(field(), "לא צריך");
     // The form's own is the last one; the AI box above it has a «ביטול» too.
     fireEvent.click(screen.getAllByText("ביטול").at(-1));
-    cleanup();
+    close();
     show(ui());
     expect(field().value).toBe("");
   });
@@ -135,7 +211,7 @@ describe("what drops the text", () => {
     type(screen.getByRole("textbox"), "נגמר");
     fireEvent.submit(screen.getByTestId("order-cancel-dialog"));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    cleanup();
+    close();
     show(<CancelDialog order={ORDER} onClose={noop} onDone={onDone} />);
     expect(screen.getByRole("textbox").value).toBe("");
   });
@@ -145,9 +221,9 @@ describe("what drops the text", () => {
     const onSaved = vi.fn();
     show(<RecipeForm onSaved={onSaved} />);
     type(WINDOWS[6][2](), "עוגה");
-    fireEvent.submit(WINDOWS[6][2]().closest("form"));
+    fireEvent.submit(WINDOWS[6][2]());
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    cleanup();
+    close();
     show(<RecipeForm onSaved={onSaved} />);
     expect(WINDOWS[6][2]().value).toBe("");
   });
@@ -158,21 +234,30 @@ describe("what drops the text", () => {
     type(screen.getByRole("textbox"), "נגמר");
     fireEvent.submit(screen.getByTestId("order-cancel-dialog"));
     await screen.findByRole("alert");
-    cleanup();
+    close();
     show(<CancelDialog order={ORDER} onClose={noop} onDone={noop} />);
     expect(screen.getByRole("textbox").value).toBe("נגמר");
   });
 });
 
 describe("each item has its own text", () => {
+  it("the weekly repeat of a duplicated event is not on in a blank one", () => {
+    const repeat = () => screen.getByLabelText(he.events.form.repeat.label);
+    show(<EventForm initial={{ title: "שוק", description: "", city: "" }} />);
+    fireEvent.click(repeat());
+    close();
+    show(<EventForm />);
+    expect(repeat()).not.toBeChecked();
+  });
+
   it("a decline reason belongs to its order", () => {
     show(<DeclineDialog order={ORDER} onClose={noop} onDone={noop} />);
     type(screen.getByRole("combobox"), "reason_other");
     type(screen.getByRole("textbox"), "חופשה");
-    cleanup();
+    close();
     show(<DeclineDialog order={{ ...ORDER, id: "ord-2" }} onClose={noop} onDone={noop} />);
     expect(screen.queryByRole("textbox")).toBeNull();
-    cleanup();
+    close();
     show(<DeclineDialog order={ORDER} onClose={noop} onDone={noop} />);
     expect(screen.getByRole("textbox").value).toBe("חופשה");
   });
@@ -186,18 +271,18 @@ describe("each item has its own text", () => {
     };
     openIt();
     fireEvent.click(screen.getByLabelText(he.reviews.report.reason_fake));
-    type(document.querySelector("textarea"), "לא היה שם");
-    cleanup();
+    type(screen.getByLabelText(he.reviews.report.details_label), "לא היה שם");
+    close();
     openIt();
     expect(screen.getByLabelText(he.reviews.report.reason_fake).checked).toBe(true);
-    expect(document.querySelector("textarea").value).toBe("לא היה שם");
+    expect(screen.getByLabelText(he.reviews.report.details_label).value).toBe("לא היה שם");
   });
 
   it("a template does not open on the text of another new group", () => {
     const editor = (initial) => <OptionGroupEditor groupId={null} initial={initial} products={[]} onClose={noop} onStored={noop} onSaved={noop} onDeleted={noop} />;
     show(editor(blankDraft()));
     type(screen.getByTestId("option-group-name"), "שלי");
-    cleanup();
+    close();
     show(editor({ ...blankDraft(), name: "רטבים" }));
     expect(screen.getByTestId("option-group-name").value).toBe("רטבים");
   });
@@ -212,7 +297,7 @@ describe("each item has its own text", () => {
     type(screen.getByTestId("option-group-name"), "רטבים שלי");
     fireEvent.submit(screen.getByTestId("option-group-editor"));
     await screen.findByRole("alert");
-    cleanup();
+    close();
     show(ui());
     expect(screen.getByTestId("option-group-name").value).toBe("רטבים");
   });
@@ -223,7 +308,7 @@ describe("each item has its own text", () => {
     type(screen.getByTestId("order-sheet-phone"), "0501234567");
     fireEvent.click(screen.getByTestId("order-sheet-send-code"));
     type(await screen.findByTestId("order-sheet-code"), "123456");
-    cleanup();
+    close();
     show(ui());
     expect(screen.getByTestId("order-sheet-phone").value).toBe("0501234567");
     fireEvent.click(screen.getByTestId("order-sheet-send-code"));

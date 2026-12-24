@@ -1723,7 +1723,10 @@ all count as closing; none of them asks a question first. `useKeptDraft`
 - It is forgotten once sent, and on «ביטול» in a form that edits something.
   «סגירה» and «חזרה» keep it.
 - It lives in this tab's memory only, never in storage (it can hold a name, a
-  phone, an address), and goes on sign-out. A code is never kept.
+  phone, an address), and goes on sign-out. A text typed while signed in opens
+  only for that person, also when her session just expired. A code is never kept.
+- Nothing brings it back after it was sent or dropped: a photo or an AI answer
+  that arrives later is not kept.
 - If the saved item changed meanwhile, the saved one is shown.
 
 Guards: `__tests__/KeptTextGuard.test.js` (a new `<Dialog>` with a text field

@@ -51,7 +51,7 @@ import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/EventPlaceField";
 import FormSection from "@/components/ui/FormSection";
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
-import { useKeptDraft } from "@/lib/use-kept-draft";
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -209,8 +209,9 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
-  const draftKey = `event:${adminProducerId ?? "me"}:${mode === "edit" ? initial?.id : "new"}`;
-  const [{ on: repeat, until: repeatUntil }, setRepeatChoice, forgetRepeat] = useKeptDraft(`${draftKey}:repeat`, { on: false, until: "" });
+  // `of`: the choice belongs to the event it was made on, not to the next new one.
+  const draftKey = formKey("event", adminProducerId, mode, initial);
+  const [{ on: repeat, until: repeatUntil }, setRepeatChoice, forgetRepeat] = useKeptDraft(`${draftKey}:repeat`, { on: false, until: "", of: seed(initial) });
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 

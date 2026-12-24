@@ -22,7 +22,10 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
 }));
 const auth = vi.hoisted(() => ({ user: { id: "u1", role: "producer" } }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: auth.user, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: auth.user, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
