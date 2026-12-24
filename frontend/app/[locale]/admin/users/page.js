@@ -236,15 +236,15 @@ export default function AdminUsersPage() {
                         {u.role === "admin" ? (
                           isSuperAdmin(u) ? (
                             <>
-                              <StatePill tone="success">
+                              <StatePill tone="neutral">
                                 {t("users.roles.admin")}
                               </StatePill>
-                              <StatePill tone="warning">
+                              <StatePill tone="neutral">
                                 {t("users.roles.admin_protected")}
                               </StatePill>
                             </>
                           ) : (
-                            <StatePill tone="success">
+                            <StatePill tone="neutral">
                               {t("users.roles.admin")}
                             </StatePill>
                           )
@@ -261,7 +261,7 @@ export default function AdminUsersPage() {
                         )}
 
                         {u.email_undeliverable && (
-                          <StatePill tone="warning" testId="admin-user-email-bounced">
+                          <StatePill tone="error" testId="admin-user-email-bounced">
                             {t("users.email_bounced_badge")}
                           </StatePill>
                         )}
@@ -300,7 +300,7 @@ export default function AdminUsersPage() {
                           disabled={isBusy(`block:${u.id}`)}
                           className={`inline-flex min-h-touch items-center text-xs px-2 py-1 rounded-lg md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed ${
                             u.is_blocked
-                              ? "bg-danger-100 text-danger-700"
+                              ? "border border-primary bg-surface text-primary hover:bg-green-50"
                               : "text-muted hover:text-danger-600"
                           }`}
                         >

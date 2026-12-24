@@ -28,7 +28,7 @@ import StatePill from "@/components/ui/StatePill";
 
 const STATUS_TONE = {
   failed: "error",
-  window_expired: "warning",
+  window_expired: "error",
 };
 
 export default function AdminWhatsappFailuresPage() {
