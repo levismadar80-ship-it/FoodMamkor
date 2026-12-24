@@ -78,6 +78,15 @@ describe("admin AI-visibility page", () => {
     expect(screen.queryByTestId("ai-visibility-run-gemini")).toBeNull();
   });
 
+  it("each run shows its day, and done, failed and running do not look alike", async () => {
+    apiMock.runs = ["done", "failed", "running"].map((status) => run({ id: status, status }));
+    renderPage();
+    const cards = await screen.findAllByTestId("ai-visibility-run");
+    for (const card of cards) expect(card).toHaveTextContent("15.12.2026");
+    const looks = screen.getAllByTestId("ai-visibility-run-status").map((el) => el.className);
+    expect(new Set(looks).size).toBe(3);
+  });
+
   it("a failed read shows the error with a retry that reads again", async () => {
     apiMock.down = true;
     renderPage();
