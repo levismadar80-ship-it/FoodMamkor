@@ -43,7 +43,7 @@ import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ListLoadError from "@/components/ui/ListLoadError";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -287,7 +287,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
   const tStands = useTranslations("market_stands"); // MEH-4423
-  const tCategories = useTranslations("dashboard.producer.categories");
   const tRoot = useTranslations(); // MEH-4423: MarketStandsField reads full keys
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
@@ -843,12 +842,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {t("producers.form.category_cap_hint")}
         </p>
         {categoriesData === undefined && categoriesRead.error && !categoriesRead.isValidating && (
-          <ListLoadError
-            message={tCategories("fetch_error")}
-            onRetry={() => categoriesRead.mutate()}
-            testId="admin-categories-error"
-            className="py-4"
-          />
+          // Not the owner's «רעננו את הדף»: a refresh here loses what was typed.
+          <div className="mb-4">
+            <AdminLoadError onRetry={() => categoriesRead.mutate()} testId="admin-categories-error" />
+          </div>
         )}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {

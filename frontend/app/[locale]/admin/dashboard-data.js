@@ -14,11 +14,12 @@ import api from "@/lib/api";
  *           pathname, so a count changed on one page is fresh on the next)
  *           and again after any successful admin write (MEH-2602: approving
  *           a business left the sidebar badge at its old count until reload).
- * Shape:    { data, loadError, errorDetail }
+ * Shape:    { data, loadError, errorDetail, retry }
  *           data        — the response body, or null (not loaded / failed)
  *           loadError   — true when the last fetch failed. MEH-2096: unknown
  *                         is not zero; consumers render "could not read".
  *           errorDetail — the backend `detail`, for the home's error line.
+ *           retry       — sends the read again, for «נסו שוב» (MEH-4467).
  * Does NOT: decide what is shown — admin/queues.js and the consumers do.
  */
 const AdminDashboardContext = createContext(null);
@@ -59,7 +60,7 @@ function useAdminWriteTick(enabled) {
   return writeTick;
 }
 
-const EMPTY = Object.freeze({ data: null, loadError: false, errorDetail: null });
+const EMPTY = Object.freeze({ data: null, loadError: false, errorDetail: null, retry: () => {} });
 
 export function AdminDashboardProvider({ enabled = true, refreshKey, children }) {
   const writeTick = useAdminWriteTick(enabled);
@@ -99,9 +100,10 @@ export function AdminDashboardProvider({ enabled = true, refreshKey, children })
     };
   }, [enabled, n]);
 
+  const retry = () => setRequest((r) => ({ ...r, n: r.n + 1 }));
   const loadError = enabled && result.failed && result.n === n;
   const value = enabled
-    ? { data: result.data, loadError, errorDetail: loadError ? result.errorDetail : null }
+    ? { data: result.data, loadError, errorDetail: loadError ? result.errorDetail : null, retry }
     : EMPTY;
 
   return (

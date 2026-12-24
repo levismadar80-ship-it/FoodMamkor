@@ -36,16 +36,20 @@ import {
 
 /** The session: failing it signs the visitor out, a different subject. */
 const SESSION = /^\/api\/(auth\/|producers\/me$)/;
-/** Reads of the header, the menu and the layouts, on every page. */
-const CHROME = new Set([
-  "/api/experiences/count",
-  "/api/events/upcoming",
-  "/api/group-buys",
-  "/api/users/me/favorites",
-  "/api/users/me/orders/any",
-  "/api/producers/me/order-settings",
-  "/api/admin/dashboard",
-]);
+/**
+ * Reads of the header, the menu and the layouts, on every page, and the pages
+ * where the same read is the page's own subject, so it counts there.
+ */
+const CHROME: Record<string, string[]> = {
+  "/api/experiences/count": [],
+  "/api/events/upcoming": [],
+  "/api/group-buys": ["/group-buys"],
+  "/api/users/me/favorites": ["/favorites"],
+  "/api/users/me/orders/any": [],
+  "/api/producers/me/order-settings": ["/producer/dashboard/orders"],
+  "/api/admin/dashboard": ["/admin"],
+};
+const isChrome = (read: string, route: string) => read in CHROME && !CHROME[read].includes(route);
 
 const FROM_SERVER = "the server drew this part with the page; the read only refreshes it";
 const EXTRA = "a side block that is left out; the page's own subject is on screen";
@@ -63,7 +67,7 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   ],
   "/events": [[/^\/api\/events$/, FROM_SERVER]],
   "/experiences": [[/^\/api\/experiences$/, FROM_SERVER]],
-  "/group-buys": [[/^\/api\/group-buys\/counts$/, FROM_SERVER]],
+  "/group-buys": [[/^\/api\/group-buys(\/counts)?$/, FROM_SERVER]],
   "/cart": [[/^\/api\/producers$/, EXTRA]],
   "/events/[id]": [[/^\/api\/events(\/[^/]+)?$/, FROM_SERVER]],
   "/experiences/[id]": [[/^\/api\/experiences\/[^/]+$/, FROM_SERVER]],
@@ -119,7 +123,7 @@ async function breakReads(page: Page, how: "failed" | "slow"): Promise<Reads> {
     if (route.request().method() !== "GET" || SESSION.test(pathname)) return route.fallback();
     reads.seen.push(pathname);
     if (how === "failed") {
-      return route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"spec 95"}' });
+      return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }); // backend/app/middleware.py
     }
     if (!holding) return route.fallback();
     reads.held.push(route);
@@ -172,7 +176,7 @@ async function expectSaysItFailed(page: Page, entry: ScanEntry): Promise<void> {
   const reads = await openWithBrokenReads(page, entry, "failed");
   await expect(page.locator('main [aria-busy="true"]:visible'), "the loader ends").toHaveCount(0);
   const silent = SILENT[entry.route] ?? [];
-  const own = [...new Set(reads.seen)].filter((r) => !CHROME.has(r) && !silent.some(([read]) => read.test(r)));
+  const own = [...new Set(reads.seen)].filter((r) => !isChrome(r, entry.route) && !silent.some(([read]) => read.test(r)));
   const { lines } = await readMain(page);
   expect(lines.length, "the page is not blank").toBeGreaterThan(0);
   const said = lines.some((l) => SAYS_FAILED.test(l));

@@ -7,6 +7,7 @@ import { CheckCircle, HourglassSimple } from "@phosphor-icons/react";
 import { detailToMessage } from "@/lib/errors";
 import { QUEUES, queueCount } from "./queues";
 import { useAdminDashboard } from "./dashboard-data";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
 import PageTitle from "@/components/ui/PageTitle";
@@ -39,11 +40,10 @@ import PageTitle from "@/components/ui/PageTitle";
  */
 export default function AdminHome() {
   const t = useTranslations("admin");
-  const { data, loadError, errorDetail } = useAdminDashboard();
-  const error = loadError ? detailToMessage(errorDetail) || t("common.error_loading") : "";
+  const { data, loadError, errorDetail, retry } = useAdminDashboard();
 
-  if (error) {
-    return <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">{error}</div>;
+  if (loadError) {
+    return <AdminLoadError testId="admin-home-error" message={detailToMessage(errorDetail) || undefined} onRetry={retry} />;
   }
   if (!data) {
     return <SkeletonTiles count={4} label={t("common.loading")} />;
