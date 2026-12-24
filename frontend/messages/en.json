@@ -1260,9 +1260,9 @@
       "description": "Handling a business's orders on Mehamakor"
     },
     "join_instagram": {
-      "title": "Have Instagram or a website? How Mehamakor compares",
+      "title": "A Mehamakor shop next to Instagram or your site: what's the difference?",
       "description": "What Instagram, WhatsApp or your own site give a food business, what a shop on Mehamakor adds, and when you don't need one.",
-      "og_title": "You already have Instagram or a website. Why Mehamakor too?",
+      "og_title": "What does a Mehamakor shop add to what you already have?",
       "og_description": "A short comparison for food businesses, and when what you have is enough."
     },
     "join_tools": {
@@ -6196,20 +6196,20 @@
       "product_city": "Pardes Hanna"
     },
     "instagram": {
-      "h1": "You already have Instagram or a website. Why Mehamakor too?",
-      "lead": "Mehamakor is a site where people look for food from local businesses, by product and by area. You don't have to give up what already works for you. With a shop here, people who don't know you yet can find you too.",
-      "pick_label": "What do you already have?",
+      "h1": "What does a Mehamakor shop add to what you already have?",
+      "lead": "Already selling on Instagram, on WhatsApp or on your own site? Carry on there as usual. A Mehamakor shop is one more place: people look for food here by product and area, and those who don't know you yet can find you too. Choose where you sell today and see the difference.",
+      "pick_label": "Where do you sell today?",
       "tab_social": "Instagram or WhatsApp",
-      "tab_site": "Website or shop",
+      "tab_site": "Our own site",
       "col_topic": "Topic",
       "col_social": "Instagram or WhatsApp",
       "col_site": "The site you already have",
       "col_page": "Mehamakor",
-      "legend": "The mark shows who has the advantage. A topic with no mark has no clear advantage.",
+      "legend": "The green mark shows who has the advantage on each topic. A row with no mark has no clear advantage.",
       "stronger": "Advantage",
       "social": {
-        "answer_title": "Can I sell only on Instagram or WhatsApp?",
-        "answer": "Yes. If you sell only to people who already know you, and everything you make sells, that is enough. Open a shop too if you want new customers, or if people keep asking about prices, hours and delivery.",
+        "answer_title": "Are Instagram or WhatsApp enough?",
+        "answer": "Sometimes, yes. If your regular customers buy everything you make, there is nothing to change. A Mehamakor shop fits when you want new people to find you too, or when you keep answering the same questions: how much it costs, when you are open and whether you deliver.",
         "scene_title": "A customer wants a challah for Shabbat",
         "scene_other": "In messages",
         "scene_ours": "In a shop on Mehamakor",
@@ -6220,11 +6220,11 @@
         "price": "₪28",
         "delivery": "Delivery to Hadera on Friday",
         "order": "Add to cart",
-        "table_title": "Instagram and Mehamakor, topic by topic",
+        "table_title": "What is the difference between Instagram and Mehamakor?",
         "rows": {
           "audience": {
             "topic": "Who is there",
-            "other": "Far more people, of every kind",
+            "other": "A far bigger audience, of every kind",
             "ours": "People looking for food from local businesses"
           },
           "found": {
@@ -6240,25 +6240,25 @@
           "orders": {
             "topic": "How to order",
             "other": "By message, and you answer each person",
-            "ours": "In a form with pickup and delivery times, if you turn it on"
+            "ours": "They choose products and a pickup or delivery time in the shop, if you turned orders on"
           },
           "payment": {
             "topic": "Payment and delivery",
             "other": "You agree with each customer by message",
-            "ours": "Customers pay you directly, not on the site. Delivery is up to you too"
+            "ours": "Customers pay you directly, and delivery is up to you"
           },
           "contact": {
             "topic": "Everyday contact",
             "other": "Stories, videos and comments",
-            "ours": "No stories or comments on posts"
+            "ours": "No stories or comments. You keep doing that on Instagram"
           },
           "best": {
-            "topic": "What it suits",
-            "other": "Staying in touch with people who already know you",
-            "ours": "Reaching people who are searching, and keeping prices and orders in one place"
+            "topic": "When it fits best",
+            "other": "When you want to stay in touch with people who already know you",
+            "ours": "When you want to reach people who are searching, and keep prices and orders in one place"
           }
         },
-        "steps_title": "How to use both",
+        "steps_title": "How to use both together",
         "note": "This comparison was checked in December 2026. WhatsApp and Instagram are Meta services, and Mehamakor is not connected to Meta.",
         "steps": {
           "open": "Open a shop. Add products and prices, or upload screenshots of your WhatsApp Business catalog and we fill them in for you. You check and publish.",
@@ -6289,8 +6289,8 @@
         }
       },
       "site": {
-        "answer_title": "I already have an online shop. Do I need another one?",
-        "answer": "Your site stays the main place. The shop on Mehamakor is for people looking for food in your area who don't know your name yet. You can choose to have its main button lead straight to your site. If you can't take more orders, you don't need another shop.",
+        "answer_title": "We already have a site. Why a Mehamakor shop too?",
+        "answer": "So that people who look for food in your area and don't know your name can find you too. Your site stays the main place, and the button in the shop can lead straight to it. If you have no room for more orders, you don't need this.",
         "scene_title": "Someone is looking for challah in Zichron Yaakov",
         "scene_other": "And go on to your site",
         "scene_ours": "People can find you on Mehamakor",
@@ -6300,7 +6300,7 @@
         "address": "Your site",
         "cart": "Your cart",
         "checkout": "Go to payment",
-        "table_title": "Your site and Mehamakor, topic by topic",
+        "table_title": "What is the difference between your site and Mehamakor?",
         "rows": {
           "found": {
             "topic": "How people who don't know you arrive",
@@ -6309,18 +6309,18 @@
           },
           "payment": {
             "topic": "Payment",
-            "other": "Customers can pay on your site, if you set up payments",
-            "ours": "Customers don't pay through Mehamakor. They pay you directly"
+            "other": "Customers can pay on the site, if you connected payments",
+            "ours": "Payment does not go through Mehamakor. Customers pay you directly"
           },
           "design": {
             "topic": "Web address and design",
             "other": "Your own address and design",
-            "ours": "An address inside Mehamakor, and a design similar to all shops"
+            "ours": "An address inside Mehamakor and one design for all shops"
           },
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Later there will be a commission, only on orders through Mehamakor"
+            "ours": "The shop is free. Later there will be a commission, only on orders and paid sign-ups through Mehamakor"
           },
           "update": {
             "topic": "Updating prices",
@@ -6328,12 +6328,12 @@
             "ours": "You need to update here too. From a Google Sheet you can update all the prices with one tap"
           },
           "best": {
-            "topic": "What it suits",
-            "other": "Selling on your own site, with a cart and payment",
-            "ours": "Being in one more place, by product and area"
+            "topic": "When it fits best",
+            "other": "When you want to sell in a place that is all yours, with a cart and payment",
+            "ours": "When you want to appear in one more place, by product and area"
           }
         },
-        "steps_title": "How to add Mehamakor to your site",
+        "steps_title": "How to start when you already have a site",
         "steps": {
           "import": "When you sign up, paste a link to your site. We read your details from it, and from a Shopify or WooCommerce shop also products and prices. You check and approve.",
           "photos": "Add photos. They don't move over from your site by themselves.",
