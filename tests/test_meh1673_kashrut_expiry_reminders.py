@@ -122,6 +122,8 @@ def test_dry_run_false_actually_sends(client, db, monkeypatch):
     # Normalized to E.164 before it reaches the transport.
     assert calls[0][0] == "+972501234567"
     assert calls[0][1].name == "kashrut_expiry_reminder_v2"
+    # The body names the reader once and the date; no second name (24/12).
+    assert len(calls[0][1].to_components()[0]["parameters"]) == 2
     assert body["sent_count"] == 1
     assert body["rows"][0]["sent"] is True
 

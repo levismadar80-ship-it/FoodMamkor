@@ -356,9 +356,9 @@ class KashrutExpiryReminderV2(WhatsAppTemplate):
     certificate expires, so the badge (and the MEH-1672 certificate display)
     stays continuous.
 
-    UTILITY category, no buttons — three body params in {{n}} order:
-    owner/business name, business name, expiry date. The base
-    `to_components()` emits all three in declaration order.
+    UTILITY category, no buttons — two body params in {{n}} order: the
+    contact's name (or the business name when there is none) and the expiry
+    date. The base `to_components()` emits both in declaration order.
 
     # DO NOT rename — `kashrut_expiry_reminder_v2` is the name registered with
     # Meta; a mismatch returns error 132001 (template does not exist).
@@ -369,7 +369,6 @@ class KashrutExpiryReminderV2(WhatsAppTemplate):
         "UTILITY"  # as the version before; confirm at approval
     )
     owner_name: str
-    producer_name: str
     expires_at: str
 
 

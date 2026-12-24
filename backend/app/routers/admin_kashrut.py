@@ -467,7 +467,6 @@ def kashrut_expiry_reminders(
                 _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
                 KashrutExpiryReminderV2(
                     owner_name=producer.contact_name or producer.name,
-                    producer_name=producer.name,
                     expires_at=producer.kashrut_expires_at.strftime("%d/%m/%Y"),
                 ),
                 test_cause=bool(producer.is_test),  # MEH-2952
