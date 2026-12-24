@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCREENS, decide, report, sameLooking, touched } from "../screen-states.mjs";
+import { SCREENS, answerOnce, changedRows, decide, report, sameLooking, touched } from "../screen-states.mjs";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const shot = (name, over = {}) => ({ name, width: 390, head: null, base: null, compared: true, diff: true, digest: name, ...over });
@@ -34,7 +34,7 @@ test("the same change in two states is read once", () => {
 test("a state that only the PR's build fails to open is broken; one both fail is not checked", () => {
   const list = decide([shot("a", { head: "timeout", diff: false }), shot("b", { head: "timeout", base: "timeout", diff: false })]);
   assert.deepEqual(list.map((s) => s.result), ["broken", "stale"]);
-  assert.match(report(list, { compared: true }), /לא נבדקו, כי לא נפתחו גם בלי השינוי: b 390/);
+  assert.match(report(list, { compared: true }), /לא נבדקו, כי לא נפתחו גם בלי השינוי או שהשרת לא ענה: b 390/);
 });
 
 test("a state that opens only since the PR is read", () => {
@@ -45,6 +45,44 @@ test("with nothing to compare with, nobody is paid to read and the comment says 
   const list = decide([shot("a", { compared: false })]);
   assert.equal(list[0].result, "uncompared");
   assert.match(report(list, { compared: false }), /לא נבדקו/);
+});
+
+test("a state that does not open is named even when there is nothing to compare with", () => {
+  const list = decide([shot("a", { compared: false, head: "timeout" })]);
+  assert.match(report(list, { compared: false }), /לא נפתחו בגרסה של ה-PR, ולא ידוע אם נפתחו לפניו: a 390/);
+});
+
+test("a state whose answer the server did not give is not checked, and not blamed on the PR", () => {
+  assert.deepEqual(results([shot("a", { head: "HTTP 502", unserved: true, diff: false }), shot("b", { base: "HTTP 502", unserved: true })]), ["stale", "stale"]);
+});
+
+test("one answer serves both builds; a failed one is asked again", async () => {
+  const script = [{ status: 502 }, { status: 200 }];
+  let asked = 0;
+  const answer = answerOnce(async () => script[asked++] ?? Promise.reject(new Error("a third request")));
+  assert.equal((await answer("/x")).status, 502);
+  assert.equal((await answer("/x")).status, 200);
+  assert.equal((await answer("/x")).status, 200);
+  assert.equal(asked, 2);
+  let thrown = 0;
+  const broken = answerOnce(async () => { thrown++; throw new Error("reset"); });
+  await assert.rejects(broken("/y"));
+  await assert.rejects(broken("/y"));
+  assert.equal(thrown, 2);
+});
+
+/** A picture 10 wide, one colour per row. */
+const picture = (...rows) => ({ w: 10, h: rows.length, d: rows.flatMap((c) => Array.from({ length: 10 }, () => [...c, 255]).flat()) });
+const [white, cream, ink] = [[255, 255, 255], [245, 240, 232], [20, 20, 20]];
+
+test("cream that turned white is a change, a trace of smoothing is not", () => {
+  const before = picture(ink, cream, cream, cream, ink);
+  assert.deepEqual(changedRows(picture(ink, white, white, white, ink), before, 8), { top: 1, bottom: 4 });
+  assert.equal(changedRows(picture(ink, [246, 243, 236], [246, 243, 236], [246, 243, 236], ink), before, 8), null);
+});
+
+test("a new row marks itself, not everything it pushed down", () => {
+  assert.deepEqual(changedRows(picture(ink, white, cream, ink), picture(ink, cream, ink), 8), { top: 1, bottom: 2 });
 });
 
 test("states that come out as one picture are named: their setup may have stopped working", () => {

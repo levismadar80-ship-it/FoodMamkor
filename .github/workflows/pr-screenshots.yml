@@ -37,9 +37,10 @@
 # Screen states (MEH-4467, Sapir 24/12): a rejected or paused business has no
 # address to open, so scripts/ci/screen-states.mjs draws each state of a screen
 # the PR touches, from this build and from the commit the PR grew from. Only
-# pictures that changed go to the reader, 12 at most. It runs only where the
-# paid read runs, and only when such a screen was touched: one more build and
-# about two minutes. When it breaks, no status fails and the comment says
+# pictures that changed go to the reader, 12 at most. The screens are chosen on
+# every head, so `Visual review` stays pending until they are drawn; they are
+# drawn only where the paid read runs: one more build and about two minutes.
+# When it breaks, no status fails and the comment says
 # «לא נבדקו». A state that opens before the PR and not in it does fail.
 #
 # Triggers:
@@ -128,7 +129,7 @@ jobs:
       statuses: write
       id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -217,17 +218,27 @@ jobs:
             PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
           echo "$out"
           if grep -qE '^(/|unresolved )' <<<"$out"; then ui=true; else ui=false; fi
-          if [ "$REVIEW" = "true" ] || [ "$MODE" = "exercise" ]; then
-            base=$(gh api "repos/${GITHUB_REPOSITORY}/compare/staging...${HEAD_SHA}" --jq .merge_base_commit.sha)
-            gh api -H 'Accept: application/vnd.github.raw' \
-              "repos/${GITHUB_REPOSITORY}/contents/frontend/messages/he.json?ref=${base}" > /tmp/base-he.json
-            selected=$(REPO=app CHANGED_FILES="$(cat /tmp/changed-files.txt)" PAGES="$(grep '^/' <<<"$out" || true)" \
-              BASE_MESSAGES=/tmp/base-he.json node scripts/ci/screen-states.mjs select)
-            states="${selected#states=}"
-            echo "screen states to draw: ${states:-none}"
-            # A text or a helper that only such a screen shows needs the build too.
-            if [ -n "$states" ]; then ui=true; fi
-            { echo "states=$states"; echo "base=$base"; } >> "$GITHUB_OUTPUT"
+          # Chosen on every head, drawn only where the paid read runs: a head with a
+          # screen to draw must not turn green before the merge-queue label.
+          base=$(gh api "repos/${GITHUB_REPOSITORY}/compare/staging...${HEAD_SHA}" --jq .merge_base_commit.sha) || base=""
+          before_texts=""
+          if [ -n "$base" ] && gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/${GITHUB_REPOSITORY}/contents/frontend/messages/he.json?ref=${base}" > /tmp/base-he.json; then
+            before_texts=/tmp/base-he.json
+          fi
+          selected=$(REPO=app CHANGED_FILES="$(cat /tmp/changed-files.txt)" PAGES="$(grep '^/' <<<"$out" || true)" \
+            BASE_MESSAGES="$before_texts" node scripts/ci/screen-states.mjs select) || selected="states=unknown"
+          states="${selected#states=}"
+          echo "screen states of this PR: ${states:-none}"
+          echo "states=$states" >> "$GITHUB_OUTPUT"
+          if [ -n "$states" ] && { [ "$REVIEW" = "true" ] || [ "$MODE" = "exercise" ]; }; then
+            mkdir -p "$OUT_DIR"
+            echo "**מצבי מסך: לא נבדקו.** ההכנה או הצילום נעצרו באמצע, הסיבה ביומן הריצה." > "$OUT_DIR/states.md"
+            if [ "$states" != "unknown" ] && [ -n "$base" ]; then
+              # A text or a helper that only such a screen shows needs the build too.
+              ui=true
+              { echo "draw=true"; echo "base=$base"; } >> "$GITHUB_OUTPUT"
+            fi
           fi
           { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
 
@@ -281,7 +292,7 @@ jobs:
 
       - name: Check out the version before the PR
         id: before
-        if: steps.shots.outcome == 'success' && steps.pages.outputs.states != ''
+        if: steps.shots.outcome == 'success' && steps.pages.outputs.draw == 'true'
         continue-on-error: true  # the comment then says the states were not checked
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -315,9 +326,9 @@ jobs:
           echo "::warning::the version before the PR did not start"; tail -30 /tmp/next-before.log; exit 1
 
       - name: Draw the screen states, before and after
-        if: steps.shots.outcome == 'success' && steps.pages.outputs.states != ''
+        if: steps.shots.outcome == 'success' && steps.pages.outputs.draw == 'true'
         timeout-minutes: 8
-        continue-on-error: true  # the line written first stays in the comment
+        continue-on-error: true  # «לא נבדקו», written when the screen was chosen, stays in the comment
         env:
           FRONTEND_DIR: ${{ github.workspace }}/app/frontend
           HEAD_URL: http://localhost:3000
@@ -327,8 +338,6 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
         run: |
           set -euo pipefail
-          mkdir -p "$OUT_DIR"
-          echo "**מצבי מסך: לא נבדקו.** הצילום נעצר באמצע, הסיבה ביומן הריצה." > "$OUT_DIR/states.md"
           read -ra screens <<<"$STATES"
           node scripts/ci/screen-states.mjs capture "${screens[@]}"
 
@@ -340,7 +349,7 @@ jobs:
           API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           set -euo pipefail
-          if [ ! -s "$OUT_DIR/manifest.json" ]; then echo "nothing=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ ! -s "$OUT_DIR/manifest.json" ] && [ ! -e "$OUT_DIR/pages.txt" ]; then echo "nothing=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -n "$API_KEY" ]; then echo "api=true" >> "$GITHUB_OUTPUT"; out=-; else out="$OUT_DIR/visual-review.json"; fi
           python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$out" \
             > "$OUT_DIR/visual-review-brief.md"
@@ -441,7 +450,7 @@ jobs:
             -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
           [ -s "$OUT_DIR/manifest.json" ] || exit 0
           marker='<!-- pr-screenshots (rules 23/38) -->'
-          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
+          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1])) if not s.get("business_state")))' "$OUT_DIR/manifest.json")
           body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה (לשורה `Screenshots:` בגוף ה-PR): %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
@@ -458,6 +467,7 @@ jobs:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
+          STATES: ${{ steps.pages.outputs.states }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
           REVIEW: ${{ steps.pr.outputs.review }}
           NOTHING: ${{ steps.vr_brief.outputs.nothing }}
@@ -465,14 +475,18 @@ jobs:
         run: |
           set -euo pipefail
           comment=""
-          if [ "$UI" = "false" ]; then
+          if [ "$UI" = "false" ] && [ -z "$STATES" ]; then
             state=success; desc="no UI file in the diff, no visual review needed"
+          elif [ "$UI" = "false" ] && [ "$REVIEW" = "false" ]; then
+            state=pending; desc="screen states not drawn yet: runs when the merge-queue label is added"
+          elif [ "$UI" = "false" ]; then
+            state=success; desc="the screen states were not checked, the comment says why"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
           elif [ "$REVIEW" = "false" ]; then
             state=pending; desc="not read yet: runs when the merge-queue label is added"
           elif [ "$NOTHING" = "true" ]; then
-            state=success; desc="no picture of a screen changed, nothing to read"
+            IFS='|' read -r state desc < <(python3 -I scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
           elif [ "$REVIEW_OUTCOME" != "success" ]; then
             # Never print the execution log or reflect model text in a status.
             state=failure

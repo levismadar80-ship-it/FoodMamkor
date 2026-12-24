@@ -36,6 +36,11 @@ import { changedKeys, closure, keyHit, keyLiterals, reverseGraph, sourceFiles } 
 
 const MAX_READ = 12;
 const PARALLEL = 4;
+// How far a colour may move (0 to 255) before it counts. The page's cream and white
+// differ by 10 to 23, so anything near that hides a real change of background.
+const NOISE = 8;
+// Far enough ahead to be a real pause on any day this runs.
+const NEXT_WEEKS = new Date(Date.now() + 17 * 86400e3).toISOString().slice(0, 10);
 
 const OWNER_STATES = {
   "draft-missing": { me: { status: "draft", phone_verified: false, images: [], description: "" } },
@@ -54,11 +59,12 @@ const OWNER_STATES = {
   inactive: { me: { status: "inactive" } },
   approved: { me: { status: "approved" } },
   "new-number": { me: { status: "approved", phone_verified: false } },
-  vacation: { me: { status: "approved", availability_state: "on_vacation", vacation_until: "2027-01-10" } },
+  vacation: { me: { status: "approved", availability_state: "on_vacation", vacation_until: NEXT_WEEKS } },
   closed: { me: { status: "approved", availability_state: "on_vacation", vacation_until: null } },
 };
 
-// One entry per screen. `patch` puts a state into a real answer of the staging
+// One entry per screen. `needs` are the answers a state is written into: without one
+// of them the picture is not that state, and it is not checked. `patch` puts a state into a real answer of the staging
 // server; a path it does not name keeps its answer. Add a screen here only after
 // the minutes and tokens of the ones before it were measured (docs/CI_CATALOG.md).
 export const SCREENS = {
@@ -73,6 +79,7 @@ export const SCREENS = {
     email: "demo-owner@example.com",
     password: "DEMO_OWNER_PASSWORD",
     states: OWNER_STATES,
+    needs: ["/producers/me", "/producers/me/dashboard", "/auth/me"],
     patch(pathname, json, state) {
       if (pathname === "/producers/me") return { ...json, requested_changes: null, ...state.me };
       if (pathname === "/producers/me/dashboard" && json.producer) {
@@ -117,18 +124,20 @@ export function touched({ repo, changed, pages = [], baseMessages = null, screen
 
 /**
  * @param {object[]} shots  one per state and width:
- *   { name, width, head: error|null, base: error|null, compared, diff, digest }
+ *   { name, width, head: error|null, base: error|null, compared, diff, digest,
+ *     unserved: the server did not give an answer the state needs }
  *   in the order they should be read
  * @returns the same shots, each with `result`:
  *   same · read · like (a picture already read shows the same thing) · over (past
- *   the cap) · broken (only the PR's build fails) · stale (both builds fail)
- *   · uncompared (no earlier build: nobody knows what changed, so no one is paid to read)
+ *   the cap) · broken (only the PR's build fails) · stale (both builds fail,
+ *   or the server did not answer) · uncompared (no earlier build: nobody knows what changed, so no one is paid to read)
  */
 export function decide(shots, cap = MAX_READ) {
   const seen = new Map();
   let read = 0;
   return shots.map((s) => {
     if (!s.compared) return { ...s, result: "uncompared" };
+    if (s.unserved) return { ...s, result: "stale" }; // the server's fault, not the PR's
     if (s.head) return { ...s, result: s.base ? "stale" : "broken" };
     if (!s.base && !s.diff) return { ...s, result: "same" };
     const twin = seen.get(s.digest);
@@ -144,13 +153,17 @@ export function decide(shots, cap = MAX_READ) {
 export function report(shots, { compared, twins = [] }) {
   const by = (r) => shots.filter((s) => s.result === r);
   const names = (list) => list.map((s) => `${s.name} ${s.width}`).join(", ");
-  if (!compared) return "**מצבי מסך: לא נבדקו.** הגרסה שלפני השינוי לא עלתה, אז לא היה למה להשוות. הרצה חוזרת תנסה שוב.\n";
+  if (!compared) {
+    const shut = shots.filter((s) => s.head);
+    return "**מצבי מסך: לא נבדקו.** הגרסה שלפני השינוי לא עלתה, אז לא היה למה להשוות. הרצה חוזרת תנסה שוב.\n"
+      + (shut.length ? `- לא נפתחו בגרסה של ה-PR, ולא ידוע אם נפתחו לפניו: ${names(shut)}\n` : "");
+  }
   const changed = by("read").length + by("like").length + by("over").length;
   const lines = [`**מצבי מסך:** צולמו ${shots.length} תמונות, השתנו ${changed}, הקורא קיבל ${by("read").length}.`];
   if (by("like").length) lines.push(`- אותו שינוי בדיוק כמו בתמונה שנקראה: ${names(by("like"))}`);
   if (by("over").length) lines.push(`- השתנו ולא נקראו, מעבר ל-${MAX_READ}: ${names(by("over"))}`);
   if (by("broken").length) lines.push(`- לא נפתחו בגרסה של ה-PR, ולפניו כן: ${names(by("broken"))}`);
-  if (by("stale").length) lines.push(`- לא נבדקו, כי לא נפתחו גם בלי השינוי: ${names(by("stale"))}`);
+  if (by("stale").length) lines.push(`- לא נבדקו, כי לא נפתחו גם בלי השינוי או שהשרת לא ענה: ${names(by("stale"))}`);
   if (twins.length) lines.push(`- מצבים שנראים זהים, אז אולי ההכנה שלהם כבר לא עובדת: ${twins.join(", ")}`);
   return lines.join("\n") + "\n";
 }
@@ -167,10 +180,50 @@ export function sameLooking(shots) {
   return out;
 }
 
+/** One answer per address, so both builds draw the same data; a failed one is asked again. */
+export function answerOnce(ask) {
+  const kept = new Map();
+  return (key) => {
+    if (!kept.has(key)) {
+      const asked = ask(key);
+      const forget = () => kept.get(key) === asked && kept.delete(key);
+      kept.set(key, asked);
+      asked.then(({ status }) => (status === 429 || status >= 500) && forget(), forget);
+    }
+    return kept.get(key);
+  };
+}
+
+/**
+ * Where picture `a` differs from `b` (RGBA rows, same width): null when nowhere.
+ * Matched from the bottom up too, so a new row does not mark all that it pushed down.
+ * Self-contained: it is also sent to the browser as text.
+ */
+export function changedRows(a, b, noise) {
+  const rowDiff = (ya, yb) => {
+    let n = 0;
+    for (let x = 0, i = ya * a.w * 4, j = yb * a.w * 4; x < a.w; x++, i += 4, j += 4) {
+      if (Math.max(Math.abs(a.d[i] - b.d[j]), Math.abs(a.d[i + 1] - b.d[j + 1]), Math.abs(a.d[i + 2] - b.d[j + 2])) > noise) n++;
+    }
+    return n;
+  };
+  const least = Math.min(a.h, b.h);
+  if (a.h === b.h) {
+    let total = 0;
+    for (let y = 0; y < a.h; y++) total += rowDiff(y, y);
+    if (total < 20) return null;
+  }
+  let top = 0;
+  while (top < least && rowDiff(top, top) === 0) top++;
+  let tail = 0;
+  while (tail < least - top && rowDiff(a.h - 1 - tail, b.h - 1 - tail) === 0) tail++;
+  return { top, bottom: a.h - tail };
+}
+
 // ── drawing ───────────────────────────────────────────────────────────────
 
 /** Runs in a blank page: where two PNGs differ, and the head picture cut to it. */
-async function compareInPage({ head, base, scale }) {
+async function compareInPage({ head, base, scale, noise }) {
   const load = async (b64) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
@@ -186,25 +239,9 @@ async function compareInPage({ head, base, scale }) {
   if (base) {
     const b = await load(base);
     if (a.w === b.w) {
-      // Pixels that differ by more than a trace of smoothing, in one row of each.
-      const rowDiff = (ya, yb) => {
-        let n = 0;
-        for (let x = 0, i = ya * a.w * 4, j = yb * a.w * 4; x < a.w; x++, i += 4, j += 4) {
-          if (Math.max(Math.abs(a.d[i] - b.d[j]), Math.abs(a.d[i + 1] - b.d[j + 1]), Math.abs(a.d[i + 2] - b.d[j + 2])) > 32) n++;
-        }
-        return n;
-      };
-      const least = Math.min(a.h, b.h);
-      if (a.h === b.h) {
-        let total = 0;
-        for (let y = 0; y < a.h; y++) total += rowDiff(y, y);
-        if (total < 20) return null;
-      }
-      while (top < least && rowDiff(top, top) === 0) top++;
-      // Matched from the bottom up, so a new row does not mark all that it pushed down.
-      let tail = 0;
-      while (tail < least - top && rowDiff(a.h - 1 - tail, b.h - 1 - tail) === 0) tail++;
-      bottom = a.h - tail;
+      const rows = window.changedRows(a, b, noise);
+      if (!rows) return null;
+      ({ top, bottom } = rows);
     }
   }
   const room = 120 * scale;
@@ -214,7 +251,8 @@ async function compareInPage({ head, base, scale }) {
   const cut = document.createElement("canvas");
   [cut.width, cut.height] = [a.w, to - from];
   cut.getContext("2d").drawImage(a.c, 0, -from);
-  return { from: Math.round(from / scale), to: Math.round(to / scale), top: Math.round(top / scale), bottom: Math.round(bottom / scale), jpeg: cut.toDataURL("image/jpeg", 0.8).split(",")[1] };
+  // In pixels of the picture that is written, which is what its reader sees.
+  return { height: to - from, top: top - from, bottom: bottom - from, jpeg: cut.toDataURL("image/jpeg", 0.8).split(",")[1] };
 }
 
 async function steady(page) {
@@ -258,6 +296,7 @@ async function capture(names) {
     { width: 1280, browser: desk, scale: 1, options: { viewport: { width: 1280, height: 800 } } },
   ];
   const blank = await (await desk.newContext()).newPage();
+  await blank.addScriptTag({ content: `window.changedRows = ${changedRows}` });
   const all = [];
 
   for (const screenName of names) {
@@ -266,17 +305,11 @@ async function capture(names) {
     const login = await up.post(`${STATES_API}/auth/login`, { data: { email: screen.email, password: process.env[screen.password] || "" }, failOnStatusCode: false });
     if (!login.ok()) throw new Error(`the demo login for ${screenName} answered HTTP ${login.status()}`);
     const { access_token: token } = await login.json();
-    // One answer per address for the whole run, so both builds draw the same data.
-    const answers = new Map();
-    const answer = (key) => {
-      if (!answers.has(key)) {
-        answers.set(key, up.get(`${STATES_API}${key}`, { headers: { authorization: `Bearer ${token}` }, failOnStatusCode: false })
-          .then(async (r) => ({ status: r.status(), body: await r.text() })));
-      }
-      return answers.get(key);
-    };
+    const answer = answerOnce((key) => up.get(`${STATES_API}${key}`, { headers: { authorization: `Bearer ${token}` }, failOnStatusCode: false })
+      .then(async (r) => ({ status: r.status(), body: await r.text() })));
 
     const shoot = async (origin, w, state) => {
+      let unserved = null;
       const context = await w.browser.newContext({ locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce", serviceWorkers: "block", ...w.options });
       try {
         await context.addInitScript((t) => {
@@ -291,9 +324,11 @@ async function capture(names) {
           if (route.request().method() !== "GET") return reply(200, api === "/auth/refresh" ? JSON.stringify({ access_token: token }) : "{}");
           try {
             const { status, body } = await answer(api + u.search);
+            if (status !== 200 && screen.needs.includes(api)) unserved = `${api} answered HTTP ${status}`;
             if (status !== 200) return reply(status, body);
             return reply(200, JSON.stringify(screen.patch(api, JSON.parse(body), state)));
-          } catch {
+          } catch (e) {
+            if (screen.needs.includes(api)) unserved = `${api}: ${e.message.split("\n")[0]}`;
             return route.abort().catch(() => {});
           }
         });
@@ -301,9 +336,10 @@ async function capture(names) {
         await page.clock.setFixedTime(now);
         await page.goto(origin + screen.route, { waitUntil: "load", timeout: 60000 });
         await page.locator(screen.ready).first().waitFor({ timeout: 30000 });
-        return { png: await steady(page) };
+        const png = await steady(page);
+        return unserved ? { unserved, error: unserved } : { png };
       } catch (e) {
-        return { error: e.message.split("\n")[0].slice(0, 200) };
+        return { unserved, error: unserved || e.message.split("\n")[0].slice(0, 200) };
       } finally {
         await context.close();
       }
@@ -314,7 +350,7 @@ async function capture(names) {
         const head = await shoot(HEAD_URL, w, state);
         const base = OLD_URL ? await shoot(OLD_URL, w, state) : {};
         const cut = head.png
-          ? await blank.evaluate(compareInPage, { head: head.png.toString("base64"), base: base.png?.toString("base64") || null, scale: w.scale })
+          ? await blank.evaluate(compareInPage, { head: head.png.toString("base64"), base: base.png?.toString("base64") || null, scale: w.scale, noise: NOISE })
           : null;
         return { head, base, cut };
       };
@@ -325,9 +361,10 @@ async function capture(names) {
       const shot = {
         screen: screenName, route: screen.route, name, width: w.width, browser: w.browser.browserType().name(), height: w.options.viewport.height,
         head: head.error || null, base: base.error || null, compared: Boolean(OLD_URL), diff: Boolean(cut),
+        unserved: Boolean(head.unserved || base.unserved),
         whole: head.png ? createHash("sha1").update(head.png).digest("hex") : null,
         digest: cut ? createHash("sha1").update(cut.jpeg).digest("hex") : null,
-        area: cut && { from: cut.from, to: cut.to, top: cut.top, bottom: cut.bottom },
+        area: cut && { height: cut.height, top: cut.top, bottom: cut.bottom },
       };
       if (cut) shot.jpeg = cut.jpeg;
       return shot;
