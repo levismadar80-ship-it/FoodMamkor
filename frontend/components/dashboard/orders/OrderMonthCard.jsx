@@ -176,12 +176,9 @@ function MonthBody({ shown, failed, retry }) {
   }
   if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
   if (shown.orders === 0 && shown.payments.length === 0) {
-    return (
-      <>
-        <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>
-        <CancelledLine data={shown} />
-      </>
-    );
+    // «No orders» would contradict the line that says one was cancelled.
+    if (shown.cancelled_by_business) return <CancelledLine data={shown} />;
+    return <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>;
   }
   return (
     <>

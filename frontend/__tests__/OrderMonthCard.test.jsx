@@ -252,10 +252,10 @@ describe("OrderMonthCard: orders the business cancelled (MEH-3180)", () => {
     );
   });
 
-  it("a month whose every order was cancelled still says so", async () => {
+  it("a month whose every order was cancelled says so, not «no orders»", async () => {
     api.get.mockResolvedValue({ data: month({ accepted_orders: 1, cancelled_by_business: 1 }) });
     renderCard();
     expect(await screen.findByTestId("orders-month-cancelled")).toHaveTextContent("1 מתוך 1 (100%)");
-    expect(screen.getByTestId("orders-month-empty")).toBeInTheDocument();
+    expect(screen.queryByTestId("orders-month-empty")).toBeNull();
   });
 });
