@@ -271,7 +271,7 @@ export default function PasskeySettings({ preload } = {}) {
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
-          <Button onClick={add} loading={busy} data-testid="passkey-add">
+          <Button onClick={add} busy={busy} data-testid="passkey-add">
             {t("add")}
           </Button>
         </div>

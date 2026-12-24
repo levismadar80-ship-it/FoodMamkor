@@ -195,7 +195,7 @@ describe("ui/Button busy (MEH-4467)", () => {
   const spinning = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-busy") === "true");
   const off = () => screen.getAllByRole("button").map((b) => b.disabled);
 
-  it("stops every button of the group and spins only the pressed one, until it ends", () => {
+  it("stops every button of the group and spins only the pressed one, until it ends", async () => {
     render(<Row />);
     expect(off()).toEqual([false, false, false, true]);
     fireEvent.click(screen.getByText("מחיקה"));
@@ -203,6 +203,7 @@ describe("ui/Button busy (MEH-4467)", () => {
     expect(spinning()).toEqual([false, true, false, false]);
     act(() => setBusy(false));
     expect(off()).toEqual([false, false, false, true]);
+    await act(() => new Promise((done) => { setTimeout(done, 5); }));
     // The next job was started by something else: nothing here was pressed.
     act(() => setBusy(true));
     expect(spinning()).toEqual([false, false, false, false]);
@@ -216,11 +217,21 @@ describe("ui/Button busy (MEH-4467)", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it("a press that started nothing (a question answered «ביטול») is let go by the next press", () => {
+  it("a press that started nothing does not spin for a job someone else starts later", async () => {
     render(<Row start={false} />);
     fireEvent.click(screen.getByText("שמירה"));
-    fireEvent.click(screen.getByText("מחיקה"));
-    expect(spinning()).toEqual([false, true, false, false]);
+    await act(() => new Promise((done) => { setTimeout(done, 5); }));
+    act(() => setBusy(true));
+    expect(off()).toEqual([true, true, true, true]);
+    expect(spinning()).toEqual([false, false, false, false]);
+  });
+
+  it("two groups that work at once each keep their own spinner", () => {
+    render(<><Row /><Row /></>);
+    const [first, second] = screen.getAllByText("שמירה");
+    fireEvent.click(first);
+    fireEvent.click(second);
+    expect(spinning()).toEqual([true, false, false, false, true, false, false, false]);
   });
 
   it("a submit button spins when the form is sent", () => {

@@ -38,8 +38,9 @@ export { buttonLook };
  *
  * Busy: when one state greys several buttons (a row, a list), pass `busy` to
  * each instead of `disabled`: they all stop taking presses, and only the one
- * that was pressed draws the spinner. A press on another `busy` button takes
- * it over, so a question answered «ביטול» leaves no spinner behind (MEH-4467).
+ * whose press started the job draws the spinner. A press that opens a question
+ * draws none: the question's own button does (MEH-4467). For a request that
+ * runs, not for «a form is open», and never next to a `loading` on one state.
  *
  * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
  * width that was held for it from the start. For a text-only button. The
@@ -52,29 +53,20 @@ export { buttonLook };
  * <Button loading={saving} saved={saved} savedText="נשמר">שמירה</Button>
  */
 
-/** The one `busy` button that was pressed last; a new press lets go of it. */
-let releaseLast = null;
-
-/** @param {boolean | undefined} busy */
+/**
+ * True from a press until the job it started ends. A press that started nothing
+ * (it opened a question, or a check refused) is dropped once its event is over:
+ * the timer runs after a form's `submit`, which follows the click in one task.
+ * @param {boolean | undefined} busy
+ */
 function usePressedWhile(busy) {
   const [pressed, setPressed] = useState(false);
-  const [wasBusy, setWasBusy] = useState(Boolean(busy));
-  if (wasBusy !== Boolean(busy)) {
-    setWasBusy(Boolean(busy));
-    if (!busy) setPressed(false);
-  }
-  useEffect(
-    () => () => {
-      if (releaseLast === setPressed) releaseLast = null;
-    },
-    [],
-  );
-  const press = () => {
-    if (releaseLast !== setPressed) releaseLast?.(false);
-    releaseLast = setPressed;
-    setPressed(true);
-  };
-  return /** @type {const} */ ([pressed, press]);
+  useEffect(() => {
+    if (!pressed || busy) return undefined;
+    const drop = setTimeout(() => setPressed(false), 0);
+    return () => clearTimeout(drop);
+  }, [pressed, busy]);
+  return /** @type {const} */ ([pressed && Boolean(busy), () => setPressed(true)]);
 }
 
 /**
@@ -118,7 +110,7 @@ export default function Button({
 }) {
   const t = useTranslations("a11y");
   const [pressed, press] = usePressedWhile(busy);
-  const loading = loadingProp || (Boolean(busy) && pressed);
+  const loading = loadingProp || pressed;
   const isDisabled = disabled || loading || Boolean(busy);
   const showSaved = saved && !loading && !!savedText;
   // The spinner covers the label only when there is no text of its own to show.

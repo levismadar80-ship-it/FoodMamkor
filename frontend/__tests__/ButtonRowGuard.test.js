@@ -10,14 +10,17 @@
  *  3. next to it, a button that deletes, removes or stops is red;
  *  4. one filled button at a time (24/12, after a second review);
  *  5. no button says only «אישור» or «בסדר»: it names what happens;
- *  6. a button that greys while a request runs shows it (`loading`, or its
- *     words change). SILENT_BUSY is the count from before the rule: it only
- *     goes down.
+ *  6. a button that greys while a request runs shows it (`busy` or `loading`,
+ *     or its words change). With `busy`
+ *     next to it, `loading` on the same state would spin for its press: both
+ *     take `busy`. Not checked here.
  *
  * A <Pressable> drawn as a pill or a box counts next to a <Button>.
  *
  * Blind spots: a row whose second action is a <Link>, an <a> or a raw <button>,
  * a row drawn by two components or by .map(), buttons wrapped one by one, a
+ * a raw <button>, a <Pressable> or an <IconButton> that only greys, a busy
+ * state under a name that BUSY does not know, a
  * label that is not a plain t("key") or whose t came in as a prop, and how it
  * looks (Playwright and the screenshots do that).
  */
@@ -214,7 +217,7 @@ export function silentBusy(src) {
       const attr = (name) => n.openingElement.attributes.find((a) => a.name?.name === name);
       const off = attr("disabled");
       const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
-      const wayOut = /\(\s*["'][\w.]*(?:cancel|back|_no)["']/.test(body);
+      const wayOut = /\(\s*["'][\w.]*(?:cancel|(?<!bring_)back|_no)["']/.test(body);
       if (off && BUSY.test(src.slice(off.start, off.end)) && !attr("loading") && !attr("busy") && !BUSY.test(body) && !wayOut) lines.push(n.loc.start.line);
     }
     for (const k in n) if (k !== "loc") walk(n[k]);

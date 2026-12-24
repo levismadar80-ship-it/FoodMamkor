@@ -82,7 +82,7 @@ export default function RescueHoliday({ rows, today, onRows }) {
                 <span className="text-sm text-text" dir="ltr">
                   {run.start === run.end ? dayMonth(run.start) : `${dayMonth(run.start)}–${dayMonth(run.end)}`}
                 </span>
-                <Button type="button" variant="text" size="sm" disabled={busy} onClick={() => send(run.start, run.end, false)} data-testid="rescue-holiday-bring-back" className="underline">
+                <Button type="button" variant="text" size="sm" busy={busy} onClick={() => send(run.start, run.end, false)} data-testid="rescue-holiday-bring-back" className="underline">
                   {t("holiday_bring_back")}
                 </Button>
               </li>

@@ -115,7 +115,7 @@ function InviteForm({ onSend, busy, full }) {
         />
         </AutofillScope>
       </div>
-      <Button type="submit" loading={busy} disabled={busy} data-testid="staff-invite-submit">
+      <Button type="submit" busy={busy} data-testid="staff-invite-submit">
         {t("invite")}
       </Button>
     </form>

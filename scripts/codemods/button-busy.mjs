@@ -18,7 +18,7 @@ const { parse } = createRequire(path.join(ROOT, "package.json"))("@babel/parser"
 const DRY = process.argv.includes("--dry");
 const guard = fs.readFileSync(path.join(ROOT, "__tests__/ButtonRowGuard.test.js"), "utf8");
 const BUSY = new RegExp(guard.match(/const BUSY = \/(.*)\/i;/)[1], "i");
-const WAY_OUT = /\(\s*["'][\w.]*(?:cancel|back|_no)["']/;
+const WAY_OUT = /\(\s*["'][\w.]*(?:cancel|(?<!bring_)back|_no)["']/;
 
 const files = ["app", "components"].flatMap((d) =>
   fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(d, f)).filter((f) => /\.jsx?$/.test(f) && !/__tests__|\.test\./.test(f)),

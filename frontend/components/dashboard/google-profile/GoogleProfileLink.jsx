@@ -80,7 +80,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
       {linked ? (
         <div className="flex flex-wrap items-center gap-3">
           <InlineMessage tone="success" size="sm" data-testid="google-profile-linked">{t("linked")}</InlineMessage>
-          <Button variant="secondary" size="sm" loading={busy} onClick={() => save(null)} data-testid="google-profile-unlink">
+          <Button variant="secondary" size="sm" busy={busy} onClick={() => save(null)} data-testid="google-profile-unlink">
             {t("unlink")}
           </Button>
         </div>
@@ -104,7 +104,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
                 data-testid="google-profile-query"
               />
             </div>
-            <Button type="submit" size="sm" loading={busy} data-testid="google-profile-search">
+            <Button type="submit" size="sm" busy={busy} data-testid="google-profile-search">
               {t("search")}
             </Button>
           </form>
