@@ -244,7 +244,7 @@ def choose_track(
     it starts today, and paid orders open again."""
     notice = open_notice(db, producer.id, lock=True)
     if notice is not None:
-        starts, prices_version = first_day(notice), int(notice.price_list_version)  # type: ignore[arg-type]
+        starts, prices_version = first_day(notice), int(notice.price_list_version)
     elif (stopped := stopped_since(db, producer, lock=True)) is not None:
         # The days between are nobody's: an earlier track ends where they start.
         _close_track(db, producer.id, stopped)

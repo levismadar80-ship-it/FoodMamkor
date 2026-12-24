@@ -98,6 +98,8 @@ def _has_started(day: date, at: time | None) -> bool:
 def _paid_stopped(db: Session, item: Event | Experience) -> bool:
     """MEH-3180: a paid sign-up with a business that did not approve the
     payment terms. A free one goes on, and so does a host with no business."""
+    price: Any
+    producer_id: Any
     if isinstance(item, Event):
         price, producer_id = item.price, item.producer_id
     else:
