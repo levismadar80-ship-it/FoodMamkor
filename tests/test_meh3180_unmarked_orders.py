@@ -120,7 +120,7 @@ def test_one_order_reads_in_the_singular(db, shop, run):
     run()
     (mail,) = db.query(EmailOutbox).all()
     assert mail.subject == "מהמקור: הזמנה אחת מחכה לעדכון"
-    assert "עוד לא עדכנתם מה קרה עם ההזמנה של 11/04/2027." in mail.body
+    assert "עוד לא עדכנתם מה קרה עם ההזמנה שנקבעה ל-11/04/2027." in mail.body
 
 
 def test_shabbat_does_not_eat_the_two_days(db, shop, run):

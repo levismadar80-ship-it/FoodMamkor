@@ -134,14 +134,16 @@ def build_unmarked_orders_email(
     local = as_utc(mark_by).astimezone(ISRAEL_TZ)
     until = f"{_notice_day(local.date())} בשעה {local:%H:%M}"
     if one:
-        opening = f"עוד לא עדכנתם מה קרה עם ההזמנה של {_notice_day(min(days))}."
+        opening = f"עוד לא עדכנתם מה קרה עם ההזמנה שנקבעה ל-{_notice_day(min(days))}."
         counted = f"בלי עדכון עד {until}, ההזמנה תיספר כהזמנה שנמסרה ותיכלל"
     else:
         rows = "\n".join(
             f"- {_notice_day(day)}: {_orders_text(count)}"
             for day, count in sorted(days.items())
         )
-        opening = f"עוד לא עדכנתם מה קרה עם {_orders_text(total)}:\n{rows}"
+        opening = (
+            f"עוד לא עדכנתם מה קרה עם {_orders_text(total)}, לפי היום שנקבע:\n{rows}"
+        )
         counted = f"הזמנה שלא תעודכן עד {until} תיספר כהזמנה שנמסרה ותיכלל"
     body = (
         f"שלום {business},\n\n"
@@ -150,7 +152,8 @@ def build_unmarked_orders_email(
         "איך מעדכנים (כל הזמנה בנפרד):\n"
         "- מסרתם או שלחתם את ההזמנה? לוחצים «נמסרה ללקוח»\n"
         "- הלקוח לא בא לאסוף? לוחצים «הלקוח לא הגיע»\n"
-        "- ההזמנה לא יצאה לפועל מסיבה אחרת? לוחצים «לבטל את ההזמנה»\n\n"
+        "- ההזמנה לא יצאה לפועל מסיבה אחרת? לוחצים «לבטל את ההזמנה»\n"
+        "על הזמנה שבוטלה או שהלקוח לא הגיע אליה אין עמלה.\n\n"
         f"{counted} בחישוב העמלה של החודש.\n\n"
         "אחרי המועד הזה אפשר עדיין לתקן באותם כפתורים, עד שהסיכום החודשי נסגר: "
         f"{dispute_days} ימים אחרי שהוא נשלח אליכם.\n\n"
