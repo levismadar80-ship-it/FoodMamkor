@@ -67,6 +67,6 @@ def test_the_reminder_email_names_both():
 
 def test_the_chat_says_the_same_on_the_button_and_in_the_prompt():
     answer = json.loads(HE.read_text(encoding="utf-8"))["chat"]["answers"]["register"]
-    listed = "(תמונה, מוצר ראשון או סדנה)"
+    listed = "(תמונה, וגם מוצר ראשון או סדנה)"
     assert listed in answer
     assert listed in SYSTEM_PROMPT
