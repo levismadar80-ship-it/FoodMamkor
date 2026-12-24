@@ -28030,6 +28030,18 @@
       "ProducerRejectIn": {
         "description": "MEH-226: admin \"reject\" payload — preset key + optional free text.\n\nREUSES: schemas.py:2473 RequestChangesIn — same shape (optional free text\nemailed to the producer verbatim, handler owns the emptiness rule). The\nadded `preset_key` selects one of the five canonical rejection reasons;\nthe label itself lives in the BACKEND\n(`admin.py::PRODUCER_REJECTION_PRESETS`), not here and not in the\nfrontend, so the persisted text, the email and the admin UI cannot drift\napart (workflow.md Smell #1). Key validity is checked in the handler\nalongside the \"other requires free text\" rule, mirroring\nrequest_producer_changes' handler-side 400.\n\nBack-compatible with the pre-MEH-226 body `{\"reason\": \"...\"}` — the\nendpoint took `reason: str = Body(\"\", embed=True)`, which parses into\nthis model unchanged.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "preset_key": {
             "anyOf": [
               {
@@ -40799,6 +40811,23 @@
                 }
               ],
               "title": "Slug"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],

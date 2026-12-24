@@ -42,6 +42,10 @@ import { OTHER, REJECT, groupOf, presetKeyOf } from "./ProducerDecisionModal";
 // The LABELS are fetched, never hardcoded. The backend composes the persisted
 // reason and the owner's email from the same dict, so a local copy here would
 // be a second owner of one fact and could disagree with the email (Smell #1).
+// MEH-4467: the 409 of a business another admin already decided on.
+export const statusChanged = (err) =>
+  err?.response?.data?.detail?.code === "admin_business_status_changed";
+
 export function useDecisionFlow(loadAllProducers, run) {
   const t = useTranslations("admin");
   const tError = useTranslations("error");
@@ -119,7 +123,7 @@ export function useDecisionFlow(loadAllProducers, run) {
     );
   };
 
-  const submitReject = (id) =>
+  const submitReject = ({ id, status }) =>
     run(
       `reject:${id}`,
       async () => {
@@ -128,6 +132,7 @@ export function useDecisionFlow(loadAllProducers, run) {
         await api.post(`/admin/producers/${id}/reject`, {
           preset_key: presetKeyOf(value),
           reason: freeText.trim(),
+          expected_status: status,
         });
         closeDecision();
         loadAllProducers();
@@ -135,12 +140,18 @@ export function useDecisionFlow(loadAllProducers, run) {
       },
       // 400 = the backend rejected the body (unknown preset, or "other" with
       // no free text). Mirrors the request-changes 409 handling above.
-      (err) =>
+      (err) => {
+        // MEH-4467: another admin decided first; show the list as it is now.
+        if (statusChanged(err)) {
+          closeDecision();
+          loadAllProducers();
+        }
         showToast.error(
           err?.response?.status === 400
             ? t("producers.reject.invalid_input")
             : errorMessage(err, tError),
-        ),
+        );
+      },
     );
 
   // The single submit the modal calls. The group decides the endpoint — which
@@ -149,7 +160,7 @@ export function useDecisionFlow(loadAllProducers, run) {
   const submitDecision = () => {
     if (!decisionProducer) return undefined;
     const id = decisionProducer.id;
-    return groupOf(value) === REJECT ? submitReject(id) : submitChanges(id);
+    return groupOf(value) === REJECT ? submitReject(decisionProducer) : submitChanges(id);
   };
 
   return {

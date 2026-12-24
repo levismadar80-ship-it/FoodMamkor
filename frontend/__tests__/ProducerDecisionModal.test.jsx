@@ -328,11 +328,29 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
       expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/7/reject", {
         preset_key: "not_eligible",
         reason: "לא עומד בתנאים",
+        expected_status: "pending",
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(apiMock.get.mock.calls.length).toBeGreaterThan(getCallsBefore);
     expect(toastMock.success).toHaveBeenCalledWith("הבקשה נדחתה והמייל נשלח.");
+  });
+
+  it("MEH-4467: another admin decided first → the form closes, the list is read again, nothing says «rejected»", async () => {
+    const message = "מישהו כבר טיפל בעסק הזה. הרשימה עודכנה, כדאי לבדוק שוב";
+    apiMock.post.mockRejectedValue({
+      response: { status: 409, data: { detail: { code: "admin_business_status_changed", message, params: {} } } },
+    });
+    const dialog = await openViaKebab();
+    fireEvent.click(radio(dialog, "reject:not_eligible"));
+    fireEvent.click(submitBtn(dialog));
+    const getCallsBefore = apiMock.get.mock.calls.length;
+    fireEvent.click(within(dialog).getByTestId("decision-confirm-submit"));
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(apiMock.get.mock.calls.length).toBeGreaterThan(getCallsBefore);
+    expect(toastMock.success).not.toHaveBeenCalled();
   });
 
   it("cancelling the confirm step returns to the form and fires no POST", async () => {
