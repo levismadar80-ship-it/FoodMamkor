@@ -40,10 +40,8 @@ describe("header search: product suggestions", () => {
   it("shows up to 3 products with their business, and opens the one tapped", async () => {
     render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
     const input = screen.queryByRole("combobox", { hidden: true }) ?? screen.getByRole("textbox");
-    await act(async () => {
-      fireEvent.focus(input);
-      fireEvent.change(input, { target: { value: "שמן" } });
-    });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "שמן" } });
     await act(async () => {
       vi.advanceTimersByTime(500);
       await Promise.resolve();
