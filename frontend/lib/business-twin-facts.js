@@ -318,7 +318,7 @@ export function businessSections(p, locale, now) {
 }
 
 /** «איסוף — שוק האיכרים» under the heading «איסוף עצמי» says it twice. */
-const PICKUP_WORD = /^(?:איסוף(?: עצמי)?|pick-?up)\s*[—–:-]\s*/i;
+const PICKUP_WORD = /^(?:איסוף(?: עצמי)?|pick-?up)\s*[\p{Pd}:]\s*/iu;
 
 /**
  * The same facts for the owner's monthly «הכול נכון?» page (MEH-4467): only
