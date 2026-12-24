@@ -30,20 +30,20 @@ import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
+import StatePill from "@/components/ui/StatePill";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 
-const STATUS_STYLE = {
-  approved: STATUS_CLASSES.success,
-  pending: STATUS_CLASSES.warning,
-  changes_requested: STATUS_CLASSES.warning,
-  rejected: STATUS_CLASSES.error,
+const STATUS_TONE = {
+  approved: "success",
+  pending: "warning",
+  changes_requested: "warning",
+  rejected: "error",
 };
 // Experience.status enum (models.py) — labels have he/en twins under
 // manage_experiences.status_*. Any unknown value falls back to the raw string.
@@ -207,20 +207,14 @@ export default function ManageExperiencesPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ex.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                {t("badge_past")}
-              </span>
+              <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : cancelled ? null : (
               // MEH-4467: cancelled shows one badge, «מבוטלת», below —
               // «מאושרת» beside it read as two answers to one question.
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
-                {statusLabel(ex.status)}
-              </span>
+              <StatePill tone={STATUS_TONE[ex.status]}>{statusLabel(ex.status)}</StatePill>
             )}
             {cancelled && (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
-                {t("badge_inactive")}
-              </span>
+              <StatePill tone="warning">{t("badge_inactive")}</StatePill>
             )}
           </div>
           <p className="text-xs text-fg-muted mt-1">

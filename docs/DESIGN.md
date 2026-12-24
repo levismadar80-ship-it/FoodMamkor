@@ -1665,6 +1665,17 @@ building one per call held Safari's first frame after Back (MEH-4167). The
 `DateFormatGuard` keeps its narrower job (dates in pages and components go
 through `format-date.js`).
 
+## Status pills (24/12/2026)
+
+A state in a word is `ui/StatePill` with a `tone`; the colours live in
+`lib/dashboard-status-classes.js`. The same meaning takes the same tone on every
+screen: approved, delivered, active = `success` (green); waiting, needs a fix,
+paused = `warning` (amber); refused, failed, blocked = `error` (red); open or
+merged = `info` (gold); over or unknown = `neutral`. An order's state with its
+dot, the solid «approved» in the businesses list and the number badges of the
+admin menu stay as they are. `design-system/no-html-status-pill` counts new
+hand-made pills.
+
 ## Required-field marking (MEH-2015)
 
 **The rule: an asterisk is an enforced gate, always.** A field showing `*`

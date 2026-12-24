@@ -261,6 +261,33 @@ const dashboardPageTemplate = {
   },
 };
 
+// A state in a coloured pill, drawn by hand: a <span> that is a small round (or
+// md) label with a status colour, or with a colour picked from a list by status.
+// Not seen: a class name put together outside the className attribute.
+const PILL_SHAPE = /\brounded-(?:full|md)\b/;
+const PILL_COLOR = /\bbg-(?:warning|danger|success)-\d+\b|\bbg-green-(?:50|100) text-|\b(?:STATUS|TONE)_[A-Z_]+\b/;
+const noHtmlStatusPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A state in a hand-made coloured pill. Use ui/StatePill with a tone (success, warning, error, info, neutral).",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = tagName(node) === "span" && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (PILL_SHAPE.test(text) && /\btext-2?xs\b/.test(text) && /\bpx-/.test(text) && PILL_COLOR.test(text)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -278,6 +305,7 @@ const plugin = {
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,
     "dashboard-page-template": dashboardPageTemplate,
+    "no-html-status-pill": noHtmlStatusPill,
   },
 };
 

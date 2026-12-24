@@ -2002,10 +2002,14 @@ frontend/__tests__/useScrollAffordance.test.jsx	react-hooks/refs	1
 frontend/__tests__/useScrollAffordance.test.jsx	testing-library/prefer-screen-queries	10
 frontend/__tests__/userLocation.test.js	no-restricted-syntax	6
 frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-table	1
+frontend/app/[locale]/about/badges/BadgesExplainer.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/about/for-businesses/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-html-heading	3
+frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/about/why-local/page.js	jsx-a11y/no-redundant-roles	1
+frontend/app/[locale]/admin/AdminLayoutClient.jsx	design-system/no-html-status-pill	2
 frontend/app/[locale]/admin/analytics/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/analytics/page.js	jsx-a11y/no-noninteractive-tabindex	1
 frontend/app/[locale]/admin/billing/page.js	design-system/no-html-heading	5
@@ -2014,8 +2018,15 @@ frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-heading	4
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-heading	4
+frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/admin/page.js	design-system/no-html-heading	2
+frontend/app/[locale]/admin/page.js	design-system/no-html-status-pill	2
+frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-html-status-pill	1
+frontend/app/[locale]/admin/producers/AdminDraftLinkAge.jsx	design-system/no-html-status-pill	1
+frontend/app/[locale]/admin/producers/AdminDraftTwin.jsx	design-system/no-html-status-pill	1
+frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-status-pill	3
 frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-table	1
+frontend/app/[locale]/admin/producers/AdminProducersToolbar.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	@next/next/no-img-element	1
@@ -2029,6 +2040,7 @@ frontend/app/[locale]/categories/CategoriesGrid.jsx	design-system/no-raw-color-s
 frontend/app/[locale]/claim/ClaimClient.jsx	sonarjs/cognitive-complexity	18
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/events/EventsClient.jsx	sonarjs/cognitive-complexity	67
+frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	sonarjs/cognitive-complexity	10
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	sonarjs/cognitive-complexity	33
 frontend/app/[locale]/favorites/FavoritesClient.jsx	sonarjs/cognitive-complexity	45
@@ -2141,6 +2153,7 @@ frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HeroSearch.jsx	sonarjs/cognitive-complexity	17
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
+frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-status-pill	1
 frontend/components/Lightbox.jsx	sonarjs/cognitive-complexity	2
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LocationModal.jsx	sonarjs/cognitive-complexity	2
@@ -2194,6 +2207,7 @@ frontend/components/admin/AdminDeliveryPaymentPanel.jsx	design-system/no-html-he
 frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminKashrutPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminLicenceExpiry.jsx	design-system/no-html-heading	1
+frontend/components/admin/AdminLicenceExpiry.jsx	design-system/no-html-status-pill	1
 frontend/components/admin/AdminLinkPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminPackagingStamps.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminProductImagesPanel.jsx	design-system/no-html-heading	1
@@ -2202,6 +2216,7 @@ frontend/components/admin/AdminRescueMetrics.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminVerifiedPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/BillingYearCard.jsx	design-system/no-html-heading	1
 frontend/components/admin/DraftProductsPanel.jsx	design-system/no-html-heading	2
+frontend/components/admin/OutreachDemoRequest.jsx	design-system/no-html-status-pill	1
 frontend/components/admin/OwnerInvitePanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/ProducerForm.jsx	design-system/no-html-heading	1
 frontend/components/admin/PublishWithConsentPanel.jsx	design-system/no-html-heading	1
@@ -2215,6 +2230,7 @@ frontend/components/dashboard/google-profile/GoogleProfileCheck.jsx	design-syste
 frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/google-profile/GoogleProfileLink.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-html-heading	1
+frontend/components/dashboard/orders/OrderCustomersCard.jsx	design-system/no-html-status-pill	1
 frontend/components/dashboard/orders/OrderDialogs.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderProductsCard.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderSettingsCard.jsx	design-system/no-html-heading	1

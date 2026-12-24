@@ -33,13 +33,15 @@ import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 const TABS = "social-posts";
 
-const STATUS_COLORS = {
-  queued: "bg-warning-100 text-warning-800",
-  published: "bg-success-100 text-success-800",
-  failed: "bg-danger-100 text-danger-800",
+/** @type {Record<string, string>} */
+const STATUS_TONE = {
+  queued: "warning",
+  published: "success",
+  failed: "error",
 };
 
 /** @type {Intl.DateTimeFormatOptions} */
@@ -292,13 +294,7 @@ export default function AdminSocialPostsPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
-                          <span
-                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                              STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                            }`}
-                          >
-                            {t(`social_posts.status.${row.status}`)}
-                          </span>
+                          <StatePill tone={STATUS_TONE[row.status]}>{t(`social_posts.status.${row.status}`)}</StatePill>
                           {row.status === "published" && row.post_url && (
                             <ExternalLink className="block text-xs text-primary underline" href={row.post_url} newTab>
                               {t("social_posts.view_post")}

@@ -52,6 +52,21 @@ tester.run("no-html-radio", rule("no-html-radio"), {
   invalid: [bad("<input type='radio' name='a' />")],
 });
 
+// The shapes the ten screens used before ui/StatePill.
+tester.run("no-html-status-pill", rule("no-html-status-pill"), {
+  valid: [
+    "<StatePill tone='success'>אושר</StatePill>",
+    "<span className='rounded-full px-2 text-xs bg-surface text-text'>פירות</span>",
+    "<span className='h-2 w-2 rounded-full bg-warning-500' />",
+    "<div className='rounded-md bg-danger-50 p-3 text-sm'>שגיאה</div>",
+  ],
+  invalid: [
+    bad("<span className='text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700'>נכשל</span>", "hand"),
+    bad("<span className={`text-xs px-2 rounded-full ${STATUS_COLORS[row.status]}`}>{x}</span>", "hand"),
+    bad("<span className='text-2xs px-2 rounded-md bg-green-50 text-primary'>פעיל</span>", "hand"),
+  ],
+});
+
 tester.run("no-html-heading", rule("no-html-heading"), {
   valid: ["<Heading level={2}>א</Heading>", "<h4>א</h4>"],
   invalid: [bad("<h1>א</h1>"), bad("<h2>א</h2>"), bad("<h3>א</h3>")],
@@ -170,6 +185,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/OfferCard.jsx", "design-system/no-html-heading"],
     ["components/ui/Select.jsx", "design-system/no-html-select"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
+    ["components/ui/StatePill.jsx", "design-system/no-html-status-pill"],
     ["components/ui/DataTable.jsx", "design-system/no-html-table"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);

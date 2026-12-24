@@ -16,6 +16,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -205,14 +206,12 @@ export default function AdminRecipesPage() {
   );
 }
 
-// moderation_status → badge tone. Mirrors the RecipeStatusBadge palette
-// on the producer dashboard (pending=gray, needs_revision=yellow,
-// approved=green, rejected=red).
-const STATUS_BADGE = {
-  pending: "bg-background-alt text-fg-muted",
-  needs_revision: "bg-warning-100 text-warning-800",
-  approved: "bg-green-50 text-primary",
-  rejected: "bg-danger-50 text-danger-700",
+// moderation_status → tone, as RecipeStatusBadge shows it to the business.
+const STATUS_TONE = {
+  pending: "warning",
+  needs_revision: "warning",
+  approved: "success",
+  rejected: "error",
 };
 
 function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) {
@@ -235,9 +234,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
           {recipe.published ? t("recipes.published_yes") : t("recipes.published_no")}
         </td>
         <td className="p-3" data-label={t("recipes.columns.status")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${STATUS_BADGE[status] || STATUS_BADGE.pending}`}>
-            {t(`recipes.status_labels.${status}`)}
-          </span>
+          <StatePill tone={STATUS_TONE[status]}>{t(`recipes.status_labels.${status}`)}</StatePill>
         </td>
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">

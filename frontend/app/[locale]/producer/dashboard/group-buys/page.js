@@ -28,7 +28,6 @@ import BackLink from "@/components/ui/BackLink";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
@@ -53,13 +52,14 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 
-const STATUS_CLS = {
-  open: STATUS_CLASSES.info,
-  funded: STATUS_CLASSES.success,
-  cancelled: STATUS_CLASSES.neutral,
-  fulfilled: STATUS_CLASSES.success,
+const STATUS_TONE = {
+  open: "info",
+  funded: "success",
+  cancelled: "neutral",
+  fulfilled: "success",
 };
 
 // MEH-2453: the server's floor for the fulfillment note (GroupBuyCreate,
@@ -648,7 +648,7 @@ export default function ProducerGroupBuysPage() {
   const notApproved = producerStatus !== null && producerStatus !== "approved";
 
   const statusLabel = (status) => {
-    const key = STATUS_CLS[status] ? `status.${status}` : null;
+    const key = STATUS_TONE[status] ? `status.${status}` : null;
     return key ? t(key) : status;
   };
 
@@ -668,9 +668,6 @@ export default function ProducerGroupBuysPage() {
     // MEH-3219 B13: the server serialises it naive (no Z), so parse as UTC.
     const deadlinePassed = groupBuyDeadlinePassed(gb, now);
     const actions = ownerActions(gb, deadlinePassed);
-    const cls = deadlinePassed
-      ? STATUS_CLASSES.neutral
-      : STATUS_CLS[gb.status] || STATUS_CLASSES.neutral;
     const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
     return (
       <div
@@ -691,9 +688,9 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
+          <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]} className="shrink-0">
             {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
-          </span>
+          </StatePill>
         </div>
 
         {!ended && (
