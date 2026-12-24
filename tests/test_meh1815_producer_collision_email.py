@@ -41,7 +41,7 @@ class TestProducerVariant:
         # The draft drops some fields and lives seven days (register-draft.js).
         assert "רובם שמורים לשבוע בדפדפן" in body
         # And give the exact next step, not a bare login link.
-        assert "היכנסו לחשבון מאותו דפדפן, והטופס ימתין שם" in body
+        assert "היכנסו לחשבון מאותו דפדפן והמשיכו משם" in body
         assert "/login?redirect=/register/producer" in body
         assert "כבר יש חשבון אצלנו עם סיסמה" in body
         assert "הסיסמה לא נחשפה ולא דרושה פעולה" in body
@@ -102,3 +102,24 @@ class TestConsumerVariantUnchanged:
             "noa@example.com", "נועה", "google"
         )
         assert sent["body"] == default_body
+
+
+@pytest.mark.parametrize("flow", ["producer", "consumer"])
+@pytest.mark.parametrize(
+    "name,greeting",
+    [
+        ("דנה כהן", "שלום דנה כהן,"),
+        ("J.R. Smith", "שלום J.R. Smith,"),
+        ("דנה https://example.com/x", "שלום דנה,"),
+        ("https://example.com", "שלום,"),
+        ("www.example.com", "שלום,"),
+        ("example.com", "שלום,"),
+        ("", "שלום,"),
+    ],
+)
+def test_greeting_never_carries_a_web_address(sent, flow, name, greeting):
+    auth_emails.send_duplicate_attempt_email(
+        "dana@example.com", name, "password", flow=flow
+    )
+    assert sent["body"].startswith(greeting + "\n")
+    assert "example.com" not in sent["body"].split("\n")[0]

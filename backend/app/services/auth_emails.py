@@ -13,6 +13,7 @@ which then sends nothing.
 """
 
 import logging
+import re
 from html import escape as html_escape
 
 from app.config import settings
@@ -29,13 +30,23 @@ from app.services.share_links import looks_like_share_code  # MEH-3975
 
 logger = logging.getLogger(__name__)
 
+# These mails go to an address someone typed, so the name in them is text from
+# a person who may not own the mailbox. A web address is never part of a name.
+_WEB_ADDRESS = re.compile(r"://|www\.|[a-z0-9-]\.[a-z]{2,}", re.IGNORECASE)
+
+
+def _greeting(name: str | None) -> str:
+    """«שלום דנה,», or «שלום,» when nothing in the name reads as a name."""
+    words = [w for w in (name or "").split() if not _WEB_ADDRESS.search(w)]
+    return f"שלום {' '.join(words)}," if words else "שלום,"
+
 
 def send_reset_email(
     email: str, name: str, reset_link: str, test_cause: bool = False
 ) -> None:
     subject = "מהמקור - איפוס סיסמה"
     body = (
-        f"שלום {name},\n\n"
+        f"{_greeting(name)}\n\n"
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
         f"לאיפוס הסיסמה לחצו על הקישור. הוא תקף לשעה אחת.\n"
         f"{reset_link}\n\n"
@@ -44,7 +55,7 @@ def send_reset_email(
     )
     html_body = frame(
         html_escape(heading_from_subject(subject)),
-        greeting_html(f"שלום {name or ''},")
+        greeting_html(_greeting(name))
         + """\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
         """,
@@ -93,7 +104,7 @@ def send_verify_email(
         verify_url += f"&claim={claim_code}"
     subject = "מהמקור - אימות כתובת המייל"
     body = (
-        f"שלום {name},\n\n"
+        f"{_greeting(name)}\n\n"
         f"לאימות כתובת המייל יש ללחוץ על הקישור הבא:\n\n"
         f"{verify_url}\n\n"
         f"הקישור תקף ל-24 שעות.\n\n"
@@ -102,7 +113,7 @@ def send_verify_email(
     )
     html_body = frame(
         html_escape(heading_from_subject(subject)),
-        greeting_html(f"שלום {name or ''},")
+        greeting_html(_greeting(name))
         + """\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
         """,
@@ -143,7 +154,7 @@ def send_welcome_email(
     # name, often English); greeting_html escapes it for the HTML part.
     # Guarded for an empty/whitespace name.
     first_name = ((name or "").split() or [""])[0]
-    greeting = f"שלום {first_name},"
+    greeting = _greeting(first_name)
     subject = "ברוכים הבאים למהמקור"
 
     # MEH-1401 locked this copy; Sapir re-approved it in neutral form 04/11/2026.
@@ -266,8 +277,9 @@ def send_duplicate_attempt_email(
         # licence number, and expires (DRAFT_OMITTED_FIELDS, DRAFT_MAX_AGE_MS).
         draft_line = (
             "פרטי העסק שמילאתם עוד לא נשמרו בחשבון. "
-            "רובם שמורים לשבוע בדפדפן שבו מילאתם את הטופס: "
-            "היכנסו לחשבון מאותו דפדפן, והטופס ימתין שם."
+            "רובם שמורים לשבוע בדפדפן שבו מילאתם את הטופס. "
+            "היכנסו לחשבון מאותו דפדפן והמשיכו משם; "
+            "את הטלפון, הכתובת ומספר הרישיון תמלאו שוב."
         )
         if provider == "password":
             identity = (
@@ -282,7 +294,7 @@ def send_duplicate_attempt_email(
             )
             closing = "אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה."
         body = (
-            f"שלום {name},\n\n"
+            f"{_greeting(name)}\n\n"
             f"מישהו ניסה לרשום בית עסק במהמקור עם כתובת המייל הזאת.\n"
             f"{identity}\n\n"
             f"כניסה לחשבון: {login_url}?redirect={producer_register_path}\n\n"
@@ -301,7 +313,7 @@ def send_duplicate_attempt_email(
     subject = "ניסיון רישום במהמקור: כבר יש חשבון"
     if provider == "password":
         body = (
-            f"שלום {name},\n\n"
+            f"{_greeting(name)}\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
             f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
             f"כניסה לחשבון: {login_url}\n\n"
@@ -312,7 +324,7 @@ def send_duplicate_attempt_email(
     else:
         provider_label = "Google" if provider == "google" else "Apple"
         body = (
-            f"שלום {name},\n\n"
+            f"{_greeting(name)}\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
             f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
             f"כניסה לחשבון: {login_url}\n\n"
@@ -325,7 +337,7 @@ def send_duplicate_attempt_email(
 
 def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
     body = (
-        f"שלום {name},\n\n"
+        f"{_greeting(name)}\n\n"
         f"החשבון במהמקור נמחק.\n"
         f"כל הנתונים, כולל מועדפים, מוצרים ודירוגים, נמחקו לצמיתות.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
