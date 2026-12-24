@@ -61,7 +61,8 @@ export default function OwnerAssistant({ className = "" }) {
     setChat((c) => ({ owner: userId, messages: update(c.owner === userId ? c.messages : EMPTY) }));
   }, [userId]);
   const [mounted, setMounted] = useState(false);
-  const phone = useMediaQuery("(max-width: 639px)");
+  // Asked as Tailwind asks `sm:`, so a width of 639.5 has a button too.
+  const phone = useMediaQuery("(min-width: 640px)") === false;
   const slot = mounted && phone ? document.getElementById(HEADER_SLOT) : null;
   const loadedFor = useRef(/** @type {unknown} */ (undefined));
 

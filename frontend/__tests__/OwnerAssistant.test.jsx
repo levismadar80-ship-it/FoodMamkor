@@ -74,7 +74,7 @@ describe("ownerSectionFor", () => {
 describe("where the button sits (seven names did not fit the row at 390)", () => {
   const withWidth = (phone) =>
     vi.stubGlobal("matchMedia", (query) => ({
-      matches: query === "(max-width: 639px)" ? phone : false,
+      matches: query === "(min-width: 640px)" ? !phone : false,
       media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     }));
   const renderWithHeader = () =>
