@@ -452,7 +452,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo`; Small Business plugin: `small-business:seo-ai-visibility` for showing up in Google and AI answers (MEH-4735) |
     | Email flows | `email-sequence` |
     | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (MEH-3757; these win over the generic `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
-    | Pricing, plans, upgrade prompts | `pricing-strategy`, `paywall-upgrade-cro` |
+    | Pricing, plans, upgrade prompts; charging businesses, receipts, refunds | `pricing-strategy`, `paywall-upgrade-cro`; `israeli-billing-receipts` for anything that charges |
     | Personal data, consent, terms, legal | `israeli-privacy-shield`, `israeli-ecommerce-compliance`, `hebrew-legal-research` |
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |

@@ -186,6 +186,11 @@
       "sourceType": "github",
       "computedHash": "daa30ce4c081acec72fa586133970f3f3b5d6dfdcb20ceb56860649f9ce8b5e1"
     },
+    "israeli-billing-receipts": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "9e8e5159f092b424ee418528117fc6968556fe303fcfe646a43fca57429252a0"
+    },
     "israeli-ecommerce-compliance": {
       "source": "skills-il/security-compliance",
       "sourceType": "github",

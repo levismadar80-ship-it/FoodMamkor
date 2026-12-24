@@ -294,6 +294,15 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-400. Borderline-but-cleared: skill creates a NEW capability (local security audit) but does not exfiltrate. secrets-scanner.sh uses grep -rnP on user's project; output stays local stdout. security-audit-checklist.py reads files via pathlib.Path.read_text() and reports findings; standard-library only. The 16 'exec' pattern hits were regex DETECTORS for eval(/exec( in user code (scanner finding eval, not USING eval). Suggests external tools (TruffleHog/Gitleaks/Snyk/Trivy) as user-runs, not auto-invoked. User-invoked only — output stays local by design. Re-audit required if upstream author adds network reporting in future versions."
     },
+    "israeli-billing-receipts": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-24",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (MEH-3180). Prose only: a checklist for changes that touch money (receipts, fees, refunds). No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "israeli-ecommerce-compliance": {
       "source": "skills-il/security-compliance",
       "author_verified": false,
