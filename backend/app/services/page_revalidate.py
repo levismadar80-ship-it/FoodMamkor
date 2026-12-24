@@ -85,7 +85,7 @@ def _secret() -> str:
     return os.getenv("REVALIDATE_SECRET", "").strip()
 
 
-def _headers(secret: str) -> dict[str, str]:
+def _refresh_headers(secret: str) -> dict[str, str]:
     """The refresh secret, and on staging the way past the host's login wall.
 
     Vercel answers 401 there before our route runs, so without its header no
@@ -212,7 +212,7 @@ def send_now() -> bool:
         resp = httpx.post(
             url,
             json={"tags": list(TAGS)},
-            headers=_headers(secret),
+            headers=_refresh_headers(secret),
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as exc:
