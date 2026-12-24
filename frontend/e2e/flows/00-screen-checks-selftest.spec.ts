@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -242,14 +242,14 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   });
 
   test("one button per card of a list is the list, not a duplicate", async ({ page }) => {
-    const card = `<li><h3>מאפייה</h3><button type="button">להזמנה</button></li>`;
+    const card = `<li><h3>מאפייה</h3><button type="button" style="width:100%">להזמנה</button></li>`;
     await load(page, doc(`${CLEAN}<ul>${card.replace("מאפייה", "חלב")}${card}${card.replace("מאפייה", "דבש")}</ul>`));
     const r = await screenChecks(page, "list-buttons");
     expect(r.problems).toEqual([]);
   });
 
   test("a label on four controls is a list (cards as plain divs), not a duplicate", async ({ page }) => {
-    const card = (n: string) => `<div><h3>${n}</h3><button type="button">הוסיפו למועדפים</button></div>`;
+    const card = (n: string) => `<div><h3>${n}</h3><button type="button" style="width:100%">הוסיפו למועדפים</button></div>`;
     await load(page, doc(`${CLEAN}${["חלב", "דבש", "לחם", "ביצים"].map(card).join("")}`));
     const r = await screenChecks(page, "four-cards");
     expect(r.problems).toEqual([]);
@@ -454,6 +454,38 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const good = await screenChecks(page, "number-row-on");
     expect(good.numberRows.metrics.numbers).toBe(2);
     expect(good.problems).toEqual([]);
+  });
+
+  // The search cards of 24/12: «הוספה» alone under a price line with room for it.
+  const cards = (priceRow: (i: number) => string) => `<div style="display:grid;gap:16px">${[1, 2]
+    .map((i) => `<article class="card" style="padding:12px;border:1px solid #ccc"><p style="margin:0">מוצר ${i}</p>${priceRow(i)}</article>`)
+    .join("")}</div>`;
+  const add = (i: number, width: string) => `<button aria-label="הוספה מוצר ${i}" style="width:${width};height:44px">הוספה</button>`;
+
+  test("a small button alone on a row of every card is flagged; beside the price, wide, or in one card it is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
+    const bad = await loneButtonChecks(page);
+    expect(bad.metrics).toEqual({ measured: true, controls: 2 });
+    expect(bad.out).toHaveLength(1);
+    expect(bad.out[0].detail).toContain("in 2 cards");
+    expect((await screenChecks(page, "lone-button")).problems.join("\n")).toContain("Small button alone on a row in every card");
+
+    const clean = [
+      cards((i) => `<div style="display:flex;justify-content:space-between;align-items:center"><span>₪ 2${i}</span>${add(i, "65px")}</div>`),
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "100%")}`),
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${i === 1 ? add(i, "65px") : ""}`),
+    ];
+    for (const html of clean) {
+      await load(page, doc(html));
+      const good = await loneButtonChecks(page);
+      expect(good.metrics.controls, html).toBeGreaterThan(0);
+      expect(good.out, html).toEqual([]);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
+    expect((await loneButtonChecks(page)).metrics.measured).toBe(false);
   });
 
   test("a first screen with no control at all is flagged", async ({ page }) => {
