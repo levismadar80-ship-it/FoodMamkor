@@ -80,7 +80,7 @@ const deferred = () => {
 
 const sendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("send_cta")}$`) });
 const resendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("resend_cta")}$`) });
-const sendBtnAny = () => screen.getAllByRole("button")[0];
+const sendBtnAny = () => screen.getByTestId("phone-verify-send");
 const codeInput = () => screen.getByLabelText(T("code_label"));
 const confirmBtn = () => screen.getByRole("button", { name: T("confirm_cta") });
 
@@ -507,7 +507,7 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
   it("a business card with a phone shows that number and a link to change it", () => {
     render(<PhoneVerifyCard phone="055-9937900" />);
     expect(screen.getByTestId("phone-verify-number").textContent).toContain(T("sends_to"));
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
     const change = screen.getByTestId("phone-verify-change");
     expect(change.getAttribute("href")).toBe("/producer/dashboard/edit#contact-channels");
     expect(change.textContent).toBe(T("change_number"));
@@ -516,12 +516,12 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
   it("the number stays on the card after the code is sent", async () => {
     render(<PhoneVerifyCard phone="055-9937900" />);
     await click(sendBtn());
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
   });
 
   it.each(["reverify", "inline"])("the %s variant shows the number too", (variant) => {
     render(<PhoneVerifyCard variant={variant} phone="055-9937900" />);
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
   });
 
   it("no phone → no number line", () => {

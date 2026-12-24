@@ -11,7 +11,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
-import Pressable from "@/components/ui/Pressable";
+import { localMobile } from "@/lib/phone";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -202,6 +202,21 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
         ? t("resend_cta")
         : t("send_cta");
 
+  // One solid button at a time: «שלחו קוד אימות» before a code went out,
+  // «אמתו» after it, with the resend as a quiet text button under the box.
+  const sendButton = (
+    <Button
+      data-testid="phone-verify-send"
+      onClick={handleSend}
+      disabled={sending || cooldown > 0}
+      variant={codeSent ? "text" : "primary"}
+      size={codeSent ? "sm" : "md"}
+      className={codeSent ? "mt-2 !px-0" : "w-full sm:w-auto"}
+    >
+      {sendLabel}
+    </Button>
+  );
+
   return (
     <div
       data-testid={reverify ? "phone-reverify-card" : userFlow ? "user-phone-verify-card" : undefined}
@@ -226,26 +241,17 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
 
       {phone && !userFlow && (
         <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
-          {t("sends_to")} <bdi dir="ltr">{phone}</bdi>{" · "}
+          {t("sends_to")} <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+          <br />
           <Link
             href={CHANGE_NUMBER_HREF}
             data-testid="phone-verify-change"
-            className="tap-area"
+            className="tap-area inline-block mt-1"
           >
             {t("change_number")}
           </Link>
         </p>
       )}
-
-      {/* MEH-1103: send + confirm gain min-h-touch (WCAG 2.5.5). */}
-      <Pressable
-        type="button"
-        onClick={handleSend}
-        disabled={sending || cooldown > 0}
-        className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
-      >
-        {sendLabel}
-      </Pressable>
 
       {codeSent && (
         <div className="mt-4">
@@ -279,6 +285,9 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
           </div>
         </div>
       )}
+
+      {/* One node in one slot, so a keyboard user keeps her place after sending. */}
+      {sendButton}
 
       {error && (
         <InlineMessage size="xs" className="font-medium mt-3">
