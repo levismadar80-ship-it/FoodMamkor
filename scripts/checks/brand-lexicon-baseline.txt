@@ -130,12 +130,6 @@ frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 שלך
-frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך

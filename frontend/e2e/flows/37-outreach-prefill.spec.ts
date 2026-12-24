@@ -313,7 +313,7 @@ test.describe("MEH-2238 — admin outreach list", () => {
     const lead = await createLead({ ...LEAD });
     const token = await mintToken(lead.id);
 
-    // The URL the «קישור הרשמה» button builds — admin/outreach/page.jsx:103.
+    // The URL the «קישור הרשמה» button builds — admin/outreach/page.jsx, handleMintToken.
     // Read from the app's own construction; deliberately NOT re-derived from
     // the backend route, which lives under a different prefix entirely.
     const prefillUrl = `${baseURL}/register/producer?prefill=${token}`;
