@@ -678,6 +678,8 @@
       "event_not_found": "Event not found",
       "experience_not_found": "Experience not found",
       "kashrut_badge_code_invalid": "Invalid badge code",
+      "kashrut_needs_rabbinate": "Approve the Rabbinate badge first, from a valid Rabbinate certificate. Without it the business may not be shown as kosher.",
+      "kashrut_revoke_others_first": "Revoke the business's other kashrut badges first. They cannot stay without a Rabbinate certificate.",
       "kashrut_only_approved_badge_revocable": "Only an approved badge can be revoked",
       "kashrut_organizer_no_badge": "Market and event organizers don't get a kashrut badge",
       "kashrut_request_already_handled": "The request has already been handled",
@@ -4389,6 +4391,7 @@
         "kashrut": {
           "q": "How do I approve a kashrut, organic or olive oil badge?",
           "steps": [
+            "Approve a kashrut badge only when there is a certificate from the Rabbinate. A badatz certificate alone is not enough.",
             "“View certificate” and check it is valid and belongs to this business.",
             "“Approve” and enter the expiry printed on the certificate. After that date the badge drops off by itself.",
             "An oil lab test with no expiry date? Pick the coming October 31.",

@@ -5,12 +5,15 @@ Purpose:  Turn a kashrut badge on for a business, with the expiry printed on
           of an owner's request and by the admin attaching a certificate
           herself.
 Touches:  producers (kashrut_badges, kashrut_expires_at, kashrut_verified_at).
+          Says also whether the rabbinate certificate the other badges
+          stand on is there (needs_rabbinate).
 Does NOT: commit, create the request row, or notify the owner — the routes in
           backend/app/routers/admin_kashrut.py do that.
 Related:  backend/app/routers/admin_kashrut.py (approve, grant) ·
           backend/app/services/kashrut_cert_proxy.py (which cert is shown).
 History:  MEH-2518 (printed expiry, earlier date wins — written in the router);
-          MEH-3081 (moved here verbatim so the admin grant shares it).
+          MEH-3081 (moved here verbatim so the admin grant shares it);
+          MEH-4467 (needs_rabbinate).
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from datetime import date, datetime, time, timezone
 from typing import cast
 
 from app.models import Producer
+from app.services.trust_tier import RABBINATE_CODE, VALID_BADGE_CODES
 from app.utils.clock import ISRAEL_TZ
 
 
@@ -29,6 +33,23 @@ def certificate_expiry(expires_on: date) -> datetime:
     return end_of_day.astimezone(timezone.utc)
 
 
+def _is_live(producer: Producer, now: datetime) -> bool:
+    expiry = cast("datetime | None", producer.kashrut_expires_at)
+    return expiry is None or expiry >= now
+
+
+def needs_rabbinate(producer: Producer, badge_code: str, now: datetime) -> bool:
+    """True when this badge may not be turned on yet: the Kashrut (Prohibition
+    of Deceit) Law 1983 lets a business call its food kosher only with a
+    certificate from the local rabbinate, so a badatz, mehadrin or any other
+    kashrut badge comes only on top of a live «rabanut» (MEH-4467). A
+    certificate badge (organic, olive oil) is not about kashrut."""
+    if badge_code == RABBINATE_CODE or badge_code not in VALID_BADGE_CODES:
+        return False
+    badges = cast("list[str] | None", producer.kashrut_badges) or []
+    return RABBINATE_CODE not in badges or not _is_live(producer, now)
+
+
 def apply_badge(
     producer: Producer, badge_code: str, expires_on: date, now: datetime
 ) -> None:
@@ -37,8 +58,9 @@ def apply_badge(
     # The legacy model declares Column[...] attributes; read them as values.
     current_expiry = cast("datetime | None", producer.kashrut_expires_at)
     badges = list(cast("list[str] | None", producer.kashrut_badges) or [])
-    live = current_expiry is None or current_expiry >= now
-    other_live_badges = live and any(code != badge_code for code in badges)
+    other_live_badges = _is_live(producer, now) and any(
+        code != badge_code for code in badges
+    )
 
     if badge_code not in badges:
         badges.append(badge_code)

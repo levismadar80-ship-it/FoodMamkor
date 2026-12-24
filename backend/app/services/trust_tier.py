@@ -5,9 +5,13 @@
 # MEH-4159: "organic-kosher" removed the same way. Organic is a certificate of
 # its own (organic-certified below), and kashrut is stated by its own level; no
 # public business held it on prod (22/12/2026).
+# MEH-4467: the certificate every other kashrut badge stands on
+# (kashrut_grant.needs_rabbinate).
+RABBINATE_CODE = "rabanut"
+
 VALID_BADGE_CODES = frozenset(
     {
-        "rabanut",
+        RABBINATE_CODE,
         "badatz",
         "chalak",
         "mehadrin",

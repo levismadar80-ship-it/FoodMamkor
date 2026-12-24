@@ -281,7 +281,8 @@ def test_admin_approve_kashrut(client, db):
     # Create a pending request directly
     req = KashrutBadgeRequest(
         producer_id=producer.id,
-        badge_code="chalak",
+        badge_code="rabanut",
+        cert_url="https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
     )
     db.add(req)
     db.commit()
@@ -294,7 +295,7 @@ def test_admin_approve_kashrut(client, db):
     )
     assert r.status_code == 200
     db.refresh(producer)
-    assert "chalak" in (producer.kashrut_badges or [])
+    assert "rabanut" in (producer.kashrut_badges or [])
     assert producer.kashrut_verified_at is not None
     assert producer.kashrut_expires_at is not None
 

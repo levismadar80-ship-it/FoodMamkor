@@ -1,7 +1,7 @@
 """MEH-51: Admin endpoints for kashrut badge review + ambassador toggle."""
 
 from typing import Any
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -37,8 +37,12 @@ from app.services.content_notifications import (
 )
 from app.services.image_ownership import assert_own_new_images
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
-from app.services.kashrut_grant import apply_badge
-from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
+from app.services.kashrut_grant import apply_badge, needs_rabbinate
+from app.services.trust_tier import (
+    CERT_BADGE_CODES,
+    RABBINATE_CODE,
+    REQUESTABLE_BADGE_CODES,
+)
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
@@ -132,6 +136,17 @@ def read_kashrut_cert(
     return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
+def _require_rabbinate(producer: Producer, badge_code: str, now: datetime) -> None:
+    if needs_rabbinate(producer, badge_code, now):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_needs_rabbinate",
+                "קודם מאשרים תג «רבנות» לפי תעודה בתוקף מהרבנות. בלעדיה אסור להציג את בית העסק ככשר.",
+            ),
+        )
+
+
 @router.post("/kashrut/{request_id}/approve", response_model=None)
 @limiter.limit("60/minute")
 def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2602 added the owner mail
@@ -175,8 +190,9 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         )
     now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
-    if is_cert and not req.cert_url:
-        # Terms §5: the badge says a document was checked.
+    if not req.cert_url:
+        # Terms §5: the badge says a document was checked. MEH-4467: a kashrut
+        # badge too, the page says «הציג תעודת כשרות».
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
@@ -189,6 +205,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         # row and never touches the business's kashrut fields.
         req.expires_on = body.expires_on  # type: ignore[assignment]
     else:
+        _require_rabbinate(producer, str(req.badge_code), now)
         # MEH-3081: shared with grant
         apply_badge(producer, str(req.badge_code), body.expires_on, now)
 
@@ -258,7 +275,9 @@ def grant_kashrut_badge(
     assert_own_new_images(user, body.cert_url)
     is_cert = body.badge_code in CERT_BADGE_CODES
     if not is_cert:  # MEH-4159: a certificate badge keeps its own expiry
-        apply_badge(producer, body.badge_code, body.expires_on, utc_now())
+        now = utc_now()
+        _require_rabbinate(producer, body.badge_code, now)
+        apply_badge(producer, body.badge_code, body.expires_on, now)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
@@ -359,6 +378,19 @@ def revoke_kashrut_badge(
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     if not producer:
         raise business_not_found()
+
+    if req.badge_code == RABBINATE_CODE and any(
+        code != RABBINATE_CODE
+        for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
+    ):
+        # MEH-4467: the others stand on it, so they come down first.
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_revoke_others_first",
+                "קודם מבטלים את שאר תגי הכשרות של בית העסק. בלי תעודה מהרבנות הם לא יכולים להישאר.",
+            ),
+        )
 
     for sibling in (
         db.query(KashrutBadgeRequest)

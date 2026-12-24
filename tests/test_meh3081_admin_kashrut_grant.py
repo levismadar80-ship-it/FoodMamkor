@@ -14,9 +14,12 @@ from datetime import timedelta
 
 import uuid
 
+import pytest
+
 from app.models.models import KashrutBadgeRequest
 from app.services.kashrut_grant import certificate_expiry
-from app.utils.clock import israel_today
+from app.services.trust_tier import RABBINATE_CODE, VALID_BADGE_CODES
+from app.utils.clock import israel_today, utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
 CERT = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/kashrut/u/x/cert.jpg"
@@ -159,7 +162,7 @@ def test_admin_cannot_grant_the_removed_farm_dairy_code(client, db):
     db.refresh(producer)
     assert "artisan-dairy" not in (producer.kashrut_badges or [])
     # control: a real code still goes through, so the 400 is about the code
-    assert _grant(client, admin, producer, code="mehadrin").status_code == 201
+    assert _grant(client, admin, producer, code="rabanut").status_code == 201
 
 
 def test_owner_cannot_request_the_removed_farm_dairy_code(client, db):
@@ -181,3 +184,94 @@ def test_owner_cannot_request_the_removed_farm_dairy_code(client, db):
     assert ask("artisan-dairy").status_code == 400
     # control: a real code is accepted, so the 400 is about the code
     assert ask("mehadrin").status_code == 201
+
+
+# --- MEH-4467: no kashrut badge without the rabbinate's certificate ---------
+
+OTHER_CODES = sorted(VALID_BADGE_CODES - {RABBINATE_CODE})
+
+
+@pytest.mark.parametrize("code", OTHER_CODES)
+def test_grant_needs_the_rabbinate_first(client, db, code):
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    r = _grant(client, admin, producer, code=code)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "kashrut_needs_rabbinate"
+    db.refresh(producer)
+    assert not producer.kashrut_badges
+    assert db.query(KashrutBadgeRequest).filter_by(producer_id=producer.id).count() == 0
+    # control: after the rabbinate badge the same grant goes through
+    assert _grant(client, admin, producer, code="rabanut").status_code == 201
+    assert _grant(client, admin, producer, code=code).status_code == 201
+
+
+def test_an_expired_rabbinate_badge_does_not_carry_another(client, db):
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    assert _grant(client, admin, producer, code="rabanut").status_code == 201
+    db.refresh(producer)
+    producer.kashrut_expires_at = utc_now() - timedelta(days=1)
+    db.commit()
+    assert _grant(client, admin, producer, code="badatz").status_code == 409
+
+
+def _pending(db, producer, code, cert_url=CERT):
+    req = KashrutBadgeRequest(
+        producer_id=producer.id, badge_code=code, cert_url=cert_url
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return req
+
+
+def _approve(client, admin, req):
+    return client.post(
+        f"/admin/kashrut/{req.id}/approve",
+        json={"expires_on": (israel_today() + timedelta(days=60)).isoformat()},
+        headers=auth_header(admin),
+    )
+
+
+def test_approve_needs_the_rabbinate_and_the_request_stays_pending(client, db):
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    req = _pending(db, producer, "badatz")
+    r = _approve(client, admin, req)
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "kashrut_needs_rabbinate"
+    db.refresh(req)
+    assert req.status == "pending"
+    assert _approve(client, admin, _pending(db, producer, "rabanut")).status_code == 200
+    assert _approve(client, admin, req).status_code == 200
+
+
+def test_approve_needs_a_photo_of_the_certificate(client, db):
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    r = _approve(client, admin, _pending(db, producer, "rabanut", cert_url=None))
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
+
+
+def test_the_rabbinate_badge_comes_down_last(client, db):
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    ids = {
+        code: _grant(client, admin, producer, code=code).json()["id"]
+        for code in ("rabanut", "badatz")
+    }
+
+    def revoke(code):
+        return client.post(
+            f"/admin/kashrut/{ids[code]}/revoke", json={}, headers=auth_header(admin)
+        )
+
+    r = revoke("rabanut")
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "kashrut_revoke_others_first"
+    db.refresh(producer)
+    assert producer.kashrut_badges == ["rabanut", "badatz"]
+    assert revoke("badatz").status_code == 200
+    assert revoke("rabanut").status_code == 200

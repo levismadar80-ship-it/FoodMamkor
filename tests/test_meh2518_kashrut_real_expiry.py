@@ -21,12 +21,15 @@ from app.utils.clock import israel_today, utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
 IL = ZoneInfo("Asia/Jerusalem")
+CERT = "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg"
 
 
 def _setup(db, *, code="rabanut"):
     producer = make_producer(db, name="מאפיית בדיקה")
     admin = make_user(db, role="admin")
-    req = KashrutBadgeRequest(producer_id=producer.id, badge_code=code)
+    req = KashrutBadgeRequest(
+        producer_id=producer.id, badge_code=code, cert_url=CERT
+    )
     db.add(req)
     db.commit()
     db.refresh(req)
@@ -34,7 +37,9 @@ def _setup(db, *, code="rabanut"):
 
 
 def _new_request(db, producer, code):
-    req = KashrutBadgeRequest(producer_id=producer.id, badge_code=code)
+    req = KashrutBadgeRequest(
+        producer_id=producer.id, badge_code=code, cert_url=CERT
+    )
     db.add(req)
     db.commit()
     db.refresh(req)
@@ -129,7 +134,7 @@ def test_lapsed_business_takes_the_new_date(client, db):
     db.refresh(producer)
     producer.kashrut_expires_at = utc_now() - timedelta(days=1)
     db.commit()
-    second = _new_request(db, producer, "badatz")
+    second = _new_request(db, producer, "rabanut")
     assert _approve(client, admin, second, 150).status_code == 200
     db.refresh(producer)
     assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
@@ -169,11 +174,11 @@ def test_revoke_one_of_two_keeps_the_other(client, db):
     second = _new_request(db, producer, "badatz")
     assert _approve(client, admin, second, 120).status_code == 200
     r = client.post(
-        f"/admin/kashrut/{first.id}/revoke", json={}, headers=auth_header(admin)
+        f"/admin/kashrut/{second.id}/revoke", json={}, headers=auth_header(admin)
     )
     assert r.status_code == 200
     db.refresh(producer)
-    assert producer.kashrut_badges == ["badatz"]
+    assert producer.kashrut_badges == ["rabanut"]
     assert producer.kashrut_expires_at is not None
 
 
