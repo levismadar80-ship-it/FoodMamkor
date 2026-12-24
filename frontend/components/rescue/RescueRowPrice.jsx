@@ -9,7 +9,7 @@ import { shekels, worthAgorot } from "@/lib/rescue";
 /**
  * Module:   RescueRowPrice
  * Purpose:  The price of one rescue offer in a list row, against what it is
- *           worth. A bag says it in words («שווי 45 ₪, משלמים 15 ₪»): its worth
+ *           worth. A bag says it in words («שווי…, משלמים…»): its worth
  *           is the business's estimate, and a struck number says «this was the
  *           price», which no bag ever had (MEH-4467). A single item has a real
  *           regular price, so there it is struck.
