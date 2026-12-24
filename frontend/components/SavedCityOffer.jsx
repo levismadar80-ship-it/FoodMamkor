@@ -49,7 +49,7 @@ export function savedCityOffer(savedCity, chosen) {
  * `maxWidth` caps the offered name where a long one would push out what stands
  * beside it. `twoLines` lets a chosen long city wrap to a second line, as the
  * search bar does, instead of being cut.
- * @param {{ place: string, offered: string | null, pending: boolean, maxWidth?: string, twoLines?: boolean }} props
+ * @param {{ place: import("react").ReactNode, offered: string | null, pending: boolean, maxWidth?: string, twoLines?: boolean }} props
  */
 export default function SavedCityPlace({ place, offered, pending, maxWidth = "max-w-full", twoLines = false }) {
   const nameClass = `inline-block truncate align-bottom ${maxWidth}`;
