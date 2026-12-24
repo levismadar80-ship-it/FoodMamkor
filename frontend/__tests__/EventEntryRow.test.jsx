@@ -195,7 +195,7 @@ describe("EventEntryRow", () => {
     for (const [part, classes] of Object.entries(FILL)) {
       for (const cls of classes) expect(parts[part].classList.contains(cls), `${part} lacks ${cls}`).toBe(false);
     }
-    expect(parts.wrapper.className).toBe("relative");
+    expect(parts.wrapper.className).toBe("relative [container:event-row/inline-size]");
     expect(parts.title.className).toBe("font-headline-md text-lg md:text-2xl font-bold text-text leading-snug");
     expect(container.querySelector("[data-testid='event-row-footer']")).toBeNull();
     expect(container.querySelector("[data-testid='event-row-compact']")).toBeNull();

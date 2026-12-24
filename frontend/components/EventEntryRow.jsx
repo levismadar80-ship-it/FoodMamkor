@@ -179,7 +179,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
@@ -270,7 +270,8 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           aria-hidden="true"
           data-testid="event-row-image"
           data-kind={!picture ? "category" : ownPicture ? "event" : "owner"}
-          className={`relative overflow-hidden my-4 md:my-5 me-4 w-20 h-20 md:w-28 md:h-28 rounded-md bg-cover bg-center grid place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
+          // Decorative, so it gives its room to the words when the text is enlarged.
+          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 w-20 h-20 md:w-28 md:h-28 rounded-md bg-cover bg-center grid place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
           style={thumbBg}
         >
           {pictureFace}

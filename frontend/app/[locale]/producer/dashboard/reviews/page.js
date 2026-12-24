@@ -70,9 +70,9 @@ function OwnerReviewRow({ review, onSaved }) {
       data-answered={review.reply ? "true" : "false"}
       className={`bg-surface border rounded-lg p-4 ${review.reply ? "border-border" : "border-primary"}`}
     >
-      <div className="flex items-start gap-3 mb-2">
+      <div className="flex flex-wrap items-start gap-3 mb-2">
         <ReviewInitial seedKey={review.id} letter={avatarInitial(name, "")} />
-        <div className="min-w-0">
+        <div className="flex-1 min-w-24">
           <p className="font-semibold text-text leading-snug">
             {name}
             {date && (

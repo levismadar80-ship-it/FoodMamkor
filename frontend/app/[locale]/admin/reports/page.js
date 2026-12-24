@@ -100,7 +100,7 @@ export default function AdminReportsPage() {
                     r.auto_flagged ? "border-danger-200" : "border-border"
                   }`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{r.producer_name}</h3>
@@ -114,7 +114,7 @@ export default function AdminReportsPage() {
                         {t("reports.report_count", { count: r.report_count })}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {r.producer_status && r.producer_status !== "approved" ? (
                         <span className="text-xs text-fg-muted self-center" data-testid="report-page-hidden">
                           {t("reports.page_hidden")}

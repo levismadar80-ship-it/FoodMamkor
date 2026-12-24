@@ -81,7 +81,7 @@ export default function AdminHome() {
           pendingCount > 0 ? "border-warning-300" : "border-border"
         }`}
       >
-        <div className="flex items-center justify-between mb-3 gap-3">
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-x-3 gap-y-1">
           <h2 className="font-semibold flex items-center gap-2">
             <HourglassSimple
               size={20}

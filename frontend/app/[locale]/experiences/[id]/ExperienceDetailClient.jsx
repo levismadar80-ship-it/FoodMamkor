@@ -493,7 +493,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   />
                 )}
                 {/* MEH-2549: share + add-to-calendar, as on the event page. */}
-                <div className="flex gap-3" data-testid="experience-actions">
+                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
                     subject="experience"

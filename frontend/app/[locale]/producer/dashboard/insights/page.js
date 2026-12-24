@@ -234,7 +234,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         role="group"
         aria-label={tp("label")}
         data-testid="insights-period"
-        className="inline-flex gap-1 rounded-full bg-background-alt p-1"
+        className="inline-flex flex-wrap gap-1 rounded-3xl bg-background-alt p-1"
       >
         {PERIODS.map((p) => (
           <Pressable

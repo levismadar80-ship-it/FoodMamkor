@@ -1,0 +1,144 @@
+import { test, expect, type Page } from "./_cloudinary-stub";
+import { SCANNED, type ScanEntry } from "../axe-routes";
+import {
+  GUEST_PAGES,
+  SIGNED_IN_ROLES,
+  keepRefreshedSession,
+  notProvisioned,
+  resolvePath,
+  sessionOf,
+} from "./_every-page";
+import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
+
+/**
+ * Spec:  94-every-page-big-text (MEH-4467)
+ *
+ * Every page of ../axe-routes.ts, as the role that uses it, on a 375px phone
+ * with 200% text (WCAG 1.4.4): the page does not scroll sideways and no
+ * control sits past either side of the screen. A new page is opened unasked,
+ * because AxeRouteCoverage.test.js refuses a page that is not in that list.
+ *
+ * 24/12/2026: the six pages of spec 44 were the only ones measured, and 20
+ * others had a control or a line past the edge: every owner dashboard page
+ * («עוזרת»), the row tools of events and workshops, the owner's «ביטול» on a
+ * new event, seven admin pages.
+ *
+ * Limits: each page as it opens, so a dialog, a closed row or a second tab is
+ * not measured. Text that is cut inside its own box is not seen
+ * (78-cut-labels-phone.spec.ts reads that, at the normal size). CSS reflow
+ * only: the size is set after load, as in spec 44.
+ */
+
+const WIDTH = 375;
+const SETTLE_MS = 8_000;
+
+/** The loaded page, not its skeleton, and not an error page. */
+async function open(page: Page, entry: ScanEntry): Promise<void> {
+  const target = await resolvePath(page, entry);
+  const res = await page.goto(target);
+  expect(res?.status(), `${target} answers 200`).toBe(200);
+  await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0);
+}
+
+async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
+  await open(page, entry);
+  let last: TextScaleReading | null = null;
+  await expect(async () => {
+    // Written again on every attempt: a re-render of <html> can drop it (spec 44, MEH-3436).
+    await scaleText(page, "200%");
+    const first = await readTextScale(page);
+    await scaleText(page, "200%");
+    last = await readTextScale(page);
+    expect(last.rootPx, "control: the text is twice its size").toBe(32);
+    expect(last.controls, "control: the page has controls to measure").toBeGreaterThan(3);
+    expect(last.offscreen, `controls past the edge of a ${WIDTH}px screen`).toEqual([]);
+    expect(last.squeezed, "text squeezed to a few letters a line").toEqual([]);
+    expect(last.overlapping, "two controls drawn over each other").toEqual([]);
+    expect(last.overflowX, `the page scrolls sideways; past the edge: ${JSON.stringify(last.wide, null, 1)}`).toBeLessThanOrEqual(0);
+    expect(first, "the layout stands still").toEqual(last);
+  }).toPass({ timeout: SETTLE_MS });
+}
+
+test.use({ viewport: { width: WIDTH, height: 812 }, loadGuard: "errors" }); // the text grows on a loaded page, so every page shifts by design (spec 44)
+
+test.beforeEach(({ page: _page }, info) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project, which the product cannot move
+  test.skip(!info.project.use.isMobile, "a phone check; the width is set here, so desktop would repeat it");
+});
+
+test.describe("control: the reader sees what does not fit", () => {
+  const html = (row: string) =>
+    `<html dir="rtl"><meta name="viewport" content="width=device-width"><body style="margin:0"><main>${row}</main></body></html>`;
+  const buttons = (style: string) =>
+    `<div style="display:flex;gap:8px;${style}">${["שמירה", "ביטול", "תצוגה מקדימה", "שכפול"].map((w) => `<button style="flex-shrink:0;font-size:1rem;padding:0 1.5rem">${w}</button>`).join("")}</div>`;
+
+  test("a row that cannot wrap is found, in the page's width and by name", async ({ page }) => {
+    await page.setContent(html(buttons("")));
+    await scaleText(page, "200%");
+    const r = await readTextScale(page);
+    expect(r.overflowX).toBeGreaterThan(50);
+    expect(r.offscreen.join()).toContain("שכפול");
+    expect(r.wide.length).toBeGreaterThan(0);
+  });
+
+  test("a row clipped to 1px for screen readers is not counted", async ({ page }) => {
+    await page.setContent(html(`<div style="position:absolute;width:1px;height:1px;overflow:hidden">${buttons("")}</div>`));
+    await scaleText(page, "200%");
+    expect(await readTextScale(page)).toMatchObject({ controls: 0, offscreen: [] });
+  });
+
+  test("the same row that wraps, or that scrolls sideways, is clean", async ({ page }) => {
+    for (const style of ["flex-wrap:wrap", "overflow-x:auto"]) {
+      await page.setContent(html(buttons(style)));
+      await scaleText(page, "200%");
+      expect(await readTextScale(page), style).toMatchObject({ controls: 4, overflowX: 0, offscreen: [], wide: [] });
+    }
+  });
+
+  test("text squeezed to a letter a line is found; a long word in a narrow card is not", async ({ page }) => {
+    const row = (width: string) => `<div style="display:flex"><p style="width:${width};overflow-wrap:anywhere;margin:0">מאפיית המחמצת</p></div>`;
+    await page.setContent(html(row("1px")));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).squeezed.join()).toContain("מאפיית");
+    await page.setContent(html(row("3em")));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).squeezed).toEqual([]);
+  });
+
+  test("two controls drawn over each other are found; links that wrap in a sentence are not", async ({ page }) => {
+    const tabs = ["סקירה", "הזמנות"].map((w) => `<a href="#" style="width:20px;white-space:nowrap">${w}</a>`).join("");
+    await page.setContent(html(`<div style="display:flex">${tabs}</div>`));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).overlapping).toHaveLength(1);
+    await page.setContent(html(`<p style="width:200px">בלחיצה מאשרים את <a href="#">תנאי השימוש באתר</a> ואת <a href="#">מדיניות הפרטיות המלאה</a></p>`));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).overlapping).toEqual([]);
+  });
+});
+
+test.describe("200% text on every public page", () => {
+  for (const entry of GUEST_PAGES) {
+    test(entry.route, async ({ page }) => {
+      await expectFits(page, entry);
+    });
+  }
+});
+
+for (const role of SIGNED_IN_ROLES) {
+  test.describe(`200% text on every page, signed in as ${role}`, () => {
+    const reason = notProvisioned(role);
+    // eslint-disable-next-line playwright/no-skipped-test -- gates on the login fixture and its password, not on the product (specs 12 and 25)
+    test.skip(reason !== null, reason ?? "");
+    test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
+
+    for (const entry of SCANNED[role]) {
+      test(entry.route, async ({ page }) => {
+        await expectFits(page, entry);
+        // A lost session lands on /login, whose controls would all fit.
+        expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);
+        await keepRefreshedSession(page, role);
+      });
+    }
+  });
+}
