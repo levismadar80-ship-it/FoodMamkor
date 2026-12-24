@@ -269,7 +269,7 @@ def send_registrant_cancelled(
     host = _one_line(m.host_name)
     subject = f'"{title}" בוטל'
     lines = [
-        f'{host} ביטל את "{title}"{_on(m.date_text, "שתוכנן ל-")}, ולכן ההרשמה שלכם '
+        f'{host} ביטלו את "{title}"{_on(m.date_text, "שתוכנן ל-")}, ולכן ההרשמה שלכם '
         "בוטלה. אין צורך להגיע.",
         f"לשאלות אפשר לפנות ישירות ל{host}.",
     ]
@@ -292,7 +292,7 @@ def send_registrant_moved(
     when = m.date_text + (f", {m.time_text}" if m.time_text else "")
     rows = [("מתי", when), ("איפה", m.place)]
     rows = [(k, v) for k, v in rows if v]
-    intro = f'{host} שינה את המועד של "{title}".'
+    intro = f'{host} שינו את המועד של "{title}".'
     outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
         f"{subject}\n\n{intro}\n"
@@ -323,7 +323,7 @@ def send_registrant_course_changed(
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     subject = f'המפגשים של "{title}" השתנו'
-    intro = f'{host} עדכן את המפגשים של "{title}". אלה המפגשים עכשיו:'
+    intro = f'{host} עדכנו את המפגשים של "{title}". אלה המפגשים עכשיו:'
     rows = [f"מפגש {i}: {when}" for i, when in enumerate(meetings, 1)]
     if m.place:
         rows.append(f"איפה: {m.place}")
