@@ -59,6 +59,8 @@ const show = (over) =>
     </NextIntlClientProvider>,
   );
 const T = he.order_status;
+const confirm = () => act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+const stash = () => sessionStorage.getItem("meh_order_again");
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -122,7 +124,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledWith(REF);
     expect(push).toHaveBeenCalledWith(`/producer/${SHOP}`);
@@ -136,7 +138,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(cancelled);
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(onChange).toHaveBeenCalledWith(cancelled);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
@@ -150,7 +152,7 @@ describe("the dialog", () => {
     try {
       show({});
       fireEvent.click(screen.getByTestId("order-change"));
-      await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+      await confirm();
       expect(cancel).not.toHaveBeenCalled();
       expect(push).not.toHaveBeenCalled();
       expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.change_no_storage);
@@ -163,11 +165,11 @@ describe("the dialog", () => {
     cancel.mockRejectedValue({ response: { data: { detail: "כבר אי אפשר לבטל" } } });
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(screen.getByTestId("order-change-dialog").textContent).toContain("כבר אי אפשר לבטל");
     expect(push).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem("meh_order_again")).toBeNull();
+    expect(stash()).toBeNull();
   });
 
   it("many lines, one deleted: every line is handed over, the deleted one by name only", async () => {
@@ -175,7 +177,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
     show({ items: [breadLine, goneLine, jam] });
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(takeOrderAgain(SHOP)?.lines).toEqual([
       { key: BREAD, qty: 2, name: "חלה" },
       { key: null, qty: 1, name: "עוגה" },
@@ -195,7 +197,7 @@ describe("the dialog", () => {
     });
     expect(cancel).toHaveBeenCalledTimes(1);
     // MEH-4332 review: the second tap must not clear what the first one stashed.
-    expect(sessionStorage.getItem("meh_order_again")).not.toBeNull();
+    expect(stash()).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
     expect(screen.getByTestId("order-change-dialog")).toBeTruthy();
@@ -207,7 +209,7 @@ describe("the dialog", () => {
     cancel.mockRejectedValue(new Error("network"));
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.failed);
     fireEvent.click(screen.getByText(T.back));
     expect(screen.queryByTestId("order-change-dialog")).toBeNull();
@@ -224,7 +226,7 @@ describe("the dialog", () => {
       </NextIntlClientProvider>,
     );
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
     expect(screen.queryByText(T.failed)).toBeNull();
   });
@@ -246,7 +248,6 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     fireEvent.click(screen.getByTestId("order-change"));
     fireEvent.click(screen.getByLabelText(T.change_weekly, { exact: false }));
   };
-  const confirm = () => act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
 
   it.each([null, "stopped"])("repeat %s: no question", (repeat) => {
     show({ repeat });
@@ -299,7 +300,7 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     expect(screen.queryByTestId("order-change-scope")).toBeNull();
     expect(screen.getByTestId("order-change-confirm").textContent).toBe(he.error.retry);
     expect(push).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem("meh_order_again")).not.toContain("repeat");
+    expect(stash()).not.toContain("repeat");
     await confirm();
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(stop).toHaveBeenCalledTimes(2);
