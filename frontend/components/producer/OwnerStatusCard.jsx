@@ -28,7 +28,7 @@ export default function OwnerStatusCard({ icon: Icon, tone, title, children, act
   return (
     <section className="bg-surface border border-border rounded-lg p-4 text-text" {...rest}>
       <Heading level={2} size={3} variant="sans" className="flex items-start gap-2">
-        <Icon size={22} weight="fill" aria-hidden="true" className={`mt-1 shrink-0 ${ICON_TONE[tone]}`} />
+        <Icon size={20} weight="fill" aria-hidden="true" className={`mt-1 shrink-0 ${ICON_TONE[tone]}`} />
         <span className="min-w-0">{title}</span>
       </Heading>
       <div className="mt-2 space-y-2 text-base">{children}</div>

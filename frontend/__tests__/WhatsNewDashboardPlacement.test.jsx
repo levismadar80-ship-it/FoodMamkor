@@ -192,13 +192,13 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     expect(screen.queryByTestId("status-pending-banner")).toBeNull();
   });
 
-  it("pending with changes requested: the welcome claims no stage", async () => {
+  it("pending with changes requested: the request stands in place of the welcome, the checklist on its own", async () => {
     profileState.status = "pending";
     profileState.value = profile({ created_at: new Date().toISOString(), status: "pending", requested_changes: "תמונה ראשית" });
     render(<ProducerDashboardPage />);
-    const card = await screen.findByTestId("owner-welcome");
-    await within(card).findByTestId("profile-completeness-card");
-    expect(card).not.toHaveAttribute("data-stage");
+    expect(await screen.findByTestId("changes-requested-banner")).toBeInTheDocument();
+    expect(await screen.findAllByTestId("profile-completeness-card")).toHaveLength(1);
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
     expect(screen.queryByTestId("status-pending-banner")).toBeNull();
   });
 
