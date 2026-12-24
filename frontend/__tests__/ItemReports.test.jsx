@@ -95,10 +95,10 @@ describe("ReportButton for one item", () => {
     fireEvent.click(screen.getByText("דיווח על המתכון"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
     const form = screen.getByRole("textbox").closest("form");
-    await act(async () => { fireEvent.submit(form); });
-    expect(screen.getByText("לא נשלח")).toBeInTheDocument();
+    fireEvent.submit(form);
+    expect(await screen.findByText("לא נשלח")).toBeInTheDocument();
     apiMock.post.mockImplementationOnce(() => new Promise(() => {}));
-    await act(async () => { fireEvent.submit(form); });
+    fireEvent.submit(form);
     expect(screen.queryByText("לא נשלח")).toBeNull();
   });
 
