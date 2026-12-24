@@ -4870,7 +4870,7 @@
     },
     "new": {
       "title": "Submit a new experience",
-      "subtitle": "After you send it, the experience is checked automatically. If all is well it goes live right away, and if not, our team checks it, usually within 3 business days.",
+      "subtitle": "After you send it, the experience is checked automatically. If all is well it goes live right away, and if not, our team checks it, usually within 3 business days. If your business is not approved yet, it appears on the site once it is.",
       "field_title": "Experience title",
       "field_title_placeholder": "Example: Sourdough bread baking workshop",
       "field_description": "Detailed description",
@@ -7206,7 +7206,7 @@
           "i1": "Write a name and a description: what you do, what people take home and who it suits.",
           "i2": "Add a photo, a price per person and a maximum number of participants.",
           "i3": "Add dates, up to 12 ahead.",
-          "i4": "Send it. An experience is checked automatically: if all is well it goes live right away, and if not, our team checks it, usually within 3 business days. An event by an already approved business goes live right away."
+          "i4": "Send it. An experience is checked automatically: if all is well it goes live right away, and if not, our team checks it, usually within 3 business days. An event goes live right away. If your business is not approved yet, both appear on the site once it is."
         },
         "s1": "Event or experience?",
         "s2": {
@@ -12241,7 +12241,7 @@
   },
   "order_status": {
     "title": "Your order",
-    "link_inactive": "The link to this order no longer works. Have an account on the site? After you sign in, the order is under <orders>My orders</orders>. For any question about it, contact the business directly.",
+    "link_inactive": "The link to this order no longer works. If you sent it from your account on the site, it is under <orders>My orders</orders>. For any question about it, contact the business directly.",
     "progress": {
       "label": "Order progress",
       "sent": "Sent"

@@ -8,7 +8,7 @@
  * with the real he.json.
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -188,14 +188,14 @@ describe("OrderSettingsCard cost line", () => {
     SHARED.billing_phase = "launch";
     const el = line();
     expect(el.textContent).toBe("בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע 60 יום מראש, בכתב. המחירון המלא.");
-    expect(el.querySelector("a").getAttribute("href")).toBe("/join/pricing");
+    expect(within(el).getByRole("link")).toHaveAttribute("href", "/join/pricing");
   });
 
   it("once billing is on: a commission applies, linked to the terms", () => {
     SHARED.billing_phase = "billing";
     const el = line();
     expect(el.textContent).toBe("על הזמנות דרך האתר חלה עמלה לפי המסלול שלכם. הפרטים בתקנון.");
-    expect(el.querySelector("a").getAttribute("href")).toBe("/terms#pricing");
+    expect(within(el).getByRole("link")).toHaveAttribute("href", "/terms#pricing");
   });
 
   it.each([["he", he], ["en", en]])("%s: the same sentence as /join/orders", (_l, m) => {

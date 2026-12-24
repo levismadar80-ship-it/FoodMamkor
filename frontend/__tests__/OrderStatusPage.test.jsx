@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -399,7 +399,7 @@ describe("the page around it", () => {
     expect(notFound).not.toHaveBeenCalled();
     const box = screen.getByTestId("order-link-inactive");
     expect(box.textContent).toContain("הקישור להזמנה הזאת כבר לא פעיל.");
-    expect(box.querySelector("a").getAttribute("href")).toBe("/my-orders");
+    expect(within(box).getByRole("link")).toHaveAttribute("href", "/my-orders");
   });
 
   it("a 404 with no token in the link is the site's 404", async () => {

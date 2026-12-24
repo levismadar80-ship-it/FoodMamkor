@@ -149,7 +149,7 @@ export default async function FaqForBusinessesPage({ params }) {
               items. No new he.json key (MEH-840 freeze); next-intl Link +
               focus-ring (IMP-21). MEH-2824: the matching footer CTA this note
               used to point at is gone — the page now ends on the shared
-              closing band, whose button is «מצטרפים» (join.cta), so the two
+              closing band, whose button is «פותחים חנות» (join.cta), so the two
               join links here carry different labels on purpose. */}
           {/* MEH-1489: auth-state-aware CTA (producer -> dashboard, admin -> hidden). */}
           <BusinessCtaLink
@@ -343,7 +343,7 @@ export default async function FaqForBusinessesPage({ params }) {
     </section>
     {/* MEH-2824: the shared full-green closing band, last before the site
         footer. Title reuses the approved home heading KEY (not a copy), button
-        «מצטרפים» like /join, no body (Sapir 08/11, decision 3). */}
+        «פותחים חנות» like /join, no body (Sapir 08/11, decision 3). */}
     <ClosingCtaBand
       data-testid="for-businesses-closing"
       title={tNav("business_question")}

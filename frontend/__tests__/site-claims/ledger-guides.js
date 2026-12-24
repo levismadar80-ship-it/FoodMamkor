@@ -532,10 +532,12 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.events_workshops.body.s0.i4": {
-    sha: "93a0ae1f182d",
+    sha: "2b5617311750",
     claims: [
       { says: "an experience the check approved goes live at once", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_real_approved_publishes_with_no_admin_line" },
       { says: "anything short of a real approval waits for the team", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_short_of_real_approved_waits_for_admin" },
+      { says: "an experience of a business not approved yet is not on the site", check: "pytest:tests/_test_experiences__p01.py::TestPublicVisibilityRequiresApprovedBusiness::test_pending_business_experience_absent_from_listing" },
+      { says: "nor is its event", check: "pytest:tests/test_meh1161_event_producer_gate.py::TestListEventsProducerGate::test_pending_producer_event_hidden_from_anon" },
     ],
   },
   "guides.events_workshops.subtitle": {

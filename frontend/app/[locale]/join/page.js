@@ -34,8 +34,8 @@ export const instant = false;
  *           /join/tools) → page video → four steps (step 1 holds «what to
  *           prepare», closed) → FAQ, which opens with the comparison (3 rows) and
  *           the draft offer as closed rows → closing band (full brand green,
- *           meets the footer). A sticky «מצטרפים» bar covers the middle,
- *           and only the middle — never two «מצטרפים» on screen at once.
+ *           meets the footer). A sticky «פותחים חנות» bar covers the middle,
+ *           and only the middle — never two «פותחים חנות» on screen at once.
  * Does NOT: own the tool list (lib/business-features.js does — JoinFeatures
  *           renders it on /join/tools), mention premium/fees outside the FAQ (the price
  *           answer lives there, Etsy pattern), or carry a testimonial — the

@@ -10,8 +10,9 @@
  *           token from `#t=` once and keeps it in memory only.
  * Does NOT: take payment (paid directly to the business, ADR-042 §5), or show
  *           the buyer's own phone or address. A link that no longer opens an
- *           order says so on the page; an address with no token, or ordering
- *           switched off, is the site's 404.
+ *           order says so on the page (also when ordering is switched off: the
+ *           server answers both with 404); an address with no token is the
+ *           site's 404.
  * Related:  app/[locale]/order/[id]/page.js, lib/buyer-order.js
  * History:  MEH-3216 stage 5a (creation); MEH-3616 («הוספה ליומן»); MEH-3620 («כתבו ביקורת» once handed);
  *           MEH-3755 (business link, contact, nav — OrderBusinessLinks.jsx);
