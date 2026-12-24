@@ -41,7 +41,7 @@ export default function GlobalError({ error, reset }) {
           alignItems: "center",
           justifyContent: "center",
           padding: "2rem 1rem",
-          background: "#f7f9f4",
+          background: COLOR.background,
           color: "#1f2a24",
           fontFamily:
             "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -54,10 +54,9 @@ export default function GlobalError({ error, reset }) {
               fontSize: "2rem",
               fontWeight: 700,
               margin: "0 0 0.75rem",
-              color: PRIMARY,
             }}
           >
-            משהו השתבש. נסו שוב
+            משהו השתבש, נסו שוב
           </h1>
           <p
             style={{
@@ -115,7 +114,7 @@ export default function GlobalError({ error, reset }) {
                 textDecoration: "none",
               }}
             >
-              חזרה לדף הבית
+              חזרו לדף הבית
             </a>
           </div>
         </div>
