@@ -117,7 +117,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
   return (
     <form onSubmit={save} noValidate data-testid="billing-track-form">
       <fieldset>
-        <legend className="mb-3 font-semibold text-text">{t("legend")}</legend>
+        <legend className="mb-3 font-semibold text-text">{t(account.must_choose ? "legend" : "legend_joiner")}</legend>
         <div className="space-y-3">
           {account.offered.map((track) => (
             <RadioCard

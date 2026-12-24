@@ -9570,6 +9570,7 @@
         "notice_lead": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
         "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
         "legend": "How would you like to continue?",
+        "legend_joiner": "Want to change? You don't have to",
         "track": {
           "monthly": "Monthly subscription",
           "yearly": "Yearly subscription",
@@ -9577,18 +9578,18 @@
         },
         "hint": {
           "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
-          "yearly": "{price} a year, plus a commission of {commission}.",
+          "yearly": "{price} a year, plus a commission of {commission}. The subscription fee is also paid if there are no bookings.",
           "commission": "A commission of {commission}.",
-          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
-          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
+          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. A month without commission doesn't count. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
+          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open go on as usual; they and product orders carry a commission: {commission}."
         },
-        "no_choice": "If you don't choose by {until}, you'll move to the “Just the page” plan, with a {percent}% commission on paid bookings.",
+        "no_choice": "If you don't choose by {until}, you'll move to the “Just the page” plan, with a {percent}% commission on paid bookings, and you won't be able to open new paid sign-ups or group buys.",
         "pick_first": "Choose one of the options.",
         "save": "Save my choice",
         "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
         "save_error": "Your choice wasn't saved. Please try again.",
-        "running_since": "From {start}",
-        "threshold": "In a month in which paid bookings through Mehamakor did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
+        "running_since": "Your plan from {start}",
+        "threshold": "In a month in which paid bookings through Mehamakor add up to less than {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
         "all_prices": "All prices",
         "load_error": "We couldn't load your plan.",
         "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",

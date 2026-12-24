@@ -179,6 +179,7 @@ describe("a launch joiner", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים");
     expect(content).toHaveTextContent("אין צורך לבחור או לעשות דבר");
+    expect(content).not.toHaveTextContent("איך ממשיכים?");
     expect(content).not.toHaveTextContent("4.5%");
   });
 });
