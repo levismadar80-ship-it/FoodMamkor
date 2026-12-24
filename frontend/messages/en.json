@@ -13481,7 +13481,7 @@
       "trust_hint": "The page is free",
       "meta_line": "The page is free · about 3 minutes to sign up · usually live within 3 business days of sending it for review",
       "p1_title": "A number of places for each date",
-      "p1_body": "You set how many people you can host, and the site counts sign-ups for each session separately. When a date is full a waitlist opens, and if someone cancels, the first person on it gets an email that a place is free, and signs up.",
+      "p1_body": "You set how many places the workshop has, and the site counts them for each session separately. When a date is full a waitlist opens. When someone cancels, an email goes to the first person on it whose party fits the free places. Sign-up is not automatic: whoever gets the email signs up themselves.",
       "p2_title": "See who signed up, and for which date",
       "p2_body": "Everyone who signs up on the site gets a confirmation email, and a reminder the evening before. Their names and phone numbers are in your dashboard.",
       "p3_title": "Courses, and workshops with no date yet",
@@ -13489,7 +13489,7 @@
       "q1_q": "We only run workshops and sell no products. Can we join?",
       "q1_a": "Yes. You add a workshop instead of a product. As with every business, we review the page before it goes live.",
       "q2_q": "The workshop is at our home. Will the address be on the site?",
-      "q2_a": "The workshop page shows only the town, and whoever signs up on the site gets the full address by email. On the map you can choose an approximate location, with no address.",
+      "q2_a": "The workshop page shows only the town, and whoever signs up on the site gets the full address by email. Note: the pin of your business on the map shows the exact place, unless you choose an approximate location.",
       "q3_q": "What does it cost, and how do participants pay?",
       "list_heading": "Businesses with workshops already on Mehamakor"
     }
