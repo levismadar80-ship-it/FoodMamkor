@@ -207,7 +207,7 @@ export function bareWords(messages) {
 }
 
 const BUSY = /busy|submitting|saving|sending|deleting|removing|cancell?ing|loading|pending|working|posting|publishing|uploading|creating|updating|confirming|searching|validating/i;
-const WAY_OUT = /\(\s*["'](?:(?:[\w.]*\.)?close|[\w.]*(?:cancel|(?<!bring_)back|_no|_dismiss))["']/;
+const WAY_OUT = /\(\s*["'](?:close|[\w.]*\.close|[\w.]*cancel|[\w.]*(?<!bring_)back|[\w.]*_no|[\w.]*_dismiss)["']/;
 const PRESSED_BY_HAND = ["Button", "Pressable", "IconButton", "ShowMore", "button"];
 /** Switches that flip under the finger, before the server answers: the flip is the sign. */
 const FLIPS_AT_ONCE = {
@@ -226,7 +226,7 @@ export function silentBusy(src) {
       const text = (a) => (a ? src.slice(a.start, a.end) : "");
       const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
       // t("pending") is a label, not a state that changes the words.
-      const changes = BUSY.test(body.replace(/\(\s*(["'])(?:(?!\1).)*\1/g, ""));
+      const changes = BUSY.test(body.replace(/\(\s*(?:"[^"]*"|'[^']*')/g, ""));
       const wayOut = WAY_OUT.test(body) || WAY_OUT.test(text(attr("label")));
       if (BUSY.test(text(attr("disabled"))) && !attr("loading") && !attr("busy") && !changes && !wayOut) {
         found.push({ line: n.loc.start.line, flips: Boolean(attr("aria-pressed")) });
