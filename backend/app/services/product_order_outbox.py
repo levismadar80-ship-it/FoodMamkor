@@ -70,6 +70,7 @@ from app.services.product_order_copy import (  # MEH-4467
     BUYER_CANCELLED_SUBJECT,
     BUYER_CANT_COME_BODY,
     BUYER_CANT_COME_SUBJECT,
+    CHANGE_EMAIL,
     CLOSED_EMAIL,
     CLOSED_LINK_LINE,
     CLOSED_NOTE_LINE,
@@ -96,6 +97,7 @@ from app.services.product_order_copy import (  # MEH-4467
     NEW_ORDER_OPENING_BY,
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
+    ORDER_NEWS,
     READY_BODY,
     READY_SUBJECT,
     RECEIVED_BODY,
@@ -185,13 +187,20 @@ def _option_label(option: dict) -> str:  # type: ignore[type-arg]
 
 
 # The kinds that are an email to the buyer, whatever their row says.
-_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
+_BUYER_EMAIL_KINDS = (
+    "review_request",
+    "received",
+    "closed_email",
+    "ready_email",
+    "change_email",
+)
 
 _BUSINESS_KINDS = (
     "new_order",
     "business_reminder",
     "buyer_cancelled",
     "buyer_cant_come",
+    *ORDER_NEWS,
 )
 
 
@@ -268,16 +277,34 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
     actor_kind: str,
     note: str | None,
     now: datetime | None = None,
+    from_status: str | None = None,
 ) -> None:
     """Write the messages this move owes. Called by product_order_state for
-    the birth of an order (to_status "pending") and for every move."""
+    the birth of an order (to_status "pending") and for every move.
+    from_status: where the order was, None at birth."""
     if order.source == "owner" and not _buyer_cancelled(to_status, actor_kind):
         # MEH-4200: the business added this order itself. The business needs
         # no «new order» about it, and the buyer gave her number to the
         # business, not to us: the site sends her nothing. Only her own
         # cancel, through the link the business chose to send her, is owed.
         return
-    _owe_for_move(db, order, to_status, actor_kind, note, as_utc(now or utc_now()))
+    at = as_utc(now or utc_now())
+    _owe_for_move(db, order, to_status, actor_kind, note, at)
+    news = _business_news(from_status, to_status)
+    if news is not None:
+        _owe(db, order, news, ("email",), at)
+        _destinations().owe_news(db, order, news, at)
+
+
+def _business_news(from_status: str | None, to_status: str) -> str | None:
+    """MEH-4467: the moves the business did not make and would otherwise learn
+    of only by opening its orders screen: the buyer said yes to its change, or
+    the time ran out (its own answer, or the buyer's). None for any other."""
+    if to_status == "expired":
+        return "change_unanswered" if from_status == "change_proposed" else "expired"
+    if (from_status, to_status) == ("change_proposed", "confirmed"):
+        return "change_accepted"
+    return None
 
 
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
@@ -306,7 +333,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
         _owe(db, order, "buyer_cancelled", ("email",), now)
-        _destinations().owe_buyer_cancelled(db, order, now)  # MEH-4424
+        _destinations().owe_news(db, order, "buyer_cancelled", now)  # MEH-4424
     elif (
         to_status == "cancelled"
         and actor_kind == "system"
@@ -692,8 +719,13 @@ def _business_text(
             f"אם לא תענו עד {deadline}, היא תתבטל. {link}"
         )
         return template, WAITING_SUBJECT, body
-    # buyer_cancelled, buyer_cant_come — email only; the template slot is unused.
-    if kind == "buyer_cant_come":
+    # The rest are email only; the template slot is unused.
+    if kind in ORDER_NEWS:
+        subject, text = ORDER_NEWS[kind]["custom" if order.is_custom else "order"]
+        body = text.format(
+            customer=_no_links(customer), day=_day(order.slot_start), link=link
+        )
+    elif kind == "buyer_cant_come":
         subject = BUYER_CANT_COME_SUBJECT
         body = BUYER_CANT_COME_BODY.format(
             customer=_no_links(customer),
@@ -994,6 +1026,33 @@ def _ready_email(
     return _Message(_mail(address, subject, body, test, "order_ready"))
 
 
+def _change_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4467: the change (or, for a custom request, the price) the business
+    proposed, when the WhatsApp cannot reach the buyer: with no answer by the
+    deadline the order is cancelled, so silence here costs her the order."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    subject, body = CHANGE_EMAIL["custom" if order.is_custom else "order"]
+    return _Message(
+        _mail(
+            address,
+            subject.format(business_name=name),
+            body.format(
+                business_name=name,
+                day=_day(order.slot_start),
+                deadline=f"{_day(order.expires_at)} בשעה {_hhmm(order.expires_at)}",
+                link=link,
+            ),
+            test,
+            "order_change",
+        )
+    )
+
+
 def _closed_variant(db: Session, order: ProductOrder) -> str:
     """Which «closed» wording is true: the business declined or cancelled, the
     business did not answer in time, or neither (see CLOSED_EMAIL["neutral"])."""
@@ -1191,6 +1250,7 @@ def _compose(
             "received": _received_email,
             "closed_email": _closed_email,
             "ready_email": _ready_email,
+            "change_email": _change_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
@@ -1237,6 +1297,9 @@ def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
     "change_proposed": ("change_proposed",),
+    "change_email": ("change_proposed",),
+    # MEH-4467: cancelled again before it went out — that news goes instead.
+    "change_accepted": ("confirmed", "ready", "handed"),
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
@@ -1332,7 +1395,13 @@ def _push_new_order_once(
 # per event. A buyer with an account still hears by email when the WhatsApp
 # will not reach her: she opted out, WhatsApp is not set up, or Meta refused
 # it or it failed for good. A test or non-production skip is not a reason.
-_EMAIL_FALLBACK = {"ready": "ready_email", "closed": "closed_email"}
+# MEH-4467: a proposed change too. Every WhatsApp that asks the buyer for an
+# answer or ends her order belongs here (test_order_answer_emails).
+_EMAIL_FALLBACK = {
+    "ready": "ready_email",
+    "closed": "closed_email",
+    "change_proposed": "change_email",
+}
 _UNREACHABLE = (whatsapp.OUTCOME_OPTED_OUT, whatsapp.OUTCOME_UNCONFIGURED)
 
 

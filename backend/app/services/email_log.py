@@ -99,6 +99,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_business_reminder": False,
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
+    "order_change_accepted": True,
+    "order_expired": True,
+    "order_change_unanswered": True,
+    "order_change": False,  # its deadline passes
     "order_received": True,
     "order_confirmed": True,
     "order_ready": False,

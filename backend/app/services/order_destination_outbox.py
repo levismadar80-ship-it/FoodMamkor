@@ -26,8 +26,9 @@ What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
   owner's 4-hour reminder, and only while the order is still `pending`;
 - a destination tied to a pickup point gets only that point's orders;
-- `buyer_cancelled` by email only (no approved business-side WhatsApp for it),
-  and only to a destination whose `new_order` went out;
+- what became of the order (`buyer_cancelled`, `change_accepted`, `expired`,
+  `change_unanswered`) by email only (no approved business-side WhatsApp for
+  it), and only to a destination whose `new_order` went out;
 - a custom request goes by email only, as on the owner's route.
 At send time the destination is read again: removed, paused or unverified
 ends the row `skipped`.
@@ -129,10 +130,11 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         _owe_copy(db, order, destination, "new_order", when)
 
 
-def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None:
-    """The buyer cancelled: every email destination that was told of the
-    order hears it was cancelled. A WhatsApp destination cannot yet: there is
-    no approved business-side template for it (ADR-045 §5)."""
+def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None:
+    """The buyer cancelled or accepted a change, or the order expired: every
+    email destination that was told of the order hears what became of it. A
+    WhatsApp destination cannot yet: there is no approved business-side
+    template for it (ADR-045 §5)."""
     if scheduled_send_blocked():
         return
     told = (
@@ -152,7 +154,7 @@ def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None
         .all()
     )
     for destination in told:
-        _owe_copy(db, order, destination, "buyer_cancelled", now)
+        _owe_copy(db, order, destination, kind, now)
 
 
 # --- sending -------------------------------------------------------------------
@@ -174,8 +176,12 @@ def _skip_code(
     status = str(order.status)
     if row.kind == "new_order" and int(destination.step) == 2 and status != "pending":
         return "not_relevant"  # answered before the backup was needed
-    if row.kind == "new_order" and status in ("cancelled", "declined", "expired"):
-        return "not_relevant"  # MEH-3768, as on the owner's route
+    over = {  # MEH-3768, MEH-4467: as on the owner's route
+        "new_order": ("cancelled", "declined", "expired"),
+        "change_accepted": ("cancelled",),
+    }
+    if status in over.get(str(row.kind), ()):
+        return "not_relevant"
     return None
 
 
