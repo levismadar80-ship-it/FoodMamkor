@@ -1,5 +1,5 @@
 // MEH-4467: with enlarged text the stuck send row covered most of the order
-// sheet and cut its heading. A row over 40% of the panel stops sticking.
+// sheet and cut its heading. A row over half the panel stops sticking.
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
