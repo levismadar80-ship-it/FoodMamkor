@@ -214,7 +214,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
-          <span className="text-2xs text-fg-muted">{month}</span>
+          <span className="text-xs text-fg-muted">{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
