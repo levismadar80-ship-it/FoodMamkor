@@ -34,15 +34,17 @@ const show = (Page) =>
     </NextIntlClientProvider>,
   );
 
-beforeEach(() => get.mockReset());
+beforeEach(() => {
+  get.mockReset();
+});
 
 describe.each([
   ["event", EditEventPage, he.dashboard.producer.manage_events.not_found],
   ["workshop", EditExperiencePage, he.dashboard.producer.manage_experiences.not_found],
   ["recipe", EditRecipePage, he.error.api.recipe_not_found],
 ])("edit page of a %s that did not load", (_name, Page, missing) => {
-  it("missing: says so, with nothing to retry", async () => {
-    get.mockRejectedValue({ response: { status: 404, data: {} } });
+  it.each([404, 422])("missing (%i): says so, with nothing to retry", async (status) => {
+    get.mockRejectedValue({ response: { status, data: {} } });
     show(Page);
     expect(await screen.findByText(missing)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: he.error.retry })).toBeNull();

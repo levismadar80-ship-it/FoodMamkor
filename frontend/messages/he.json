@@ -7607,7 +7607,7 @@
       "changes_requested": {
         "title": "נשאר להשלים",
         "cta": "להשלמת הפרטים",
-        "asked_on": "הבקשה נשלחה ב-<date></date>",
+        "asked_on": "ביקשנו ב-<date></date>",
         "aria": "בקשת השלמה מצוות מהמקור",
         "resubmit_cta": "שליחה לבדיקה",
         "resubmit_error": "השליחה לא הצליחה. נסו שוב.",
@@ -9967,7 +9967,7 @@
       },
       "duplicate_name_confirm": {
         "title": "יש כבר מוצר בשם הזה. להמשיך?",
-        "confirm": "הוספת מוצר",
+        "confirm": "הוספה בכל זאת",
         "cancel": "בטלו"
       },
       "menu_import": {

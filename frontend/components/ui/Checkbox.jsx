@@ -54,8 +54,9 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
   const display = /(^|\s)(inline-)?(flex|grid)(\s|$)/.test(className) ? "" : "inline-flex";
   const align = /(^|\s)items-/.test(className) ? "" : "items-center";
   // With a message under it, the row is as tall as its text, so the message sits
-  // as close as under a field; tap-area keeps the 44px for a finger.
-  const height = invalid ? "tap-area" : "min-h-touch md:min-h-8";
+  // as close as under a field; tap-area keeps the 44px for a finger. Its hit
+  // area lies over the row, so a link in the text (the terms) is lifted above it.
+  const height = invalid ? "tap-area [&_a]:relative" : "min-h-touch md:min-h-8";
   const gap = /(^|\s)gap-/.test(className) ? "" : "gap-2";
   return (
     <label

@@ -9973,7 +9973,7 @@
       },
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
-        "confirm": "Add product",
+        "confirm": "Add anyway",
         "cancel": "Cancel"
       },
       "menu_import": {
@@ -11426,7 +11426,7 @@
       "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
     },
     "cancel": {
-      "title": "Cancel sign-up for \"{title}\"",
+      "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",
       "confirm": "Cancel the sign-up",
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",

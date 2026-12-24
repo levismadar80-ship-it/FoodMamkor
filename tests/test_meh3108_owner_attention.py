@@ -193,7 +193,7 @@ def test_pending_orders_count_only_while_ordering_is_on(client, db, monkeypatch)
 
 
 def test_products_counts_this_business_only(client, db):
-    # MEH-3430: the «העלו תפריט» row shows on 0.
+    # MEH-3430: the «העלאת תפריט» row shows on 0.
     from app.models import Product
     from tests.conftest import make_producer
 

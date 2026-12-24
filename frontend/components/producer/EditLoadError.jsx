@@ -16,16 +16,18 @@
 import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 /** @param {{ error: any, missingText: string, onRetry: () => void }} props */
 export default function EditLoadError({ error, missingText, onRetry }) {
   const t = useTranslations("error");
-  if ([403, 404].includes(error?.response?.status)) {
-    return <p role="alert" className="text-text">{missingText}</p>;
+  // 422: the id in the address is cut off, so there is nothing to load again.
+  if ([403, 404, 422].includes(error?.response?.status)) {
+    return <InlineMessage tone="info" size="inherit">{missingText}</InlineMessage>;
   }
   return (
-    <div role="alert" data-testid="edit-load-error">
-      <p className="text-text">{errorMessage(error, t)}</p>
+    <div data-testid="edit-load-error">
+      <InlineMessage size="inherit">{errorMessage(error, t)}</InlineMessage>
       <Button onClick={onRetry} className="mt-4 w-full sm:w-auto">{t("retry")}</Button>
     </div>
   );
