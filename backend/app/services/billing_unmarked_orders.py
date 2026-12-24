@@ -225,7 +225,16 @@ def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
         active_deadline(now, HOURS_TO_MARK),
         prices.dispute_days,
     )
-    enqueue_email(db, KIND, str(owner.email), subject, body, row_id=row_id)
+    enqueue_email(
+        db,
+        KIND,
+        str(owner.email),
+        subject,
+        body,
+        # Always False here: a test owner and a test business are refused above.
+        test_cause=bool(owner.is_test or producer.is_test),
+        row_id=row_id,
+    )
     # The moment the orders were read, so one that ended since is not taken for
     # an order this email named.
     db.flush()
