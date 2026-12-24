@@ -152,8 +152,8 @@ function MonthCard({ data }) {
   );
 }
 
-/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number }} props */
-function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
+/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number, onNoticeSent: (producerId: string, endsOn: string) => void }} props */
+function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) {
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
@@ -185,6 +185,7 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
         endsOn={row.notice_ends_on}
         open={noticesOpen}
         days={noticeDays}
+        onSent={(endsOn) => onNoticeSent(row.producer_id, endsOn)}
       />
     </li>
   );
@@ -235,6 +236,15 @@ export default function AdminBillingPage() {
       })
       .catch(() => setLoadError(true));
   }, []);
+
+  // Kept in the list, not in the row: AdminPagedList unmounts a row on a page turn.
+  const noticeSent = (/** @type {string} */ producerId, /** @type {string} */ endsOn) =>
+    setData((/** @type {any} */ now) => ({
+      ...now,
+      rows: now.rows.map((/** @type {any} */ row) =>
+        row.producer_id === producerId ? { ...row, billing_state: "notice", notice_ends_on: endsOn } : row,
+      ),
+    }));
 
   const header = (
     <div className="mb-6">
@@ -336,6 +346,7 @@ export default function AdminBillingPage() {
                     threshold={data.threshold_agorot}
                     noticesOpen={data.notices_open === true}
                     noticeDays={data.notice_days}
+                    onNoticeSent={noticeSent}
                   />
                 ))}
               </ul>
