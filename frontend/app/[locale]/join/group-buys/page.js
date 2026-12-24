@@ -27,7 +27,7 @@ const SHOTS = {
   customer_1: { src: "/join/group-buys/customer-1-group.webp", width: 720, height: 663 },
   customer_2: { src: "/join/group-buys/customer-2-choose.webp", width: 720, height: 1420 },
   customer_3: { src: "/join/group-buys/customer-3-joined.webp", width: 720, height: 825 },
-  owner: { src: "/join/group-buys/owner-open.webp", width: 720, height: 635 },
+  owner: { src: "/join/group-buys/owner-joined.webp", width: 720, height: 635 },
 };
 
 export async function generateMetadata({ params }) {
