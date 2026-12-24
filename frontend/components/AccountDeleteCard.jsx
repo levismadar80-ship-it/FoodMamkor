@@ -219,7 +219,7 @@ export default function AccountDeleteCard() {
           {/* Nothing can be deleted before the business is known, so its error
               stands alone: no fields that lead nowhere under it. */}
           {!business.failed && (<>
-          <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
+          <label htmlFor="danger-email" className="block text-sm font-medium text-text">
             {t("confirm_email_label")}
           </label>
           <Input
