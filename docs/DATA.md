@@ -87,7 +87,7 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
-> **MEH-3180 (2026-12-23) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» says that a business on the page-only track still pays the commission on paid bookings made through the site, product orders included, above the monthly threshold. The billing code already did this. No re-consent screen, as with v3–v6.
+> **MEH-3180 (2026-12-23, rewritten 2026-12-24) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» has three tracks (monthly, yearly, «without a subscription»): the page-only track is gone, and a business that picks nothing goes on without a subscription, with every tool open. It also says what «paid bookings» are: product orders, group-buy orders and paid sign-ups recorded in the site's tools. Same unreleased v7, so no v8. No re-consent screen, as with v3–v6.
 >
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
@@ -747,11 +747,10 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   its own ledger row (`record_product_order_handed`), counted in `bookings` and
   the fields above like any other row; these two hold only the orders handed
   before that, so nothing is counted twice. The dashboard line adds them in. The two fee figures are what the month WOULD cost on each
-  track of the current price list: plain commission, or subscription + reduced
+  track of the price list that applies to the business (the newest one it was told
+  about in writing, else the published one): plain commission, or subscription + reduced
   commission. The plain figure is the fee stored on each row (its own price
-  list); the subscriber figure is recomputed per booking with the current list.
-  One list exists today; a month that spans a price change will need both
-  figures taken from the row's list.
+  list); the subscriber figure is recomputed per booking by the row's own list.
   Read by the dashboard home's monthly line (`MonthValueLine.jsx`, MEH-3194),
   which shows `bookings` and `value_agorot` only, never a fee.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
@@ -786,7 +785,9 @@ notice, `notice_days` ahead.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
   offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
   `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
-  first notice has `must_choose: false`. After the last day,
+  first notice has `must_choose: false`; the `joiner_end` notice, sent by the
+  daily run after its last reduced month was charged, has `must_choose: true`
+  while `state` stays `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
 - 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
@@ -795,7 +796,47 @@ notice, `notice_days` ahead.
   day; each change is confirmed by email.
 - The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
   festival) ends the notices whose last day passed and queues reminders 14 and
-  3 days before the end.
+  3 days before the end. It also emails every charged business, once per list,
+  about the price lists in `pricing.PRICE_CHANGES_TO_ANNOUNCE` (kind
+  `price_change`, `about` = the version, `services/billing_price_change.py`).
+- Which list a business pays by comes from its sent notices, not from today's
+  date alone (`billing_track.price_list_for`): the ledger, the statement and
+  `prices` above all read it, so a list the business was not told about never
+  applies to it.
+
+**Monthly summary and reports (MEH-3180 stage 4, `services/billing_month.py`,
+`services/billing_report.py`).** Terms §11 «dispute»: a summary before every
+charge, and `dispute_days` to report a booking that did not take place.
+- The daily job (`billing-month-daily`, 09:20 Israel, not on Shabbat or a
+  festival, nothing while `BILLING_NOTICES_OPEN` is False) writes a statement for
+  every finished month a business in `active` / `unpaid` has none for, emails it,
+  and closes it (`due`) after the last day to report, once no report is open. A
+  month with nothing to pay is `nothing_due` and gets no email. A summary that did
+  not leave stays `draft`, is counted again and retried the next day. At the close,
+  bookings cancelled since the summary come off; the total never rises.
+- Before that, the same job follows up on confirmed product orders the business
+  never marked (`services/billing_unmarked_orders.py`): one email a day, and 48
+  hours without Shabbat or a festival after it left, a ledger row. The order
+  itself does not move. A no-show or a cancel takes the row back until its month
+  closes; after that the charge stands. Nothing while
+  `pricing.UNMARKED_ORDERS_COUNT` is False.
+- 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
+  summaries, newest first, drafts left out.
+- 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
+  the counted bookings: item, date and time, value, commission and the report on it. No
+  personal data. Another business's id answers 404.
+- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
+  (60/hour, verified email). Once per booking, while the summary is `sent` and
+  until `report_until`, included; 409 otherwise. The admin gets a line in the
+  morning email.
+- 🔒 `GET /admin/billing/statements?month=` (60/minute) → `{ month, statements,
+  reports }`; `reports` are the open ones of every month, oldest first.
+- 🔒 `POST /admin/billing/reports/{id}/answer` `{ accept, answer }` (60/minute) →
+  204. Accepting voids the ledger row and lowers the total; the owner gets the
+  answer by email either way.
+- 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
+  seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
+  press carries the old total and gets 409.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -809,7 +850,8 @@ on `/admin/billing`.
 **Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
 business would owe for one month by terms §11: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
-pure calculation with no reader yet; it stores and charges nothing. The price
+pure calculation; `services/billing_month.py` stores its result and nothing
+charges by it yet. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
 the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
@@ -831,7 +873,7 @@ gallery images.
 ```sql
 business_billing (                -- migration f7d1b4c8e563; one row per business that left the launch default
   producer_id uuid PK FK producers ON DELETE CASCADE,
-  state: launch|notice|active|page_only|unpaid,   -- no row = launch
+  state: launch|notice|active|page_only|unpaid,   -- no row = launch; page_only is written by nothing since 24/12/2026
   state_since timestamptz,
   price_list_version int NULL,    -- the list the business joined billing under (app/pricing.py)
   subscribed bool NOT NULL DEFAULT false,
@@ -840,8 +882,8 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 ```
 
 **Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
-and state changes are written by the notice and track routes below; statements
-and adjustments have no writer yet.
+and state changes are written by the notice and track routes; statements and
+adjustments by the monthly summary and its reports (above).
 All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
 same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
@@ -854,7 +896,7 @@ billing_notices (       -- a written notice terms §11 requires; UNIQUE (produce
   price_list_version
 )
 billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
-  track: monthly|yearly|commission|page_only,
+  track: monthly|yearly|commission|page_only,   -- page_only: dropped 24/12/2026, never written
   starts_on, ends_before NULL, price_list_version,
   chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
 )
@@ -1461,6 +1503,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **Pickup arrival confirmation (15/12/2026, Sapir; Refs MEH-4467):** `product_orders.arrival_confirmed_at` (timestamp, nullable; NULL = the buyer did not confirm), migration `c5c6b6e6da62` on `5c1e9a7d3b20`, expand-only. The day-before WhatsApp of a pickup order is `product_order_tomorrow_v3` (UTILITY): v2's text plus «מגיעים לאסוף? אשרו בכפתור למטה, וכך בית העסק יידע.» and a quick-reply button «אני מגיע/ה לאסוף» whose payload is `arrive:<order id>`; a delivery order keeps v2. It is sent while `product_order_outbox.PICKUP_CONFIRM_LIVE` is on (on since 15/12, Sapir); a 4xx from Meta on v3 (still in review, rejected) sends v2 at once. A tap arrives at `POST /webhook/whatsapp` as a `button` message; `services/product_order_arrival.py` sets the column once, only when the sender's phone is the order's and the order is `confirmed` / `ready`, marks that inbound row `bot_replied` (no after-hours auto-reply), and answers in the 24-hour window («תודה, בית העסק … יודע שאתם מגיעים.», or for a closed order «ההזמנה שלכם מבית העסק … כבר לא פעילה. לכל הפרטים: <link>»). Not a status: `status` and `product_order_events` are untouched. The business view carries `arrival_confirmed_at`; the buyer view does not.
 
 > **«לא מסתדר לי» and «עוד לא ענו» (16/12/2026, Sapir; Refs MEH-4467):** migration `26028fa95662` on `c5c6b6e6da62`, expand-only: `product_orders.arrival_asked_at` and `product_orders.arrival_cant_at` (timestamps, nullable), and the `product_order_notifications` kind CHECK gains `buyer_cant_come`. The day-before WhatsApp of a pickup order is now `product_order_tomorrow_v4` (UTILITY) while `PICKUP_CANT_LIVE` and `PICKUP_CONFIRM_LIVE` are on: v3's text with the last line «מגיעים לאסוף? אשרו בכפתור «אני מגיע/ה לאסוף». אם לא מסתדר לכם, לחצו על «לא מסתדר לי» ובית העסק יחזור אליכם.» and two quick-reply buttons, payloads `arrive:<order id>` and `cant:<order id>`. A 4xx from Meta on v4 sends v3, then v2. When Meta accepts v3 or v4, `arrival_asked_at` is set (the business card says «עוד לא ענו לתזכורת בוואטסאפ» until a tap). A `cant:` tap, under the same phone and open-order rules as `arrive:`, sets `arrival_cant_at`, clears `arrival_confirmed_at` (the latest tap wins; an `arrive:` tap clears `arrival_cant_at`), answers «קיבלנו. ההזמנה עדיין שמורה, ובית העסק … יחזור אליכם כדי לתאם מועד אחר.», and owes the business one `buyer_cant_come` email at once (subject «<business>: בקשה לתאם מועד איסוף אחר»; once per order by the outbox key). It does not cancel and writes no `product_order_events` row. Order destinations (MEH-4424) are not told. The business view carries both columns; the buyer view does not.
+
+> **The customer's answer (24/12/2026, Sapir; MEH-3180):** migration `f3b8d1c6e4a7` on `a6d2f8b4c1e7`, expand-only: `product_orders.buyer_answer` (`came` · `received` · `not_received` · `paid_more`) and `buyer_answer_at`, both or neither, and the `product_order_notifications` kind CHECK gains `no_show_email`. `POST /product-orders/status/report` (the order's token or the buyer's login, 30/hour) `{answer}` → the buyer's view, which now carries `answer_options` and `buyer_answer`; an answer the order does not take now → 409, everything 404 while `pricing.BUYER_REPORTS_OPEN` is False. Which answers fit: `services/product_order_buyer_answer.py`. On an order marked «לא הגיע», `came` or `received` takes the mark out of the phone block's count, and the business's view says `buyer_says_came`; the other answers are never sent to the business. A buyer with an account is owed one `no_show_email` an hour after the mark, dropped if the mark is undone or already contested.
 >
 > **Pickup-day reminder (22/12/2026, Sapir; MEH-4772):** migration `d4b7e1c93a58` on `e842bbe84449`, expand-only: the `product_order_notifications` kind CHECK gains `day_of`. Owed together with `day_before` when a pickup is confirmed (window from 10:00 Israel on), due 3 hours before the window and never before 08:00. Sent as `product_order_today_v1` (UTILITY, v4's two buttons and payloads) only while the order is `confirmed`, `arrival_asked_at` is from an earlier Israel day, both `arrival_confirmed_at` and `arrival_cant_at` are empty, and the window is later that day. No new column and no new data about the buyer.
 

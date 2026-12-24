@@ -73,6 +73,7 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
+from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
@@ -212,6 +213,7 @@ def _check_phone_standing(
             ProductOrder.source == "site",
             ProductOrder.status == "no_show",
             ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
+            uncontested(),  # MEH-3180: she says she came
         )
         .scalar()
     )

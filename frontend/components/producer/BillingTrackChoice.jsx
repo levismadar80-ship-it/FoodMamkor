@@ -5,14 +5,14 @@
  * Module:   BillingTrackChoice
  * Purpose:  How the business goes on once billing starts: the tracks its
  *           written notice offers, what happens with no choice, and saving
- *           one (terms §11 «nochoice», «early»). MEH-3180 stage 3.
+ *           one (terms §11 «nochoice»). MEH-3180 stage 3.
  * Touches:  POST /producers/me/billing/track.
- * Does NOT: read the account (dashboard/billing/page.js does), take payment,
+ * Does NOT: show to a launch joiner, who has nothing to choose; read the account (dashboard/billing/page.js does), take payment,
  *           or hold a price: every number is in `account.prices`, the list the
  *           business will be charged by.
  * Related:  backend/app/services/billing_notice.py `track_words` (the same
  *           options in the emails), app/[locale]/producer/dashboard/billing/page.js.
- * History:  MEH-3180 (creation, 2026-12-23).
+ * History:  MEH-3180 (creation, 2026-12-23; «page only» dropped, 24/12).
  */
 
 import { useState } from "react";
@@ -38,10 +38,9 @@ const trackKey = (track, reduced) =>
 /** @param {{ account: BillingAccount, track: Track }} props */
 export function TrackLabel({ account, track }) {
   const t = useTranslations("dashboard.producer.billing");
-  // The two names the price page already uses.
+  // The name the price page already uses.
   const tPricing = useTranslations("pricing.page");
-  if (track === "page_only") return tPricing("stay_title");
-  if (track === "commission" && !account.reduced_rate) return tPricing("fee_price", { percent: account.prices.paid_booking_percent });
+  if (track === "commission" && !account.reduced_rate) return tPricing("fee_title");
   return t(`track.${trackKey(track, account.reduced_rate)}`);
 }
 
@@ -77,9 +76,8 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
   const locale = useLocale();
   // Her choice for the day after the notice. A track that already runs is not one.
   const chosen = account.track_starts_on === startsOn ? account.track : null;
-  // A launch joiner's reduced rate stands without a choice; nobody else is given
-  // a preselected option: a choice about money is made, not left in place.
-  const [picked, setPicked] = useState(chosen ?? (account.must_choose ? null : "commission"));
+  // Nothing is preselected: a choice about money is made, not left in place.
+  const [picked, setPicked] = useState(chosen);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -137,9 +135,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
       </fieldset>
       {chosen === null && (
         <p className="mt-4 text-sm text-text" data-testid="billing-no-choice">
-          {account.must_choose
-            ? t("no_choice", { until, percent: account.prices.paid_booking_percent })
-            : t("no_choice_joiner")}
+          {t("no_choice", { until, percent: account.prices.paid_booking_percent })}
         </p>
       )}
       <div className="mt-5">

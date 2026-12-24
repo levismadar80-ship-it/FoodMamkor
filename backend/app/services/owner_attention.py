@@ -205,6 +205,8 @@ def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
         billing_track.must_choose(notice.kind, producer)
         and billing_track.chosen_for(db, notice) is None
     )
+    if notice.kind == "joiner_end" and not waiting:
+        return None  # it is charged already and has chosen: nothing begins
     return {"choose_until": notice.ends_on, "waiting": waiting}
 
 

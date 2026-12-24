@@ -963,11 +963,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
     ),
-    # --- MEH-3180: the notice before a business is charged, and its reminders ---
-    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+    # --- MEH-3180: the written billing notices (start, end of the reduced rate) ---
+    ("services/billing_notice.py", "_send_letter", "send_email_result"): (
         1,
-        NONE,
-        "an admin's click; a test owner is refused before it (NoOwnerEmail)",
+        OWN,
+        "owner.is_test or producer.is_test (always False: a test owner is refused before it, NoOwnerEmail)",
     ),
     ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
         1,
@@ -975,6 +975,21 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "owner.is_test or producer.is_test",
     ),
     ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_month.py", "_send_statement", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_report.py", "answer_report", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_unmarked_orders.py", "_follow_up", "enqueue_email"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",

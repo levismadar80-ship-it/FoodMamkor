@@ -8,12 +8,6 @@
  * History:  MEH-3200 (split out when ledger.js passed 1,500 lines).
  */
 export const ORDER_AND_PRICE_CLAIMS = {
-  "pricing.page.stay_price": {
-    sha: "2333ffa4e60e",
-    claims: [
-      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-    ],
-  },
   "pricing.page.results_title": {
     sha: "f6ff5982a33c",
     noClaim: "a heading: names the section on what is paid for after the launch",
@@ -25,10 +19,6 @@ export const ORDER_AND_PRICE_CLAIMS = {
   "pricing.page.fee_more": {
     sha: "ed9928c846cc",
     noClaim: "a row label: opens the list of what carries the commission",
-  },
-  "pricing.page.stay_more": {
-    sha: "e6579ebc99e7",
-    noClaim: "a row label: opens stay_body",
   },
   "pricing.page.notes_title": {
     sha: "73167f4142c4",
@@ -66,6 +56,89 @@ export const ORDER_AND_PRICE_CLAIMS = {
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
       { says: "a free sign-up is not counted", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
+    ],
+  },
+  "pricing.page.coming_title": {
+    sha: "8a74009ecbf8",
+    noClaim: "a heading over the next list's changes; it renders only while a list waits",
+  },
+  "pricing.page.coming_lead": {
+    sha: "0e56282f1f94",
+    claims: [
+      { says: "the prices of today hold until the new list's first day", check: "vitest:__tests__/PricingNextList.test.jsx::is nothing when no list waits, and once the new one applies" },
+      { says: "a yearly plan keeps the prices it was bought at", check: "pytest:tests/test_meh3180_price_change.py::test_a_yearly_plan_keeps_the_prices_it_was_bought_at" },
+    ],
+  },
+  "pricing.page.coming_percent": {
+    sha: "3b83a2e56b8d",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_subPercent": {
+    sha: "2ef0fac93f19",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_monthly": {
+    sha: "2560142def56",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_yearly": {
+    sha: "587a3152233d",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_threshold": {
+    sha: "c0d7671bbad5",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_bagFee": {
+    sha: "03c339d4c4cd",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_subBagFee": {
+    sha: "794421654a03",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_disputeDays": {
+    sha: "7dd9df81e670",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_trialDays": {
+    sha: "341f788d67e2",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_earlyMonths": {
+    sha: "5778a5859d9f",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_noticeDays": {
+    sha: "4aed6f7450ca",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_priceChangeDays": {
+    sha: "8f35a666135b",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
     ],
   },
   "pricing.page.cta": { sha: "205f50c98b53", noClaim: "a button label" },

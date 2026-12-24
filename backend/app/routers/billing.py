@@ -43,6 +43,7 @@ from app.services import (
     billing_track,
     product_order_month,
 )
+from app.services.billing_statement import YEARLY_MONTHS, add_months
 from app.services.billing_summary import Month
 from app.services.capabilities import billing_state
 from app.services.producer_queries import business_not_found
@@ -104,10 +105,14 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
     track, starts_on = billing_track.current_track(db, producer) or (None, None)
-    prices = pricing.price_list_on(israel_today())
+    prices = billing_track.price_list_for(db, producer.id, israel_today())
     if notice:
         prices = pricing.PRICE_LISTS[notice.price_list_version]
-    elif row and row.track == "yearly":  # keeps its price until it renews
+    elif (
+        row
+        and row.track == "yearly"
+        and israel_today() < add_months(row.starts_on, YEARLY_MONTHS)
+    ):  # keeps the price it was bought at for the year that was paid
         prices = pricing.PRICE_LISTS[row.price_list_version]
     return {
         "state": billing_state(db, producer.id),
