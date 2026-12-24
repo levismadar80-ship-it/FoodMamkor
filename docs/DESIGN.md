@@ -1719,8 +1719,6 @@ Every table of data is `ui/DataTable`: one box, one head (`bg-background`,
 rows, and a light shade under the mouse. A page writes the column names and what
 is in each cell, never the look. The same holds for a new table.
 
-- **Text starts at the start, amounts at the end** of their column, head included,
-  when a column is there to be compared by size.
 - **On a phone** each row becomes a card (`data-label` on the cell); a long list
   passes `compact` and gets two lines a row.
 - **Not a table:** a comparison of us and others, a calendar month, or one record's

@@ -2002,6 +2002,7 @@ frontend/__tests__/useScrollAffordance.test.jsx	react-hooks/refs	1
 frontend/__tests__/useScrollAffordance.test.jsx	testing-library/prefer-screen-queries	10
 frontend/__tests__/userLocation.test.js	no-restricted-syntax	6
 frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/about/AboutClient.jsx	design-system/no-html-table	1
 frontend/app/[locale]/about/for-businesses/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/about/process/AboutProcessClient.jsx	design-system/no-html-heading	3
 frontend/app/[locale]/about/why-local/page.js	jsx-a11y/no-redundant-roles	1
@@ -2014,6 +2015,7 @@ frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-heading	4
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-heading	4
 frontend/app/[locale]/admin/page.js	design-system/no-html-heading	2
+frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-table	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	@next/next/no-img-element	1
@@ -2021,9 +2023,9 @@ frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/settings/page.js	design-system/no-html-heading	5
-frontend/app/[locale]/categories/CategoriesGrid.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/admin/users/page.js	sonarjs/cognitive-complexity	4
 frontend/app/[locale]/cart/CartBusinessCard.jsx	sonarjs/cognitive-complexity	2
+frontend/app/[locale]/categories/CategoriesGrid.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/claim/ClaimClient.jsx	sonarjs/cognitive-complexity	18
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/events/EventsClient.jsx	sonarjs/cognitive-complexity	67
@@ -2059,6 +2061,7 @@ frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	sonarjs/cognitive-compl
 frontend/app/[locale]/producer/[id]/ProducerDetail.jsx	sonarjs/cognitive-complexity	2
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
+frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-table	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	sonarjs/cognitive-complexity	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-raw-color-style	1
