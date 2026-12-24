@@ -101,6 +101,13 @@ const SHORT_LINK_PATH_ENCODED = new RegExp(
   "gi",
 );
 
+// MEH-4783: /favorites/shared/<token> and the API read /shared-favorites/<token>.
+// token_urlsafe(16) is exactly 22 characters; the look-ahead keeps a longer
+// file name in a stack frame out of the match.
+const FAV_TOKEN = String.raw`[\w-]{22}(?![\w-])`;
+const FAV_SHARE_PATH = new RegExp(String.raw`(/favorites/shared|/shared-favorites)/${FAV_TOKEN}`, "g");
+const FAV_SHARE_PATH_ENCODED = new RegExp(String.raw`(favorites%2Fshared|shared-favorites)%2F${FAV_TOKEN}`, "gi");
+
 // MEH-3216 stage 5a: the buyer's order link, /order/<id>#t=<token>. The token
 // is a bearer credential for that one order (read it, cancel it), and it stays
 // in location.href while the page is open, so every event from the page would
@@ -265,6 +272,8 @@ export function redactClaimPath(value) {
     .replace(DRAFT_PREVIEW_PATH_ENCODED, "$1%2F[token]")
     .replace(SHORT_LINK_PATH, "$1/[token]")
     .replace(SHORT_LINK_PATH_ENCODED, "$1%2F[token]")
+    .replace(FAV_SHARE_PATH, "$1/[token]")
+    .replace(FAV_SHARE_PATH_ENCODED, "$1%2F[token]")
     .replace(ORDER_LINK_TOKEN, "$1[token]")
     .replace(ORDER_LINK_TOKEN_ENCODED, "$1[token]")
     .replace(CLAIM_QUERY, "$1[token]")

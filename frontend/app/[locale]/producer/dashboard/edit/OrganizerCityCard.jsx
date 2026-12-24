@@ -17,6 +17,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { useSeen } from "@/lib/use-seen";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -24,6 +26,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function OrganizerCityCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.organizer_city");
+  const seen = useSeen(profile); // MEH-3625
   const [city, setCity] = useState(profile.city || "");
   const [savedCity, setSavedCity] = useState(profile.city || "");
   const [saving, setSaving] = useState(false);
@@ -41,13 +44,14 @@ export default function OrganizerCityCard({ profile, onSave, reportDirty = () =>
     setSaving(true);
     setError("");
     try {
-      await api.put("/producers/me", { city: trimmed });
+      const payload = { city: trimmed };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       setSavedCity(trimmed);
       setCity(trimmed);
       onSave({ city: trimmed });
       showToast.success(t("saved"));
-    } catch {
-      setError(t("error"));
+    } catch (err) {
+      setError(detailToMessage(err?.response?.data?.detail) || t("error"));
     } finally {
       setSaving(false);
     }

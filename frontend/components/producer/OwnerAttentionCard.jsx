@@ -111,6 +111,18 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false } 
 }
 
 /**
+ * Is anything waiting for this owner? The home puts the numbers first when
+ * nothing is (page.js, MEH-4467). Reads the stored hides only, so hiding the
+ * last row does not reorder the page under her hand.
+ * @param {any} attention @param {any} producer
+ * @param {Parameters<typeof attentionRows>[1]} who
+ */
+export function hasAttention(attention, producer, who) {
+  const hints = Array.isArray(producer?.dismissed_hints) ? producer.dismissed_hints : [];
+  return attentionRows(attention, who).some((row) => !isHidden(hints, row.hideKey));
+}
+
+/**
  * One row: what waits, the link to the tool, and on a suggestion row the ⋮.
  * `slot`: some row in the list has a ⋮, so a row without one keeps its
  * 44px empty and every link stays in one column.
@@ -154,7 +166,7 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
     <section
       data-testid="owner-attention"
       aria-labelledby="owner-attention-heading"
-      className="bg-surface border border-primary rounded-lg p-4 mb-6"
+      className="bg-surface border border-primary rounded-lg px-4 pt-4 pb-2 mb-6"
     >
       <h2 id="owner-attention-heading" className="font-semibold text-text mb-2">
         {t("title")}

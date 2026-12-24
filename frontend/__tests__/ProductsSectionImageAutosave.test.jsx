@@ -79,6 +79,7 @@ describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me/products/7", {
         image_url: "https://cdn.example/new.png",
+        seen: expect.any(Object),
       }),
     );
     // No stray error shown on the happy path.

@@ -29,9 +29,7 @@ function recipeOf(cls) {
 }
 
 // file → number of recipe-styled raw <button>s still allowed (ratchet, 06/11).
-const ALLOWED = {
-  "app/[locale]/home/HomeProducersGrid.jsx": 1,
-};
+const ALLOWED = {};
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

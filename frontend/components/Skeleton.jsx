@@ -5,96 +5,43 @@ import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import { useTranslations } from "next-intl";
 
 /**
- * Skeleton placeholder. Use in place of a spinner while fetching lists of
- * cards. MEH-991 (CARD-26): 1.8s opacity pulse on fg-muted@0.15 bars per the
- * ProducerCard v4 skeleton spec (was a gradient shimmer). Keyframed inline so
- * we don't depend on tailwind config edits.
+ * Loading placeholders: the shape of what is coming, in its own size, so
+ * nothing moves when the content lands.
+ *
+ * One look for all of them (MEH-3068, Sapir 23/12): the `.skeleton-*` rules in
+ * app/globals.css hold the one grey, the one 1.8 s pulse (MEH-991) and the
+ * 300 ms wait before anything shows, so a fast load shows no placeholder.
+ *   skeleton-box     a bar: grey + pulse + the wait
+ *   skeleton-pulse   the pulse alone, for a block with a fill of its own
+ *   skeleton-reveal  the wait alone, for a card frame around bars
+ *   loader-instant   on a wrapper: no wait, because this placeholder replaces
+ *                    one that is already on the screen (a second wait would
+ *                    show as a blink)
  */
-
-/**
- * MEH-1054: the `.skeleton-box` pulse rules, extracted from
- * SkeletonProducerGrid so other skeleton consumers (MapBottomSheet's MAP-16
- * list skeleton) can mount them without duplicating the keyframes (single
- * owner, MEH-271). styled-jsx dedupes identical global blocks, so rendering
- * this in several mounted components is safe. NOTE: SkeletonCard/SkeletonLine
- * alone do NOT inject styles — a page using them must render <SkeletonStyles/>
- * (or SkeletonProducerGrid) once.
- */
-export function SkeletonStyles() {
-  return (
-    <style jsx global>{`
-      .skeleton-box {
-        /* fg-muted (#5c584f) @ 0.15 — ProducerCard v4 skeleton spec */
-        background: rgba(92, 88, 79, 0.15);
-        animation: skeleton-pulse 1.8s infinite ease-in-out;
-      }
-      @keyframes skeleton-pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.5;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .skeleton-box {
-          animation: none;
-        }
-      }
-    `}</style>
-  );
-}
 
 const SKELETON_TONES = {
-  neutral: "bg-border/60",
-  brand: "bg-green-50",
-  page: "bg-background",
-  none: "",
+  neutral: "skeleton-box",
+  brand: "skeleton-pulse bg-green-50",
+  page: "skeleton-pulse bg-background",
 };
 
 /**
  * MEH-3068: SkeletonBlock — the one loading bar / box outside the shaped
  * skeletons below. Callers pass only SHAPE (size, radius, margin) in
- * `className`; the colour comes from `tone`, the pulse from here
- * (motion-safe, so reduced-motion users get a still bar). Display (block,
- * inline-block, flex) stays the caller's, as before. Before 13/11 there
- * were 35 hand-written `animate-pulse` bars in four colours.
+ * `className`; the look comes from `tone`. Display (block, inline-block, flex)
+ * stays the caller's.
  * Guard: __tests__/LoadingGuard.test.js.
- *   tone="neutral" (default) bg-border/60 — every text / card bar
+ *   tone="neutral" (default) — every text / card bar
  *   tone="brand"   bg-green-50 — map placeholders and image slots on green UI
  *   tone="page"    bg-background — the /map pane placeholder
- *   tone="none"    no fill — a pulsing container that carries its own content
  *
- * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page"|"none", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
+ * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
  */
 export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = "", children, ...rest }) {
   return (
-    <Tag className={`motion-safe:animate-pulse ${SKELETON_TONES[tone]} ${className}`} {...rest}>
+    <Tag className={`${SKELETON_TONES[tone]} ${className}`} {...rest}>
       {children}
     </Tag>
-  );
-}
-
-/** @param {{ className?: string }} props */
-function SkeletonCard({ className = "" }) {
-  return (
-    <div
-      className={`skeleton-box rounded-lg ${className}`}
-      style={{ height: "320px" }}
-      aria-hidden="true"
-    />
-  );
-}
-
-/** @param {{ width?: string, height?: string, className?: string }} props */
-function SkeletonLine({ width = "100%", height = "14px", className = "" }) {
-  return (
-    <div
-      className={`skeleton-box rounded-lg ${className}`}
-      style={{ width, height }}
-      aria-hidden="true"
-    />
   );
 }
 
@@ -106,7 +53,7 @@ function SkeletonLine({ width = "100%", height = "14px", className = "" }) {
 function SkeletonProducerCard() {
   return (
     <div
-      className={`${CARD_SURFACE} flex flex-col`}
+      className={`${CARD_SURFACE} skeleton-reveal flex flex-col`}
       aria-hidden="true"
     >
       <div className="bg-background w-full aspect-[4/3]" />
@@ -153,8 +100,6 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
       ) : (
         cards
       )}
-      {/* MEH-1054: rules extracted to SkeletonStyles (shared with MapBottomSheet) */}
-      <SkeletonStyles />
     </div>
   );
 }
@@ -163,17 +108,16 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
    Where the coming content's SHAPE is known (a list, a table, a form, stat
    tiles) draw it, instead of the bare «בטעינה…» line those screens showed.
    Unknown shape → components/BrandLoader.jsx (MEH-2599), never these.
-   Each one mounts <SkeletonStyles/> itself, carries role="status" and keeps
-   the screen's existing loading copy sr-only, so specs that wait for that
-   copy to leave the DOM keep working and no new copy enters the UI. */
+   Each one carries role="status" and keeps the screen's existing loading copy
+   sr-only, so specs that wait for that copy to leave the DOM keep working and
+   no new copy enters the UI. */
 
 /** @param {{ label?: string, className?: string, testId?: string, children?: import("react").ReactNode }} props */
-function SkeletonStatus({ label, className, testId, children }) {
+function SkeletonStatus({ label, className = "", testId, children }) {
   return (
-    <div className={className} role="status" aria-busy="true" data-testid={testId}>
+    <div className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
       {label ? <span className="sr-only">{label}</span> : null}
       {children}
-      <SkeletonStyles />
     </div>
   );
 }
@@ -229,33 +173,114 @@ export function SkeletonList({ count = 4, label, className = "", testId }) {
 }
 
 /**
+ * Plain rows of one or more text lines — the lists that are not cards: posts,
+ * an order's history, search suggestions, a checklist. The defaults are the
+ * dashboard's divided list (`divide-y`, `py-3`); a list whose rows have a frame
+ * or a tighter padding passes its own row classes.
+ *
+ * @param {{ count?: number, lines?: number, thumb?: string, rowClassName?: string, label?: string, className?: string, testId?: string }} props
+ *   thumb — size and radius of the picture at the start of a row, e.g.
+ *   "w-12 h-12 rounded-md"; none by default.
+ */
+export function SkeletonRows({
+  count = 3,
+  lines = 1,
+  thumb,
+  rowClassName = "py-3",
+  label,
+  className = "divide-y divide-border",
+  testId,
+}) {
+  const widths = ["62%", "38%", "50%"];
+  return (
+    <SkeletonStatus label={label} className={className} testId={testId}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className={`flex items-center gap-3 ${rowClassName}`} aria-hidden="true">
+          {thumb && <div className={`skeleton-box shrink-0 ${thumb}`} />}
+          {/* Each bar sits in the 20px line of `text-sm`, so a row is as tall
+              as the text that replaces it. */}
+          <div className="flex-1 min-w-0">
+            {Array.from({ length: lines }).map((_, l) => (
+              <div key={l} className="h-5 flex items-center">
+                <div
+                  className={`skeleton-box rounded-lg ${l === 0 ? "h-[14px]" : "h-[10px]"}`}
+                  style={{ width: widths[(i + l) % widths.length] }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </SkeletonStatus>
+  );
+}
+
+/** A heading and cards of rows: what a dashboard page looks like before its data. */
+export function SkeletonDashboardShape() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10" aria-hidden="true">
+      <SkeletonBlock as="div" className="h-8 w-40 rounded-md mb-6" />
+      <div className="space-y-6">
+        {[0, 1].map((card) => (
+          <div key={card} className="skeleton-reveal bg-surface border border-border rounded-lg divide-y divide-border">
+            {["w-1/2", "w-1/3", "w-2/5"].map((bar) => (
+              <div key={bar} className="p-4 space-y-2.5">
+                <SkeletonBlock as="div" className={`h-[14px] rounded-lg ${bar}`} />
+                <SkeletonBlock as="div" className="h-[10px] w-3/4 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A dashboard page while its data loads: the same shape the layout draws while
+ * sign-in resolves, so the two read as one placeholder.
+ *
+ * @param {{ label?: string, className?: string, testId?: string }} props
+ */
+export function SkeletonDashboardPage({ label, className = "", testId }) {
+  return (
+    <SkeletonStatus label={label} className={className} testId={testId}>
+      <SkeletonDashboardShape />
+    </SkeletonStatus>
+  );
+}
+
+/**
  * Admin data table. md and up: a header line + `rows` lines of `cols` cells.
  * Below md: one card per row, three label/value lines — the same shape the
  * `.table-stack` tables (MEH-2426) collapse to, so nothing scrolls sideways.
+ * `rowsOnly`: inside a real table, which already draws the frame and the header.
  *
- * @param {{ rows?: number, cols?: number, label?: string, className?: string, testId?: string }} props
+ * @param {{ rows?: number, cols?: number, rowsOnly?: boolean, label?: string, className?: string, testId?: string }} props
  */
-export function SkeletonTable({ rows = 5, cols = 4, label, className = "", testId }) {
+export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, className = "", testId }) {
   const widths = ["70%", "45%", "55%", "35%", "60%", "40%", "50%"];
   return (
     <SkeletonStatus label={label} className={className} testId={testId}>
       <div
-        className="hidden md:block rounded-md border border-border overflow-hidden bg-surface-card"
+        className={`hidden md:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
         aria-hidden="true"
         data-testid="skeleton-table-wide"
       >
-        <div
-          className="grid gap-4 px-4 py-3 bg-background-alt/60"
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-        >
-          {Array.from({ length: cols }).map((_, c) => (
-            <div key={c} className="skeleton-box rounded-lg h-[10px] w-[50%]" />
-          ))}
-        </div>
+        {!rowsOnly && (
+          <div
+            className="grid gap-4 px-4 py-3 bg-background-alt/60"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: cols }).map((_, c) => (
+              <div key={c} className="skeleton-box rounded-lg h-[10px] w-[50%]" />
+            ))}
+          </div>
+        )}
         {Array.from({ length: rows }).map((_, r) => (
           <div
             key={r}
-            className="grid gap-4 px-4 py-4 border-t border-border"
+            className={`grid gap-4 px-4 py-4 ${rowsOnly ? "" : "border-t border-border"}`}
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: cols }).map((_, c) => (

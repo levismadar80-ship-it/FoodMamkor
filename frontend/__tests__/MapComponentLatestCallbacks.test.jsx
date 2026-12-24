@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import MapComponent from "@/components/MapComponent";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (k) => k }));
 
 const rec = vi.hoisted(() => ({ maps: 0, clicks: [], mapClicks: [] }));
 

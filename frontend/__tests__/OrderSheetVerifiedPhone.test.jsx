@@ -120,7 +120,7 @@ describe("OrderSheet for a signed-in buyer", () => {
     auth.value = user();
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
-      throw { response: { status: 422, data: { detail: "הקוד לא נכון או שפג תוקפו. אפשר לבקש קוד חדש" } } };
+      throw { response: { status: 422, data: { detail: "צריך לאשר את הטלפון בקוד. אפשר לבקש אותו בכפתור ליד מספר הטלפון" } } };
     });
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));

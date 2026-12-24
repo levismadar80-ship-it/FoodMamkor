@@ -18,7 +18,8 @@ from datetime import timedelta
 
 import pytest
 
-from app.models.billing import BillableEvent
+from app import pricing
+from app.models.billing import BillableEvent, BusinessBilling
 from app.pricing import booking_fee_agorot
 from app.services import billing_ledger, billing_summary, freshness_month_numbers
 from app.utils.clock import utc_now
@@ -60,6 +61,22 @@ def test_a_handed_order_counts_once_on_its_confirmed_goods_total(client, db):
     row = rows[0]
     assert (row.quantity, row.base_amount_agorot, row.status) == (1, 8000, "counted")
     assert row.fee_agorot == booking_fee_agorot(8000) == 400
+
+
+def test_a_page_only_business_still_pays_the_commission_on_a_product_order(
+    client, db, monkeypatch
+):
+    """MEH-3180: terms §11 «nochoice» and the price page say so. «Page only»
+    closes paid sign-ups and group buys, never product orders."""
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
+    shop = Shop(db)
+    db.add(BusinessBilling(producer_id=shop.producer.id, state="page_only"))
+    db.commit()
+    order = stored_order(db, shop, "ready", pickup_code="4821", final_total_agorot=8000)
+    assert _hand_over(client, shop, order).status_code == 200
+    assert [(r.kind, r.fee_agorot) for r in _rows(db)] == [
+        ("product_order", booking_fee_agorot(8000))
+    ]
 
 
 def test_an_order_without_a_confirmed_total_counts_on_the_estimate(client, db):

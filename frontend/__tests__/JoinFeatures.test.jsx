@@ -157,6 +157,27 @@ describe("panel", () => {
     expect(within(panel()).getByRole("heading", { level: 3 }).textContent).toBe(BF.groups[group].label);
   });
 
+  // Sapir 23/12, from the mockup: the ✓ list opens with a tap, and its row says how many.
+  it.each(BUSINESS_FEATURE_GROUPS)("%s: the ✓ list is one closed row that counts its tools", (group) => {
+    renderFeatures();
+    fireEvent.click(cardButton(group));
+    const count = visibleBusinessFeatures().filter((f) => f.group === group && !f.tile).length;
+    expect(count).toBeGreaterThan(0); // control: every group has tools beyond its tiles
+    const more = within(panel()).getByTestId("join-more-tools");
+    expect(more).not.toHaveAttribute("open");
+    expect(within(more).getAllByTestId("join-check-item")).toHaveLength(count);
+    expect(within(more).getByText(/^עוד/).textContent).toContain(count > 2 ? `עוד ${count} כלים` : "עוד");
+    expect(within(more).queryByTestId("join-tile")).toBeNull();
+  });
+
+  it("a list opened in one group is closed in the next one", () => {
+    renderFeatures();
+    fireEvent.click(cardButton("contact"));
+    within(panel()).getByTestId("join-more-tools").setAttribute("open", "");
+    fireEvent.click(cardButton("return"));
+    expect(within(panel()).getByTestId("join-more-tools")).not.toHaveAttribute("open");
+  });
+
   // MEH-3981: a ✓ item with its own explainer page links to it, and only that item.
   it("the orders item links to /join/orders; no other item has a guide link", () => {
     renderFeatures();

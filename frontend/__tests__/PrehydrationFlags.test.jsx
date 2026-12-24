@@ -94,6 +94,25 @@ describe("the inline flags script", () => {
     expect(html.style.getPropertyValue("--saved-city")).toBe(JSON.stringify('קריית "א"'));
   });
 
+  // MEH-4467: the stored name is Hebrew; the English one comes with React.
+  it("does not publish the saved city on /en", () => {
+    localStorage.setItem("user_city", "חיפה");
+    const at = (path) => {
+      html.removeAttribute("data-saved-city");
+      window.history.replaceState(null, "", path);
+      runScript();
+      return html.hasAttribute("data-saved-city");
+    };
+    try {
+      expect(at("/en")).toBe(false);
+      expect(at("/en/producers")).toBe(false);
+      expect(at("/producers"), "control").toBe(true);
+      expect(at("/enav"), "control: a business address that starts with en").toBe(true);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("does not offer the city while home will restore «קרוב אליי»", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 23, 8));
     localStorage.setItem("user_city", "חיפה");

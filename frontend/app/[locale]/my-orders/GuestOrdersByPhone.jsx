@@ -5,8 +5,9 @@
  * Module:   GuestOrdersByPhone
  * Purpose:  On «ההזמנות שלי», for an account whose phone is not verified: an
  *           order sent without signing in shows up here once the phone it was
- *           sent from is verified. With a phone on the account, the WhatsApp
- *           code card; with none, a phone field first.
+ *           sent from is verified. Closed, one row: a question and a button.
+ *           Open, with a phone on the account, the WhatsApp code; with none,
+ *           a phone field first.
  * Touches:  PATCH /users/me (via auth-context updateProfile, the phone only),
  *           POST /users/me/verify-phone + /confirm (via PhoneVerifyCard).
  * Does NOT: read orders. The server decides which guest orders are hers
@@ -16,28 +17,41 @@
  *           order as hers (lib/use-my-orders-nav-gate.js), so a buyer whose
  *           only orders were sent as a guest reaches the page by its link.
  * Related:  MyOrdersClient.jsx, components/PhoneVerifyCard.jsx (variant "user")
- * History:  MEH-4070 (creation; buyer order journey research 30/11/2026, gap 3)
+ * History:  MEH-4070 (creation; buyer order journey research 30/11/2026, gap 3);
+ *           23/12/2026 a closed row (Sapir's decision card: most visitors to
+ *           the page have no such order, and the form was always open).
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChatCircleText } from "@phosphor-icons/react";
 
 import { useAuth } from "@/lib/auth-context";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
 import { validateIsraeliPhone } from "@/lib/validators";
-import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import PhoneVerifyCard, { isUserOtpPending } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {{ onVerified: () => void }} props */
 export default function GuestOrdersByPhone({ onVerified }) {
   const t = useTranslations("my_orders.guest_link");
+  const tRoot = useTranslations();
+  const tMissing = useTranslations("forms.missing");
   const { user, updateProfile, refreshUser } = useAuth();
+  const bodyId = useId();
+  // Reading the code in WhatsApp can make a phone reload this tab: with a code
+  // on its way the row comes back open, on the code box. Safe in the first
+  // render: the component draws nothing before the lists load in the browser.
+  const [open, setOpen] = useState(isUserOtpPending);
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const missing = useMissingFields([
+    { id: "my-orders-guest-phone", problem: !validateIsraeliPhone(phone) && tMissing("phone") },
+  ]);
 
   if (!user || user.phone_verified) return null;
 
@@ -47,17 +61,8 @@ export default function GuestOrdersByPhone({ onVerified }) {
     onVerified();
   };
 
-  if (user.phone) {
-    return (
-      <div className="mt-6" data-testid="my-orders-guest-link">
-        <PhoneVerifyCard variant="user" title={t("title")} description={t("verify_description")} onVerified={verified} />
-      </div>
-    );
-  }
-
-  const valid = validateIsraeliPhone(phone);
   const save = async () => {
-    if (!valid) return;
+    if (missing.stop()) return;
     setSaving(true);
     setFailed(false);
     try {
@@ -70,32 +75,50 @@ export default function GuestOrdersByPhone({ onVerified }) {
   };
 
   return (
-    // The same shell and type as PhoneVerifyCard's user card, which replaces
-    // this one once the number is saved.
-    <section className="mt-6 bg-surface border border-primary/20 rounded-md p-4 space-y-3" data-testid="my-orders-guest-link">
-      <div>
-        <p className="font-semibold text-text flex items-center gap-1.5 mb-1">
-          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
-          {t("title")}
-        </p>
-        <p className="text-xs text-fg-muted">{t("add_phone_description")}</p>
+    <section className="mt-6 bg-surface border border-border rounded-lg p-4" data-testid="my-orders-guest-link">
+      <div className="flex items-center justify-between gap-4">
+        <p className="font-semibold text-text">{t("title")}</p>
+        <Button
+          variant={open ? "ghost" : "outlined"}
+          size="sm"
+          className="shrink-0"
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onClick={() => setOpen(!open)}
+          data-testid="my-orders-guest-toggle"
+        >
+          {open ? tRoot("common.date_field.cancel") : t("open")}
+        </Button>
       </div>
-      <Input
-        size="sm"
-        type="tel"
-        autoComplete="tel"
-        dir="ltr"
-        className="text-start"
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-        aria-label={t("phone_label")}
-        placeholder="050-1234567"
-        data-testid="my-orders-guest-phone"
-      />
-      {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
-      <Button size="sm" onClick={save} disabled={!valid || saving} data-testid="my-orders-guest-phone-save">
-        {t("save")}
-      </Button>
+      {open && (
+        <div id={bodyId} className="mt-3">
+          {user.phone ? (
+            <PhoneVerifyCard variant="user" bare description={t("verify_description")} onVerified={verified} />
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-fg-muted">{t("add_phone_description")}</p>
+              <Input
+                size="sm"
+                id="my-orders-guest-phone"
+                error={missing.of("my-orders-guest-phone")}
+                type="tel"
+                autoComplete="tel"
+                dir="ltr"
+                className="text-start"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                aria-label={t("phone_label")}
+                placeholder="050-1234567"
+                data-testid="my-orders-guest-phone"
+              />
+              {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
+              <Button size="sm" onClick={save} disabled={saving} data-testid="my-orders-guest-phone-save">
+                {t("save")}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

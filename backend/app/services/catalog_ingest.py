@@ -301,6 +301,21 @@ def _rekey(
     return product
 
 
+def _mark_gone(synced: dict[str, Product], present: set[str], counts: _Counts) -> None:
+    """What the snapshot no longer holds is out of stock."""
+    for ext, product in synced.items():
+        # ADR-044 §4: missing from the snapshot = out of stock, never removed.
+        if (
+            ext not in present
+            and product.in_stock
+            and "in_stock" not in _edit_locks(product)
+        ):
+            product.in_stock = False  # type: ignore[assignment]
+            # Forget the hash, so the same item coming back restores stock.
+            product.source_hash = None  # type: ignore[assignment]
+            counts.updated += 1
+
+
 def _apply_snapshot(
     db: Session,
     conn: CatalogConnection,
@@ -357,17 +372,7 @@ def _apply_snapshot(
         taken.add(key)
         room -= 1
         counts.created += 1
-    for ext, product in synced.items():
-        # ADR-044 §4: missing from the snapshot = out of stock, never removed.
-        if (
-            ext not in present
-            and product.in_stock
-            and "in_stock" not in _edit_locks(product)
-        ):
-            product.in_stock = False  # type: ignore[assignment]
-            # Forget the hash, so the same item coming back restores stock.
-            product.source_hash = None  # type: ignore[assignment]
-            counts.updated += 1
+    _mark_gone(synced, present, counts)
 
 
 def _close_run(

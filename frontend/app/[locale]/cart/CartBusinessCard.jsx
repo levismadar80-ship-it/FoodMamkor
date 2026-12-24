@@ -38,6 +38,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import BusinessLogo from "@/components/BusinessLogo";
 import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
+import RollingAmount from "@/components/ui/RollingAmount";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
@@ -190,10 +191,13 @@ function BusinessName({ producer, href, name }) {
 /** «סה״כ» and the sum on one row, as the order sheet prints them. @param {{ total: number, estimate: boolean }} props */
 function CartTotal({ total, estimate }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const amount = shekelsText(total);
   return (
     <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
       <span>{t("total_label")}</span>
-      <span className="tabular-nums">{t(estimate ? "amount_estimate" : "amount", { amount: shekelsText(total) })}</span>
+      <span className="tabular-nums">
+        <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
+      </span>
     </div>
   );
 }

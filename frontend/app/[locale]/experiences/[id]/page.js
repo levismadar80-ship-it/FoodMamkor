@@ -9,6 +9,7 @@ import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { buildExperienceJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-2478: Event JSON-LD
+import { SkeletonDetail } from "@/components/Skeleton";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -122,8 +123,8 @@ export default async function ExperienceDetailPage(props) {
           fallback shows, so swapping in the page shifts nothing in view. */}
       <Suspense
         fallback={
-          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-svh" data-testid="page-suspense-fallback">
-            {t("loading")}
+          <div className="min-h-svh" data-testid="page-suspense-fallback">
+            <SkeletonDetail width="max-w-[1100px]" label={t("loading")} />
           </div>
         }
       >

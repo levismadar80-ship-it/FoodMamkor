@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerInviteCreatedSchema } from "@/lib/api-responses";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
@@ -348,7 +348,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               href={whatsappHref}
               newTab
               data-testid="owner-invite-whatsapp"
-              className="min-h-touch inline-flex items-center justify-center bg-surface border border-primary text-primary rounded-full px-4 py-2 text-sm font-medium hover:bg-background transition"
+              className={buttonLook("outlined", "sm")}
             >
               {t("send_whatsapp")}
             </ExternalLink>

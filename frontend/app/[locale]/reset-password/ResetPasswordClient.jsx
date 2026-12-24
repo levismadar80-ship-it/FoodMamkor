@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
@@ -44,6 +45,16 @@ function ResetPasswordForm() {
   const [isLinkError, setIsLinkError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  // The page is kept alive after the move to /login: Back would show «עוד רגע
+  // בדף הכניסה» with no move coming.
+  const moveTimer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  const sentRef = useResetAfterSend(() => {
+    // She left by herself inside the 2 seconds: do not pull her to /login.
+    clearTimeout(moveTimer.current);
+    setDone(false);
+    setPassword("");
+    setConfirm("");
+  });
 
   if (!token) {
     return (
@@ -74,6 +85,7 @@ function ResetPasswordForm() {
     setError("");
     setIsLinkError(false);
     if (password.length < PASSWORD_MIN_LENGTH) {
+      document.getElementById("pw-password")?.focus();
       setError(
         t("auth.passwordRecovery.reset.errors.too_short", {
           min: PASSWORD_MIN_LENGTH,
@@ -82,14 +94,16 @@ function ResetPasswordForm() {
       return;
     }
     if (password !== confirm) {
+      document.getElementById("reset-confirm")?.focus();
       setError(t("auth.passwordRecovery.reset.errors.mismatch"));
       return;
     }
     setLoading(true);
     try {
       await api.post("/auth/reset-password", { token, new_password: password });
+      sentRef.current = true;
       setDone(true);
-      setTimeout(() => router.push("/login?reset=1"), 2000);
+      moveTimer.current = setTimeout(() => router.push("/login?reset=1"), 2000);
     } catch (err) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail;
@@ -140,7 +154,7 @@ function ResetPasswordForm() {
         min: PASSWORD_MIN_LENGTH,
       })}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
         {/* MEH-306: PasswordInput owns the new-password input + eye toggle
               + live policy preview (length, breach). showCurrentPasswordReuse
               renders a "נבדק בשרת" pending tile because the server is the
@@ -155,6 +169,7 @@ function ResetPasswordForm() {
         />
 
         <PasswordField
+          id="reset-confirm"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
@@ -181,7 +196,7 @@ function ResetPasswordForm() {
 
         <Button
           type="submit"
-          disabled={loading || !password || !confirm}
+          disabled={loading}
           variant="primary" size="lg" className="w-full"
         >
           {loading

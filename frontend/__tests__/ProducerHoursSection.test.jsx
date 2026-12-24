@@ -106,14 +106,17 @@ const occurrences = (text, needle) => text.split(needle).length - 1;
 
 describe("«שעות» — one fact, one place (MEH-2803 guard 11)", () => {
   it("identical order window + store hours → ONE set, and each time range is said once", () => {
-    const { container } = renderPage({
+    renderPage({
       order_window: everyDay("07:00", "14:00"),
       opening_hours: EVERY_DAY_STORE,
       has_physical_location: true,
       locations: [PIN],
     });
+    // The row's own line («היום פתוח למבקרים …») sits above the details and is
+    // what a closed row says; the details themselves say each range once.
+    const details = screen.getByTestId("producer-hours");
     // Split so a red names the defect: the duplicate first, the structure second.
-    expect(occurrences(container.textContent, "7:00–14:00"), "«7:00–14:00» on the page").toBe(1);
+    expect(occurrences(details.textContent, "7:00–14:00"), "«7:00–14:00» in the details").toBe(1);
     expect(sets()).toHaveLength(1);
     expect(labelOf(sets()[0])).toBe(HOURS.label_both);
   });
@@ -158,6 +161,10 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(screen.queryByTestId("hours-toggle")).toBeNull();
     const location = document.querySelector("#section-location");
     expect(location).toBeTruthy();
+    // The map waits for the row to open, in its held box (Leaflet cannot size
+    // itself inside a closed row).
+    expect(within(location).queryByTestId("minimap")).toBeNull();
+    fireEvent.click(screen.getByTestId("info-location-toggle"));
     expect(within(location).getByTestId("minimap")).toBeTruthy();
     expect(within(location).getByText("חיפה")).toBeTruthy();
     expect(within(location).queryByTestId("hours-toggle")).toBeNull();
