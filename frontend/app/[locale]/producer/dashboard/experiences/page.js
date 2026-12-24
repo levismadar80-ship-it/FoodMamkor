@@ -57,8 +57,8 @@ const KNOWN_STATUSES = ["pending", "approved", "rejected", "changes_requested"];
 // MEH-2766: with «טופס הרשמה באתר» the site counts its own sign-ups, so this
 // field becomes the OTHER ones only («נרשמו מחוץ לאתר») and its ceiling is
 // what the site sign-ups leave.
-// MEH-4451: the rule behind the field («מופיע בדף החוויה כשנשארו 3 מקומות או
-// פחות») is the same for every row, so it is rendered ONCE above the list
+// MEH-4451: the rule behind the field («כשנשארים 3 מקומות או פחות, דף החוויה מציג
+// כמה נשארו») is the same for every row, so it is rendered ONCE above the list
 // (SIGNUP_HINT_ID) and every field points at it with aria-describedby.
 // MEH-4799: a workshop with dates has places per date, so it has a number per
 // date (WorkshopDateCounts) and never this one: nothing would count it. With
