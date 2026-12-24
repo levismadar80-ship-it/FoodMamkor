@@ -71,10 +71,10 @@ GREETING = "שלום {business},"
 INTRO = "אלה ההזמנות שאישרתם ל{day}:"
 LINE = "{hours} · {name} · {items}"
 TOTAL = "סכום ההזמנות: {total} " + MARKET.currency_symbol
-OWED = "מתוכם עוד לא שולמו: {owed} " + MARKET.currency_symbol
+OWED = "מזה עוד לא שולם: {owed} " + MARKET.currency_symbol
 WAITING_ONE = "הזמנה אחת למחר עוד מחכה לאישור שלכם."
 WAITING_MANY = "{count} הזמנות למחר עוד מחכות לאישור שלכם."
-LINK = "כל ההזמנות של מחר ורשימת ההכנה: {link}"
+LINK = "להזמנות ולרשימת ההכנה: {link}"
 SIGN = "צוות מהמקור"
 
 

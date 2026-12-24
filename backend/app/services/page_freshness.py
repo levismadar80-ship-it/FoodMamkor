@@ -124,8 +124,8 @@ QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסק
 # «כן, הכול נכון» link confirms it too (its id is in the signed token).
 OLD_ANSWER_LINE = """\
 ויש גם תשובה שכתובה בחנות שלכם כבר יותר מחצי שנה. היא עדיין נכונה?
-{question}
-{answer}
+השאלה: {question}
+התשובה שלכם: {answer}
 
 """
 

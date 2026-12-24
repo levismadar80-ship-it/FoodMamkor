@@ -106,7 +106,7 @@ def test_the_email_without_an_old_answer_is_as_it_was():
 
 def test_the_email_shows_the_answer_before_the_yes_link():
     body = _mail(("יש {answer}?", "כן, {confirm_url}"))
-    assert "עדיין נכונה?\nיש {answer}?\nכן, {confirm_url}\n\nכן, הכול נכון:\nhttps://c\n" in body
+    assert "עדיין נכונה?\nהשאלה: יש {answer}?\nהתשובה שלכם: כן, {confirm_url}\n\nכן, הכול נכון:\nhttps://c\n" in body
 
 
 def test_the_link_in_the_email_stamps_page_and_answer(client, db):

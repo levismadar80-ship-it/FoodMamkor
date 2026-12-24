@@ -51,12 +51,18 @@ def _qty_line(qty: int) -> str:
     return "נשמר סל אחד" if qty == 1 else f"נשמרו {'שני' if qty == 2 else qty} סלים"
 
 
+def _subject_words(qty: int) -> str:
+    if qty == 1:
+        return "נשמר סל הפתעה"
+    return f"נשמרו {'שני' if qty == 2 else qty} סלי הפתעה"
+
+
 def send_business_reservation_email(
     to: str, m: BusinessReservation, test_cause: bool = False
 ) -> None:
     """MEH-3313 — one email per owner login (text body; send_email adds the branded HTML part, MEH-3587)."""
     name = " ".join(m.producer_name.split())
-    subject = f"נשמר סל הפתעה ב{name}"
+    subject = f"{_subject_words(m.qty)} ב{name}"
     day = "מחר" if m.tomorrow else "היום"
     which = "של היום ושל מחר" if m.tomorrow else "של היום"
     body = (
@@ -70,7 +76,7 @@ def send_business_reservation_email(
         )
         + "\n"
         f"איסוף {day} {m.pickup_from}–{m.pickup_until}.\n\n"
-        f"את כל השריונים {which} אפשר לראות בלוח הבקרה:\n"
+        f"לשריונים {which}:\n"
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
@@ -145,7 +151,7 @@ def send_business_refund_email(
             else f"אם התשלום מראש כבר התקבל, צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
             "באותה דרך שבה שולם.\n\n"
         )
-        + "את כל השריונים אפשר לראות בלוח הבקרה:\n"
+        + "לכל השריונים:\n"
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )

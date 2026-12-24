@@ -192,10 +192,10 @@ def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
 def notify_reviewer_reply(
     to_email: str, producer_name: str, path: str, test_cause: bool = False
 ) -> None:
-    subject = f"מהמקור: {_one_line(producer_name)} הגיבו לביקורת"
+    subject = f"מהמקור: בית העסק {_one_line(producer_name)} הגיב לביקורת"
     body = (
         f"שלום,\n\n"
-        f'"{producer_name}" הגיבו לביקורת שכתבתם במהמקור.\n\n'
+        f"בית העסק {producer_name} הגיב לביקורת שכתבתם במהמקור.\n\n"
         f"לקריאת התגובה: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
