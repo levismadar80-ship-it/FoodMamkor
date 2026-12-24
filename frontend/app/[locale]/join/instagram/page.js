@@ -1,10 +1,12 @@
 // @ts-check
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ChatsCircle, MinusCircle, Storefront } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
-import JoinCompare, { JOIN_INSTAGRAM_PATH, PAGE_ROWS } from "@/components/join/JoinCompare";
+import { JOIN_INSTAGRAM_PATH } from "@/components/join/JoinCompare";
+import JoinComparePicker from "@/components/join/JoinComparePicker";
+import { ChatScene, HandoffScene } from "@/components/join/JoinCompareScene";
+import JoinCompareTable from "@/components/join/JoinCompareTable";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
@@ -15,24 +17,30 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /**
  * Module:   join/instagram/page
- * Purpose:  «I already have Instagram or a WhatsApp group, do I need a shop
- *           too?» as a page of its own, so it can be sent to an owner who asks
- *           and found in search. Says when Instagram is enough and what
- *           Mehamakor does not have, next to what a shop adds.
- * Touches:  nothing: a static server page.
- * Does NOT: own the comparison rows (components/join/JoinCompare.jsx) or the
- *           price answer (join.faq.a_cost, numbers from lib/pricing.js).
+ * Purpose:  «I already have Instagram, or a site of my own, why Mehamakor
+ *           too?» as a page to send to an owner who asks and to find in search.
+ *           Two comparisons behind one choice: Instagram or WhatsApp, and the
+ *           business's own site or online shop (#site). Each gives a straight
+ *           answer first, says when we are not needed, and marks the stronger
+ *           side of every topic, theirs included.
+ * Touches:  nothing: a static server page (the choice is a client island).
+ * Does NOT: own the short blocks on /join and /join/tools
+ *           (components/join/JoinCompare.jsx) or the price answer
+ *           (join.faq.a_cost, numbers from lib/pricing.js).
  * Related:  app/[locale]/join/page.js and join/tools/page.js (link here).
- * History:  MEH-4574 (creation, 24/12/2026; design pass the same day: the
- *           words are unchanged, the page got a picture, a real table, two
- *           facing panels, a band for the steps. What is missing is a third
- *           panel, and the price a light section of its own: a green closing
- *           band made a long centred paragraph and ran into the green footer.
- *           Order: question → table → who each fits → what is missing →
- *           using both → price).
+ * History:  MEH-4574 (creation, 24/12/2026; redrawn the same day after Sapir's
+ *           «זה לא השוואה מספיק טובה»: the own-site comparison, a scene of
+ *           both sides, and marks that also go to the other side).
+ *
+ * What makes the own-site claims true: signup reads a site's details
+ * (backend services/site_scan.py) and a Shopify or WooCommerce product list,
+ * text only (services/store_products.py); the main button can lead to the
+ * business's site (lib/contact-method.js, `website` / `external_order`); a
+ * Google Sheet re-read is one tap (components/CatalogSync.jsx); orders on the
+ * business's own site carry no commission (pricing.page.results_lead).
  *
  * Pictures: the sample shop's own screens (same-origin files; shop-top.webp and
- * shop-products.webp were shot from the demo bakery on staging, 24/12/2026). Each is cut above its contact bar, so the page shows
+ * the challah were shot from the demo bakery on staging, 24/12/2026). Each is cut above its contact bar, so the page shows
  * no other company's mark.
  */
 
@@ -41,20 +49,27 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-// The two panels that face each other; what is missing is a third under them, in the same box.
-const FITS = [
-  { key: "enough", Icon: ChatsCircle, items: ["known", "few", "full"] },
-  { key: "helps", Icon: Storefront, items: ["asked", "lost", "new"] },
+// The side each topic favours. Not a scoreboard to win: the rows the other side
+// takes are what an owner checks first. `null` = the closing «what it suits» row.
+const COMPARISONS = [
+  {
+    value: "social",
+    Scene: ChatScene,
+    steps: ["open", "link", "post"],
+    rows: { audience: "other", found: "ours", prices: "ours", orders: "ours", contact: "other", best: null },
+  },
+  {
+    value: "site",
+    Scene: HandoffScene,
+    steps: ["import", "photos", "button"],
+    rows: { found: "ours", payment: "other", design: "other", cost: "ours", update: "other", best: null },
+  },
 ];
-const MISSING = ["payment", "delivery", "young"];
 const SENTENCE_END = /(?<=\.)\s+/;
-const STEPS = ["open", "link", "post"];
 const SHOP_SHOT = "/images/join/shop-top.webp";
-const PRODUCTS_SHOT = "/images/join/shop-products.webp";
 const MAP_SHOT = "/images/join/clip-found-poster.webp";
 const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
 const SHOT_FRAME = "absolute overflow-hidden rounded-xl border border-border bg-surface-card";
-const ICON_DISC = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -85,47 +100,52 @@ function HeroShots({ alt }) {
   );
 }
 
-/** One panel of lines. `wide` spans both columns and sets its lines side by side. */
-function FitPanel({ testId, title, Icon, lines, wide = false }) {
+/** One comparison: the answer, the same moment on both sides, the table, the steps. */
+function Comparison({ comparison, t, sampleLabel }) {
+  const { value, Scene, steps, rows } = comparison;
+  const tOne = (/** @type {string} */ key) => t(`${value}.${key}`);
+  const headingId = `join-compare-${value}-heading`;
   return (
-    <section className={`rounded-lg border border-border bg-surface-card p-5 sm:p-8 ${wide ? "md:col-span-2" : ""}`} data-testid={testId}>
-      <div className={`mb-5 flex items-center gap-3 ${wide ? "" : "md:min-h-16"}`}>
-        <span className={ICON_DISC}><Icon size={24} aria-hidden="true" /></span>
-        <SectionHeading size="content">{title}</SectionHeading>
+    <div className="space-y-10 sm:space-y-14" data-testid={`join-compare-${value}`}>
+      <div className="max-w-2xl">
+        <SectionHeading className="mb-3 text-balance">{tOne("answer_title")}</SectionHeading>
+        <p className="text-lg leading-relaxed text-pretty text-text/85">{tOne("answer")}</p>
       </div>
-      <ul className={`grid gap-3 text-text/85 leading-relaxed ${wide ? "md:grid-cols-3 md:gap-8" : ""}`}>
-        {lines.map((line) => (
-          <li key={line} className="border-t border-border pt-3 text-pretty">{line}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** The three steps of using both, on the sand band, next to what the link opens: the products and their prices. */
-function UsingBoth({ t }) {
-  return (
-    <section className="bg-background-alt py-10 sm:py-16" data-testid="join-instagram-both">
-      <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14`}>
-        <div>
-          <SectionHeading className="mb-6 sm:mb-8">{t("instagram.both_title")}</SectionHeading>
-          <ol className="grid gap-4">
-            {STEPS.map((step, i) => (
-              <li key={step} className="flex items-start gap-4 rounded-lg bg-surface-card p-5 sm:p-6">
-                <span aria-hidden="true" className="numeric inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold leading-none text-white">
-                  {i + 1}
-                </span>
-                <span className="leading-relaxed text-text text-pretty">{t(`instagram.both.${step}`)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="relative mx-auto aspect-[780/1074] w-full max-w-xs overflow-hidden rounded-xl border border-border bg-surface-card lg:max-w-sm">
-          <Image src={PRODUCTS_SHOT} alt={t("features.sample_label")} fill sizes="(min-width: 1024px) 384px, 320px" className="object-cover object-top" />
-          <SampleTag label={t("features.sample_label")} place="bottom-2 end-2" />
-        </div>
-      </div>
-    </section>
+      <section className="rounded-xl bg-background-alt p-4 sm:p-8">
+        <SectionHeading size="content" className="mb-5">{tOne("scene_title")}</SectionHeading>
+        <Scene t={tOne} tag={sampleLabel} />
+      </section>
+      <section>
+        <SectionHeading id={headingId} className="mb-2 text-balance">{tOne("table_title")}</SectionHeading>
+        <p className="mb-5 text-fg-muted">{t("legend")}</p>
+        <JoinCompareTable
+          labelledBy={headingId}
+          columns={{ topic: t("col_topic"), other: t(`col_${value}`), ours: t("col_page") }}
+          stronger={t("stronger")}
+          rows={Object.entries(rows).map(([key, wins]) => ({
+            key,
+            wins,
+            topic: tOne(`rows.${key}.topic`),
+            other: tOne(`rows.${key}.other`),
+            ours: tOne(`rows.${key}.ours`),
+          }))}
+        />
+        <p className="mt-3 max-w-2xl text-sm text-fg-muted">{tOne("note")}</p>
+      </section>
+      <section>
+        <SectionHeading className="mb-5 text-balance">{tOne("steps_title")}</SectionHeading>
+        <ol className="grid gap-5 md:grid-cols-3 md:gap-8">
+          {steps.map((step, i) => (
+            <li key={step} className="flex items-start gap-3">
+              <span aria-hidden="true" className="numeric inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-bold leading-none text-white">
+                {i + 1}
+              </span>
+              <span className="pt-0.5 leading-relaxed text-text text-pretty">{tOne(`steps.${step}`)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
   );
 }
 
@@ -192,31 +212,22 @@ export default async function JoinInstagramPage({ params }) {
         </header>
       </div>
 
-      <div className={`${WRAP} pb-10 sm:pb-16`}>
-        <JoinCompare rows={PAGE_ROWS} page />
-        <p className="mt-5 max-w-2xl text-sm text-fg-muted">{t("instagram.checked")}</p>
-      </div>
-
-      <div className={`${WRAP} grid gap-4 pb-10 sm:gap-6 sm:pb-16 md:grid-cols-2`}>
-        {FITS.map(({ key, Icon, items }) => (
-          <FitPanel
-            key={key}
-            testId={`join-instagram-${key}`}
-            title={t(`instagram.${key}_title`)}
-            Icon={Icon}
-            lines={items.map((item) => t(`instagram.${key}.${item}`))}
-          />
-        ))}
-        <FitPanel
-          wide
-          testId="join-instagram-missing"
-          title={t("instagram.missing_title")}
-          Icon={MinusCircle}
-          lines={MISSING.map((item) => t(`instagram.missing.${item}`))}
+      <div className={`${WRAP} pb-4`}>
+        <JoinComparePicker
+          label={t("instagram.pick_label")}
+          tabs={COMPARISONS.map((comparison) => ({
+            value: comparison.value,
+            label: t(`instagram.tab_${comparison.value}`),
+            panel: (
+              <Comparison
+                comparison={comparison}
+                t={(/** @type {string} */ key) => t(`instagram.${key}`)}
+                sampleLabel={t("features.sample_label")}
+              />
+            ),
+          }))}
         />
       </div>
-
-      <UsingBoth t={t} />
 
       <Cost title={t("faq.q_cost")} text={t("faq.a_cost", pricingValues)} linkLabel={tPricing("link_full")}>
         <BusinessCtaLink

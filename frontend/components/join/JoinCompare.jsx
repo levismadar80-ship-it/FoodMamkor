@@ -18,12 +18,11 @@
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
  *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
  *           has a page of its own, /join/instagram; the other places link to it.
- *           There it is drawn as one table (JoinCompareTable.jsx, design pass 24/12).
+ *           That page has its own rows and words (JoinCompareTable.jsx).
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
-import JoinCompareTable from "@/components/join/JoinCompareTable";
 import MoreDetails from "@/components/join/MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -41,26 +40,19 @@ export const SHORT_ROWS = ["seen", "prices", "orders"];
 
 /** The comparison's own page (MEH-4574). */
 export const JOIN_INSTAGRAM_PATH = "/join/instagram";
-// Its rows. `open` compares only a WhatsApp group: a public Instagram profile is
-// also open to anyone, so a page that weighs both leaves the row out (cold read, 24/12).
-export const PAGE_ROWS = COMPARE_ROWS.filter((key) => key !== "open");
 
 /** How many rows are in view before «עוד N הבדלים». */
 const OPEN_ROWS = 3;
 
 /**
- * @param {{ rows?: string[], embedded?: boolean, page?: boolean }} props
+ * @param {{ rows?: string[], embedded?: boolean }} props
  *   rows — which COMPARE_ROWS to show (all by default).
  *   embedded — inside a row that already carries the block's question (/join's
  *   FAQ): the heading is a plain line and every row is in view.
- *   page — on /join/instagram: every row in view as one table
- *   (JoinCompareTable), no eyebrow (the h1 asks it), no note (the page's own
- *   steps say it) and no link to itself.
  */
-export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, page = false } = {}) {
+export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = {}) {
   // Sync on purpose, like JoinBenefits: renders from the server page and stays testable in jsdom.
   const t = useTranslations("join.compare");
-  if (page) return <JoinCompareTable rows={rows} />;
   const shown = embedded ? rows : rows.slice(0, OPEN_ROWS);
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (

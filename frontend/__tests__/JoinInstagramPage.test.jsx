@@ -1,11 +1,11 @@
 /**
  * /join/instagram (MEH-4574): the comparison with Instagram and WhatsApp as a
- * page of its own. Rendered with the real he.json. What must hold: the rows it
- * weighs are fair (no row about a WhatsApp group only), it says when Instagram
- * is enough and what Mehamakor lacks, and it leads to the price and sign-up.
+ * page of its own, next to the one with the business's own site. Rendered with
+ * the real he.json. What must hold: both comparisons are in the HTML and one is
+ * in view, the other side wins some topics, and it leads to price and sign-up.
  */
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import he from "../messages/he.json";
 
 const { translator } = vi.hoisted(() => ({ translator: { make: null } }));
@@ -24,47 +24,53 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 import JoinInstagramPage from "@/app/[locale]/join/instagram/page";
-import JoinCompare, { PAGE_ROWS, SHORT_ROWS } from "@/components/join/JoinCompare";
+import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 
 const renderPage = async () => render(await JoinInstagramPage({ params: Promise.resolve({ locale: "he" }) }));
 
+const copy = he.join.instagram;
+const SIDES = [["social", copy.social, copy.col_social], ["site", copy.site, copy.col_site]];
+
 describe("/join/instagram", () => {
-  it("shows every row in view, without the row that is true only of a WhatsApp group", async () => {
+  beforeEach(() => window.history.replaceState(null, "", "/join/instagram"));
+
+  it("opens on Instagram, keeps the own-site comparison in the HTML, and switches on a tap", async () => {
     await renderPage();
-    expect(screen.getAllByTestId("join-compare-row")).toHaveLength(PAGE_ROWS.length);
-    expect(PAGE_ROWS).not.toContain("open");
-    expect(screen.queryByTestId("join-compare-more")).toBeNull();
-    expect(screen.queryByTestId("join-compare-note")).toBeNull();
-    expect(screen.queryByTestId("join-compare-full")).toBeNull();
+    expect(screen.getByTestId("join-compare-social")).toBeVisible();
+    expect(screen.getByTestId("join-compare-site")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: copy.tab_site }));
+    expect(screen.getByTestId("join-compare-site")).toBeVisible();
+    expect(screen.getByTestId("join-compare-social")).not.toBeVisible();
+    expect(window.location.hash).toBe("#site");
   });
 
-  it("is one table: each column is named once, and every row has its topic and both sides", async () => {
+  it("opens on the own-site comparison from a #site link", async () => {
+    window.history.replaceState(null, "", "/join/instagram#site");
     await renderPage();
-    const table = screen.getByRole("table", { name: he.join.compare.heading });
-    expect(within(table).getAllByRole("columnheader").map((el) => el.textContent)).toEqual([
-      he.join.compare.col_social,
-      he.join.compare.col_page,
-    ]);
+    expect(screen.getByTestId("join-compare-site")).toBeVisible();
+    expect(screen.getByRole("tab", { name: copy.tab_site })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it.each(SIDES)("%s: every topic shows both sides, and the marks go to both of them", async (side, words, column) => {
+    await renderPage();
+    const table = within(screen.getByTestId(`join-compare-${side}`)).getByRole("table", { hidden: true });
+    expect(within(table).getAllByRole("columnheader", { hidden: true }).map((el) => el.textContent)).toEqual([copy.col_topic, column, copy.col_page]);
     const rows = within(table).getAllByTestId("join-compare-row");
     const read = rows.map((row) => [
-      within(row).getByRole("rowheader").textContent,
-      ...within(row).getAllByRole("cell").map((el) => el.textContent),
+      within(row).getByRole("rowheader", { hidden: true }).textContent,
+      ...within(row).getAllByRole("cell", { hidden: true }).map((el) => el.textContent),
     ]);
-    const copy = new Map(Object.entries(he.join.compare.rows));
-    expect(read).toEqual(PAGE_ROWS.map((key) => [copy.get(key).topic, copy.get(key).social, copy.get(key).page]));
+    expect(read).toEqual(Object.values(words.rows).map((row) => [row.topic, row.other, row.ours]));
+    // A page that wins every topic is not believed: the other side takes at least two.
+    const wins = rows.map((row) => row.dataset.wins);
+    expect(wins.filter((w) => w === "other").length).toBeGreaterThanOrEqual(2);
+    expect(within(table).getAllByRole("img", { hidden: true, name: copy.stronger })).toHaveLength(wins.filter((w) => w !== "none").length);
   });
 
-  it("says when Instagram is enough and what Mehamakor does not have", async () => {
-    await renderPage();
-    for (const key of ["enough", "helps", "missing"]) {
-      expect(within(screen.getByTestId(`join-instagram-${key}`)).getAllByRole("listitem")).toHaveLength(3);
-    }
-  });
-
-  it("marks both pictures as a sample business, so nobody takes its name or badge for a real one", async () => {
+  it("marks every picture of the sample business, so nobody takes it for a real one", async () => {
     await renderPage();
     const tags = screen.getAllByTestId("join-sample-label");
-    expect(tags.map((el) => el.textContent)).toEqual([he.join.features.sample_label, he.join.features.sample_label]);
+    expect(tags.map((el) => el.textContent)).toEqual(Array(3).fill(he.join.features.sample_label));
   });
 
   it("answers the price with its commission and links to the price list and sign-up", async () => {

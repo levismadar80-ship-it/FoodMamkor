@@ -1,73 +1,67 @@
 // @ts-check
 /**
  * Module:   JoinCompareTable
- * Purpose:  The comparison on its own page (/join/instagram) as one table:
- *           the two column names are said once, at the head, and the Mehamakor
- *           column is one white block that runs through every row. On a phone
- *           the two columns stay side by side and each row's topic sits over
- *           the Instagram side.
- * Touches:  nothing: a static server component.
- * Does NOT: own the rows or their words (JoinCompare.jsx, join.compare.*), or
- *           draw the short blocks on /join and /join/tools (JoinCompare.jsx).
- *           Does not mark the Instagram side as wrong: it carries no cross.
- * Related:  components/join/JoinCompare.jsx (renders this for `page`).
- * History:  MEH-4574 (creation, 24/12/2026).
+ * Purpose:  One comparison on /join/instagram: what a business already has
+ *           (one column) and Mehamakor (the other), topic by topic. The mark
+ *           sits on whichever side is stronger in that topic, so a row can go
+ *           against us. The last row says what each side suits.
+ * Touches:  nothing: a static component, words by props.
+ * Does NOT: own the words (join.instagram.* in messages) or draw the short
+ *           blocks on /join and /join/tools (JoinCompare.jsx).
+ * Related:  app/[locale]/join/instagram/page.js (its only user).
+ * History:  MEH-4574 (creation, 24/12/2026; same day: a mark on one side per
+ *           row in place of a check on every Mehamakor cell, Sapir «זה לא
+ *           השוואה מספיק טובה»).
  *
- * ARIA table roles on divs, not a <table>: each row is a grid whose shape
- * changes at `sm`, and a <tr> laid out as a grid loses its row semantics in
- * some browsers.
+ * ARIA table roles on divs, not a <table>: on a phone the topic is a line of
+ * its own over the two cells, and a <tr> laid out as a grid loses its row
+ * semantics in some browsers.
  */
-import { useTranslations } from "next-intl";
-import { Check } from "@phosphor-icons/react/ssr";
-import SeedMark from "@/components/brand/SeedMark";
-import SectionHeading from "@/components/ui/SectionHeading";
+import { CheckCircle } from "@phosphor-icons/react/ssr";
 
-const HEADING_ID = "join-compare-heading";
-// Phone: two equal columns. From sm: topic · Instagram · Mehamakor as 2:3:3,
-// so the highlighted block behind the last column is 3/8 of the width.
-const ROW = "grid grid-cols-2 sm:grid-cols-[2fr_3fr_3fr]";
-const BLOCK = "pointer-events-none absolute -inset-y-2 end-0 w-1/2 sm:w-[37.5%] rounded-lg border border-primary/30 bg-surface-card";
-const CELL = "px-3 sm:px-5";
+const ROW = "grid grid-cols-2 gap-x-4 sm:grid-cols-[2fr_3fr_3fr] sm:gap-x-6";
 
-/** @param {{ rows: string[] }} props */
-export default function JoinCompareTable({ rows }) {
-  const t = useTranslations("join.compare");
+/** @param {{ text: string, wins: boolean, stronger: string, className?: string }} props */
+function Side({ text, wins, stronger, className = "" }) {
   return (
-    <section data-testid="join-compare">
-      <SectionHeading id={HEADING_ID} className="mb-6 leading-tight text-balance sm:mb-8">
-        {t("heading")}
-      </SectionHeading>
-      <div role="table" aria-labelledby={HEADING_ID} className="relative my-2">
-        <div aria-hidden="true" className={BLOCK} />
-        <div role="rowgroup" className="relative">
-          <div role="row" className={`${ROW} items-end`}>
-            <span role="cell" className="max-sm:hidden" />
-            <div role="columnheader" className={`${CELL} pb-3 pt-3 text-sm font-semibold text-fg-muted sm:text-base`}>
-              {t("col_social")}
-            </div>
-            <div role="columnheader" className={`${CELL} flex items-center gap-2 pb-3 pt-3 text-sm font-bold text-primary sm:text-base`}>
-              <SeedMark size={20} className="shrink-0 max-sm:hidden" />
-              <span>{t("col_page")}</span>
-            </div>
-          </div>
-        </div>
-        <div role="rowgroup" className="relative">
-          {rows.map((key) => (
-            <div key={key} role="row" className={`${ROW} border-t border-border py-4 sm:items-start sm:py-5`} data-testid="join-compare-row">
-              <div role="rowheader" className={`${CELL} mb-1.5 font-semibold leading-snug text-text sm:mb-0 sm:text-lg`}>
-                {t(`rows.${key}.topic`)}
-              </div>
-              <p role="cell" className={`${CELL} col-start-1 text-sm leading-relaxed text-fg-muted sm:col-start-auto sm:text-base`}>
-                {t(`rows.${key}.social`)}
-              </p>
-              <p role="cell" className={`${CELL} col-start-2 row-span-2 row-start-1 flex items-start gap-1.5 text-sm font-medium leading-relaxed text-text sm:col-start-auto sm:row-span-1 sm:row-start-auto sm:gap-2 sm:text-base`}>
-                <Check size={18} weight="bold" className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                <span>{t(`rows.${key}.page`)}</span>
-              </p>
-            </div>
-          ))}
+    <div role="cell" className={`flex items-start gap-1.5 leading-relaxed ${wins ? "font-semibold text-text" : "text-text/80"} ${className}`}>
+      {wins && (
+        <CheckCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-primary" role="img" aria-label={stronger} />
+      )}
+      <span className="text-pretty">{text}</span>
+    </div>
+  );
+}
+
+/**
+ * @param {{
+ *   labelledBy: string,
+ *   columns: { topic: string, other: string, ours: string },
+ *   rows: { key: string, topic: string, other: string, ours: string, wins: "other" | "ours" | null }[],
+ *   stronger: string,
+ * }} props
+ */
+export default function JoinCompareTable({ labelledBy, columns, rows, stronger }) {
+  return (
+    <div role="table" aria-labelledby={labelledBy} className="rounded-lg border border-border bg-surface-card" data-testid="join-compare">
+      <div role="rowgroup">
+        <div role="row" className={`${ROW} rounded-t-lg bg-background-alt px-4 py-3 font-bold text-text sm:px-6 sm:text-lg`}>
+          <span role="columnheader" className="max-sm:sr-only">{columns.topic}</span>
+          <span role="columnheader">{columns.other}</span>
+          <span role="columnheader" className="text-primary">{columns.ours}</span>
         </div>
       </div>
-    </section>
+      <div role="rowgroup">
+        {rows.map((row) => (
+          <div key={row.key} role="row" className={`${ROW} border-t border-border px-4 py-4 sm:px-6`} data-testid="join-compare-row" data-wins={row.wins ?? "none"}>
+            <div role="rowheader" className="col-span-2 mb-1.5 text-sm font-medium text-fg-muted sm:col-span-1 sm:mb-0 sm:text-base sm:font-semibold sm:text-text">
+              {row.topic}
+            </div>
+            <Side text={row.other} wins={row.wins === "other"} stronger={stronger} />
+            <Side text={row.ours} wins={row.wins === "ours"} stronger={stronger} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
