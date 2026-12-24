@@ -92,9 +92,9 @@ const browser = (name) => ({
               return { status: () => 200 };
             },
             async waitForLoadState() {},
-            async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos"); },
+            async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("__builtUnread") && env.STUB_UNREAD) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos"); },
             async waitForTimeout() {},
-            async evaluate() {},
+            async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); },
             locator: (selector) => ({ first: () => steps(selector) }),
             mouse: {
               async move(x, y) { log("move " + x + "," + y); },
@@ -231,7 +231,7 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`, { STUB_ANSWER: "1" });
   assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
   assert.deepEqual(lines, [
-    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "shot whole page",
+    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "storage cleared", "shot whole page",
   ]);
 });
 
@@ -244,7 +244,12 @@ test("a build setting is in place before the page opens, in a tab of its own", (
   const line = "built with NEXT_PUBLIC_APPLE_CLIENT_ID=capture show .apple";
   const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`);
   assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
-  assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "tab closed", "shot whole page"]);
+  assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "storage cleared", "tab closed", "shot whole page"]);
+  assert.match(runState(t, `/map ${line}`, { STUB_UNREAD: "1" }).shots[0].error, /never read that build setting/);
+});
+
+test("the words of a new step inside a selector stay in the selector", (t) => {
+  assert.deepEqual(runState(t, "/map click text=Site built with love").steps[0], "click text=Site built with love");
 });
 
 test("a setting that is not public, or has no value, is not read", (t) => {

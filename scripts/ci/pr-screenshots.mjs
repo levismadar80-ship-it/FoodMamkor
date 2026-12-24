@@ -145,7 +145,7 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/|built\s+with\s|crash\s+frame)|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
@@ -432,9 +432,22 @@ async function answerRequests(page, { answer, json, always }) {
 }
 
 // `built with`: Next writes a public setting into the page only when the build has
-// it; an unset one is read in the browser from process.env, which is empty there.
+// it; an unset one is read in the browser from process.env, which is empty there. A
+// setting the page never read (misspelled, or already in the build) fails the state.
 async function buildWith(page, settings) {
-  await page.addInitScript((env) => { window.process = { env }; }, Object.fromEntries(settings.map((s) => [s.built, s.value])));
+  await page.addInitScript((values) => {
+    const env = {};
+    window.__builtUnread = new Set(Object.keys(values));
+    for (const [name, value] of Object.entries(values)) {
+      Object.defineProperty(env, name, { enumerable: true, get() { window.__builtUnread.delete(name); return value; } });
+    }
+    window.process = { env };
+  }, Object.fromEntries(settings.map((s) => [s.built, s.value])));
+}
+async function builtSettingsRead(page) {
+  return page
+    .waitForFunction(() => window.__builtUnread?.size === 0, undefined, { timeout: 10000 })
+    .then(() => true, () => false);
 }
 
 // `crash frame`: the first key listener the site itself adds is the header's, in an
@@ -455,7 +468,7 @@ async function crashFrame(page) {
 }
 async function frameCrashed(page) {
   return page
-    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content"), undefined, { timeout: 10000 })
+    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content") && document.querySelector("h1"), undefined, { timeout: 10000 })
     .then(() => true, () => false);
 }
 
@@ -563,6 +576,7 @@ async function shootState(shared, name, used, st, i) {
     // A held page never goes quiet: give its placeholder time to show instead.
     if (held) await page.waitForTimeout(1000);
     else await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if (settings.length && !(await builtSettingsRead(page))) throw new Error("the page never read that build setting, so it changed nothing on this shot");
     if (crash && !(await frameCrashed(page))) throw new Error("the frame did not fail, so the last error page is not on this shot");
     for (const step of st.steps) {
       await runStep(page, step);
@@ -597,6 +611,8 @@ async function shootState(shared, name, used, st, i) {
   manifest.push({
     route: st.route,
     state: [st.at && `at ${st.at}`, st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
+    built: settings.length > 0,
+    crash,
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -605,12 +621,14 @@ async function shootState(shared, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
+  if (types || undo.length || own) {
+    // The next state shares this tab, or at least its localStorage: a saved draft must
+    // not open it half filled, nor a pretended answer the page cached.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
+  }
   if (own) return page.close();
   if (st.at) await page.setViewportSize(usual);
   if (types || undo.length) {
-    // The next state shares this tab: a saved draft must not open it half filled,
-    // nor a pretended answer the page cached.
-    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
     await page.goto("about:blank").catch(() => {});
     await page.unroute("**/*", noWrites).catch(() => {});
   }
