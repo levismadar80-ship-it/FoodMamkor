@@ -24,6 +24,8 @@
 import { Link } from "@/i18n/navigation";
 import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import { catInk } from "@/lib/category-ink";
+import { COLOR } from "@/lib/color-tokens";
 
 /**
  * @typedef {{ key: string, href: string, label: string, count: string, glyphSource: { slug?: string | null } }} Tile
@@ -49,7 +51,7 @@ export default function CategoriesGrid({ tiles }) {
               data-href={tile.href}
               className="group flex h-full flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-3 text-center max-[359px]:px-1 transition-colors hover:border-primary focus-ring md:py-5"
             >
-              <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-background text-primary cat-ink" style={tint ? { color: tint, "--cat-ink": tint } : undefined}>
+              <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-background text-primary cat-ink" style={catInk(tint ?? COLOR.primary)}>
                 {/* The fallback Leaf too at the default weight: only the
                     home grid draws it thin (MEH-3089, PhosphorWeights). */}
                 <Glyph className="h-7 w-7" aria-hidden="true" />

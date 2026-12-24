@@ -55,7 +55,7 @@ export default function PasswordStrength({ password }) {
   if (passed >= total) {
     tierLabel = t("strong");
     tierTextClass = "text-primary";
-    tierBarColor = COLOR.primary;
+    tierBarColor = "rgb(var(--ink-primary))";
   } else if (passed === 1) {
     tierLabel = t("weak");
     tierTextClass = "text-danger-600";

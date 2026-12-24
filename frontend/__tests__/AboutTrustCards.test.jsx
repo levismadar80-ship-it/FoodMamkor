@@ -168,7 +168,7 @@ describe("/about/badges carries the full text /about used to show (MEH-3667)", (
     const items = e.querySelectorAll("ul > li");
     expect([...items].map((li) => li.textContent)).toEqual([C.editors_pick.item_1, C.editors_pick.item_2]);
     for (const li of items) {
-      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-accent", "rounded-full"]));
+      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-current", "text-accent", "rounded-full"]));
     }
   });
 

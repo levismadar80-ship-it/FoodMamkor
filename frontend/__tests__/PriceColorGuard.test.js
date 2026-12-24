@@ -8,8 +8,9 @@
  * <ProductPrice>), climbs to the nearest element that sets a text colour. An
  * accent colour there fails.
  *
- * Blind spots: a price that reaches the JSX through a variable, and a colour
- * that comes from one (`${tone}`). A price inside a link or a button keeps
+ * It also reads `{price}` (a prop or a variable by that name) and a message
+ * whose key ends in `price`. Blind spots: a price in a variable of another
+ * name, and a colour that comes from one (`${tone}`). A price inside a link or a button keeps
  * the colour of that control, and a price inside a sentence (a `t()` value:
  * «from 6 units, 12₪ each») is part of a coloured note. Neither is a price
  * tag, so both are skipped.
@@ -23,11 +24,14 @@ import traverseMod from "@babel/traverse";
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 const SKIP = /__tests__|\.(test|spec)\.|node_modules|\.next/;
-const PRICE_CALL = /^(formatPrice|shekels|priceDisplay|priceLabelText)$/;
+const PRICE_CALL = /^(formatPrice|formatPriceRange|formatAgorot|shekels|shekelsText|priceDisplay|priceLabelText)$/;
 const PRICE_COMPONENT = /^(ProductPrice|PriceLabel)$/;
 const CONTROL = /^(a|button|Link|Button)$/;
-const TEXT_COLOR = /(?:^|\s)text-(text|fg-muted|muted|white|background|surface|accent|gold-deep|honey|primary|primary-dark|green-\d+|action-primary|error|danger-\d+|warning-\d+)(?=[\s/]|$)/g;
-const COLOURED = /^(accent|gold-deep|honey|primary|primary-dark|green-\d+|action-primary)$/;
+const TEXT_COLOR = /(?:^|\s)text-(text|fg-muted|muted|white|background|surface|accent|gold-deep|honey|primary|primary-dark|green-\d+|action-primary-hover|action-primary|state-selected|gold-on-dark|error|danger-\d+|warning-\d+)(?=[\s/]|$)/g;
+const COLOURED = /^(accent|gold-deep|honey|primary|primary-dark|green-\d+|action-primary|action-primary-hover|state-selected|gold-on-dark)$/;
+// `t("row.price", …)`: a message that is only the price. `{price}`: a prop or a variable that holds one.
+const PRICE_KEY = /(^|[._])price$/;
+const PRICE_NAME = /^(price|.*Price)$/;
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -77,7 +81,15 @@ export function colouredPrices(src) {
   };
   traverse(ast, {
     CallExpression(p) {
-      if (p.node.callee.type === "Identifier" && PRICE_CALL.test(p.node.callee.name)) check(p);
+      if (p.node.callee.type !== "Identifier") return;
+      if (PRICE_CALL.test(p.node.callee.name)) check(p);
+      const key = p.node.arguments[0];
+      if (/^t[A-Z]?\w*$/.test(p.node.callee.name) && key?.type === "StringLiteral" && PRICE_KEY.test(key.value)) check(p);
+    },
+    JSXExpressionContainer(p) {
+      const e = p.node.expression;
+      const name = e.type === "Identifier" ? e.name : e.type === "MemberExpression" ? e.property.name : "";
+      if (PRICE_NAME.test(name ?? "")) check(p);
     },
     JSXElement(p) {
       if (PRICE_COMPONENT.test(p.node.openingElement.name.name ?? "")) check(p);
@@ -91,6 +103,11 @@ describe("colouredPrices (self-test)", () => {
     expect(colouredPrices(`const a = <p className="text-accent font-bold"><ProductPrice product={p} /></p>;`)).toHaveLength(1);
     expect(colouredPrices(`const a = <span className="text-primary">{formatPrice(4)}</span>;`)).toHaveLength(1);
     expect(colouredPrices(`const a = <p className="text-gold-deep"><span dir="ltr">{formatPrice(4)}</span></p>;`)).toHaveLength(1);
+  });
+  it("sees a price that comes as a prop, or as a message that is only the price", () => {
+    expect(colouredPrices(`const a = <span className="text-primary">{price}</span>;`)).toHaveLength(1);
+    expect(colouredPrices(`const a = <b className="text-primary">{t("row.price", { price })}</b>;`)).toHaveLength(1);
+    expect(colouredPrices(`const a = <Row price={price} className="text-primary" />;`)).toHaveLength(0);
   });
   it("passes a dark price inside a coloured block, and a price in a button", () => {
     expect(colouredPrices(`const a = <p className="text-accent"><b className="text-text">{formatPrice(4)}</b></p>;`)).toHaveLength(0);
@@ -106,7 +123,7 @@ describe("no price is drawn in gold or green", () => {
     for (const dir of ["app", "components"])
       for (const file of walk(path.join(ROOT, dir))) {
         const src = fs.readFileSync(file, "utf8");
-        if (!/formatPrice|shekels|priceDisplay|priceLabelText|ProductPrice|PriceLabel/.test(src)) continue;
+        if (!/price|shekels|agorot/i.test(src)) continue;
         prices += 1;
         for (const line of colouredPrices(src)) hits.push(`${path.relative(ROOT, file)}:${line}`);
       }

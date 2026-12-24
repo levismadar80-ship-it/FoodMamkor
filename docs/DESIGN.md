@@ -295,11 +295,11 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
-  Decoration only: at 1.2–1.3:1 it does not show where a field is.
+  Low-contrast by design; structure should be felt, not drawn. Decoration only:
+  at 1.2–1.3:1 it does not show where a field is.
 - **Control (`#7C7567`):** the edge of anything a person types into or picks from
   (`border-control`: Input, Select, Textarea, city and address search). 3.5:1 or
   more on every ground, light and dark (WCAG 1.4.11 asks 3, MEH-4467).
-  Low-contrast by design; structure should be felt, not drawn.
 - **Green scale (`green-50` … `green-900`):** A 6-stop tint scale of the one
   brand green for systematic reference — `green-50 #EAF3DE` (badge / light
   surfaces; the legacy `light`), `green-100 #C8DCB3`, `green-300 #6FA284`
@@ -325,9 +325,12 @@ sun, so ours clears it by a full step, by day and at night:
 On `background-alt` and on a tint of itself a colour loses about a tenth, so it
 takes its darker partner there: `primary` → `primary-dark`, `accent` →
 `gold-deep`, `error` / `danger-600` → `danger-700`, `warning-700` →
-`warning-800`. Lighter shades (`warning-500`, `danger-500`) are for dots and
+`warning-800`. `muted` has no partner and measures 6.35 there. Lighter shades (`warning-500`, `danger-500`) are for dots and
 bars, never for words. Placeholder drawings behind a missing photo carry no
-information and are outside the table. Guard: `__tests__/ContrastMargin.test.js`,
+information and are outside the table. A gold mark with no words (a rule, a dot, a
+bar) is `bg-current text-accent`, so at night it takes the light gold; `bg-accent`
+stays the day gold and is for a fill under white text. A category glyph takes a
+night value of its own hue (`.cat-ink` + `catInk()`, `lib/category-ink.js`). Guard: `__tests__/ContrastMargin.test.js`,
 which also fails when a token with no target is used as `text-…`.
 
 ### Raw palette shades are not tokens
@@ -433,7 +436,7 @@ light mode fill and ink are the same value, as today.
   mode: against the dark page the footer reads as a quiet green band, not a
   light block, and its `green-50` / `green-100` / `gold-on-dark` / white text
   keeps the light-mode contrast. The same fill is the hover of a primary
-  button, so a hover still goes deeper, never brighter (white on it 9.9:1).
+  button, so a hover still goes deeper, never brighter (white on it 9.84:1).
   `green-50` and `green-100` as ink (the footer text, the hero text on its
   photo scrim) stay light for the same reason; only their fill turns into a
   dark tint (MEH-4353; MEH-4348 had moved `primary-dark` to `#2E6853`, which
@@ -1179,7 +1182,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   the business's logo (`logo_url`) as a 64px round badge over the photo's
   lower start corner, gone when there is none or it fails to load;
   then, in the 5/12 column: place line `city · category` in
-  `text-background/90` 13px semibold (not gold: `gold-on-dark` on `primary` is
+  `text-background` 13px semibold (not gold: `gold-on-dark` on `primary` is
   4.04:1, under AA for small text) → one 14px line on how to get the food
   (delivery, the pickup city, or both; no line when the business set neither)
   → the name in Frank Ruhl black 38/60px (`keep-all`) → the
@@ -1332,7 +1335,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** end a page on the full brand green when it closes with a CTA band
   (`bg-primary text-background`, cream button `bg-background text-primary`,
   gold separators `text-gold-on-dark`). Small text on that green is
-  `text-background/90` at least (4.99:1; `/80` is 4.34:1 and fails AA), and the
+  `text-background` in full (5.75:1; `/90` is 4.99:1, under our 5.5 target), and the
   focus ring is `ring-gold-on-dark ring-offset-primary` (`ring-primary/40`
   disappears on green). **Don't** use mint `green-50` as a section band — it
   reads off-palette next to the cream (MEH-2439: `/about`, `/about/process`).

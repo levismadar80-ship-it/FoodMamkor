@@ -503,7 +503,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             aria-hidden="true"
           >
             <div
-              className="h-full bg-accent transition-[width] duration-base ease-quart"
+              className="h-full bg-current text-accent transition-[width] duration-base ease-quart"
               style={{ width: `${((current + 1) / images.length) * 100}%` }}
             />
           </div>

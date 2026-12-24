@@ -58,16 +58,15 @@
   }
 }
 
-/* A category's own colour on its glyph (an inline style, from
-   lib/category-registry.js). The six colours are picked for cream and white; on
-   the night ground five of them stood at 2.4 to 3.5:1, so they are mixed with
-   white there. A browser without color-mix() shows the text colour instead. */
+/* A category's own colour on its glyph. The colours are picked for cream and
+   white and stood at 2.1 to 3.5:1 on the night ground, so each has a lighter
+   night value of the same hue (lib/category-ink.js sets the variable). */
 :root[data-theme="dark"] .cat-ink {
-  color: color-mix(in srgb, var(--cat-ink) 65%, white) !important;
+  color: var(--cat-ink-night) !important;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] .cat-ink {
-    color: color-mix(in srgb, var(--cat-ink) 65%, white) !important;
+    color: var(--cat-ink-night) !important;
   }
 }
 

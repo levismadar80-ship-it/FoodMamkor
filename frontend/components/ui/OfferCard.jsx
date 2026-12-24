@@ -94,7 +94,7 @@ function OfferPrice({ price, priceTestId, worth, worthTestId, unit, saving, savi
   return (
     <div>
       <p className="flex items-baseline gap-2">
-        <span dir="ltr" className="font-headline-md text-2xl font-bold text-primary leading-none numeric" data-testid={priceTestId}>
+        <span dir="ltr" className="font-headline-md text-2xl font-bold text-text leading-none numeric" data-testid={priceTestId}>
           {price}
         </span>
         {worth !== null && worth !== undefined && (

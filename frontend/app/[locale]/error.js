@@ -8,7 +8,6 @@ import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import Button from "@/components/ui/Button";
-import { COLOR } from "@/lib/color-tokens";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
@@ -32,8 +31,7 @@ export default function GlobalError({ error, reset }) {
         </Link>
         <WarningCircle
           size={64}
-          color={COLOR.primary}
-          className="mx-auto mb-5"
+          className="text-primary mx-auto mb-5"
           aria-hidden="true"
         />
         <PageTitle kind="page" className="mb-3">

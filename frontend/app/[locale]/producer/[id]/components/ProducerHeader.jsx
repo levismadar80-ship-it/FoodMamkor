@@ -41,6 +41,7 @@ import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { catInk } from "@/lib/category-ink";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -78,7 +79,7 @@ function CategoryGlyph({ category }) {
       size={16}
       weight="regular"
       className="cat-ink"
-      style={{ color, "--cat-ink": color }}
+      style={catInk(color)}
       aria-hidden="true"
       data-testid="producer-header-category-glyph"
     />

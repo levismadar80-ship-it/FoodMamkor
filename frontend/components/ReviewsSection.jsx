@@ -146,7 +146,7 @@ export function StarRow({ value, size = 16, ariaLabel }) {
                 className="absolute inset-y-0 start-0 overflow-hidden"
                 style={{ width: `${Math.round(fill * 100)}%` }}
               >
-                <Star size={size} weight="fill" color={COLOR.accent} />
+                <Star size={size} weight="fill" className="text-accent" />
               </span>
             )}
           </span>
@@ -200,7 +200,7 @@ function RatingDistribution({ counts, total, t }) {
             <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
             <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
               <span
-                className="absolute inset-y-0 start-0 rounded-full bg-accent"
+                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
                 data-testid={`rating-bar-fill-${n}`}
                 style={{ width: `${pct}%` }}
               />

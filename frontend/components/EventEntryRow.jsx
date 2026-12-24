@@ -100,7 +100,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
-  const tickBg = isExp ? "bg-accent" : "bg-primary";
+  const tickBg = isExp ? "bg-current text-accent" : "bg-current text-primary";
   // MEH-2069: bg-accent/10 on the page background (cream, #f5f0e8) computed
   // 4.07:1 — AA fail for text-xs (12px). Same usage-level fix already applied
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets

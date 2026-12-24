@@ -216,7 +216,7 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       {eyebrow && (
         <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
           {eyebrow}
-          <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
+          <span className="inline-block w-8 h-px bg-current text-accent" aria-hidden="true" />
         </span>
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>

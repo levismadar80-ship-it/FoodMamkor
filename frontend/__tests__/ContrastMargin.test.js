@@ -78,15 +78,19 @@ function misses(mode) {
   for (const [name, role] of Object.entries(ROLE)) {
     for (const g of PAGE) need(name, g, rgb(ink[name]), rgb(fill[g]), TARGET[role]);
     if (mode === "dark" || !NOT_ON_ALT.includes(name))
-      // Hints on the tan ground: 6 is still a full step over the 4.5 floor.
+      // Hints on the tan ground: 6, over a full step from the 4.5 floor (DESIGN.md says so).
       need(name, "background-alt", rgb(ink[name]), rgb(fill["background-alt"]), name === "muted" ? 6 : TARGET[role]);
   }
   // Labels on the green tint, and on the status tints.
   for (const [name, tint] of [
-    ["primary", "green-50"], ["primary-dark", "green-50"], ["green-700", "green-100"], ["accent", "green-50"],
+    ["primary", "green-50"], ["primary-dark", "green-50"], ["primary-dark", "green-100"], ["green-700", "green-100"], ["accent", "green-50"],
     ["error", "danger-50"], ["danger-600", "danger-50"], ["danger-700", "danger-50"], ["danger-700", "danger-100"],
     ["warning-700", "warning-50"], ["warning-700", "warning-100"], ["warning-800", "warning-100"], ["warning-800", "warning-200"],
   ]) need(name, tint, rgb(ink[name]), rgb(fill[tint]), TARGET.label);
+  // Light inks on the grounds they are used on: the green band, the gold and the red fills.
+  for (const f of ["primary", "primary-dark"]) for (const n of ["background", "surface", "green-50"])
+    if (mode === "light" || n === "background") need(n, `bg-${f}`, rgb(ink[n]), rgb(fill[f]), TARGET.label);
+  need("gold-on-dark", "bg-primary (rules and focus rings)", rgb(ink["gold-on-dark"]), rgb(fill.primary), TARGET.edge);
   // Labels on a see-through tint of a colour, over a card and over the page.
   for (const [name, tint, alpha, grounds] of [
     ["primary", "primary", 0.1, mode === "dark" ? ["background", "surface-card"] : ["surface-card"]],
@@ -99,7 +103,6 @@ function misses(mode) {
   // Words on a coloured button or band.
   for (const f of ["primary", "action-primary", "action-primary-hover", "state-selected", "primary-dark", "green-500", "green-700", "accent", "danger-600", "danger-700"])
     need("white", `bg-${f}`, [255, 255, 255], rgb(fill[f]), TARGET.label);
-  for (const f of ["primary", "primary-dark"]) need("background", `bg-${f}`, rgb(ink.background), rgb(fill[f]), TARGET.label);
   return out;
 }
 
