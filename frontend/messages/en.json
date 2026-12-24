@@ -5701,7 +5701,6 @@
       "field_phone_label": "WhatsApp, where we'll send the link",
       "submit": "Open me a shop",
       "success_title": "We got your details",
-      "success_home": "Back to the home page",
       "success": "We'll prepare the shop and send you a link on WhatsApp, usually within one working day."
     }
   },
@@ -12231,7 +12230,6 @@
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
-    "done_cta": "To the dashboard",
     "done_title": "Thanks! We marked your shop as checked today.",
     "dead_title": "This link is no longer active",
     "dead_body": "You can update your shop from your dashboard."

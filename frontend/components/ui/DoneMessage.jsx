@@ -49,7 +49,7 @@ function Title({ heading, children }) {
 }
 
 /** @param {{ action?: DoneAction, variant: string }} props */
-function Action({ action, variant }) {
+function DoneButton({ action, variant }) {
   if (!action) return null;
   const look = action.variant ?? variant;
   if (action.href) {
@@ -93,8 +93,8 @@ export default function DoneMessage({ heading = "section", title, body, bodyTest
       {children}
       {(primary || secondary) && (
         <div className="grid gap-3" data-chat-hide="">
-          <Action action={primary} variant="primary" />
-          <Action action={secondary} variant="outlined" />
+          <DoneButton action={primary} variant="primary" />
+          <DoneButton action={secondary} variant="outlined" />
         </div>
       )}
     </div>

@@ -43,8 +43,6 @@ const ALLOWED = {
   // MEH-3294: the six form-step h2s moved with their frames, one per file.
   "app/[locale]/register/producer/steps/AccountStep.jsx": 1,
   "app/[locale]/register/producer/steps/CategoryStep.jsx": 1,
-  "app/[locale]/register/producer/steps/ConfirmInboxStep.jsx": 1,
-  "app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx": 1,
   "app/[locale]/register/producer/steps/DetailsStep.jsx": 1,
   "app/[locale]/register/producer/steps/StoryStep.jsx": 1,
   "components/CategoryRequestModal.jsx": 1, // dialog title

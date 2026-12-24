@@ -326,6 +326,7 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קוראים את התפריט…
+duplicate	2	קיבלנו את הפרטים
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
@@ -578,8 +579,6 @@ unused	admin.reports.flagged.removing
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
 unused	auth.register.producer.preflight.duration
-unused	auth.register.producer.success.dashboard_cta
-unused	auth.register.producer.success.next_heading
 unused	business_features.note_line
 unused	common.cta.more_info
 unused	dashboard.producer.analytics.hero.conversion_sub
