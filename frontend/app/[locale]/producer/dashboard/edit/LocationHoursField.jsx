@@ -3,16 +3,15 @@
 
 /**
  * Module:   LocationHoursField
- * Purpose:  The opening-hours picker of one location, in the owner's
- *           «שעות» card (HoursCard, MEH-3790) and the admin LocationsEditor:
+ * Purpose:  The opening-hours picker: one location in the owner's «שעות»
+ *           card (HoursCard, MEH-3790) and the admin LocationsEditor, and the
+ *           business's own hours in the admin ProducerForm (MEH-4467):
  *           seven day rows (א׳–ש׳), each with an open toggle and up to three
  *           time ranges. Writes the canonical string
  *           ("Sun-Thu 09:00-18:00, Fri 09:00-13:00") the public page reads.
- * Does NOT: save anything itself — HoursCard or the location form owns
- *           the request; this
- *           only reports a string and a validity flag upward. No special
- *           hours (SpecialHoursEditor), no "open 24h". The admin ProducerForm
- *           uses it for the business's own hours (MEH-4467).
+ * Does NOT: save anything itself — the card or form around it owns the
+ *           request; this only reports a string and a validity flag upward.
+ *           No special hours (SpecialHoursEditor), no "open 24h".
  * Related:  lib/hours-serialize.js (daysFromString / serializeHours /
  *           dayIssues / canAddRange / nextRange — the model, used as-is);
  *           lib/hours.js parseHours (reads the stored value, incl. Hebrew since
@@ -27,19 +26,21 @@
  * `onChange` fires only after she touches the picker. Until then the location
  * form keeps the string it loaded, so saving another field (phone, label)
  * sends the hours back byte-identical — including a value the parser cannot
- * read, which is shown verbatim above the rows instead.
+ * read in full, which is shown verbatim above the rows: a day it skipped looks
+ * «closed» below, and the first edit would save it so.
  */
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Warning, X } from "@phosphor-icons/react";
 
-import { DAY_KEYS, parseHours } from "@/lib/hours";
+import { DAY_KEYS } from "@/lib/hours";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
   canAddRange,
   dayIssues,
   daysFromString,
+  rowsHoldAll,
   nextRange,
   serializeHours,
 } from "@/lib/hours-serialize";
@@ -90,7 +91,7 @@ export default function LocationHoursField({
   const [stored] = useState(() => (typeof value === "string" ? value : ""));
   const [days, setDays] = useState(() => daysFromString(stored));
   const unreadable = useMemo(
-    () => stored.trim() !== "" && parseHours(stored) === null,
+    () => stored.trim() !== "" && !rowsHoldAll(stored),
     [stored],
   );
 

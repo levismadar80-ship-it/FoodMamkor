@@ -94,6 +94,23 @@ describe("LocationHoursField — prefill (MEH-2805 AC 3)", () => {
     expect(screen.getByTestId("location-hours-unreadable").textContent).toContain("בתיאום מראש");
   });
 
+  it.each([
+    ["a day the parser skips", "Sun-Thu 09:00-18:00, Fri 9:00-14:00", 5],
+    ["a span across Saturday", "Thu-Sun 09:00-18:00", 0],
+  ])("%s looks closed below, so the stored text is shown", (_, value, closedDay) => {
+    const { onChange } = renderField(value);
+    expect(openDays()).not.toContain(closedDay);
+    expect(screen.getByTestId("location-hours-unreadable").textContent).toContain(value);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a day with more ranges than the rows hold shows the stored text too", () => {
+    const value = "Sun 08:00-09:00 10:00-11:00 12:00-13:00 14:00-15:00";
+    renderField(value);
+    expect(timesOf(0)).toHaveLength(6);
+    expect(screen.getByTestId("location-hours-unreadable").textContent).toContain(value);
+  });
+
   it("an empty value: every day closed, no note", () => {
     renderField("");
     expect(openDays()).toEqual([]);
