@@ -37,7 +37,6 @@ pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
-pair	order_status.no_show
 pair	orders_guide.after_wa
 pair	orders_guide.faq_shabbat_a
 pair	phone_verify.error_no_phone
