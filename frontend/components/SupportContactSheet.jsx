@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { ChatText, EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
 import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
@@ -32,6 +33,7 @@ export default function SupportContactSheet({ onClose }) {
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
   useDialogEscape(true, onClose);
+  useBackCloses(true, onClose); // MEH-4467: the phone's Back closes the sheet
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop-click dismiss; Escape (useDialogEscape) and the close button are the keyboard path
     <div

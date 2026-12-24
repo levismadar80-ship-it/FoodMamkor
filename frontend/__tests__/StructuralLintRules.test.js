@@ -141,19 +141,31 @@ describe("structural/dialog-contract", () => {
   const R = "dialog-contract";
   it.each([
     // anchored to the pre-MEH-3093 ReportButton.jsx dialog: named, no trap, no Escape
-    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape"]],
-    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name"]],
-    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus"]],
+    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape", "back"]],
+    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name", "back"]],
+    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus", "back"]],
+    // MEH-4467, what the 24/12 sweep found with no Back: a sheet that is modal
+    // only on a phone (ui/Popover), a panel that says it is not modal (the
+    // assistant), a dimmed page behind a panel with no role (business alerts).
+    ['if (e.key === "Escape" || e.key === "Tab") x();\nconst a = <span role={s ? "dialog" : r} aria-modal={s ? "true" : undefined} aria-labelledby="t" />;', ["back"]],
+    ['const a = <div role="dialog" aria-modal="false" aria-label="x" />;', ["back"]],
+    ['const a = <div className="fixed inset-0 bg-black/40 enter-scrim lg:hidden" />;', ["back"]],
+    ['const a = <div className={`fixed enter-scrim ${z}`} />;', ["back"]],
+    // one message for a file, whatever it holds
+    ['const a = <><div className="enter-scrim" /><div role="dialog" aria-label="x" /></>;', ["back"]],
     ["const a = <Dialog onClose={c}>x</Dialog>;", ["name"]],
     // split across lines: aria-modal on its own line
-    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape"]],
+    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape", "back"]],
   ])("reports %s", (code, want) => {
     expect(ids(R, code).sort()).toEqual([...want].sort());
   });
   it.each([
-    'useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
-    'if (e.key !== "Tab") stop(); useDialogEscape(c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
-    'const a = <div role="dialog" aria-modal="false" aria-label="x" />;',
+    'useDialogFocus(r, o); useBackCloses(o, c); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
+    // The caller's own primitive carries it, and a menu is not an overlay.
+    'const a = <Popover role="dialog" trigger={b}>x</Popover>;',
+    'const a = <div role="menu" className="enter-popover" />;',
+    'if (e.key !== "Tab") stop(); useDialogEscape(c); useBackCloses(o, c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
+    'useBackCloses(o, c);\nconst a = <div role="dialog" aria-modal="false" aria-label="x" />;',
     'const a = <Dialog labelledBy="t" onClose={c}>x</Dialog>;',
   ])("leaves alone %s", (code) => {
     expect(ids(R, code)).toEqual([]);
@@ -345,8 +357,8 @@ describe("additive structural coverage for existing source guards", () => {
     ["date-format-owner","components/X.jsx","new Date(x).toLocaleString(); new Intl.DateTimeFormat(\"he\");",["date","date"]],
     ["tel-href-owner","components/X.tsx","const s: string = `tel:${p}`; <a href={\"tel:\" + n}/>;",["tel","tel"]],
     ["tel-href-owner","components/X.jsx","<a href=\"tel:+972123\"/>;",[]],
-    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","focus","escape"]],
-    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","back","focus","escape"]],
+    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb);useBackCloses(o, cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
     ["dialog-contract","components/X.jsx","<Dialog>{children}</Dialog>;",["name"]],
     ["map-attribution","components/X.tsx","<MapContainer attributionControl={\n false\n}/>;",["off"]],
     ["map-attribution","components/X.jsx","<MapContainer attributionControl={0}/>;<MapContainer attributionControl={null}/>;",[]],
@@ -435,7 +447,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(results).toHaveLength(1);
     expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
     expect(structural(results).map((m) => m.ruleId)).toEqual(rule === "dialog-contract"
-      ? Array(3).fill("structural/" + rule)
+      ? Array(4).fill("structural/" + rule)
       : ["structural/" + rule]);
   });
 

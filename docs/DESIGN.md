@@ -1450,6 +1450,10 @@ Every modal (`aria-modal="true"`) keeps one contract: an accessible name
 returns to what opened it (`hooks/useDialogFocus.js`; mark the safe button
 `data-autofocus`), and Escape closes it (each dialog owns its Escape rule, e.g.
 not mid-request). `DialogContractGuard.test.js` enforces it.
+Whatever covers the page on a phone also closes on the phone's Back
+(`lib/use-back-closes.js`, MEH-4467): a dialog, a sheet, a panel over a dimmed
+page. ESLint `structural/dialog-contract` refuses a file that has one without
+it; it does not see a bottom panel with neither a dialog role nor a scrim.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /

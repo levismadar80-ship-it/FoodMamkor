@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
 import { tabStops } from "@/lib/tab-stops";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * Module:   Popover
@@ -136,7 +137,8 @@ export default function Popover({
   // paints at 0,0 for a frame before it is positioned (it renders hidden).
   const [pos, setPos] = useState(null);
   const overlayActive = open && overlay && !sheetActive;
-  const portalled = overlayActive || (open && sheetActive);
+  const sheetOpen = open && sheetActive;
+  const portalled = overlayActive || sheetOpen;
 
   // MEH-4467: the boundary is read through boundaryRect(), so the compiler
   // sees the ref object as the dependency, which is what [avoidRef] says.
@@ -295,11 +297,15 @@ export default function Popover({
     };
   }, [open, sheetActive]);
 
+  // MEH-4467: the sheet covers the page like any other, so the phone's Back
+  // closes it. The anchored panel does not, and Back stays the page's.
+  useBackCloses(sheetOpen, () => setOpen(false));
+
   // Sheet mode: move focus INTO the sheet on open so the trap has a subject;
   // Esc (above) returns it to the trigger.
   useEffect(() => {
-    if (open && sheetActive) panelRef.current?.focus?.();
-  }, [open, sheetActive]);
+    if (sheetOpen) panelRef.current?.focus?.();
+  }, [sheetOpen]);
 
   // Deliberate exception (MEH-4467): react-hooks/refs reads any ref handed to
   // a function as a render-time read, and cloneElement only attaches it. A
@@ -414,7 +420,7 @@ export default function Popover({
   // MEH-2622: the sheet's backdrop. Portalled with the panel (see below).
   // z per the app ledger: sheet family above the global header (1050),
   // below Toaster (2000) — matches FilterSheet.
-  const backdrop = open && sheetActive && (
+  const backdrop = sheetOpen && (
     <span
       ref={backdropRef}
       aria-hidden="true"

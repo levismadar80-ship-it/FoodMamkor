@@ -14,6 +14,7 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import ShareButton from "@/components/ShareButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
@@ -187,6 +188,10 @@ export default function ProducerHeader({
       window.removeEventListener("keydown", handleKey);
     };
   }, [panelVisible, onCloseAlerts]);
+
+  // MEH-4467: below lg the panel is a sheet over a dimmed page, so the phone's
+  // Back closes it. From lg it is a menu under its button.
+  useBackClosesBelow(1024, panelVisible, onCloseAlerts);
 
   // MEH-2759: «עמוס השבוע» no longer closes the page — the availability
   // choice is pause-only, so the status is vacation or the order window.

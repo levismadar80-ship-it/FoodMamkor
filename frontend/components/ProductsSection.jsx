@@ -23,6 +23,7 @@ import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency 
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import useDialogFocus from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
@@ -597,6 +598,10 @@ export default function ProductsSection({
   const sectionRef = useRef(null);
   useDialogFocus(deleteDialogRef, !!confirmDelete, () => sectionRef.current);
   useDialogFocus(duplicateDialogRef, confirmDuplicate, () => sectionRef.current);
+  // MEH-4467: the phone's Back declines, as Escape does. Without it Back left
+  // the page, and a product she was filling in went with it.
+  useBackCloses(!!confirmDelete, () => setConfirmDelete(null));
+  useBackCloses(confirmDuplicate && !saving, () => setConfirmDuplicate(false));
 
   // MEH-1447: Escape closes the delete-confirm dialog. Mirrors
   // admin/producers DeleteConfirmDialog (MEH-1023/1027).
