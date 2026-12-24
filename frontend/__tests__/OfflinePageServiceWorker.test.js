@@ -1,19 +1,17 @@
 /**
- * MEH-4793: public/sw.js, run for real in a VM with a fake worker scope.
+ * MEH-4793: public/sw.js, run for real with a fake worker scope.
  * A page load with no network gets the offline page in the page's language;
  * with a network nothing comes from the cache; nothing but page loads is
  * touched; push still installs when the offline pages can't be fetched.
  */
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 const PUBLIC = path.join(__dirname, "..", "public");
-const SOURCE = fs.readFileSync(path.join(PUBLIC, "sw.js"), "utf8");
 const ORIGIN = "https://mehamakor.co.il";
 
-function worker({ fetch = vi.fn(), addAll = vi.fn(async () => {}), names = [] } = {}) {
+async function worker({ fetch = vi.fn(), addAll = vi.fn(async () => {}), names = [] } = {}) {
   const handlers = {};
   const deleted = [];
   const caches = {
@@ -29,7 +27,9 @@ function worker({ fetch = vi.fn(), addAll = vi.fn(async () => {}), names = [] } 
     registration: { navigationPreload: { enable: vi.fn(async () => {}) } },
     location: { origin: ORIGIN },
   };
-  vm.runInNewContext(SOURCE, { self, caches, fetch, Request, URL, Promise });
+  for (const [name, value] of Object.entries({ self, caches, fetch, Request })) vi.stubGlobal(name, value);
+  vi.resetModules();
+  await import("../public/sw.js");
   return { handlers, deleted, addAll, fetch, self };
 }
 
@@ -45,6 +45,8 @@ function navigate(handlers, pathname, { mode = "navigate", method = "GET", prelo
 const offline = () => vi.fn(async () => { throw new TypeError("Failed to fetch"); });
 
 describe("sw.js offline page", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   it.each([
     ["/", "/offline.html"],
     ["/map", "/offline.html"],
@@ -52,29 +54,29 @@ describe("sw.js offline page", () => {
     ["/en", "/offline-en.html"],
     ["/en/map", "/offline-en.html"],
   ])("with no network, %s gets %s", async (pathname, page) => {
-    const { handlers } = worker({ fetch: offline() });
+    const { handlers } = await worker({ fetch: offline() });
     expect(await navigate(handlers, pathname)).toEqual({ cached: page });
   });
 
   it("a failed preload also gets the offline page", async () => {
-    const { handlers } = worker({ fetch: offline() });
+    const { handlers } = await worker({ fetch: offline() });
     const preload = Promise.reject(new TypeError("Failed to fetch"));
     expect(await navigate(handlers, "/map", { preload })).toEqual({ cached: "/offline.html" });
   });
 
   it("with a network the page comes from the network, an error page included", async () => {
-    const { handlers } = worker({ fetch: vi.fn(async () => ({ status: 500 })) });
+    const { handlers } = await worker({ fetch: vi.fn(async () => ({ status: 500 })) });
     expect(await navigate(handlers, "/map")).toEqual({ status: 500 });
   });
 
   it("a page the browser already started loading is used, not fetched twice", async () => {
-    const { handlers, fetch } = worker();
+    const { handlers, fetch } = await worker();
     expect(await navigate(handlers, "/map", { preload: Promise.resolve({ status: 200 }) })).toEqual({ status: 200 });
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("API calls, images and form posts are left to the browser", () => {
-    const { handlers, fetch } = worker();
+  it("API calls, images and form posts are left to the browser", async () => {
+    const { handlers, fetch } = await worker();
     expect(navigate(handlers, "/api/producers", { mode: "cors" })).toBeUndefined();
     expect(navigate(handlers, "/logo.png", { mode: "no-cors" })).toBeUndefined();
     expect(navigate(handlers, "/login", { method: "POST" })).toBeUndefined();
@@ -83,7 +85,7 @@ describe("sw.js offline page", () => {
 
   it("install fetches both pages, which exist, and survives a failed fetch", async () => {
     const addAll = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
-    const { handlers } = worker({ addAll });
+    const { handlers } = await worker({ addAll });
     let done;
     handlers.install({ waitUntil: (p) => { done = p; } });
     await expect(done).resolves.toBeUndefined();
@@ -93,7 +95,7 @@ describe("sw.js offline page", () => {
   });
 
   it("activate drops old offline caches only and turns page preload on", async () => {
-    const { handlers, deleted, self } = worker({ names: ["offline-v0", "offline-v1", "other"] });
+    const { handlers, deleted, self } = await worker({ names: ["offline-v0", "offline-v1", "other"] });
     let done;
     handlers.activate({ waitUntil: (p) => { done = p; } });
     await done;
