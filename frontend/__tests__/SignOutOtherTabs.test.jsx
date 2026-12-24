@@ -3,8 +3,10 @@
  * her. The session is one per browser, the user in memory is one per tab.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
+import api from "../lib/api.js";
 import { onSignOut } from "../lib/sign-out-cleanup.js";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
@@ -20,10 +22,11 @@ vi.mock("../lib/toast.js", () => ({ showToast: toast }));
 const forgotten = vi.fn();
 onSignOut(forgotten);
 
-let auth;
+const auth = {};
 function Name() {
-  auth = useAuth();
-  return <p data-testid="who">{auth.user?.name ?? "nobody"}</p>;
+  const now = useAuth();
+  useEffect(() => void Object.assign(auth, now));
+  return <p data-testid="who">{now.user?.name ?? "nobody"}</p>;
 }
 const who = () => screen.getByTestId("who").textContent;
 
@@ -94,5 +97,67 @@ describe("signing out in another tab", () => {
     await tokenEvent("t1b");
     expect(who()).toBe("דנה");
     expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("the next person signs in there after the sign-out: this tab shows them, not a guest", async () => {
+    await openTab();
+    localStorage.setItem("mehamakor.signed_out_at", "1");
+    localStorage.removeItem("token");
+    await tokenEvent(null);
+    me.current = { id: "u2", name: "נועם" };
+    localStorage.setItem("token", "t2");
+    await tokenEvent("t2");
+    await waitFor(() => expect(who()).toBe("נועם"));
+    expect(forgotten).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sign-out that happens while this tab is still loading is not missed", async () => {
+    let answer;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    localStorage.setItem("token", "t1");
+    render(<AuthProvider><Name /></AuthProvider>);
+    localStorage.setItem("mehamakor.signed_out_at", "1");
+    localStorage.removeItem("token");
+    await tokenEvent(null);
+    await act(async () => answer({ data: me.current }));
+    await waitFor(() => expect(auth.loading).toBe(false));
+    expect(who()).toBe("nobody");
+  });
+
+  it("her session expired here, and she signs out there later: what she typed here goes too", async () => {
+    await openTab();
+    localStorage.removeItem("token");
+    await tokenEvent(null);
+    expect(forgotten).not.toHaveBeenCalled();
+    localStorage.setItem("token", "t3");
+    await tokenEvent("t3");
+    await waitFor(() => expect(who()).toBe("דנה"));
+    localStorage.setItem("mehamakor.signed_out_at", "1");
+    localStorage.removeItem("token");
+    await tokenEvent(null);
+    expect(who()).toBe("nobody");
+    expect(forgotten).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tab nobody signed in to keeps its page when somebody signs out elsewhere", async () => {
+    render(<AuthProvider><Name /></AuthProvider>);
+    await waitFor(() => expect(auth.loading).toBe(false));
+    localStorage.setItem("mehamakor.signed_out_at", "1");
+    await tokenEvent(null);
+    expect(auth.signOutCount).toBe(0);
+  });
+
+  it("another person in place of her: no moment reads as «signed out»", async () => {
+    await openTab();
+    let answer;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    localStorage.setItem("mehamakor.signed_out_at", "1");
+    localStorage.setItem("token", "t2");
+    await tokenEvent("t2");
+    expect(auth.user).toBeNull();
+    expect(auth.loading).toBe(true);
+    await act(async () => answer({ data: { id: "u2", name: "נועם" } }));
+    await waitFor(() => expect(who()).toBe("נועם"));
+    expect(auth.loading).toBe(false);
   });
 });

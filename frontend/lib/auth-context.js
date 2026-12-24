@@ -54,6 +54,12 @@ export function AuthProvider({ children }) {
   // Goes up on every deliberate sign-out: components/ForgetOnSignOut.jsx drops
   // the pages still in memory, with what the last person typed in them.
   const [signOutCount, setSignOutCount] = useState(0);
+  // MEH-4467, for the other tabs: the last sign-out this tab knows of, who it
+  // holds (`someone`: it held a person since it was last cleared), and which
+  // /auth/me is the latest one asked.
+  const signOutSeen = useRef(/** @type {string | null} */ (null));
+  const held = useRef({ id: /** @type {string | null} */ (null), someone: false, loading: true });
+  const lastAsk = useRef(0);
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -77,13 +83,21 @@ export function AuthProvider({ children }) {
   // bootstrap state also waits for the reveal (lib/stream-settled.js).
   // (`publish`, at module scope so loadSession depends on nothing that changes.)
   const loadSession = () => {
+    lastAsk.current += 1;
+    const ask = lastAsk.current;
+    const signOutBefore = lastSignOut();
+    signOutSeen.current = signOutBefore;
+    // She signed out in another tab while this answer was on its way.
+    const stale = () => ask !== lastAsk.current || lastSignOut() !== signOutBefore;
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
     const token = localStorage.getItem("token");
     if (token) {
       api
         .get("/auth/me")
         .then((res) => {
+          if (stale()) return;
           publish(() => {
+            if (stale()) return;
             setUser(res.data);
             setAuthUnreachable(false);
           });
@@ -94,6 +108,7 @@ export function AuthProvider({ children }) {
           ensureFavoritesLoaded();
         })
         .catch((err) => {
+          if (stale()) return;
           // MEH-2467: drop the stored session only on a server verdict. A
           // /auth/me that fails because the request never arrived (network,
           // proxy 502/504, a Railway redeploy) is not "token invalid" — the
@@ -111,7 +126,7 @@ export function AuthProvider({ children }) {
             publish(() => setAuthUnreachable(true));
           }
         })
-        .finally(() => publish(() => setLoading(false)));
+        .finally(() => publish(() => ask === lastAsk.current && setLoading(false)));
     } else {
       // MEH-1522: a microtask later, outside the effect itself. Under React 19
       // the same transition set synchronously in this mount effect showed the
@@ -158,6 +173,8 @@ export function AuthProvider({ children }) {
   // What this tab itself holds about her: the user, the lists read for her, and
   // what an order sheet or an owner's form keeps in memory.
   const forgetInThisTab = useCallback(() => {
+    held.current = { ...held.current, id: null, someone: false };
+    signOutSeen.current = lastSignOut();
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -170,30 +187,38 @@ export function AuthProvider({ children }) {
   // MEH-4467: the session is one per browser, the user in memory is one per
   // tab. She signed out in one tab, and the others kept showing her name and
   // orders until a reload. The browser tells every OTHER tab when `token`
-  // changes. `lastSignOut` moved since she was read here → a deliberate
+  // changes. `lastSignOut` moved since this tab read its session → a deliberate
   // sign-out, whoever signed in after it. Not moved and no token → her session
   // expired in that tab: the usual «sign in again», and what she is typing stays.
+  // A token this tab did not have: somebody signed in there, so ask who.
   const signedInId = user?.id;
-  const signOutSeen = useRef(/** @type {string | null} */ (null));
   useEffect(() => {
-    if (!signedInId) return undefined;
-    signOutSeen.current = lastSignOut();
+    held.current = { id: signedInId ?? null, someone: held.current.someone || Boolean(signedInId), loading };
+    if (signedInId) signOutSeen.current = lastSignOut();
+  }, [signedInId, loading]);
+  useEffect(() => {
     /** @param {StorageEvent} event */
     const onStorage = (event) => {
       if (event.key !== null && event.key !== "token") return;
       // eslint-disable-next-line no-restricted-syntax -- the session token, read to pick a code path; it is never painted
       const token = localStorage.getItem("token");
-      if (lastSignOut() !== signOutSeen.current) {
+      const signedOut = lastSignOut() !== signOutSeen.current;
+      const { id, someone, loading: asking } = held.current;
+      signOutSeen.current = lastSignOut();
+      if (signedOut && someone) {
         forgetPersonalStorage({ thisTabOnly: true });
         forgetInThisTab();
-        if (token) loadSession();
-      } else if (!token) {
+      }
+      if (token && (signedOut || (!id && !asking))) {
+        if (signedOut && id) setLoading(true); // no gate may read the gap as «signed out»
+        loadSession();
+      } else if (!token && id && !signedOut) {
         window.dispatchEvent(new CustomEvent("auth:expired"));
       }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [signedInId, forgetInThisTab]);
+  }, [forgetInThisTab]);
 
   // MEH-1485: profile↔localStorage bridge (write-back half). Every explicit
   // city choice — home handleCitySelected, /map handleMapCitySelected /

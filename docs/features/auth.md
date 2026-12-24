@@ -47,6 +47,7 @@
 * `tests/test_meh3690_google_code_exchange.py` — החלפת הקוד: טוקן של אפליקציה אחרת נדחה, מייל לא מאומת נדחה, בלי הסוד 503 (MEH-3690).
 * `tests/test_meh4467_request_origin.py` — אתר אחר לא יכול לנתק אותה או לאמת מייל בשמה, ואימות המייל נשלח ב-POST (MEH-4467).
 * `frontend/e2e/flows/_google-code-stub.ts` — תחליף ל-Google בבדיקות הדפדפן: החלון מחזיר קוד שהבדיקה בוחרת (MEH-3690).
+* `frontend/__tests__/SignOutOtherTabs.test.jsx` — התנתקות בלשונית אחת מנתקת גם את האחרות, ומי שנכנסת אחריה מוצגת בכולן. סשן שרק פג לא מוחק מה שנכתב בלשונית אחרת.
 * `frontend/__tests__/SignInPagesForgetPassword.test.jsx` — התנתקות זורקת את כל העמודים שנשארו חיים ברקע (`frontend/components/ForgetOnSignOut.jsx`): בלי זה האימייל והסיסמה חיכו ב-/login למי שפתחה אותו אחריה. סשן שרק פג לא מוחק טופס באמצע.
 * `frontend/__tests__/use-google-sign-in.test.jsx` — טעינת הסקריפט של Google פעם אחת, וטעינה חוזרת אחרי כישלון (MEH-3690).
 * `frontend/__tests__/GoogleCodeSignIn.test.jsx` — הכפתור שלנו מופיע לפני שהסקריפט נטען, לחיצה פותחת את החלון, הקוד מוחלף, וסגירת החלון אינה שגיאה (MEH-3690).
