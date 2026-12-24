@@ -19,7 +19,7 @@ import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
-import { dropUnknownPasskey, passkeyWasNotLast, rememberPasskeyDevice } from "./owner-passkey"; // MEH-4467
+import { dropUnknownPasskey, forgetPasskeyDevice, passkeyWasNotLast, rememberPasskeyDevice } from "./owner-passkey"; // MEH-4467
 
 /** MEH-3305: the passkey step was not finished on this device; the login page
  * shows the recovery-code form (the ticket is in `passkeyTicket`). */
@@ -246,6 +246,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       // Removed in the settings: this browser and the device stop offering it.
       if (err?.response?.data?.detail?.code === "owner_passkey_unknown") {
+        forgetPasskeyDevice();
         await dropUnknownPasskey(asked.options.rpId, credential.id);
       }
       throw err;

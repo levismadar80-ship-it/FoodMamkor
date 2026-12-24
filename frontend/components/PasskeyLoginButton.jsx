@@ -12,7 +12,8 @@
  * States:   server HTML: always there, and hidden until <html> carries
  *           data-passkey-device (lib/prehydration-flags-inline.js), so it is
  *           in its place from the first paint; from hydration on React decides.
- *           Window closed → nothing happens · refused → the form's own error.
+ *           Window closed → nothing happens · refused → said here, also when the
+ *           button itself leaves (a device removed in the settings).
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
@@ -20,6 +21,7 @@ import { useState } from "react";
 import { Fingerprint } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage } from "@/lib/errors";
@@ -27,51 +29,57 @@ import { passkeyPromptClosed, readPasskeyDevice } from "@/lib/owner-passkey";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 import { passkeysSupported } from "@/lib/webauthn";
 
-/** @param {{ onSuccess: (me: any) => void, onError: (message: string, err?: unknown) => void }} props */
-export default function PasskeyLoginButton({ onSuccess, onError }) {
+/** @param {{ onSuccess: (me: any) => void, onStart: () => void }} props */
+export default function PasskeyLoginButton({ onSuccess, onStart }) {
   const t = useTranslations("auth.login");
   const tError = useTranslations("error");
   const { loginWithPasskey } = useAuth();
   const hydrated = useHydrated();
   const remembered = useStoredValue(readPasskeyDevice, null);
   const [busy, setBusy] = useState(false);
-  if (hydrated && !(remembered && passkeysSupported())) return null;
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const message = error && <InlineMessage className="mt-2 text-start" data-testid="passkey-login-error">{error}</InlineMessage>;
+  if (hydrated && !(remembered && passkeysSupported())) return message;
 
   const signIn = async () => {
-    onError("");
+    onStart();
+    setError(null);
     setBusy(true);
     try {
       onSuccess(await loginWithPasskey());
     } catch (err) {
-      if (!passkeyPromptClosed(err)) onError(formErrorMessage(err, tError, tError("generic")), err);
+      if (!passkeyPromptClosed(err)) setError(formErrorMessage(err, tError, tError("generic")));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="relative" data-passkey-only={hydrated ? undefined : ""}>
-      <Pressable
-        type="button"
-        onClick={signIn}
-        disabled={busy}
-        aria-busy={busy || undefined}
-        aria-describedby={remembered === "last" ? "passkey-last" : undefined}
-        data-testid="passkey-login"
-        className="w-full min-h-touch px-3 bg-surface text-text border border-primary rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {busy ? <ButtonSpinner /> : <Fingerprint size={22} className="text-primary" aria-hidden="true" />}
-        <span>{t("passkey_cta")}</span>
-      </Pressable>
-      {(!hydrated || remembered === "last") && (
-        <span
-          id="passkey-last"
-          data-passkey-last={hydrated ? undefined : ""}
-          className="pointer-events-none absolute -top-3 start-4 rounded-full border border-primary bg-green-50 px-2.5 py-0.5 text-xs font-medium text-primary"
+    <div>
+      <div className="relative" data-passkey-only={hydrated ? undefined : ""}>
+        <Pressable
+          type="button"
+          onClick={signIn}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          aria-describedby={remembered === "last" ? "passkey-last" : undefined}
+          data-testid="passkey-login"
+          className="w-full min-h-touch px-3 bg-surface text-text border border-primary rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
-          {t("passkey_last")}
-        </span>
-      )}
+          {busy ? <ButtonSpinner /> : <Fingerprint size={22} className="text-primary" aria-hidden="true" />}
+          <span>{t("passkey_cta")}</span>
+        </Pressable>
+        {(!hydrated || remembered === "last") && (
+          <span
+            id="passkey-last"
+            data-passkey-last={hydrated ? undefined : ""}
+            className="pointer-events-none absolute -top-3 start-4 rounded-full border border-primary bg-green-50 px-2.5 py-0.5 text-xs font-medium text-primary"
+          >
+            {t("passkey_last")}
+          </span>
+        )}
+      </div>
+      {message}
     </div>
   );
 }
