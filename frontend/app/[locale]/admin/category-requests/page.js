@@ -104,7 +104,12 @@ export default function AdminCategoryRequestsPage() {
                 </thead>
                 <tbody>
                   {pendingFirst(group.requests).map((req) => (
-                    <tr key={req.id} className="border-t border-border hover:bg-background/50">
+                    <tr
+                      key={req.id}
+                      // Phone: a decided row has one small action, so it sits at
+                      // the end of the status line and not in a row of its own.
+                      className={`border-t border-border hover:bg-background/50 ${req.status === "pending" ? "" : "max-md:relative"}`}
+                    >
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
                         {/* MEH-3816: the business's name; the short id only when the name is missing. */}
                         {req.producer_name || (req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—")}
@@ -112,7 +117,10 @@ export default function AdminCategoryRequestsPage() {
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.date")}>
                         {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
                       </td>
-                      <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
+                      <td
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!min-h-touch max-md:!pt-3"}`}
+                        data-label={t("category_requests.columns.status")}
+                      >
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                             STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
@@ -121,7 +129,10 @@ export default function AdminCategoryRequestsPage() {
                           {STATUS_LABELS[req.status] || req.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3" data-cell="actions">
+                      <td
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
+                        data-cell="actions"
+                      >
                         <div className="flex flex-wrap gap-2">
                           {req.status === "pending" && (
                             <>
