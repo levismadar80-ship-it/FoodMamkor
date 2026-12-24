@@ -30,7 +30,7 @@ const AT_ONCE = 6;
 const DEMO = { owner: ["demo-owner@example.com", "DEMO_OWNER_PASSWORD"], admin: ["demo-admin@example.com", "DEMO_ADMIN_PASSWORD"],
   consumer: ["demo-consumer@example.com", "DEMO_CONSUMER_PASSWORD"] };
 
-/** Runs in the page: every block of text with its longest line, in characters. */
+/** Runs in the page: every block of two lines or more with its longest line, in characters. A text that fits one line is not counted. */
 function readBlocks(max) {
   const isInline = (e) => getComputedStyle(e).display.startsWith("inline") || getComputedStyle(e).display === "contents";
   const out = [];
