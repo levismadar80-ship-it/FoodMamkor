@@ -1,3 +1,4 @@
+import type { Request } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { SCANNED, type ScanEntry } from "../axe-routes";
 import {
@@ -32,13 +33,30 @@ import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 const WIDTH = 375;
 const SETTLE_MS = 8_000;
 
-/** The loaded page, not its skeleton, and not an error page. */
+/** The site's own reads that have not been answered yet. */
+function openReads(page: Page): () => string[] {
+  const waiting = new Set<Request>();
+  page.on("request", (r) => {
+    if (r.method() === "GET" && new URL(r.url()).pathname.startsWith("/api/")) waiting.add(r);
+  });
+  for (const end of ["requestfinished", "requestfailed"] as const) page.on(end, (r) => waiting.delete(r));
+  return () => [...waiting].map((r) => new URL(r.url()).pathname);
+}
+
+/**
+ * The loaded page: no read is out (a list with no loader of its own says «אין»
+ * until its answer comes), no skeleton is drawn, and no «did not load» box.
+ */
 async function open(page: Page, entry: ScanEntry): Promise<void> {
   const target = await resolvePath(page, entry);
+  const reads = openReads(page);
   const res = await page.goto(target);
   expect(res?.status(), `${target} answers 200`).toBe(200);
   await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0);
+  await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
+  await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
+  await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
 }
 
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
@@ -104,6 +122,15 @@ test.describe("control: the reader sees what does not fit", () => {
     await page.setContent(html(row("3em")));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).squeezed).toEqual([]);
+  });
+
+  test("an icon button drawn over a control's words is found", async ({ page }) => {
+    const heart = (pull: string) => `<button aria-label="שמירה" style="margin-inline-start:${pull};padding:0;border:0"><svg width="24" height="24"></svg></button>`;
+    for (const [pull, found] of [["-2rem", 1], ["0", 0]] as const) {
+      await page.setContent(html(`<div style="display:flex;align-items:center"><a href="#">מאפיית המחמצת</a>${heart(pull)}</div>`));
+      await scaleText(page, "200%");
+      expect((await readTextScale(page)).overlapping, pull).toHaveLength(found);
+    }
   });
 
   test("two controls drawn over each other are found; links that wrap in a sentence are not", async ({ page }) => {

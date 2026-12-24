@@ -229,7 +229,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           {/* MEH-858 F5: category eyebrow removed — it duplicated the pill chip
               below (and uppercase tracking was a no-op on Hebrew). The glyph now
               leads the chip, so the category shows once, still with its icon. */}
-          <h3 className={`font-headline-md text-lg md:text-2xl font-bold text-text leading-snug${fill.title}`} lang={hebrewLang(entry.title)}>
+          {/* With the photo gone (enlarged text) the heart sits over the words: an
+              empty float in its corner makes the title's first line go around it. */}
+          <h3 className={`[@container_event-row_(max-width:14rem)]:before:float-end [@container_event-row_(max-width:14rem)]:before:size-8 [@container_event-row_(max-width:14rem)]:before:content-[''] font-headline-md text-lg md:text-2xl font-bold text-text leading-snug${fill.title}`} lang={hebrewLang(entry.title)}>
             {entry.title}
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
