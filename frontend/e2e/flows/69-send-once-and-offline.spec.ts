@@ -273,7 +273,7 @@ test.describe("network drop mid-send (MEH-4300 D)", () => {
     });
     await send.click();
     await expect.poll(() => aborted, { message: "control: the send never reached the network" }).toBe(1);
-    await expect(sheet, "no Hebrew error in the sheet after a dropped send").toContainText(/לא נשלחה|נסו שוב|אפשר לנסות/, { timeout: 15_000 });
+    await expect(sheet, "no Hebrew error in the sheet after a dropped send").toContainText("לא ברור אם הבקשה נשלחה", { timeout: 15_000 });
     await expect(field, "the typed name was lost").toHaveValue("בודקת מגע");
     await expect(send).toBeEnabled();
     await page.unroute("**/api/product-orders");

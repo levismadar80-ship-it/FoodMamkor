@@ -121,13 +121,16 @@ export function forgetOrderDrafts() {
 }
 onSignOut(forgetOrderDrafts);
 
-/** @param {Record<string, any>} form */
 /** What is sent, and how: a customer's order, or one the owner writes down (MEH-4200). */
 const SEND = /** @type {const} */ ({ customer: ["order", sendOrder], owner: ["manual", addOwnerOrder] });
-/** The server's own words, or whether the answer never came (MEH-4467). */
+/**
+ * The server's own words, or whether the answer never came (MEH-4467).
+ * @param {any} res @param {(key: string) => string} t
+ */
 function sendFailedText(res, t) {
   return detailToMessage(res?.data?.detail) || t(answerLost(res) ? "no_answer" : "failed");
 }
+/** @param {Record<string, any>} form */
 function keptPart(form) {
   return Object.fromEntries(KEPT_FIELDS.map((k) => [k, form[k]]));
 }
