@@ -68,7 +68,6 @@ function useDayData() {
   }, []);
   useEffect(() => {
     live.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state is set when the reads answer, not here
     read();
     return () => {
       live.current = false;
