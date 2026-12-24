@@ -19,7 +19,7 @@
  * each closed / open, and open while loading / failed / 0 / 1 / many bookings.
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -28,7 +28,7 @@ import {
   MyBillingStatementsProducersMeBillingStatementsGetResponse as ListOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage } from "@/lib/errors";
-import { formatDate, formatEventDate } from "@/lib/format-date";
+import { formatDate, monthName } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
 import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -43,10 +43,6 @@ import Textarea from "@/components/ui/Textarea";
 /** @typedef {import("zod").infer<typeof DetailOut>} Detail */
 /** @typedef {import("zod").infer<typeof ListOut>[number]} Summary */
 /** @typedef {Detail["rows"][number]} Row */
-
-/** "2027-03" → "מרץ 2027". @param {string} label @param {string} locale */
-export const monthName = (label, locale) =>
-  formatEventDate(`${label}-15T12:00:00Z`, locale, { month: "long", year: "numeric" });
 
 /** A booking's item, or its kind when the item is gone. @param {{ row: { kind: string, name?: string | null } }} props */
 export function BookingName({ row }) {
@@ -78,10 +74,15 @@ function Amounts({ summary }) {
   );
 }
 
-/** @param {{ row: Row, summaryId: string, onClose: () => void, onSent: (detail: Detail) => void }} props */
-function ReportDialog({ row, summaryId, onClose, onSent }) {
+/**
+ * `onClose(true)`: the server refused, so the list behind may be out of date.
+ * @param {{ row: Row, summaryId: string, onClose: (stale: boolean) => void, onSent: (detail: Detail) => void,
+ *   fallbackFocus: () => HTMLElement | null }} props
+ */
+function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   const t = useTranslations("dashboard.producer.billing.statements");
   const tReport = useTranslations("report");
+  const locale = useLocale();
   const titleId = useId();
   const [reason, setReason] = useState("");
   const [sending, setSending] = useState(false);
@@ -106,10 +107,14 @@ function ReportDialog({ row, summaryId, onClose, onSent }) {
     }
   };
 
+  const close = () => onClose(error !== null);
   return (
-    <Dialog open onClose={onClose} dismissible={!sending} labelledBy={titleId} size="sm" testId="billing-report-dialog">
+    <Dialog open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} labelledBy={titleId} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
         <h3 id={titleId} className="font-semibold text-text">{t("report_title")}</h3>
+        <p className="mt-2 break-words text-sm font-medium text-text">
+          <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
+        </p>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
         <Textarea
           className="mt-4 resize-none"
@@ -126,7 +131,7 @@ function ReportDialog({ row, summaryId, onClose, onSent }) {
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <div className="mt-5 flex flex-wrap gap-3">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>
-          <Button variant="ghost" onClick={onClose} disabled={sending}>{tReport("cancel")}</Button>
+          <Button variant="ghost" onClick={close} disabled={sending}>{tReport("cancel")}</Button>
         </div>
       </form>
     </Dialog>
@@ -145,7 +150,7 @@ function BookingRow({ row, canReport, onReport }) {
         <span className="numeric shrink-0">{formatAgorot(row.value_agorot)}</span>
       </div>
       <div className="mt-0.5 flex items-baseline justify-between gap-4 text-fg-muted">
-        <span>{t("counted_on", { date: formatDate(row.counted_on, locale) })}</span>
+        <span>{t("counted_on", { date: formatDate(row.counted_at, locale, "dateTime") })}</span>
         {row.commission_agorot > 0 && !row.cancelled && (
           <span className="shrink-0">{t("row_commission", { amount: formatAgorot(row.commission_agorot) })}</span>
         )}
@@ -168,6 +173,7 @@ function Bookings({ summary, onChange }) {
   const tDash = useTranslations("dashboard.producer");
   const [attempt, setAttempt] = useState(0);
   const [reporting, setReporting] = useState(/** @type {Row | null} */ (null));
+  const list = useRef(/** @type {HTMLUListElement | null} */ (null));
   const read = useKeyedRead(`${summary.id}|${attempt}`, () =>
     api.get(`/producers/me/billing/statements/${summary.id}`).then((r) => DetailOut.parse(r.data)),
   );
@@ -177,7 +183,7 @@ function Bookings({ summary, onChange }) {
   if (rows.length === 0) return <p className="text-sm text-text">{t("no_bookings")}</p>;
   return (
     <>
-      <ul className="divide-y divide-border-subtle" data-testid="billing-bookings">
+      <ul ref={list} tabIndex={-1} className="divide-y divide-border-subtle focus:outline-none" data-testid="billing-bookings">
         {rows.map((row) => (
           <BookingRow key={row.id} row={row} canReport={fresh.can_report} onReport={setReporting} />
         ))}
@@ -186,7 +192,11 @@ function Bookings({ summary, onChange }) {
         <ReportDialog
           row={reporting}
           summaryId={summary.id}
-          onClose={() => setReporting(null)}
+          fallbackFocus={() => list.current}
+          onClose={(stale) => {
+            setReporting(null);
+            if (stale) setAttempt((n) => n + 1);
+          }}
           onSent={(detail) => {
             read.setData(detail);
             onChange(detail);

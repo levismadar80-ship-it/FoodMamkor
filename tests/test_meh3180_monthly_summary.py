@@ -377,7 +377,7 @@ def test_the_owner_sees_the_bookings_and_nothing_personal(client, owner, sent):
         "id",
         "kind",
         "name",
-        "counted_on",
+        "counted_at",
         "quantity",
         "value_agorot",
         "commission_agorot",
@@ -471,6 +471,38 @@ def test_a_report_needs_words(client, owner, sent):
     assert report(client, owner, row.id, rows[0].id, reason=" .. ").status_code == 422
 
 
+def test_words_with_a_nul_byte_are_refused(client, owner, sent):
+    summary, rows = sent
+    r = report(client, owner, summary.id, rows[2].id, reason="אף אחד לא הגיע\x00")
+    assert r.status_code == 422, r.text
+    assert "reason" in r.text
+
+
+@pytest.mark.parametrize("by", ["owner", "admin"])
+def test_deleting_the_business_keeps_the_record_without_the_words(
+    client, db, admin, owner, sent, by
+):
+    summary, rows = sent
+    report(client, owner, summary.id, rows[2].id, reason="דנה 050-0000000 לא באה")
+    row = db.query(BillingAdjustment).one()
+    assert answer(client, admin, row.id, True, "דיברנו עם דנה").status_code == 204
+    db.refresh(row)
+    amount, producer_id = row.amount_agorot, owner.producer_id
+    if by == "owner":
+        r = client.post(
+            "/auth/me/delete",
+            json={"password": "Zx7Yp9Mq2Lr4"},
+            headers=auth_header(owner),
+        )
+    else:
+        r = client.delete(f"/admin/producers/{producer_id}", headers=auth_header(admin))
+    assert r.status_code < 300, r.text
+    db.expire_all()
+    kept = db.query(BillingAdjustment).one()
+    assert (kept.producer_ref, kept.amount_agorot) == (producer_id, amount)
+    assert kept.reason == kept.answer == billing_report.WORDS_DELETED
+
+
 def test_the_admin_hears_about_a_report(client, db, owner, sent, monkeypatch):
     from app.config import settings
 
@@ -503,6 +535,12 @@ def test_a_report_that_brings_the_month_under_the_threshold_clears_it(
     report(client, owner, row.id, rows[0].id)  # 800 ₪ off, 700 ₪ left
     answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
     assert statement(db, owner).total_agorot == 0
+    # The bookings that stayed owe nothing either, and cannot be reported.
+    detail = client.get(
+        f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
+    ).json()
+    assert [r["commission_agorot"] for r in detail["rows"]] == [0, 0]
+    assert detail["can_report"] is False
     clock(LAST_DAY + timedelta(days=3))
     run()
     assert statement(db, owner).status == "nothing_due"
@@ -554,6 +592,42 @@ def test_the_admin_can_only_lower_and_a_second_press_does_nothing(
     assert statement(db, owner).total_agorot == 7000
 
 
+def test_a_closed_summary_can_still_be_lowered_before_it_is_paid(
+    client, db, admin, owner, sent, clock
+):
+    row, _ = sent
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    assert statement(db, owner).status == "due"
+    assert lower(client, admin, row.id, 500, 7500).status_code == 204
+    assert (statement(db, owner).status, statement(db, owner).total_agorot) == (
+        "due",
+        7000,
+    )
+    assert lower(client, admin, row.id, 7000, 7000).status_code == 204
+    assert statement(db, owner).status == "nothing_due"
+    assert code(lower(client, admin, row.id, 1, 0)) == "billing_statement_closed"
+
+
+def test_a_business_flagged_as_a_test_after_its_summary_owes_nothing_more(
+    db, owner, sent, clock
+):
+    db.get(Producer, owner.producer_id).is_test = True
+    db.commit()
+    clock(LAST_DAY + timedelta(days=3))
+    run()
+    assert statement(db, owner).status == "sent"
+
+
+def test_a_run_that_crashes_is_not_reported_as_done(switched_on, monkeypatch):
+    def broken(db):
+        raise RuntimeError("no database")
+
+    monkeypatch.setattr(billing_month, "write_statements", broken)
+    with pytest.raises(RuntimeError):
+        run()
+
+
 def test_a_booking_cancelled_after_the_summary_is_not_charged(
     client, db, admin, owner, sent, clock
 ):
@@ -591,11 +665,12 @@ def test_closing_never_raises_what_the_business_was_told(db, owner, sent, clock)
     assert (row.status, row.total_agorot) == ("due", 7500)
 
 
-def test_a_closed_summary_does_not_change(client, db, admin, owner, sent, clock):
+def test_a_paid_summary_does_not_change(client, db, admin, owner, sent, clock):
     row, rows = sent
     clock(LAST_DAY + timedelta(days=3))
     run()
-    assert statement(db, owner).status == "due"
+    statement(db, owner).status = "paid"
+    db.commit()
     refused = lower(client, admin, row.id, 500, 7500)
     assert code(refused) == "billing_statement_closed"
 

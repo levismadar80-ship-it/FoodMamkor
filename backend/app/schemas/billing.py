@@ -9,7 +9,7 @@ History:  MEH-3181 (creation, 2026-11-14).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from typing import Literal
@@ -179,6 +179,10 @@ class BillingStatementOut(BaseModel):
     open_reports: int
 
 
+# A NUL byte would pass here and fail at the database write.
+_NO_NUL = r"^[^\x00]*$"
+
+
 class BillingReportOut(BaseModel):
     status: Literal["open", "accepted", "rejected"]
     reason: str
@@ -191,7 +195,7 @@ class BillingStatementRowOut(BaseModel):
     id: UUID
     kind: str
     name: str | None
-    counted_on: date
+    counted_at: datetime
     quantity: int
     value_agorot: int
     commission_agorot: int
@@ -206,7 +210,7 @@ class BillingStatementDetailOut(BillingStatementOut):
 
 class BillingReportIn(BaseModel):
     event_id: UUID
-    reason: str = Field(max_length=1000)
+    reason: str = Field(max_length=1000, pattern=_NO_NUL)
 
     _letters = field_validator("reason")(_min_letters_validator)
 
@@ -221,7 +225,7 @@ class AdminBillingReportOut(BaseModel):
     month: str
     kind: str
     name: str | None
-    counted_on: date
+    counted_at: datetime
     value_agorot: int
     reason: str
     reported_on: date
@@ -236,14 +240,14 @@ class AdminBillingStatementsOut(BaseModel):
 
 class AdminBillingAnswerIn(BaseModel):
     accept: bool
-    answer: str = Field(max_length=1000)
+    answer: str = Field(max_length=1000, pattern=_NO_NUL)
 
     _letters = field_validator("answer")(_min_letters_validator)
 
 
 class AdminBillingLowerIn(BaseModel):
     amount_agorot: int = Field(gt=0)
-    reason: str = Field(max_length=1000)
+    reason: str = Field(max_length=1000, pattern=_NO_NUL)
     # The total on the screen when the button was pressed.
     seen_total_agorot: int
 

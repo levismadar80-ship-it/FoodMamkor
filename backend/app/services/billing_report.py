@@ -48,6 +48,20 @@ from app.services.weekly_owner_summary import (
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 KIND_ANSWER = "billing_report_answer"
+# Stands in for the free text of a deleted business; the column needs a value.
+WORDS_DELETED = "נמחק עם בית העסק"
+
+
+def forget_words(db: Session, producer_id: UUID) -> None:
+    """The billing records outlive a deleted business, without what people
+    wrote in them: a reason may name a customer. Amounts and dates stay."""
+    rows = db.query(BillingAdjustment).filter(
+        BillingAdjustment.producer_id == producer_id
+    )
+    rows.filter(BillingAdjustment.answer.isnot(None)).update(
+        {"answer": WORDS_DELETED}, synchronize_session=False
+    )
+    rows.update({"reason": WORDS_DELETED}, synchronize_session=False)
 
 
 class ReportRefused(Exception):
@@ -73,10 +87,15 @@ def _open_reports(db: Session, statement_ids: list[Any]) -> dict[Any, int]:
     return {statement_id: int(count) for statement_id, count in rows}
 
 
+def _commission_owed(statement: Any) -> bool:
+    """False too once a correction took the month under the threshold."""
+    return bool(statement.commission_agorot + statement.adjustment_agorot > 0)
+
+
 def can_report(statement: Any) -> bool:
     return bool(
         statement.status == "sent"
-        and statement.commission_agorot > 0
+        and _commission_owed(statement)
         and israel_today() <= statement.dispute_until
     )
 
@@ -175,7 +194,7 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
         )
     }
     names = _item_names(db, events)
-    charged = statement.commission_agorot > 0
+    charged = _commission_owed(statement)
     rows = []
     for event in events:
         report: Any = reports.get(event.id)
@@ -185,7 +204,7 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
                 "id": event.id,
                 "kind": event.kind,
                 "name": names.get(event.id),
-                "counted_on": as_utc(event.occurred_at).astimezone(ISRAEL_TZ).date(),
+                "counted_at": as_utc(event.occurred_at),
                 "quantity": event.quantity,
                 "value_agorot": event.base_amount_agorot,
                 "commission_agorot": (
@@ -270,7 +289,7 @@ def list_open_reports(db: Session) -> list[dict[str, Any]]:
             "month": billing_month.month_of(statement).label(),
             "kind": event.kind,
             "name": names.get(event.id),
-            "counted_on": as_utc(event.occurred_at).astimezone(ISRAEL_TZ).date(),
+            "counted_at": as_utc(event.occurred_at),
             "value_agorot": event.base_amount_agorot,
             "reason": report.reason,
             "reported_on": as_utc(report.created_at).astimezone(ISRAEL_TZ).date(),
@@ -295,8 +314,10 @@ def admin_statements(db: Session, month: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _locked(db: Session, statement_id: Any) -> Any:
-    """The summary, locked. Only a sent one can still change."""
+def _locked_statement(
+    db: Session, statement_id: Any, statuses: tuple[str, ...] = ("sent",)
+) -> Any:
+    """The summary, locked, while it can still change."""
     statement: Any = (
         db.query(BillingStatement)
         .filter(BillingStatement.id == statement_id)
@@ -304,7 +325,11 @@ def _locked(db: Session, statement_id: Any) -> Any:
         .populate_existing()
         .first()
     )
-    if statement is None or statement.status != "sent" or statement.producer_id is None:
+    if (
+        statement is None
+        or statement.status not in statuses
+        or statement.producer_id is None
+    ):
         raise ReportRefused("billing_statement_closed")
     return statement
 
@@ -333,7 +358,7 @@ def answer_report(db: Session, report_id: UUID, *, accept: bool, answer: str) ->
     report: Any = db.get(BillingAdjustment, report_id)
     if report is None or report.kind != "dispute":
         raise ReportRefused("billing_report_not_found")
-    statement = _locked(db, report.statement_id)
+    statement = _locked_statement(db, report.statement_id)
     db.refresh(report)
     if report.status != "open":
         raise ReportRefused("billing_report_already_answered")
@@ -363,9 +388,10 @@ def answer_report(db: Session, report_id: UUID, *, accept: bool, answer: str) ->
 def lower_statement(
     db: Session, statement_id: UUID, *, amount: int, reason: str, seen_total: int
 ) -> None:
-    """Take `amount` agorot off a sent summary, with a written reason. A second
-    press carries the old total and is refused."""
-    statement = _locked(db, statement_id)
+    """Take `amount` agorot off, with a written reason. A second press carries
+    the old total and is refused. `due` too: a business may have written to us
+    in time, outside the dashboard, and nothing was charged yet."""
+    statement = _locked_statement(db, statement_id, ("sent", "due"))
     if statement.total_agorot != seen_total:
         raise ReportRefused("billing_statement_changed")
     if amount > statement.total_agorot:
@@ -383,4 +409,6 @@ def lower_statement(
     )
     statement.adjustment_agorot -= amount
     billing_month.refresh_total(statement)
+    if statement.status == "due" and statement.total_agorot == 0:
+        statement.status = "nothing_due"
     db.commit()

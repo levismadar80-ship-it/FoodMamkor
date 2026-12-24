@@ -4258,15 +4258,17 @@
         "reject": {
           "button": "Keep it",
           "title": "Keep the booking in the total?",
-          "body": "The business gets an email with your answer and will be charged for the booking. This can't be undone."
+          "body": "The order stays in the calculation, and the business gets the answer by email. This cannot be undone."
         },
         "answer_label": "Answer to the business",
         "answer_send": "Send answer",
         "text_missing": "Write an explanation.",
+        "amount_wrong": "Enter an amount above zero and no more than the amount due.",
         "save_error": "The change wasn't saved. Try again.",
         "status": {
           "draft": "Not sent yet. We'll try again tomorrow.",
-          "sent": "Sent. Bookings can be reported until {until}, inclusive.",
+          "sent": "Sent. Closes for payment after {until}.",
+          "sent_open": "Sent. A report is waiting for your answer.",
           "due": "Closed, waiting for payment.",
           "paid": "Paid.",
           "unpaid": "Not paid.",
@@ -6494,7 +6496,7 @@
           },
           "business_billing": {
             "label": "Billing a business:",
-            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when."
+            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when, the monthly summaries and the reports about orders that did not happen."
           },
           "payments": {
             "label": "Payments:",
@@ -9698,7 +9700,7 @@
           "no_bookings": "No bookings to show.",
           "counted_on": "Counted on {date}",
           "row_commission": "Commission: {amount}",
-          "cancelled": "The booking was cancelled.",
+          "cancelled": "The order was cancelled and will not be charged.",
           "report": {
             "open": "You reported that this booking didn't take place. We're checking, and won't charge for it until we answer.",
             "accepted": "We checked, and the booking was taken off.",

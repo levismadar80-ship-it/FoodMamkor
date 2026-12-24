@@ -114,3 +114,7 @@ export function formatDate(value, locale, style = "numeric") {
     timeZone: MARKET_TIME_ZONE, // guard-ok: display formatting, not a clock read
   }).format(d);
 }
+
+/** A billing month, "2027-03" → "מרץ 2027". @param {string} label @param {string} locale */
+export const monthName = (label, locale) =>
+  formatEventDate(`${label}-15T12:00:00Z`, locale, { month: "long", year: "numeric" });

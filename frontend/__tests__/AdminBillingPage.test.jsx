@@ -2,7 +2,7 @@
 // messages, so the plural forms and the amounts are what the admin reads.
 // States: error · 0 businesses · 1 · many (5-state rule).
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -309,6 +309,18 @@ describe("the written billing notice (MEH-3180)", () => {
   it("offers no button while the server keeps notices closed", async () => {
     await showRows([row("מאפייה", true)], { notices_open: false });
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  });
+
+  it("the reports and summaries mount only once notices are open and a month has ended", async () => {
+    const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
+    await showRows([row("מאפייה", true)], { ...ended, notices_open: true });
+    expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
+    cleanup();
+    await showRows([row("מאפייה", true)], { ...ended, notices_open: false });
+    expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
+    cleanup();
+    await showRows([row("מאפייה", true)], { history: [], notices_open: true });
+    expect(screen.queryByTestId("admin-billing-statements")).toBeNull();
   });
 
   it("asks before sending, sends to that business, and then says until when", async () => {

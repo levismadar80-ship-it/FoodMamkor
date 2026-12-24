@@ -7,7 +7,7 @@ import { Receipt } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } from "@/lib/generated/api.zod";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { formatEventDate } from "@/lib/format-date";
+import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
@@ -42,13 +42,6 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * States (5-state rule): loading · error · 0 businesses · 1 · many. A row is
  * a card, not a table, so the list reads the same on a phone.
  */
-
-/** "2026-11" → "נובמבר 2026". @param {string} label @param {string} locale */
-const monthName = (label, locale) =>
-  formatEventDate(`${label}-15T12:00:00Z`, locale, {
-    month: "long",
-    year: "numeric",
-  });
 
 /** An amount inside a sentence, kept left-to-right. @param {number} agorot */
 const amountOf = (agorot) =>

@@ -3,7 +3,7 @@
 // States: error · no notice · must choose · launch joiner · chosen · running.
 import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -21,7 +21,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({
   default: {
     // The monthly summaries have their own test (BillingStatements.test.jsx).
-    get: (url) => url.endsWith("/statements") ? Promise.resolve({ data: [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
+    get: (url) => url.endsWith("/statements") ? Promise.resolve({ data: server.summaries ?? [] }) : (server.account ? Promise.resolve({ data: server.account }) : Promise.reject(new Error("down"))),
     post: (url, body) => {
       server.posts.push([url, body]);
       return server.answer();
@@ -76,6 +76,25 @@ const save = () => fireEvent.click(screen.getByRole("button", { name: he.dashboa
 beforeEach(() => {
   vi.unstubAllEnvs();
   server.posts = [];
+  server.summaries = [];
+});
+
+const SUMMARY = {
+  id: "00000000-0000-4000-8000-000000000001", month: "2027-03", status: "due", bookings: 1, value_agorot: 150000,
+  threshold_agorot: 100000, commission_agorot: 7500, subscription_fee_agorot: 0, adjustment_agorot: 0, total_agorot: 7500,
+  report_until: "2027-04-15", can_report: false, open_reports: 0,
+};
+
+describe("the monthly summaries on the page", () => {
+  it("show once charging began, and never at launch", async () => {
+    server.summaries = [SUMMARY];
+    await show({ ...LAUNCH, state: "active", track: "commission", track_starts_on: "2027-03-01", reduced_rate: false });
+    expect(await screen.findByTestId("billing-summary")).toHaveTextContent("מרץ 2027");
+    cleanup();
+    await show(LAUNCH);
+    await act(async () => { await new Promise((done) => setTimeout(done, 0)); });
+    expect(screen.queryByTestId("billing-summary")).toBeNull();
+  });
 });
 
 describe("before a notice", () => {

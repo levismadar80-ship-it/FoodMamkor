@@ -89,6 +89,7 @@
           },
           "answer": {
             "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
             "title": "Answer",
             "type": "string"
           }
@@ -109,6 +110,7 @@
           },
           "reason": {
             "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
             "title": "Reason",
             "type": "string"
           },
@@ -131,9 +133,9 @@
             "title": "Business",
             "type": "string"
           },
-          "counted_on": {
-            "format": "date",
-            "title": "Counted On",
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
             "type": "string"
           },
           "id": {
@@ -180,7 +182,7 @@
           "month",
           "kind",
           "name",
-          "counted_on",
+          "counted_at",
           "value_agorot",
           "reason",
           "reported_on"
@@ -3288,6 +3290,7 @@
           },
           "reason": {
             "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
             "title": "Reason",
             "type": "string"
           }
@@ -3533,9 +3536,9 @@
             "title": "Commission Agorot",
             "type": "integer"
           },
-          "counted_on": {
-            "format": "date",
-            "title": "Counted On",
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
             "type": "string"
           },
           "id": {
@@ -3581,7 +3584,7 @@
           "id",
           "kind",
           "name",
-          "counted_on",
+          "counted_at",
           "quantity",
           "value_agorot",
           "commission_agorot",

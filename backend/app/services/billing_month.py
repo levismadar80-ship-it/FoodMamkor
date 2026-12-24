@@ -184,7 +184,7 @@ def refresh_total(statement: Any) -> None:
         statement.uses_joiner_month = False
 
 
-def _fill(statement: Any, computed: Statement) -> None:
+def _fill_statement(statement: Any, computed: Statement) -> None:
     statement.price_list_version = computed.price_list_version
     statement.bookings = computed.bookings
     statement.value_agorot = computed.value_agorot
@@ -239,7 +239,7 @@ def write_statements(db: Session) -> int:
                     row = BillingStatement(
                         producer_id=producer.id, month=month.start().date()
                     )
-                    _fill(row, compute(db, producer, month))
+                    _fill_statement(row, compute(db, producer, month))
                     db.add(row)
                     db.flush()
                     written += 1
@@ -283,7 +283,7 @@ def build_summary_email(
     return f"מהמקור: הסיכום של {month}, {total}", body
 
 
-def _send_one(db: Session, statement_id: Any) -> bool:
+def _send_statement(db: Session, statement_id: Any) -> bool:
     """Send one draft. The row stays locked until the answer is written, so a
     second worker skips it."""
     statement: Any = (
@@ -297,7 +297,7 @@ def _send_one(db: Session, statement_id: Any) -> bool:
     if producer is None:
         return False
     # A draft may have waited for days: count again before it is told.
-    _fill(statement, compute(db, producer, month_of(statement)))
+    _fill_statement(statement, compute(db, producer, month_of(statement)))
     if statement.status == "nothing_due":
         return False
     owner = _owner(db, producer.id)
@@ -338,7 +338,7 @@ def send_summaries(db: Session) -> int:
     sent = 0
     for statement_id in ids:
         try:
-            sent += _send_one(db, statement_id)
+            sent += _send_statement(db, statement_id)
             db.commit()
         except Exception as exc:  # noqa: BLE001 — isolate one business
             db.rollback()
@@ -408,7 +408,9 @@ def close_summaries(db: Session) -> int:
     for statement in rows:
         try:
             with db.begin_nested():
-                producer = db.get(Producer, statement.producer_id)
+                producer: Any = db.get(Producer, statement.producer_id)
+                if producer.is_test:  # flagged after its summary left
+                    continue
                 _drop_cancelled(db, statement, producer)
                 statement.status = "due" if statement.total_agorot else "nothing_due"
             closed += 1
@@ -441,6 +443,7 @@ def run_billing_month_job() -> None:
         db.rollback()
         capture_background_exception(exc, task="billing_month")
         logger.error("[BILLING-MONTH] run crashed", exc_info=True)
+        raise  # the heartbeat records the run as failed, not as done
     finally:
         db.close()
 

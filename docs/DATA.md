@@ -812,7 +812,7 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
   summaries, newest first, drafts left out.
 - 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
-  the counted bookings: item, date, value, commission and the report on it. No
+  the counted bookings: item, date and time, value, commission and the report on it. No
   personal data. Another business's id answers 404.
 - 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
   (60/hour, verified email). Once per booking, while the summary is `sent` and
@@ -824,7 +824,7 @@ charge, and `dispute_days` to report a booking that did not take place.
   204. Accepting voids the ledger row and lowers the total; the owner gets the
   answer by email either way.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
-  seen_total_agorot }` (60/minute) → 204. Only lowers, only while `sent`; a second
+  seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the

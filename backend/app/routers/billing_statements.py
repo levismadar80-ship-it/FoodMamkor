@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statements (router)
 Purpose:  The monthly billing summary (terms §11 «dispute»): a business reads
@@ -83,7 +84,7 @@ _REFUSALS = {
 }
 
 
-def _refusal(exc: ReportRefused) -> HTTPException:
+def _report_refusal(exc: ReportRefused) -> HTTPException:
     return HTTPException(
         status_code=404 if exc.code == "billing_report_not_found" else 409,
         detail=_REFUSALS[exc.code],
@@ -149,7 +150,7 @@ def report_billed_booking(
             db, producer, statement, body.event_id, body.reason
         )
     except ReportRefused as exc:
-        raise _refusal(exc) from None
+        raise _report_refusal(exc) from None
     return billing_report.statement_detail(db, statement)
 
 
@@ -187,7 +188,7 @@ def admin_answer_billing_report(
             db, report_id, accept=body.accept, answer=body.answer
         )
     except ReportRefused as exc:
-        raise _refusal(exc) from None
+        raise _report_refusal(exc) from None
 
 
 @router.post("/admin/billing/statements/{statement_id}/lower", status_code=204)
@@ -209,4 +210,4 @@ def admin_lower_billing_statement(
             seen_total=body.seen_total_agorot,
         )
     except ReportRefused as exc:
-        raise _refusal(exc) from None
+        raise _report_refusal(exc) from None

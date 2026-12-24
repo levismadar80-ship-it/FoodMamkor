@@ -25,13 +25,13 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { AdminBillingStatementsAdminBillingStatementsGetResponse as PageOut } from "@/lib/generated/api.zod";
 import { detailToMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/format-date";
+import { formatDate, monthName } from "@/lib/format-date";
 import { AGOROT_PER_SHEKEL, formatAgorot, shekelsToAgorot } from "@/lib/money";
 import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import { BookingName, monthName } from "@/components/producer/BillingStatements";
+import { BookingName } from "@/components/producer/BillingStatements";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -45,15 +45,19 @@ import Textarea from "@/components/ui/Textarea";
 /** @typedef {Page["reports"][number]} Report */
 /** @typedef {Page["statements"][number]} Statement */
 
+const TITLE_ID = "admin-billing-reports-title";
+// An answered report leaves the list with its button, so focus goes to the top.
+const sectionTitle = () => document.getElementById(TITLE_ID);
+
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
 /**
  * A dialog that writes one thing and closes. `submit` rejects → its message.
  * @param {{ title: string, body: string, textLabel: string, confirm: string, testId: string, maxLength: number,
- *   field?: import("react").ReactNode, submit: (text: string) => Promise<unknown>,
- *   onClose: () => void, onDone: () => void }} props
+ *   field?: import("react").ReactNode, problem?: string | null, submit: (text: string) => Promise<unknown>,
+ *   onClose: () => void, onDone: () => void }} props `problem`: why the caller's own field cannot be sent.
  */
-function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field, submit, onClose, onDone }) {
+function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field, problem, submit, onClose, onDone }) {
   const t = useTranslations("admin.billing.statements");
   const tCommon = useTranslations("admin.common");
   const titleId = useId();
@@ -62,8 +66,8 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const send = async (/** @type {import("react").FormEvent} */ event) => {
     event.preventDefault();
-    if (!text.trim()) {
-      setError(t("text_missing"));
+    if (problem || !text.trim()) {
+      setError(problem || t("text_missing"));
       return;
     }
     setSending(true);
@@ -77,7 +81,7 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
     }
   };
   return (
-    <Dialog open onClose={onClose} dismissible={!sending} labelledBy={titleId} size="sm" testId={testId}>
+    <Dialog open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} labelledBy={titleId} size="sm" testId={testId}>
       <form onSubmit={send} noValidate>
         <h3 id={titleId} className="font-semibold text-text">{title}</h3>
         <p className="mt-2 text-sm text-text">{body}</p>
@@ -113,7 +117,7 @@ function ReportCard({ report, onDone }) {
       </p>
       <p className="mt-1 text-sm text-fg-muted">
         {t("report_dates", {
-          counted: formatDate(report.counted_on, locale),
+          counted: formatDate(report.counted_at, locale, "dateTime"),
           reported: formatDate(report.reported_on, locale),
           month: monthName(report.month, locale),
         })}
@@ -147,9 +151,11 @@ function StatementCard({ statement, onDone }) {
   const [lowering, setLowering] = useState(false);
   const [amount, setAmount] = useState("");
   const total = statement.total_agorot;
+  const agorot = shekelsToAgorot(Number(amount));
+  const status = statement.status === "sent" && statement.open_reports > 0 ? "sent_open" : statement.status;
   const lower = (/** @type {string} */ reason) =>
     api.post(`/admin/billing/statements/${statement.id}/lower`, {
-      amount_agorot: shekelsToAgorot(Number(amount)),
+      amount_agorot: agorot,
       reason,
       seen_total_agorot: total,
     });
@@ -160,12 +166,12 @@ function StatementCard({ statement, onDone }) {
         <span className="numeric shrink-0 font-semibold text-text">{formatAgorot(total)}</span>
       </div>
       <p className="mt-1 text-sm text-fg-muted">
-        {t(`status.${statement.status}`, { until: formatDate(statement.report_until, locale) })}
+        {t(`status.${status}`, { until: formatDate(statement.report_until, locale) })}
       </p>
       {statement.adjustment_agorot < 0 && (
         <p className="mt-1 text-sm text-text">{t("lowered", { amount: formatAgorot(-statement.adjustment_agorot) })}</p>
       )}
-      {statement.status === "sent" && total > 0 && (
+      {["sent", "due"].includes(statement.status) && total > 0 && (
         <Button variant="outlined" size="sm" className="mt-3" onClick={() => setLowering(true)}>{t("lower.button")}</Button>
       )}
       {lowering && (
@@ -188,6 +194,7 @@ function StatementCard({ statement, onDone }) {
               onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setAmount(e.target.value)}
             />
           }
+          problem={agorot > 0 && agorot <= total ? null : t("amount_wrong")}
           submit={lower}
           onClose={() => setLowering(false)}
           onDone={onDone}
@@ -230,21 +237,25 @@ export default function BillingStatementsAdmin({ months }) {
   const t = useTranslations("admin.billing.statements");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
-  const titleId = useId();
   const [month, setMonth] = useState(months[0]);
   const [round, setRound] = useState(0);
   const { data, error } = useKeyedRead(`${month}|${round}`, () =>
     api.get("/admin/billing/statements", { params: { month } }).then((r) => PageOut.parse(r.data)),
   );
   const again = () => setRound((n) => n + 1);
-  if (error) return <ListLoadError message={t("load_error")} onRetry={again} testId="admin-billing-statements-error" className="mb-8" />;
+  // One message: under the reports before any answer, else where the month was.
+  const failed = error ? <ListLoadError message={t("load_error")} onRetry={again} testId="admin-billing-statements-error" /> : null;
   // The headings and the month picker stay while a month loads, so the picker
   // keeps its focus. `useKeyedRead` keeps the last answer meanwhile: reports are
   // of every month, but another month's summaries must not stand under this one.
   return (
-    <section className="mb-8" aria-labelledby={titleId} data-testid="admin-billing-statements">
-      <SectionHeading id={titleId} size="tool" className="mb-3">{t("reports_title")}</SectionHeading>
-      {data ? <Reports reports={data.reports} onDone={again} /> : <SkeletonRows count={1} rowClassName="" />}
+    <section className="mb-8" aria-labelledby={TITLE_ID} data-testid="admin-billing-statements">
+      <SectionHeading id={TITLE_ID} tabIndex={-1} size="tool" className="mb-3">{t("reports_title")}</SectionHeading>
+      {/* A failed read keeps the old reports; the new key closes the dialog that
+          was waiting for a list without the report it answered. */}
+      {data && <Reports key={error ? "stale" : "fresh"} reports={data.reports} onDone={again} />}
+      {!data && !error && <SkeletonRows count={1} rowClassName="" />}
+      {!data && failed}
       <SectionHeading size="tool" className="mb-3 mt-8">{t("title")}</SectionHeading>
       <Select
         className="mb-3"
@@ -254,9 +265,9 @@ export default function BillingStatementsAdmin({ months }) {
       >
         {months.map((label) => <option key={label} value={label}>{monthName(label, locale)}</option>)}
       </Select>
-      {data?.month === month ? (
-        <Statements statements={data.statements} onDone={again} />
-      ) : (
+      {data && failed}
+      {!error && data?.month === month && <Statements statements={data.statements} onDone={again} />}
+      {!error && data?.month !== month && (
         <SkeletonRows count={1} rowClassName="" label={tCommon("loading")} testId="admin-billing-statements-loading" />
       )}
     </section>

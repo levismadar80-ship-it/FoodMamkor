@@ -30,7 +30,7 @@ const REPORT = {
   month: "2027-03",
   kind: "product_order",
   name: null,
-  counted_on: "2027-03-10",
+  counted_at: "2027-03-10T12:20:00Z",
   value_agorot: 80000,
   reason: "אף אחד לא הגיע לאסוף",
   reported_on: "2027-04-03",
@@ -59,7 +59,11 @@ const show = () =>
       <BillingStatementsAdmin months={["2027-03", "2027-02"]} />
     </NextIntlClientProvider>,
   );
-const press = (name, within_ = screen) => fireEvent.click(within_.getByRole("button", { name }));
+const press = (name, within_ = screen) => {
+  const button = within_.getByRole("button", { name });
+  button.focus(); // a real press does; fireEvent does not
+  fireEvent.click(button);
+};
 
 beforeEach(() => {
   server.page = { month: "2027-03", reports: [REPORT], statements: [SENT, DUE] };
@@ -73,6 +77,41 @@ describe("BillingStatementsAdmin", () => {
     server.page = null;
     show();
     expect(await screen.findByTestId("admin-billing-statements-error")).toHaveTextContent(words.load_error);
+    server.page = { month: "2027-03", reports: [], statements: [] };
+    fireEvent.click(within(screen.getByTestId("admin-billing-statements-error")).getByRole("button"));
+    expect(await screen.findByText(words.empty)).toBeInTheDocument();
+  });
+
+  it("a month that fails to load keeps the reports and the picker", async () => {
+    show();
+    await screen.findByTestId("admin-billing-report");
+    server.page = null;
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2027-02" } });
+    expect(await screen.findByTestId("admin-billing-statements-error")).toBeInTheDocument();
+    expect(screen.getByTestId("admin-billing-report")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("2027-02");
+    expect(screen.queryByTestId("admin-billing-statement")).toBeNull();
+  });
+
+  it("an answer that was saved closes its dialog even when the list then fails to load", async () => {
+    show();
+    await screen.findByTestId("admin-billing-report");
+    press(words.accept.button);
+    const dialog = await screen.findByTestId("admin-billing-answer");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "בדקנו" } });
+    server.page = null;
+    press(words.answer_send, within(dialog));
+    expect(await screen.findByTestId("admin-billing-statements-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-billing-answer")).toBeNull();
+  });
+
+  it("says what each summary waits for", async () => {
+    server.page = { ...server.page, statements: [SENT, { ...SENT, id: uuid(4), open_reports: 0 }, DUE] };
+    show();
+    const [reported, sent, due] = await screen.findAllByTestId("admin-billing-statement");
+    expect(reported).toHaveTextContent(words.status.sent_open);
+    expect(sent).toHaveTextContent("15.04.2027");
+    expect(due).toHaveTextContent(words.status.due);
   });
 
   it("says so when nothing waits and the month is empty", async () => {
@@ -112,18 +151,28 @@ describe("BillingStatementsAdmin", () => {
     server.page = { ...server.page, reports: [] };
     press(words.answer_send, within(dialog));
     expect(await screen.findByText(words.reports_empty)).toBeInTheDocument();
+    expect(screen.getByText(words.reports_title)).toHaveFocus();
     expect(server.posts).toEqual([[`/admin/billing/reports/${REPORT.id}/answer`, { accept, answer: "בדקנו" }]]);
   });
 
-  it("only a summary that is still open can be lowered, in agorot, from the total on the screen", async () => {
+  it("a summary that was not paid can be lowered, in agorot, from the total on the screen", async () => {
+    const paid = { ...DUE, id: uuid(5), status: "paid" };
+    server.page = { ...server.page, statements: [SENT, DUE, paid] };
     show();
-    const [sent, due] = await screen.findAllByTestId("admin-billing-statement");
-    expect(within(due).queryByRole("button")).toBeNull();
+    const [sent, due, done] = await screen.findAllByTestId("admin-billing-statement");
+    expect(within(due).getByRole("button", { name: words.lower.button })).toBeInTheDocument();
+    expect(within(done).queryByRole("button")).toBeNull();
     expect(due).toHaveTextContent("10");
     press(words.lower.button, within(sent));
     const dialog = await screen.findByTestId("admin-billing-lower");
-    fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "12.5" } });
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "טעות בסכום" } });
+    for (const wrong of ["", "0", "61"]) {
+      fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: wrong } });
+      press(words.lower.confirm, within(dialog));
+      expect(await within(dialog).findByText(words.amount_wrong)).toBeInTheDocument();
+    }
+    expect(server.posts).toEqual([]);
+    fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "12.5" } });
     server.answer = () => Promise.reject({ response: { data: { detail: "הסכום השתנה" } } });
     press(words.lower.confirm, within(dialog));
     expect(await within(dialog).findByText("הסכום השתנה")).toBeInTheDocument();
