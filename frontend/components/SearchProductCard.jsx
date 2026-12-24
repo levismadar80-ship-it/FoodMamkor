@@ -53,7 +53,7 @@ function CardBody({ card, textRow, href, add }) {
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
           {href ? (
-            <Link href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-action-primary">
+            <Link href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
               {card.name}
             </Link>
           ) : card.name}

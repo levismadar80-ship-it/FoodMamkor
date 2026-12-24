@@ -299,9 +299,9 @@ export default function RecommendClient() {
                 aria-describedby={missing.city ? "recommend-city-error" : undefined}
               />
               {missing.city && (
-                <p id="recommend-city-error" role="alert" className="mt-1 text-sm text-error">
+                <InlineMessage id="recommend-city-error" className="mt-1">
                   {t("error_city_missing")}
-                </p>
+                </InlineMessage>
               )}
             </div>
 
