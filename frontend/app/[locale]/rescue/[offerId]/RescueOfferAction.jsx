@@ -151,12 +151,14 @@ export default function RescueOfferAction({ offer, reservation }) {
             </StickyRegistrationBar>
           )}
         </>
+      ) : businessCancelled && offer.state === "cancelled" ? (
+        // The notice above already says the business cancelled: only the way on.
+        <Link href="/rescue" className="inline-flex min-h-touch items-center text-primary font-semibold underline" data-testid="rescue-other-bags">
+          {t("offer_page.other_bags")}
+        </Link>
       ) : (
         <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
-          {/* The notice above already says the business cancelled; here only the way on. */}
-          {!(businessCancelled && offer.state === "cancelled") && (
-            <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[offer.state])}</span>
-          )}
+          <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[offer.state])}</span>
           <Link href="/rescue" className="text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
         </InlineMessage>
       )}
