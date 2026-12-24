@@ -127,10 +127,8 @@ export default async function AccessibilityPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "accessibility" });
-  const common = await getTranslations({ locale, namespace: "common" });
   return (
     <LegalPage
-      contentsLabel={common("contents")}
       testId="accessibility-page"
       heading={t("heading")}
       // MEH-1059 (תקנה 35): statement update date + last-check date.
