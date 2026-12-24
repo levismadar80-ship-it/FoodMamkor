@@ -168,7 +168,7 @@ def test_nothing_is_announced_as_shipped():
     ("name", "value"),
     [("PRICE_CHANGES_TO_ANNOUNCE", ()), ("BILLING_NOTICES_OPEN", False)],
 )
-def test_no_email_leaves_before_both_approvals(
+def test_no_email_leaves_before_both_approvals(  # noqa: PLR0913 — fixtures
     db, owner, announced, mail, monkeypatch, name, value
 ):
     monkeypatch.setattr(pricing, name, value)
@@ -332,7 +332,7 @@ def test_a_booking_is_counted_by_the_list_the_business_was_told(
     assert (after.price_list_version, after.fee_agorot) == (3, 6000)
 
 
-def test_a_business_that_was_not_told_keeps_its_prices(
+def test_a_business_that_was_not_told_keeps_its_prices(  # noqa: PLR0913 — fixtures
     client, db, owner, announced, clock, mail
 ):
     mail["answer"] = "failed"
