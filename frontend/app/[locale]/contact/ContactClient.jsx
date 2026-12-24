@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
+import { Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
@@ -16,8 +16,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/contact-topics";
-import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -27,7 +27,6 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -181,25 +180,12 @@ export default function ContactClient() {
           </div>
 
           {status === "success" ? (
-            <div className="text-center py-8">
-              <div className="mb-4 flex justify-center">
-                <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
-              </div>
-              <SectionHeading size="content" className="mb-2">
-                {t("success_title")}
-              </SectionHeading>
-              <p className="text-fg-muted inline-flex items-center gap-1.5">
-                {t("success_message")}
-                <Leaf size={14} className="text-primary" aria-hidden="true" />
-              </p>
-              <Pressable
-                type="button"
-                onClick={() => setStatus("idle")}
-                className="mt-6 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm"
-              >
-                {t("success_send_another")}
-              </Pressable>
-            </div>
+            <DoneMessage
+              testId="contact-success"
+              title={t("success_title")}
+              body={t("success_message")}
+              secondary={{ label: t("success_send_another"), onClick: () => setStatus("idle") }}
+            />
           ) : (
             <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
               {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px

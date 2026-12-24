@@ -4,7 +4,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Leaf } from "@phosphor-icons/react";
+import { Leaf } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
@@ -60,6 +60,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
+import StatusPage from "@/components/StatusPage";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
@@ -940,31 +941,26 @@ function RegisterProducerPageBody({ routeKind }) {
   // because `submitted` is false until a submit has actually succeeded.
   if (!submitted && user?.role === "producer") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate">
-          <div className="mb-4 flex justify-center">
-            <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
-          </div>
-          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
-          <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
-          {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
-          <Button variant="outlined" size="lg" onClick={() => router.push("/producer/dashboard")}>
-            {t("account.menu.dashboard")}
-          </Button>
-        </div>
-      </div>
+      <StatusPage
+        icon="seed"
+        title={t("auth.register.producer.gate.producer_heading")}
+        body={t("auth.register.producer.gate.producer_body")}
+        // Reuses the account-menu dashboard label (single owner, no new key).
+        primary={{ href: "/producer/dashboard", label: t("account.menu.dashboard") }}
+        testid="register-producer-gate"
+      />
     );
   }
   if (!submitted && user?.role === "admin") {
     // No dashboard CTA — an admin's daily-work account has no producer page to
     // manage; the message points them at creating a separate business account.
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
-          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
-          <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
-        </div>
-      </div>
+      <StatusPage
+        icon="seed"
+        title={t("auth.register.producer.gate.admin_heading")}
+        body={t("auth.register.producer.gate.admin_body")}
+        testid="register-producer-gate-admin"
+      />
     );
   }
 
@@ -1268,6 +1264,7 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
         {step === STEP.CONFIRM && !didUpgrade && (
           <ConfirmInboxStep
+            email={form.email}
             router={router}
             t={t}
           />

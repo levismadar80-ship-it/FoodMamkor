@@ -27,7 +27,7 @@ export default function ConfirmClient({ token }) {
   const update = { href: "/producer/dashboard", label: t("cta_update"), testid: "freshness-update" };
 
   if (status === "done") {
-    return <StatusPage icon="seed" title={t("done_title")} testid="freshness-done" />;
+    return <StatusPage icon="seed" title={t("done_title")} primary={{ href: "/producer/dashboard", label: t("done_cta") }} testid="freshness-done" />;
   }
   if (status === "dead") {
     return (

@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import CitySearch from "@/components/CitySearch";
 import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
@@ -91,11 +92,15 @@ export default function OwnBusinessRequestClient() {
   if (status === "success") {
     return (
       <section>
-        <div className="max-w-2xl mx-auto px-4 py-16 text-center" data-testid="own-request-success">
-          <SeedBurst variant="light" className="mb-2" />
-          <p className="text-fg-muted" role="status">
-            {t("own.success")}
-          </p>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <SeedBurst variant="light" className="mb-2 !mx-0" />
+          <DoneMessage
+            heading="page"
+            testId="own-request-success"
+            title={t("own.success_title")}
+            body={t("own.success")}
+            secondary={{ href: "/", label: t("own.success_home") }}
+          />
         </div>
       </section>
     );

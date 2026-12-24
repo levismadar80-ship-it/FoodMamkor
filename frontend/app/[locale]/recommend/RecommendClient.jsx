@@ -47,6 +47,7 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ShareClient from "@/app/[locale]/share/ShareClient";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
@@ -189,12 +190,13 @@ export default function RecommendClient() {
               with the seeds, light set on cream, above the success panel.
               MEH-2844 (Sapir 08/11): the burst is the one success mark — the
               ✓ (CheckCircle) under it made two, so it is gone. */}
-          <SeedBurst variant="light" className="mb-2" />
-          <div className="text-center" data-testid="recommend-success">
-            <p className="text-fg-muted" role="status">
-              {thanked ? t("success_wants_update") : t("success")}
-            </p>
-          </div>
+          <SeedBurst variant="light" className="mb-2 !mx-0" />
+          <DoneMessage
+            heading="page"
+            testId="recommend-success"
+            title={t("success_title")}
+            body={thanked ? t("success_wants_update") : t("success")}
+          />
           <ShareClient />
         </div>
       </section>

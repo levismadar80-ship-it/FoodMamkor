@@ -5,6 +5,7 @@ import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import DoneMessage from "@/components/ui/DoneMessage";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { blockedRequestMessage } from "@/lib/errors";
@@ -139,13 +140,12 @@ function ResetPasswordForm() {
   // with a leaf badge. Copy unchanged.
   if (done) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.success_title")}
-      >
-        <p className="text-fg-muted text-sm text-start" role="status">
-          {t("auth.passwordRecovery.reset.success_subtitle")}
-        </p>
+      <AuthSplitLayout testId="reset-password-page">
+        <DoneMessage
+          heading="page"
+          title={t("auth.passwordRecovery.reset.success_title")}
+          body={t("auth.passwordRecovery.reset.success_subtitle")}
+        />
       </AuthSplitLayout>
     );
   }
