@@ -78,7 +78,7 @@ describe("review checklist", () => {
   it("sends the list as it was opened, and a refused save says why", async () => {
     api.put.mockRejectedValue(CONFLICT);
     render(<ChecklistSettings />);
-    fireEvent.click(await screen.findByLabelText("עריכת «תמונות»"));
+    fireEvent.click(await screen.findByLabelText("עריכה: «תמונות»"));
     fireEvent.change(screen.getByDisplayValue("תמונות"), { target: { value: "תמונות חדות" } });
     fireEvent.click(screen.getByText("שמירת הרשימה"));
     expect(await screen.findByText(COPY)).toBeInTheDocument();
