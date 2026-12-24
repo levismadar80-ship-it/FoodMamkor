@@ -11,7 +11,7 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + pictures of our screens, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | traffic_report | site_pictures | monthly | quarterly | ai_golden | mutation | ready_not_queued"
         required: true
         default: weekly
 
@@ -154,6 +154,65 @@ jobs:
             if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
 
+  # MEH-4407 (Sapir 24/12): the guides and /join/orders show pictures of our own
+  # screens. Taken again every week; a PR opens only when a screen changed, and
+  # a person looks at it before it merges.
+  site_pictures:
+    permissions:
+      contents: read
+    name: Pictures of our screens
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'site_pictures'
+    # One run at a time, Monday's and a manual one alike, so only one PR opens.
+    concurrency:
+      group: recurring-checks-site-pictures
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: staging
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        working-directory: frontend
+        run: npm ci --ignore-scripts && npm run postinstall && npx playwright install --with-deps chromium
+      - name: Take the pictures
+        id: take
+        working-directory: frontend
+        env:
+          QA_BASE_URL: https://staging.mehamakor.co.il
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          code=0
+          node e2e/marketing/site-pictures.mjs --report "$RUNNER_TEMP/pictures.md" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 2 = it refused to run, so there is nothing to open a PR from.
+          [ "$code" -lt 2 ]
+          # A failed demo login also exits 1 but writes no report: stop here,
+          # so the log shows that cause and not "no report file" later.
+          test -s "$RUNNER_TEMP/pictures.md" || { echo "::error::no pictures report (exit $code)"; exit 1; }
+      # The app's token, not GITHUB_TOKEN: a PR opened with that one starts no CI.
+      - name: Token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.VRT_BOT_APP_ID }}
+          private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: bash scripts/ops/open-pictures-pr.sh "$RUNNER_TEMP/pictures.md"
+      - name: Fail when a picture could not be taken
+        env:
+          CODE: ${{ steps.take.outputs.code }}
+        run: test "$CODE" = "0"
+
   monthly:
     permissions:
       contents: read
@@ -181,6 +240,10 @@ jobs:
       # MEH-4467: numbers against last month and the big files that change most.
       - name: Code quality report
         run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
+      # MEH-4407: links from our pages to other sites (scripts/link-check.mjs
+      # crawls only our own).
+      - name: Links to other sites
+        run: python3 scripts/ops/outside_links.py > "$RUNNER_TEMP/links.txt" 2>&1 || true
       - name: Issues
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -202,6 +265,14 @@ jobs:
               '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
+              '',
+              '## קישורים מהאתר לאתרים אחרים',
+              '',
+              'BROKEN: מתקנים או מסירים. NOT CHECKED: האתר חסם רובוט, פותחים ביד.',
+              '',
+              '```',
+              (read('links.txt') || 'הבדיקה לא רצה').slice(0, 15000),
+              '```',
               '',
               '## איכות הקוד',
               '',
@@ -247,6 +318,9 @@ jobs:
               body: [
                 'תזכורת רבעונית (workflow rule 49). האם הטקסטים המשפטיים עדיין תואמים למה שהאתר עושה, ומה השתנה בחוק.',
                 'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
+                '',
+                'הוראות שלנו על אפליקציות אחרות: לפתוח כל אחת ולראות שהכפתורים עדיין נקראים ככה (MEH-4407). ב-`frontend/messages/he.json`: `story.canvas.owner.links` (וואטסאפ, אינסטגרם, גוגל), `google_profile` (פרופיל בגוגל), `screenshot_import.wolt_how` (וולט), ומדריך וואטסאפ לעסקים.',
+                '',
                 'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
               ].join('\n'),
             });

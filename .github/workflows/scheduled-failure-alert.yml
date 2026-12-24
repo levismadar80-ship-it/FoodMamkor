@@ -23,6 +23,7 @@ name: Scheduled failure alert
       - "Placeholder search rot"
       - "E2E Tests"
       - "Golden path"
+      - "Recurring checks"
     types: [completed]
 
 permissions: {}
