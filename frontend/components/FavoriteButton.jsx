@@ -5,11 +5,9 @@ import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import { setFavoritedLocal } from "@/lib/favorites-cache";
+import { setFavorite, takeFirstSaveHint } from "@/lib/favorite-save";
 import { watchFavorited } from "@/lib/watch-favorited";
-import { forgetGuestFavorites } from "@/lib/guest-favorites";
 import { useGuestHeart } from "@/lib/use-guest-heart";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
@@ -105,63 +103,35 @@ function ProducerFavoriteButton({
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
-    // MEH-1325: optimistic — flip local state AND the shared cache before the
-    // network round-trip so subscribed card hearts update immediately; revert
-    // both on failure. Mirrors CardHeart (ProducerCard.jsx).
-    setFavorited(next);
-    setFavoritedLocal(producerId, next);
-    // A save still waiting in the browser must not bring it back later.
-    if (!next) forgetGuestFavorites([producerId]);
-    try {
-      if (next) {
-        await api.post(`/users/me/favorites/${producerId}`);
-        // MEH-1334: quiet (header actions row) suppresses the inline panel
-        // like gallery — a block panel inside the flex row breaks the layout,
-        // and this page never showed it before (its only mount was gallery).
-        if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
-        // MEH-1693: page-level handoff. Fires for EVERY variant — the two
-        // suppressed above are precisely the ones that need it, and a surface
-        // that passes no callback is unaffected. Placed after the await so it
-        // only fires on a save the server accepted.
-        onFavorited?.();
-        // MEH-2535: a page that handles the save itself (onFavorited opens the
-        // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
-        // two confirmations for one tap, and on a phone the toast covers the
-        // dialog. The first-time hint is not burned here: its flag is only
-        // written when the hint is actually shown.
-        if (onFavorited) {
-          // The page's own feedback stands in for the toast.
-        // eslint-disable-next-line no-restricted-syntax -- read inside a click or submit handler, after the page is on screen
-        } else if (!localStorage.getItem("favorite_hint_shown")) {
-          localStorage.setItem("favorite_hint_shown", "1");
-          showToast.success(t("saved_toast_first_time"), {
-            icon: <HeartStraight size={18} weight="fill" />,
-            duration: 4000,
-          });
-        } else {
-          showToast.success(t("saved_toast"), {
-            icon: <HeartStraight size={18} weight="fill" />,
-          });
-        }
-      } else {
-        await api.delete(`/users/me/favorites/${producerId}`);
-        setShowAlertPanel(false);
-        showToast.success(t("removed_toast"));
-      }
-    } catch (err) {
-      // MEH-730 idempotent DELETE-404: the favorite was already gone
-      // server-side — keep the heart un-filled (don't revert), matching
-      // CardHeart's handling.
-      if (!next && err?.response?.status === 404) {
-        setShowAlertPanel(false);
-        setLoading(false);
-        return;
-      }
-      setFavorited(!next);
-      setFavoritedLocal(producerId, !next);
-      showToast.error(tError("generic"));
-    }
+    const result = await setFavorite(producerId, next, setFavorited);
     setLoading(false);
+    if (result === "failed") {
+      showToast.error(tError("generic"));
+      return;
+    }
+    if (!next) {
+      setShowAlertPanel(false);
+      if (result === "done") showToast.success(t("removed_toast"));
+      return;
+    }
+    // MEH-1334: quiet (header actions row) suppresses the inline panel
+    // like gallery — a block panel inside the flex row breaks the layout,
+    // and this page never showed it before (its only mount was gallery).
+    if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
+    // MEH-1693: page-level handoff. Fires for EVERY variant — the two
+    // suppressed above are precisely the ones that need it, and only on a
+    // save the server accepted.
+    onFavorited?.();
+    // MEH-2535: a page that handles the save itself (onFavorited opens the
+    // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
+    // two confirmations for one tap, and on a phone the toast covers the
+    // dialog. The first-time hint is not spent here.
+    if (onFavorited) return;
+    const first = takeFirstSaveHint();
+    showToast.success(t(first ? "saved_toast_first_time" : "saved_toast"), {
+      icon: <HeartStraight size={18} weight="fill" />,
+      ...(first ? { duration: 4000 } : {}),
+    });
   };
 
   const label = favorited ? t("remove_aria") : t("add_aria");

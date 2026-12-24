@@ -10,6 +10,7 @@ import { useEffect, useId, useState } from "react";
 import { Basket, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, ShoppingCart } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { putFavoriteAlerts } from "@/lib/favorite-save";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
@@ -148,7 +149,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         const { subscribeToPush } = await import("@/lib/push");
         push_subscription = await subscribeToPush();
       }
-      await api.put(`/users/me/favorites/${producerId}/alerts`, {
+      await putFavoriteAlerts(producerId, {
         notify_new_event: effective.notify_new_event,
         notify_new_product: effective.notify_new_product,
         notify_delivery_area: effective.notify_delivery_area,
