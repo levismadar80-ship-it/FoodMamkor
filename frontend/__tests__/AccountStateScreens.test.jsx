@@ -9,6 +9,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { formErrorMessage } from "@/lib/errors";
 import { stashStaffInviteToken } from "@/lib/claim-token";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
@@ -244,5 +245,31 @@ describe("a staff invite in the wrong account", () => {
     show(<StaffInviteClient />);
     fireEvent.click(await screen.findByTestId("staff-invite-accept"));
     expect(await screen.findByTestId("staff-invite-invalid")).toBeInTheDocument();
+  });
+});
+
+describe("a form that did not go through says why", () => {
+  const t = (key) => key;
+  const offline = Object.assign(new Error("Network Error"), { isAxiosError: true });
+
+  it("names a lost connection and a limit the server gave no words for", () => {
+    expect(formErrorMessage(offline, t, "own")).toBe("mapper.network");
+    // slowapi answers {"error": …}, with no `detail`.
+    expect(formErrorMessage({ response: { status: 429, data: { error: "Rate limit exceeded" } } }, t, "own")).toBe("mapper.rate_limited");
+  });
+
+  it("keeps the server's own sentence, and the form's line for the rest", () => {
+    expect(formErrorMessage(refused(429, "חכו רבע שעה"), t, "own")).toBe("חכו רבע שעה");
+    expect(formErrorMessage(refused(500), t, "own")).toBe("own");
+    expect(formErrorMessage(new TypeError("bug"), t, "own")).toBe("own");
+  });
+
+  it("sign-in offline does not say only «something went wrong»", async () => {
+    auth.login.mockRejectedValue(offline);
+    show(<LoginClient />);
+    fireEvent.change(screen.getByTestId("login-email"), { target: { value: "dana@example.com" } });
+    fireEvent.change(screen.getByTestId("login-password"), { target: { value: "Shkedim-9" } });
+    fireEvent.click(screen.getByTestId("login-submit"));
+    expect(await screen.findByText(he.error.mapper.network)).toBeInTheDocument();
   });
 });

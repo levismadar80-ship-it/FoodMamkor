@@ -344,6 +344,26 @@ export function errorKind(err) {
   return "invalid_request";
 }
 
+/**
+ * The line under a form that did not go through. The server's own sentence
+ * wins. Without one, a dropped connection and a rate limit are named (slowapi's
+ * 429 carries no `detail`), because «נסו שוב» alone sends the person to press
+ * again into the same wall. Everything else keeps the form's own `fallback`.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function formErrorMessage(err, t, fallback) {
+  const said = detailToMessage(err?.response?.data?.detail);
+  if (said) return said;
+  // Only an axios error says «no answer came back»; a thrown bug does not.
+  const lostConnection = Boolean(err?.isAxiosError) && errorKind(err) === "connection";
+  const limited = Boolean(err?.response) && errorKind(err) === "rate_limit";
+  return lostConnection || limited ? errorMessage(err, t) : fallback;
+}
+
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */
 const REF_LENGTH = 8;
 

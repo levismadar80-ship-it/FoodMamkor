@@ -24,7 +24,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
@@ -172,7 +172,7 @@ export default function AccountDeleteCard() {
     try {
       await deleteAccount(body); // navigates to /account-deleted on success
     } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tCommon("error_retry"));
+      setError(formErrorMessage(err, tErr, tCommon("error_retry")));
       setLoading(false);
     }
   };

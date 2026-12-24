@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
-import { detailToMessage, isBlockedAccountError } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
 import CitySearch from "@/components/CitySearch";
@@ -192,6 +192,7 @@ export function ProfileTab() {
   const { setCity: setUserCity } = useUserCity();
   const tCommon = useTranslations("settings.common");
   const t = useTranslations("settings.profile");
+  const tError = useTranslations("error");
   const [name, setName] = useState(user.name || "");
   const [city, setCity] = useState(user.city || "");
   const [phone, setPhone] = useState(user.phone || "");
@@ -244,7 +245,7 @@ export function ProfileTab() {
       setMessage(t("saved_msg"));
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("save_error_fallback"));
+      setError(formErrorMessage(err, tError, t("save_error_fallback")));
     } finally {
       setSaving(false);
     }
@@ -279,7 +280,7 @@ export function ProfileTab() {
       setMessage(t("avatar_uploaded_msg"));
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("avatar_upload_error_fallback"));
+      setError(formErrorMessage(err, tError, t("avatar_upload_error_fallback")));
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -314,7 +315,7 @@ export function ProfileTab() {
         <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
         <div>
           <p className="font-semibold text-text">{user.name}</p>
-          <p className="text-sm text-fg-muted" dir="ltr">{user.email}</p>
+          <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
         </div>
       </div>
@@ -398,7 +399,7 @@ export function ProfileTab() {
         />
 
         {message && (
-          <p className="text-sm text-primary inline-flex items-center gap-1" role="status">
+          <p className="text-sm text-primary flex items-center gap-1" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden="true" />
             {message}
           </p>
@@ -447,6 +448,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
   const tReset = useTranslations("auth.passwordRecovery.reset");
   // MEH-475 S2-a: card-scoped translator (security.common reserved for S2-b/c).
   const t = useTranslations("settings.security.password");
+  const tError = useTranslations("error");
   const tCommon = useTranslations("settings.security.common");
   const tMissing = useTranslations("forms.missing");
   const tProfile = useTranslations("settings.profile");
@@ -526,7 +528,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
         flushSync(() => setCurrentError(detail));
         document.getElementById("sec-current")?.focus();
       } else {
-        setError(detailToMessage(detail) || t("error_fallback"));
+        setError(formErrorMessage(err, tError, t("error_fallback")));
       }
     } finally {
       setSaving(false);
@@ -651,6 +653,7 @@ function LogoutAllDevicesCard() {
   const { logoutAllDevices } = useAuth();
   // MEH-475 S2-b: card-scoped + shared-common translators.
   const t = useTranslations("settings.security.logout_all");
+  const tError = useTranslations("error");
   const tCommon = useTranslations("settings.security.common");
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -664,8 +667,8 @@ function LogoutAllDevicesCard() {
       await logoutAllDevices();
       setConfirming(false);
       setDone(true);
-    } catch {
-      setError(tCommon("error_retry"));
+    } catch (err) {
+      setError(formErrorMessage(err, tError, tCommon("error_retry")));
     } finally {
       setLoading(false);
     }

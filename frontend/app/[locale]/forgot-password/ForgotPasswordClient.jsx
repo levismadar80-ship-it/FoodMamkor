@@ -8,7 +8,7 @@ import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import SentAddress from "@/components/auth/SentAddress";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { humanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import Input from "@/components/ui/Input";
@@ -23,6 +23,7 @@ import { validateEmail } from "@/lib/validators";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
+  const tError = useTranslations("error");
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -57,7 +58,7 @@ export default function ForgotPasswordClient() {
       sentRef.current = true;
       setSubmitted(true);
     } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err.response?.data?.detail) || t("auth.passwordRecovery.forgot.errors.send_failed"));
+      setError(formErrorMessage(err, tError, t("auth.passwordRecovery.forgot.errors.send_failed")));
     } finally {
       setLoading(false);
     }

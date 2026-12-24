@@ -31,7 +31,7 @@ import { trackEvent } from "@/lib/analytics";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
-import { detailToMessage, isBlockedAccountError } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
 
 /**
@@ -80,6 +80,7 @@ function RegisterPageBody() {
   const t = useTranslations();
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
+  const tError = useTranslations("error");
   const { user, loading: authLoading, register } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
@@ -220,7 +221,7 @@ function RegisterPageBody() {
         // on policy rejection. Map the first to the matching Hebrew string.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(detailToMessage(detail) || t("error.generic"));
+        setError(formErrorMessage(err, tError, t("error.generic")));
       }
     } finally {
       setLoading(false);

@@ -18,7 +18,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
-import { detailToMessage, isBlockedAccountError } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -194,7 +194,7 @@ function LoginPageBody() {
     } catch (err) {
       // MEH-3305: the recovery-code panel takes over; nothing to show here.
       if (err instanceof PasskeyStepRequired) return;
-      setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setError(formErrorMessage(err, tError, tError("generic")));
       setBlocked(isBlockedAccountError(err));
     } finally {
       setLoading(false);

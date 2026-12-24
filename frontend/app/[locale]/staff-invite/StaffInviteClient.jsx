@@ -22,7 +22,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
@@ -89,6 +89,7 @@ function useInviteToken(tokenFromPath) {
 /** @param {{ tokenFromPath?: string | null }} props */
 export default function StaffInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("staff_invite");
+  const tError = useTranslations("error");
   const tA11y = useTranslations("a11y");
   const tNav = useTranslations("nav");
   const locale = useLocale();
@@ -150,7 +151,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       const status = /** @type {any} */ (err)?.response?.status;
       // The link died while the page was open (used, withdrawn, expired).
       if (status === NOT_FOUND) return setLinkDied(true);
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
+      setError(formErrorMessage(err, tError, t("error")));
       setBusy(false);
     }
   };

@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -224,7 +224,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
-      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }

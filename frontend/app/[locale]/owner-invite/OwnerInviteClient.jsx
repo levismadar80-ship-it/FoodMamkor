@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { OwnerInvitePublicSchema } from "@/lib/api-responses";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -264,7 +264,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setView(VIEW.INVALID);
         return;
       }
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || tErr("generic"));
+      setSubmitError(formErrorMessage(error, tErr, tErr("generic")));
     } finally {
       setSendingCode(false);
     }
@@ -326,7 +326,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setSubmitError(firstFailureMessage(detail.failures, tPasswordValidation));
         return;
       }
-      setSubmitError(detailToMessage(detail) || t("submit_error"));
+      setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }

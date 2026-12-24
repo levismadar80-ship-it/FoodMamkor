@@ -25,7 +25,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { invalidateApi } from "@/lib/use-api";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
 
@@ -35,6 +35,7 @@ export default function EmailChangeForm() {
   const tProfile = useTranslations("settings.profile");
   const tMissing = useTranslations("forms.missing");
   const tCommon = useTranslations("settings.security.common");
+  const tError = useTranslations("error");
   const { updateProfile } = useAuth();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -106,8 +107,7 @@ export default function EmailChangeForm() {
       invalidateApi("/users/me/email-status");
     } catch (error_) {
       setError(
-        detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) ||
-          tProfile("save_error_fallback"),
+        formErrorMessage(error_, tError, tProfile("save_error_fallback")),
       );
     } finally {
       setSaving(false);

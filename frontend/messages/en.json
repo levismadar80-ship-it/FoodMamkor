@@ -10221,6 +10221,7 @@
         "confirm_empty": "Enter the new password again"
       },
       "connected_apps": {
+        "load_failed": "We couldn't load the list of assistants.",
         "heading": "Connected AI assistants",
         "body": "The assistants you connected can do only what you approved. Once disconnected, they can no longer act for you.",
         "scope_owner": "Manages {business}",
