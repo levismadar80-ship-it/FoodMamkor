@@ -48,10 +48,11 @@ export async function loadOrderMenu(producerId, onFail) {
 /**
  * MEH-3746: the owner's own menu as a buyer would get it, read with her token
  * even while ordering is off (the public menu 404s until it is on).
+ * @param {() => void} [onFail] the read failed
  * @returns {Promise<OrderMenu | null>}
  */
-export async function loadOwnerMenuPreview() {
-  return readMenu(() => api.get("/producers/me/order-menu/preview"));
+export async function loadOwnerMenuPreview(onFail) {
+  return readMenu(() => api.get("/producers/me/order-menu/preview"), onFail);
 }
 
 /**
