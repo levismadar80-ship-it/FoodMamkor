@@ -56,7 +56,7 @@ describe("bags on the map — pilot on", () => {
   it("a worth above the price is said in words, not struck", () => {
     showRow(producer(bag({ value_min_agorot: 4500 })));
     expect(screen.getByTestId("map-rescue-row-worth").textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
-    expect(screen.getByTestId("map-rescue-row").querySelector("s")).toBeNull();
+    expect(screen.queryByRole("deletion", { hidden: true })).not.toBeInTheDocument();
   });
 
   it("no bag today, no row", () => {
