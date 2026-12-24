@@ -6223,9 +6223,9 @@
         "table_title": "Instagram and Mehamakor, topic by topic",
         "rows": {
           "audience": {
-            "topic": "How many people are there",
-            "other": "Far more people",
-            "ours": "A young site with fewer people"
+            "topic": "Who is there",
+            "other": "Far more people, of every kind",
+            "ours": "People looking for food from local businesses"
           },
           "found": {
             "topic": "How people reach you",
@@ -6305,7 +6305,7 @@
           "found": {
             "topic": "How people who don't know you arrive",
             "other": "From a Google search or your ads",
-            "ours": "From a search for a product or city, or from the map. Mehamakor is a young site, with fewer people than Google"
+            "ours": "From a search for a product or city, or from the map"
           },
           "payment": {
             "topic": "Payment",
