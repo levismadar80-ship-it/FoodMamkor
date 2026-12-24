@@ -538,8 +538,9 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(first).toBeVisible(FIRST_PAINT);
     await first.scrollIntoViewIfNeeded();
     await layoutSettled(first);
-    // The name, not the middle of the card: with the taller photo the middle can
-    // be a badge, and a tap on a badge opens its explanation, not the page.
+    // The name, not the card: a click on the card lands on its middle, and on
+    // desktop a wide badge on the photo reaches it. The badge is a button that
+    // explains itself, so no page opened (run 51556655301, a kosher badge).
     await first.getByRole("heading", { level: 3 }).click();
     await expect(page).not.toHaveURL(/\/$/);
     // The business page records its view here; written by hand because the feed is stubbed.
