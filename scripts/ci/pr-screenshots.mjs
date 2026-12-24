@@ -111,7 +111,8 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   24/12: the billing choice), which nobody can
 //                                   reach there. The reader is told the answer was
 //                                   written in the PR, so it proves how the screen
-//                                   looks and nothing about the server.
+//                                   looks and nothing about the server. Not for
+//                                   /auth/me: who is signed in is `as`, below.
 // A state that types sends no write to the server: only the screen is captured.
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
@@ -406,6 +407,7 @@ async function holdRequests(page, path) {
 // Answers GETs to one path from the PR's line; returns the way to stop. JSON that
 // cannot be parsed fails the state here, not inside the page.
 async function answerRequests(page, { answer, json, always }) {
+  if (always && answer.includes("/auth/")) throw new Error("`pretend` cannot say who is signed in; use `as`");
   JSON.parse(json);
   const asked = (url) => url.pathname === answer;
   await page.route(asked, async (route) => {
@@ -558,8 +560,9 @@ async function shootState(page, name, used, st, i) {
     problems,
   });
   if (st.at) await page.setViewportSize(usual);
-  if (types) {
-    // The next state shares this tab: a saved draft must not open it half filled.
+  if (types || undo.length) {
+    // The next state shares this tab: a saved draft must not open it half filled,
+    // nor a pretended answer the page cached.
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
     await page.goto("about:blank").catch(() => {});
     await page.unroute("**/*", noWrites).catch(() => {});

@@ -231,6 +231,11 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
+test("a pretended answer never says who is signed in", (t) => {
+  const { shots } = runState(t, '/map pretend /api/auth/me with {"role":"admin"} click #go');
+  assert.match(shots[0].error, /cannot say who is signed in/);
+});
+
 test("an answer step with broken JSON is reported", (t) => {
   const { shots } = runState(t, "/map answer /api/new with {nope} click #go");
   assert.ok(shots[0].error);
