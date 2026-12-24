@@ -1,13 +1,13 @@
-/** A waiting group's badge counts what still waits; a decided group shows its total. */
+/** Waiting rows show first; decided rows fold, also from a category that still waits. */
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import Categories from "@/app/[locale]/admin/category-requests/page";
 
-const get = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({ default: { get, patch: vi.fn() } }));
+const { get, patch } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: { get, patch } }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -33,5 +33,34 @@ describe("category requests badge", () => {
     );
     const badge = await screen.findByText(`1 ${he.admin.category_requests.request_one}`);
     expect(badge).toBeInTheDocument();
+  });
+
+  it("folds the decided rows of a waiting category, and a reset brings one back once", async () => {
+    const group = (a, b) => [
+      { requested_name: "חליטות", count: 2, examples: [], requests: [request("a", a), request("b", b)] },
+    ];
+    get.mockResolvedValueOnce({ data: group("pending", "approved") });
+    get.mockResolvedValueOnce({ data: group("approved", "approved") });
+    get.mockResolvedValue({ data: group("approved", "pending") });
+    patch.mockResolvedValue({ data: {} });
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <Categories />
+      </NextIntlClientProvider>,
+    );
+    const actions = he.admin.category_requests.actions;
+    await screen.findByText("עסק a");
+    const fold = () => screen.getByTestId("category-requests-decided");
+    expect(within(fold()).getByText("עסק b")).toBeInTheDocument();
+    expect(within(fold()).queryByText("עסק a")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: actions.approve }));
+    await waitFor(() => expect(within(fold()).getByText("עסק a")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: actions.approve })).not.toBeInTheDocument();
+
+    fireEvent.click(within(fold()).getAllByRole("button", { name: actions.reset })[1]);
+    await screen.findByRole("button", { name: actions.approve });
+    expect(screen.getAllByText("עסק b")).toHaveLength(1);
+    expect(within(fold()).queryByText("עסק b")).not.toBeInTheDocument();
   });
 });

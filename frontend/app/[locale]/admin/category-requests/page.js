@@ -64,14 +64,14 @@ export default function AdminCategoryRequestsPage() {
 
   if (loading) return <SkeletonTable rows={4} cols={4} label={t("common.loading_f")} />;
 
-  const hasPending = (group) => group.requests.some((r) => r.status === "pending");
-  const waiting = groups.filter(hasPending);
-  const decided = groups.filter((g) => !hasPending(g));
-  const pendingFirst = (requests) =>
-    [...requests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+  // Decided rows fold away even when their category still has a request waiting.
+  const only = (keep) =>
+    groups
+      .map((g) => ({ ...g, requests: g.requests.filter(keep) }))
+      .filter((g) => g.requests.length > 0);
+  const waiting = only((r) => r.status === "pending");
+  const decided = only((r) => r.status !== "pending");
 
-  // A waiting group counts what still waits, not what was already decided.
-  const waitingCount = (group) => group.requests.filter((row) => row.status === "pending").length;
   const renderGroup = (group) => (
             <div
               key={group.requested_name}
@@ -81,7 +81,7 @@ export default function AdminCategoryRequestsPage() {
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
                   <span className="ms-2 bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">
-                    {waitingCount(group) || group.count} {(waitingCount(group) || group.count) === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
+                    {group.requests.length} {group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
                   </span>
                 </div>
                 {group.examples.length > 0 && (
@@ -103,7 +103,7 @@ export default function AdminCategoryRequestsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingFirst(group.requests).map((req) => (
+                  {group.requests.map((req) => (
                     <tr
                       key={req.id}
                       // Phone: a decided row has one small action, so it sits at
