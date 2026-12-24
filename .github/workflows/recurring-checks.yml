@@ -162,6 +162,10 @@ jobs:
       contents: read
     name: Pictures of our screens
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'site_pictures'
+    # One run at a time, Monday's and a manual one alike, so only one PR opens.
+    concurrency:
+      group: recurring-checks-site-pictures
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -188,6 +192,9 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # 2 = it refused to run, so there is nothing to open a PR from.
           [ "$code" -lt 2 ]
+          # A failed demo login also exits 1 but writes no report: stop here,
+          # so the log shows that cause and not "no report file" later.
+          test -s "$RUNNER_TEMP/pictures.md" || { echo "::error::no pictures report (exit $code)"; exit 1; }
       # The app's token, not GITHUB_TOKEN: a PR opened with that one starts no CI.
       - name: Token
         id: token
