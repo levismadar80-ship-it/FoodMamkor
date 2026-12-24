@@ -387,7 +387,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
                 <Button size="sm" variant="outlined" type="button" disabled={busy}
                   onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
                   data-testid="order-sheet-use-saved-address">{t("use_saved_address", { place: addressLine(savedAddress.address, savedAddress.city) })}</Button>
-                <Button size="sm" variant="ghost" type="button" disabled={busy}
+                <Button size="sm" variant="text" type="button" disabled={busy}
                   data-testid="order-sheet-remove-saved-address"
                   onClick={() => {
                     const removed = forgetSavedDeliveryAddress(addressAccount);

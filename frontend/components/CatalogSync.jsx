@@ -285,7 +285,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
                 </ActionRow>
               </div>
             ) : (
-              <ActionRow>
+              <ActionRow className="[&>:only-child]:justify-self-start">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
                   <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")} disabled={busy}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>

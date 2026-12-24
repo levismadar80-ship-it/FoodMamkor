@@ -59,10 +59,10 @@ function CodesOnce({ codes, onDone }) {
         ))}
       </ul>
       <ActionRow>
+        <Button onClick={onDone}>{t("codes_done")}</Button>
         <Button variant="outlined" onClick={() => copyText(codes.join("\n"))}>
           {t("codes_copy")}
         </Button>
-        <Button onClick={onDone}>{t("codes_done")}</Button>
       </ActionRow>
     </div>
   );

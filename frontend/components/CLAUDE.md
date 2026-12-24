@@ -48,7 +48,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every action pair, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`; not a list row's own tools) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
+| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`; not a list row's own tools) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | A send or save button that is never grey because a field is empty: the press names each gap and focuses the first (MEH-4467) | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |

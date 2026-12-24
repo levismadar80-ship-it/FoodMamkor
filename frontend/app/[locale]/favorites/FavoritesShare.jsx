@@ -74,20 +74,23 @@ function LiveLink({ token, fresh }) {
       <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
         {url}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <ActionRow className="[&>:only-child]:justify-self-start">
         {hasSheet && (
           <Button size="sm" onClick={send} data-testid="favorites-share-send">
             {t("send")}
           </Button>
         )}
-        <CopyButton
-          value={url}
-          testId="favorites-share"
-          variant={hasSheet ? "outlined" : "primary"}
-          describedBy={LINK_ID}
-          labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") }}
-        />
-      </div>
+        {/* One cell, so the «not copied» line stays under its button. */}
+        <div className="grid">
+          <CopyButton
+            value={url}
+            testId="favorites-share"
+            variant={hasSheet ? "outlined" : "primary"}
+            describedBy={LINK_ID}
+            labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") }}
+          />
+        </div>
+      </ActionRow>
     </div>
   );
 }

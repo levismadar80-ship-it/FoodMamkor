@@ -15,7 +15,7 @@
  */
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
 /**
@@ -62,18 +62,18 @@ export default function AdminFeedbackModal({
             changes ? t(`${ns}.modal.changes_placeholder`) : t(`${ns}.modal.reject_placeholder`)
           }
         />
-        <div className="flex gap-2 justify-end mt-4">
-          <Pressable
-            onClick={onClose}
-            disabled={busy}
-            className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
-          >
-            {t("common.cancel")}
-          </Pressable>
+        <ActionRow className="mt-4">
           <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
             {busy ? t("common.sending") : t(`${ns}.modal.submit`)}
           </Button>
-        </div>
+          <Button
+            onClick={onClose}
+            disabled={busy}
+            variant="outlined" size="sm"
+          >
+            {t("common.cancel")}
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }

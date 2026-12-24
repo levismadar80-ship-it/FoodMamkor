@@ -907,13 +907,14 @@ button is as wide as the widest label. A list of on/off items with a switch
 (the add-ons «במלאי» switches) is an even grid of tiles (`grid-cols-2`, three
 from `sm`), each tile `rounded-md` with its switch at the inline end, not a wrap
 of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות ושינויים
-במנות» showed both problems on one screen. Since 24/12/2026 (Sapir) the whole site uses it, dialogs included, and
-`__tests__/ButtonRowGuard.test.js` reads every row of two or more `<Button>`s:
+במנות» showed both problems on one screen. Since 24/12/2026 (Sapir) it is the default for the whole site, dialogs included, and
+`__tests__/ButtonRowGuard.test.js` reads every row of two or more buttons (its
+header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
-  are outlined. At most one filled button per row.
+  are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
-  last and outlined, everywhere. When the action is itself a cancel, the way out
+  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. When the action is itself a cancel, the way out
   reads «חזרה», so two buttons never both say «ביטול».
 - **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
 Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
@@ -926,7 +927,7 @@ holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
 question, with the name of the thing; the body says what happens to whom; the
 button names the action («מחיקת המתכון»), never «כן» or «אישור». The action comes
 first and «ביטול» after it, both one width; red only when something is deleted,
-removed or stopped, and the focus starts on «ביטול». A delete that can be taken
+removed or stopped (a new link in place of the old one is not red), and the focus starts on «ביטול». A delete that can be taken
 back uses `lib/use-undo-delete.js` instead. The browser's own grey box
 (`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
 is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.

@@ -13,6 +13,7 @@ import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-39
 import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -161,26 +162,28 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 onPatch={(patch) => patchRow(p.id, patch)}
               />
               {confirmId === p.id ? (
-                <span className="flex items-center gap-2" data-testid="draft-product-confirm">
+                <div className="flex flex-wrap items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
-                  <Pressable
-                    type="button"
-                    data-testid="draft-product-confirm-delete"
-                    onClick={() => remove(p.id)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md bg-error hover:opacity-90 text-white text-sm disabled:opacity-50"
-                  >
-                    {tConfirm("confirm")}
-                  </Pressable>
-                  <Pressable
-                    type="button"
-                    onClick={() => setConfirmId(null)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md border border-border text-sm"
-                  >
-                    {tConfirm("cancel")}
-                  </Pressable>
-                </span>
+                  <ActionRow>
+                    <Button
+                      type="button"
+                      data-testid="draft-product-confirm-delete"
+                      onClick={() => remove(p.id)}
+                      disabled={deletingId === p.id}
+                      variant="danger" size="sm"
+                    >
+                      {tConfirm("confirm")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setConfirmId(null)}
+                      disabled={deletingId === p.id}
+                      variant="outlined" size="sm"
+                    >
+                      {tConfirm("cancel")}
+                    </Button>
+                  </ActionRow>
+                </div>
               ) : (
                 <Pressable
                   type="button"

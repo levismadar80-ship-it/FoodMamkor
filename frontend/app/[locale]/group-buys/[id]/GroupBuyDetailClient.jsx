@@ -761,6 +761,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   hand-written pill). Outlined = the house «keep» action in a
                   confirm dialog. */}
               <Button
+                data-autofocus
                 disabled={cancelling}
                 onClick={() => setConfirmCancelOpen(false)}
                 variant="outlined" size="sm"

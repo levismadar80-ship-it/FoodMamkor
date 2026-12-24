@@ -9,9 +9,12 @@
  *  2. a button that backs out («ביטול», «חזרה», «לא, …») is last and outlined;
  *  3. next to it, a button that deletes, removes or stops is red.
  *
- * Blind spots: a row whose second action is a <Link> or an <a>, a raw <button>,
- * a row drawn by two components, a label that is not a plain t("key"), and
- * how it looks (Playwright and the screenshots do that).
+ * A <Pressable> drawn as a pill or a box counts next to a <Button>.
+ *
+ * Blind spots: a row whose second action is a <Link>, an <a> or a raw <button>,
+ * a row drawn by two components or by .map(), buttons wrapped one by one, a
+ * label that is not a plain t("key") or whose t came in as a prop, and how it
+ * looks (Playwright and the screenshots do that).
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -23,16 +26,19 @@ const ROOT = path.resolve(__dirname, "..");
 const TOOLS = "small tools beside one row of a list";
 const FOOTER = "a sheet's stuck footer: one under the other would cover the form on a phone";
 const MIXED = "a wrapping row that also holds fields or links";
+const STACK = "always one under the other, both full width";
 const STEP = "back and next around a label";
 
-/** file → why its row is not an ActionRow. */
+/** file → why its rows are not an ActionRow. `[why, n]` when it has n such rows; one more fails. */
 const OWN_LAYOUT = {
   "app/[locale]/admin/experiences/page.js": TOOLS,
+  "app/[locale]/admin/kashrut/page.js": TOOLS,
+  "app/[locale]/admin/outreach/page.jsx": TOOLS,
   "app/[locale]/admin/recipes/page.js": TOOLS,
-  "app/[locale]/dev/components/page.jsx": "the component gallery",
+  "app/[locale]/dev/components/page.jsx": ["the component gallery", 2],
+  "app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx": STACK,
   "components/admin/AdminBusinessEventsPanel.jsx": TOOLS,
   "components/admin/AdminBusinessExperiencesPanel.jsx": TOOLS,
-  "components/admin/AdminBusinessPostsPanel.jsx": TOOLS,
   "components/admin/AdminVerifiedPanel.jsx": MIXED,
   "components/admin/OwnerInvitePanel.jsx": MIXED,
   "components/CookieBanner.jsx": "kept as low as it can be on a phone (Sapir 24/12)",
@@ -42,6 +48,8 @@ const OWN_LAYOUT = {
   "components/dashboard/RescuePublishForm.jsx": "both take the form's full width",
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
+  "components/dashboard/RescueOrderRow.jsx": TOOLS,
+  "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
   "components/PersonalMatchSheet.jsx": FOOTER,
   "components/pricing/PricingAiFill.jsx": "two separate steps of a form",
   "components/producer/HolidayHoursRow.jsx": MIXED,
@@ -50,13 +58,14 @@ const OWN_LAYOUT = {
   "components/public/OrderSheet.jsx": FOOTER,
   "components/ui/DateField.jsx": "the date picker's own footer",
 };
-/** Rows whose order or colour is different on purpose: `file` or `file «label»`. */
+/** Rows whose order or colour is different on purpose: `file «label»`. */
 const ON_PURPOSE = {
-  "app/[locale]/favorites/FavoritesShare.jsx": "«להשאיר» stands where «הפסקת השיתוף» just was, so a double tap does not stop the link",
+  "app/[locale]/favorites/FavoritesShare.jsx «להשאיר את השיתוף»": "«להשאיר» stands where «הפסקת השיתוף» just was, so a double tap does not stop the link",
   "app/[locale]/order/[id]/OrderStatusClient.jsx «לבטל ולתקן»": "the order opens again to be fixed",
+  "components/ui/DateField.jsx «סגירה»": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 
-const BACK_OUT = /^(?:ביטול|בטלו|חזרה(?: .*)?|סגירה בלי שינוי|לא|לא, .*|להשאיר .*)$/;
+const BACK_OUT = /^(?:ביטול|סגירה|בטלו|חזרה(?: .*)?|סגירה בלי שינוי|לא|לא, .*|להשאיר .*)$/;
 const TAKES_AWAY = /^(?:כן, )?(?:מחיק|מחק|למחוק|להסיר|הסר|הסירי|לבטל|בטלו |ביטול |ניתוק|לנתק|לרוקן|לחסום|לעצור|הפסקת|להפסיק)/;
 
 const message = (key) => {
@@ -65,33 +74,59 @@ const message = (key) => {
 };
 const isEl = (n, name) => n?.type === "JSXElement" && n.openingElement.name.name === name;
 
+/** A Pressable with an edge or a fill of its own. */
+function isPill(n) {
+  if (!isEl(n, "Pressable")) return false;
+  const cls = n.openingElement.attributes.find((a) => a.name?.name === "className")?.value?.value ?? "";
+  return /(?:^|\s)(?:border|bg-\S+)(?:\s|$)/.test(cls);
+}
+
 /** The <Button>s that can stand in this row, through `cond && …` and `a ? b : c`. A fragment inside is a row of its own. */
 function buttonsOf(node) {
   const found = [];
   const add = (n) => {
     if (!n) return;
-    if (isEl(n, "Button")) found.push(n);
+    if (isEl(n, "Button") || isPill(n)) found.push(n);
     else if (n.type === "JSXExpressionContainer") add(n.expression);
     else if (n.type === "LogicalExpression") add(n.right);
     else if (n.type === "ConditionalExpression") { add(n.consequent); add(n.alternate); }
   };
   node.children.forEach(add);
-  return found;
+  // Two hand-made controls with no Button beside them are something else (tabs, page numbers).
+  return found.some((n) => isEl(n, "Button")) ? found : [];
 }
 
 /** Every row of ≥2 buttons in a source: { tag, line, buttons: [{ variant, labels }] }. */
 export function buttonRows(src) {
-  const ns = {};
-  for (const m of src.matchAll(/(\w+)\s*=\s*useTranslations\(\s*["']([^"']+)["']\s*\)/g)) ns[m[1]] = m[2];
+  const program = parse(src, { sourceType: "module", plugins: ["jsx"] }).program;
+  // One file often has a `t` per component, each with its own namespace: the
+  // innermost function around the call decides.
+  const decls = [];
+  const collect = (n, fn) => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) { n.forEach((x) => collect(x, fn)); return; }
+    const inside = /Function/.test(n.type ?? "") ? n : fn;
+    if (n.type === "VariableDeclarator" && n.init?.callee?.name === "useTranslations") {
+      decls.push({ name: n.id.name, ns: n.init.arguments[0]?.value ?? "", from: fn.start, to: fn.end });
+    }
+    for (const k in n) if (k !== "loc") collect(n[k], inside);
+  };
+  collect(program, program);
+  const nsAt = (name, pos) => decls.filter((d) => d.name === name && d.from <= pos && pos <= d.to)
+    .sort((a, b) => (a.to - a.from) - (b.to - b.from))[0]?.ns;
   const labels = (el) => {
     const body = el.children.length ? src.slice(el.children[0].start, el.children.at(-1).end) : "";
     return [...body.matchAll(/\b(\w+)\(\s*["']([\w.]+)["']/g)]
-      .map(([, fn, key]) => message(ns[fn] ? `${ns[fn]}.${key}` : key))
+      .map(([, fn, key]) => { const ns = nsAt(fn, el.start); return message(ns ? `${ns}.${key}` : key); })
       .filter(Boolean);
   };
   const variant = (el) => {
     const attr = el.openingElement.attributes.find((a) => a.name?.name === "variant");
-    return attr ? (attr.value.value ?? "dynamic") : "primary";
+    if (!isEl(el, "Button")) return "by hand";
+    if (!attr) return "primary";
+    if (attr.value.value) return attr.value.value;
+    // `destructive ? "danger" : "primary"`: the row turns red itself.
+    return /"danger"/.test(src.slice(attr.start, attr.end)) ? "danger" : "dynamic";
   };
   const rows = [];
   const walk = (n, around) => {
@@ -104,7 +139,7 @@ export function buttonRows(src) {
     }
     for (const k in n) if (k !== "loc") walk(n[k], tag);
   };
-  walk(parse(src, { sourceType: "module", plugins: ["jsx"] }).program);
+  walk(program);
   return rows;
 }
 
@@ -140,7 +175,7 @@ function sources() {
 }
 
 describe("buttons in a row", () => {
-  const usedLayout = new Set();
+  const usedLayout = {};
   const usedPurpose = new Set();
   let rows = 0;
   const hits = [];
@@ -148,10 +183,9 @@ describe("buttons in a row", () => {
     for (const row of buttonRows(fs.readFileSync(path.join(ROOT, file), "utf8"))) {
       rows += 1;
       for (const p of rowProblems(row)) {
-        const label = p.match(/«.*»/)?.[0];
-        if (p === "width" && OWN_LAYOUT[file]) usedLayout.add(file);
-        else if (ON_PURPOSE[file]) usedPurpose.add(file);
-        else if (label && ON_PURPOSE[`${file} ${label}`]) usedPurpose.add(`${file} ${label}`);
+        const purpose = row.buttons.flatMap((b) => b.labels).map((l) => `${file} «${l}»`).find((k) => ON_PURPOSE[k]);
+        if (p === "width" && OWN_LAYOUT[file]) usedLayout[file] = (usedLayout[file] ?? 0) + 1;
+        else if (p !== "width" && purpose) usedPurpose.add(purpose);
         else hits.push(`${file}:${row.line} ${p}: ${row.buttons.map((b) => `${b.variant}«${b.labels[0] ?? "?"}»`).join(" | ")}`);
       }
     }
@@ -163,7 +197,8 @@ describe("buttons in a row", () => {
   });
 
   it("has no exception that nothing needs any more", () => {
-    expect(Object.keys(OWN_LAYOUT).filter((f) => !usedLayout.has(f))).toEqual([]);
+    const allowed = Object.fromEntries(Object.entries(OWN_LAYOUT).map(([f, why]) => [f, Array.isArray(why) ? why[1] : 1]));
+    expect(usedLayout).toEqual(allowed);
     expect(Object.keys(ON_PURPOSE).filter((f) => !usedPurpose.has(f))).toEqual([]);
   });
 
@@ -177,5 +212,12 @@ describe("buttons in a row", () => {
     ["cancel as a ghost", `<ActionRow>${remove("danger")}${cancel("ghost")}</ActionRow>`, ["back-out look"]],
     ["a removal in green", `<ActionRow>${remove("primary")}${cancel("outlined")}</ActionRow>`, ["not red «מחיקת המתכון»"]],
     ["behind a condition", `<div>{a && ${remove("danger")}}{b ? ${cancel("outlined")} : null}</div>`, ["width"]],
+    ["a hand-made pill beside a button", `<div>${remove("danger")}<Pressable className="px-4 border">{t("cancel")}</Pressable></div>`, ["width"]],
   ])("%s", (_name, jsx, want) => expect(first(jsx)).toEqual(want));
+
+  it("reads each component's own t", () => {
+    const [a, b] = buttonRows(`function A(){ const t = useTranslations("ask_first"); return <ActionRow><Button>{t("recipe.confirm")}</Button><Button/></ActionRow>; }
+      function B(){ const t = useTranslations("settings.products.delete_confirm"); return <ActionRow><Button/><Button>{t("cancel")}</Button></ActionRow>; }`);
+    expect([a.buttons[0].labels, b.buttons[1].labels]).toEqual([["מחיקת המתכון"], ["ביטול"]]);
+  });
 });
