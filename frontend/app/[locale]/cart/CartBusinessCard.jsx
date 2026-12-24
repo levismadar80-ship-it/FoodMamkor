@@ -16,7 +16,8 @@
  *           the same rules as the business page's bar (lib/order-cart.js).
  * States:   loading (skeleton, for the name and for the lines) · the business no longer takes site orders
  *           (menu returns 404) · temporary menu error with retry · every line gone
- *           from the menu (same) · some lines gone (a note) · all orderable.
+ *           from the menu (same) · some lines gone (a note) · no time open (the reason, and
+ *           the contact button in place of «להמשך ההזמנה») · all orderable.
  * Layout:   (22/12/2026, Sapir «מאשרת») the business's photo and name with a
  *           chevron to its page, a bin at the inline end that asks first
  *           (CartClearDialog); the lines with the price and «ליחידה», and an outlined
@@ -45,6 +46,9 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
+import NoOpenTimes from "@/components/public/NoOpenTimes";
+import PrimaryContactButton from "@/components/PrimaryContactButton";
+import { getPrimaryContactHref } from "@/lib/contact-method";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
@@ -105,7 +109,6 @@ export default function CartBusinessCard({ producerId, picks }) {
   const tUndo = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
-  const tSheet = useTranslations("producer.detail.order_sheet");
   const [storageFailed, setStorageFailed] = useState(false);
   const [asking, setAsking] = useState(false);
   const { data: producer, isLoading: businessLoading } = useOrderBusiness(producerId);
@@ -116,6 +119,10 @@ export default function CartBusinessCard({ producerId, picks }) {
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
   const usable = Boolean(priced && priced.lines.length > 0);
+  // MEH-4467: nothing to pick in the order window, so the main button is the
+  // business's own contact channel. The page stays one tap away, on its name.
+  const noTimes = menu?.slots?.length === 0 && !menu.full_slots?.length;
+  const canContact = Boolean(noTimes && producer && getPrimaryContactHref(producer));
   const clear = () => {
     setAsking(false);
     dropCartUndo();
@@ -192,7 +199,7 @@ export default function CartBusinessCard({ producerId, picks }) {
             <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={change} />
           </div>
           {/* MEH-4467: on vacation or with no window, said here and not only in the order window. */}
-          {menu.slots?.length === 0 && !menu.full_slots?.length && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-no-slots">{tSheet("no_slots")}</p>}
+          {noTimes && <div className="mt-2"><NoOpenTimes producer={producer} testId="cart-no-slots" /></div>}
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>
@@ -202,7 +209,8 @@ export default function CartBusinessCard({ producerId, picks }) {
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
-      {usable && href && (
+      {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
+      {usable && href && !canContact && (
         <Link href={href} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
           {t("continue")}
         </Link>

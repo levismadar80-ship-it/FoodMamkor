@@ -5,7 +5,8 @@
  * Purpose:  «לעדכן אותי במייל אם יתפנה» under a full order time (MEH-3216
  *           follow-up, Sapir 15/12; OpenTable / Resy «Notify»). After the
  *           tap: «נשלח לכם מייל אם יתפנה מקום במועד הזה.» and «ביטול העדכון».
- *           Signed out: to login and back.
+ *           Signed out: to login and back, and the ask is finished there
+ *           (PendingAlerts).
  * Touches:  GET /producers/{id}/slot-alerts/mine (once per business and
  *           account), PUT and DELETE /producers/{id}/slot-alert.
  * Does NOT: decide which times are full (menu.full_slots) or send anything:
@@ -25,6 +26,7 @@ import { MySlotAlertsSchema } from "@/lib/api-responses";
 import { useOptionalAuth } from "@/lib/auth-context";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { isUnverifiedEmailError } from "@/lib/errors";
+import { SLOT_ALERT_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -70,6 +72,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
   const save = async (on) => {
     if (!userId) {
       // A full load: login reads the token on load (as RestockControl).
+      setPendingAction(SLOT_ALERT_INTENT, producerId, params(slot)); // PendingAlerts finishes it.
       window.location.assign(loginHrefBackHere());
       return;
     }

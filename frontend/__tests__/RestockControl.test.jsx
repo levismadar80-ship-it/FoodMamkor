@@ -43,6 +43,9 @@ describe("RestockControl", () => {
     fireEvent.click(screen.getByTestId("restock-ask"));
     vi.unstubAllGlobals();
     expect(assign).toHaveBeenCalledWith("/login?redirect=%2Fproducer%2Fx");
+    // MEH-4467: the ask is kept for after the sign-in (PendingAlerts).
+    expect(JSON.parse(sessionStorage.getItem("pending_action"))).toMatchObject({ type: "restock", producerId: PRODUCER, data: { productId: PRODUCT } });
+    sessionStorage.clear();
     expect(api.put).not.toHaveBeenCalled();
     expect(api.get).not.toHaveBeenCalled();
   });
