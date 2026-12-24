@@ -247,8 +247,9 @@ export default function Footer({ year }) {
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled.
               From md: to xl: it is one row, and on a phone the logo and the
-              social links share the first row (MEH-4467). */}
-          <div className="flex flex-wrap items-center justify-between gap-2 md:max-xl:flex-nowrap md:max-xl:gap-6 xl:block">
+              social links share the first row where it fits, with no
+              column gap: each icon box has its own 12px (MEH-4467). */}
+          <div className="flex flex-wrap items-center justify-between gap-y-2 md:max-xl:flex-nowrap md:max-xl:gap-6 xl:block">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
@@ -261,7 +262,7 @@ export default function Footer({ year }) {
                 width={48}
                 height={48}
                 aria-hidden="true"
-                className="size-10 md:size-12"
+                className="size-[40px] md:size-[48px]"
               />
               <span className="font-headline-md font-bold text-xl text-background">
                 {brandName}
@@ -275,7 +276,7 @@ export default function Footer({ year }) {
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
                 mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
                 so text scaling does not double icon-only links, and keep the
-                optical offset on desktop where the footer has room. */}
+                optical offset from xl:, where the list starts its own row. */}
             <ul className="-me-3 flex flex-wrap items-center md:me-0 xl:-ms-[12px] xl:mb-2">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];

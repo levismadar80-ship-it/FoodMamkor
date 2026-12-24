@@ -87,6 +87,16 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
     expect(nav.parentElement).toHaveClass("grid-cols-1", "xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]");
   });
 
+  it("the brand block reads logo, social links, sentence, and is a wrapping row on a phone", () => {
+    render(<Footer />);
+    const logo = screen.getByRole("link", { name: "nav.footer.brand_aria" });
+    const instagram = screen.getByRole("link", { name: "nav.footer.instagram_aria" });
+    const sentence = screen.getByTestId("footer-brand-line");
+    expect(logo.compareDocumentPosition(instagram)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(instagram.compareDocumentPosition(sentence)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(sentence.parentElement).toHaveClass("flex", "flex-wrap", "xl:block");
+  });
+
   // VisualOrderGuard bans CSS reordering, so the HTML order is the visual order.
   it("the order is brand, link groups, newsletter", () => {
     render(<Footer />);
