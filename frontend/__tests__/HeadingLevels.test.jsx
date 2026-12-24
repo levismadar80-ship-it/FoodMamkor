@@ -1,6 +1,7 @@
 /**
  * MEH-4467: under a page title (h1) the next heading is an h2, never an h3.
- * Found on 24/12/2026 on eight guides, /about/process and /join/tools.
+ * This file holds the rule of GuideBlocks. The pages themselves are held by
+ * GuideJumpNav (every guide), AboutProcessSeeds and JoinFeatures.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";

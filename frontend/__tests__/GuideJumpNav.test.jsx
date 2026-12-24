@@ -48,6 +48,18 @@ async function renderGuide(slug, locale) {
 
 const LONG = { "delivery-days": 7, "self-check": 7 };
 
+describe("every guide: headings never skip a level (MEH-4467)", () => {
+  for (const { slug } of BUSINESS_GUIDES) {
+    it(slug, async () => {
+      const { container } = await renderGuide(slug, "he");
+      const levels = [...container.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((n) => Number(n.tagName[1]));
+      expect(levels[0]).toBe(1);
+      const skips = levels.filter((n, i) => i > 0 && n > levels[i - 1] + 1);
+      expect(skips, levels.join(" ")).toEqual([]);
+    });
+  }
+});
+
 describe("long guides: jump row to the numbered sections", () => {
   for (const [slug, count] of Object.entries(LONG)) {
     for (const locale of ["he", "en"]) {
