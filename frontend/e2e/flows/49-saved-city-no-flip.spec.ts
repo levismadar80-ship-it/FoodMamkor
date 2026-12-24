@@ -99,9 +99,12 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
     // Only the list: two blocks ask for the saved city on purpose, the featured
     // business (HomeFeaturedForPlace, with pickup points) and, from Thursday
-    // evening, the Friday shelf (FridayDeliveryStrip, delivery_day).
+    // evening, the Friday shelf (FridayDeliveryStrip). The shelf is let through
+    // by its exact request, so a list that sends the city on its own still fails.
+    const isFridayShelf = (q: URLSearchParams) =>
+      q.get("delivery_day") === "שישי" && q.get("page_size") === "12" && q.get("delivery_city") === city;
     expect(read.filter((u) => (u.searchParams.has("city") || u.searchParams.has("delivery_city"))
-      && !u.searchParams.has("pickup_points") && !u.searchParams.has("delivery_day")).map(String)).toEqual([]);
+      && !u.searchParams.has("pickup_points") && !isFridayShelf(u.searchParams)).map(String)).toEqual([]);
 
     await bar.click();
     await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe(city);
