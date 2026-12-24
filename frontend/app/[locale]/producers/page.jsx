@@ -209,7 +209,10 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
-      <Suspense fallback={<SkeletonProducerGrid count={8} />}>
+      {/* data-route-loader: no footer until the list is in (globals.css). The
+          placeholder is shorter than the list, so the footer sat on screen for
+          a reader who had scrolled, and the cards pushed it away. */}
+      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid count={8} /></div>}>
         <ProducersClient
           initialItems={items}
           initialTotal={total}
