@@ -3,7 +3,7 @@
 /**
  * Module:   PricingCalculator
  * Purpose:  The calculator inside the «איך לתמחר מוצר» guide (MEH-4124): costs
- *           in five numbered steps, a suggested price per unit out, updated as
+ *           in five parts, a suggested price per unit out, updated as
  *           the owner types. A second mode prices a large order (an event): a
  *           quantity and one delivery charge give the order total. Starts on
  *           the guide's jam-jar example (35₪).

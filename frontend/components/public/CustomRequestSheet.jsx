@@ -139,7 +139,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three numbered parts in the
+      {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three titled parts in the
           order she thinks of them: what, when and how, then who. */}
       <div className="space-y-6">
         <FormPart title={t("section_what")} testId="custom-request-section-what">
