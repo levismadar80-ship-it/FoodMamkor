@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Module:   guardrail-shrink-guard.sh
+# Purpose:  FAIL a pull request that removes or weakens one of our protections
+#           (a deny entry, a hook, a guard, a merge condition, a gate job, a
+#           lint rule, a blocking date, a test file) unless its body says so in
+#           a `Guardrail change:` line.
+#
+#           Rule 32 («CC adds constraints, never removes one») had nothing
+#           behind it before merge. The deny-list and the hooks may not load in
+#           a cloud thread, and CODEOWNERS is not enforced: on 24/12/2026 both
+#           rulesets had require_code_owner_review=false and 0 approvals, so a
+#           PR could delete a guard and merge green with nobody told.
+# Touches:  nothing. Reads the PR body and the two trees.
+# Does NOT: prove Sapir agreed. The line is the author's own claim; what this
+#           guard ends is the SILENT weakening, and the rule-5a reviewer checks
+#           the claim. It does not see a guard rewritten to pass everything, or
+#           a row added to a *-baseline file. It cannot stop a PR that deletes
+#           this file as well.
+# Related:  lib/guardrail_shrink.py (what counts), permissions-patch-guard.sh,
+#           workflow-lint.yml, docs/audits/rules-enforcement.md, rule 32.
+# History:  MEH-4467 (creation). Measured on the ~880 merges of 25/11-24/12:
+#           23 would have needed the line, 7 of them for a deny entry, a guard
+#           or a merge condition.
+#
+# Accepted (case-insensitive, optional bullet or bold):
+#   Guardrail change: <what and why> — Sapir <date or link>     (level owner)
+#   Guardrail change: <what and why>                            (level reason)
+# A merge train is judged like any PR: its body carries its members' lines.
+#
+# Overrides for the self-test: SHRINK_BODY, SHRINK_BASE.
+
+set -uo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$REPO_ROOT" || exit 1
+LIB="$REPO_ROOT/scripts/checks/lib/guardrail_shrink.py"
+# shellcheck source=lib/merge-queue-batch.sh
+. "$REPO_ROOT/scripts/checks/lib/merge-queue-batch.sh"
+
+pr_body() {
+  if [ -n "${SHRINK_BODY+x}" ]; then printf '%s\n' "$SHRINK_BODY"; return 0; fi
+  [ -r "${GITHUB_EVENT_PATH:-/nonexistent}" ] || return 1
+  python3 -c '
+import json, sys
+pr = json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request")
+if pr is None: sys.exit(1)
+print(pr.get("body") or "")' "$GITHUB_EVENT_PATH" 2>/dev/null
+}
+
+# declared <body> — the text of every filled `Guardrail change:` line, outside
+# HTML comments, so a template hint is not an answer.
+declared() {
+  python3 -c '
+import re, sys
+body = re.sub(r"<!--.*?-->", "", sys.argv[1], flags=re.S)
+for line in body.splitlines():
+    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?guardrail change:(?:\*\*)?\s*(.+)", line, re.I)
+    text = m.group(1).strip(" *") if m else ""
+    if len(re.findall(r"\w", text)) >= 8 and not re.match(r"(none|n/?a|pending|tbd|todo)\b", text, re.I):
+        print(text)' "$1"
+}
+
+base_commit() {
+  if [ -n "${SHRINK_BASE:-}" ]; then echo "$SHRINK_BASE"; return 0; fi
+  if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
+    # CI checks out the PR merge commit: its first parent is the base.
+    if [ "$(git cat-file -p HEAD | grep -c '^parent ')" = "2" ]; then
+      git rev-parse --verify --quiet 'HEAD^1^{commit}' && return 0
+    fi
+  fi
+  git merge-base HEAD origin/staging 2>/dev/null
+}
+
+check() {
+  local base found lines body rc
+  if [ -n "${GITHUB_EVENT_NAME:-}" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+    echo "guardrail-shrink-guard: not a pull request — nothing to compare."; return 0
+  fi
+  if ! base="$(base_commit)"; then
+    echo "guardrail-shrink-guard: cannot find the base commit, so nothing was compared. Failing instead of passing."
+    return 1
+  fi
+  if ! found="$(python3 "$LIB" "$base" HEAD)"; then
+    echo "guardrail-shrink-guard: the comparison did not run (message above). Failing instead of passing."
+    return 1
+  fi
+  [ -n "$found" ] || { echo "guardrail-shrink-guard: OK — no protection got smaller."; return 0; }
+
+  echo "This change makes a protection smaller:"
+  awk -F'\t' '{print "  " $2 ":1: " $3 ($1 == "owner" ? "  [needs Sapir]" : "")}' <<<"$found"
+  body="$(pr_body)"; rc=$?
+  if [ "$rc" -ne 0 ]; then
+    if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
+      echo "guardrail-shrink-guard: the PR body could not be read."; return 1
+    fi
+    echo "WARNING: the PR body will need a 'Guardrail change:' line for this."; return 0
+  fi
+  lines="$(declared "$body")"
+  if [ -z "$lines" ]; then
+    echo "::error::guardrail-shrink-guard: add a line to the PR body: 'Guardrail change: <what got smaller and why>'. For the rows marked [needs Sapir], ask Sapir first and end the line with '— Sapir <date or message link>' (workflow rule 32). If it was not meant, put it back."
+    return 1
+  fi
+  if grep -q '^owner' <<<"$found" && ! grep -qiE '(sapir|ספיר)[^0-9]*[0-9]' <<<"$lines"; then
+    echo "::error::guardrail-shrink-guard: a row marked [needs Sapir] is only ever Sapir's decision (workflow rule 32). The 'Guardrail change:' line must say when: '— Sapir <date or message link>'."
+    return 1
+  fi
+  echo "guardrail-shrink-guard: OK — the PR body declares it: $(head -c 300 <<<"$lines")"
+}
+
+self_test() {
+  local tmp ran=0 bad=0
+  tmp="$(mktemp -d)"
+  (
+    cd "$tmp" && git init -q . && mkdir -p .claude/hooks scripts/checks .github/workflows frontend/__tests__ backend tests
+    printf '%s' '{"permissions":{"deny":["Bash(one)","Edit(two)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"a.sh"}]}]}}' >.claude/settings.json
+    echo x >.claude/hooks/a.sh
+    printf '#!/bin/bash\nBLOCK_FROM="2026-12-01"\nFIRST_PR_UNDER_RULE=100\n' >scripts/checks/g.sh; chmod +x scripts/checks/g.sh
+    printf 'q:\n  - merge:\n      - check-success=CI gate  # why\n      - label!=do-not-merge\n' >.mergify.yml
+    printf 'jobs:\n  e2e-gate:\n    needs:\n      - build\n      # note\n      - pytest\n    steps:\n      - run: x\n' >.github/workflows/e2e.yml
+    printf '/.claude/ @me\n' >.github/CODEOWNERS
+    printf 'export default [{ rules: { "no-undef": "error", "max-lines": ["warn", 5] } }]\n' >frontend/eslint.config.mjs
+    printf '[tool.ruff.lint]\nextend-select = ["PLR", "C90"]\n' >backend/pyproject.toml
+    seq 1 40 >frontend/__tests__/A.test.jsx; seq 50 90 >tests/test_b.py
+    git add -A && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base && git tag base
+  ) || { echo "self-test FAIL: could not build the sample repo"; return 1; }
+
+  # scenario <name> <PASS|FAIL> <body> <shell that changes the sample repo> [text the output must hold]
+  scenario() {
+    local out rc got
+    ran=$((ran + 1))
+    out="$(
+      cd "$tmp" || exit 9
+      git checkout -q --detach base && eval "$4" && git add -A &&
+        git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m change || exit 9
+      GITHUB_EVENT_NAME=pull_request SHRINK_BASE=base SHRINK_BODY="$3" check 2>&1
+    )"; rc=$?
+    got=PASS; [ "$rc" -eq 0 ] || got=FAIL
+    if [ "$rc" -eq 9 ] || [ "$got" != "$2" ] || ! grep -qF -- "${5:-}" <<<"$out"; then
+      bad=$((bad + 1)); echo "  self-test FAIL: $1 — expected $2 with «${5:-}», got $got: $out"
+    fi
+  }
+  local ok='Guardrail change: dead entry, the file is gone — Sapir 24/12'
+  local cut="sed -i 's/\"Bash(one)\",//' .claude/settings.json"
+  scenario "nothing changed" PASS "" ":" "no protection got smaller"
+  scenario "protections added" PASS "" "sed -i 's/\"Edit(two)\"/\"Edit(two)\",\"Bash(x)\"/' .claude/settings.json; echo '#' >scripts/checks/new.sh; sed -i 's/2026-12-01/2026-11-01/' scripts/checks/g.sh" "no protection got smaller"
+  scenario "deny entry removed" FAIL "" "$cut" "permissions.deny Bash(one)"
+  scenario "deny entry removed, no date from Sapir" FAIL "Guardrail change: it was in the way of my work" "$cut" "only ever Sapir"
+  scenario "deny entry removed, declared" PASS "$ok" "$cut" "declares it"
+  scenario "a comment is not a declaration" FAIL "<!-- $ok -->" "$cut" "add a line"
+  scenario "an empty answer is not a declaration" FAIL "Guardrail change: none, nothing really" "$cut" "add a line"
+  scenario "hook unplugged" FAIL "" "sed -i 's/\"command\":\"a.sh\"/\"command\":\"true\"/' .claude/settings.json" "a.sh"
+  scenario "settings no longer parse" FAIL "$ok" "echo '{' >.claude/settings.json" "did not run"
+  scenario "hook file deleted" FAIL "" "git rm -q .claude/hooks/a.sh" ".claude/hooks/a.sh"
+  scenario "guard deleted" FAIL "" "git rm -q scripts/checks/g.sh" "scripts/checks/g.sh"
+  scenario "guard moved out of the runner's reach" FAIL "" "git mv scripts/checks/g.sh scripts/g.sh" "scripts/checks/g.sh"
+  scenario "guard not executable" FAIL "" "chmod -x scripts/checks/g.sh" "no longer executable"
+  scenario "blocking date postponed" FAIL "" "sed -i 's/2026-12-01/2027-01-01/' scripts/checks/g.sh" "BLOCK_FROM"
+  scenario "first PR under the rule raised" FAIL "" "sed -i 's/=100/=9000/' scripts/checks/g.sh" "100 -> 9000"
+  scenario "merge condition removed" FAIL "" "sed -i '/check-success/d' .mergify.yml" "check-success=CI gate"
+  scenario "merge condition only re-quoted" PASS "" "sed -i \"s/- check-success=CI gate  # why/- 'check-success = CI gate'/\" .mergify.yml" "no protection got smaller"
+  scenario "job dropped from the gate" FAIL "" "sed -i '/- pytest/d' .github/workflows/e2e.yml" "e2e-gate needs pytest"
+  scenario "owner line removed" FAIL "" ": >.github/CODEOWNERS" "owner line"
+  scenario "lint rule downgraded" FAIL "" "sed -i 's/\"no-undef\": \"error\"/\"no-undef\": \"off\"/' frontend/eslint.config.mjs" "no-undef"
+  scenario "lint rule downgraded, reason given" PASS "Guardrail change: no-undef is held by tsc since MEH-1" "sed -i 's/\"no-undef\": \"error\"/\"no-undef\": \"warn\"/' frontend/eslint.config.mjs" "declares it"
+  scenario "ruff rule dropped" FAIL "" "sed -i 's/, \"C90\"//' backend/pyproject.toml" "C90"
+  scenario "ruff file excused" FAIL "" "printf '[tool.ruff.lint.per-file-ignores]\n\"a.py\" = [\"PLR\"]\n' >>backend/pyproject.toml" "ruff ignore PLR in a.py"
+  scenario "mypy errors ignored" FAIL "" "printf '[[tool.mypy.overrides]]\nmodule = \"app.a\"\nignore_errors = true\n' >>backend/pyproject.toml" "mypy ignore_errors for app.a"
+  scenario "test deleted" FAIL "" "git rm -q tests/test_b.py" "tests/test_b.py"
+  scenario "test renamed" PASS "" "git mv tests/test_b.py tests/test_c.py" "no protection got smaller"
+  # The real files must still be readable, or every case above is about a sample.
+  ran=$((ran + 1))
+  python3 "$LIB" --count-real || { bad=$((bad + 1)); echo "  self-test FAIL: a real file holds nothing the reader understands"; }
+  rm -rf -- "$tmp"
+  if [ "$bad" -ne 0 ]; then echo "guardrail-shrink-guard: $bad of $ran self-test case(s) failed."; return 1; fi
+  echo "guardrail-shrink-guard self-test PASS — $ran case(s)."
+}
+
+self_test || exit 1
+[ "${1:-}" = "--self-test" ] && exit 0
+
+if is_merge_queue_batch; then
+  echo "guardrail-shrink-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"; exit 0
+fi
+if [ "${GITHUB_HEAD_REF:-}" = "staging" ] && [ "${GITHUB_BASE_REF:-}" = "main" ]; then
+  echo "guardrail-shrink-guard: skipped — release PR; every change in it passed on its way to staging"; exit 0
+fi
+check

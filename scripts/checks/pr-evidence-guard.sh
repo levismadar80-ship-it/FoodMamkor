@@ -21,6 +21,8 @@
 #                       names Fable, or says Fable was refused (testing.md)
 #             security.md — backend/app/routers/ or auth.py change → a
 #                       `Security review:` line (the built-in /security-review)
+#             security.md — a sign-in, upload or permission file (is_cve_file)
+#                       → a `CVE check:` line (warns until CVE_BLOCK_FROM)
 # Touches:  nothing — reads the PR event (body, labels) and the diff; stdout only.
 # Does NOT: check that the evidence is true: that the screenshots were read,
 #           that the self-check was done, that the approval is real. It makes
@@ -51,6 +53,10 @@
 set -uo pipefail
 
 BLOCK_FROM="2026-11-22"
+# The `CVE check:` line (security.md, MEH-4467 24/12). The rule had no evidence
+# line, so a login change could merge with nobody having looked. Only a warning
+# until this day, so PRs that were already open get to add it.
+CVE_BLOCK_FROM="2026-12-30"
 HE_FILE="frontend/messages/he.json"
 
 . "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
@@ -141,6 +147,17 @@ is_ui_file() {
   # .md: a note for authors, never rendered — not a UI change (#5069)
   case "$1" in *__tests__*|*.test.*|*.spec.*|*.md) return 1 ;; esac
   return 0
+}
+
+# is_cve_file FILE — sign-in, token, upload and permission code, where
+# security.md asks for a web search of known holes in the libraries used.
+is_cve_file() {
+  case "$1" in
+    backend/app/auth.py|backend/app/routers/auth.py|backend/app/routers/auth_*.py|backend/app/routers/oauth.py|\
+    backend/app/routers/upload.py|backend/app/services/oauth_server.py|backend/app/services/oauth_verifiers.py|\
+    backend/app/services/verify_session.py) return 0 ;;
+  esac
+  return 1
 }
 
 # Keep actual top-level declarations; Markdown examples and comments are not evidence.
@@ -255,7 +272,7 @@ no_capture = re.compile(
     r"\b(?:the )?(?:line itself|changed (?:UI|state|feature)) is not in "
     r"(?:them|the (?:screenshots|captures))\b", re.I
 )
-label = re.compile(r"^(reviewer|fable|security review|/security-review|screenshots|self-check|copy approved)\s*:\s*(.*)$", re.I)
+label = re.compile(r"^(reviewer|fable|security review|/security-review|screenshots|self-check|copy approved|cve check)\s*:\s*(.*)$", re.I)
 heading = re.compile(r"^#{1,6}\s+(.+)$")
 section = ""
 section_started = False
@@ -288,7 +305,7 @@ for raw in sys.stdin:
         section = field(m.group(1)) if h else ""
         check_value(field(m.group(1)), m.group(2).strip())
         continue
-    names = {"reviewer", "independent review", "fable", "security review", "/security-review", "screenshots", "self-check", "copy approved"}
+    names = {"reviewer", "independent review", "fable", "security review", "/security-review", "screenshots", "self-check", "copy approved", "cve check"}
     if h and line.lower() in names:
         section = "reviewer" if line.lower() == "independent review" else field(line)
         continue
@@ -372,7 +389,7 @@ skipped_screenshot_review() {
 }
 
 check() {
-  local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
+  local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" cve="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -398,6 +415,7 @@ check() {
       case "$f" in frontend/*|backend/app/*) code="$f" ;; esac
       case "$f" in backend/app/routers/*|backend/app/auth.py) router="$f" ;; esac
       case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py) red="$f" ;; esac
+      is_cve_file "$f" && cve="$f"
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")
@@ -459,6 +477,19 @@ check() {
       answered "Security review" "$body" ||
         grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?/security-review:(\*\*)?[[:space:]]*[^[:space:]*]' <<<"$body" ||
         missing+=("security.md: $router changed but no 'Security review:' or '/security-review:' line (findings, or 'no findings')")
+    fi
+  fi
+  if [ -n "$cve" ]; then
+    local cve_msg=""
+    if grep -qx "cve check" <<<"$incomplete"; then
+      cve_msg="security.md: $cve changed but the CVE check is explicitly pending or incomplete"
+    elif ! answered "CVE check" "$body"; then
+      cve_msg="security.md: $cve changed but no 'CVE check:' line (the libraries you searched for known holes, and what you found or 'none apply')"
+    fi
+    if [ -n "$cve_msg" ] && [[ "$(today_il)" < "$CVE_BLOCK_FROM" ]]; then
+      echo "::warning::pr-evidence-guard WARNING (blocking from $CVE_BLOCK_FROM): $cve_msg"
+    elif [ -n "$cve_msg" ]; then
+      missing+=("$cve_msg")
     fi
   fi
   if [ "${#missing[@]}" -eq 0 ]; then echo "pr-evidence-guard: OK"; return 0; fi
@@ -611,6 +642,12 @@ self_test() {
   # freshly fetched base needs (120 commits past it, more than --depth=100).
   if range_case >/dev/null 2>&1; then echo "  [ok] base moved past the fetch depth → merge base found"
   else echo "  [XX] base moved past the fetch depth → no merge base"; status=1; fi
+  local red_ok=$'Reviewer: Sonnet\nFable: none open\nSecurity review: no findings'
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth.py, no CVE line" FAIL "$red_ok" "" "backend/app/auth.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth router, CVE line pending" FAIL "$red_ok"$'\nCVE check: pending' "" "backend/app/routers/auth.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "upload.py, CVE line answered" PASS "$red_ok"$'\nCVE check: pillow, python-multipart: none apply' "" "backend/app/routers/upload.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "another router owes no CVE line" PASS "$red_ok" "" "backend/app/routers/orders.py" ""
+  CASE_TODAY="2026-12-29" run_case "auth.py, no CVE line, the day before only warns" PASS "$red_ok" "" "backend/app/auth.py" ""
   CASE_TODAY="2026-11-21" run_case "before BLOCK_FROM only warns" PASS "" "" "backend/app/main.py" ""
   local got; got="$(GITHUB_HEAD_REF= GITHUB_BASE_REF= GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/nonexistent PR_EVIDENCE_TODAY="$BLOCK_FROM" \
     PR_EVIDENCE_FILES="docs/a.md" PR_EVIDENCE_HE_ADDED="" check >/dev/null 2>&1; echo $?)"

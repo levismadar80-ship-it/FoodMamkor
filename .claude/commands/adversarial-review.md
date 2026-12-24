@@ -61,3 +61,25 @@ cite it; «not checked» is an answer, a guess is not:
 - **Keyboard and screen reader after a link to another page, or after a sheet
   closes.** Focus lands on the new content
   or returns to the button that opened the sheet, not on something hidden.
+
+---
+Extra step for every PR: the rules no check can hold (the full list, with what
+holds each rule, is `docs/audits/rules-enforcement.md`). Answer each line that
+fits the diff, with file and line:
+- **Ownership.** For every route in the diff that reads or changes one record
+  by its id: which line proves the record belongs to the signed-in user, or
+  that the user is an admin? `tests/test_meh4454_route_access_map.py` checks
+  who may call a route, not whose record it returns. Name the test that calls
+  it as another owner and gets 403 or 404; if there is none, that is a finding.
+- **A guard that still runs but checks less.** `guardrail-shrink-guard.sh` sees
+  a protection that was removed, not one rewritten. In a diff under
+  `scripts/checks/`, `.claude/hooks/` or a `*-baseline*` file: what did the old
+  version fail that the new one passes? Each new baseline row needs its reason.
+- **`Guardrail change:` is a claim.** Open the message or date it names. No
+  message from Sapir about this change means it is not approved.
+- **`CVE check:` is a claim.** Does it name the libraries this diff uses?
+- **A new status, service, limit or notification.** Is it in
+  `docs/STATE_MACHINES.md` or `docs/SYSTEM_MAP.md`, and does a notification
+  follow the channel rules (admin email urgency included)?
+- **A warning is not a pass.** Read the `WARNING` lines in «Repo guards»:
+  `Skills:`, `Reuse:` and the VRT baseline check warn and do not block.
