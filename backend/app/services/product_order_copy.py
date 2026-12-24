@@ -145,6 +145,15 @@ READY_BODY = {
         "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
     ),
 }
+# MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
+# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
+NO_SHOW_BODY = (
+    "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה: {link}\n"
+    "אחרי {times} שלא מגיעים בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהגעתם, ההזמנה הזאת לא תיספר."
+)
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "פרטים: {link}"
 

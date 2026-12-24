@@ -130,10 +130,11 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      automatic approval happens on sending. Not a v7: v6 was never released.
 #   v7 ("2026-12-v7") — MEH-4159: §5 says what the organic and olive-oil badges
 #      mean (a document was checked, not the produce) and when they come down.
-#      Also in v7 — MEH-3180: §11 «nochoice» says that «page only» still
-#      carries the commission on paid bookings, product orders included. The
-#      code already counted them; the terms said only «free». No re-consent:
-#      like v3–v6, stamped on the next acceptance only.
+#      Also in v7 — MEH-3180: §11 «nochoice» has three tracks. «Page only» is
+#      gone (Sapir 24/12: same cost, fewer tools), and a business that picks
+#      nothing goes on without a subscription with every tool open. It also
+#      says the commission covers product orders. Not a v8: v7 was never
+#      released. No re-consent: like v3–v6, stamped on the next acceptance only.
 TERMS_VERSION: str = "2026-12-v7"
 
 # Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from

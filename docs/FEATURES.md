@@ -181,7 +181,7 @@ left in v1" vs "what's planned for v2".
 | Route | What it is |
 |---|---|
 | `/admin` | Admin dashboard: pending queue counts, stats, health |
-| `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180) |
+| `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180); a list of what is worth a look, shown once billing notices open |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
 | `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404) |
 | `/admin/copy` | Site copy: every string in `he.json` by group, with the screens that read it, search and a screen filter; read only (MEH-3672) |

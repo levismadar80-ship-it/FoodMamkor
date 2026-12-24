@@ -26,6 +26,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app import pricing  # MEH-3180
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
@@ -37,6 +38,7 @@ from app.schemas.product_order_buy import (
     BuyerOrderOut,
     BuyerOrdersOut,
     BuyerRefIn,
+    BuyerReportIn,
     OrderCreatedOut,
     OrderCreateIn,
     OrderQuoteIn,
@@ -52,6 +54,7 @@ from app.services import product_order_device as order_device  # MEH-3684
 from app.services import whatsapp
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
+from app.services.product_order_buyer_answer import record_answer  # MEH-3180
 from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
@@ -317,6 +320,29 @@ def accept_proposed_change(
 ) -> Any:
     order = _own_order(db, body, user)
     order = actions.buyer_accept_change(db, order, _buyer(order))
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/report", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def report_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerReportIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-3180: what happened with the order, in the buyer's words."""
+    if not pricing.BUYER_REPORTS_OPEN:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
+        )
+    order = _own_order(db, body, user)
+    order = record_answer(db, order.id, body.answer)
     db.commit()
     _private(response)
     return buyer_view(db, order)
