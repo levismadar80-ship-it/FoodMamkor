@@ -78,7 +78,7 @@ function PaidCell({ order, busy, markPaid }) {
       {order.paid_at ? (
         <>
           <span className="text-sm text-primary" data-testid="rescue-order-paid">{t(!deposit ? "paid" : order.status === "handed" ? "paid_deposit" : "paid_deposit_rest")}</span>
-          <Button variant="text" size="sm" disabled={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
+          <Button variant="text" size="sm" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
             {t("unmark_paid")}
           </Button>
         </>
