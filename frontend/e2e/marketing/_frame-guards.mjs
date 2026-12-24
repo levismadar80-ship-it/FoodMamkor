@@ -71,7 +71,8 @@ const SKELETON_SELECTOR = '[class*="skeleton"]';
 export async function assertNotLoading(locator, label) {
   const { skeletons, text } = await locator.evaluate(
     (el, sel) => ({
-      skeletons: el.querySelectorAll(sel).length,
+      // One that is not drawn (the map inside a closed section) is in no picture.
+      skeletons: [...el.querySelectorAll(sel)].filter((n) => n.getClientRects().length > 0).length,
       text: (el.innerText || "").trim(),
     }),
     SKELETON_SELECTOR,

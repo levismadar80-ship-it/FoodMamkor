@@ -88,7 +88,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { scopeBypassToOrigin } from "../_bypass-scope.mjs";
+import { signInDemoOwner } from "./_demo-login.mjs";
 import { assertNotFlat, assertNotLoading, testMarkLine } from "./_frame-guards.mjs";
+import { useSampleData } from "./_sample-data.mjs";
 import { dwell, settled, slowScroll } from "./_pacing.mjs";
 
 const run = promisify(execFile);
@@ -108,9 +110,12 @@ const DIRECT_IMAGES = process.argv.includes("--direct-images");
 const BYPASS_HEADERS = BYPASS
   ? { "x-vercel-protection-bypass": BYPASS, "x-vercel-set-bypass-cookie": "true" }
   : {};
-const OWNER_EMAIL = "demo-owner@example.com";
 const OWNER_PASSWORD = process.env.DEMO_OWNER_PASSWORD || "";
 const STILLS_ONLY = process.argv.includes("--stills-only");
+// Only the clips, all of them or the ones named: --clips clip-page,clip-trust
+const CLIPS_ARG = process.argv.indexOf("--clips");
+const CLIPS_ONLY = CLIPS_ARG > 0;
+const CLIP_NAMES = (CLIPS_ONLY && process.argv[CLIPS_ARG + 1] ? process.argv[CLIPS_ARG + 1] : "").split(",").filter(Boolean);
 
 const OUT = path.resolve(import.meta.dirname, "../../public/images/join");
 const TMP = path.resolve(import.meta.dirname, "../../.join-capture-tmp");
@@ -208,7 +213,9 @@ const isLocal = targetHost === "127.0.0.1" || targetHost === "localhost";
 // demo owner and photographs a dashboard; against production it would be
 // photographing a real business's private numbers. Encoded here rather than
 // left to whoever sets the variable.
-if (/(^|\.)mehamakor\.co\.il$/.test(targetHost)) {
+// Staging lives under the same domain now (staging.mehamakor.online redirects
+// there), so that one name is let through and every other one stays refused.
+if (/(^|\.)mehamakor\.co\.il$/.test(targetHost) && targetHost !== "staging.mehamakor.co.il") {
   console.error(`REFUSING to run against production (${targetHost}).`);
   process.exit(2);
 }
@@ -481,15 +488,20 @@ const CLIPS = [
     route: "/map",
     steps: async (page) => {
       await dwell(page, 1000);
-      const box = page.locator('[data-testid="city-search"] input').first();
-      if (await box.count()) {
-        await box.fill("זכרון");
-        await page.getByRole("option").first().waitFor({ timeout: 10_000 });
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("Enter");
-        await settled(page);
-        await dwell(page, 2500);
-      }
+      // MEH-4407: the city is chosen in the window behind the header's «בחרו עיר».
+      // No `if`: a step that finds nothing must fail, not record a still map.
+      await page.getByTestId("header-discovery-location").click();
+      const sheet = page.getByRole("dialog");
+      await sheet.locator("input").first().waitFor({ timeout: 10_000 });
+      await dwell(page, 900);
+      await sheet.locator("input").first().pressSequentially("זכרון", { delay: 90 });
+      const option = page.getByRole("option").first();
+      await option.waitFor({ timeout: 10_000 });
+      await dwell(page, 700);
+      await option.click();
+      await sheet.waitFor({ state: "hidden", timeout: 10_000 });
+      await mapDrawn(page);
+      await dwell(page, 2500);
       await dwell(page, 1000);
     },
   },
@@ -595,6 +607,19 @@ function contextOptions(extra = {}) {
     reducedMotion: "reduce",
     ...extra,
   };
+}
+
+/** A map counts as loaded only once its background is: every tile on screen
+ *  drawn. On a page with no map it returns at once (MEH-4407: a clip opened on
+ *  pins over an empty ground). */
+async function mapDrawn(page) {
+  if (!(await page.locator(".leaflet-container").count())) return;
+  await expect(async () => {
+    const seen = await page.locator("img.leaflet-tile").evaluateAll((tiles) =>
+      tiles.map((tile) => tile.classList.contains("leaflet-tile-loaded") && Number(getComputedStyle(tile).opacity) === 1));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);
+  }).toPass({ intervals: [300], timeout: 20_000 });
 }
 
 /** Hide the chat launcher + anything that must not appear in a marketing shot. */
@@ -755,51 +780,7 @@ async function login(page) {
         "MEH-1241 mechanism.)",
     );
   }
-  await page.goto(`${BASE}/he/login`, { waitUntil: "domcontentloaded" });
-  // Fill, then VERIFY the value stuck. Measured on staging: filling at
-  // `domcontentloaded` races React's hydration, which re-renders the form and
-  // blanks the EMAIL field while leaving the password — the click then submits
-  // a half-empty form and this threw a bare `waitForURL` timeout 20s later.
-  // Gate on the field's own value, not on a duration.
-  const EMAIL_SEL = 'input[type="email"], #email';
-  const PW_SEL = 'input[type="password"], #password';
-  const emailField = page.locator(EMAIL_SEL);
-  const pwField = page.locator(PW_SEL);
-  const fillBoth = async () => {
-    await emailField.fill(OWNER_EMAIL);
-    await pwField.fill(OWNER_PASSWORD);
-    // BOTH fields, not just the email. Hydration happened to blank the email
-    // in the run that was measured, but nothing guarantees it is always that
-    // one — checking a single field would let the other slip through with
-    // `stuck` still true (reviewer on #4145).
-    return (
-      (await emailField.inputValue()) === OWNER_EMAIL &&
-      (await pwField.inputValue()) === OWNER_PASSWORD
-    );
-  };
-  // Refill until both values hold (the old loop: 6 tries, 500 ms apart).
-  let stuck = await expect(async () => {
-    expect(await fillBoth(), "both login fields keep their value").toBe(true);
-  })
-    .toPass({ intervals: [500], timeout: 3_000 })
-    .then(() => true, () => false);
-  // A late re-render can blank the field AFTER the loop passed, so re-read
-  // both immediately before clicking and refill once if either slipped.
-  // A late re-render can blank a field AFTER the loop passed, so re-verify
-  // both immediately before clicking and refill once if either slipped.
-  if (
-    stuck &&
-    ((await emailField.inputValue()) !== OWNER_EMAIL ||
-      (await pwField.inputValue()) !== OWNER_PASSWORD)
-  ) {
-    stuck = await fillBoth();
-  }
-  if (!stuck) {
-    throw new Error("the login form kept discarding its field values — hydration never settled");
-  }
-  await page.getByRole("button", { name: /התחבר|כניסה/ }).first().click();
-  // Gate on the thing that proves login, not on a timeout.
-  await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 20_000 });
+  await signInDemoOwner(page, BASE, OWNER_PASSWORD);
 }
 
 // ───────────────────────────── pre-flight control ─────────────────────────────
@@ -1126,7 +1107,7 @@ async function captureStills(browser) {
 
 async function captureClips(browser) {
   const results = [];
-  for (const clip of CLIPS) {
+  for (const clip of CLIPS.filter((c) => !CLIP_NAMES.length || CLIP_NAMES.includes(c.name))) {
     const dir = path.join(TMP, clip.name);
     await mkdir(dir, { recursive: true });
     const entry = { file: `${clip.name}.mp4`, route: clip.route, kind: "clip" };
@@ -1152,6 +1133,8 @@ async function captureClips(browser) {
     const context = await browser.newContext(
       contextOptions({ recordVideo: { dir, size: VIEWPORT }, ...(storageState ? { storageState } : {}) }),
     );
+    // MEH-4407: the same date and numbers as the pictures (site-pictures.mjs).
+    await useSampleData(context, { moving: true });
     const page = await context.newPage();
     try {
       await installOverlayStyles(page);
@@ -1166,6 +1149,7 @@ async function captureClips(browser) {
       await expect(async () => {
         await assertNotLoading(main, `${clip.name} opened on a loading state`);
       }).toPass({ intervals: [300], timeout: 20_000 });
+      await mapDrawn(page);
       // The loaded frame painted, plus a beat of it on screen, before the
       // point the mp4 is trimmed to.
       await settled(page);
@@ -1305,6 +1289,13 @@ async function main() {
 
   try {
     await preflight(browser);
+
+    // The manifest records a whole run, so a run of clips alone leaves it.
+    if (CLIPS_ONLY) {
+      const taken = await captureClips(browser);
+      if (!taken.length || taken.some((c) => c.status !== "ok")) process.exitCode = 1;
+      return;
+    }
 
     console.log("\n[stills]");
     const stills = await captureStills(browser);

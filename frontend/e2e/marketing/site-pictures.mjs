@@ -33,8 +33,9 @@ import os from "node:os";
 import path from "node:path";
 import { scopeBypassToOrigin } from "../_bypass-scope.mjs";
 import { waitForLoadedState } from "../_screen-checks.mjs";
+import { signInDemoOwner } from "./_demo-login.mjs";
 import { assertNotFlat, assertNotLoading, testMarkLine } from "./_frame-guards.mjs";
-import { customerMenu, NOW, PATCHES } from "./_sample-data.mjs";
+import { customerMenu, useSampleData } from "./_sample-data.mjs";
 import { SITE_PICTURES } from "./_site-pictures-list.mjs";
 
 const BASE = (process.env.QA_BASE_URL || "https://staging.mehamakor.co.il").replace(/\/$/, "");
@@ -70,37 +71,23 @@ async function newContext(browser) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce", baseURL: BASE });
   if (BYPASS) await scopeBypassToOrigin(context, BASE, { "x-vercel-protection-bypass": BYPASS });
   await context.route(/vercel\.live/, (r) => r.abort());
-  await context.clock.setFixedTime(new Date(NOW));
+  await useSampleData(context);
   await context.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  for (const [pattern, change] of PATCHES) {
-    await context.route((url) => pattern.test(url.pathname), async (route) => {
-      if (route.request().method() !== "GET") return route.abort();
-      const response = await route.fetch();
-      if (!response.ok()) return route.fulfill({ response });
-      return route.fulfill({ response, json: change(await response.json()) });
-    });
-  }
   return context;
 }
 
 /**
- * Signs this context in as the demo owner. The access token works only with the
- * cookie the same sign-in sets (auth.py, the fingerprint), so the owner's pages
- * open in this very context.
+ * Signs this context in as the demo owner; the owner's pages open in this very
+ * context (why: _demo-login.mjs). Returns the menu a customer is shown.
  */
 async function signIn(context) {
   const page = await context.newPage();
-  await page.goto("/login", { waitUntil: "domcontentloaded" });
-  const answer = await page.evaluate(async ([email, password]) => {
-    const r = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
-    return { status: r.status, token: r.ok ? (await r.json()).access_token : "" };
-  }, ["demo-owner@example.com", PASSWORD]);
-  if (!answer.token) throw new Error(`the demo owner could not sign in (HTTP ${answer.status})`);
+  const token = await signInDemoOwner(page, BASE, PASSWORD);
   // What a customer reads is the owner's own preview of the same menu: the
   // demo business has ordering off on staging, so its public menu is empty.
-  const menu = await page.evaluate(async (t) => (await fetch("/api/producers/me/order-menu/preview", { headers: { authorization: `Bearer ${t}` } })).json(), answer.token);
+  const menu = await page.evaluate(async (t) => (await fetch("/api/producers/me/order-menu/preview", { headers: { authorization: `Bearer ${t}` } })).json(), token);
   await page.close();
-  await context.addInitScript((t) => localStorage.setItem("token", t), answer.token);
+  await context.addInitScript((t) => localStorage.setItem("token", t), token);
   return customerMenu(menu);
 }
 
@@ -201,7 +188,6 @@ const browser = await chromium.launch({
   args: ["--ssl-version-max=tls1.2"], // testing-specs.md: Vercel resets the sandbox's TLS 1.3
 });
 const results = [];
-const log = (line) => process.env.PICTURES_DEBUG && console.log(line);
 try {
   const owner = await newContext(browser);
   const menu = await signIn(owner);
@@ -227,7 +213,6 @@ try {
       } finally {
         if (shot.customer) await context.close();
       }
-      log(JSON.stringify(results.at(-1)));
     }
   }));
 } finally {

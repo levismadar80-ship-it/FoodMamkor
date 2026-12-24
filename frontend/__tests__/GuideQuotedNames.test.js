@@ -81,6 +81,9 @@ describe("names quoted in the guides", () => {
   });
 });
 
+/** In the helper's instructions, and not a name on the site: examples of what a business writes. */
+const HELPER_EXAMPLES = new Set(["כל שלישי 11:00–18:00"]);
+/** «בחופשה» is shown as «בחופשה · חוזרים ב…», which starts with the word. */
 describe("buttons the AI helper names", () => {
   const shown = shownTexts(he);
   // The prompt is text inside Python, so it is read as text on purpose.
@@ -94,4 +97,12 @@ describe("buttons the AI helper names", () => {
       expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
     });
   }
+
+  it("every «name» in its facts is on the site", () => {
+    // The facts only: the comments and the code around them quote other things.
+    const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).join("\n");
+    const names = [...facts.matchAll(/«([^»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
+    expect(names.length).toBeGreaterThan(10);
+    expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
+  });
 });

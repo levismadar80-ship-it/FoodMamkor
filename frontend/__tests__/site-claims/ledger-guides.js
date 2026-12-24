@@ -14,6 +14,7 @@ import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 import { currentPriceList, PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
 import { sortValuesFor } from "@/lib/producers-sort";
+import SHARED from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -454,6 +455,12 @@ export const GUIDE_CLAIMS = {
   "guides.delivery_days.body.s4": {
     sha: "e4923edb2c0c",
     noClaim: "a section heading; the paragraph under it carries the claims",
+  },
+  "guides.business_story.body.s0.i4": {
+    sha: "88f9aef9e95e",
+    claims: [
+      { says: "the description holds the number of letters the guide names", check: () => he.guides.business_story.body.s0.i4.includes(`${SHARED.business_description_max} תווים`) },
+    ],
   },
   "guides.delivery_days.body.s5": {
     sha: "f27d3ce8ff54",

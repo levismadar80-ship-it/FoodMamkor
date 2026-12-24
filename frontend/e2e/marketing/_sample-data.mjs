@@ -13,6 +13,8 @@
  * History:  MEH-4407 (creation, 24/12/2026, Sapir: «מאשרת תתקן את הכל»).
  */
 
+import { TEST_MARKS } from "./_frame-guards.mjs";
+
 /** Thursday morning. Every picture is taken at this moment. */
 export const NOW = "2026-12-24T09:00:00+02:00";
 
@@ -87,6 +89,8 @@ const both = (last_7d, last_30d, total) => ({ last_7d, last_30d, total });
  * @type {Array<[RegExp, (body: any) => any]>}
  */
 export const PATCHES = [
+  // The map and the lists: staging also holds the rows of our automatic tests.
+  [/\/producers$/, (b) => (Array.isArray(b) ? b.filter((row) => !TEST_MARKS.some((re) => re.test(JSON.stringify(row)))) : b)],
   [/\/producers\/me\/order-settings$/, (b) => ({
     ...b, enabled: true, auto_confirm: false, custom_requests: false, shipping_enabled: false, business_id_number: "512345678", lead_time_hours: 24, time_mode: "slots",
   })],
@@ -110,3 +114,22 @@ export const PATCHES = [
     },
   })],
 ];
+
+/**
+ * The fixed date and the sample numbers, for every page this context opens.
+ * `moving` starts the clock at that moment instead of stopping it: a video
+ * needs it, because Leaflet fades its map tiles in by Date and on a stopped
+ * clock they stay invisible (measured 24/12/2026, an empty map in clip-found).
+ */
+export async function useSampleData(context, { moving = false } = {}) {
+  if (moving) await context.clock.install({ time: new Date(NOW) });
+  else await context.clock.setFixedTime(new Date(NOW));
+  for (const [pattern, change] of PATCHES) {
+    await context.route((url) => pattern.test(url.pathname), async (route) => {
+      if (route.request().method() !== "GET") return route.abort();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      return route.fulfill({ response, json: change(await response.json()) });
+    });
+  }
+}
