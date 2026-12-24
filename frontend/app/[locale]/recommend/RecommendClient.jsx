@@ -106,6 +106,8 @@ export default function RecommendClient() {
   // owner per string is the house rule (ContactClient.jsx:22-24 does the same
   // with two other namespaces).
   const tContact = useTranslations("contact");
+  // The sign-up form's «fill this in» lines, one owner per string.
+  const tMissing = useTranslations("auth.register.producer.validation");
   // MEH-2633 (Sapir 04/11): the notice-at-collection line. It lives in the
   // shared privacy namespace with the other seven, because the RULE is
   // site-wide even though the sentence is per-surface.
@@ -250,7 +252,7 @@ export default function RecommendClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              error={missing.name ? t("error_name_missing") : undefined}
+              error={missing.name ? tMissing("producer_name_required") : undefined}
               {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
@@ -270,7 +272,7 @@ export default function RecommendClient() {
               />
               {missing.city && (
                 <p id="recommend-city-error" role="alert" className="mt-1 text-sm text-error">
-                  {t("error_city_missing")}
+                  {tMissing("city_required")}
                 </p>
               )}
             </div>

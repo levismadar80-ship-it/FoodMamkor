@@ -53,8 +53,8 @@ vi.mock("next-intl", () => {
     "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
       "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
-    "recommend.error_name_missing": "יש למלא שם עסק",
-    "recommend.error_city_missing": "יש למלא יישוב",
+    "auth.register.producer.validation.producer_name_required": "יש למלא שם עסק",
+    "auth.register.producer.validation.city_required": "יש למלא יישוב",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
