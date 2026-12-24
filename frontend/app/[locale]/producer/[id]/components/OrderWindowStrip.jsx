@@ -63,7 +63,7 @@
  *           Still schedule-only — the date list carries no verdict about NOW;
  *           the header's status already reads today's override. Clock-derived
  *           (which dates are still ahead), so it arrives after mount like the
- *           today-chip, and an override-only producer's block appears then.
+ *           countdowns, and an override-only producer's block appears then.
  *           MEH-2803 — the page said its hours twice: this block under «מתי
  *           מקבלים הזמנות», then an unlabelled store-hours card under «הגעה
  *           ומיקום», nearly the same values in two formats. Now ONE «שעות»
@@ -213,17 +213,13 @@ export function OrderWindowScheduleBlock({
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
   // MEH-2264: "which overrides are still ahead" is clock-derived — same
-  // after-mount rule as todayIndex below. The server pass renders no special
+  // after-mount rule as useUpcomingSpecialDates. The server renders no special
   // list, and an override-only producer's block is therefore client-only.
   const upcoming = useUpcomingSpecialDates(specialHours);
-  // MEH-1917: "which day is today" is clock-derived, so it must not run on the
-  // server pass — the same reason ProducerHeader.jsx:118-120 gates its status.
-  // Deliberately NOT a guard around the whole block: the schedule itself stays
-  // SSR-rendered (it is clock-free) and only the highlight arrives after mount,
-  // so the server string is unchanged and there is nothing to mismatch.
-  // MEH-4467: from the mount moment (null on the server), not an effect.
-  const mountMoment = useMountMoment();
-  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
+  // The render moment, not the mount (lib/use-israel-today.js): «היום» is in
+  // the server HTML, so it does not pop in after the page is drawn, and a page
+  // cached before midnight is corrected on hydration with no mismatch.
+  const todayIndex = israelNowParts(useNow()).dayIndex;
 
   const rows = getOrderWindowRanges(orderWindow);
   const openDays = openDaysOf(orderWindow);
@@ -413,16 +409,14 @@ function SetHeader({ label, setKey }) {
 /**
  * Design pass 09/12 — the two weekly sets as one table: a row for every day
  * either set is open, Sunday first; a column per set; «סגור» where a set has
- * no hours that day. Today's row is marked after mount (clock-derived, same
+ * no hours that day. Today's row is marked from the render moment (same
  * rule as OrderWindowScheduleBlock).
  */
 function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel, tableLabel }) {
   const tDays = useTranslations("producer.detail.order_window.days");
   const tWindow = useTranslations("producer.detail.order_window");
-  // Same as the ordinary hours card above: the day is read on the client
-  // after hydration (useMountMoment), so server HTML marks no day.
-  const mountMoment = useMountMoment();
-  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
+  // The render moment, same as the ordinary hours card above.
+  const todayIndex = israelNowParts(useNow()).dayIndex;
   const days = [0, 1, 2, 3, 4, 5, 6].filter(
     (d) => (ordersMap?.[d]?.length ?? 0) > 0 || (visitMap?.[d]?.length ?? 0) > 0,
   );

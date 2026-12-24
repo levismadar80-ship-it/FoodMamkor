@@ -228,7 +228,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount > 0 ? "pb-24" : "pb-6"}`}
+      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? "pb-6" : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -399,6 +399,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           producer={producer}
           count={orderCart.count}
           totalAgorot={orderCart.totalAgorot}
+          minimumAgorot={orderCart.menu?.min_order_agorot}
           onOpen={() => setOrderSheetOpen(true)}
         />
       ) : (

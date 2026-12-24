@@ -72,7 +72,7 @@ def _guard_supplied_slug(raw: str) -> None:
             status_code=422,
             detail={
                 "code": "slug_not_latin",
-                "message": "כתובת העמוד יכולה להכיל רק אותיות באנגלית, ספרות ומקפים, עד 40 תווים",
+                "message": "כתובת החנות יכולה להכיל רק אותיות באנגלית, ספרות ומקפים, עד 40 תווים",
                 "characters": non_latin,
             },
         )

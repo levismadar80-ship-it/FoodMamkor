@@ -4,12 +4,16 @@
  * and the on-site form's submit / 409 / 422 paths.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { registerApiErrorResolver } from "@/lib/errors";
 import RegistrationCta from "@/components/RegistrationCta";
 
+const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // MEH-3112: the signed-in account the sign-up form prefills from (null = guest).
 let mockAuth = null;
@@ -587,4 +591,42 @@ describe("RegistrationCta — not a party", () => {
       "את העסקה עושים ישירות מול מאפיית שקד. מהמקור לא המוכרת ולא צד לעסקה.",
     );
   });
+});
+
+const field = (name) => within(screen.getByTestId("registration-form")).getAllByRole("textbox").find((box) => box.id === `signup-${name}`);
+
+it("MEH-4467: the form and its waitlist button each ask for their own token, inside the form", async () => {
+  api.post.mockReset();
+  humanCheck.mockClear();
+  humanCheck.mockResolvedValue([TOKEN]);
+  api.post.mockRejectedValueOnce({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
+  api.post.mockResolvedValueOnce({ data: { status: "waitlisted" } });
+  cta({ method: "site_form" });
+  fireEvent.click(screen.getByTestId("registration-open"));
+  fireEvent.change(field("name"), { target: { value: "נועה כהן" } });
+  fireEvent.change(field("phone"), { target: { value: "050-1112233" } });
+  fireEvent.change(field("email"), { target: { value: "noa@example.com" } });
+  const form = screen.getByTestId("registration-form");
+  fireEvent.click(screen.getByTestId("registration-submit"));
+  fireEvent.click(await screen.findByTestId("registration-join-waitlist"));
+  await screen.findByTestId("registration-success");
+  expect(api.post.mock.calls.map((c) => c[2])).toEqual([TOKEN, TOKEN]);
+  expect(humanCheck.mock.calls).toEqual([["registration", form], ["registration", form]]);
+});
+
+it("MEH-4467: a refusal is said in the site's own language, not in the server's fallback", async () => {
+  registerApiErrorResolver((code) => (code === "human_check_failed" ? "from the messages file" : null));
+  try {
+    api.post.mockReset();
+    api.post.mockRejectedValueOnce({ response: { status: 403, data: { detail: { code: "human_check_failed", message: "server fallback" } } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(field("name"), { target: { value: "נועה כהן" } });
+    fireEvent.change(field("phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(field("email"), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("from the messages file")).toBeInTheDocument();
+  } finally {
+    registerApiErrorResolver(undefined);
+  }
 });

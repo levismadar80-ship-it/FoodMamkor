@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   Popover
@@ -269,11 +270,8 @@ export default function Popover({
       // anchored popover stays a non-modal disclosure). Same Tab-loop idiom
       // as LoginPromptModal.
       if (!sheetActive || e.key !== "Tab") return;
-      // MEH-3271: a disabled control cannot take focus, so it is not a stop.
-      const focusables = panelRef.current?.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusables?.length) {
+      const focusables = tabStops(panelRef.current);
+      if (!focusables.length) {
         e.preventDefault();
         return;
       }

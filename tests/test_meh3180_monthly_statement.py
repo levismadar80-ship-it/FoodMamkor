@@ -231,7 +231,7 @@ def test_a_yearly_plan_is_charged_once_and_ends_after_a_year():
     assert fees == [49000] + [0] * 13
     jan = [paid(il(2028, 1, 9), 1000), paid(il(2028, 1, 10), 1000)]
     s = monthly_statement(Month(2028, 1), jan, account)
-    assert s.commission_agorot == 2000 + 5000
+    assert s.commission_agorot == 3000 + 5000  # bought under list 2: 3%
 
 
 @pytest.mark.parametrize(
@@ -415,7 +415,7 @@ SCENARIO = {
     "yearly subscriber": (
         plain_account(subscriptions=[Subscription("yearly", _FEB)]),
         [2000] * 6,
-        [10000, 53000, 4000, 4000, 4000, 4000],
+        [10000, 55000, 6000, 6000, 6000, 6000],  # bought under list 2: 3%
     ),
     "subscriber who left": (
         plain_account(

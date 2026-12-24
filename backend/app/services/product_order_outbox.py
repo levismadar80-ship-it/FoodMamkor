@@ -84,6 +84,10 @@ from app.services.product_order_copy import (  # MEH-4467
     CUSTOM_WAITING_SUBJECT,
     DELIVERY_ADDRESS_LINE,
     FEE_LINE,
+    DAY_LINE,
+    FULFILMENT_LINE,
+    HOURS_COORDINATED,
+    HOURS_LINE,
     ITEMS_HEADING,
     ITEM_OPTIONS,
     ITEM_OPTION_QTY,
@@ -97,13 +101,13 @@ from app.services.product_order_copy import (  # MEH-4467
     NEW_ORDER_SUMMARY,
     READY_BODY,
     READY_SUBJECT,
-    READY_TO_PAY,
     RECEIVED_BODY,
     RECEIVED_SUBJECT,
     REVIEW_REQUEST_BODY,
     REVIEW_REQUEST_SUBJECT,
     SELLER_LINE,
     SELLER_LINE_NO_NUMBER,
+    TOTAL_LINE,
     WAITING_SUBJECT,
     item_line_text,
 )
@@ -923,6 +927,39 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     return items + _fee_line(order)
 
 
+def order_facts(order: ProductOrder, place: str | None = None) -> str:
+    """The order as one fact per line: day, hour, pickup or delivery, the
+    pickup address when `place` is given, the items, the sum. A fact the order
+    does not have gets no line. A shipped order has no hour: its day line says
+    it is the day the parcel leaves."""
+    hours = ""
+    if not _shipping(order):
+        value = HOURS_COORDINATED if _coordinating(order) else _hours_text(order)
+        hours = HOURS_LINE.format(hours=value)
+    day = _when_day(order) if _shipping(order) else _day(order.slot_start)
+    # No sum once the business marked the order paid (MEH-3962 lets it from
+    # «אושרה» on): «לתשלום» would ask for money already taken.
+    total = (
+        TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        if order.paid_at is None
+        else ""
+    )
+    return (
+        DAY_LINE.format(day=day)
+        + hours
+        + FULFILMENT_LINE.format(fulfilment=_FULFILMENT[str(order.fulfilment)])
+        + address_line_for(order, place)
+        + items_block(order)
+        + total
+    )
+
+
+def received_body(order: ProductOrder, name: str, link: str) -> str:
+    """The «נשלחה» email, also shown to the owner (product_order_customer_messages).
+    No pickup address: the buyer sees it once the business confirmed."""
+    return RECEIVED_BODY.format(business_name=name, facts=order_facts(order), link=link)
+
+
 def _item_images(order: ProductOrder) -> list[str | None]:
     """Photos in items_block order, preserving a slot for each missing photo."""
     from app.services.product_order_views import _line_image  # import cycle
@@ -957,15 +994,7 @@ def _received_email(
         )
         subject = CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _Message(_mail(address, subject, body, test, "order_received"))
-    body = RECEIVED_BODY.format(
-        business_name=name,
-        fulfilment=_FULFILMENT[str(order.fulfilment)],
-        day=_day(order.slot_start),
-        hours=_hours_text(order),
-        total=shekels_text(_to_pay(order)),
-        items=items_block(order),
-        link=link,
-    )
+    body = received_body(order, name, link)
     subject = RECEIVED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
@@ -989,13 +1018,7 @@ def _ready_email(
     name = wa_param(str(producer.name))
     body = READY_BODY[str(order.fulfilment)].format(
         business_name=name,
-        day=_day(order.slot_start),
-        hours=_hours_text(order),
-        to_pay=""
-        if order.paid_at is not None
-        else READY_TO_PAY.format(total=shekels_text(_to_pay(order))),
-        address=address_line_for(order, pickup_place(db, order)),
-        items=items_block(order),
+        facts=order_facts(order, pickup_place(db, order)),
         link=link,
     )
     subject = READY_SUBJECT.format(business_name=name)
@@ -1072,12 +1095,7 @@ def _confirmed_email(
     )
     body = CONFIRMED_BODY.format(
         business_name=name,
-        fulfilment=_FULFILMENT[str(order.fulfilment)],
-        day=_day(order.slot_start),
-        hours=_hours_text(order),
-        total=shekels_text(_to_pay(order)),
-        address=address_line_for(order, pickup_place(db, order)),
-        items=items_block(order),
+        facts=order_facts(order, pickup_place(db, order)),
         link=link,
         seller=seller,
     )

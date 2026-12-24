@@ -21,6 +21,7 @@ from sqlalchemy import Index, Integer, String, Text, UniqueConstraint, func, tex
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.models.utc_datetime import CreatedAt, UpdatedAt
 
 CONNECTION_KINDS = ("sheet", "csv", "mypips", "shopify", "woocommerce")
 CONNECTION_STATUSES = ("active", "paused", "error", "revoked")
@@ -101,7 +102,7 @@ class CatalogConnection(Base):
     )
 
 
-class CatalogSyncRun(Base):
+class CatalogSyncRun(CreatedAt, UpdatedAt, Base):
     """One read of one connection. `outcome` is NULL while the run is going.
 
     Rows older than 90 days are purged (the ingest card adds the purge).

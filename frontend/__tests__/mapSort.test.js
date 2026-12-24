@@ -63,11 +63,28 @@ describe("sortProducers — rating", () => {
 });
 
 describe("sortProducers — newest", () => {
-  it("preserves feed order (backend default IS created_at DESC — producer_listing.py:127)", () => {
-    expect(sortProducers(FEED, "newest", userLoc)).toBe(FEED);
+  it("orders by days_since_created ASC; a tie keeps feed order, a missing age goes last", () => {
+    const rows = [
+      { id: "none1" },
+      { id: "old", days_since_created: 40 },
+      { id: "new", days_since_created: 0 },
+      { id: "none2", days_since_created: null },
+      { id: "mid1", days_since_created: 7 },
+      { id: "mid2", days_since_created: 7 },
+    ];
+    expect(sortProducers(rows, "newest", userLoc).map((p) => p.id)).toEqual([
+      "new", "mid1", "mid2", "old", "none1", "none2",
+    ]);
+    expect(rows[0].id).toBe("none1");
+  });
+});
+
+describe("sortProducers — daily", () => {
+  it("keeps the feed's own order (the backend answers in the day's order)", () => {
+    expect(sortProducers(FEED, "daily", userLoc)).toBe(FEED);
   });
 
-  it("treats an unknown sort key as newest/feed order", () => {
+  it("treats an unknown sort key as the feed order", () => {
     expect(sortProducers(FEED, "bogus", userLoc)).toBe(FEED);
   });
 });

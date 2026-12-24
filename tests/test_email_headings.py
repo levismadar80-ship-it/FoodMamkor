@@ -72,7 +72,7 @@ CASES = {
         _from_sender(
             lambda: auth_emails.send_owner_invite_email(TO, "דנה", BUSINESS, LINK)
         ),
-        f"הדף של {BUSINESS_HTML} במהמקור מוכן, נשאר רק לאשר",
+        f"החנות של {BUSINESS_HTML} במהמקור מוכנה, נשאר רק לאשר",
         "היי דנה,",
     ),
     "staff_invite": (
@@ -84,7 +84,7 @@ CASES = {
         _from_sender(
             lambda: owner_detach.send_owner_detached_email(TO, "דנה", BUSINESS)
         ),
-        f"החשבון כבר לא מחובר לדף של {BUSINESS_HTML} במהמקור",
+        f"החשבון כבר לא מחובר לחנות של {BUSINESS_HTML} במהמקור",
         "היי דנה,",
     ),
     "approved": (

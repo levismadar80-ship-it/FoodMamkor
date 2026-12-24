@@ -42,6 +42,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { useNow } from "@/lib/use-israel-today";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -133,13 +134,13 @@ function GroupBuyCard({ gb }) {
         <p className="text-sm text-fg-muted">
           {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
-        <h2 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2">
+        <h2 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2" lang={hebrewLang(title)}>
           {title}
         </h2>
         {/* MEH-2472: what is being bought. */}
         {/* MEH-4451: hidden when it only repeats the title. */}
         {distinctFrom(gb.product_name, title) && (
-          <p className="text-sm text-text" data-testid="group-buy-product-name">
+          <p className="text-sm text-text" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>
             {gb.product_name}
           </p>
         )}

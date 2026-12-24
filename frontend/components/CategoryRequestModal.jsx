@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -37,19 +38,20 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (missing.stop()) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/category-requests", {
         requested_name: name.trim(),
         examples: examples.trim() || null,
         producer_id: producerId || null,
-      });
+      }, ...(await humanCheck("category_request", host)));
       showToast.success(t("toasts.success"), { duration: 4000 });
       setName("");
       setExamples("");
       onClose();
-    } catch {
-      showToast.error(t("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }

@@ -34,11 +34,15 @@ HE = ROOT / "frontend" / "messages" / "he.json"
 _FILE = "test_meh3413_terms11_enforcement.py"
 _SUMMARY = "test_meh3181_billing_summary.py"
 _LEDGER = "test_meh3179_billing_ledger.py"
+_NOTICE = "test_meh3180_billing_notice.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
-        ("blocker", "terms11-notice-sent-record"),
+        (
+            "test",
+            f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
+        ),
         ("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page"),
     ],
     "scope": [
@@ -63,11 +67,15 @@ TERMS11 = {
         ("test", f"{_SUMMARY}::test_free_sign_ups_never_reach_the_threshold"),
         ("test", f"{_SUMMARY}::test_the_month_edge_is_on_the_israel_clock"),
     ],
-    # MEH-4467: «nochoice» now opens by defining a track and the notice
-    # period, and how written notice is given; nothing sends or records it.
+    # MEH-4467: «nochoice» opens by defining a track and the notice period,
+    # and how written notice is given (services/billing_notice.py).
     "nochoice": [
-        ("blocker", "terms11-notice-sent-record"),
-        ("blocker", "terms11-notice-expiry-to-page-only"),
+        (
+            "test",
+            f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
+        ),
+        ("test", f"{_NOTICE}::test_an_email_that_did_not_leave_is_not_a_notice"),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_leaves_the_page_only"),
         (
             "test",
             "test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking",

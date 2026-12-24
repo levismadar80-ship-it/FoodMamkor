@@ -17,6 +17,7 @@ import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import OwnerCard from "./OwnerCard";
 
 const CLAMP_LINES = 3;
@@ -49,7 +50,7 @@ export default function AboutSection({ producer }) {
         <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
       </div>
       <div id={bodyId}>
-        <p data-testid="about-text" className={`text-text/85 leading-relaxed whitespace-pre-line ${closed ? clamp : ""}`}>
+        <p data-testid="about-text" className={`text-text/85 leading-relaxed whitespace-pre-line ${closed ? clamp : ""}`} lang={hebrewLang(text)}>
           {text}
         </p>
         <OwnerCard producer={producer} nested bioHidden={closed && longBio} />

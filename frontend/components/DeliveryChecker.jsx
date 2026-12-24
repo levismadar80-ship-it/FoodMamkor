@@ -8,6 +8,7 @@ import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { INERT_PRESENT } from "@/lib/inert-attr";
+import { daysText } from "@/lib/delivery-days";
 import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
@@ -22,7 +23,7 @@ import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-c
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
-import { useCityLabel } from "@/lib/place-names-context";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryChecker
@@ -109,14 +110,11 @@ export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] 
   };
 }
 
-// MEH-3484: every day of the city, «שני וחמישי». The values are the Hebrew
-// day names the API stores, so the list is joined in Hebrew on every locale.
-const DAY_LIST = new Intl.ListFormat("he", { style: "long", type: "conjunction" });
-
+// MEH-3484: every day of the city as stored, «שני וחמישי»; the verdict line
+// names `days` in the page's language.
 function dayLine(area) {
-  const days = (area.delivery_days || []).filter(Boolean);
-  if (days.length > 1) return DAY_LIST.format(days);
-  return days[0] || area.delivery_day || null;
+  const days = daysOfRow(area);
+  return days.length ? daysText(days, "he") : null;
 }
 
 // status → i18n key, so the verdict line stays a flat lookup rather than a
@@ -138,6 +136,7 @@ export default function DeliveryChecker({
 }) {
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
+  const locale = useNamesLocale();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -217,7 +216,7 @@ export default function DeliveryChecker({
   // as it does in the list row below (DeliveryBlock.jsx:41) — otherwise the
   // checker would claim "מינימום 0₪" for a row that renders nothing.
   const price = result?.minOrder ? formatPrice(result.minOrder) : null;
-  const day = result?.status === "yes" ? result.day : null;
+  const day = result?.status === "yes" ? daysText(result.days, locale) || null : null;
 
   return (
     // MEH-2592 C: a soft green band instead of a bordered card, a round field

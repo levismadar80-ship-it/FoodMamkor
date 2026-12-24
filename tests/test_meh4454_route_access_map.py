@@ -141,7 +141,7 @@ def read_reasons() -> dict[str, str]:
 
 
 # Open writes that still wait for the robot check. Only goes down.
-SOON_CEILING = 18
+SOON_CEILING = 0
 
 
 def read_bot_answers() -> dict[str, str]:
@@ -183,8 +183,11 @@ def routes_calling_require_human() -> set[str]:
         tree = ast.parse(textwrap.dedent(inspect.getsource(handler)))
         if any(
             isinstance(n, ast.Call)
-            and isinstance(n.func, ast.Name)
-            and n.func.id == "require_human"
+            # called here, or handed to a thread: asyncio.to_thread(require_human, …)
+            and any(
+                isinstance(part, ast.Name) and part.id == "require_human"
+                for part in [n.func, *n.args]
+            )
             for n in ast.walk(tree)
         ):
             out.add(f"{key[0]} {key[1]}")

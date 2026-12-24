@@ -2,6 +2,7 @@
 "use client";
 
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { MagnifyingGlass, Faders } from "@phosphor-icons/react";
 import { useNoteChosenWay } from "@/lib/chosen-way";
@@ -46,7 +47,7 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
+import { optionalChunk } from "@/lib/optional-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
@@ -57,6 +58,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
+import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
@@ -90,6 +92,9 @@ import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
+
+// MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
+const PersonalMatchSheet = dynamic(optionalChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -290,7 +295,7 @@ export default function ProducersClient({
   const listFailed = !listLoading && (hasActiveChips ? filterFailed : sortedPage.status === "failed");
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
-    : [...baseItems, ...appendItems];
+    : joinPages(baseItems, appendItems);
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
   // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
   // server's whole-catalogue total, so the chip never appears after load.
@@ -315,6 +320,7 @@ export default function ProducersClient({
   }), []);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
+  const rereadingPages = useRef(false); // lib/next-list-page.js
   const orderChanges = useRef(0); // which order a request in flight was sent for
   useListReturn({ key: "producers",
     enabled: !listFailed && (!loading || displayItems.length > 0),
@@ -496,17 +502,25 @@ export default function ProducersClient({
         if (!isCurrent()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         // MEH-3810: by id, so a page that lands twice (an observer from before a
-        // Back restore) is not drawn twice.
-        setAppendItems((prev) => [...prev, ...items.filter((it) => !prev.some((p) => p.id === it.id))]);
+        // Back restore, or a day's order that changed under the list) is not drawn twice.
+        const shownIds = new Set([...baseItems, ...appendItems].map((p) => p.id));
+        const fresh = items.filter((it) => !shownIds.has(it.id));
+        setAppendItems((prev) => [...prev, ...fresh.filter((it) => !prev.some((p) => p.id === it.id))]);
         // MEH-159: sync total from fresh header on every page load.
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
-        if (items.length < PAGE_SIZE) setHasMore(false);
-        else setNextPage((p) => p + 1);
+        const next = nextListPage({
+          page: nextPage, got: items.length, pageSize: PAGE_SIZE, shown: shownIds.size + fresh.length,
+          // A list opened at ?page=2 is short of page 1 on purpose.
+          total: initialPage === 1 ? freshTotal || 0 : 0, rereading: rereadingPages.current,
+        });
+        rereadingPages.current = Boolean(next?.rereading);
+        if (next) setNextPage(next.page);
+        else setHasMore(false);
       })
       .catch(() => { if (isCurrent()) setMoreFailed(true); }) // there are more; asking again is the visitor's tap
       .finally(() => setLoadingMore(false));
-  }, [loadingMore, hasMore, nextPage]);
+  }, [loadingMore, hasMore, nextPage, baseItems, appendItems, initialPage]);
 
   // Paging before the new order's first page lands would skip businesses.
   const awaitingFirstPage = sortedPage.status === "waiting";
@@ -572,6 +586,7 @@ export default function ProducersClient({
     if (changed) {
       restoredOnReturn.current = false; // the restored pages went with the old order
       orderChanges.current += 1;
+      rereadingPages.current = false;
     }
     const keepPages = restoredOnReturn.current;
     if (changed) refetchActiveFilters();
@@ -1098,7 +1113,7 @@ export default function ProducersClient({
         <label htmlFor="producers-search-input" className="sr-only">
           {t("search_input.label")}
         </label>
-        <div className="flex-1 min-w-0 flex items-center gap-2 border border-border rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
+        <div className="flex-1 min-w-0 flex items-center gap-2 border border-control rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
           <MagnifyingGlass size={18} weight="regular" aria-hidden="true" className="text-fg-muted" />
           <input
             id="producers-search-input"
@@ -1220,8 +1235,9 @@ export default function ProducersClient({
       {/* On phones the search and category rows pin directly below Header;
           the count line and the cards scroll under them. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
-      <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-top-bar="below-lg" data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
+        data-top-bar="below-lg"
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >

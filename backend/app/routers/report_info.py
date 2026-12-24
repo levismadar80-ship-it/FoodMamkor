@@ -30,6 +30,7 @@ from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.schemas import ProducerInfoReportCreate, ReviewReportCreate
 from app.services import review_reports
 from app.services.email import send_email
+from app.services.human_check import require_human  # MEH-4467
 from app.services.email_layout import frame
 
 router = APIRouter(tags=["reports"])
@@ -60,6 +61,7 @@ def report_producer_info(
     db: Session = Depends(get_db),
 ) -> Response:
     """Email the admin about wrong info on a producer page. Returns 204."""
+    require_human(request, "report")
     producer = _resolve_producer(db, data.producer_slug)
     if not producer:
         raise business_not_found()
@@ -129,6 +131,7 @@ def report_review(
     404 «ביקורת לא נמצאה» when the review is not a visible review of this
     business (wrong business, hidden, deleted). A repeat of the same report
     from the same IP within 24 h answers 204 and sends nothing."""
+    require_human(request, "report")
     producer = _resolve_producer(db, data.producer_slug)
     if not producer:
         raise business_not_found()

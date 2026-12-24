@@ -269,7 +269,7 @@ test.describe("locations editor — dragging the pin", () => {
     const pin = map.locator(".leaflet-marker-icon");
     await expect(form(page).getByText("אפשר לגרור את הסיכה כדי לדייק את המיקום")).toBeVisible();
     await expect(pin).toBeVisible();
-    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן את הנקודה על המפה");
+    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן על המפה מיקום מדויק");
     // One line says the address was not found, not the search field's as well.
     await expect(form(page).getByTestId("address-search-no-results-hint")).toHaveCount(0);
     await map.scrollIntoViewIfNeeded();

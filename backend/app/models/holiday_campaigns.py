@@ -23,7 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -31,7 +31,7 @@ from app.utils.clock import utc_now
 HOLIDAY_CAMPAIGN_STATUSES = ("draft", "approved", "sending", "sent", "cancelled")
 
 
-class HolidayCampaign(Base):
+class HolidayCampaign(UpdatedAt, Base):
     """`send_at` is naive UTC. `subject` is stored without the «פרסומת:»
     prefix; the sender adds it, so no campaign can go out without it."""
 

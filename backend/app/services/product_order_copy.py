@@ -19,6 +19,15 @@ from app.market import MARKET  # MEH-4443
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
 FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
+# Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so
+# the email frame draws them as a details card (email_layout.text_to_html),
+# like the business's new-order email. The labels are that email's.
+DAY_LINE = "תאריך: {day}\n"
+HOURS_LINE = "שעה: {hours}\n"
+FULFILMENT_LINE = "אופן קבלה: {fulfilment}\n"
+TOTAL_LINE = "לתשלום: {total} " + MARKET.currency_symbol + "\n"
+# After the «שעה:» label, while a day order's hour is still open.
+HOURS_COORDINATED = "בתיאום"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
@@ -52,10 +61,7 @@ REVIEW_REQUEST_BODY = (
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {hours}, "
-    "לתשלום {total} "
-    + MARKET.currency_symbol
-    + ".\n{address}{items}פרטי ההזמנה: {link}\n\n{seller}"
+    "{business_name} אישרו את ההזמנה.\n{facts}פרטי ההזמנה: {link}\n\n{seller}"
 )
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
@@ -67,10 +73,7 @@ RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
     # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
-    "ביקשתם {fulfilment} ב{day}, {hours}. סכום לתשלום: {total} "
-    + MARKET.currency_symbol
-    + ". "
-    "התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n{items}פרטי ההזמנה: {link}"
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nפרטי ההזמנה: {link}"
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
 # wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:
@@ -137,18 +140,13 @@ CLOSED_EMAIL = {
 READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
 READY_BODY = {
     "pickup": (
-        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
-        "מחכים לכם ב{day}, {hours}.{to_pay}\n"
-        "{address}{items}פרטי ההזמנה: {link}"
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. מחכים לכם.\n"
+        "{facts}פרטי ההזמנה: {link}"
     ),
     "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {hours}."
-        "{to_pay}\n{address}{items}פרטי ההזמנה: {link}"
+        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
     ),
 }
-# Left out once the business marked the order paid (MEH-3962 lets it from
-# «אושרה» on): «לתשלום» would ask for money already taken.
-READY_TO_PAY = " לתשלום {total} " + MARKET.currency_symbol + "."
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "פרטים: {link}"
 

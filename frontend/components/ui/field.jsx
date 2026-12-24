@@ -37,7 +37,7 @@ const FIELD_SIZES = {
  */
 export function fieldClasses({ size = "sm", invalid = false, block = true, tone = "default" } = {}) {
   const tinted = tone === "tinted";
-  const restBorder = tinted ? "border-primary/30" : "border-border";
+  const restBorder = tinted ? "border-primary/70" : "border-control";
   return [
     block ? "w-full" : "",
     // Same fill, placeholder, transition and focus border as the md Input.

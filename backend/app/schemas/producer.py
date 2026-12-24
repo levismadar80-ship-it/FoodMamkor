@@ -981,17 +981,16 @@ class ProducerUpdate(SeenMixin):
             raise ValueError("שנת ההקמה לא תקינה")
         return v
 
-    # MEH-1577: the ONLY guard on these two columns. Migration c7e2a4b91f38
-    # deliberately ships no DB CHECK (app-layer enforcement, so a bad payload is
-    # a clean 422 rather than a 500 from a constraint violation) — which means
-    # if this validator is weakened, nothing downstream catches it. Both the
+    # MEH-1577: a bad payload is a clean 422 here. Since MEH-4467 the table also
+    # refuses a negative amount (ck_producers_amounts), as a 500; the ceiling is
+    # held only here. Both the
     # owner PUT (producer_me.py) and the admin PUT (admin.py) build
     # ProducerUpdate, so both paths are covered here.
     #
     # The ceiling is not decoration. The columns are Postgres INTEGER (max
     # 2147483647); without an upper bound a larger value passes validation and
-    # raises NumericValueOutOfRange at flush — a 500, which is exactly what the
-    # no-DB-CHECK design exists to avoid. MAX_DELIVERY_MONEY sits far below the
+    # raises NumericValueOutOfRange at flush — a 500 instead of a 422.
+    # MAX_DELIVERY_MONEY sits far below the
     # INTEGER ceiling on purpose: any real delivery fee or free-delivery
     # threshold is orders of magnitude under ₪1,000,000, so the bound doubles as
     # a typo catch and is a product-level cap, not a storage-level one.
