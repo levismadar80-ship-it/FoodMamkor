@@ -38,7 +38,7 @@ from app import pricing
 from app.config import settings
 from app.market import MARKET
 from app.models.billing import BusinessBilling
-from app.models.billing_accounts import TRACKS, BillingNotice
+from app.models.billing_accounts import BillingNotice
 from app.models.models import Producer, User
 from app.models.utc_datetime import as_utc
 from app.pricing import PriceList
@@ -144,25 +144,28 @@ def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
             f"מנוי שנתי: {_price_text(pl.subscription_yearly_agorot)} לשנה, גם אם אין הזמנות, "
             f"ועמלה של {reduced}"
         )
-    if track == "page_only":
-        # Product orders stay open on this track and keep their commission
-        # (docs/PRICING.md, Sapir 15/12), so «free» is said of the page alone.
-        return (
-            "רק החנות: החנות עצמה בחינם, ואפשר להמשיך לקבל הזמנות מוצרים. "
-            "אי אפשר לפתוח הרשמות בתשלום או קבוצות רכישה חדשות"
-            f"{', או לפרסם סל הפתעה חדש' if _bags_on() else ''}. "
-            "הרשמות וקבוצות שכבר פתוחות ממשיכות כרגיל, ועליהן ועל הזמנות מוצרים "
-            "יש עמלה: "
-            f"{_commission_words(pl, reduced=joiner)}"
-        )
     if joiner:
         return (
             f"מנוי עמלה מופחתת במתנה: {reduced}, בלי דמי מנוי, "
             f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תשלמו עמלה. "
             "חודש בלי עמלה לא נספר. "
-            "לפני שהעמלה המופחתת נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
+            "לפני שההנחה נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
-    return f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}"
+    return (
+        f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}, ובלי דמי מנוי. "
+        "בחודש בלי הזמנות לא משלמים"
+    )
+
+
+def _counted_words() -> str:
+    """What the commission is on. An owner read «free» next to a commission
+    and could not tell what an «order» is (Sapir, 24/12/2026)."""
+    bags = ", סלי הפתעה" if _bags_on() else ""
+    return (
+        "החנות שלכם נשארת בחינם. העמלה היא רק על מה שלקוחות מזמינים מכם "
+        f"בתשלום דרך מהמקור: מוצרים, קבוצות רכישה{bags} "
+        "והרשמות בתשלום לאירוע, לסדנה או לחוויה."
+    )
 
 
 def _threshold_words(pl: PriceList) -> str:
@@ -175,9 +178,9 @@ def _threshold_words(pl: PriceList) -> str:
 
 def _no_choice_words(ends_on: date, pl: PriceList) -> str:
     return (
-        f"אם לא תבחרו עד {_notice_day(ends_on)}, תעברו למסלול «רק החנות», "
-        f"עם עמלה של {_percent(pl.paid_booking_percent)} על הזמנות בתשלום, "
-        "ולא תוכלו לפתוח הרשמות בתשלום או קבוצות רכישה חדשות."
+        f"אם לא תבחרו עד {_notice_day(ends_on)}, תמשיכו בלי מנוי, "
+        f"עם עמלה של {_percent(pl.paid_booking_percent)} על הזמנות בתשלום. "
+        "כל הכלים יישארו פתוחים."
     )
 
 
@@ -191,31 +194,32 @@ def build_notice_email(
         f"שלום {business},\n\n"
         f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שמגיעות "
         f"דרך מהמקור. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
+        f"{_counted_words()}\n\n"
     )
     limits = (
         f"{_threshold_words(pl)} "
         "פניות בוואטסאפ, בטלפון ובמייל והרשמות בחינם אינן נספרות. "
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
     )
-    kept = "הזמנות שכבר נרשמו מתקיימות כרגיל.\n\n"
     if joiner:
         body = (
             f"{opening}"
-            "הצטרפתם בתקופת ההשקה, ולכן העמלה שלכם מופחתת:\n"
+            "הצטרפתם בתקופת ההשקה, ולכן קיבלתם:\n"
             f"{track_words('commission', pl, joiner=True)}.\n\n"
             f"{limits}"
-            f"אין צורך לבחור או לעשות דבר. {kept}"
-            "אפשר גם להישאר רק עם החנות: באותה עמלה מופחתת, ובלי לפתוח "
-            "הרשמות בתשלום וקבוצות רכישה חדשות. "
-            f"בוחרים בזה עד {_notice_day(ends_on)}: {_choose_link()}"
+            "אין צורך לעשות דבר.\n\n"
+            f"לפרטים: {_choose_link()}"
         )
     else:
-        tracks = "\n".join(f"- {track_words(t, pl, joiner=False)}" for t in TRACKS)
+        tracks = "\n".join(
+            f"- {track_words(t, pl, joiner=False)}"
+            for t in billing_track.OFFERED_TRACKS
+        )
         body = (
             f"{opening}"
-            f"עד {_notice_day(ends_on)} צריך לבחור איך להמשיך:\n{tracks}\n\n"
+            f"עד {_notice_day(ends_on)} אפשר לבחור איך להמשיך:\n{tracks}\n\n"
             f"{limits}"
-            f"{_no_choice_words(ends_on, pl)} {kept}"
+            f"{_no_choice_words(ends_on, pl)}\n\n"
             f"לבחירה: {_choose_link()}"
         )
     return subject, f"{body}\n\nצוות מהמקור"
@@ -232,11 +236,15 @@ def build_reminder_email(
     elif joiner:
         subject = f"מהמקור: מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה"
         now = (
-            f"זה מה שתשלמו: {track_words('commission', pl, joiner=True)}.\n"
-            "אין צורך לבחור או לעשות דבר."
+            f"הצטרפתם בתקופת ההשקה, ולכן קיבלתם:\n{track_words('commission', pl, joiner=True)}.\n"
+            "אין צורך לעשות דבר."
         )
+        change = f"לפרטים: {_choose_link()}"
     else:
-        tracks = "\n".join(f"- {track_words(t, pl, joiner=False)}" for t in TRACKS)
+        tracks = "\n".join(
+            f"- {track_words(t, pl, joiner=False)}"
+            for t in billing_track.OFFERED_TRACKS
+        )
         now = (
             f"עוד לא בחרתם איך להמשיך. אלה האפשרויות:\n{tracks}\n\n"
             f"{_no_choice_words(ends_on, pl)}"
@@ -244,7 +252,7 @@ def build_reminder_email(
     body = (
         f"שלום {business},\n\n"
         f"מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה על הזמנות בתשלום "
-        f"דרך מהמקור.\n{now}\n\n"
+        f"דרך מהמקור. {_counted_words()}\n\n{now}\n\n"
         f"{_threshold_words(pl)}\n\n"
         f"{change}\n\n"
         "צוות מהמקור"

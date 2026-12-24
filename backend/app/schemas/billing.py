@@ -106,7 +106,9 @@ class BillingOverviewOut(BaseModel):
 
 # ---------- MEH-3180 stage 3: the notice and the track ----------
 
-BillingTrackName = Literal["monthly", "yearly", "commission", "page_only"]
+# «page_only» is still allowed by the database and offered by nothing
+# (services/billing_track.py OFFERED_TRACKS).
+BillingTrackName = Literal["monthly", "yearly", "commission"]
 
 
 class BillingPricesOut(BaseModel):

@@ -2700,8 +2700,7 @@
               "enum": [
                 "monthly",
                 "yearly",
-                "commission",
-                "page_only"
+                "commission"
               ],
               "type": "string"
             },
@@ -2732,8 +2731,7 @@
                 "enum": [
                   "monthly",
                   "yearly",
-                  "commission",
-                  "page_only"
+                  "commission"
                 ],
                 "type": "string"
               },
@@ -3140,8 +3138,7 @@
             "enum": [
               "monthly",
               "yearly",
-              "commission",
-              "page_only"
+              "commission"
             ],
             "title": "Track",
             "type": "string"

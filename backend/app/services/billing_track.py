@@ -28,7 +28,6 @@ from sqlalchemy.orm import Session
 from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.billing_accounts import (
-    TRACKS,
     BillingNotice,
     BillingStateChange,
     BillingTrack,
@@ -40,10 +39,12 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # The notices that end in a track.
 TRACK_NOTICES = ("start", "joiner_end")
-# §11 «early»: no subscription is offered to a launch joiner in its first
-# months: it already pays the subscriber's rates and no subscription fee. Page
-# only stays open to it, because §11 «launch» lets every business choose that.
-JOINER_TRACKS = ("commission", "page_only")
+# What a business may choose. The database also allows «page_only»: Sapir
+# dropped it on 24/12/2026, before anyone was on it, because it cost the same
+# as no subscription and allowed less. Nothing writes it.
+OFFERED_TRACKS = ("monthly", "yearly", "commission")
+# The track of a business that chose nothing (§11 «nochoice», «early»).
+DEFAULT_TRACK = "commission"
 
 
 class NoOpenNotice(Exception):
@@ -68,13 +69,15 @@ def is_launch_joiner(producer: Producer) -> bool:
 
 def must_choose(kind: str, producer: Producer) -> bool:
     """A launch joiner's first notice asks for nothing: it goes on at the
-    reduced rate by itself. Every other notice ends in page only without an
-    answer (§11 «nochoice»)."""
+    reduced rate by itself. After every other notice a business that did not
+    answer goes on without a subscription (§11 «nochoice»)."""
     return kind != "start" or not is_launch_joiner(producer)
 
 
 def offered_tracks(kind: str, producer: Producer) -> tuple[str, ...]:
-    return TRACKS if must_choose(kind, producer) else JOINER_TRACKS
+    """Nothing for a launch joiner: it already pays the subscriber's rate and
+    no subscription fee (§11 «early»), so no other track is worth offering."""
+    return OFFERED_TRACKS if must_choose(kind, producer) else ()
 
 
 def first_day(notice: BillingNotice) -> date:
@@ -136,11 +139,6 @@ def chosen_for(db: Session, notice: BillingNotice) -> str | None:
     return str(row.track)
 
 
-def default_track(notice: BillingNotice, producer: Producer) -> str:
-    """The track of a business that chose nothing (§11 «nochoice», «early»)."""
-    return "page_only" if must_choose(str(notice.kind), producer) else "commission"
-
-
 def last_notice(db: Session, producer_id: Any) -> BillingNotice | None:
     """The newest notice that ends in a track, also when its last day passed."""
     return (
@@ -169,7 +167,7 @@ def current_track(db: Session, producer: Producer) -> tuple[str, date] | None:
         and billing_state(db, producer.id) == "notice"
     )
     if waits and notice is not None and chosen_for(db, notice) is None:
-        return default_track(notice, producer), first_day(notice)
+        return DEFAULT_TRACK, first_day(notice)
     return (str(row.track), row.starts_on) if row is not None else None
 
 
@@ -247,13 +245,11 @@ def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> str | 
     chosen = row is not None and row.starts_on == first_day(notice)
     by_default: str | None = None
     if not chosen:
-        by_default = default_track(notice, producer)
-        row = _open_track(db, notice, by_default, chosen_by="notice_ended")
-    assert row is not None
-    state = "page_only" if row.track == "page_only" else "active"
+        by_default = DEFAULT_TRACK
+        _open_track(db, notice, by_default, chosen_by="notice_ended")
     version: Any = notice.price_list_version
     reason = "track_chosen" if chosen else "notice_ended"
-    move_state(db, producer.id, state, reason, version)
+    move_state(db, producer.id, "active", reason, version)
     return by_default
 
 

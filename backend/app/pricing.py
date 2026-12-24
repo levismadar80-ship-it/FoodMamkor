@@ -157,10 +157,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
-    # §11 «launch»: page only may be chosen after the notice too. choose_track
-    # answers NoOpenNotice once the notice ended; changing a running track is
-    # not built.
-    "terms11-page-only-after-notice",
     # §11 «launch»: nobody is charged without the notice. /admin/billing lists
     # only the businesses with bookings this month, so the others have no
     # button for it.

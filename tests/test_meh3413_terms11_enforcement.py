@@ -38,7 +38,6 @@ _NOTICE = "test_meh3180_billing_notice.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
-        ("blocker", "terms11-page-only-after-notice"),
         ("blocker", "terms11-notice-reaches-every-business"),
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
         (
@@ -77,7 +76,7 @@ TERMS11 = {
             f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
         ),
         ("test", f"{_NOTICE}::test_an_email_that_did_not_leave_is_not_a_notice"),
-        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_leaves_the_page_only"),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_goes_on_without_a_subscription"),
         (
             "test",
             "test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking",

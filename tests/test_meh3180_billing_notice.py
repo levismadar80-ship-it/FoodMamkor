@@ -17,7 +17,7 @@ from app.models.billing_accounts import (
     BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
-from app.services import billing_notice, billing_track
+from app.services import billing_notice, billing_track, capabilities
 from conftest import auth_header, make_producer, make_user
 
 # A Tuesday, noon in Israel.
@@ -269,22 +269,33 @@ def test_the_notice_names_the_prices_that_will_be_charged(
     assert account(client, owner)["prices"]["version"] == 2
 
 
-def test_page_only_does_not_promise_orders_free_of_commission():
-    """Product orders stay open on the page-only track and keep their
-    commission (docs/PRICING.md), at the rate the statement would charge."""
+def test_every_email_says_what_the_commission_is_on():
+    """The shop is free and only what customers buy carries a commission: Sapir
+    read «free» next to a commission and could not tell what it was on."""
     pl = pricing.PRICE_LISTS[1]
-    words = billing_notice.track_words("page_only", pl, joiner=False)
-    assert "להמשיך לקבל הזמנות מוצרים" in words
-    assert words.endswith("יש עמלה: 5% על הזמנה בתשלום")
-    assert billing_notice.track_words("page_only", pl, joiner=True).endswith(
-        "יש עמלה: 2% על הזמנה בתשלום"
-    )
     _, reminder = billing_notice.build_reminder_email(
         "א", LAST_DAY, None, pl, joiner=False
     )
-    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in reminder
+    assert "תמשיכו בלי מנוי, עם עמלה של 5% על הזמנות בתשלום" in reminder
+    assert "כל הכלים יישארו פתוחים" in reminder
     assert "- מנוי חודשי: 49 ₪ לחודש" in reminder  # the options, not only the ask
     assert "נמוך מ-1,000 ₪, אין עמלה" in reminder
+    free = "החנות שלכם נשארת בחינם. העמלה היא רק על"
+    assert free in reminder
+    for joiner in (True, False):
+        _, notice = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=joiner)
+        assert free in notice
+
+
+def test_the_dropped_page_only_track_is_offered_to_nobody(
+    client, db, admin, owner, notices_open, later_joiner
+):
+    """It cost the same as going on without a subscription and allowed less
+    (Sapir 24/12/2026). The database still knows the word; no route takes it."""
+    send(client, admin, owner)
+    assert account(client, owner)["offered"] == ["monthly", "yearly", "commission"]
+    assert choose(client, owner, "page_only").status_code == 422
+    assert tracks(db) == []
 
 
 # ---------- a launch joiner: nothing to choose ----------
@@ -296,12 +307,11 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
     assert "3% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
-    assert "אין צורך לבחור או לעשות דבר" in body
-    assert "אפשר גם להישאר רק עם החנות" in body  # §11 «launch»
+    assert "אין צורך לעשות דבר" in body
     assert "5%" not in body
     view = account(client, owner)
     assert view["must_choose"] is False
-    assert view["offered"] == ["commission", "page_only"]
+    assert view["offered"] == []
 
     clock(FIRST_DAY)
     assert billing_notice.end_due_notices(db) == 1
@@ -313,20 +323,21 @@ def test_a_launch_joiner_is_not_sold_a_subscription(
     client, db, admin, owner, notices_open
 ):
     send(client, admin, owner)
-    answer = choose(client, owner, "monthly")
-    assert answer.json()["detail"]["code"] == "billing_track_not_offered"
+    for track in ("monthly", "commission"):
+        answer = choose(client, owner, track)
+        assert answer.json()["detail"]["code"] == "billing_track_not_offered"
     assert tracks(db) == []
 
 
-# ---------- everyone else: no answer means page only ----------
+# ---------- everyone else: no answer means «without a subscription» ----------
 
 
-def test_no_answer_by_the_last_day_leaves_the_page_only(
-    client, db, admin, owner, notices_open, later_joiner, mail, clock
+def test_no_answer_by_the_last_day_goes_on_without_a_subscription(
+    client, db, admin, owner, notices_open, later_joiner, mail, clock, monkeypatch
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "תעברו למסלול «רק החנות», עם עמלה של 5%" in body
+    assert "תמשיכו בלי מנוי, עם עמלה של 5%" in body
     assert "אין צורך לעשות דבר" not in body
 
     clock(LAST_DAY)  # the last day is still inside the notice
@@ -335,24 +346,18 @@ def test_no_answer_by_the_last_day_leaves_the_page_only(
 
     clock(FIRST_DAY)
     assert billing_notice.end_due_notices(db) == 1
-    assert state(db, owner) == "page_only"
-    assert tracks(db) == [("page_only", FIRST_DAY, None, "notice_ended")]
+    assert state(db, owner) == "active"
+    assert tracks(db) == [("commission", FIRST_DAY, None, "notice_ended")]
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
+    assert capabilities.paid_tools_open(state(db, owner))  # all tools stay
     [told] = queued(db, billing_notice.KIND_TRACK)
     assert "לא בחרתם, ולכן" in told
     assert "אפשר לשנות עד" not in told
 
 
-@pytest.mark.parametrize(
-    ("track", "end"),
-    [
-        ("monthly", "active"),
-        ("yearly", "active"),
-        ("commission", "active"),
-        ("page_only", "page_only"),
-    ],
-)
+@pytest.mark.parametrize("track", ["monthly", "yearly", "commission"])
 def test_a_choice_starts_the_day_after_the_notice(
-    client, db, admin, owner, notices_open, later_joiner, clock, track, end
+    client, db, admin, owner, notices_open, later_joiner, clock, track
 ):
     send(client, admin, owner)
     clock(LAST_DAY)
@@ -364,7 +369,7 @@ def test_a_choice_starts_the_day_after_the_notice(
 
     clock(FIRST_DAY)
     billing_notice.end_due_notices(db)
-    assert state(db, owner) == end
+    assert state(db, owner) == "active"
     assert tracks(db) == [(track, FIRST_DAY, None, "owner")]
 
 
@@ -372,9 +377,9 @@ def test_changing_the_choice_keeps_one_row_and_confirms_each_change(
     client, db, admin, owner, notices_open, later_joiner
 ):
     send(client, admin, owner)
-    for track in ("monthly", "monthly", "page_only"):
+    for track in ("monthly", "monthly", "commission"):
         assert choose(client, owner, track).status_code == 200
-    assert tracks(db) == [("page_only", FIRST_DAY, None, "owner")]
+    assert tracks(db) == [("commission", FIRST_DAY, None, "owner")]
     assert len(queued(db, billing_notice.KIND_TRACK)) == 2
 
 
@@ -464,7 +469,7 @@ def test_the_reminder_says_what_happens_without_an_answer_or_what_was_chosen(
     assert "לשנות את הבחירה" in chosen[0]
     assert "עוד לא בחרתם" not in chosen[1]
     joiner = billing_notice.build_reminder_email("א", LAST_DAY, None, pl, joiner=True)
-    assert "אין צורך לבחור" in joiner[1]
+    assert "אין צורך לעשות דבר" in joiner[1]
 
 
 def test_two_runs_on_one_day_remind_once(
@@ -503,7 +508,7 @@ def test_between_midnight_and_the_daily_run_the_owner_reads_the_track_that_appli
     clock(FIRST_DAY)
     view = account(client, owner)
     assert view["choose_until"] is None
-    assert view["track"] == ("page_only" if joined_later else "commission")
+    assert view["track"] == "commission"
     assert view["track_starts_on"] == FIRST_DAY.isoformat()
     assert view["reduced_rate"] is not joined_later
 
@@ -533,7 +538,7 @@ def test_only_the_newest_notice_is_applied(
     assert billing_notice.end_due_notices(db) == 0
     clock(later + timedelta(days=1))
     assert billing_notice.end_due_notices(db) == 1
-    assert state(db, owner) == "page_only"
+    assert state(db, owner) == "active"
 
 
 def test_the_bag_fee_is_named_while_bags_are_on(monkeypatch):
@@ -541,9 +546,11 @@ def test_the_bag_fee_is_named_while_bags_are_on(monkeypatch):
     monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: True)
     words = billing_notice.track_words("commission", pl, joiner=False)
     assert "ו-2 ₪ על סל הפתעה שנאסף" in words
-    assert "סל הפתעה חדש" in billing_notice.track_words("page_only", pl, joiner=False)
+    _, body = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=False)
+    assert "קבוצות רכישה, סלי הפתעה והרשמות" in body
     monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: False)
-    assert "סל" not in billing_notice.track_words("page_only", pl, joiner=False)
+    _, body = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=False)
+    assert "סל" not in body
 
 
 def test_a_business_that_left_the_notice_is_not_reminded(
