@@ -99,6 +99,12 @@ The reviewer is rule 5a.
    Ambiguous spec → 2–5 targeted questions first. Before a plan that references
    a Linear issue, fetch the live description and name every spec-vs-plan gap
    ("Spec says X, plan proposes Y"); never drop a requirement silently.
+   **The opening step (Sapir 25/12, unasked).** When the diff does not fit in
+   one sentence, the thread's first message answers, before the first edit:
+   (1) in how many places it exists, counted by a search; (2) what already
+   solves it, in the repo or outside (rule 45); (3) two other ways, and which
+   costs the least work; (4) which automatic check stops a repeat. For large or
+   HIGH-RISK work another model reads the answers first.
 5a. **Adversarial review before every merge to staging.** The rule (fresh
    reviewer subagent, Sonnet first on RED, round cap) lives in
    [testing.md](./testing.md) «Rule 5a».

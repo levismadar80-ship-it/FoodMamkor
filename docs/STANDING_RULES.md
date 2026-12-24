@@ -92,7 +92,8 @@ narrowest file that is read when the rule matters:**
 
 - **Research before proposing (02/12).** Before any fix, plan or list of
   risks: web-search how others solved it, and say what was found with sources
-  in the first reply. Don't wait to be asked.
+  in the first reply, with the opening step (workflow.md rule 4). Don't wait
+  to be asked.
 - **Check what Israel calls it before naming it (08/12).** Before a Hebrew
   term or feature name reaches Sapir or the site, search what Israeli sites
   and shops actually call it (e.g. the Hebrew Shopify app store, the big food
@@ -119,8 +120,8 @@ narrowest file that is read when the rule matters:**
   `docs/privacy/README.md`. The same holds for every text that describes how
   the site works (terms, cookies, owner guides, the outreach facts sheet): one
   map, `docs/text-map.tsv`, and one PR line per text (`text-map-guard.sh`).
-- **Fix at the root (25/11).** Check whether the same problem appears in more
-  than one place; prefer one shared fix plus a guard test.
+- **Fix at the root (25/11).** One shared fix plus a guard test: the opening
+  step, workflow.md rule 4.
 - **Flaky tests are fixed at once, unasked (06/12):** testing.md «E2E flake
   prevention», in their own PR. She does not see flakes happen, so she will never be the one to
   ask.
