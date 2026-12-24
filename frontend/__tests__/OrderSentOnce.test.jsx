@@ -72,10 +72,10 @@ const refused = () => Object.assign(new Error("409"), { response: { status: 409,
 describe("an order whose answer got lost", () => {
   it("is sent again with the same key after the sheet was closed and opened", async () => {
     answers = [dropped(), SENT];
-    const first = openSheet();
+    const { unmount } = openSheet();
     await send();
     expect(await screen.findByText(words.no_answer)).toBeTruthy();
-    first.unmount();
+    unmount();
     openSheet();
     await send();
     await waitFor(() => expect(push).toHaveBeenCalled());
@@ -85,10 +85,10 @@ describe("an order whose answer got lost", () => {
 
   it("gets a new key when she changed the cart, so the old order never comes back for it", async () => {
     answers = [dropped(), SENT];
-    const first = openSheet(1);
+    const { unmount } = openSheet(1);
     await send();
     await screen.findByText(words.no_answer);
-    first.unmount();
+    unmount();
     openSheet(2);
     await send();
     await waitFor(() => expect(sends()).toHaveLength(2));
@@ -98,10 +98,10 @@ describe("an order whose answer got lost", () => {
 
   it("starts a new order after one that went through, even an equal one", async () => {
     answers = [SENT, SENT];
-    const first = openSheet();
+    const { unmount } = openSheet();
     await send();
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
-    first.unmount();
+    unmount();
     openSheet();
     await send();
     await waitFor(() => expect(sends()).toHaveLength(2));
@@ -122,10 +122,10 @@ describe("an order whose answer got lost", () => {
     // eslint-disable-next-line no-restricted-syntax -- a test body, never painted by the server
     const draft = { day: addDays(israelToday(), 5), guests: "10", text: "עוגה ליום הולדת", fulfilment: "pickup" };
     const sheet = () => <CustomRequestSheet producer={{ id: PRODUCER, name: "מאפייה" }} leadDays={2} ways={["pickup"]} draft={draft} onClose={() => {}} />;
-    const first = show(sheet());
+    const { unmount } = show(sheet());
     fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     expect(await screen.findByText(words.no_answer)).toBeTruthy();
-    first.unmount();
+    unmount();
     show(sheet());
     fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     await waitFor(() => expect(sends("/product-orders/custom")).toHaveLength(2));
