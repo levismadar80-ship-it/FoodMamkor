@@ -49,7 +49,7 @@ describe("OrderCard total on a closed order", () => {
 describe("OrderCard total once paid", () => {
   it("reads as the order's sum, not as money to collect", () => {
     draw({ status: "handed", paid_at: START });
-    expect(screen.getByTestId("order-total").textContent).toBe("סה״כ: 56 ₪");
+    expect(screen.getByTestId("order-total").textContent).toBe("סה״כ: 56\u00a0₪");
   });
 });
 
