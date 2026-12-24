@@ -73,6 +73,12 @@ describe("ProductSheet — stable frame while paging", () => {
     expect(frameCls()).toContain("aspect-[4/3]");
   });
 
+  it("a list with no photo at all draws no grey and no letter", () => {
+    render(sheet(noPhoto, { listHasPhoto: false }));
+    expect(frameCls()).not.toContain("bg-background");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
   it("a single product (no paging) keeps the short band even when listHasPhoto", () => {
     render(sheet(noPhoto, { listHasPhoto: true, total: 1 }));
     expect(frameCls()).toContain("h-28");

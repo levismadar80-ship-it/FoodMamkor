@@ -119,7 +119,7 @@ function Lines({ order }) {
         <li key={`${line.name}-${index}`} className="flex items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
-          <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
+          {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
           <span className="min-w-0">
             {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}

@@ -229,6 +229,8 @@ export default function ProducerSections({
     ? (producer.products || []).filter((p) => p.id !== signatureProduct.id)
     : producer.products || [];
   const gridAll = orderProducts(gridUnsorted, productGroups);
+  // MEH-4467: a list with no photo at all is text rows, with no letter squares.
+  const anyPhoto = (producer.products || []).some((p) => p.image_url);
   // MEH-3666: «המוצר המוביל» needs something to lead. With no other product
   // beside the signature card, the card stays and only the eyebrow goes.
   const showSignatureLabel = gridAll.length > 0;
@@ -480,12 +482,12 @@ export default function ProducerSections({
                   </p>
                 )}
                 {producer.top_product_name && (
-                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}>{producer.top_product_name}</p>
+                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
                 )}
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{signatureProduct.description}</p>
+                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{signatureProduct.description}</bdi></p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -602,9 +604,9 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
+                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-text" lang={hebrewLang(product.name)}>{product.name}</p>
+                      <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth
@@ -612,7 +614,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
+                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (

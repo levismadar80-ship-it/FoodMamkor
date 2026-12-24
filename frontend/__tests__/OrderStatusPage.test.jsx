@@ -463,9 +463,14 @@ describe("a photo beside each dish (MEH-4518)", () => {
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
   const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
 
-  it("no photo: the line keeps its initial cell, hidden from screen readers", () => {
+  it("no photo on any line: text rows, no letter squares (MEH-4467)", () => {
     show(order({ items: [dish("חלה", null)] }));
-    expect(cells()).toHaveLength(1);
+    expect(cells()).toHaveLength(0);
+  });
+
+  it("no photo beside one that has: the line keeps its initial cell, hidden from screen readers", () => {
+    show(order({ items: [dish("חלה", null), dish("פיתה", PHOTO)] }));
+    expect(cells()).toHaveLength(2);
     expect(cells()[0].querySelector("img")).toBeNull();
     expect(cells()[0].textContent).toContain("ח");
     expect(cells()[0].querySelector('[aria-hidden="true"]')).not.toBeNull();
