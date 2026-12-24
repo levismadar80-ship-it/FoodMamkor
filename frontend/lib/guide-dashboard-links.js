@@ -24,9 +24,9 @@ const SHOTS = "/images/guides/dashboard";
  * staging (2x), cropped to the card. width/height are the file's pixels.
  */
 export const DASHBOARD_PLACES = Object.freeze({
-  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 488 },
-  qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 880 },
-  google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 284 },
+  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 476 },
+  qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 940 },
+  google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 560 },
   insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 996 },
   request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review.webp`, width: 748, height: 620 },
   products: { href: "/producer/dashboard/edit#products", labelKey: "settings.products.section_heading", image: `${SHOTS}/edit-products.webp`, width: 748, height: 1272 },
@@ -34,6 +34,8 @@ export const DASHBOARD_PLACES = Object.freeze({
   images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },
   contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact.webp`, width: 748, height: 1272 },
   events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 792 },
+  // Retaken 24/12/2026 on staging as the demo owner, for the «החנות שלכם» wording
+  // (ADR-049): bio, contact, locations, payment info, my link, QR, Google, insights.
   // MEH-4203: the delivery days guide. Shot 3/12/2026 on staging as the demo
   // owner; the order form with two staged pickup points (a route stub of the
   // preview menu) and «מה להכין» from the MEH-4201 preview with staged orders.
