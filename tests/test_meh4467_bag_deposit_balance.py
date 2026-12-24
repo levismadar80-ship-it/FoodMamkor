@@ -82,7 +82,7 @@ def test_a_link_removed_since_never_asks_for_the_whole_price_again(db, bag, info
     oid, _buyer = bag(info, then=NO_LINK)
     for text in _reminder(db, oid):
         assert "אומרים אותו באיסוף ומשלמים" not in text
-        assert "משלמים רק מה שעוד לא שולם" in text
+        assert "אם כבר שילמתם, משלמים רק מה שנשאר" in text
 
 
 def test_a_bag_paid_at_the_counter_is_unchanged(db, bag):

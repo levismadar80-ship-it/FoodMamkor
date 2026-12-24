@@ -10823,7 +10823,7 @@
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
       "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup",
-      "pay_rest": "Bag price: {price} ₪ · at pickup, pay only what is not paid yet"
+      "pay_rest": "Bag price: {price} ₪ · if you already paid, pay only what is left at pickup"
     },
     "review": {
       "title": "How was the bag?",

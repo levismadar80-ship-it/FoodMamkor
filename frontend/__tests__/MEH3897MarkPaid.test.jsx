@@ -178,6 +178,6 @@ describe("the buyer's confirmation", () => {
   });
   it.each(["advance", "deposit"])("%s, not marked, the link removed: only what is not paid yet", (prepay_timing) => {
     render(<RescueConfirmation order={order({ prepay_timing })} prepay={{ link: null, timing: null }} />);
-    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · באיסוף משלמים רק מה שעוד לא שולם");
+    expect(screen.getByTestId("rescue-confirmation-price").textContent).toBe("מחיר הסל: 15\u00A0₪ · אם כבר שילמתם, באיסוף משלמים רק מה שנשאר");
   });
 });

@@ -207,7 +207,7 @@ def _settled_line(m: ReservationEmail, price: str) -> str | None:
     if m.paid:
         return PAID_LINE
     if m.timing is not None and m.prepay is None:
-        return f"אומרים אותו באיסוף. {bag}, ומשלמים רק מה שעוד לא שולם."
+        return f"באיסוף אומרים את הקוד. {bag}. אם כבר שילמתם, משלמים רק מה שנשאר."
     return None
 
 
