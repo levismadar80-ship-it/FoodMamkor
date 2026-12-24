@@ -12,7 +12,7 @@ OK is her approval. The right column still waits for her, and so does going live
 |---|---|
 | Every design, new pages and new looks too (Fable only) | A new term, marketing text, a page she did not ask for |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
-| Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site | The database, deleting, sign-in, security |
+| Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site | Changing or deleting data that exists, sign-in, security |
 | Tests and internal docs | Messages to businesses or customers; order totals; claims about a business (kosher, licence, allergens, reviews); admin screens |
 | | The rules, checks and CI themselves; the live site |
 
@@ -21,6 +21,10 @@ files and added lines. It is an allowlist: a path it does not know goes to
 Sapir, and no model overrides that. It answers for held PRs only (label
 `do-not-merge`, or screens about to be sent to her); a PR that needs no word
 from her today still needs none.
+
+A database change that only adds passes after the checks and waits for nobody
+(Sapir 24/12/2026, card). No model approves one: on a held PR `check` still says
+SAPIR for a migration, and the thread then looks whether it changes or deletes.
 
 Whoever puts `do-not-merge` on only for her look writes a line `Hold: look` in
 the PR body. Without it `answer` refuses, because nobody can tell why the label
