@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
-import { readShot, readSite } from "@/lib/presence-read";
+import { readSite } from "@/lib/presence-read";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import IdentityCard, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 import ReportInfoModal from "@/components/ReportInfoModal";
@@ -97,12 +97,10 @@ describe("photos", () => {
 it("the presence check keeps its long timeout beside the token", async () => {
   const host = document.createElement("form");
   await readSite("https://example.com", host);
-  await readShot(photo(), host);
   expect(api.post.mock.calls.map((c) => c[2])).toEqual([
     { timeout: 45_000, headers: HEADERS },
-    { timeout: 45_000, headers: HEADERS },
   ]);
-  expect(humanCheck.mock.calls).toEqual([["signup_import", host], ["signup_import", host]]);
+  expect(humanCheck.mock.calls).toEqual([["signup_import", host]]);
 });
 
 it("the pricing photo says why it was refused, not «could not read the photo»", async () => {

@@ -18,7 +18,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FOLDERS = ["app", "components", "hooks", "lib"];
 // Helpers that get the key from their caller: the names they are called with.
 const KEYS_FROM_THE_CALLER = {
-  "components/InstallPrompt.jsx": ["pwa_visits", "pwa_dismiss_until"],
   "components/PhoneVerifyCard.jsx": ["mehamakor.otp_sent_at", "mehamakor.user_otp_sent_at"],
   "hooks/useFirstMoment.js": ["mehamakor.first_moments.ID"],
   "lib/contact-history.js": ["contact_history", "review_nudge_done"],

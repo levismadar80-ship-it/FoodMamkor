@@ -963,6 +963,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
     ),
+    # --- MEH-3180: the notice before a business is charged, and its reminders ---
+    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+        1,
+        NONE,
+        "an admin's click; a test owner is refused before it (NoOwnerEmail)",
+    ),
+    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
     # about storage, not about any business or user, so no test cause.
     ("services/image_mirror.py", "check_bucket_size", "send_email"): (

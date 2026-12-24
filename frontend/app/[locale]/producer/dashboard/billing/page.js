@@ -30,6 +30,7 @@ import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } fr
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { useKeyedRead } from "@/lib/use-keyed-read";
+import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import DashboardPage from "@/components/ui/DashboardPage";
@@ -137,7 +138,7 @@ export default function ProducerDashboardBillingPage() {
       {read.error ? (
         <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="py-5" />
       ) : null}
-      {read.loading && <p className="py-6 text-center text-fg-muted">{t("loading_data")}</p>}
+      {read.loading && <SkeletonRows lines={2} label={t("loading_data")} testId="billing-loading" />}
       {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
     </DashboardPage>
   );

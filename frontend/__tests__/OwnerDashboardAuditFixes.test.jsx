@@ -3,7 +3,7 @@
  *
  * Each case asserts what the owner SEES, and each fails on the pre-fix code:
  *   - the tab bar at 375 used `overflow-x-auto` + shrink-0 tabs, so the 4th
- *     tab was clipped and "צפייה בחנות שלכם" sat off-screen; the view link had no
+ *     tab was clipped and "צפייה בחנות" sat off-screen; the view link had no
  *     accessible name of its own (its text was the only label).
  *   - Tools and Insights rendered no <h1>.
  *   - a location row's actions were 16px icons on the same line as a

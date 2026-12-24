@@ -43,6 +43,7 @@ import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; //
 import RescueSettings from "@/components/dashboard/RescueSettings";
 import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
+import { SkeletonRows } from "@/components/Skeleton";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -588,7 +589,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && <p className="text-sm text-fg-muted" data-route-loader="">{t("loading")}</p>}
+          {!settled && <div data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>
