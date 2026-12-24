@@ -116,6 +116,42 @@ def _drop_worker_database(base_url_str: str, worker: str) -> None:
         engine.dispose()
 
 
+def _skip_crash_safety(base_url_str: str) -> bool:
+    """Tell CI's throwaway Postgres not to wait for the disk (MEH-4467).
+
+    `_clean_tables` gives every table a new file before every test, and
+    Postgres waits for each one to reach the disk, so that a crash loses
+    nothing. A database that lives for one CI job has nothing to lose.
+    Measured 25/12/2026 on 1,279 tests: 218 s with the wait, 135 s without.
+    The settings are the ones in postgresql.org/docs/current/non-durability.html.
+
+    They apply to the whole server, so this runs only on a GitHub runner and
+    only against a server on that runner: never on a developer's machine.
+    """
+    from sqlalchemy import text
+    from sqlalchemy.engine import make_url
+
+    url = make_url(base_url_str)
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return False
+    if url.host not in ("localhost", "127.0.0.1"):
+        return False
+
+    engine = _maintenance_engine(url)
+    try:
+        with engine.connect() as conn:
+            for setting in ("fsync", "synchronous_commit", "full_page_writes"):
+                conn.execute(text(f"ALTER SYSTEM SET {setting} = off"))
+            conn.execute(text("SELECT pg_reload_conf()"))
+    finally:
+        engine.dispose()
+    return True
+
+
+# Once per run: the xdist controller and a serial run have no worker id.
+if not _XDIST_WORKER:
+    _skip_crash_safety(_BASE_DATABASE_URL)
+
 os.environ["DATABASE_URL"] = (
     _provision_worker_database(_BASE_DATABASE_URL, _XDIST_WORKER)
     if _XDIST_WORKER
