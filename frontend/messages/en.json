@@ -289,6 +289,7 @@
             "email_section": "Sign up with email"
           },
           "business": {
+            "title_organizer": "2. Your details",
             "title": "2. Business details",
             "subtitle": "You'll complete the rest in your dashboard, before sending it for review.",
             "free_hint": "Registration and your shop are free. Every tool is free during the launch period."
@@ -332,6 +333,7 @@
           "password": "At least 12 characters",
           "password_label": "Password",
           "producer_name": "e.g. Ruth's Bakery",
+          "producer_name_label_organizer": "Market or organizer name",
           "producer_name_label": "Business name",
           "city": "e.g. Zikhron Ya'akov",
           "fulfilment": {
@@ -365,6 +367,7 @@
           "description_hint": "A 100-300 word story: how did you start? What makes you special? What's closest to your heart?",
           "phone": "0501234567",
           "phone_label": "WhatsApp phone",
+          "phone_hint_organizer": "We'll send you a WhatsApp message to confirm and to finish your page",
           "phone_hint": "We'll send you a WhatsApp message to verify and complete your shop",
           "external_order_form_label": "Shop or order form on another site (link)",
           "license_required_label": "Producer license number (Ministry of Health)",
@@ -542,6 +545,7 @@
     }
   },
   "error": {
+    "contact": "Contact us",
     "try_again": "Error, please try again",
     "generic": "Something went wrong, try again",
     "retry": "Try again",

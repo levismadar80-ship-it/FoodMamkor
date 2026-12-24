@@ -109,6 +109,8 @@ export default function EmailLinkUnsubscribe({ token, t, endpoint, successCta, r
       title={ok ? t("success_title") : t("error_title")}
       body={ok ? t("success_body") : t("error_body")}
       primary={ok && successCta ? { href: successCta.href, label: t(successCta.labelKey) } : home}
+      // The dead-link text says «פנו אלינו», so the way to do it is here too.
+      secondary={ok ? undefined : { href: "/contact", label: tErr("contact") }}
     />
   );
 }

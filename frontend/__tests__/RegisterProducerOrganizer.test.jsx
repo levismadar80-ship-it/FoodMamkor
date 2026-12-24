@@ -263,7 +263,7 @@ async function fillAccountToDetails() {
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
   fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
-  await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
+  await screen.findByTestId("register-details-name"); // DETAILS marker, either door
 }
 
 
@@ -385,6 +385,17 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     expect(body.offers_delivery).toBe(false);
     expect(body.has_physical_location).toBe(true);
     expect(body.producer_license_number).toBe("");
+  });
+
+  // MEH-4467: the details step called an organizer's market «העסק שלכם».
+  it.each([["organizer", "_organizer"], ["producer", ""]])("%s door: the details step names what it asks about", async (as, end) => {
+    await renderWizard({ as });
+    await fillAccountToDetails();
+    const step = screen.getByTestId("register-frame-details").textContent;
+    for (const key of ["steps.business.title", "fields.producer_name_label", "fields.phone_hint"]) {
+      expect(step).toContain(`${K}.${key}${end}`);
+      if (!end) expect(step).not.toContain(`${K}.${key}_organizer`);
+    }
   });
 
   it("organizer door: DETAILS goes straight to STORY, and the stepper drops CATEGORY", async () => {
