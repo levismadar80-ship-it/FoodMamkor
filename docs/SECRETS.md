@@ -69,7 +69,7 @@
 | `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD`, `DEMO_ADMIN_PASSWORD` | — | Railway staging + סביבת הסשן | — | חשבונות QA של staging בלבד (testing.md) |
 | `OTP_TEST_CODE` | — | Railway staging | — | staging בלבד |
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_BUCKET` (השמות הישנים `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` נקראים כגיבוי עד סוף שינוי השם), `R2_ENDPOINT`, `R2_ACCOUNT_ID` | Cloudflare R2 | backup-cron production (ונמצאים גם על api, ראו ENVIRONMENT.md ממצא 2) | חשבון Cloudflare של ספיר, דלי `mehamakor-backups` | מפתח **הגיבוי** בלבד. תמונות משתמשות ב-`R2_IMAGES_*` (MEH-4234). בדיקה: ריצת backup-cron מתוזמנת עם check-in ב-Sentry |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel | GitHub secrets + סביבת הסשן + Railway staging (השרת, MEH-4758) | פרויקט Vercel | לא לכתוב לקובץ, ללוג או ל-PR. גם עוגיית `_vercel_jwt` מכילה את הסוד עצמו; הקלטות ודוחות Playwright ב-CI מנוקים ממנו לפני העלאה, חוץ מצילומי מסך ווידאו (`frontend/e2e/_redact-reporter.ts`, MEH-3607) |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel | GitHub secrets + סביבת הסשן + Railway staging (השרת, MEH-4758; אושר 24/12, ממתין להדבקה) | פרויקט Vercel | לא לכתוב לקובץ, ללוג או ל-PR. גם עוגיית `_vercel_jwt` מכילה את הסוד עצמו; הקלטות ודוחות Playwright ב-CI מנוקים ממנו לפני העלאה, חוץ מצילומי מסך ווידאו (`frontend/e2e/_redact-reporter.ts`, MEH-3607) |
 
 ---
 

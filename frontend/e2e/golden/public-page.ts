@@ -1,15 +1,14 @@
 /**
  * Module:   golden/public-page
- * Purpose:  Wait for a write to reach a business's public page, within the
- *           cache window the page is built to have, instead of expecting it on
- *           the first load.
+ * Purpose:  Wait for a write to reach a business's public page through the
+ *           API's refresh call, instead of expecting it on the first load.
  * Why:      The public business page is rendered on the server from fetches
  *           cached for an hour (lib/producer-cache.js), and the browser does
  *           not refetch seeded data (useProducerData). The API drops that
  *           cache about 5 s after a save (services/page_revalidate.py), so a
  *           product or review created a moment earlier can be missing on the
- *           first load. Both checks failing together means that call does not
- *           arrive: on 21/12/2026 staging's login wall refused it (MEH-4758).
+ *           first load. When both checks fail together, look at that call
+ *           first: on 21/12/2026 staging's login wall refused it (MEH-4758).
  * Does NOT: shorten the cache, or prove freshness faster than the window.
  * Related:  e2e/golden/01-g1-products.spec.ts, 06-c1-customer.spec.ts
  * History:  MEH-2892 (first staging run).
