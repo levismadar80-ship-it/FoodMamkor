@@ -100,9 +100,13 @@ function plantHiddenTextInRows(page: Page): Promise<number> {
     for (const row of rows) {
       const hidden = document.createElement("p");
       hidden.className = "sr-only";
-      hidden.dataset.planted = "";
       hidden.textContent = "x";
-      row.lastElementChild?.append(hidden);
+      // In an item of its own: a card that is itself positioned would hold the
+      // text, and the row would pass for the wrong reason.
+      const item = document.createElement(row.matches("ul, ol") ? "li" : "div");
+      item.dataset.planted = "";
+      item.append(hidden);
+      row.append(item);
     }
     return rows.length;
   });
