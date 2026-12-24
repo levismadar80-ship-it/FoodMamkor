@@ -126,10 +126,8 @@ def _own_words(
             "דמי מנוי לא תשלמו, ולפני שהמתנה תיגמר נודיע לכם."
         )
     row: Any = billing_track.running_track(db, producer.id)
-    if row is None or (
-        notice is not None and billing_track.chosen_for(db, notice) is None
-    ):
-        return ""  # still choosing: every line may be about it
+    if row is None or notice is not None:
+        return ""  # it may still choose, or choose again: every line may be about it
     if row.track == "yearly":
         end = Subscription("yearly", row.starts_on).end()
         if end is None or end <= starts:
@@ -194,30 +192,31 @@ def first_day_of(new: PriceList, sent_on: date) -> date:
     return (day.replace(day=1) + timedelta(days=32)).replace(day=1)
 
 
-def _to_announce(told: list[tuple[int, date]], today: date) -> PriceList | None:
-    """The next approved list this business does not know. A list that a newer
-    one already replaced is skipped."""
+def _to_announce(told: list[tuple[int, date]], today: date) -> list[PriceList]:
+    """The approved lists this business does not know, the oldest first. A list
+    that a newer one already replaced is skipped."""
     known = max(version for version, _ in told)
-    waiting = [
-        version
-        for version in pricing.PRICE_CHANGES_TO_ANNOUNCE
+    return [
+        pricing.PRICE_LISTS[version]
+        for version in sorted(pricing.PRICE_CHANGES_TO_ANNOUNCE)
         if version > known and version >= pricing.price_list_on(today).version
     ]
-    return pricing.PRICE_LISTS[min(waiting)] if waiting else None
 
 
 def _tell(db: Session, producer: Any) -> bool:
     now = utc_now()
     today = as_utc(now).astimezone(ISRAEL_TZ).date()
     told = billing_track.lists_told(db, producer.id)
-    new = _to_announce(told, today) if told else None
-    if new is None:
+    for new in _to_announce(told, today) if told else ():
+        starts = first_day_of(new, today)
+        old = pricing.price_list_told(told, starts)
+        lines = changed_lines(old, new)
+        if lines:
+            break
+        # Nothing it pays changes: it stays on the list it knows, and the next
+        # approved list is looked at now, not when it already applies.
+    else:
         return False
-    starts = first_day_of(new, today)
-    old = pricing.price_list_told(told, starts)
-    lines = changed_lines(old, new)
-    if not lines:
-        return False  # nothing it pays changes, so it stays on the list it knows
     owner = _owner(db, producer.id)
     if owner is None or owner.is_test:
         logger.error("[BILLING-NOTICE] no owner email for a price change")

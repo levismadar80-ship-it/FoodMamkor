@@ -55,8 +55,9 @@ class PriceList:
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
 # `effective_from`, at least price_change_notice_days ahead (terms §11
-# «change»). Nothing else moves: price_list_on() starts using it on that day (the
-# site too, lib/pricing.js), and a booking counted before keeps its old rate.
+# «change»). From that day price_list_on() and the site (lib/pricing.js) use it.
+# A business that already pays moves to it only after its own email
+# (PRICE_CHANGES_TO_ANNOUNCE), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
     1: PriceList(
         version=1,

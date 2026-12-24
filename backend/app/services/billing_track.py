@@ -113,6 +113,19 @@ def lists_told(db: Session, producer_id: Any) -> list[tuple[int, date]]:
     return [(row.price_list_version, first_day(row)) for row in rows]
 
 
+def every_list_told(db: Session) -> dict[UUID, list[tuple[int, date]]]:
+    """lists_told() of every business, in one read."""
+    rows: Any = db.query(BillingNotice).filter(
+        BillingNotice.kind.in_((*TRACK_NOTICES, "price_change")),
+        BillingNotice.ends_on.isnot(None),
+    )
+    told: dict[UUID, list[tuple[int, date]]] = {}
+    for row in rows:
+        pair = (row.price_list_version, first_day(row))
+        told.setdefault(row.producer_id, []).append(pair)
+    return told
+
+
 def price_list_for(db: Session, producer_id: Any, day: date) -> pricing.PriceList:
     """The prices of one business on a day."""
     return pricing.price_list_told(lists_told(db, producer_id), day)
@@ -282,6 +295,7 @@ __all__ = [
     "end_notice",
     "first_day",
     "is_launch_joiner",
+    "every_list_told",
     "lists_told",
     "move_state",
     "must_choose",

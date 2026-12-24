@@ -21,6 +21,7 @@ from app.services import (
     billing_month,
     billing_notice,
     billing_price_change,
+    billing_summary,
     billing_track,
 )
 from app.services.billing_summary import Month
@@ -379,3 +380,122 @@ def test_a_yearly_plan_is_charged_the_price_it_was_shown(db, announced):
     yearly = charged(db, track="yearly", starts_on=date(2028, 8, 1))
     tell(db)
     assert owes(db, yearly, Month(2028, 8)).subscription_fee_agorot == 49000
+
+
+# ---------- found by the review: each was wrong before its fix ----------
+
+
+def test_a_list_that_changes_nothing_does_not_hold_back_the_next_one(
+    db, owner, announced, mail, monkeypatch
+):
+    same = replace(BASE, version=3, effective_from="2028-07-01", trial_days=30)
+    dearer = replace(NEW, version=4, effective_from="2028-10-01")
+    monkeypatch.setitem(pricing.PRICE_LISTS, 3, same)
+    monkeypatch.setitem(pricing.PRICE_LISTS, 4, dearer)
+    monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3, 4))
+    assert tell(db) == 1
+    assert "מ-01/10/2028" in mail["sent"][0][1]
+
+
+def test_the_end_of_the_gift_does_not_stand_in_for_a_price_change(
+    db, owner, announced, mail, clock, monkeypatch
+):
+    monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", None)
+    monkeypatch.setattr(billing_notice, "_months_are_over", lambda *a: True)
+    clock(date(2028, 5, 10))  # the reduced rate ends on 31/7, list 3 starts 1/7
+    assert billing_notice.send_joiner_end_notices(db) == 1
+    body = mail["sent"][0][2]
+    assert "קיבלתם במתנה עמלה מופחתת של 3%" in body
+    assert "6%" not in body
+    assert tell(db) == 1  # the price change is still told, in its own email
+    assert notice(db, owner).price_list_version == 3
+
+
+def test_after_the_paid_year_the_screen_shows_the_prices_that_apply(
+    client, db, announced, clock
+):
+    yearly = charged(db, track="yearly", starts_on=date(2028, 5, 1))
+    tell(db)
+    for day, percent in ((date(2029, 4, 30), 5), (date(2029, 5, 1), 6)):
+        clock(day)
+        seen = client.get("/producers/me/billing/account", headers=auth_header(yearly))
+        assert seen.json()["prices"]["paid_booking_percent"] == percent
+
+
+def test_the_month_is_judged_by_the_threshold_the_business_was_told(
+    db, owner, announced, clock
+):
+    """1,200 ₪: over the old threshold, under the new one."""
+    told = charged(db, name="מחלבה", email="dairy@farm.co.il")
+    tell(db)
+    db.query(BillingNotice).filter_by(
+        producer_id=owner.producer_id, kind="price_change"
+    ).delete()
+    db.commit()
+    clock(date(2028, 7, 10))
+    for user in (owner, told):
+        book(db, user, 1200, STARTS)
+    july = Month(2028, 7)
+    seen = {r["name"]: r for r in billing_summary.overview(db, july)["rows"]}
+    assert seen["משק הדגן"]["over_threshold"] is True
+    assert seen["מחלבה"]["over_threshold"] is False
+    for user, over in ((owner, True), (told, False)):
+        one = billing_summary.summarize(db, user.producer_id, july)
+        assert one["over_threshold"] is over
+
+
+def test_the_summary_email_gives_the_report_days_of_the_list_that_applies(
+    db, owner, announced, clock, mail, monkeypatch
+):
+    """The new list gives 7 days to report; a business not told keeps 14."""
+    monkeypatch.setitem(pricing.PRICE_LISTS, 3, replace(NEW, dispute_days=7))
+    clock(date(2028, 7, 10))
+    book(db, owner, 2000, STARTS)
+    sent_at = datetime(2028, 8, 3, 8, tzinfo=timezone.utc)
+    monkeypatch.setattr(billing_month, "utc_now", lambda: sent_at)
+    monkeypatch.setattr(
+        billing_month,
+        "send_email_result",
+        lambda to, subject, body, **kw: mail["sent"].append(body) or "sent",
+    )
+    from app.models.billing_accounts import BillingStatement
+
+    row = BillingStatement(
+        producer_id=owner.producer_id,
+        producer_ref=owner.producer_id,
+        month=STARTS,
+        status="draft",
+        price_list_version=2,
+        bookings=0,
+        value_agorot=0,
+        threshold_agorot=0,
+        commission_agorot=0,
+        subscription_fee_agorot=0,
+        total_agorot=0,
+    )
+    db.add(row)
+    db.commit()
+    assert billing_month._send_statement(db, row.id) is True
+    assert row.dispute_until == date(2028, 8, 17)
+
+
+def test_the_sixty_days_count_from_the_israeli_day(db, owner, announced, monkeypatch):
+    """23:30 UTC on 1/5 is already 2/5 in Israel, one day too late for 1/7."""
+    night = datetime(2028, 5, 1, 23, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(billing_price_change, "utc_now", lambda: night)
+    tell(db)
+    assert billing_track.first_day(notice(db, owner)) == date(2028, 8, 1)
+
+
+@pytest.mark.parametrize("chosen", [None, "yearly"])
+def test_a_business_that_can_still_choose_is_not_told_its_plan(
+    db, announced, mail, chosen
+):
+    ends = date(2028, 5, 31)
+    user = charged(db, state="notice", track=chosen, starts_on=ends + timedelta(days=1))
+    db.query(BillingNotice).filter_by(producer_id=user.producer_id).update(
+        {"ends_on": ends}
+    )
+    db.commit()
+    assert tell(db) == 1
+    assert "אצלכם:" not in mail["sent"][0][2]

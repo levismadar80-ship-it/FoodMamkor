@@ -232,9 +232,10 @@ def build_notice_email(
 
 
 def build_joiner_end_email(
-    business: str, ends_on: date, pl: PriceList, months: int
+    business: str, ends_on: date, pl: PriceList, months: int, had: PriceList
 ) -> tuple[str, str]:
-    """(subject, body): the reduced months are over, choose how to go on."""
+    """(subject, body): the reduced months are over, choose how to go on. `had`
+    is the list it pays by today, `pl` the one of the first day after."""
     ends, starts = _notice_day(ends_on), _notice_day(ends_on + timedelta(days=1))
     tracks = "\n".join(
         f"- {track_words(t, pl, joiner=False)}" for t in billing_track.OFFERED_TRACKS
@@ -242,7 +243,7 @@ def build_joiner_end_email(
     body = (
         f"שלום {business},\n\n"
         "הצטרפתם בתקופת ההשקה, ולכן קיבלתם במתנה עמלה מופחתת של "
-        f"{_percent(pl.subscriber_booking_percent)} ל-{months} חודשים שבהם שילמתם "
+        f"{_percent(had.subscriber_booking_percent)} ל-{months} חודשים שבהם שילמתם "
         f"עמלה. {months} החודשים הסתיימו. כדי שיהיה לכם זמן לבחור, העמלה המופחתת "
         f"נמשכת עד {ends}, כולל.\n\n"
         f"עד אז אפשר לבחור איך להמשיך מ-{starts}:\n{tracks}\n\n"
@@ -471,9 +472,13 @@ def _send_joiner_end(db: Session, producer: Any) -> bool:
     ends_on = _month_end(
         today + timedelta(days=pricing.price_list_on(today).notice_days)
     )
-    pl = pricing.price_list_on(ends_on + timedelta(days=1))
+    # Only a list it was told about: a newer one is told by its own email
+    # (billing_price_change.py), which this notice must not stand in for.
+    told = billing_track.lists_told(db, producer.id)
+    pl = pricing.price_list_told(told, ends_on + timedelta(days=1))
+    had = pricing.price_list_told(told, today)
     subject, body = build_joiner_end_email(
-        str(producer.name), ends_on, pl, _joiner_months(producer)
+        str(producer.name), ends_on, pl, _joiner_months(producer), had
     )
     _send_letter(
         db,

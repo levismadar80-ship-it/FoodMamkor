@@ -747,11 +747,10 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   its own ledger row (`record_product_order_handed`), counted in `bookings` and
   the fields above like any other row; these two hold only the orders handed
   before that, so nothing is counted twice. The dashboard line adds them in. The two fee figures are what the month WOULD cost on each
-  track of the current price list: plain commission, or subscription + reduced
+  track of the price list that applies to the business (the newest one it was told
+  about in writing, else the published one): plain commission, or subscription + reduced
   commission. The plain figure is the fee stored on each row (its own price
-  list); the subscriber figure is recomputed per booking with the current list.
-  One list exists today; a month that spans a price change will need both
-  figures taken from the row's list.
+  list); the subscriber figure is recomputed per booking by the row's own list.
   Read by the dashboard home's monthly line (`MonthValueLine.jsx`, MEH-3194),
   which shows `bookings` and `value_agorot` only, never a fee.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
