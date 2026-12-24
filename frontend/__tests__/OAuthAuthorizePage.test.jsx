@@ -218,6 +218,22 @@ describe("OAuth consent page", () => {
     expect(approve[1].client_id).toBe("mhk.abc.def");
   });
 
+  it("an admin with no passkey on this device gets the way to add one, and back", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": ADMIN_OK, "/oauth/authorize/passkey-options": { ticket: "t", options: {} } });
+    assertion.mockRejectedValue(Object.assign(new Error("no"), { name: "NotAllowedError" }));
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.queryByTestId("oauth-add-passkey")).toBeNull();
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    const link = await screen.findByTestId("oauth-add-passkey");
+    expect(screen.getByText("passkey_elsewhere")).toBeTruthy();
+    const href = new URL(link.getAttribute("href"), "https://x.test");
+    expect(href.pathname + href.hash).toBe("/admin/settings#passkeys");
+    expect(href.searchParams.get("return")).toBe("/oauth/authorize?" + QUERY);
+    expect(apiPost.mock.calls.some(([path]) => path === "/oauth/authorize/approve")).toBe(false);
+  });
+
   it("an owner approves without a passkey step", async () => {
     answer({
       "/oauth/authorize/check": OK,
