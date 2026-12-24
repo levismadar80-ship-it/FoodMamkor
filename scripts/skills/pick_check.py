@@ -5,9 +5,10 @@ Usage:
     python3 scripts/skills/pick_check.py [--base origin/staging] [--runs 3]
 
 Why (24/12/2026): 86 skills, many alike; a changed description can move tasks to
-the wrong one, and no unit test sees that. Real tasks from past PRs and requests
-are in pick_check_tasks.tsv (task, TAB, accepted skills). Add a row when a wrong
-skill was picked in real work.
+the wrong one, and no unit test sees that. The tasks
+are in pick_check_tasks.tsv (task, TAB, accepted skills): the first 10 come from
+past PRs, the other 18 were written for this check. Add a row when a wrong skill
+was picked in real work.
 
 Copies only the skills (this checkout's, and --base's to compare) into empty
 folders, so the repo's CLAUDE.md and its skills table can't give the answer away, and asks
