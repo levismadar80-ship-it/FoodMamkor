@@ -3,8 +3,8 @@
 POST /newsletter no longer adds anyone: it mails a confirmation link (a signed
 token with its own scope, 48 h expiry). The row, the Resend sync and the
 welcome email happen only on POST /newsletter/confirm, which the confirm page
-sends from a button click. Existing subscribers are grandfathered: a repeat
-signup sends nothing (and still back-fills Resend, MEH-2611).
+sends from a button click. An address that agreed to advertising is not asked
+again: a repeat signup sends nothing (and still back-fills Resend, MEH-2611).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -45,6 +45,17 @@ def mail(monkeypatch):
     return {"sent": sent, "syncs": syncs}
 
 
+def _token_without_wording(email: str) -> str:
+    payload = {
+        "sub": email,
+        "scope": "newsletter_confirm",
+        "exp": int((utc_now() + timedelta(hours=1)).timestamp()),
+    }
+    return jose_jwt.encode(
+        {"alg": settings.algorithm}, payload, marketing._unsubscribe_key()
+    )
+
+
 def _count(db, email):
     return db.query(NewsletterSubscriber).filter_by(email=email).count()
 
@@ -59,11 +70,12 @@ class TestSignupSendsConfirmationOnly:
         assert len(mail["sent"]) == 1
         to, subject, args, kwargs = mail["sent"][0]
         assert to == "new.reader@gmail.com"
-        assert subject == "אישור הרשמה לעדכונים ממהמקור"  # string 9
+        assert subject == "אישור הרשמה למיילים של מהמקור, ובהם פרסומת"
         plain = args[0]
         assert "הקישור תקף ל-48 שעות" in plain  # string 10
         assert "/newsletter/confirm?token=" in plain
-        assert "אישור הרשמה" in kwargs["html"]  # string 11 (button)
+        assert "עדכונים ופרסומת" in plain  # MEH-4467: says what the click agrees to
+        assert "להמשך לאישור" in kwargs["html"]
 
     def test_existing_subscriber_gets_no_email_and_same_answer(self, client, db, mail):
         db.add(
@@ -105,6 +117,9 @@ class TestSignupSendsConfirmationOnly:
         row = db.query(NewsletterSubscriber).filter_by(email="older@gmail.com").one()
         assert row.consent_version == marketing.NEWSLETTER_CONSENT_VERSION
         assert len(mail["sent"]) == 1  # no second welcome
+        # What stood behind a campaign already sent can still be shown.
+        assert row.earlier_consent_version == version
+        assert (row.earlier_consented_at is not None) == bool(version)
 
     def test_per_email_limit_holds_across_ips(self, client, mail, monkeypatch):
         # Real distinct callers (TRUSTED_PROXY on, X-Real-IP varies), so only
@@ -288,6 +303,17 @@ class TestConsentProof:
             db.query(NewsletterSubscriber).filter_by(email="late.click@gmail.com").one()
         )
         assert row.consent_version == "earlier"
+
+    def test_a_link_from_before_this_release_counts_as_the_older_wording(
+        self, client, db, mail
+    ):
+        """MEH-4467: such a token names no wording, and v4 was the one shown."""
+        token = _token_without_wording("cv.less@gmail.com")
+        assert (
+            client.post("/newsletter/confirm", json={"token": token}).status_code == 200
+        )
+        row = db.query(NewsletterSubscriber).filter_by(email="cv.less@gmail.com").one()
+        assert row.consent_version == "2026-12-footer-v4"
 
     def test_a_grandfathered_row_is_unproven_until_it_confirms(self, client, db, mail):
         db.add(NewsletterSubscriber(email="old@gmail.com"))

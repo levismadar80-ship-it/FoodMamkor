@@ -24,8 +24,8 @@ from app.models.saved_carts import CART_REMINDER_CONSENT_VERSIONS
 
 ROOT = Path(__file__).resolve().parent.parent
 PINNED = {
-    "2026-12-order-sheet-v3": "4aaba57710512343dba4d97e73370477f12df1e7edefc1e1da471f530e47a462",
-    "2026-12-settings-v2": "49bd74ade397f3c2a30328c6ef278daa11501e89f691b11a7110c5ac746deca8",
+    "2026-12-order-sheet-v3": "fa32fcaa31574fb05cbbf9014793f037aec8fc74e489948a509ad35fe63b1d89",
+    "2026-12-settings-v2": "df8cfd620f7d3dd028a07268fd3890578e8167c73b3e6352a3ec64cd1e748a2a",
 }
 
 

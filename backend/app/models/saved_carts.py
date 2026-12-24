@@ -15,10 +15,19 @@ History:  Refs MEH-4069 (creation, 14/12/2026)
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
+from app.models.utc_datetime import UtcDateTime
 from app.utils.clock import utc_now
 
 # The wording of the opt-in she agreed to, by where she agreed (s. 30A:
@@ -89,8 +98,8 @@ class CartReminderConsent(Base):
 
 class CartReminderPastConsent(Base):
     """A consent that stood behind a reminder already sent, kept when a newer
-    one took its place (MEH-4467). Written only then, so an account adds at
-    most one row per reminder it got. Never read by the site: it is proof."""
+    one took its place (MEH-4467). Written only then, so rows grow with the
+    reminders an account got, not with how often it turns the switch. Never read by the site: it is proof."""
 
     __tablename__ = "cart_reminder_past_consents"
     __table_args__ = (Index("ix_cart_reminder_past_consents_user_id", "user_id"),)
@@ -103,3 +112,13 @@ class CartReminderPastConsent(Base):
     given_at = Column(DateTime, nullable=False)
     # When she turned it off, or when the newer consent replaced it.
     ended_at = Column(DateTime, nullable=False)
+    created_at = Column(
+        UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    updated_at = Column(
+        UtcDateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )

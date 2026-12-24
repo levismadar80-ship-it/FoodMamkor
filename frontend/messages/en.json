@@ -1682,8 +1682,8 @@
         "use_saved_address": "Use saved address: {place}",
         "remove_saved_address": "Delete the saved address",
         "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
-        "cart_reminder_label": "I agree to get an advertising email about an order I didn't finish",
-        "cart_reminder_hint": "The email is advertising from Mehamakor: a reminder about a cart you didn't send, with the items you chose and a link back to it. Your consent covers every business on the site. No more than one email a week. You can turn it off in your account settings or from the link in the email.",
+        "cart_reminder_label": "Consent to get an advertising email if you do not send the order",
+        "cart_reminder_hint": "The email is an advertisement by Mehamakor: a reminder with the products you chose and a link to continue the order. The consent covers every business on the site. No more than one email a week. You can cancel in the account settings or with the link in the email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver."
       },
@@ -5575,9 +5575,10 @@
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."
   },
   "newsletter_confirm": {
-    "meta_title": "Confirm signup",
-    "title": "Confirm your signup for Mehamakor updates",
-    "button": "Confirm signup",
+    "meta_title": "Confirm sign-up to Mehamakor's emails",
+    "title": "Sign-up to Mehamakor's emails",
+    "body": "We will send your address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. Pressing the button is consent to get them. You can cancel with the link in every email.",
+    "button": "Consent to get the emails",
     "success_title": "You're signed up.",
     "success_body": "We'll write when there's something worth telling."
   },
@@ -5588,10 +5589,10 @@
     "error_title": "This link isn't valid"
   },
   "cart_reminder_unsubscribe": {
-    "meta_title": "Stop order reminders",
-    "success_title": "Reminders turned off",
-    "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
-    "error_title": "We couldn't stop the reminders"
+    "meta_title": "Cancel the advertising email about an order you did not send",
+    "success_title": "The advertising email is cancelled",
+    "success_body": "We will not send you another advertising email about an order you did not send. You can turn it on again in the account settings.",
+    "error_title": "We could not cancel the advertising email"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
@@ -6376,7 +6377,7 @@
       "experience": "What you submit here is intended for publication on the site, after review.",
       "event": "What you submit here is intended for publication on the site, after review.",
       "category_request": "The request is sent to us for review and is not published on the site.",
-      "newsletter": "Your email is used to send updates from Mehamakor, including advertising, for example before holidays. You can unsubscribe in any email.",
+      "newsletter": "We will send this address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. You can cancel with the link in every email.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
       "owner_chat": "What you write or attach here is sent to Anthropic to draft the reply."
@@ -9776,9 +9777,9 @@
       "field_phone_error": "Invalid phone number",
       "field_phone_placeholder": "050-1234567",
       "cart_reminder": {
-        "heading": "Advertising email about an order you didn't send",
-        "body": "If you chose items at a business and didn't send the order, a few hours later we'll send you an advertising email from Mehamakor, with a link that brings the cart back. No more than one such email a week. Turning this on is your consent to receive it, for a cart at any business on the site.",
-        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
+        "heading": "Advertising email about an order you did not send",
+        "body": "If you chose products at a business and did not send the order, Mehamakor will send you, a few hours later, an advertising email with a link to continue the order. No more than one email a week. Turning the switch on is consent to get it, and it covers every business on the site. You can turn it off here or with the link in the email.",
+        "needs_verified": "To get this email, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }
     },

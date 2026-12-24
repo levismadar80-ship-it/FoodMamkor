@@ -1045,6 +1045,7 @@ erDiagram
         timestamp created_at
         timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
         string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+        string earlier_consent_version "nullable — MEH-4467; what she agreed to before advertising, with its time; proof only"
     }
 
     holiday_hours_reminders {

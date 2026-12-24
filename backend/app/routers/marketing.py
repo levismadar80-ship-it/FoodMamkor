@@ -115,7 +115,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
 # MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
 # MEH-3652: v4 = the same words with commas and colons instead of long dashes.
-# MEH-4467: v5 = the line under the form says the mail includes advertising. The
+# MEH-4467: v5 = the form, the confirm email and the confirm page say the mail
+# includes advertising. The
 # versions that said so are in services/advertising_mail.py: a new key whose
 # wording still does joins them, or its subscribers get no holiday email.
 NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v5"
@@ -271,6 +272,9 @@ def confirm_newsletter(
         # MEH-4210: a row from before the consent record proves it now, once.
         # MEH-4467: and one that agreed to «updates» only can agree to
         # advertising too. Otherwise a row keeps its first consent.
+        if exists.consented_at is not None:
+            exists.earlier_consented_at = exists.consented_at
+            exists.earlier_consent_version = exists.consent_version
         exists.consented_at = utc_now()
         exists.consent_version = version
         db.commit()
@@ -295,12 +299,15 @@ def confirm_newsletter(
 
 
 def _send_newsletter_confirm(email: str) -> None:
-    """Strings 9-11 (approved 14/11). Fail-open like every send_email call."""
+    """Says what she agrees to; the consent is the click on the page it opens
+    (MEH-3300, MEH-4467). No offer in it: it answers a request, it is not
+    advertising. Fail-open like every send_email call."""
     token = create_confirm_token(email)
     confirm_url = f"{settings.frontend_url}/newsletter/confirm?token={token}"
-    subject = "אישור הרשמה לעדכונים ממהמקור"
+    subject = "אישור הרשמה למיילים של מהמקור, ובהם פרסומת"
     body = (
-        "קיבלנו בקשה לשלוח עדכונים ממהמקור לכתובת הזו. כדי לאשר, לחצו על הכפתור. "
+        "קיבלנו בקשה לשלוח לכתובת הזאת מיילים של מהמקור: עדכונים ופרסומת לאתר ולבתי העסק שבו, "
+        "למשל לקראת חגים. כדי להסכים, לחצו על הכפתור ואשרו בעמוד שייפתח. אפשר לבטל בקישור שבכל מייל. "
         "הקישור תקף ל-48 שעות. לא ביקשתם? אפשר להתעלם מהמייל, והכתובת לא תצורף."
     )
     html_body = frame(
@@ -308,7 +315,7 @@ def _send_newsletter_confirm(email: str) -> None:
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
         """,
-        button(confirm_url, "אישור הרשמה")
+        button(confirm_url, "להמשך לאישור")
         + note_row(
             """\
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
@@ -318,7 +325,7 @@ def _send_newsletter_confirm(email: str) -> None:
             """
         ),
     )
-    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    plain = f"{subject}\n\n{body}\n\nלהמשך לאישור: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     send_email(email, subject, plain, html=html_body, kind="newsletter_confirm")
 
 

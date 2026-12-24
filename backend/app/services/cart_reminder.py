@@ -350,18 +350,18 @@ def render_reminder(
     items = _items_text(lines)
     intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
     why = (
-        "קיבלתם את המייל הזה כי הסכמתם לקבל תזכורת על הזמנה שלא נשלחה. "
-        "לא נשלח לכם יותר ממייל אחד כזה בשבוע."
+        "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
+        "לא יותר ממייל אחד בשבוע."
     )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"להפסקת התזכורות: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
+        f"לביטול מייל הפרסומת הזה: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
         f'<a href="{html_escape(stop_url)}" style="color:#5C584F;'
-        f'text-decoration:underline;">להפסקת התזכורות</a>'
+        f'text-decoration:underline;">לביטול מייל הפרסומת הזה</a>'
     )
     html = frame(
         f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",

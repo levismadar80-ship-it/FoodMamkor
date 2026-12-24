@@ -50485,7 +50485,7 @@
     },
     "/newsletter": {
       "post": {
-        "description": "MEH-3300 (D13): double opt-in. Nothing is written here.\n\nA new address gets a confirmation email; the row, the Resend sync and the\nwelcome email wait for POST /newsletter/confirm. An address already on the\nlist gets no email (grandfathered) and the same answer, so the response\nnever reveals who is subscribed.",
+        "description": "MEH-3300 (D13): double opt-in. Nothing is written here.\n\nA new address gets a confirmation email; the row, the Resend sync and the\nwelcome email wait for POST /newsletter/confirm. An address on the list\nthat already agreed to advertising gets no email; one that agreed to an\nolder wording gets the confirmation, the only way it can agree to this one\n(MEH-4467). The answer is the same for all, so it never reveals who is\nsubscribed.",
         "operationId": "subscribe_newsletter_newsletter_post",
         "requestBody": {
           "content": {

@@ -37,7 +37,7 @@
 | `business_billing` | 7 | producers |
 | `business_push_subscriptions` | 7 | producers, users |
 | `cart_reminder_consents` | 6 | users |
-| `cart_reminder_past_consents` | 5 | users |
+| `cart_reminder_past_consents` | 7 | users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 14 | catalog_connections |
 | `categories` | 8 | — |
@@ -65,7 +65,7 @@
 | `home_products` | 31 | users |
 | `inbound_messages` | 11 | — |
 | `kashrut_badge_requests` | 10 | producers, users |
-| `newsletter_subscribers` | 6 | — |
+| `newsletter_subscribers` | 8 | — |
 | `oauth_grants` | 22 | producers, users |
 | `order_handover_links` | 9 | producers |
 | `outbound_messages` | 9 | — |
@@ -521,6 +521,8 @@
 | `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
 | `given_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | identity |
 | `ended_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | identity |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 
 **Indexes**
 
@@ -1239,6 +1241,8 @@
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | identity |
 | `consented_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `consent_version` | `VARCHAR(40)` | yes |  |  | identity |
+| `earlier_consented_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
+| `earlier_consent_version` | `VARCHAR(40)` | yes |  |  | identity |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 
 **UNIQUE**

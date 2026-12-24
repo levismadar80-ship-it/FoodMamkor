@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC, so this file cannot join [tool.mypy].files here (MEH-4467 PR)
 """
 Module:   advertising_mail
 Purpose:  What the law asks of every advertising email Mehamakor sends
