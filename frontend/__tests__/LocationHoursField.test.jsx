@@ -203,6 +203,11 @@ describe("LocationHoursField — validation (MEH-2805 AC 4)", () => {
     expect(screen.getByTestId("location-hours-error-0").textContent).toBe(
       "dashboard.producer.order_window.invalid_range",
     );
+    // Before the day's links, so it can't read as the next day's.
+    expect(
+      screen.getByTestId("location-hours-error-0").compareDocumentPosition(screen.getByTestId("location-hours-add-0")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(onValidityChange).toHaveBeenLastCalledWith(false);
     setTime(to, "18:00");
     expect(screen.queryByTestId("location-hours-error-0")).toBeNull();

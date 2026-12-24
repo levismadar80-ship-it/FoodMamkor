@@ -205,6 +205,13 @@ export default function LocationHoursField({
                       </div>
                     );
                   })}
+                  {/* Right under the hours it is about: below the day's links
+                      it read as the next day's. */}
+                  {issueReason && (
+                    <InlineMessage as="span" size="xs" data-testid={`location-hours-error-${i}`}>
+                      {t(issueReason)}
+                    </InlineMessage>
+                  )}
                   {canAddRange(day) && (
                     <Pressable
                       type="button"
@@ -231,11 +238,6 @@ export default function LocationHoursField({
                 <span className="flex min-h-touch items-center text-xs text-fg-muted">{tHours("closed_day")}</span>
               )}
 
-              {issueReason && (
-                <InlineMessage as="span" size="xs" className="w-full" data-testid={`location-hours-error-${i}`}>
-                  {t(issueReason)}
-                </InlineMessage>
-              )}
             </div>
           );
         })}
