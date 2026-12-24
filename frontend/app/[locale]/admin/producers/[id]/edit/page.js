@@ -288,14 +288,6 @@ export default function EditProducerPage() {
             initialProducts={adminProducts}
           />
         )}
-        {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
-            mechanism by state: an ownerless draft mints the /c/ claim link
-            (MEH-2325), an approved or hidden page gets the owner invite
-            (MEH-2974; `inactive` because the owner's approval is what publishes
-            a hidden page), and a page with an owner shows «יש בעלים». The two
-            server mechanisms stay separate — only the admin's choice is gone.
-            `onChanged` re-fetches: the invite panel's pending / connected line
-            comes from this page's producer. */}
         {/* MEH-3472: the owner's organizer, against the admin routes (same
             service, drafts in scope). It renders nothing below 2 products —
             the same rule as on the owner's dashboard. */}
@@ -337,6 +329,14 @@ export default function EditProducerPage() {
         <AdminBusinessFaqsPanel producerId={String(id)} />
       </Panel>
       <Panel value="owner" tab={tab}>
+        {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
+            mechanism by state: an ownerless draft mints the /c/ claim link
+            (MEH-2325), an approved or hidden page gets the owner invite
+            (MEH-2974; `inactive` because the owner's approval is what publishes
+            a hidden page), and a page with an owner shows «יש בעלים». The two
+            server mechanisms stay separate — only the admin's choice is gone.
+            `onChanged` re-fetches: the invite panel's pending / connected line
+            comes from this page's producer. */}
         <AccountLinkPanel
           producerId={String(id)}
           producer={producer}
