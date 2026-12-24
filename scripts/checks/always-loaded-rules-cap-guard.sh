@@ -40,7 +40,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-LIMIT=1330
+LIMIT=1165
 RULES_DIR=".claude/rules"
 CAPS="scripts/checks/rules-size-caps.tsv"
 # --lower leaves this much room, so a one-word fix needs no cut elsewhere.
