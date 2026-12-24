@@ -252,8 +252,7 @@ function AdminShell({ children }) {
   // The closed menu hides every queue's own badge, so the button carries the
   // sum: new businesses plus every queue with something waiting.
   const waiting = [allItems[0], ...QUEUES].reduce((sum, item) => sum + (queueCount(stats, item) ?? 0), 0);
-  let pendingCount = waiting > 0 ? waiting : null;
-  if (countsError) pendingCount = COUNT_UNKNOWN;
+  const pendingCount = countsError ? COUNT_UNKNOWN : waiting || null;
 
   const badgeProps = (badgeCount) => ({
     "aria-label":
