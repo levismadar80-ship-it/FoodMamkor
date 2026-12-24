@@ -18,10 +18,12 @@
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
  *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
  *           has a page of its own, /join/instagram; the other places link to it.
+ *           There it is drawn as one table (JoinCompareTable.jsx, design pass 24/12).
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import JoinCompareTable from "@/components/join/JoinCompareTable";
 import MoreDetails from "@/components/join/MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -51,13 +53,15 @@ const OPEN_ROWS = 3;
  *   rows — which COMPARE_ROWS to show (all by default).
  *   embedded — inside a row that already carries the block's question (/join's
  *   FAQ): the heading is a plain line and every row is in view.
- *   page — on /join/instagram: every row in view, no eyebrow (the h1 asks it),
- *   no note (the page's own steps say it) and no link to itself.
+ *   page — on /join/instagram: every row in view as one table
+ *   (JoinCompareTable), no eyebrow (the h1 asks it), no note (the page's own
+ *   steps say it) and no link to itself.
  */
 export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, page = false } = {}) {
   // Sync on purpose, like JoinBenefits: renders from the server page and stays testable in jsdom.
   const t = useTranslations("join.compare");
-  const shown = embedded || page ? rows : rows.slice(0, OPEN_ROWS);
+  if (page) return <JoinCompareTable rows={rows} />;
+  const shown = embedded ? rows : rows.slice(0, OPEN_ROWS);
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (
     <ul className="flex flex-col gap-3">
@@ -105,8 +109,8 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, pag
   }
   return (
     <section className="mb-10 sm:mb-20" data-testid="join-compare">
-      {!page && <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>}
-      <SectionHeading size={page ? "content" : undefined} className={page ? "mb-3" : "text-center mb-8"}>
+      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>
+      <SectionHeading className="text-center mb-8">
         {t("heading")}
       </SectionHeading>
       {list(shown)}
@@ -115,12 +119,10 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false, pag
           {list(more)}
         </MoreDetails>
       )}
-      {!page && (
-        <div className="text-center">
-          <p className="mt-3 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
-          {fullLink}
-        </div>
-      )}
+      <div className="text-center">
+        <p className="mt-3 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+        {fullLink}
+      </div>
     </section>
   );
 }

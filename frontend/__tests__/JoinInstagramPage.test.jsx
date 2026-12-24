@@ -38,6 +38,22 @@ describe("/join/instagram", () => {
     expect(screen.queryByTestId("join-compare-full")).toBeNull();
   });
 
+  it("is one table: each column is named once, and every row has its topic and both sides", async () => {
+    await renderPage();
+    const table = screen.getByRole("table", { name: he.join.compare.heading });
+    expect(within(table).getAllByRole("columnheader").map((el) => el.textContent)).toEqual([
+      he.join.compare.col_social,
+      he.join.compare.col_page,
+    ]);
+    const rows = within(table).getAllByTestId("join-compare-row");
+    const read = rows.map((row) => [
+      within(row).getByRole("rowheader").textContent,
+      ...within(row).getAllByRole("cell").map((el) => el.textContent),
+    ]);
+    const copy = new Map(Object.entries(he.join.compare.rows));
+    expect(read).toEqual(PAGE_ROWS.map((key) => [copy.get(key).topic, copy.get(key).social, copy.get(key).page]));
+  });
+
   it("says when Instagram is enough and what Mehamakor does not have", async () => {
     await renderPage();
     for (const key of ["enough", "helps", "missing"]) {
@@ -49,8 +65,10 @@ describe("/join/instagram", () => {
     await renderPage();
     const cost = screen.getByTestId("join-instagram-cost");
     expect(cost).toHaveTextContent("עמלה");
-    expect(within(cost).getByRole("link")).toHaveAttribute("href", "/join/pricing");
+    // The price answer and the sign-up button share the closing band now, so the price link is named.
+    expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");
     expect(screen.getByTestId("join-instagram-cta")).toHaveAttribute("href", "/register/producer");
+    expect(screen.getByTestId("join-instagram-hero-cta")).toHaveAttribute("href", "/register/producer");
   });
 
   it.each([["/join", { rows: SHORT_ROWS, embedded: true }], ["/join/tools", {}]])("the block on %s links here", (_where, props) => {

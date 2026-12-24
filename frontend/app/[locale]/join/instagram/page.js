@@ -1,7 +1,10 @@
 // @ts-check
+import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ChatsCircle, CreditCard, Storefront, Truck, UsersThree } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import ClosingCtaBand from "@/components/ClosingCtaBand";
 import JoinCompare, { JOIN_INSTAGRAM_PATH, PAGE_ROWS } from "@/components/join/JoinCompare";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import BackLink from "@/components/ui/BackLink";
@@ -21,7 +24,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * Does NOT: own the comparison rows (components/join/JoinCompare.jsx) or the
  *           price answer (join.faq.a_cost, numbers from lib/pricing.js).
  * Related:  app/[locale]/join/page.js and join/tools/page.js (link here).
- * History:  MEH-4574 (creation, 24/12/2026).
+ * History:  MEH-4574 (creation, 24/12/2026; design pass the same day: the
+ *           words are unchanged, the page got a picture, a real table, two
+ *           facing panels, a band for the steps and the price in the closing
+ *           band. Order: question → table → who each fits → what is missing →
+ *           using both → price).
+ *
+ * Pictures: the sample shop's own screens, already on /join/orders and /join
+ * (same-origin files). Each is cut above its contact bar, so the page shows
+ * no other company's mark.
  */
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -29,16 +40,97 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-const LISTS = [
-  { key: "enough", items: ["known", "few", "full"] },
-  { key: "helps", items: ["asked", "lost", "new"] },
-  { key: "missing", items: ["payment", "delivery", "young"] },
+// The two panels that face each other: same box, same marker, same weight.
+const FITS = [
+  { key: "enough", Icon: ChatsCircle, items: ["known", "few", "full"] },
+  { key: "helps", Icon: Storefront, items: ["asked", "lost", "new"] },
+];
+const MISSING = [
+  { item: "payment", Icon: CreditCard },
+  { item: "delivery", Icon: Truck },
+  { item: "young", Icon: UsersThree },
 ];
 const STEPS = ["open", "link", "post"];
+const SHOP_SHOT = "/join/orders/customer-1-page.webp";
+const MAP_SHOT = "/images/join/clip-found-poster.webp";
+const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
+const SHOT_FRAME = "absolute overflow-hidden rounded-xl border border-border bg-surface-card";
+const ICON_DISC = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.join_instagram", path: JOIN_INSTAGRAM_PATH });
+}
+
+/** The page's picture: the sample shop's product list, with the map it is found on behind it. */
+function HeroShots({ alt }) {
+  return (
+    <div className="relative mx-auto aspect-[10/9] w-full max-w-md overflow-hidden rounded-xl bg-background-alt lg:max-w-none" data-testid="join-instagram-picture">
+      <div className={`${SHOT_FRAME} end-[6%] top-[30%] aspect-[39/60] w-[42%]`}>
+        <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 190px, 42vw" className="object-cover object-top" />
+      </div>
+      <div className={`${SHOT_FRAME} start-[6%] top-[10%] aspect-[39/49] w-[58%]`}>
+        <Image src={SHOP_SHOT} alt={alt} fill priority sizes="(min-width: 1024px) 260px, 58vw" className="object-cover object-top" />
+      </div>
+    </div>
+  );
+}
+
+/** One of the two facing panels: when Instagram is enough, when a shop helps. */
+function FitPanel({ testId, title, Icon, lines }) {
+  return (
+    <section className="rounded-lg border border-border bg-surface-card p-5 sm:p-8" data-testid={testId}>
+      <div className="mb-5 flex items-center gap-3 md:min-h-16">
+        <span className={ICON_DISC}><Icon size={24} aria-hidden="true" /></span>
+        <SectionHeading size="content">{title}</SectionHeading>
+      </div>
+      <ul className="space-y-3 text-text/85 leading-relaxed">
+        {lines.map((line) => (
+          <li key={line} className="border-t border-border pt-3">{line}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What Mehamakor does not have: open columns under a rule, the same weight as the panels above. */
+function Missing({ t }) {
+  return (
+    <section className={`${WRAP} pb-14 sm:pb-20`} data-testid="join-instagram-missing">
+      <SectionHeading className="mb-6 text-center sm:mb-8">{t("instagram.missing_title")}</SectionHeading>
+      <ul className="grid gap-5 md:grid-cols-3 md:gap-8">
+        {MISSING.map(({ item, Icon }) => (
+          <li key={item} className="flex items-start gap-3 border-t border-text/25 pt-4 md:flex-col md:gap-4 md:pt-5">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-background-alt text-text">
+              <Icon size={24} aria-hidden="true" />
+            </span>
+            <span className="leading-relaxed text-text">{t(`instagram.missing.${item}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The three steps of using both, on the sand band. */
+function UsingBoth({ t }) {
+  return (
+    <section className="bg-background-alt py-14 sm:py-20" data-testid="join-instagram-both">
+      <div className={WRAP}>
+        <SectionHeading className="mb-8 text-center sm:mb-10">{t("instagram.both_title")}</SectionHeading>
+        <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
+          {STEPS.map((step, i) => (
+            <li key={step} className="flex items-start gap-4 rounded-lg bg-surface-card p-5 md:flex-col md:p-7">
+              <span aria-hidden="true" className="numeric inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold leading-none text-white">
+                {i + 1}
+              </span>
+              <span className="leading-relaxed text-text">{t(`instagram.both.${step}`)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
 }
 
 export default async function JoinInstagramPage({ params }) {
@@ -46,61 +138,73 @@ export default async function JoinInstagramPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
+  const tOrders = await getTranslations({ locale, namespace: "orders_guide" });
   const pricingValues = await pricingCopyValuesToday();
   return (
     <div className="min-h-svh bg-background text-text">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12">
-        <header className="text-center mb-10">
-          <PageTitle kind="hero" tone="primary" className="mb-5">
-            {t("instagram.h1")}
-          </PageTitle>
-          <p className="text-text/85 leading-relaxed max-w-xl mx-auto">{t("instagram.lead")}</p>
+      <div className={`${WRAP} pt-4 sm:pt-6`}>
+        <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-instagram-back" />
+        <header className="grid items-center gap-10 pb-14 pt-6 sm:pb-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:pt-10">
+          <div className="text-center lg:text-start">
+            <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
+              {t("instagram.h1")}
+            </PageTitle>
+            <p className="mx-auto max-w-xl text-lg leading-relaxed text-text/85 lg:mx-0">{t("instagram.lead")}</p>
+            <div className="mt-7">
+              <BusinessCtaLink
+                href="/register/producer"
+                trackPlacement="join-instagram-hero"
+                data-testid="join-instagram-hero-cta"
+                className={JOIN_CTA}
+              >
+                {tPricing("page.cta")}
+              </BusinessCtaLink>
+              <p className="mt-3 text-sm text-fg-muted">{t("trust_hint")}</p>
+            </div>
+          </div>
+          <HeroShots alt={tOrders("customer_1_alt")} />
         </header>
-
-        <JoinCompare rows={PAGE_ROWS} page />
-
-        {LISTS.map(({ key, items }) => (
-          <section key={key} className="mb-8" data-testid={`join-instagram-${key}`}>
-            <SectionHeading size="content" className="mb-3">{t(`instagram.${key}_title`)}</SectionHeading>
-            <ul className="list-disc ps-5 space-y-2 text-text/85 leading-relaxed">
-              {items.map((item) => <li key={item}>{t(`instagram.${key}.${item}`)}</li>)}
-            </ul>
-          </section>
-        ))}
-
-        <section className="mb-8" data-testid="join-instagram-both">
-          <SectionHeading size="content" className="mb-3">{t("instagram.both_title")}</SectionHeading>
-          <ol className="list-decimal ps-5 space-y-2 text-text/85 leading-relaxed">
-            {STEPS.map((step) => <li key={step}>{t(`instagram.both.${step}`)}</li>)}
-          </ol>
-        </section>
-
-        <section className="mb-10" data-testid="join-instagram-cost">
-          <SectionHeading size="content" className="mb-3">{t("faq.q_cost")}</SectionHeading>
-          <p className="text-text/85 leading-relaxed">
-            {t("faq.a_cost", pricingValues)}{" "}
-            <Link href={PRICING_PATH} className="tap-area rounded font-semibold text-primary underline underline-offset-4 focus-ring">
-              {tPricing("link_full")}
-            </Link>
-          </p>
-        </section>
-
-        <div className="text-center">
-          <BusinessCtaLink
-            href="/register/producer"
-            trackPlacement="join-instagram"
-            data-testid="join-instagram-cta"
-            className={JOIN_CTA}
-          >
-            {tPricing("page.cta")}
-          </BusinessCtaLink>
-          <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
-          <p className="text-sm text-fg-muted mt-8">{t("instagram.checked")}</p>
-          <p className="mt-6">
-            <BackLink href="/join" label={tPricing("page.back_link")} data-testid="join-instagram-back" />
-          </p>
-        </div>
       </div>
+
+      <div className={`${WRAP} pb-14 sm:pb-20`}>
+        <JoinCompare rows={PAGE_ROWS} page />
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-fg-muted">{t("instagram.checked")}</p>
+      </div>
+
+      <div className={`${WRAP} grid gap-4 pb-14 sm:gap-6 sm:pb-20 md:grid-cols-2`}>
+        {FITS.map(({ key, Icon, items }) => (
+          <FitPanel
+            key={key}
+            testId={`join-instagram-${key}`}
+            title={t(`instagram.${key}_title`)}
+            Icon={Icon}
+            lines={items.map((item) => t(`instagram.${key}.${item}`))}
+          />
+        ))}
+      </div>
+
+      <Missing t={t} />
+      <UsingBoth t={t} />
+
+      <ClosingCtaBand
+        data-testid="join-instagram-cost"
+        title={t("faq.q_cost")}
+        body={t("faq.a_cost", pricingValues)}
+        ctaHref="/register/producer"
+        ctaLabel={tPricing("page.cta")}
+        ctaPlacement="join-instagram"
+        ctaTestId="join-instagram-cta"
+        meta={t("trust_hint")}
+      >
+        <p className="mt-3">
+          <Link
+            href={PRICING_PATH}
+            className="tap-area rounded font-semibold text-background underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+          >
+            {tPricing("link_full")}
+          </Link>
+        </p>
+      </ClosingCtaBand>
     </div>
   );
 }
