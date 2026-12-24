@@ -131,6 +131,7 @@ async function stableBox(page, target, inView) {
   }, inView);
   let last = await read();
   for (let same = 0, tries = 0; same < 4 && tries < 60; tries += 1) {
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- the gap between two samples; «has not moved» needs time to pass, no assertion says it
     await page.waitForTimeout(150);
     const now = await read();
     same = now.height > 0 && now.y === last.y && now.height === last.height ? same + 1 : 0;

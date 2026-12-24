@@ -490,6 +490,7 @@ const CLIPS = [
       await dwell(page, 1000);
       // MEH-4407: the city is chosen in the window behind the header's «בחרו עיר».
       // No `if`: a step that finds nothing must fail, not record a still map.
+      await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
       await page.getByTestId("header-discovery-location").click();
       const sheet = page.getByRole("dialog");
       await sheet.locator("input").first().waitFor({ timeout: 10_000 });

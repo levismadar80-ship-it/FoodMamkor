@@ -9,6 +9,7 @@
  *           (where the pictures are shown, with the same sizes).
  * History:  MEH-4407 (creation, 24/12/2026).
  */
+import { expect } from "@playwright/test";
 import he from "../../messages/he.json" with { type: "json" };
 
 const text = (key) => key.split(".").reduce((o, k) => o[k], he);
@@ -84,6 +85,7 @@ async function openAtThePoint(page) {
 
 async function openOrderForm(page) {
   await addTwoProducts(page);
+  await expect(page.getByTestId("order-bar-open")).toBeInViewport();
   await page.getByTestId("order-bar-open").click();
   await page.getByRole("dialog").waitFor();
 }
