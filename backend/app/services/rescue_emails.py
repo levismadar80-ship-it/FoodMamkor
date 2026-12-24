@@ -86,7 +86,9 @@ def send_reservation_email(
     to: str, m: ReservationEmail, test_cause: bool = False
 ) -> None:
     subject, body, html_body = render_reservation_email(m)
-    send_email(to, subject, body, html=html_body, test_cause=test_cause)
+    send_email(
+        to, subject, body, html=html_body, test_cause=test_cause, kind="rescue_reserved"
+    )
 
 
 def render_reservation_email(
@@ -219,7 +221,14 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
           <tr><td style="padding:20px 22px 24px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">{e(line1)}<br>{e(line2)}</td></tr>
 """,
     )
-    send_email(to, subject, body, html=html_body, test_cause=test_cause)
+    send_email(
+        to,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="rescue_cancelled",
+    )
 
 
 def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> None:
@@ -239,7 +248,14 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
           <tr><td style="padding:8px 22px 24px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">{e(line2)} <a href="{e(list_url)}" style="color:#2e6853;font-weight:bold;">{e(link_text)}</a></td></tr>
 """,
     )
-    send_email(to, subject, body, html=html_body, test_cause=test_cause)
+    send_email(
+        to,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="rescue_cancelled",
+    )
 
 
 def send_business_cancel_email(

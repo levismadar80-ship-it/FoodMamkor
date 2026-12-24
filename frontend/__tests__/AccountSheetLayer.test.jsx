@@ -48,6 +48,17 @@ describe("AccountSheet layer and surface", () => {
     expect(zOf(panel)).toBeGreaterThan(zOf(scrim));
   });
 
+  // 23/12: with the cookie question unanswered, the banner covered «התנתקות».
+  it("panel and scrim paint above the cookie banner", () => {
+    renderSheet();
+    const panel = screen.getByRole("dialog");
+    const banner = Number(Z["cookie-banner"]);
+    expect(banner).toBeGreaterThan(0); // control: the banner token resolves
+    expect(Number(Z["account-scrim"])).toBeGreaterThan(banner);
+    expect(zOf(panel)).toBeGreaterThan(banner);
+    expect(Number(Z["product-sheet"])).toBeGreaterThan(banner); // it covered the order button there
+  });
+
   it("panel is the site's light card, not the dark green surface", () => {
     renderSheet();
     const panel = screen.getByRole("dialog");

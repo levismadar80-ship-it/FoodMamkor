@@ -2,7 +2,7 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
@@ -18,6 +18,7 @@ import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
 import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
+import PresenceGaps from "@/components/producer/PresenceGaps"; // MEH-4407
 import OwnerAttentionCard, { hasAttention } from "@/components/producer/OwnerAttentionCard";
 import DashboardSearch from "@/components/producer/DashboardSearch";
 import MonthValueLine from "@/components/producer/MonthValueLine";
@@ -52,6 +53,7 @@ import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudg
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -89,7 +91,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       <Pressable
         type="button"
         onClick={onRetry}
-        className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {retryLabel}
       </Pressable>
@@ -241,7 +243,11 @@ export default function ProducerDashboardPage() {
       prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
     );
 
+  // A second tap while a save is on its way must not send it again. The switch
+  // is optimistic, so the button stays where it is and takes the tap.
+  const savingAvailability = useRef(false);
   const setAvailabilityState = async (state) => {
+    if (savingAvailability.current) return;
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
     // (mirrors availability_validation.resolve_vacation_until:85-86 intent).
@@ -265,6 +271,7 @@ export default function ProducerDashboardPage() {
           }
         : prev,
     );
+    savingAvailability.current = true;
     try {
       const body = { state };
       if (state === "on_vacation" && vacationUntil) body.vacation_until = vacationUntil;
@@ -342,6 +349,8 @@ export default function ProducerDashboardPage() {
         .catch(() => {
           showToast.error(t("error_availability_update"));
         });
+    } finally {
+      savingAvailability.current = false;
     }
   };
 
@@ -400,7 +409,7 @@ export default function ProducerDashboardPage() {
       </div>
     );
   }
-  // Loading text only while a request is genuinely in flight (MEH-3817: all
+  // The loading shape only while a request is genuinely in flight (MEH-3817: all
   // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
@@ -409,8 +418,8 @@ export default function ProducerDashboardPage() {
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
       // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
-        {t("loading_data")}
+      <div key="loading" className="min-h-svh" data-route-loader="">
+        <SkeletonDashboardPage label={t("loading_data")} />
       </div>
     );
   }
@@ -586,7 +595,7 @@ export default function ProducerDashboardPage() {
             testid="dashboard-analytics-error"
           />
         ) : (
-          <p className="text-sm text-fg-muted">{t("loading_analytics")}</p>
+          <SkeletonRows count={1} lines={3} rowClassName="p-3" className="bg-surface border border-border rounded-lg" label={t("loading_analytics")} />
         )
       ) : hasActivity ? (
         <OverviewStatsHero analytics={analytics} isOrganizer={isOrganizer} />
@@ -929,6 +938,7 @@ export default function ProducerDashboardPage() {
           and with it the questions customers ask. They come back here, in
           the same slot, only while one is still open on the page. */}
       {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
+      {profile && !isOrganizer && <PresenceGaps producer={profile} ordersOn={ordersSettings?.ok === true && Boolean(ordersSettings.value)} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —
           it showed the same 7-day views/WhatsApp numbers as the strip above,

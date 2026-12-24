@@ -390,6 +390,7 @@ describe("the «בדרך כלל» editor", () => {
       expect(put).toHaveBeenCalledWith("/producers/me/rescue/typical-items", {
         items: ["לחם", "חלה", "בורקס"],
         allergens: [],
+        seen: { items: ["לחם"] },
       }),
     );
   });

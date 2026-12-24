@@ -130,6 +130,8 @@ def main() -> int:
     folder = ROOT / "frontend" / "app" / "[locale]" / a.route.strip("/")
     found = [p for ext in ("js", "jsx", "ts", "tsx") if (p := folder / f"page.{ext}").exists()]
     print(f"page file: {found[0].relative_to(ROOT) if found else 'not yet: ' + str(folder.relative_to(ROOT)) + '/page.js(x)'}")
+    print(f"accessibility scan: add {a.route} to SCANNED in frontend/e2e/axe-routes.ts, or to NOT_SCANNED with a reason"
+          " (AxeRouteCoverage.test.js fails without it)")
     print("\nPR body lines a new page needs (check them with scripts/pr/check-body.sh):\n")
     print(BODY_LINES)
     return 0

@@ -14,6 +14,7 @@
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { deliveryTermTexts } from "@/components/DeliveryTerms";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // «·» after every term but the last, drawn by CSS so a missing term leaves no
 // stray dot, and a wrapped line ends with the dot instead of starting with it.
@@ -43,8 +44,9 @@ function withAmount(text, amount) {
 export default function AreaTermsRow({ rows, fee = null, next = null }) {
   const t = useTranslations("group_buys.delivery");
   const tWeekdays = useTranslations("opening_hours.weekdays");
+  const cityLabel = useCityLabel();
   const da = rows[0];
-  const towns = rows.map((r) => r.city).join(", ");
+  const towns = rows.map((r) => cityLabel(r.city)).join(", ");
   const zone = da.zone_name && rows.every((r) => r.zone_name === da.zone_name) ? da.zone_name : null;
   const free = typeof da.free_delivery_above === "number" && fee !== 0 ? da.free_delivery_above : null;
   const terms = [

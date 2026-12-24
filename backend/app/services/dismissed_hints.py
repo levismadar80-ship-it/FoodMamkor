@@ -8,8 +8,9 @@ Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
 (frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu and
-allergens rows only, never orders or reviews), and the updates-group row
-(frontend/components/producer/CommunityRow.jsx).
+allergens rows only, never orders or reviews), the topics the chat could not
+answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506) and the
+updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import re
 from typing import Any
 
 from app.services.customer_questions import QUESTION_IDS, hint_key
+from app.services.unanswered_topics import TOPICS
 
 # Recommended checklist items that are not true of every business: a market
 # stand or a by-appointment workshop has no fixed hours; some owners keep
@@ -36,8 +38,18 @@ _ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
 # WhatsApp never tells the site who joined, so the owner says it herself.
 COMMUNITY_HINT = "community:joined"
 
+# MEH-3506: a topic the chat could not answer, in the card where the answers
+# are written (FaqCard.jsx).
+TOPIC_HINTS: tuple[str, ...] = tuple(f"chat_topic:{key}" for key in TOPICS)
+
 ALLOWED_HINTS: frozenset[str] = frozenset(
-    [hint_key(q) for q in QUESTION_IDS] + list(CHECKLIST_HINTS) + list(ATTENTION_HINTS) + [COMMUNITY_HINT]
+    [
+        *(hint_key(q) for q in QUESTION_IDS),
+        *CHECKLIST_HINTS,
+        *ATTENTION_HINTS,
+        *TOPIC_HINTS,
+        COMMUNITY_HINT,
+    ]
 )
 
 

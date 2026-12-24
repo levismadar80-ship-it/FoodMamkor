@@ -55,13 +55,14 @@ describe("/rescue list", () => {
     fetchOffers.mockReset();
   });
 
-  it("0 bags: the hint and a button to the business list", async () => {
+  it("0 bags: the hint, places to visit and one button to the business list", async () => {
     fetchOffers.mockResolvedValue([]);
     render(wrap(<RescueList />));
     const hint = await screen.findByTestId("hub-alert-hint-rescue");
     expect(hint.textContent).toContain(H.rescue);
-    const link = screen.getByText(H.cta).closest("a");
-    expect(link.getAttribute("href")).toBe("/producers");
+    expect(screen.getByTestId("empty-page-businesses")).toBeTruthy();
+    const ways = screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/producers");
+    expect(ways).toHaveLength(1);
   });
 
   it("1 bag: no hint", async () => {

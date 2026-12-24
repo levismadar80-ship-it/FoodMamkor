@@ -155,8 +155,12 @@ describe("CertBadgesCard", () => {
     card([], { reportDirty });
     const send = screen.getByRole("button", { name: K.submit_cta });
     fireEvent.change(screen.getByLabelText(C.select_label), { target: { value: "olive-oil-lab" } });
-    expect(send).toBeDisabled();
     expect(screen.getByText(C.photo_hint)).toBeInTheDocument();
+    fireEvent.click(send); // no photo: it says so, once, and goes to the picker
+    expect(screen.getByRole("alert")).toHaveTextContent(C.photo_hint);
+    expect(screen.getAllByText(C.photo_hint)).toHaveLength(1);
+    expect(screen.getByTestId("certificates-cert-input")).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
     expect(reportDirty).toHaveBeenLastCalledWith("certificates", true);
 
     api.post.mockResolvedValueOnce({ data: { url: PHOTO } });

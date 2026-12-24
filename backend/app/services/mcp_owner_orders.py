@@ -52,7 +52,7 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
-from app.services.product_order_outbox import item_line_text
+from app.services.product_order_copy import item_line_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso

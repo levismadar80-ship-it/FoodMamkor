@@ -21,7 +21,7 @@ import { Quotes } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
@@ -128,9 +128,9 @@ export default function TestimonialsCard() {
         </ul>
       )}
       {items && count < MAX && (
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
+        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface">
           <input type="file" accept="image/*" className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
-          <span className="cursor-pointer whitespace-nowrap rounded-full bg-primary text-on-primary px-4 py-2 text-sm font-medium">
+          <span className={`${buttonLook("primary", "sm")} cursor-pointer whitespace-nowrap`}>
             {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
           </span>
         </label>

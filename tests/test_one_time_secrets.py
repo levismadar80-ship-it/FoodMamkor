@@ -243,6 +243,8 @@ SECRET_COLUMNS = {
     "link from the lead row",
     "home_product_whatsapp_clicks.rating_token": "readable: retired feature, "
     "no writer; goes with the home_products drop",
+    "favorite_share_links.token": "readable: the user copies the same link "
+    "again later; it opens public business cards and names nobody (MEH-4783)",
     "group_buy_commits.pickup_code": "readable: shown to the buyer and the "
     "business at pickup",
     "product_orders.pickup_code": "readable: shown to the buyer and the business",

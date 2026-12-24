@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import AllergenPicker from "@/components/AllergenPicker"; // MEH-3610
@@ -20,6 +21,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import useIsraelToday from "@/lib/use-israel-today";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Select from "@/components/ui/Select";
@@ -28,6 +30,7 @@ import Pressable from "@/components/ui/Pressable";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 import SHARED from "@/lib/server-constants.json";
+import { SkeletonRows } from "@/components/Skeleton";
 
 
 /**
@@ -79,13 +82,15 @@ export default function RescueTab() {
   const tShare = useTranslations("share");
   const tCopied = useTranslations("dashboard.producer.vanity_link");
   const tError = useTranslations("error");
+  const typicalSeen = useSeen(null); // MEH-3625: the box list as the server sent it
   const tRows = useTranslations("registration.list");
   const tList = useTranslations("rescue.list");
   const tLocations = useTranslations("settings.locations");
+  const tErrors = useTranslations("dashboard.producer.section_errors");
   const [orders, setOrders] = useState(null);
   // Lists whose last read failed. A failed read keeps what was on screen: an
   // empty list here would send a customer at the till away.
-  const [failed, setFailed] = useState({ orders: false, offers: false, locations: false });
+  const [failed, setFailed] = useState({ orders: false, offers: false, locations: false, items: false });
   const [code, setCode] = useState("");
   const [busyId, setBusyId] = useState(null);
   // MEH-2730: { at, text } — `at` names the box the message belongs to, so it
@@ -116,6 +121,7 @@ export default function RescueTab() {
   // empty selection into null on the wire; see allergens.py for why [] must
   // never persist.
   const [allergens, setAllergens] = useState([]);
+  const [itemsLoaded, setItemsLoaded] = useState(false);
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
   const isItem = item.kind === "item";
   const tItem = useTranslations("rescue.dashboard.item");
@@ -186,6 +192,19 @@ export default function RescueTab() {
     return run;
   }, []);
 
+  // Saving sends the whole list, so a list that was not read is never saved.
+  const loadItems = useCallback(() => {
+    api
+      .get("/producers/me/rescue/typical-items")
+      .then((r) => {
+        typicalSeen.open(r.data);
+        setItems((r.data?.items || []).join(", "));
+        setAllergens(r.data?.allergens || []);
+        setItemsLoaded(true);
+      })
+      .catch(() => setFailed((f) => ({ ...f, items: true })));
+  }, [typicalSeen]);
+
   const loadLocations = useCallback(() => {
     api
       .get("/producers/me/locations")
@@ -201,6 +220,10 @@ export default function RescueTab() {
   const retryLists = () => {
     setFailed((f) => ({ ...f, orders: false, offers: false }));
     load();
+  };
+  const retryItems = () => {
+    setFailed((f) => ({ ...f, items: false }));
+    loadItems();
   };
   const retryLocations = () => {
     setFailed((f) => ({ ...f, locations: false }));
@@ -226,14 +249,8 @@ export default function RescueTab() {
       })
       // A failed read hides the WhatsApp button (no name). An unknown status falls back to the form; the server still guards.
       .catch(() => setProducerStatus("unknown"));
-    api
-      .get("/producers/me/rescue/typical-items")
-      .then((r) => {
-        setItems((r.data?.items || []).join(", "));
-        setAllergens(r.data?.allergens || []);
-      })
-      .catch(() => {});
-  }, [load, loadLocations]);
+    loadItems();
+  }, [load, loadLocations, loadItems]);
 
   // MEH-3702: the counter tool is today's; tomorrow's orders get their own list.
   const todayOrders = useMemo(() => (orders || []).filter((o) => bagDay(o.date, day) === "today"), [orders, day]);
@@ -363,13 +380,14 @@ export default function RescueTab() {
   async function saveItems() {
     clearNotice();
     try {
-      await api.put("/producers/me/rescue/typical-items", {
+      const payload = {
         items: items.split(",").map((s) => s.trim()).filter(Boolean),
         // Nothing ticked is sent as [] and the server stores NULL. It is not
         // sent as "no allergens": the owner ticking nothing is not a claim
         // that the bag contains none of them.
         allergens,
-      });
+      };
+      typicalSeen.saved(payload, await api.put("/producers/me/rescue/typical-items", typicalSeen.add(payload)));
       setNotice("items", t("items_saved"), false);
     } catch (err) {
       setNotice("items", reason(err));
@@ -556,8 +574,12 @@ export default function RescueTab() {
       <section className="border border-border rounded-md px-4 py-4 space-y-2" data-notice-scope="items" data-testid="rescue-items-section">
         <h3 className="font-headline-md text-base font-bold text-text">{t("items_title")}</h3>
         <p className="font-body-sm text-sm text-fg-muted">{t("items_help")}</p>
+        {failed.items ? (
+          <ListLoadError message={tErrors("tools")} onRetry={retryItems} testId="rescue-items-error" className="py-2" />
+        ) : (<>
         <Input inline size="sm"
           value={items}
+          disabled={!itemsLoaded}
           onChange={(e) => setItems(e.target.value)}
           aria-label={t("items_title")}
           data-testid="rescue-items-input"
@@ -571,7 +593,7 @@ export default function RescueTab() {
             work, so they sit behind a closed disclosure. Buyers always see a
             fixed «ask at pickup» line whatever is marked here. */}
         <details className="mt-3" data-testid="rescue-allergens-disclosure">
-          <summary className="cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
+          <summary className="-my-3 md:my-0 py-3 md:py-0 cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
             <span id="rescue-allergens-heading">{t("allergens_toggle")}</span>
             {allergens.length > 0 && (
               <span className="text-fg-muted font-normal" data-testid="rescue-allergens-count">
@@ -588,11 +610,13 @@ export default function RescueTab() {
         <Button
           type="button"
           onClick={saveItems}
+          disabled={!itemsLoaded}
           data-testid="rescue-items-save"
           variant="outlined"
         >
           {t("items_save")}
         </Button>
+        </>)}
         {noticeAt(AT.items)}
         {/* MEH-3593: «הוראות איסוף» belong to the pickup point, so they are
             written with the address in the locations editor, not here. */}
@@ -694,20 +718,16 @@ export default function RescueTab() {
               />
             </label>
             {!isItem && <div className="font-body-sm text-sm col-span-2">
-              <label>
-                {t("field.worth")}
-                <Input inline size="xs"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={form.worth}
-                  onChange={(e) => setForm({ ...form, worth: e.target.value })}
-                  aria-describedby="rescue-publish-worth-help"
-                  data-testid="rescue-publish-worth"
-                  className="w-full mt-1"
-                />
-              </label>
-              <p id="rescue-publish-worth-help" className="text-xs text-fg-muted mt-1">{t("field.worth_help")}</p>
+              <FieldHelpLabel htmlFor="rescue-publish-worth" helpId="rescue-publish-worth-about" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
+              <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline size="xs"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={form.worth}
+                onChange={(e) => setForm({ ...form, worth: e.target.value })}
+                data-testid="rescue-publish-worth"
+                className="w-full"
+              />
             </div>}
             {/* MEH-3823: hour and minute selects, not <input type="time">,
                 which shows AM/PM on an iPhone set to English. min-w-0 keeps
@@ -736,18 +756,18 @@ export default function RescueTab() {
             </div>
             <label className="font-body-sm text-sm col-span-2">
               {t("field.cancel")}
-              <select
+              <Select inline size="xs"
                 value={form.cancelMin}
                 onChange={(e) => setForm({ ...form, cancelMin: Number(e.target.value) })}
                 data-testid="rescue-publish-cancel"
-                className="w-full border border-border rounded-sm px-2 py-1 mt-1 bg-surface-card text-text focus-ring"
+                className="w-full mt-1"
               >
                 {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (
                   <option key={minutes} value={minutes}>
                     {t(`field.cancel_${key}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <Button
@@ -844,7 +864,7 @@ export default function RescueTab() {
         {failed.orders && (
           <ListLoadError message={tRows("load_error")} onRetry={retryLists} testId="rescue-orders-error" className="py-2" />
         )}
-        {orders === null && !failed.orders && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
+        {orders === null && !failed.orders && <SkeletonRows count={2} rowClassName="border border-border rounded-md px-3 py-2 min-h-[54px]" className="space-y-2" label={t("loading")} />}
         {orders !== null && !failed.orders && todayOrders.length === 0 && (
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-empty">
             {t("orders_empty")}
@@ -992,7 +1012,7 @@ export default function RescueTab() {
               href={leftoverHref}
               newTab
               data-testid="rescue-leftover-link"
-              className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
+              className="flex min-h-touch md:min-h-0 items-center justify-center text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
             </ExternalLink>
@@ -1016,19 +1036,18 @@ export default function RescueTab() {
                 <label htmlFor="rescue-leftover-qty" className="font-body-sm text-sm text-text">
                   {t("leftover_qty_label")}
                 </label>
-                <select
+                <Select inline size="xs"
                   id="rescue-leftover-qty"
                   value={chosenQty}
                   onChange={(e) => setDonateQty(Number(e.target.value))}
                   data-testid="rescue-leftover-qty"
-                  className="border border-border rounded-sm px-2 py-1 bg-surface text-text focus-ring"
                 >
                   {Array.from({ length: leftoverTotal }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <Button
                 type="button"

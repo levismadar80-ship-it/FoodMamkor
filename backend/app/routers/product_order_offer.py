@@ -31,7 +31,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_producer
+from app.auth import get_current_user_optional, require_producer
 from app.database import get_db
 from app.api_errors import api_error_detail
 from app.models.catalog import ProducerLocation, ProductVariant
@@ -377,12 +377,14 @@ def _set_variant_limits(product: Product, body: ProductOrderingIn) -> None:
 def get_order_menu(
     request: Request,
     producer_id: UUID,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """What can be ordered from this business, and when.
 
     One 404 for every "no": unknown business, a business not shown on the
-    site, a seeded test row, ordering never switched on, or switched off.
+    site, a test business (except to an admin), ordering never switched on,
+    or switched off.
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     row = (
@@ -390,7 +392,7 @@ def get_order_menu(
         .filter(ProducerOrderSettings.producer_id == producer_id)
         .first()
     )
-    if not takes_orders(producer, row):
+    if not takes_orders(producer, row, user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
