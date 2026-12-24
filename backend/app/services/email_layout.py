@@ -168,11 +168,12 @@ ITEM_IMAGE_SIZE = 48
 
 
 # A number and its currency sign, in text (never inside a tag's attribute).
-_PRICE = re.compile(r"(\d) (₪)(?![^<]*>)")
+_PRICE = re.compile(rf"(\d) ({re.escape(MARKET.currency_symbol)})(?![^<]*>)")
 
 
 def keep_prices(html: str) -> str:
-    """«180 ₪» never breaks before the sign, in every email (frame() runs it)."""
+    """A price never breaks before its currency sign, in every email: frame()
+    runs it on every part."""
     return _PRICE.sub("\\1\u00a0\\2", html)
 
 
