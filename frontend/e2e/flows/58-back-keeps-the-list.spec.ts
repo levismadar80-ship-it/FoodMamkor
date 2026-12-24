@@ -518,8 +518,9 @@ test("mobile card keeps its intact description and place across home, business a
   await heading.click();
   const profile = page.getByTestId("producer-header");
   await expect(profile).toBeVisible();
-  // The full accepted teaser is also present in the business page.
-  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
+  // The full text is on the business page too: the short description under the
+  // name or, for a business without one, its leading product with the products.
+  await expect(page.locator("main").getByText(published, { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);
