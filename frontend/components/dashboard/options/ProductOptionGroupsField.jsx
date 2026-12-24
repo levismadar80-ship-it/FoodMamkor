@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { MAX_GROUPS_PER_DISH, loadGroups, setDishGroups } from "@/lib/option-groups";
@@ -43,7 +44,8 @@ export function orderedIds(library, ticked) {
  */
 export default function ProductOptionGroupsField({ productId, linked = [], onSaved }) {
   const t = useTranslations("option_groups");
-  const { data: library, error: loadError } = useKeyedRead(`option-groups:${productId}`, loadGroups);
+  const [attempt, setAttempt] = useState(0);
+  const { data: library, error: loadError } = useKeyedRead(`option-groups:${productId}:${attempt}`, loadGroups);
   const [ticked, setTicked] = useState(() => new Set(linked.map((g) => g.id)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -76,7 +78,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
   return (
     <fieldset className="space-y-2" data-testid="product-option-groups-field">
       <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
-      {loadError ? <InlineMessage tone="error">{t("load_failed")}</InlineMessage> : null}
+      {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
       {!library && !loadError && <SkeletonBlock className="block h-10 w-full" data-testid="product-option-groups-loading" />}
       {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
       {library && library.length > 0 && (

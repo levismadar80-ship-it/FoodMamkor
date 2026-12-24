@@ -72,6 +72,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
+| A read that failed | `components/ui/ListLoadError.jsx` | always with `onRetry`; `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»») |
 | Toast | `toast.js` | `showToast` |
 | Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |

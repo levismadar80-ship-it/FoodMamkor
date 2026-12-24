@@ -147,6 +147,7 @@ function ProducersAdminPage() {
         producer={h.decisionProducer}
         presets={h.presets}
         presetsError={h.presetsError}
+        onRetryPresets={h.retryPresets}
         value={h.value}
         setValue={h.setValue}
         freeText={h.freeText}

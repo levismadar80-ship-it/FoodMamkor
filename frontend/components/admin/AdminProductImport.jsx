@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import { PRICE_UNITS } from "@/lib/product-price";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -232,7 +233,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
           </Button>
         )}
       </div>
-      {loadFailed && <InlineMessage tone="error">{t("load_failed")}</InlineMessage>}
+      {loadFailed && <ListLoadError inline message={t("load_failed")} onRetry={load} testId="product-drafts-load-error" />}
       {drafts !== null && count === 0 && <p className="text-sm text-fg-muted" data-testid="drafts-empty">{t("drafts_empty")}</p>}
       {/* MEH-3872: until the drafts answer, the empty line's place is held
           unseen, so its arrival does not push the form below it down (the

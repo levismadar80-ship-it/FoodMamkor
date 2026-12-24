@@ -23,6 +23,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import Switch from "@/components/ui/Switch";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -81,6 +82,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const show = async () => {
     setOpen(true);
     if (groups) return;
+    setError("");
     try {
       setGroups(await loadGroups());
     } catch {
@@ -116,7 +118,8 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
         <Heading level={3} size={4} variant="sans" id="option-groups-heading">{t("heading")}</Heading>
         <p className="text-xs text-fg-muted">{t("where")}</p>
       </section>
-      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      {error && !groups && <ListLoadError inline message={error} onRetry={show} testId="option-groups-load-error" />}
+      {error && groups && <InlineMessage tone="error">{error}</InlineMessage>}
       {!groups && !error && <SkeletonBlock className="block h-24 w-full" data-testid="option-groups-loading" />}
       {groups && groups.length === 0 && <EmptyGroups t={t} onPick={(draft) => setEditing({ id: null, draft })} />}
       {groups && groups.length > 0 && (

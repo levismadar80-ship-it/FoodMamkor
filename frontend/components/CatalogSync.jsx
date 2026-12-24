@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
@@ -314,7 +315,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
 
   // ── not connected: the button, or the connect panel ─────────────────────
   if (loadFailed && connections === null) {
-    return <InlineMessage size="sm" className="mb-4">{t("load_error")}</InlineMessage>;
+    return <ListLoadError inline message={t("load_error")} onRetry={load} testId="catalog-load-error" className="mb-4" />;
   }
   if (!open) {
     if (hidden || connections === null) return null;
