@@ -35,5 +35,6 @@ export async function pricingCopyValuesToday() {
 export async function comingPricesToday(bagsOn) {
   "use cache";
   cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  // eslint-disable-next-line no-restricted-syntax -- runs only on the server, inside "use cache"; the browser gets the answer, not the clock
   return comingPrices(israelToday(), bagsOn);
 }
