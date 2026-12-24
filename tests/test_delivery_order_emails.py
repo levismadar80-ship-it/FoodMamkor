@@ -76,6 +76,12 @@ def test_a_city_in_the_street_line_is_not_said_twice(db, monkeypatch):
     assert "\nכתובת למשלוח: דיזנגוף 1, תל אביב-יפו\n" in body
 
 
+def test_a_street_named_after_its_city_still_gets_the_city(db, monkeypatch):
+    over = {**DELIVERY, "delivery_city": "חיפה", "delivery_address": "דרך חיפה 10"}
+    _, body = _send(db, monkeypatch, "new_order", **over)
+    assert "\nכתובת למשלוח: דרך חיפה 10, חיפה\n" in body
+
+
 def test_a_link_typed_as_an_address_is_not_a_button(db, monkeypatch):
     over = {**DELIVERY, "delivery_address": "https://bad.example/x"}
     _, body = _send(db, monkeypatch, "new_order", **over)

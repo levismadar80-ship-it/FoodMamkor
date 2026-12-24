@@ -129,7 +129,7 @@ function Lines({ order }) {
 
 /**
  * What the sum below is made of, when a delivery fee is part of it: the
- * products and the delivery. Without it, 40 ₪ of food read as «לתשלום 69 ₪»
+ * products and the delivery. Without it, food for 40 read as «לתשלום 69»
  * with nothing to explain the difference. A custom request has no lines: its
  * products are the price the business set.
  * @param {{ order: any }} props

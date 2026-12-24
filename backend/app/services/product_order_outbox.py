@@ -61,6 +61,7 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.address_line import address_line
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_copy import (  # MEH-4467
@@ -439,11 +440,10 @@ def _delivery_address_line(order: ProductOrder) -> str:
     typed it, so a link in it never becomes a button (_no_links)."""
     if str(order.fulfilment) == "pickup":
         return ""
-    # The street line may already name the city: then it is not said twice.
-    parts = [str(p).strip() for p in (order.delivery_address, order.delivery_city) if p]
-    if len(parts) == 2 and parts[1] in parts[0]:
-        parts.pop()
-    address = _no_links(" ".join(", ".join(parts).split()))
+    # A street that ends with its city is not given the city twice; one named
+    # after a city («דרך חיפה 10») still gets it.
+    line = address_line(order.delivery_address, order.delivery_city)  # type: ignore[arg-type]
+    address = _no_links(line)
     return DELIVERY_ADDRESS_LINE.format(address=address) if address else ""
 
 

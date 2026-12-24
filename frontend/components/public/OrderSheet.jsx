@@ -538,7 +538,9 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const payment = usePaymentText(methods, t);
   const passed = deadline ? cancelPassed(deadline) : false;
   const until = deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
-  const cancel = passed ? t("cancel_passed_line") : until;
+  // A day order's cutoff runs from the hour the business sets later, and an
+  // order the owner writes down is hers: there the passed time is left out.
+  const cancel = passed && !manual && menu.time_mode !== "day" ? t("cancel_passed_line") : until;
   // MEH-3658: payment and cancel share one line; the seller and «not a party»
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.

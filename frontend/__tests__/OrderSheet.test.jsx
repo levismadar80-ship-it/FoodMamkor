@@ -300,6 +300,14 @@ describe("OrderSheet", () => {
     );
   });
 
+  it("says nothing of cancelling on a day order, whose hour is set later", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    expect(document.body.textContent).not.toContain("אי אפשר לבטל");
+    expect(document.body.textContent).not.toContain("אפשר לבטל או לשנות עד");
+  });
+
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
