@@ -367,8 +367,8 @@ def test_the_password_mail_text(monkeypatch, n, said):
     sent = []
     monkeypatch.setattr(auth_emails, "send_email", lambda *a, **kw: sent.append(a[2]))
     auth_emails.send_password_changed_notice("a@example.com", passkeys=n)
-    assert ("כניסה בלי סיסמה" in sent[0]) is said
-    assert (f"מספר הכניסות המוגדרות: {n}." in sent[0]) is said
+    assert ("עדיין אפשר להיכנס לחשבון בלי סיסמה" in sent[0]) is said
+    assert (f"מספר המכשירים ברשימה: {n}." in sent[0]) is said
 
 
 @pytest.mark.parametrize("added", [True, False])
@@ -380,7 +380,7 @@ def test_the_passkey_mail_says_what_happened_and_where_to_look(monkeypatch, adde
     auth_emails.send_passkey_notice("a@example.com", added=added)
     (to, subject, body), _kw = sent[0]
     assert to == "a@example.com"
-    assert ("נוספה" in subject) is added
+    assert ("נוסף לחשבון" in subject) is added
     assert "/settings" in body and "/contact" in body
 
 

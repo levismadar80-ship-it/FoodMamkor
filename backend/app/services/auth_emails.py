@@ -397,9 +397,9 @@ def send_password_changed_notice(
     """
     base = settings.frontend_url
     still_in = (
-        "בחשבון מוגדרת גם כניסה בלי סיסמה, והיא עדיין פעילה. "
-        f"מספר הכניסות המוגדרות: {passkeys}.\n"
-        f"לרשימה ולהסרה: {base}/settings\n\n"
+        "עדיין אפשר להיכנס לחשבון בלי סיסמה ממכשירים שהוספתם. "
+        f"מספר המכשירים ברשימה: {passkeys}.\n"
+        f"לרשימת המכשירים ולהסרה: {base}/settings\n\n"
         if passkeys
         else ""
     )
@@ -431,7 +431,7 @@ def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) ->
         "נוסף עכשיו מכשיר שאפשר להיכנס ממנו לחשבון במהמקור בלי סיסמה."
         if added
         else "הוסר עכשיו מכשיר שאפשר היה להיכנס ממנו לחשבון במהמקור בלי סיסמה, "
-        "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו."
+        "וכל שאר המכשירים נותקו, חוץ מזה שממנו בוצע השינוי."
     )
     body = (
         "שלום,\n\n"
@@ -445,7 +445,9 @@ def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) ->
     )
     send_email(
         email,
-        "מהמקור - " + ("נוספה כניסה בלי סיסמה" if added else "הוסרה כניסה בלי סיסמה"),
+        "מהמקור - "
+        + ("נוסף לחשבון" if added else "הוסר מהחשבון")
+        + " מכשיר לכניסה בלי סיסמה",
         body,
         test_cause=test_cause,
         kind="passkey_changed",

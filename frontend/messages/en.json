@@ -654,7 +654,7 @@
       "admin_passkey_too_many_attempts": "Too many attempts. You can try again in a few minutes.",
       "admin_passkey_unavailable": "Passkeys aren't available in this environment",
       "admin_passkey_verification_failed": "Verification failed. You can try again.",
-      "owner_passkey_unknown": "Passwordless sign-in from this device was removed from the account. You can sign in the usual way.",
+      "owner_passkey_unknown": "This device can no longer sign in without a password. You can sign in with a password or with Google.",
       "admin_reject_unsubmitted_blocked": "You can't reject a business that hasn't been submitted for review",
       "admin_rejection_reason_unknown": "Unknown rejection reason",
       "admin_revoke_linked_to_business": "You can't remove the permission while the user is linked to a business. Disconnect the ownership first.",

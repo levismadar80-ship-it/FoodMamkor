@@ -654,7 +654,7 @@
       "admin_passkey_too_many_attempts": "יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות",
       "admin_passkey_unavailable": "מפתח גישה לא זמין כאן כרגע.",
       "admin_passkey_verification_failed": "האימות לא הצליח. אפשר לנסות שוב",
-      "owner_passkey_unknown": "הכניסה בלי סיסמה מהמכשיר הזה הוסרה מהחשבון. אפשר להיכנס בדרך הרגילה.",
+      "owner_passkey_unknown": "אי אפשר יותר להיכנס מהמכשיר הזה בלי סיסמה. אפשר להיכנס עם סיסמה או עם Google.",
       "admin_reject_unsubmitted_blocked": "אי אפשר לדחות עסק שטרם נשלח לבדיקה",
       "admin_rejection_reason_unknown": "סיבת דחייה לא מוכרת",
       "admin_revoke_linked_to_business": "אי אפשר להוריד את ההרשאה כל עוד המשתמשת מקושרת לבית עסק. קודם מנתקים את הבעלות.",

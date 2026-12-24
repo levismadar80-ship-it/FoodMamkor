@@ -202,7 +202,7 @@ def owner_login_verify(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=api_error_detail(
                 "owner_passkey_unknown",
-                "הכניסה בלי סיסמה מהמכשיר הזה הוסרה מהחשבון. אפשר להיכנס בדרך הרגילה.",
+                "אי אפשר יותר להיכנס מהמכשיר הזה בלי סיסמה. אפשר להיכנס עם סיסמה או עם Google.",
             ),
         )
     except pk.PasskeyError:
