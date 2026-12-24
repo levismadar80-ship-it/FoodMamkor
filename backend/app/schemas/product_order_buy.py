@@ -329,6 +329,8 @@ class BuyerOrderOut(_OrderOut):
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
     can_cancel: bool
+    # MEH-4467: the deadline to show after sending; None when there is none.
+    cancel_until: datetime | None = None
     # MEH-3620: the verified-review link, only once the order was handed.
     review_url: str | None = None
     # MEH-3976: what the business wrote when it declined or cancelled.

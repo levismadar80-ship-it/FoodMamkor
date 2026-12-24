@@ -151,6 +151,23 @@ function PriceParts({ order }) {
   );
 }
 
+/**
+ * MEH-4467: the deadline the sheet named is said again after sending, next to
+ * the cancel button. NBSP keeps date and hour on one line; the RLM stops the
+ * NBSP from joining the two numbers into one left-to-right run.
+ * @param {{ order: any, show: boolean }} props
+ */
+function CancelUntil({ order, show }) {
+  const t = useTranslations("order_status");
+  const locale = useLocale();
+  if (!show || !order.cancel_until) return null;
+  return (
+    <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
+      {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)}\u00a0\u200f${hhmm(order.cancel_until)}` })}
+    </p>
+  );
+}
+
 /** @param {{ order: any, busy: boolean, onAccept: () => void, onCancel: () => void }} props */
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
@@ -188,6 +205,8 @@ function Proposal({ order, busy, onAccept, onCancel }) {
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
       {p.note && <p className="text-fg-muted">{p.note}</p>}
+      {/* Directly above this card's cancel button. */}
+      <CancelUntil order={order} show={order.can_cancel} />
       <div className="flex flex-wrap gap-2 pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
@@ -429,6 +448,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
         <div className="flex flex-wrap gap-3" data-testid="order-actions">
           {canChangeOrder(order) && (
