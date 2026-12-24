@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { blockedRequestMessage } from "@/lib/errors";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -33,6 +34,7 @@ function ResetPasswordForm() {
   const t = useTranslations();
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
+  const tError = useTranslations("error");
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") || "";
@@ -124,7 +126,9 @@ function ResetPasswordForm() {
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(t("auth.passwordRecovery.reset.errors.generic"));
+        // Only a lost connection and a rate limit are named; the server's other
+        // words are not written for this screen.
+        setError(blockedRequestMessage(err, tError) || t("auth.passwordRecovery.reset.errors.generic"));
       }
     } finally {
       setLoading(false);

@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -27,6 +27,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -78,7 +79,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, logout, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, logout, refreshUser } = useAuth();
 
   // MEH-4467: the token is read where it lives, not copied into state by an
   // effect. The tab's stored token: null when there is none, undefined on the
@@ -223,7 +224,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
-      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }
@@ -283,6 +284,13 @@ export default function ClaimClient({ tokenFromPath = null }) {
 
   // One predicate for both the claimed view and the signed-in form below.
   const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // guest's «sign in» or «open an account».
+  const sessionUnknown = !user && authUnreachable;
+  if (sessionUnknown && (view === VIEW.CLAIMED || view === VIEW.READY)) {
+    return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
+  }
 
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };

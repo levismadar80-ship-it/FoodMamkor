@@ -9,11 +9,12 @@ import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import { env } from "@/lib/env";
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 
-/** @param {{ onSuccess?: (credential: string) => void, onError?: (message: string) => void, termsAccepted?: boolean }} props */
+/** @param {{ onSuccess?: (credential: string) => void, onError?: (message: string, err?: unknown) => void, termsAccepted?: boolean }} props */
 export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
+  const tError = useTranslations("error");
   const { loginWithGoogle } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -24,8 +25,7 @@ export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = f
 
   /** @param {unknown} err */
   const fail = (err) => {
-    // @ts-ignore — an axios error carries response.data.detail; anything else has none.
-    onError?.(detailToMessage(err?.response?.data?.detail) || t("google_error"));
+    onError?.(formErrorMessage(err, tError, t("google_error")), err);
   };
 
   // MEH-3690: the ID token now comes from our own button's code swap; it is

@@ -24,7 +24,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { env } from "@/lib/env";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
@@ -45,12 +45,12 @@ const PAUSE_HREF = "/producer/dashboard#availability-heading";
 /** @param {{ onToken: (token: string) => void, onError: (message: string) => void }} props */
 function GoogleReauth({ onToken, onError }) {
   const t = useTranslations("auth.oauth");
+  const tError = useTranslations("error");
   // MEH-3690: our own button; the code swap hands back the Google ID token
   // that POST /auth/me/delete re-checks, as the rendered button's did.
   const { start, busy } = useGoogleCodeSignIn(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, {
     onIdToken: onToken,
-    // @ts-ignore — an axios error carries response.data.detail; anything else has none.
-    onError: (err) => onError(detailToMessage(err?.response?.data?.detail) || t("google_error")),
+    onError: (err) => onError(formErrorMessage(err, tError, t("google_error"))),
   });
   return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId="delete-reauth-google" />;
 }
@@ -100,14 +100,19 @@ function AppleReauth({ onToken, label }) {
 function useOwnBusinessName(/** @type {boolean} */ isOwner) {
   const [name, setName] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!isOwner) return;
     api
       .get("/producers/me")
       .then((/** @type {{ data: { name?: string } }} */ r) => setName(r.data?.name || ""))
       .catch(() => setFailed(true));
-  }, [isOwner]);
-  return { name, failed };
+  }, [isOwner, attempt]);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  return { name, failed, retry };
 }
 
 /** @param {{ isSuper: boolean }} props */
@@ -143,6 +148,7 @@ export default function AccountDeleteCard() {
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tOauth = useTranslations("auth.oauth");
+  const tErr = useTranslations("error");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
@@ -166,7 +172,7 @@ export default function AccountDeleteCard() {
     try {
       await deleteAccount(body); // navigates to /account-deleted on success
     } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tCommon("error_retry"));
+      setError(formErrorMessage(err, tErr, tCommon("error_retry")));
       setLoading(false);
     }
   };
@@ -206,7 +212,12 @@ export default function AccountDeleteCard() {
           className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
-          {isOwner && business.failed && <InlineMessage size="xs">{tCommon("error_retry")}</InlineMessage>}
+          {isOwner && business.failed && (
+            <div className="space-y-2" data-testid="delete-business-failed">
+              <InlineMessage size="xs">{t("business_load_failed")}</InlineMessage>
+              <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
+            </div>
+          )}
           <label htmlFor="danger-email" className="block text-sm font-medium text-danger-700">
             {t("confirm_email_label")}
           </label>

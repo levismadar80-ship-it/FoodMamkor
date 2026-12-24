@@ -152,7 +152,7 @@ describe("a business owner is told what goes with the account", () => {
     openCard();
     typeEmail();
     fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pw-123" } });
-    expect(await screen.findByText("settings.security.common.error_retry")).toBeTruthy();
+    expect(await screen.findByText(`${NS}.business_load_failed`)).toBeTruthy();
     expect(screen.getByRole("button", { name: `${NS}.submit_cta` })).toBeDisabled();
     expect(screen.queryByTestId("delete-owner-warning")).toBeNull();
   });
