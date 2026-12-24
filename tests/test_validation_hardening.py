@@ -248,6 +248,11 @@ def test_producer_register_validated_field_count():
        `import_source_url`, which must be a web link
        (`_import_source_url_is_a_web_link`). 19 + 1 = 20.
 
+    9. MEH-4467 counts the password's length without the spaces around it in an
+       AfterValidator (`_outer_spaces_do_not_count`), so `password` joins the
+       set. Before, a BeforeValidator trimmed it, which this count does not
+       see. 20 + 1 = 21.
+
     Bumping the constant is only legitimate BECAUSE a field was added to the
     validated set; it must never be bumped to chase a red test.
 
@@ -265,7 +270,7 @@ def test_producer_register_validated_field_count():
     assert "external_order_form" in fields, sorted(fields)
     assert "market_stands" in fields, sorted(fields)
     assert "import_source_url" in fields, sorted(fields)
-    assert len(fields) == 20, sorted(fields)
+    assert len(fields) == 21, sorted(fields)
 
 
 def test_producer_name_is_validated_by_type_not_decorator():
