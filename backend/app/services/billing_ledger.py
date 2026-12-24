@@ -79,9 +79,15 @@ class _Booking:
 def _counted_at(db: Session, booking: _Booking) -> datetime:
     """The moment the booking counts from: now. A booking the customer sent on
     a day with no approved track is written to that day instead, so it stays
-    outside every charged day and every monthly sum (terms §11, «nochoice»)."""
+    outside every charged day and every monthly sum (terms §11, «nochoice»).
+    A track can start before the phase moves, so while billing is off only a
+    business with no approved track today is left alone."""
     now = _now()
-    if booking.placed_at is None or not billing_is_on():
+    if booking.placed_at is None:
+        return now
+    if not billing_is_on() and not billing_track.approved_on(
+        db, booking.producer_id, israel_today()
+    ):
         return now
     placed: Any = as_utc(booking.placed_at)
     day = placed.astimezone(ISRAEL_TZ).date()
