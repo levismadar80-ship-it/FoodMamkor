@@ -418,8 +418,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         // MEH-991 (CARD-22): pressed feedback is opacity .95 only. No scale (15/12):
         // iOS holds :active while a finger scrolls the list, so one card sat 2%
         // smaller than its row neighbour (Sapir's phone shot).
-        // `relative` keeps the hidden favorites line inside the card: without it, a
-        // card off-screen in a side-scrolling row widened the whole page.
+        // `relative`: the card holds its own sr-only lines (`absolute`). Without
+        // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
         `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
