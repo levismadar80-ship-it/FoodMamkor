@@ -12682,7 +12682,7 @@
     "page_line_also": "The products are also sold through {stores}"
   },
   "restock": {
-    "needs_verified": "To get the update, first verify your email address with the link sent to you when you signed up, then ask again.",
+    "needs_verified": "First verify your email with the link you got when you signed up. Then you can ask again.",
     "sold_out": "Sold out for now",
     "ask": "Notify me",
     "ask_wide": "Notify me when it's back",
