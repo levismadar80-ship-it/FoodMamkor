@@ -24,6 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { copyText } from "@/lib/clipboard";
 import { createPasskey, getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -57,12 +58,12 @@ function CodesOnce({ codes, onDone }) {
           <li key={c}>{c}</li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
+        <Button onClick={onDone}>{t("codes_done")}</Button>
         <Button variant="outlined" onClick={() => copyText(codes.join("\n"))}>
           {t("codes_copy")}
         </Button>
-        <Button onClick={onDone}>{t("codes_done")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -86,7 +87,7 @@ function PasskeyRow({ row, onRemove, busy }) {
             : t("never_used")}
         </span>
       </div>
-      <Button variant="text" className="shrink-0" disabled={busy} onClick={() => onRemove(row.id)}>
+      <Button variant="text" className="shrink-0" busy={busy} onClick={() => onRemove(row.id)}>
         {t("remove")}
       </Button>
     </li>
@@ -270,7 +271,7 @@ export default function PasskeySettings({ preload } = {}) {
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
-          <Button onClick={add} loading={busy} data-testid="passkey-add">
+          <Button onClick={add} busy={busy} data-testid="passkey-add">
             {t("add")}
           </Button>
         </div>
@@ -281,7 +282,7 @@ export default function PasskeySettings({ preload } = {}) {
           <span className="text-sm">
             {t("codes_left", { count: state.recovery_codes_left })}
           </span>
-          <Button variant="outlined" onClick={renew} disabled={busy}>
+          <Button variant="outlined" onClick={renew} busy={busy}>
             {t("codes_new")}
           </Button>
           <div className="w-full sm:max-w-md">

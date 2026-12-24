@@ -88,7 +88,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
               {g.name}
             </Checkbox>
           ))}
-          <Button type="button" size="sm" onClick={save} disabled={saving} data-testid="product-option-groups-save">{t("dish_save")}</Button>
+          <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-option-groups-save">{t("dish_save")}</Button>
         </>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}

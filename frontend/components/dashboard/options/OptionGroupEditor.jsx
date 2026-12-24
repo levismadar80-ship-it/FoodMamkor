@@ -202,7 +202,7 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
             <div className="space-y-2" data-testid="option-group-delete-confirm">
               <p className="text-sm text-text">{t("delete_confirm")}</p>
               <ActionRow>
-                <Button type="button" variant="danger" size="sm" disabled={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
+                <Button type="button" variant="danger" size="sm" busy={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
                 <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
               </ActionRow>
             </div>
@@ -212,8 +212,10 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
         )}
       </div>
       <DialogFooter>
-        <Button type="button" variant="outlined" onClick={onClose}>{tp("delete_confirm.cancel")}</Button>
-        <Button type="submit" disabled={busy} data-testid="option-group-save">{t("save")}</Button>
+        <ActionRow>
+          <Button type="submit" busy={busy} data-testid="option-group-save">{t("save")}</Button>
+          <Button type="button" variant="outlined" onClick={onClose}>{tp("delete_confirm.cancel")}</Button>
+        </ActionRow>
       </DialogFooter>
     </Dialog>
   );

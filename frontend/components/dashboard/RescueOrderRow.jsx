@@ -34,7 +34,7 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
         {/* MEH-3702: a bag is handed over, or marked «לא הגיע», on its own day. */}
         {order.status === "reserved" && !tomorrow ? (
           <>
-            <Button size="sm" disabled={busy} onClick={() => actions.handOver(order)} data-testid="rescue-order-hand" className="whitespace-nowrap">
+            <Button size="sm" busy={busy} onClick={() => actions.handOver(order)} data-testid="rescue-order-hand" className="whitespace-nowrap">
               {t("hand_over")}
             </Button>
             {closed && (
@@ -75,12 +75,12 @@ function PaidCell({ order, busy, markPaid }) {
       {order.paid_at ? (
         <>
           <span className="text-sm text-primary" data-testid="rescue-order-paid">{t("paid")}</span>
-          <Button variant="text" size="sm" disabled={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
+          <Button variant="text" size="sm" busy={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
             {t("unmark_paid")}
           </Button>
         </>
       ) : (
-        <Button variant="outlined" size="sm" disabled={busy} onClick={() => markPaid(order, true)} data-testid="rescue-order-mark-paid">
+        <Button variant="outlined" size="sm" busy={busy} onClick={() => markPaid(order, true)} data-testid="rescue-order-mark-paid">
           {t("mark_paid")}
         </Button>
       )}

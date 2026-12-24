@@ -12,6 +12,7 @@ import he from "../messages/he.json";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import Page from "@/app/[locale]/admin/group-buys/page";
 import { FreshSwr } from "./helpers/fresh-swr";
+import { confirmAsked } from "./helpers/ask-first";
 
 // MEH-4467: the list reads through useAdminList (SWR + the signed-in user).
 vi.mock("@/lib/auth-context", () => ({
@@ -105,6 +106,7 @@ describe("the request and a 409", () => {
     await renderWith([gb(6, "open")]);
     const before = apiMock.get.mock.calls.length;
     fireEvent.click(screen.getByTestId("gb-move-cancelled"));
+    confirmAsked(apiMock.patch);
     expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
     await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(before));
   });
@@ -116,6 +118,7 @@ describe("the request and a 409", () => {
     fireEvent.click(screen.getByTestId("gb-move-fulfilled"));
     expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
     fireEvent.click(await screen.findByTestId("gb-move-cancelled"));
+    confirmAsked();
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText("קבוצת הרכישה השתנתה")).not.toBeInTheDocument());
   });

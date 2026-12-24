@@ -51,6 +51,7 @@ import ProductOptionGroupsField from "@/components/dashboard/options/ProductOpti
 import { orderProducts } from "@/lib/product-display-order";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -838,22 +839,22 @@ export default function ProductsSection({
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
-              <div className="flex gap-2">
+              <ActionRow>
                 <Button
                   type="submit"
                   disabled={savingEdit || editUploading}
-                  variant="primary" size="sm" className="flex-1"
+                  variant="primary" size="sm"
                 >
                   {savingEdit ? t("save_edit_saving") : t("save_edit_cta")}
                 </Button>
-                <Pressable
+                <Button
                   type="button"
                   onClick={cancelEdit}
-                  className="min-h-touch md:min-h-0 px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
+                  variant="outlined" size="sm"
                 >
                   {t("cancel_edit_cta")}
-                </Pressable>
-              </div>
+                </Button>
+              </ActionRow>
             </form>
           ) : (
             <div
@@ -1086,7 +1087,7 @@ export default function ProductsSection({
               {t("delete_confirm.title", { name: confirmDelete.name })}
             </p>
             <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 onClick={() => handleDelete(confirmDelete.id)}
@@ -1094,15 +1095,15 @@ export default function ProductsSection({
               >
                 {t("delete_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-autofocus
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("delete_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}
@@ -1123,11 +1124,11 @@ export default function ProductsSection({
             <p id="product-duplicate-title" className="font-medium text-base text-text">
               {t("duplicate_name_confirm.title")}
             </p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 data-testid="duplicate-confirm"
-                disabled={saving}
+                busy={saving}
                 onClick={() => {
                   setConfirmDuplicate(false);
                   submitAdd();
@@ -1136,17 +1137,17 @@ export default function ProductsSection({
               >
                 {t("duplicate_name_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-testid="duplicate-cancel"
                 data-autofocus
                 disabled={saving}
                 onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("duplicate_name_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}

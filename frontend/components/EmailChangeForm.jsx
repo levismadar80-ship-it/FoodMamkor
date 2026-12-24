@@ -155,7 +155,7 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button type="submit" size="sm" disabled={saving}>
+      <Button type="submit" size="sm" busy={saving}>
         {t("save")}
       </Button>
     </form>

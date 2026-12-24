@@ -26,6 +26,7 @@ import { PendingVideosSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
@@ -125,20 +126,20 @@ function VideoRow({ row, onDone }) {
         rows={2}
         {...serverTextLimit(SHARED.field_max.VideoRejectIn.reason)}
       />
-      <div className="flex gap-3 flex-wrap">
-        <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">
+      <ActionRow>
+        <Button size="sm" onClick={() => act("approve")} busy={busy} data-testid="video-approve">
           {t("approve")}
         </Button>
         <Button
           size="sm"
           variant="outlined"
           onClick={() => act("reject")}
-          disabled={busy || reason.trim().length < 3}
+          busy={busy} disabled={reason.trim().length < 3}
           data-testid="video-reject"
         >
           {t("reject")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

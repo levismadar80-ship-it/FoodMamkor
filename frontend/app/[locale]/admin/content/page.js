@@ -14,6 +14,7 @@ import { detailToMessage } from "@/lib/errors";
 // in-flight lock (and create/update/page-save swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -174,7 +175,7 @@ function CategoriesEditor() {
           </div>
           <Button
             type="submit"
-            disabled={isBusy("category-create")}
+            busy={isBusy("category-create")}
             variant="primary" size="sm"
             className="self-start"
           >
@@ -243,7 +244,7 @@ function CategoriesEditor() {
                 count: confirmDelete.producer_count,
               })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
@@ -251,14 +252,14 @@ function CategoriesEditor() {
               >
                 {deleting ? t("content.categories.deleting") : t("content.categories.delete")}
               </Button>
-              <Pressable type="submit" data-autofocus
+              <Button type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>
@@ -327,7 +328,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         <>
           <Button variant="primary" size="sm"
             onClick={() => onSave(cat.id, name)}
-            disabled={!dirty || saving}
+            busy={saving} disabled={!dirty}
             data-testid={`category-save-${cat.id}`}
           >
             {t("content.categories.save")}

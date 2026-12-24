@@ -34,6 +34,8 @@ import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/err
 import { DAY_MS } from "@/lib/rescue";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
@@ -66,6 +68,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const tError = useTranslations("error");
   const tSection = useTranslations("dashboard.producer.section_errors");
   const tLocations = useTranslations("settings.locations");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
 
@@ -257,25 +261,27 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     if (more) load();
   }, [day.endedToday, lists.loaded, load]);
 
-  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders) {
+  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders, asked = false) {
     setBusyId(order.id);
     clearNotice();
     try {
       await call();
       await load();
     } catch (err) {
-      setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
+      // After a question in a dialog the card may be scrolled away: a toast.
+      if (asked) showToast.error(reason(err));
+      else setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
     } finally {
       setBusyId(null);
     }
   }
   const mark = (/** @type {any} */ order, /** @type {"handed" | "no-show"} */ what, at = AT.orders) =>
-    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at);
+    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at, what === "no-show");
   /** @type {import("./RescueOrderRow").OrderActions} */
   const actions = {
     busyId,
     handOver: (o) => mark(o, "handed"),
-    noShow: (o) => mark(o, "no-show"),
+    noShow: (o) => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_bag"), confirm: tAsk("no_show.confirm"), run: () => mark(o, "no-show") }),
     // MEH-3897: its own literal path, so the route's caller is greppable.
     markPaid: (o, paid) => act(o, () => api.post(`/rescue/orders/${o.id}/paid`, { paid })),
   };
@@ -508,6 +514,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
 
   return (
     <div data-testid="rescue-tab" className="space-y-6">
+      {question}
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (

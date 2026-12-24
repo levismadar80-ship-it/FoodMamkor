@@ -36,10 +36,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.get.mockImplementation(answer);
   api.put.mockResolvedValue({ data: {} });
-  vi.stubGlobal("confirm", () => true);
 });
 
-const saveSettings = () => fireEvent.click(screen.getByText(he.admin.settings.save.submit));
+const saveSettings = () => {
+  fireEvent.click(screen.getByText(he.admin.settings.save.submit));
+  fireEvent.click(screen.getByTestId("ask-first-confirm"));
+};
 
 describe("admin settings", () => {
   const pick = async (from, to) => fireEvent.change(await screen.findByDisplayValue(from), { target: { value: to } });

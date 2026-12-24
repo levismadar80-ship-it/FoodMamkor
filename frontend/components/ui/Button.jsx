@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -35,6 +36,12 @@ export { buttonLook };
  * blocks pointer events. A long job that tells the reader what is happening
  * («קוראים את התפריט…») passes `loadingText`: spinner and text, both seen.
  *
+ * Busy: when one state greys several buttons (a row, a list), pass `busy` to
+ * each instead of `disabled`: they all stop taking presses, and only the one
+ * whose press started the job draws the spinner. A press that opens a question
+ * draws none: the question's own button does (MEH-4467). For a request that
+ * runs, not for «a form is open», and never next to a `loading` on one state.
+ *
  * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
  * width that was held for it from the start. For a text-only button. The
  * caller owns the timer that takes `saved` back to false. A status line next to
@@ -47,6 +54,22 @@ export { buttonLook };
  */
 
 /**
+ * True from a press until the job it started ends. A press that started nothing
+ * (it opened a question, or a check refused) is dropped once its event is over:
+ * the timer runs after a form's `submit`, which follows the click in one task.
+ * @param {boolean | undefined} busy
+ */
+function usePressedWhile(busy) {
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    if (!pressed || busy) return undefined;
+    const drop = setTimeout(() => setPressed(false), 0);
+    return () => clearTimeout(drop);
+  }, [pressed, busy]);
+  return /** @type {const} */ ([pressed && Boolean(busy), () => setPressed(true)]);
+}
+
+/**
  * Props typed so a `// @ts-check` caller may leave the icons out (they are
  * optional at runtime; without this JSDoc the inferred type requires them).
  * @param {{
@@ -54,6 +77,7 @@ export { buttonLook };
  *   size?: string,
  *   type?: "button" | "submit" | "reset",
  *   loading?: boolean,
+ *   busy?: boolean,
  *   loadingLabel?: string,
  *   loadingText?: string,
  *   saved?: boolean,
@@ -70,7 +94,8 @@ export default function Button({
   variant = "primary",
   size = "md",
   type = "button",
-  loading = false,
+  loading: loadingProp = false,
+  busy,
   loadingLabel,
   loadingText,
   saved = false,
@@ -80,11 +105,38 @@ export default function Button({
   trailingIcon,
   className = "",
   children,
+  onClick,
   ...rest
 }) {
   const t = useTranslations("a11y");
-  const isDisabled = disabled || loading;
+  const [working, startWorking] = usePressedWhile(busy);
+  const loading = loadingProp || working;
+  const isDisabled = disabled || loading || Boolean(busy);
   const showSaved = saved && !loading && !!savedText;
+  // MEH-4467: a disabled button loses focus, so after a send that failed the
+  // keyboard and screen reader were left on <body>. Remember a press made from
+  // the button and give the focus back when it is enabled again.
+  const pressed = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  useEffect(() => {
+    if (!isDisabled || !pressed.current) return undefined;
+    // While it is disabled, a tap or a focus anywhere else means the person
+    // moved on: a resend button waiting out a minute must not grab them back.
+    const movedOn = (/** @type {Event} */ e) => {
+      if (e.target !== pressed.current) pressed.current = null;
+    };
+    document.addEventListener("pointerdown", movedOn, true);
+    document.addEventListener("focusin", movedOn, true);
+    return () => {
+      document.removeEventListener("pointerdown", movedOn, true);
+      document.removeEventListener("focusin", movedOn, true);
+    };
+  }, [isDisabled]);
+  useEffect(() => {
+    if (isDisabled) return;
+    const el = pressed.current;
+    pressed.current = null;
+    if (el?.isConnected && document.activeElement === document.body) el.focus({ preventScroll: true });
+  }, [isDisabled]);
   // The spinner covers the label only when there is no text of its own to show.
   const covered = loading && !loadingText;
 
@@ -141,6 +193,16 @@ export default function Button({
         .filter(Boolean)
         .join(" ")}
       {...rest}
+      onClick={(e) => {
+        pressed.current = document.activeElement === e.currentTarget ? e.currentTarget : null;
+        if (busy !== undefined) startWorking();
+        onClick?.(e);
+      }}
+      onBlur={(e) => {
+        // Focus moved by the person, not by `disabled`: nothing to give back.
+        if (!e.currentTarget.disabled) pressed.current = null;
+        rest.onBlur?.(e);
+      }}
     >
       {loading && loadingText ? (
         <>

@@ -81,7 +81,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
                 ))}
               </Select>
             </div>
-            <Button variant="outlined" onClick={() => onDonated(qty)} disabled={busy} data-testid="rescue-leftover-donated">
+            <Button variant="outlined" onClick={() => onDonated(qty)} busy={busy} data-testid="rescue-leftover-donated">
               {t("leftover_donated")}
             </Button>
           </div>

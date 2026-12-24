@@ -119,7 +119,7 @@ export default function OwnerNoteField({ kind, note, onSave, open: openProp, onO
         <Button size="sm" onClick={save} loading={saving} data-testid="owner-note-save">
           {tOrders("save")}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={saving} data-testid="owner-note-cancel">
+        <Button variant="outlined" size="sm" onClick={() => setOpen(false)} disabled={saving} data-testid="owner-note-cancel">
           {tCommon("cancel")}
         </Button>
       </ActionRow>
