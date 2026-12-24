@@ -510,7 +510,7 @@ async function shootState(page, name, used, st, i) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
   }
-  const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${name}.jpg`);
+  const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${st.at ? name.replace(/\d+/, st.at) : name}.jpg`);
   if (tall) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); // else the sticky bar lands mid-page
   await page.screenshot({ path: file, fullPage: tall, type: "jpeg", quality: 70 }).catch(() => {});
   let problems = null;
