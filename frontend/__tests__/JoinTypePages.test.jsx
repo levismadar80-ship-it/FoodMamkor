@@ -69,7 +69,7 @@ describe("join types config", () => {
   });
 
   it("has every string of every type in Hebrew and English", () => {
-    const keys = ["nav_label", "h1", "intro", "list_heading",
+    const keys = ["nav_label", "h1", "intro", "list_heading", "screen_alt",
       ...JOIN_TYPE_POINTS.flatMap((p) => [`${p}_title`, `${p}_body`]),
       ...JOIN_TYPE_FAQ.flatMap((q) => [`${q}_q`, `${q}_a`])];
     const missing = [];
@@ -107,6 +107,15 @@ describe("/join/for/<type> page", () => {
     await renderType("farm");
     expect(screen.getAllByTestId("join-type-businesses-item")).toHaveLength(3);
     expect(fetchMock.mock.calls[0][0]).toContain("category=13&category=14");
+  });
+
+  it("shows three photos, the chosen shops first, and no logo row beside them", async () => {
+    const photo = (i, slug) => ({ ...biz(i), images: [`https://res.cloudinary.com/x/image/upload/p${i}.jpg`], ...(slug ? { slug } : {}) });
+    fetchMock.mockResolvedValue(ok([{ ...photo(1), logo_url: null }, photo(2), photo(3), photo(4, "farmerim")]));
+    await renderType("farm");
+    const items = screen.getAllByTestId("join-type-businesses-item");
+    expect(items.map((a) => a.textContent)).toEqual(["עסק 4", "עסק 1", "עסק 2"]);
+    expect(screen.queryByTestId("join-type-businesses-list")).toBeNull();
   });
 
   it("hides the list with two businesses, and when the API is down", async () => {

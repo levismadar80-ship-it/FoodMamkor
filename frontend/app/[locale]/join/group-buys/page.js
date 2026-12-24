@@ -21,6 +21,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * screen.
  */
 
+/** Real screens of the demo bakery, phone width at 2x. */
+const SHOTS = {
+  hero: { src: "/join/group-buys/hero-page.webp", width: 780, height: 1280 },
+  customer_1: { src: "/join/group-buys/customer-1-card.webp", width: 716, height: 566 },
+  customer_2: { src: "/join/group-buys/customer-2-join.webp", width: 716, height: 1000 },
+  customer_3: { src: "/join/group-buys/customer-3-code.webp", width: 716, height: 368 },
+  owner: { src: "/join/group-buys/owner-codes.webp", width: 716, height: 890 },
+};
+
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.group_buys_guide", path: GROUP_BUYS_GUIDE_PATH });
@@ -40,6 +49,7 @@ export default async function GroupBuysGuidePage({ params }) {
       ownerItems={["email", "codes"]}
       setupSteps={5}
       faq={["prepay", "stop", "late_cancel", "no_show", "cancel", "delivery", "receipts"]}
+      shots={SHOTS}
     />
   );
 }

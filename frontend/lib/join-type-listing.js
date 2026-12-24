@@ -21,19 +21,36 @@ import { fetchLandingCategories } from "@/lib/landing-listing";
 export async function typeBusinessesOrNull(entry) {
   try {
     const query = joinTypeQuery(entry, await fetchLandingCategories());
-    return query ? await fetchStripOrNull(query) : [];
+    return query ? await fetchStripOrNull(query, entry.leads) : [];
   } catch {
     return null;
   }
 }
 
+const PHOTO_COUNT = 3;
+
 /**
- * A type with fewer than RECENT_MIN listed businesses stays out of search
- * results until it has some to show. Only a known count decides: a failed
- * read keeps the page indexable (one API blip must not drop it, MEH-1754).
+ * What a type page shows of its businesses: three with a photo of their own,
+ * else the logo row, else nothing.
+ * @param {Awaited<ReturnType<typeof fetchStripOrNull>>} listed
+ */
+export function typeShowcase(listed) {
+  const rows = listed ?? [];
+  const photos = rows.filter((biz) => biz.photo).slice(0, PHOTO_COUNT);
+  if (photos.length === PHOTO_COUNT) return { photos, logos: [] };
+  const logos = rows.filter((biz) => biz.logo_url);
+  return { photos: [], logos: logos.length >= RECENT_MIN ? logos : [] };
+}
+
+/**
+ * A type with too few listed businesses to show stays out of search results
+ * until it has some. Only a known count decides: a failed read keeps the page
+ * indexable (one API blip must not drop it, MEH-1754).
  * @param {import("@/lib/join-types").JOIN_TYPES[number]} entry
  */
 export async function isJoinTypeIndexable(entry) {
   const listed = await typeBusinessesOrNull(entry);
-  return listed === null || listed.length >= RECENT_MIN;
+  if (listed === null) return true;
+  const { photos, logos } = typeShowcase(listed);
+  return photos.length + logos.length > 0;
 }

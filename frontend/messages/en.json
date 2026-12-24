@@ -12156,7 +12156,12 @@
     "faq_no_show_q": "A customer didn't come",
     "faq_no_show_a": "Mark «Didn't come». Someone who didn't come twice within 30 days can't reserve new bags.",
     "faq_prepay_q": "Can I take payment in advance?",
-    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you."
+    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you.",
+    "hero_alt": "A surprise bag page: photo, pickup hours, price and the reserve button",
+    "customer_1_alt": "A surprise bag in the list, with pickup hours and price",
+    "customer_2_alt": "The bag price, how many are left and the reserve button",
+    "customer_3_alt": "The reservation with a 4-digit pickup code",
+    "owner_alt": "Today's reservations, a code for each and the handover buttons"
   },
   "group_buys_guide": {
     "h1": "How to open a group buy through Mehamakor",
@@ -12200,7 +12205,12 @@
     "faq_cancel_q": "I need to cancel a group",
     "faq_cancel_a": "Tap «Cancel the group». All participants get an email.",
     "faq_delivery_q": "I chose delivery. How do I know where to send it?",
-    "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them."
+    "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them.",
+    "hero_alt": "A group buy page: photo, group price and regular price, and how many joined",
+    "customer_1_alt": "A group buy card with the price and how many joined",
+    "customer_2_alt": "Choosing a quantity and the join button",
+    "customer_3_alt": "The confirmation with the pickup code",
+    "owner_alt": "A group buy that reached its goal, on the business screen"
   },
   "account_deleted": {
     "heading": "Account deleted",
@@ -13367,7 +13377,8 @@
       "q1_a": "Each product has an «Ask about this» button that opens a conversation with you on the channel you chose, where you settle the details and price.",
       "q2_q": "What if I'm fully booked?",
       "q2_a": "You can pause orders for a while, with a return date, and your shop stays on Mehamakor.",
-      "list_heading": "Cake and dessert businesses already on Mehamakor"
+      "list_heading": "Cake and dessert businesses already on Mehamakor",
+      "screen_alt": "Order form for a cake: pickup day, time and price"
     },
     "bakery": {
       "nav_label": "Bakeries",
@@ -13383,7 +13394,8 @@
       "q1_a": "Yes. Every branch, pickup point or stall appears in one shop, each with its own address and hours.",
       "q2_q": "What if the bread runs out mid-day?",
       "q2_a": "Mark the product as sold out, and customers can ask to be told when it's back.",
-      "list_heading": "Bakeries already on Mehamakor"
+      "list_heading": "Bakeries already on Mehamakor",
+      "screen_alt": "Order form for challah and cookies: pickup day, time and price"
     },
     "farm": {
       "nav_label": "Farms",
@@ -13399,7 +13411,8 @@
       "q1_a": "Yes. You can post workshops, events and experiences on the farm, with sign-up on the site.",
       "q2_q": "Our produce is also sold in shops. Can we say so?",
       "q2_a": "Yes. Your shop can list the shops that sell your products.",
-      "list_heading": "Farms already on Mehamakor"
+      "list_heading": "Farms already on Mehamakor",
+      "screen_alt": "Delivery check by city, with the delivery price for each area"
     },
     "dairy_eggs": {
       "nav_label": "Dairies and eggs",
@@ -13415,7 +13428,8 @@
       "q1_a": "You send us your business licence and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your shop shows a «Tell me when it's back» button.",
-      "list_heading": "Dairies and egg farms already on Mehamakor"
+      "list_heading": "Dairies and egg farms already on Mehamakor",
+      "screen_alt": "Order form with a tray of eggs: pickup day, time and price"
     },
     "pantry": {
       "nav_label": "Honey, oil and pantry goods",
@@ -13431,7 +13445,8 @@
       "q1_a": "Yes. Upload products from a spreadsheet, or photograph your price list and we'll read it for you.",
       "q2_q": "Can I take payment in advance?",
       "q2_a": "Yes. You can ask for payment in advance or a deposit, paid straight to you.",
-      "list_heading": "Pantry businesses already on Mehamakor"
+      "list_heading": "Pantry businesses already on Mehamakor",
+      "screen_alt": "Joining a group buy: price, quantity and details"
     },
     "cooked": {
       "nav_label": "Cooked to order",
@@ -13447,7 +13462,8 @@
       "q1_a": "Yes. The «Ask about this» button next to each dish opens a conversation with you, where you settle quantities and the date.",
       "q2_q": "What if the menu changes every week?",
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
-      "list_heading": "Cooked-to-order businesses already on Mehamakor"
+      "list_heading": "Cooked-to-order businesses already on Mehamakor",
+      "screen_alt": "Tomorrow's prep list: how many of each product to make"
     }
   },
   "order_handover": {
