@@ -48,7 +48,7 @@ CODE_TEXT = "קוד אישור לקבלת הזמנות ממהמקור: {code}"
 # are told what is kept about them (Privacy Protection Law s.11; MEH-4467).
 PRIVACY_LINE = (
     "מהמקור שומרת את הכתובת הזאת ורישום של ההזמנות שנשלחו אליה. "
-    "מדיניות הפרטיות: https://mehamakor.co.il/privacy"
+    "מדיניות הפרטיות: {privacy_url}"
 )
 CONFIRMED_TEXT = (
     "האישור התקבל. מעכשיו הזמנות של {business_name} יגיעו גם לכאן. "
@@ -58,7 +58,8 @@ EMAIL_SUBJECT = "אישור קבלת הזמנות של {business_name}"
 EMAIL_BODY = (
     "{business_name} ביקשו שהזמנות חדשות מהאתר מהמקור יגיעו גם לכתובת הזאת.\n\n"
     "כדי לאשר, היכנסו לקישור ולחצו «מאשרים»:\n{url}\n\n"
-    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות.\n\n" + PRIVACY_LINE
+    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות.\n\n"
+    + PRIVACY_LINE
 )
 
 
@@ -70,6 +71,10 @@ class Started:
     code: str | None = None
     link: str | None = None
     email_sent: bool = False
+
+
+def privacy_url() -> str:
+    return f"{settings.frontend_url.rstrip('/')}/privacy"
 
 
 def wa_link(code: str) -> str | None:
@@ -99,7 +104,9 @@ def start(
     outcome = email_service.send_email_result(
         str(dest.address),
         EMAIL_SUBJECT.format(business_name=producer.name),
-        EMAIL_BODY.format(business_name=producer.name, url=url),
+        EMAIL_BODY.format(
+            business_name=producer.name, url=url, privacy_url=privacy_url()
+        ),
         test_cause=bool(producer.is_test),
         kind="order_destination_verify",
     )
@@ -193,7 +200,9 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
             # Inside the 24-hour window the person just opened: free text.
             whatsapp.send_text(
                 f"+{from_phone}",
-                CONFIRMED_TEXT.format(business_name=producer.name),
+                CONFIRMED_TEXT.format(
+                    business_name=producer.name, privacy_url=privacy_url()
+                ),
                 test_cause=bool(producer.is_test),
             )
     return bool(confirmed)
