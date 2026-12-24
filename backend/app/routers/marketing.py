@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.utils.clock import utc_now
+from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.human_check import require_human  # MEH-4467
@@ -114,7 +115,12 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
 # MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
 # MEH-3652: v4 = the same words with commas and colons instead of long dashes.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v4"
+# MEH-4467: v5 = the line under the form says the mail includes advertising. The
+# versions that said so are in services/advertising_mail.py: a new key whose
+# wording still does joins them, or its subscribers get no holiday email.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v5"
+# What a confirm link without `cv` agreed to: links mailed before `cv` existed.
+_LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -124,12 +130,25 @@ def _utcnow() -> datetime:
 
 def create_confirm_token(email: str) -> str:
     exp = int((_utcnow() + CONFIRM_TTL).timestamp())
-    payload = {"sub": email, "scope": _CONFIRM_SCOPE, "exp": exp}
+    # cv = the wording she saw. The link lives 48 h, so a click can come after
+    # the wording changed, and must record what she read (MEH-4467).
+    payload = {
+        "sub": email,
+        "scope": _CONFIRM_SCOPE,
+        "exp": exp,
+        "cv": NEWSLETTER_CONSENT_VERSION,
+    }
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _unsubscribe_key())
 
 
 def decode_confirm_token(token: str) -> str | None:
     """Return the email for a valid, unexpired confirm token, else None. Never raises."""
+    read = _read_confirm_token(token)
+    return read[0] if read else None
+
+
+def _read_confirm_token(token: str) -> tuple[str, str] | None:
+    """(email, the wording she saw), or None. Never raises."""
     try:
         token_obj = jose_jwt.decode(
             token, _unsubscribe_key(), algorithms=[settings.algorithm]
@@ -142,7 +161,9 @@ def decode_confirm_token(token: str) -> str | None:
     if token_obj.claims.get("scope") != _CONFIRM_SCOPE:
         return None
     sub = token_obj.claims.get("sub")
-    return sub if isinstance(sub, str) and sub else None
+    if not isinstance(sub, str) or not sub:
+        return None
+    return sub, str(token_obj.claims.get("cv") or _LINK_BEFORE_CV)
 
 
 # ============================================================
@@ -192,9 +213,11 @@ def subscribe_newsletter(
     """MEH-3300 (D13): double opt-in. Nothing is written here.
 
     A new address gets a confirmation email; the row, the Resend sync and the
-    welcome email wait for POST /newsletter/confirm. An address already on the
-    list gets no email (grandfathered) and the same answer, so the response
-    never reveals who is subscribed.
+    welcome email wait for POST /newsletter/confirm. An address on the list
+    that already agreed to advertising gets no email; one that agreed to an
+    older wording gets the confirmation, the only way it can agree to this one
+    (MEH-4467). The answer is the same for all, so it never reveals who is
+    subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
     email = data.email.lower().strip()
@@ -207,7 +230,10 @@ def subscribe_newsletter(
         # MEH-2611: a row that predates the Resend sync still reaches Resend;
         # sync_subscribe never clears an existing opt-out.
         background_tasks.add_task(sync_subscribe, email)
-    else:
+    if (
+        existing is None
+        or existing.consent_version not in NEWSLETTER_ADVERTISING_VERSIONS
+    ):
         # Background, like the existing-row branch, so the response time does
         # not tell a new address from a subscribed one (reviewer, PR #4636).
         background_tasks.add_task(_send_newsletter_confirm, email)
@@ -225,21 +251,28 @@ def confirm_newsletter(
     """MEH-3300: the confirm page POSTs the token from a button click (a GET
     from a mail scanner confirms nothing). Idempotent: a second click is 200
     and sends no second welcome."""
-    email = decode_confirm_token(data.token)
-    if not email:
+    read = _read_confirm_token(data.token)
+    if read is None:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    email = email.lower().strip()
+    email, version = read[0].lower().strip(), read[1]
     exists = (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
         .first()
     )
     created = False
-    if exists and exists.consented_at is None:
+    if exists and (
+        exists.consented_at is None
+        or (
+            version in NEWSLETTER_ADVERTISING_VERSIONS
+            and exists.consent_version not in NEWSLETTER_ADVERTISING_VERSIONS
+        )
+    ):
         # MEH-4210: a row from before the consent record proves it now, once.
-        # A row that already has a consent keeps the first one.
+        # MEH-4467: and one that agreed to «updates» only can agree to
+        # advertising too. Otherwise a row keeps its first consent.
         exists.consented_at = utc_now()
-        exists.consent_version = NEWSLETTER_CONSENT_VERSION
+        exists.consent_version = version
         db.commit()
     if not exists:
         # MEH-4210: the click is the consent; record when and on which wording.
@@ -247,7 +280,7 @@ def confirm_newsletter(
             NewsletterSubscriber(
                 email=email,
                 consented_at=utc_now(),
-                consent_version=NEWSLETTER_CONSENT_VERSION,
+                consent_version=version,
             )
         )
         try:

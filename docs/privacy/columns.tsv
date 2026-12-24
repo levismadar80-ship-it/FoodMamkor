@@ -1361,6 +1361,11 @@ cart_reminder_consents.created_at	identity	proof that a buyer asked for the cart
 cart_reminder_consents.updated_at	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
 cart_reminder_consents.last_reminded_at	identity	when the account last got a cart reminder email, for the one-a-week cap (Refs MEH-4069)
 cart_reminder_consents.withdrawn_at	identity	when the buyer withdrew her consent to the cart reminder, kept as proof (s. 30A, Refs MEH-4069)
+cart_reminder_past_consents.id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.user_id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.consent_version	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.given_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.ended_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
 business_push_subscriptions.id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.producer_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.user_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account

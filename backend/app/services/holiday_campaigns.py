@@ -1,7 +1,7 @@
 """
 Module:   holiday_campaigns
 Purpose:  Send an approved holiday campaign (MEH-4210) by email to every
-          newsletter subscriber whose consent is recorded, once, at its time,
+          newsletter subscriber who agreed to advertising, once, at its time,
           never on Shabbat or a festival, and at most twice in 30 days.
 Touches:  holiday_campaigns (status, sent_at, recipients_count), Resend via
           services/email.send_email_result. Reads newsletter_subscribers.
@@ -26,6 +26,13 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
+from app.services.advertising_mail import (
+    ADVERTISING_PREFIX,
+    ADVERTISING_REPLY_TO,
+    NEWSLETTER_ADVERTISING_VERSIONS,
+    SENDER_LINE,
+    sender_line_html,
+)
 from app.services.email import send_email_result
 from app.services.email_layout import frame
 from app.services.product_order_clock import rest_end_if_inside
@@ -33,9 +40,6 @@ from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
-# s.30A(e): a commercial message says «פרסומת» at the start of its subject.
-# DO NOT make this optional — the subject column holds the text after it.
-ADVERTISING_PREFIX = "פרסומת: "
 MAX_SENT_PER_30_DAYS = 2
 EMAIL_KIND = "campaign"
 # A campaign still unsent this long after its time is about a holiday that
@@ -64,10 +68,13 @@ def in_rest_window(when_utc: datetime) -> bool:
 
 
 def recipients(db: Session) -> list[str]:
-    """Only rows whose consent is proven (MEH-4210 part A)."""
+    """Only rows whose consent is proven (MEH-4210 part A) and was given to a
+    wording that says «פרסומת» (MEH-4467)."""
     rows = (
         db.query(NewsletterSubscriber.email)
-        .filter(NewsletterSubscriber.consent_version.isnot(None))
+        .filter(
+            NewsletterSubscriber.consent_version.in_(NEWSLETTER_ADVERTISING_VERSIONS)
+        )
         .order_by(NewsletterSubscriber.email)
         .all()
     )
@@ -115,6 +122,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     rows += f'<p style="margin:0 0 16px;"><a href="{html.escape(link)}">{html.escape(link)}</a></p>'
     footer = (
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
+        f"{sender_line_html()}<br>"
         f'<a href="{html.escape(unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>'
     )
     html_body = frame(html.escape(str(campaign.subject)), rows, footer_html=footer)
@@ -124,6 +132,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
             *paragraphs,
             link,
             "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
+            SENDER_LINE,
             f"לבטל הרשמה: {unsubscribe_url}",
         ]
     )
@@ -159,7 +168,6 @@ def campaign_sender() -> str | None:
 def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
-    from app.services.submission_confirmation import SUPPORT_REPLY_TO
 
     token = create_unsubscribe_token(email)
     unsubscribe_url = f"{settings.frontend_url}/newsletter/unsubscribe?token={token}"
@@ -172,8 +180,7 @@ def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) 
         kind=EMAIL_KIND,
         headers=campaign_unsubscribe_headers(token),
         sender=sender,
-        # The separate address has no mailbox: an answer goes to the site's.
-        reply_to=SUPPORT_REPLY_TO if sender else None,
+        reply_to=ADVERTISING_REPLY_TO,
     )
 
 

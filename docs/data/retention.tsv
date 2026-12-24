@@ -38,6 +38,7 @@ product_option_groups	keep:the business's own add-on groups (menu text); deleted
 product_option_links	keep:which dishes use which add-on group; deleted with the dish or the group (ON DELETE CASCADE)	backend/app/models/catalog.py
 saved_carts	purge:14d after updated_at	backend/app/services/retention_purge.py
 cart_reminder_consents	keep:proof that a buyer asked for the cart reminder (s. 30A consent) and when she withdrew it (withdrawn_at); deleted with the account (ON DELETE CASCADE)	backend/app/models/saved_carts.py
+cart_reminder_past_consents	keep:proof of the consent behind a cart reminder already sent, once a newer consent took its place (s. 30A); at most one row per reminder; deleted with the account (ON DELETE CASCADE)	backend/app/models/saved_carts.py
 ai_visibility_runs	keep:a business's AI-visibility test results, read by its insights card and the next run's comparison; rows go with the business (ON DELETE CASCADE)	backend/app/models/ai_visibility.py
 business_push_subscriptions	keep:one row per browser that hears new orders, while it is on; deleted when turned off, when the push service answers 404/410, and with the business or the account (ON DELETE CASCADE)	backend/app/services/business_push.py
 billing_notices	keep:proof that a business got the written notice the terms promise; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py

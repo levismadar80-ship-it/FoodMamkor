@@ -3,12 +3,13 @@ Module:   saved_carts
 Purpose:  A signed-in buyer's open cart per business, kept on the server, and
           her consent to one reminder email about a cart she did not send
           (Sapir 14/12/2026, «מאשרת לעשות הכל בנוסף»).
-Touches:  DB tables saved_carts, cart_reminder_consents. No other side effects.
+Touches:  DB tables saved_carts, cart_reminder_consents,
+          cart_reminder_past_consents. No other side effects.
 Does NOT: decide when a reminder goes or write the email
           (services/cart_reminder.py). The browser's copy
           (frontend/lib/order-cart-saved.js) stays what the page reads; this
           is its mirror, written on every change she makes while signed in.
-Related:  alembic revision e2c9a7f4b1d6, routers/saved_carts.py
+Related:  alembic revisions e2c9a7f4b1d6, d7a3e9c1f5b8, routers/saved_carts.py
 History:  Refs MEH-4069 (creation, 14/12/2026)
 """
 
@@ -21,11 +22,13 @@ from app.database import Base
 from app.utils.clock import utc_now
 
 # The wording of the opt-in she agreed to, by where she agreed (s. 30A:
-# consent is proven by what she saw). Change a value with its copy, never in
-# place of it.
+# consent is proven by what she saw). A changed wording gets a new value:
+# tests/test_cart_reminder_consent_wording.py fails when it does not.
+# Only these count as consent (services/cart_reminder.py): the ones before said
+# «מייל» and not «פרסומת», so an account that holds one is asked again.
 CART_REMINDER_CONSENT_VERSIONS = {
-    "order_sheet": "2026-12-order-sheet-v2",
-    "settings": "2026-12-settings-v1",
+    "order_sheet": "2026-12-order-sheet-v3",
+    "settings": "2026-12-settings-v2",
 }
 
 
@@ -62,9 +65,10 @@ class SavedCart(Base):
 
 class CartReminderConsent(Base):
     """A row = she agreed to a reminder email about a cart she left.
-    «הסרה» sets `withdrawn_at` and keeps the row, so the consent behind
-    every email already sent can still be shown; agreeing again clears it
-    and stamps the new time and wording. No row, or withdrawn = no email."""
+    «הסרה» sets `withdrawn_at` and keeps the row. Agreeing again stamps the
+    new time and wording; if a reminder went out under the old consent, that
+    one is copied to CartReminderPastConsent first. No row, withdrawn, or a
+    wording that is not current = no email."""
 
     __tablename__ = "cart_reminder_consents"
 
@@ -81,3 +85,21 @@ class CartReminderConsent(Base):
     last_reminded_at = Column(DateTime, nullable=True)
     # When she turned it off. NULL = on.
     withdrawn_at = Column(DateTime, nullable=True)
+
+
+class CartReminderPastConsent(Base):
+    """A consent that stood behind a reminder already sent, kept when a newer
+    one took its place (MEH-4467). Written only then, so an account adds at
+    most one row per reminder it got. Never read by the site: it is proof."""
+
+    __tablename__ = "cart_reminder_past_consents"
+    __table_args__ = (Index("ix_cart_reminder_past_consents_user_id", "user_id"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    consent_version = Column(String(40), nullable=False)
+    given_at = Column(DateTime, nullable=False)
+    # When she turned it off, or when the newer consent replaced it.
+    ended_at = Column(DateTime, nullable=False)

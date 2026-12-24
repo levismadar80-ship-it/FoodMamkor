@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1382 columns.
+109 tables, 1387 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -37,6 +37,7 @@
 | `business_billing` | 7 | producers |
 | `business_push_subscriptions` | 7 | producers, users |
 | `cart_reminder_consents` | 6 | users |
+| `cart_reminder_past_consents` | 5 | users |
 | `catalog_connections` | 15 | producers, users |
 | `catalog_sync_runs` | 14 | catalog_connections |
 | `categories` | 8 | — |
@@ -510,6 +511,20 @@
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 | `last_reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
 | `withdrawn_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+
+### `cart_reminder_past_consents`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | identity |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | identity |
+| `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
+| `given_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | identity |
+| `ended_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | identity |
+
+**Indexes**
+
+- `ix_cart_reminder_past_consents_user_id` (user_id)
 
 ### `catalog_connections`
 

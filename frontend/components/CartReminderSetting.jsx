@@ -3,7 +3,7 @@
 
 /**
  * Module:   CartReminderSetting
- * Purpose:  The «תזכורת על הזמנה שלא נשלחה» switch on /settings → profile
+ * Purpose:  The «מייל פרסומת על הזמנה שלא נשלחה» switch on /settings → profile
  *           (Refs MEH-4069): the one place to turn the cart reminder on or off
  *           without starting an order.
  * Touches:  GET / PUT / DELETE /users/me/cart-reminder.

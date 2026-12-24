@@ -461,6 +461,12 @@ erDiagram
         timestamp withdrawn_at "kept as proof after withdrawal"
     }
 
+    cart_reminder_past_consents {
+        uuid id PK
+        uuid user_id FK "CASCADE (MEH-4467)"
+        string consent_version "an earlier consent, kept if a reminder went out under it"
+    }
+
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
@@ -1182,6 +1188,7 @@ erDiagram
     users ||--o{ saved_carts : "signed-in cart, max 30 (Refs MEH-4069)"
     producers ||--o{ saved_carts : "CASCADE"
     users ||--o| cart_reminder_consents : "asked for the cart reminder"
+    users ||--o{ cart_reminder_past_consents : "earlier consents behind sent reminders"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     producers ||--o{ product_option_groups : "add-on groups, shared by dishes (MEH-4572)"

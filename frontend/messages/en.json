@@ -1682,8 +1682,8 @@
         "use_saved_address": "Use saved address: {place}",
         "remove_saved_address": "Delete the saved address",
         "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
-        "cart_reminder_label": "Email me when I don't finish an order",
-        "cart_reminder_hint": "Your consent covers every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
+        "cart_reminder_label": "I agree to get an advertising email about an order I didn't finish",
+        "cart_reminder_hint": "The email is advertising from Mehamakor: a reminder about a cart you didn't send, with the items you chose and a link back to it. Your consent covers every business on the site. No more than one email a week. You can turn it off in your account settings or from the link in the email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver."
       },
@@ -6376,7 +6376,7 @@
       "experience": "What you submit here is intended for publication on the site, after review.",
       "event": "What you submit here is intended for publication on the site, after review.",
       "category_request": "The request is sent to us for review and is not published on the site.",
-      "newsletter": "Your email is used only to send the updates.",
+      "newsletter": "Your email is used to send updates from Mehamakor, including advertising, for example before holidays. You can unsubscribe in any email.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
       "owner_chat": "What you write or attach here is sent to Anthropic to draft the reply."
@@ -6469,7 +6469,7 @@
           },
           "notifications": {
             "label": "Notifications and communication:",
-            "value": "Essential account messages, registration confirmations, admin alerts, the newsletter (only if you opted in), and a reminder about an order you didn't send (only if you asked for one)."
+            "value": "Essential account messages, registration confirmations, admin alerts, the newsletter, which also carries advertising (only after you sign up for it), and an advertising email about an order you didn't send (only if you agreed)."
           },
           "compliance": {
             "label": "Legal compliance:",
@@ -9776,8 +9776,8 @@
       "field_phone_error": "Invalid phone number",
       "field_phone_placeholder": "050-1234567",
       "cart_reminder": {
-        "heading": "Reminder about an order you didn't send",
-        "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back. No more than one such email a week.",
+        "heading": "Advertising email about an order you didn't send",
+        "body": "If you chose items at a business and didn't send the order, a few hours later we'll send you an advertising email from Mehamakor, with a link that brings the cart back. No more than one such email a week. Turning this on is your consent to receive it, for a cart at any business on the site.",
         "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }

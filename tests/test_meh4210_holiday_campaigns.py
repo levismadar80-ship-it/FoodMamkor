@@ -37,11 +37,11 @@ def sent(monkeypatch):
     return out
 
 
-def _subscriber(db, email, proven=True):
+def _subscriber(db, email, proven=True, version="2026-12-footer-v5"):
     row = NewsletterSubscriber(email=email)
     if proven:
         row.consented_at = datetime(2026, 12, 1, tzinfo=UTC)
-        row.consent_version = "2026-12-footer-v1"
+        row.consent_version = version
     db.add(row)
     db.commit()
 
@@ -65,12 +65,15 @@ class TestSendDue:
     def test_sends_only_to_proven_consent_with_the_advertising_prefix(self, db, sent):
         _subscriber(db, "yes@example.com")
         _subscriber(db, "old@example.com", proven=False)
+        # Agreed to «updates», before the form said «פרסומת» (MEH-4467).
+        _subscriber(db, "updates@example.com", version="2026-12-footer-v4")
         c = _campaign(db)
         counters = svc.send_due(db, now=WEEKDAY_NOON)
         assert counters["sent"] == 1
         assert [s[0] for s in sent] == ["yes@example.com"]
         assert sent[0][1] == "פרסומת: ט״ו בשבט מתקרב"
         assert sent[0][3]["kind"] == "campaign"
+        assert sent[0][3]["reply_to"] == "contact@mehamakor.co.il"
         headers = sent[0][3]["headers"]
         assert (
             "/api/newsletter/unsubscribe/one-click?token="
