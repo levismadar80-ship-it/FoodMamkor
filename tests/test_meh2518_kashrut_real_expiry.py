@@ -142,6 +142,74 @@ def test_lapsed_business_takes_the_new_date(client, db):
     )
 
 
+# --- MEH-4467: each badge's own printed date ------------------------------
+
+
+def _two_badges(client, db, rabanut_days, badatz_days):
+    producer, admin, first = _setup(db, code="rabanut")
+    assert _approve(client, admin, first, rabanut_days).status_code == 200
+    second = _new_request(db, producer, "badatz")
+    assert _approve(client, admin, second, badatz_days).status_code == 200
+    db.refresh(producer)
+    return producer, admin, second
+
+
+def test_renewing_the_earlier_of_two_badges_moves_the_date_later(client, db):
+    producer, admin, _ = _two_badges(client, db, 20, 200)
+    assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
+        days=20
+    )
+    renewal = _new_request(db, producer, "rabanut")
+    assert _approve(client, admin, renewal, 300).status_code == 200
+    db.refresh(producer)
+    assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
+        days=200
+    )
+
+
+def test_a_lapsed_badge_does_not_come_back_with_a_renewal(client, db):
+    producer, admin, second = _two_badges(client, db, 20, 200)
+    db.refresh(second)
+    second.expires_on = israel_today() - timedelta(days=1)
+    producer.kashrut_expires_at = utc_now() - timedelta(days=1)
+    db.commit()
+    renewal = _new_request(db, producer, "rabanut")
+    assert _approve(client, admin, renewal, 300).status_code == 200
+    db.refresh(producer)
+    assert producer.kashrut_badges == ["rabanut"]
+    assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
+        days=300
+    )
+
+
+def test_a_badge_with_no_stored_date_keeps_the_business_date(client, db):
+    """Rows approved before MEH-4467 hold no date: fail closed, never later."""
+    producer, admin, second = _two_badges(client, db, 20, 90)
+    db.refresh(second)
+    second.expires_on = None
+    db.commit()
+    renewal = _new_request(db, producer, "rabanut")
+    assert _approve(client, admin, renewal, 300).status_code == 200
+    db.refresh(producer)
+    assert producer.kashrut_badges == ["rabanut", "badatz"]
+    assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
+        days=20
+    )
+
+
+def test_revoking_the_earlier_badge_moves_the_date_to_the_other(client, db):
+    producer, admin, second = _two_badges(client, db, 200, 30)
+    r = client.post(
+        f"/admin/kashrut/{second.id}/revoke", json={}, headers=auth_header(admin)
+    )
+    assert r.status_code == 200, r.text
+    db.refresh(producer)
+    assert producer.kashrut_badges == ["rabanut"]
+    assert _israel_day(producer.kashrut_expires_at) == israel_today() + timedelta(
+        days=200
+    )
+
+
 # --- revoke ----------------------------------------------------------------
 
 

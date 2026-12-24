@@ -8644,7 +8644,7 @@
       },
       "kashrut": {
         "heading": "Kosher certificate",
-        "intro": "Have a valid kosher certificate? Send a request with a photo of it. After review, the kosher badge appears in your shop.",
+        "intro": "Have a valid kosher certificate? Send a request with a photo of it, and after review the badge appears in your shop. Start with the Rabbinate certificate: by law, no other kosher badge can be shown without it.",
         "approved_heading": "Your kosher badges",
         "select_label": "Kosher type",
         "select_placeholder": "Choose a kosher type",

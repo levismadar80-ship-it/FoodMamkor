@@ -231,7 +231,10 @@ def test_kashrut_request_duplicate_pending(client, db):
     user.producer_id = producer.id
     db.commit()
 
-    payload = {"badge_code": "rabanut"}
+    payload = {
+        "badge_code": "rabanut",
+        "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+    }
     client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     r = client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     assert r.status_code == 409

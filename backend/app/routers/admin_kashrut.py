@@ -1,7 +1,7 @@
 """MEH-51: Admin endpoints for kashrut badge review + ambassador toggle."""
 
 from typing import Any
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -37,7 +37,12 @@ from app.services.content_notifications import (
 )
 from app.services.image_ownership import assert_own_new_images
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
-from app.services.kashrut_grant import apply_badge, needs_rabbinate
+from app.services.kashrut_grant import (
+    apply_badge,
+    needs_rabbinate,
+    printed_expiries,
+    remove_badge,
+)
 from app.services.trust_tier import (
     CERT_BADGE_CODES,
     RABBINATE_CODE,
@@ -136,8 +141,13 @@ def read_kashrut_cert(
     return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
-def _require_rabbinate(producer: Producer, badge_code: str, now: datetime) -> None:
-    if needs_rabbinate(producer, badge_code, now):
+def _turn_on(
+    db: Session, producer: Producer, badge_code: str, expires_on: date
+) -> None:
+    """Turn a kashrut badge on, unless it lacks the rabbinate certificate."""
+    now = utc_now()
+    printed = printed_expiries(db, producer.id)  # type: ignore[arg-type]
+    if needs_rabbinate(producer, badge_code, printed, now):
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
@@ -145,6 +155,7 @@ def _require_rabbinate(producer: Producer, badge_code: str, now: datetime) -> No
                 "קודם מאשרים את התג «כשר מרבנות». בלעדיו אסור להציג את בית העסק ככשר.",
             ),
         )
+    apply_badge(producer, badge_code, expires_on, printed, now)
 
 
 @router.post("/kashrut/{request_id}/approve", response_model=None)
@@ -188,7 +199,6 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
                 "התג הזה כבר לא קיים באתר. אפשר רק לדחות את הבקשה.",
             ),
         )
-    now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
     if not req.cert_url:
         # Terms §5: the badge says a document was checked. MEH-4467: a kashrut
@@ -200,14 +210,11 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
                 "אין צילום של התעודה, אז אי אפשר לאשר את הבקשה. אפשר לדחות אותה ולבקש צילום.",
             ),
         )
-    if is_cert:
-        # MEH-4159: a certificate badge keeps its own printed expiry on its
-        # row and never touches the business's kashrut fields.
-        req.expires_on = body.expires_on  # type: ignore[assignment]
-    else:
-        _require_rabbinate(producer, str(req.badge_code), now)
-        # MEH-3081: shared with grant
-        apply_badge(producer, str(req.badge_code), body.expires_on, now)
+    # MEH-4159: a certificate badge never touches the business's kashrut fields.
+    if not is_cert:
+        _turn_on(db, producer, str(req.badge_code), body.expires_on)
+    # The printed expiry stays on the row, for both kinds (MEH-4467).
+    req.expires_on = body.expires_on  # type: ignore[assignment]
 
     req.status = "approved"  # type: ignore[assignment]
     req.reviewed_by = user.id
@@ -275,14 +282,12 @@ def grant_kashrut_badge(
     assert_own_new_images(user, body.cert_url)
     is_cert = body.badge_code in CERT_BADGE_CODES
     if not is_cert:  # MEH-4159: a certificate badge keeps its own expiry
-        now = utc_now()
-        _require_rabbinate(producer, body.badge_code, now)
-        apply_badge(producer, body.badge_code, body.expires_on, now)
+        _turn_on(db, producer, body.badge_code, body.expires_on)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
         cert_url=body.cert_url,
-        expires_on=body.expires_on if is_cert else None,
+        expires_on=body.expires_on,
         status="approved",
         reviewed_by=user.id,
         notes="צורף על ידי אדמין",
@@ -379,11 +384,23 @@ def revoke_kashrut_badge(
     if not producer:
         raise business_not_found()
 
-    if req.badge_code == RABBINATE_CODE and any(
-        code != RABBINATE_CODE
+    others = [
+        code
         for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
+        if code != RABBINATE_CODE
+    ]
+    if (
+        req.badge_code == RABBINATE_CODE
+        and db.query(KashrutBadgeRequest.id)
+        .filter(
+            KashrutBadgeRequest.producer_id == req.producer_id,
+            KashrutBadgeRequest.badge_code.in_(others),
+            KashrutBadgeRequest.status == "approved",
+        )
+        .first()
     ):
-        # MEH-4467: the others stand on it, so they come down first.
+        # MEH-4467: the others stand on it, so they come down first. One with
+        # no approved row cannot be revoked; remove_badge takes it along.
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
@@ -408,15 +425,11 @@ def revoke_kashrut_badge(
     # MEH-4159: a certificate badge never entered producers.kashrut_*, so its
     # revoke must not touch them (it would clear a business's «כשר»).
     if req.badge_code not in CERT_BADGE_CODES:
-        badges = [
-            code
-            for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
-            if code != req.badge_code
-        ]
-        producer.kashrut_badges = badges  # type: ignore[assignment]
-        if not badges:
-            producer.kashrut_verified_at = None  # type: ignore[assignment]
-            producer.kashrut_expires_at = None  # type: ignore[assignment]
+        remove_badge(
+            producer,
+            str(req.badge_code),
+            printed_expiries(db, producer.id),  # type: ignore[arg-type]
+        )
     db.commit()
     return {"detail": "התג בוטל"}
 

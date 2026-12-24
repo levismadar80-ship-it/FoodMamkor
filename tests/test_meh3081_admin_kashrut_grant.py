@@ -212,6 +212,8 @@ def test_an_expired_rabbinate_badge_does_not_carry_another(client, db):
     assert _grant(client, admin, producer, code="rabanut").status_code == 201
     db.refresh(producer)
     producer.kashrut_expires_at = utc_now() - timedelta(days=1)
+    row = db.query(KashrutBadgeRequest).filter_by(producer_id=producer.id).one()
+    row.expires_on = israel_today() - timedelta(days=1)
     db.commit()
     assert _grant(client, admin, producer, code="badatz").status_code == 409
 
@@ -275,3 +277,38 @@ def test_the_rabbinate_badge_comes_down_last(client, db):
     assert producer.kashrut_badges == ["rabanut", "badatz"]
     assert revoke("badatz").status_code == 200
     assert revoke("rabanut").status_code == 200
+
+
+def test_the_rabbinate_badge_takes_down_one_that_has_no_certificate(client, db):
+    """An old badge with no approved row cannot be revoked by itself, so it
+    must not block the rabbinate's revoke for good."""
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    admin = make_user(db, role="admin")
+    row_id = _grant(client, admin, producer, code="rabanut").json()["id"]
+    db.refresh(producer)
+    producer.kashrut_badges = ["rabanut", "badatz"]
+    db.commit()
+    r = client.post(
+        f"/admin/kashrut/{row_id}/revoke", json={}, headers=auth_header(admin)
+    )
+    assert r.status_code == 200, r.text
+    db.refresh(producer)
+    assert producer.kashrut_badges == []
+    assert producer.kashrut_verified_at is None
+
+
+def test_owner_request_needs_a_photo(client, db):
+    """No approval without a photo, so no request without one either: it would
+    wait for ever."""
+    producer = make_producer(db, name="מאפיית הבדיקה")
+    owner = make_user(db, role="producer", email="owner4467k@example.com")
+    owner.producer_id = producer.id
+    owner.is_producer = True
+    db.commit()
+    r = client.post(
+        "/producers/me/kashrut-request",
+        json={"badge_code": "rabanut"},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_request_photo_required"
