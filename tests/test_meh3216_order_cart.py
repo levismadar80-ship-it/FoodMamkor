@@ -102,18 +102,22 @@ def test_the_site_flag_off_hides_a_business_that_switched_ordering_on(
     assert _both_reads(client, producer) == (False, False)
 
 
-def test_a_test_business_never_takes_orders(client, db, flag_on):
+def test_a_test_business_takes_orders_only_from_an_admin(client, db, flag_on):
     producer = _business(db, enabled=True)
     producer.is_test = True
     db.commit()
     # A test row is hidden from strangers; its owner and admins still read it
-    # by id, so the by-id read is the one that can show the field at all.
+    # by id. Sapir's card 23/12: an admin can order from it, nobody else.
     from tests.conftest import auth_header, make_user
 
     admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
-    res = client.get(f"/producers/{producer.id}", headers=auth_header(admin))
-    assert res.status_code == 200
-    assert res.json()["takes_site_orders"] is False
+    owner = make_user(db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com")
+    owner.producer_id = producer.id
+    db.commit()
+    for user, takes in ((admin, True), (owner, False)):
+        res = client.get(f"/producers/{producer.id}", headers=auth_header(user))
+        assert res.status_code == 200
+        assert res.json()["takes_site_orders"] is takes
 
 
 # MEH-3999 follow-up: the owner's own read carries the same answer, so the

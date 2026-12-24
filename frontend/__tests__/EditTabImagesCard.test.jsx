@@ -111,6 +111,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg", "https://cdn/new.jpg"],
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({
@@ -128,6 +129,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg"],
+        seen: expect.any(Object),
       }),
     );
   });
@@ -140,6 +142,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg"],
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({ images: ["https://cdn/a.jpg"] });

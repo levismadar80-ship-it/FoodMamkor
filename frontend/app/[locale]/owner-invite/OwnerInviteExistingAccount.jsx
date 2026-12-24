@@ -110,7 +110,10 @@ export default function OwnerInviteExistingAccount({
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
     e.preventDefault();
-    if (!proofReady) return setMessage(t("code_required"));
+    if (!proofReady) {
+      document.getElementById("owner-invite-existing-code")?.focus();
+      return setMessage(t("code_required"));
+    }
     if (!consented) return setMessage(tReg("validation.terms_required"));
     if (farmerRequired && !farmer)
       return setMessage(tReg("validation.farmer_required"));
@@ -166,7 +169,7 @@ export default function OwnerInviteExistingAccount({
           type="button"
           onClick={logout}
           data-testid="owner-invite-existing-sign-out"
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("existing.sign_out")}
         </Pressable>
@@ -232,7 +235,7 @@ export default function OwnerInviteExistingAccount({
       <Button
         type="submit"
         data-testid="owner-invite-existing-submit"
-        disabled={submitting || !proofReady}
+        disabled={submitting}
         variant="primary"
         size="lg"
         className="w-full"

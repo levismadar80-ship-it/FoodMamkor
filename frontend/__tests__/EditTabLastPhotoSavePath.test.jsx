@@ -83,7 +83,7 @@ describe("MEH-2911 — a 422 that arrives after the card loaded", () => {
     fireEvent.click(screen.getByText(I.save_cta));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { images: [] });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { images: [], seen: expect.any(Object) });
   });
 
   it("shows the note, not the card-foot error, when the server refuses", async () => {

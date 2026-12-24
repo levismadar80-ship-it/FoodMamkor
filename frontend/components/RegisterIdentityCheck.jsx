@@ -14,13 +14,16 @@
  *           server reads only the signed-in user's own one, MEH-328), or
  *           compare names (RegisterNameCheck does). A failed or malformed
  *           answer renders nothing.
+ *           The lookup is `useIdentityMatch`: the caller runs it once and
+ *           also shows a line by the phone field from the same answer.
  * Related:  components/RegisterNameCheck.jsx (same shape, for the name) ·
  *           app/[locale]/register/producer/steps/DetailsStep.jsx (caller).
  * History:  MEH-3884 (creation) · MEH-3918 (moved from under the phone
  *           field to under «הבא»: its late answer pushed the fields below) ·
  *           MEH-4096 («בקשת גישה»: emails the owner of that same page, through
  *           POST /producer-access-request; the server finds the page again
- *           from the phone, so no business id leaves the browser).
+ *           from the phone, so no business id leaves the browser) ·
+ *           MEH-4467 (`match` is a prop; focus target of the phone line).
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -55,7 +58,7 @@ function phoneForCheck(phone) {
  * @param {boolean} signedIn
  * @returns {IdentityMatch | null}
  */
-function useIdentityMatch(phone, signedIn) {
+export function useIdentityMatch(phone, signedIn) {
   const [answer, setAnswer] = useState(
     /** @type {{ key: string, match: IdentityMatch | null }} */ ({ key: "", match: null })
   );
@@ -119,11 +122,10 @@ function useAccessRequest(phone, requester) {
 /** @param {HTMLElement | null} el */
 const focusOnMount = (el) => el?.focus();
 
-/** @param {{ phone: string, signedIn?: boolean, requester?: { name?: string, email?: string } }} props */
-export default function RegisterIdentityCheck({ phone, signedIn = false, requester = {} }) {
+/** @param {{ match: IdentityMatch | null, phone: string, requester?: { name?: string, email?: string } }} props */
+export default function RegisterIdentityCheck({ match, phone, requester = {} }) {
   // One namespace up: the two link labels reuse existing keys (messages-hygiene).
   const t = useTranslations("auth.register");
-  const match = useIdentityMatch(phone, signedIn);
   const access = useAccessRequest(phone, requester);
   if (!match) return null;
   // The owner is told who asked: no name or address, no button.
@@ -132,8 +134,11 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
   return (
     <div
       role="status"
+      id="register-identity-check"
+      // «מה עושים?» under the phone field moves the focus here.
+      tabIndex={-1}
       data-testid="register-identity-check"
-      className="mt-2 rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
+      className="mt-2 focus-ring rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
     >
       <p className="font-medium">{t("producer.identity_check.title")}</p>
       <p className="mt-1" data-testid="register-identity-check-body">

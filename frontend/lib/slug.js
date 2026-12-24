@@ -101,6 +101,8 @@ const RESERVED = new Set([
   "holiday-hours",
   // MEH-2109: the public MCP server docs page (/mcp).
   "mcp",
+  // Refs MEH-4467: the help page.
+  "help",
 ]);
 
 // Real slugs are produced by backend _slugify

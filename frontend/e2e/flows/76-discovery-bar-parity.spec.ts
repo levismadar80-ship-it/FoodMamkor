@@ -122,6 +122,13 @@ const KNOWN: readonly Known[] = [
 ];
 
 type Side = "phone" | "desktop";
+/** The side a width is drawn for: the site's md breakpoint. */
+const sideOf = (width: number): Side => (width < 768 ? "phone" : "desktop");
+/** The home bar's three controls, in reading order. */
+const HOME_BAR_IDS: Record<Side, string[]> = {
+  phone: ["home-entry-location", "home-search-entry", "home-hero-filter-button"],
+  desktop: ["home-bar-location", "home-search-entry-desktop", "home-filters-button"],
+};
 type Read = { row: string[]; sheet: string[]; city: string[]; tiles: string[]; hasCity: boolean };
 
 async function openContext(browser: Browser, side: Side, width = 1280) {
@@ -381,6 +388,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                 controls: [
                   ...["city", "filter"].map((n) => bar.querySelector<HTMLElement>(`[data-discovery-slot="${n}"] button`)),
                   bar.querySelector<HTMLElement>('[data-discovery-slot="chipRow"] [aria-pressed]'),
+                  // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
+                  // stood 46px high beside 38px chips and this test was green.
+                  bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
                 ]
                   .filter((el): el is HTMLElement => Boolean(el?.checkVisibility()))
                   .map((el) => {
@@ -482,16 +492,14 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   test("/: one bar holds city, search and «סינון», in that order, at every width", async ({ browser }) => {
     test.setTimeout(90_000);
     for (const width of LAYOUT_WIDTHS) {
-      const side: Side = width < 768 ? "phone" : "desktop";
+      const side = sideOf(width);
       const ctx = await openContext(browser, side, width);
       try {
         const page = await ctx.newPage();
         await page.goto("/");
         const bar = page.locator(HOME_SEARCH[side]);
         await expect(bar).toBeVisible();
-        const ids = side === "phone"
-          ? ["home-entry-location", "home-search-entry", "home-hero-filter-button"]
-          : ["home-bar-location", "home-search-entry-desktop", "home-filters-button"];
+        const ids = HOME_BAR_IDS[side];
         const boxes = [];
         for (const id of ids) {
           const part = bar.getByTestId(id);
@@ -573,7 +581,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
     test.setTimeout(90_000);
     for (const width of LAYOUT_WIDTHS) {
       // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
-      const side: Side = width < 768 ? "phone" : "desktop";
+      const side = sideOf(width);
       const ctx = await openContext(browser, side, width);
       try {
         const page = await ctx.newPage();

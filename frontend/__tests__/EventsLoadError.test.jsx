@@ -69,6 +69,8 @@ vi.mock("@phosphor-icons/react", () => {
   );
 });
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => getMock(...a) } }));
+// Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
@@ -121,6 +123,8 @@ describe("/events — a failed load is an error, not a zero (MEH-2396)", () => {
     render(<EventsClient initialTab="events" />, { wrapper: FreshSwr });
     await settle();
     expect(screen.getByTestId("events-load-error")).toBeInTheDocument();
+    // MEH-3080: a failed list keeps the phone chat launcher (help is useful here).
+    expect(screen.getByTestId("events-feed").hasAttribute("data-chat-hide")).toBe(false);
     expect(screen.getByTestId("events-retry")).toHaveTextContent("error.retry");
     // The load-bearing half: the old code rendered this on a failure.
     expect(screen.queryByTestId("events-empty-dataset")).not.toBeInTheDocument();

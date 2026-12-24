@@ -50,7 +50,7 @@ function ToolLine({ href, testId, className, lead, text, note = null }) {
     <li className={className} data-testid={testId}>
       {lead}
       {href ? (
-        <Link href={href} className="group flex flex-1 min-w-0 flex-wrap items-baseline justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
+        <Link href={href} className="group flex min-h-touch md:min-h-0 print:min-h-0 flex-1 min-w-0 flex-wrap content-center items-baseline justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
           {body}
         </Link>
       ) : body}

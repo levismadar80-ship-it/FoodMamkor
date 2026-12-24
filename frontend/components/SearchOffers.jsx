@@ -20,6 +20,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import { formatEventDate } from "@/lib/format-date";
 import { useApi } from "@/lib/use-api";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /** @typedef {{ kind: "event" | "experience" | "group_buy" | "rescue", id: string, title?: string | null, producer_name?: string | null, city?: string | null, date?: string | null }} OfferHit */
 
@@ -46,6 +47,7 @@ export function offerPath(offer) {
 export function OfferLine({ offer }) {
   const t = useTranslations("search.offers");
   const kinds = useTranslations("home.whats_on.type");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   const { Icon } = KINDS[offer.kind];
   const date = formatEventDate(offer.date ?? "", locale, { day: "numeric", month: "long" });
@@ -53,7 +55,7 @@ export function OfferLine({ offer }) {
   const details = [
     offer.title ? kinds(offer.kind) : null,
     offer.producer_name,
-    offer.city,
+    cityLabel(offer.city),
     // A bag's date is the day she comes to take it.
     date && offer.kind === "rescue" ? t("pickup_on", { date }) : date,
   ].filter(Boolean);

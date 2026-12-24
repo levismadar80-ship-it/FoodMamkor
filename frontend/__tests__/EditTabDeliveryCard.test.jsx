@@ -111,6 +111,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [], delivery_nationwide: false, has_physical_location: true, offers_delivery: false },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -158,6 +159,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [], delivery_excluded_cities: ["אילת"], delivery_nationwide: true, has_physical_location: false, offers_delivery: true },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -261,6 +263,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [{ city: "חיפה", delivery_day: "שישי", min_order: 100 }, { city: "עכו", delivery_day: null }], delivery_nationwide: false, has_physical_location: true, offers_delivery: true },
       }),
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -514,6 +517,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
         delivery_days_min: null,
         delivery_days_max: null,
         delivery_zones: [],
+        seen: { delivery_areas: [{ city: "חיפה", delivery_fee: null }, { city: "עכו", delivery_fee: 0 }, { city: "נהריה", delivery_fee: 20 }], delivery_days_max: null, delivery_days_min: null, delivery_fee: 35, delivery_min_order: null, delivery_nationwide: false, free_delivery_above: 250, has_physical_location: true, offers_delivery: true },
       }),
     );
   });

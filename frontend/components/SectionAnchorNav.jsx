@@ -175,8 +175,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
               // place of the boxed ChipScrollRow pills — text only, the active
               // tab is green with a bar under it. min-h-[48px] keeps the touch
               // target; pt-[3px] balances the 3px bottom border so the label
-              // stays optically centred.
-              className={`inline-flex items-center whitespace-nowrap px-3 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring ${
+              // stays optically centred. MEH-4467: a 360px phone gets 10px
+              // sides, so the business page's four tabs fit without a swipe.
+              className={`inline-flex items-center whitespace-nowrap px-3 max-[374px]:px-2.5 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring ${
                 active
                   ? "text-primary border-primary"
                   : "text-fg-muted border-transparent hover:text-text"

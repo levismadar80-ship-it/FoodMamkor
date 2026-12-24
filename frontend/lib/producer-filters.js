@@ -131,10 +131,14 @@ export const GATED_AXIS_PREDICATES = {
     p.vegetarian_scope === "all" ||
     p.vegan_scope === "all",
   // MEH-4237: a trust switch shows once one business carries it (gateMin 1 in
-  // filter-taxonomy.js). Same fields the server filters on: verified_at
-  // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
-  verified: (p) => !!p.verified_at,
-  kosher: (p) => !!p.kashrut_verified_at,
+  // filter-taxonomy.js). MEH-2572: the server's own answers, so a licence or
+  // certificate past its date does not keep a switch that matches nobody.
+  // DO NOT check a date here: this runs while /map prerenders, where a clock
+  // read fails the build.
+  verified: (p) => p.verification_tier === "verified",
+  // The site can go out minutes before the server: until the server sends the
+  // answer, the older field stands in, so the switch does not vanish.
+  kosher: (p) => p.has_current_kashrut ?? !!p.kashrut_verified_at,
   no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,

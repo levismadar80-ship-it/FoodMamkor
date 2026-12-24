@@ -44,6 +44,7 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
@@ -51,6 +52,7 @@ import ShareClient from "@/app/[locale]/share/ShareClient";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
@@ -122,10 +124,14 @@ export default function RecommendClient() {
   const [form, setForm] = useState(EMPTY);
   const refillFromAccount = useAccountPrefill(setForm, SUGGESTER_PREFILL);
   const [status, setStatus] = useState("idle");
+  const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
   const [contactError, setContactError] = useState(false);
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
   const [thanked, setThanked] = useState(false);
+  // The page is kept alive on the way out: next visit opens on the form (its
+  // fields were already emptied by the send).
+  const sentRef = useResetAfterSend(() => setStatus("idle"));
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
@@ -161,12 +167,14 @@ export default function RecommendClient() {
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate });
+      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
+      sentRef.current = true;
       setStatus("success");
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
+      setRefusal(robotRefusal(err));
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };
@@ -360,7 +368,7 @@ export default function RecommendClient() {
 
             {status === "error" && (
               <InlineMessage className="mt-4" data-testid="recommend-error">
-                {t("error_generic")}
+                {refusal || t("error_generic")}
               </InlineMessage>
             )}
             {status === "rate_limited" && (

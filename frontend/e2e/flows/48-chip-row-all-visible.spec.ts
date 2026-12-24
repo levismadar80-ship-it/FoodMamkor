@@ -245,6 +245,10 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
       json(route, { id: "meh3153-user", email: "meh3153@example.com", name: "יעל", role: "user", city: null }),
     );
     await page.route(/\/api\/users\/me\/favorites(?:\/|\?|$)/, (route) => json(route, []));
+    // The «שיתוף» button and the orders link of the menu each ask the server too. Neither
+    // knows the stub token: the 401 signed the visitor out, and /favorites became /login.
+    await page.route("**/api/users/me/favorites-share", (route) => json(route, { token: null }));
+    await page.route("**/api/users/me/orders/any", (route) => json(route, { any: false }));
     // Rows the generated schema accepts (lib/generated/api.zod.js,
     // GetSavedUsersMeSavedGetResponse): since #4998 a row that fails it is
     // dropped, and a page of dropped rows is the empty state with no chips.

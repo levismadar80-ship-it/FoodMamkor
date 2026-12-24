@@ -90,7 +90,7 @@ const securityHeaders = [
       // MEH-435: PostHog's EU assets host serves the remote config script and
       // any lazily loaded extension once NEXT_PUBLIC_POSTHOG_KEY is set.
       // MEH-4280 (MEH-3304 stage 2): no 'unsafe-eval' outside `next dev`.
-      `script-src 'self' 'unsafe-inline'${devEval} https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com https://*.clarity.ms https://c.bing.com${vercelLiveScript}`,
+      `script-src 'self' 'unsafe-inline'${devEval} https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com https://*.clarity.ms https://c.bing.com https://challenges.cloudflare.com${vercelLiveScript}`,
       // MEH-1831: fonts.googleapis.com dropped from style-src — next/font
       // self-hosts every family, so no Google stylesheet is fetched any more
       // (neither the <link> in layout.js nor the @import that headed
@@ -121,7 +121,7 @@ const securityHeaders = [
       // MEH-339: the business video plays from YouTube's privacy-enhanced
       // host only, and only after a tap (components/VideoChip.jsx). No Meta
       // host: Instagram / Facebook videos open in their own app.
-      `frame-src 'self' https://accounts.google.com https://appleid.apple.com https://www.youtube-nocookie.com${vercelLiveFrame}`,
+      `frame-src 'self' https://accounts.google.com https://appleid.apple.com https://www.youtube-nocookie.com https://challenges.cloudflare.com${vercelLiveFrame}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

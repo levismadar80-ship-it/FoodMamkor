@@ -48,6 +48,7 @@ import { categoryHref } from "./region-pages"; // MEH-4605
 import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
 import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
+import { cityLabelFor } from "@/lib/city-label-server";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -136,7 +137,7 @@ export function buildTitle(producer, locale = "he") {
   if (!producer?.name) return brandFor(locale);
 
   const category = localCategory(producer, locale);
-  const city = producer.city || "";
+  const city = cityLabelFor(locale, producer.city) || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
   return producerSeoT(locale)(`title_${shape}`, { name: producer.name, category, city, brand: brandFor(locale) });
 }
@@ -235,7 +236,7 @@ export function buildDescription(producer, locale = "he") {
   const own = clampDescription(text);
   if (own) return own;
   const category = localCategory(producer, locale);
-  const city = producer.city || "";
+  const city = cityLabelFor(locale, producer.city) || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
   const fallback = producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
   const names = productNames(producer);
@@ -671,11 +672,12 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     }
   }
   // MEH-2474: the owner's social profiles are part of the entity's identity
-  // (schema.org sameAs). Instagram is stored as a handle; Facebook as a URL
-  // and only an http(s) one is emitted.
+  // (schema.org sameAs). Instagram is stored as a handle; Facebook and TikTok
+  // as a URL, and only an http(s) one is emitted.
   const social = [
     instagramUrl(producer.instagram),
     /^https?:\/\//i.test(producer.facebook?.trim() || "") ? producer.facebook.trim() : null,
+    /^https?:\/\//i.test(producer.tiktok || "") ? producer.tiktok : null,
   ].filter(Boolean);
   // Deduped: an owner may enter the same URL as website and Facebook.
   if (social.length) business.sameAs = [...new Set([...(business.sameAs || []), ...social])];
@@ -754,7 +756,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
   }
   if (city) {
     crumbs.push({
-      name: city,
+      name: cityLabelFor(locale, city),
       item: `${SITE_URL}/producers?city=${encodeURIComponent(city)}`,
     });
   }
@@ -1248,6 +1250,7 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
     website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : null,
     instagramUrl(organizer.instagram),
     /^https?:\/\//i.test(facebook) ? facebook : null,
+    /^https?:\/\//i.test(organizer.tiktok || "") ? organizer.tiktok : null,
   ].filter(Boolean);
   if (sameAs.length) org.sameAs = [...new Set(sameAs)];
   const crumbs = [

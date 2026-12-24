@@ -19,13 +19,14 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -42,6 +43,7 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 // Exported for isolation tests (EditTabOwnerStoryCard.test.jsx) — see CategoriesCard.
 export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.owner_story");
+  const seen = useSeen(profile); // MEH-3625
   const bioId = useId(); // MEH-3351: ties the visible label to its textarea
   const [bio, setBio] = useState(profile.owner_bio || "");
   const [savedBio, setSavedBio] = useState(profile.owner_bio || "");
@@ -60,6 +62,12 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [error, setError] = useState("");
 
   const dirty =
@@ -104,7 +112,8 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
     const established_year =
       String(year).trim() === "" ? null : Number(year);
     try {
-      await api.put("/producers/me", { owner_bio, contact_name, established_year });
+      const payload = { owner_bio, contact_name, established_year };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ owner_bio, contact_name, established_year });
       // Track (and show) the normalized value that was actually persisted —
       // storing the raw textarea value would leave a phantom-dirty gap when
@@ -222,15 +231,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <Button
-        onClick={save}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

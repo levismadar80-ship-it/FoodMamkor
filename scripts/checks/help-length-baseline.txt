@@ -5,7 +5,7 @@ account.email_bounced.body	18
 account.email_bounced.body_oauth	23
 admin.ai_visibility.intro	33
 admin.analytics.agent_usage_hint	27
-admin.analytics.liquidity_hint	19
+admin.analytics.liquidity_hint	21
 admin.analytics.site_orders_hint	19
 admin.audit_log.subtitle	17
 admin.billing.lead	16
@@ -58,6 +58,7 @@ auth.register.producer.name_check.body	15
 auth.register.producer.preflight.after_body	24
 auth.register.producer.preflight.group_buy_note	19
 auth.register.producer.submit_next_hint	18
+auth.register.producer.success.inbox_body	17
 badges.recommended.tooltip	17
 badges.vegan.tooltip	16
 cart_reminder_unsubscribe.success_body	15
@@ -75,6 +76,7 @@ dashboard.producer.delivery.map_preview_arranged_hint	15
 dashboard.producer.delivery.order_lead_hint	21
 dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
+dashboard.producer.faq.unanswered_intro	26
 dashboard.producer.grassFed.scope_helper	15
 dashboard.producer.kashrut.intro	17
 dashboard.producer.kashrut.none_helper	16
@@ -134,8 +136,10 @@ error.api.catalog_not_public	17
 error.api.category_license_rename_blocked	31
 error.api.category_system_rename_blocked	17
 error.api.claim_no_phone	15
+error.api.edit_conflict	26
 error.api.email_change_needs_password	16
 error.api.group_buy_join_blocked_no_shows	15
+error.api.human_check_failed	27
 error.api.merge_not_a_match	15
 error.api.order_handover_clock	15
 error.api.orders_on_behalf_needs_business_id	20
@@ -145,6 +149,9 @@ error.api.slot_alert_cap	18
 error.mapper.server_ref	17
 events.form.fill.intro	17
 experiences.new.by_arrangement_hint	18
+favorites.share.intro	30
+favorites.share.intro_live	15
+favorites.share.scope	19
 forms.category_selector.dietary_hint	16
 google_profile.fix_hint	15
 google_profile.lead	17
@@ -166,8 +173,8 @@ guides.pricing_calculator.fields.feePct.helper	15
 guides.pricing_calculator.fields_kg.wastePct.helper	15
 guides.pricing_calculator.intro	20
 guides.pricing_calculator.vat.helper	23
-my_orders.guest_link.add_phone_description	15
-my_orders.guest_link.verify_description	24
+my_orders.guest_link.add_phone_description	20
+my_orders.guest_link.verify_description	27
 option_groups.upsell_tip	15
 order_destination_verify.body	19
 order_handover.code_hint	19
@@ -217,6 +224,7 @@ settings.locations.form.pickup_days_hint	15
 settings.locations.form.pickup_note_hint	19
 settings.locations.intro	18
 settings.products.catalog_sync.intro	18
+settings.products.delete_confirm.body	15
 settings.products.empty.description	17
 settings.products.form.cost_help	19
 settings.products.form.stamp_help	20
@@ -228,6 +236,5 @@ settings.security.connected_apps.body	17
 share_page.intro	15
 staff_invite.intro	17
 sweep_tail.alert_prefs.whatsapp_verify_description	20
-sweep_tail.event_new.info_paragraph	16
-sweep_tail.messages.intro	20
+sweep_tail.layout.old_browser_body	24
 weekly_summary_unsubscribe.success_body	22

@@ -91,6 +91,7 @@ describe("Footer utility row — login link is guest-only (MEH-2554)", () => {
       "/terms",
       "/privacy",
       "/accessibility",
+      "/help",
       "/contact",
     ]);
   });

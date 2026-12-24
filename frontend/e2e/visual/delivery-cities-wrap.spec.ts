@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { openInfoRow } from "../_info-rows";
 
 /**
  * MEH-3473 — the «·» between delivery cities never opens a wrapped line.
@@ -118,6 +119,7 @@ for (const viewport of [
         return;
       }
       await page.goto(`/producer/${borrowedId}?preview=1`);
+      await openInfoRow(page, "delivery");
       const listEl = page.getByTestId("delivery-cities");
       await listEl.scrollIntoViewIfNeeded();
       await expect(listEl.locator("li")).toHaveCount(15, { timeout: 20_000 });

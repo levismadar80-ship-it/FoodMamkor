@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a screen-tall height uses 100vh, which hides content
+#           under Safari's toolbar on an iPhone, instead of 100svh (MEH-4059).
+#
 # viewport-unit-guard.sh — a screen-tall height uses svh, never vh (MEH-4059).
 #
 # WHY
