@@ -26,13 +26,13 @@ import Input from "@/components/ui/Input";
  *   label: string,
  *   value: number,
  *   max: number,
- *   cap: number,
+ *   cap?: number | null,
  *   onSave: (n: number) => Promise<number>,
  *   describedBy?: string,
  *   className?: string,
  *   labelClassName?: string,
  *   "data-testid"?: string,
- * }} props `value` is the stored number, `max` the ceiling, `cap` the number after the slash
+ * }} props `value` is the stored number, `max` the ceiling, `cap` the number after the slash (left out: nothing after the field)
  */
 export default function SignupCountField(props) {
   const { id, label, value: stored, max, cap, onSave, describedBy, className = "", labelClassName = "" } = props;
@@ -85,7 +85,7 @@ export default function SignupCountField(props) {
           }}
           className="w-20 text-center numeric"
         />
-        <span className="text-sm text-fg-muted numeric" aria-hidden="true">/ {cap}</span>
+        {cap != null && <span className="text-sm text-fg-muted numeric" aria-hidden="true">/ {cap}</span>}
         {/* Its place is kept, so the check mark never moves the field. */}
         <span className="w-[18px] shrink-0" role="status">
           {state === "saved" && (

@@ -109,7 +109,14 @@ class GroupBuyOut(BaseModel):
     pickup_note: str | None = None
     delivery_note: str | None = None
     status: str
-    commits_count: int = 0
+    commits_count: int = 0  # joins on the site
+    # MEH-4802: people the business wrote down who joined off the site. They
+    # count toward min_participants and max_participants; the page says how
+    # many they are (Sapir 24/12).
+    outside_participants: int = 0
+    # MEH-4802: the units they asked for. Only on the business's own list, like
+    # units_total; null on every public reader (units_left already counts them).
+    outside_units: int | None = None
     # MEH-3254 (grill retro D7): total units the participants asked for — a
     # number, never a roster (MEH-1651). Filled only on the business's own list
     # (GET /producers/me/group-buys); null on every public reader.
@@ -378,6 +385,9 @@ class GroupBuySettingsUpdate(BaseModel):
 
     max_participants: int | None = Field(None, ge=2)
     max_units: int | None = Field(None, ge=1, le=100000)
+    # MEH-4802: people and units taken off the site; null = unchanged.
+    outside_participants: int | None = Field(None, ge=0, le=10000)
+    outside_units: int | None = Field(None, ge=0, le=100000)
     joins_open: bool | None = None
     # MEH-3597: set or change the pickup window while the group runs; both
     # sent together, or both null to clear it.

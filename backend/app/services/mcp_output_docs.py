@@ -650,6 +650,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].next_tier.price": "Price per unit there, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
+        "results[].participants.joined_outside_site": "How many of them joined off the site; the business counts them.",
         "results[].participants.needed": "How many it needs to happen.",
         "results[].units_left": "Units still available; null when no cap.",
         "results[].joins_closed": "True: no more joining.",

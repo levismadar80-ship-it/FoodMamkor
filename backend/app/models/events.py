@@ -394,6 +394,15 @@ class GroupBuy(UpdatedAt, Base):
     # MEH-3592: a cap in units (kg, jars) beside the cap in people — one
     # participant may ask for many units. NULL = no cap. Alembic-only.
     max_units = Column(Integer, nullable=True)
+    # MEH-4802: the owner's own count of people who joined off the site
+    # (WhatsApp, phone) and of the units they asked for. People share
+    # max_participants and min_participants with the site's joins, units share
+    # max_units. DO NOT price by them: tiers, the ledger and refunds read
+    # commits only.
+    outside_participants = Column(
+        Integer, nullable=False, server_default=text("0"), default=0
+    )
+    outside_units = Column(Integer, nullable=False, server_default=text("0"), default=0)
     # MEH-3592: set when the business stops new joins before the deadline
     # (Eventbrite «stop sales»); NULL = joins open. Existing participants stay.
     joins_closed_at = Column(UtcDateTime, nullable=True)
@@ -479,6 +488,10 @@ class GroupBuy(UpdatedAt, Base):
             "price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND "
             "min_participants >= 0 AND max_participants >= 0 AND max_units >= 0",
             name="ck_group_buys_amounts",
+        ),
+        CheckConstraint(
+            "outside_participants >= 0 AND outside_units >= 0",
+            name="ck_group_buys_outside",
         ),
     )
 

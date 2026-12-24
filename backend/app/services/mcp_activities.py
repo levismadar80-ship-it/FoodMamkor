@@ -391,7 +391,10 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         if data.get("next_tier")
         else None,
         "participants": {
-            "joined": data["commits_count"],
+            # MEH-4802: everyone in the group, and how many of them joined
+            # off the site.
+            "joined": data["commits_count"] + data["outside_participants"],
+            "joined_outside_site": data["outside_participants"] or None,
             "needed": gb.min_participants,
         },
         "units_left": data["units_left"],
@@ -855,6 +858,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_tiers": "price_tiers",
             "next_tier": "next_tier",
             "commits_count": "participants.joined",
+            "outside_participants": "participants.joined_outside_site",
             "min_participants": "participants.needed",
             "units_left": "units_left",
             "joins_closed": "joins_closed",
@@ -878,6 +882,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
             "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
             "max_units": "units_left already says how many units can still be joined.",
+            "outside_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",
             "payment_open": "Whether the page shows the payment link; the tool gives no payment link, paying happens on the page.",

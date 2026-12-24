@@ -35,6 +35,8 @@ import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-respo
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
+import GroupBuyOutsideCounts from "@/components/group-buy/GroupBuyOutsideCounts";
+import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
 import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
@@ -671,7 +673,8 @@ export default function ProducerGroupBuysPage() {
     const cls = deadlinePassed
       ? STATUS_CLASSES.neutral
       : STATUS_CLS[gb.status] || STATUS_CLASSES.neutral;
-    const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
+    const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
+    const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
     return (
       <div
         key={gb.id}
@@ -704,7 +707,7 @@ export default function ProducerGroupBuysPage() {
             </div>
             <div className="mb-2">
               <div className="flex justify-between text-xs text-fg-muted mb-1">
-                <span>{t("progress_label", { commits: gb.commits_count, min: gb.min_participants })}</span>
+                <span>{t("progress_label", { commits: joined, min: gb.min_participants })}</span>
                 <span>{pct}%</span>
               </div>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
@@ -718,7 +721,7 @@ export default function ProducerGroupBuysPage() {
         )}
         {ended && (
           <p className="text-xs text-fg-muted mb-1">
-            {t("progress_label", { commits: gb.commits_count, min: gb.min_participants })}
+            {t("progress_label", { commits: joined, min: gb.min_participants })}
           </p>
         )}
         {/* MEH-3254 (grill retro D7): how many units to prepare — a sum,
@@ -742,7 +745,11 @@ export default function ProducerGroupBuysPage() {
             cancelled and fulfilled cards get no action row at all. */}
         {/* MEH-3592: caps + stop/reopen joins while the group runs. */}
         {(gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date() && (
-          <GroupBuyOwnerSettings gb={gb} onSaved={load} />
+          <>
+            {/* MEH-4802: who joined by phone or WhatsApp, on the card as on an event. */}
+            <GroupBuyOutsideCounts gb={gb} onSaved={load} />
+            <GroupBuyOwnerSettings gb={gb} onSaved={load} />
+          </>
         )}
         {/* MEH-3735: codes and «נמסר» / «לא הגיע» once the goal was reached. */}
         {(gb.status === "funded" || gb.status === "fulfilled") &&
@@ -920,7 +927,8 @@ export default function ProducerGroupBuysPage() {
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.
  * @param {{ gb: { status: string, units_total?: number | null, unit?: string | null }, t: (key: string, values?: object) => string }} props */
 function UnitsLine({ gb, t }) {
-  const count = gb.units_total ?? 0;
+  // MEH-4802: what to prepare includes the units ordered off the site.
+  const count = (gb.units_total ?? 0) + (gb.outside_units ?? 0);
   if (count <= 0 || gb.status === "cancelled") return null;
   const base = gb.status === "open" ? "units_requested" : "units_ordered";
   const unit = gb.unit?.trim();

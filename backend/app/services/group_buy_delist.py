@@ -25,6 +25,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import group_buy_capacity as capacity
 from app.services.group_buy_notifications import send_cancelled_notifications
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
@@ -130,5 +131,5 @@ def withdraw_user_commits(db: Session, user: User) -> None:
             )
             .scalar()
         )
-        if remaining < gb.min_participants:
+        if not capacity.at_goal(gb, remaining):  # MEH-4802: counts off-site people
             gb.status = "open"  # type: ignore[assignment]

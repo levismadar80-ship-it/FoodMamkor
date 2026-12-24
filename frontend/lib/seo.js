@@ -38,6 +38,7 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { groupBuyJoined } from "./group-buy-progress"; // MEH-4802
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -1279,7 +1280,7 @@ export function isGroupBuyLive(groupBuy, now = new Date()) {
 /** Review #3726: commits at the cap — joining is refused, so it is not InStock. */
 function isGroupBuyFull(groupBuy) {
   const max = Number(groupBuy?.max_participants);
-  return Number.isFinite(max) && max > 0 && Number(groupBuy?.commits_count ?? 0) >= max;
+  return Number.isFinite(max) && max > 0 && groupBuyJoined(groupBuy) >= max;
 }
 
 /**

@@ -105,6 +105,7 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         else location_out(gb.pickup_location),
         "status": gb.status,
         "commits_count": commits_count,
+        "outside_participants": gb.outside_participants or 0,  # MEH-4802
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
         "joins_closed": gb.joins_closed_at is not None,
@@ -265,7 +266,11 @@ def list_my_group_buys(
     # MEH-3254 (D7): the business learns how many units to prepare — a sum,
     # never who asked for them (MEH-1651). Owner-only: this route, not _enrich.
     return [
-        {**_enrich(gb), "units_total": sum(c.quantity or 0 for c in gb.commits)}
+        {
+            **_enrich(gb),
+            "units_total": sum(c.quantity or 0 for c in gb.commits),
+            "outside_units": gb.outside_units or 0,  # MEH-4802
+        }
         for gb in items
     ]
 
@@ -517,13 +522,14 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     if was_funded:
         _notify_late_joiner(gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
-    elif new_count >= gb.min_participants:
+    elif capacity.at_goal(gb, new_count):  # MEH-4802: off-site people count
         # MEH-3311 decided a flap back over the goal is never the business's
         # mail; MEH-3592 keeps that (its late-join mail is for funded only).
         gb.status = "funded"  # type: ignore[assignment]
         _maybe_notify_funded(gb, db, background_tasks)
     else:
-        _confirm_join(gb, current_user, commit, new_count, background_tasks)
+        joined = capacity.all_people(gb, new_count)
+        _confirm_join(gb, current_user, commit, joined, background_tasks)
 
     db.commit()
     db.refresh(commit)
@@ -589,7 +595,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     db.refresh(gb)
     # Revert to open if we drop below min_participants
     remaining = len(gb.commits) - 1
-    if gb.status == "funded" and remaining < gb.min_participants:
+    if gb.status == "funded" and not capacity.at_goal(gb, remaining):
         gb.status = "open"  # type: ignore[assignment]
         # DO NOT clear gb.funded_notified_at here (MEH-1651) — the status is
         #        allowed to flap, the notification is not. Clearing it re-arms

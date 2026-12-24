@@ -1287,6 +1287,11 @@ erDiagram
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
 
+> **MEH-4802 — joined off the site (24/12/2026):** `group_buys` gains
+> `outside_participants` and `outside_units` (int, default 0, CHECK
+> `ck_group_buys_outside` ≥ 0): typed by the owner, count toward the caps and
+> the minimum, not toward price tiers.
+>
 > **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
 > `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
 > NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B

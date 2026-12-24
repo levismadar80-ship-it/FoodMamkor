@@ -576,6 +576,7 @@
       "group_buy_join_not_found": "לא נמצאה הצטרפות",
       "group_buy_joining_paused": "בית העסק עצר את ההצטרפות לקבוצה הזאת",
       "group_buy_last_call_cancel_refused": "ב-24 השעות האחרונות אי אפשר לבטל אם הקבוצה תרד מתחת ליעד",
+      "group_buy_last_call_outside_refused": "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את המספר אם הקבוצה תרד מתחת ליעד",
       "group_buy_max_below_joined": "{joined_people, plural, one {כבר הצטרף משתתף אחד} two {כבר הצטרפו שני משתתפים} other {כבר הצטרפו # משתתפים}}, אז אי אפשר להגביל לפחות מזה",
       "group_buy_max_below_target": "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
       "group_buy_max_units_below_ordered": "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
@@ -2033,6 +2034,7 @@
       "discount_hint": "חיסכון של {discount}% במחיר קבוצתי",
       "progress_label": "{commits} מתוך {min} הצטרפו",
       "progress_joined": "{commits} הצטרפו",
+      "outside_note": "{n, plural, one {כולל הצטרפות אחת מחוץ לאתר} two {כולל שתי הצטרפויות מחוץ לאתר} other {כולל # הצטרפויות מחוץ לאתר}}",
       "remaining_to_open": "{n, plural, one {עוד הצטרפות אחת עד המחיר הקבוצתי} two {עוד שתי הצטרפויות עד המחיר הקבוצתי} other {עוד # הצטרפויות עד המחיר הקבוצתי}}",
       "deadline_prefix": "מועד אחרון: {date}",
       "fulfillment_title": "איסוף ומשלוח",
@@ -2208,6 +2210,19 @@
         "deliver_body": "הקבוצה תסומן כהושלמה.",
         "toast_cancelled": "קבוצת הרכישה בוטלה",
         "toast_fulfilled": "קבוצת הרכישה סומנה כנמסרה"
+      },
+      "outside": {
+        "people_label": "הצטרפו מחוץ לאתר",
+        "units_label": "יחידות שהוזמנו מחוץ לאתר",
+        "hint": "מי שהצטרפו בטלפון או בוואטסאפ. הם נספרים ליעד, והלקוחות רואים כמה הם. השינויים נשמרים מעצמם.",
+        "reach_title": "הקבוצה תגיע ליעד. לשמור את המספר?",
+        "reach_body": "המחיר הקבוצתי ייכנס לתוקף.",
+        "drop_title": "הקבוצה תרד מתחת ליעד. לשמור את המספר?",
+        "drop_body": "המחיר הקבוצתי לא יהיה בתוקף עד שהקבוצה תחזור ליעד.",
+        "email_note": "מי שהצטרפו דרך האתר יקבלו על כך מייל.",
+        "confirm": "כן, לשמור",
+        "back": "חזרה",
+        "failed": "לא הצלחנו לשמור, נסו שוב"
       },
       "settings": {
         "toggle": "הגדרות הצטרפות",

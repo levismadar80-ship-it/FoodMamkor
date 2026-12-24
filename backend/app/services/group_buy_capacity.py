@@ -75,15 +75,35 @@ def counts(db: Session, gb_id: Any) -> tuple[int, int]:
     return int(people or 0), int(units or 0)
 
 
+# MEH-4802: below, `people` and `units` are always the site's joins (counts());
+# what the business took off the site is added here and nowhere else, so no
+# caller can count it twice or price by it.
+
+
+def outside(gb: GroupBuy) -> tuple[int, int]:
+    """(people, units) the business wrote down as taken off the site."""
+    return int(gb.outside_participants or 0), int(gb.outside_units or 0)
+
+
+def all_people(gb: GroupBuy, people: int) -> int:
+    """Everyone in the group: on the site and off it."""
+    return people + outside(gb)[0]
+
+
+def at_goal(gb: GroupBuy, people: int) -> bool:
+    """MEH-4802 (Sapir 24/12): people who joined off the site count too."""
+    return all_people(gb, people) >= int(gb.min_participants)
+
+
 def units_left(gb: GroupBuy, units: int) -> int | None:
     if gb.max_units is None:
         return None
-    return max(0, int(gb.max_units) - units)
+    return max(0, int(gb.max_units) - units - outside(gb)[1])
 
 
 def is_full(gb: GroupBuy, people: int, units: int) -> bool:
     """No room for one more participant with one unit."""
-    if gb.max_participants and people >= gb.max_participants:
+    if gb.max_participants and all_people(gb, people) >= gb.max_participants:
         return True
     left = units_left(gb, units)
     return left is not None and left < 1
@@ -98,7 +118,11 @@ def refuse_unless_room(
             status_code=400,
             detail=api_error_detail("group_buy_joining_paused", JOINS_CLOSED),
         )
-    if add_people and gb.max_participants and people + add_people > gb.max_participants:
+    if (
+        add_people
+        and gb.max_participants
+        and all_people(gb, people) + add_people > gb.max_participants
+    ):
         raise HTTPException(
             status_code=400, detail=api_error_detail("group_buy_full", FULL)
         )
@@ -123,7 +147,7 @@ def refuse_last_call_drop(gb: GroupBuy, remaining_people: int) -> None:
     its goal."""
     if (
         gb.status == "funded"
-        and remaining_people < gb.min_participants
+        and not at_goal(gb, remaining_people)
         and gb.deadline - utc_now() < LAST_CALL
     ):
         raise HTTPException(
@@ -199,7 +223,11 @@ def offer_freed_place(
     if gb.deadline < utc_now():
         return 0
     people, units = counts(db, gb.id)
-    free_people = (gb.max_participants - people) if gb.max_participants else OFFER_BATCH
+    free_people = (
+        gb.max_participants - all_people(gb, people)
+        if gb.max_participants
+        else OFFER_BATCH
+    )
     left = units_left(gb, units)
     told = 0
     skip: set[Any] = set()

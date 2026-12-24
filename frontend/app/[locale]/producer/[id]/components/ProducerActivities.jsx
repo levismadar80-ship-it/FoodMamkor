@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4698
 import { useNow } from "@/lib/use-israel-today";
-import { groupBuyDiscountPct, groupBuyFulfillment } from "@/lib/group-buy-progress";
+import { groupBuyDiscountPct, groupBuyFulfillment, groupBuyJoined } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
@@ -55,7 +55,7 @@ function byDateTime(a, b) {
 /** MEH-4698: the same gate as offer_supply.attach_bulk_offers on the server. */
 function bulkJoinable(gb, now) {
   const notExpired = (parseNaiveUtc(gb.deadline)?.getTime() ?? 0) >= now;
-  const fullOfPeople = typeof gb.max_participants === "number" && gb.commits_count >= gb.max_participants;
+  const fullOfPeople = typeof gb.max_participants === "number" && groupBuyJoined(gb) >= gb.max_participants;
   const roomForMinimum = gb.units_left == null || gb.units_left >= Number(gb.bulk_min_units);
   return (gb.status === "open" || gb.status === "funded") && notExpired && !gb.joins_closed && !fullOfPeople && roomForMinimum;
 }
@@ -72,11 +72,12 @@ function GroupBuyRow({ gb }) {
   const now = useNow().getTime();
   const daysLeft = Math.max(0, Math.ceil(((parseNaiveUtc(gb.deadline)?.getTime() ?? 0) - now) / 86400000));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
-  const remaining = Math.max(0, gb.min_participants - gb.commits_count);
+  const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
+  const remaining = Math.max(0, gb.min_participants - joined);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone (see the group-buy page).
-  const progress = gb.commits_count >= gb.min_participants
-    ? t("progress_joined", { commits: gb.commits_count })
-    : t("progress_label", { commits: gb.commits_count, min: gb.min_participants });
+  const progress = joined >= gb.min_participants
+    ? t("progress_joined", { commits: joined })
+    : t("progress_label", { commits: joined, min: gb.min_participants });
 
   // MEH-2827 PR 7: a SMALL card, and the whole card is the one link to the
   // group's page — no buttons inside (joining and sharing live there).
@@ -119,7 +120,7 @@ function GroupBuyRow({ gb }) {
       savingTestId="group-buy-saving"
       bandStart={
         <>
-          <GroupBuyProgressMark commits={gb.commits_count} min={gb.min_participants} funded={funded} label={progress} />
+          <GroupBuyProgressMark commits={joined} min={gb.min_participants} funded={funded} label={progress} />
           <span
             className={`text-xs font-bold ${funded ? "text-primary" : "text-text"}`}
             data-testid="group-buy-progress-line"

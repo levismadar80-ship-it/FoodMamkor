@@ -576,6 +576,7 @@
       "group_buy_join_not_found": "Join not found",
       "group_buy_joining_paused": "The business paused joining for this group",
       "group_buy_last_call_cancel_refused": "In the last 24 hours you can't cancel if it would drop the group below its target",
+      "group_buy_last_call_outside_refused": "In the last 24 hours before the deadline, the number can't be lowered if the group would drop below its goal",
       "group_buy_max_below_joined": "{joined_people, plural, one {One person has already joined} other {# people have already joined}}, so the limit can't be lower than that",
       "group_buy_max_below_target": "The maximum can't be lower than the target ({min_participants} participants)",
       "group_buy_max_units_below_ordered": "{ordered_units} units have already been ordered, so the limit can't be lower than that",
@@ -2033,6 +2034,7 @@
       "discount_hint": "Save {discount}% at the group price",
       "progress_label": "{commits} of {min} participants",
       "progress_joined": "{commits} participants",
+      "outside_note": "{n, plural, one {Including 1 person who joined outside the site} other {Including # people who joined outside the site}}",
       "remaining_to_open": "{n, plural, one {1 more participant to unlock the price} other {# more participants to unlock the price}}",
       "deadline_prefix": "Deadline: {date}",
       "fulfillment_title": "Pickup & delivery",
@@ -2208,6 +2210,19 @@
         "deliver_body": "The group will be marked as completed.",
         "toast_cancelled": "Group buy cancelled",
         "toast_fulfilled": "Group buy marked as delivered"
+      },
+      "outside": {
+        "people_label": "Joined outside the site",
+        "units_label": "Units ordered outside the site",
+        "hint": "People who joined by phone or WhatsApp. They count toward the goal, and customers see how many they are. Changes save by themselves.",
+        "reach_title": "The group will reach its goal. Save the number?",
+        "reach_body": "The group price will take effect.",
+        "drop_title": "The group will drop below its goal. Save the number?",
+        "drop_body": "The group price won't apply until the group is back at its goal.",
+        "email_note": "Everyone who joined on the site will get an email about it.",
+        "confirm": "Yes, save",
+        "back": "Back",
+        "failed": "Couldn't save, please try again"
       },
       "settings": {
         "toggle": "Joining settings",

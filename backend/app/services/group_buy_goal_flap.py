@@ -57,20 +57,28 @@ def _facts(gb: GroupBuy) -> dict[str, Any]:
     }
 
 
-def send_below_goal_emails(
+def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
     emails: list[str],
     title: str,
     producer_name: str,
     group_buy_id: str,
     test_cause: bool = False,
+    *,
+    someone_left: bool = True,
 ) -> None:
     """BackgroundTask: one email per participant who stayed. Never raises
-    past one recipient — send_email is fail-open."""
+    past one recipient — send_email is fail-open. `someone_left` is False when
+    the business lowered its own off-site number (MEH-4802)."""
+    what = (
+        f'מישהו עזב את הקבוצה "{title}" של {producer_name}'
+        if someone_left
+        else f'בית העסק {producer_name} עדכן את מספר המצטרפים לקבוצה "{title}"'
+    )
     subject = f'מהמקור: הקבוצה "{title}" ירדה מתחת ליעד'
     url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
     body = (
         "שלום,\n\n"
-        f'מישהו עזב את הקבוצה "{title}" של {producer_name}, ועכשיו יש בה פחות '
+        f"{what}, ועכשיו יש בה פחות "
         "משתתפים מהמינימום. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
         "ונעדכן אתכם כשזה יקרה.\n\n"
         f"ההצטרפות שלכם נשארת בתוקף. לפרטי הקבוצה: {url}\n\n"
@@ -87,6 +95,8 @@ def notify_below_goal(
     gb: GroupBuy,
     background_tasks: BackgroundTasks,
     leaving_user_id: Any = None,
+    *,
+    someone_left: bool = True,
 ) -> int:
     """Call after the leave and the status set back to open. Sends
     only if the group was announced as funded and was never announced as
@@ -104,6 +114,7 @@ def notify_below_goal(
             f["producer_name"],
             f["group_buy_id"],
             test_cause=f["test_cause"],
+            someone_left=someone_left,
         )
     return len(emails)
 

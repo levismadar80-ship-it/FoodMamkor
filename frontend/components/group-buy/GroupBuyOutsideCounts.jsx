@@ -1,0 +1,140 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   GroupBuyOutsideCounts
+ * Purpose:  On the owner's group-buy card: how many people joined off the site
+ *           (WhatsApp, phone) and, in a group with a units cap, how many units
+ *           they took. Both count toward the goal and the free places.
+ * Does NOT: email anyone or move the status itself — the settings route does
+ *           (backend/app/routers/group_buy_capacity.py::_settle_goal). It only
+ *           asks first when the number would cross the goal, because then
+ *           everyone who joined on the site gets an email.
+ * Related:  components/dashboard/SignupCountField.jsx ·
+ *           lib/group-buy-progress.js::groupBuyJoined
+ * History:  MEH-4802 (creation).
+ */
+
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import SignupCountField from "@/components/dashboard/SignupCountField";
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { groupBuyGoalReached } from "@/lib/group-buy-progress";
+import { showToast } from "@/lib/toast";
+
+// The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
+const PEOPLE_MAX = 10000;
+
+/** @param {number | null | undefined} cap @param {number | null | undefined} taken */
+const freePlaces = (cap, taken) => Math.max(0, Number(cap) - (taken ?? 0));
+
+/**
+ * What a new number does to the goal: "reach", "drop" or null.
+ * @param {any} gb @param {number} outside
+ */
+function goalChange(gb, outside) {
+  const reached = groupBuyGoalReached((gb.commits_count ?? 0) + outside, gb.min_participants);
+  if (gb.status === "open" && reached) return "reach";
+  if (gb.status === "funded" && !reached) return "drop";
+  return null;
+}
+
+/** @param {{ kind: string, emails: boolean, onAnswer: (yes: boolean) => void }} props `emails`: someone joined on the site */
+function GoalDialog({ kind, emails, onAnswer }) {
+  const t = useTranslations("group_buys.dashboard.outside");
+  return (
+    <Dialog
+      labelledBy="group-buy-outside-title"
+      size="sm"
+      onClose={() => onAnswer(false)}
+      testId="group-buy-outside-dialog"
+      className="space-y-3"
+    >
+      <p id="group-buy-outside-title" className="font-medium text-base text-text">{t(`${kind}_title`)}</p>
+      <p className="text-sm text-fg-muted">{t(`${kind}_body`)}{emails && ` ${t("email_note")}`}</p>
+      <div className="flex gap-3 justify-start pt-1">
+        <Button size="sm" onClick={() => onAnswer(true)} data-testid="group-buy-outside-confirm">
+          {t("confirm")}
+        </Button>
+        <Pressable
+          type="button"
+          data-autofocus
+          onClick={() => onAnswer(false)}
+          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition"
+        >
+          {t("back")}
+        </Pressable>
+      </div>
+    </Dialog>
+  );
+}
+
+/** @param {{ gb: any, onSaved: () => Promise<void> | void }} props */
+export default function GroupBuyOutsideCounts({ gb, onSaved }) {
+  const t = useTranslations("group_buys.dashboard.outside");
+  const [asking, setAsking] = useState(/** @type {string | null} */ (null));
+  const answer = useRef(/** @type {(yes: boolean) => void} */ (() => {}));
+
+  /** @param {string} kind @returns {Promise<boolean>} */
+  const ask = (kind) =>
+    new Promise((resolve) => {
+      answer.current = (yes) => {
+        setAsking(null);
+        resolve(yes);
+      };
+      setAsking(kind);
+    });
+
+  /** @param {"outside_participants" | "outside_units"} field @param {number} n @returns {Promise<number>} */
+  const save = async (field, n) => {
+    const change = field === "outside_participants" ? goalChange(gb, n) : null;
+    // The field puts the stored number back when this rejects.
+    if (change && !(await ask(change))) throw new Error("not confirmed");
+    try {
+      const { data } = await api.patch(`/group-buys/${gb.id}/settings`, { [field]: n });
+      await onSaved();
+      return data?.[field] ?? n;
+    } catch (error) {
+      showToast.error(detailToMessage(/** @type {any} */ (error).response?.data?.detail) || t("failed"));
+      throw error;
+    }
+  };
+
+  const hint = `outside-hint-${gb.id}`;
+  const row = "flex-wrap justify-between sm:justify-start";
+  return (
+    <div className="mt-4 pt-4 border-t border-border space-y-2" data-testid="group-buy-outside-counts">
+      <SignupCountField
+        id={`outside-people-${gb.id}`}
+        label={t("people_label")}
+        value={gb.outside_participants ?? 0}
+        max={gb.max_participants == null ? PEOPLE_MAX : freePlaces(gb.max_participants, gb.commits_count)}
+        cap={gb.max_participants}
+        onSave={(n) => save("outside_participants", n)}
+        describedBy={hint}
+        className={row}
+        labelClassName="font-medium"
+        data-testid="group-buy-outside-people"
+      />
+      {gb.max_units != null && (
+        <SignupCountField
+          id={`outside-units-${gb.id}`}
+          label={t("units_label")}
+          value={gb.outside_units ?? 0}
+          max={freePlaces(gb.max_units, gb.units_total)}
+          cap={gb.max_units}
+          onSave={(n) => save("outside_units", n)}
+          className={row}
+          labelClassName="font-medium"
+          data-testid="group-buy-outside-units"
+        />
+      )}
+      <p id={hint} className="text-xs text-fg-muted">{t("hint")}</p>
+      {asking && <GoalDialog kind={asking} emails={gb.commits_count > 0} onAnswer={(yes) => answer.current(yes)} />}
+    </div>
+  );
+}
