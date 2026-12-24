@@ -125,8 +125,9 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
         textRow={asText}
         href={demo ? null : href}
         add={card.can_add && (
-          // -my-2: the 44px tap area reaches into the padding, not into height.
-          <div className="relative z-10 -my-2 -me-2 ms-auto" data-testid="search-product-add">
+          // -mb-2: the control sits partly in the bottom padding, and never over
+          // the business name (the filled counter is the full 44px).
+          <div className="relative z-10 -mb-2 -me-2 ms-auto" data-testid="search-product-add">
             <OrderStepper product={{ id: key, name: card.name, in_stock: true }} qty={qty} onChange={onChange} compact />
           </div>
         )}
