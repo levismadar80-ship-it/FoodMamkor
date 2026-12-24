@@ -189,7 +189,7 @@
     "israeli-billing-receipts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "9e8e5159f092b424ee418528117fc6968556fe303fcfe646a43fca57429252a0"
+      "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
     },
     "israeli-ecommerce-compliance": {
       "source": "skills-il/security-compliance",

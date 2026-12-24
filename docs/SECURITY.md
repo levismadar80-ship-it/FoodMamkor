@@ -1431,7 +1431,7 @@ both sides).
 
 ## 18. Skills supply chain (MEH-397)
 
-Mehamakor loads 83 third-party skills via Claude Code's skill ingestion
+Mehamakor loads 84 third-party skills via Claude Code's skill ingestion
 mechanism. Each load is an opportunity for a malicious skill to read
 source files, env vars, OAuth flows, or persist prompt-injection
 instructions across sessions. Empirical baseline:
@@ -1441,7 +1441,7 @@ instructions across sessions. Empirical baseline:
 - Aguara — 31K+ skills, 485 critical findings
 - Liu et al. — 26.1% with vulnerable patterns
 
-Authorship of the 83 skills (after MEH-397):
+Authorship of the 84 skills (after MEH-397):
 
 | Source | Count | Verification |
 |---|---|---|
