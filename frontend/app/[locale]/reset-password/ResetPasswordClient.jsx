@@ -61,8 +61,8 @@ function ResetPasswordForm() {
   const link = useKeyedRead(token || null, () => api.post("/auth/reset-password/check", { token }));
   const linkStatus = /** @type {any} */ (link.error)?.response?.status;
   let deadLink = token ? null : "auth.passwordRecovery.reset.invalid_link";
-  if (linkStatus === 404) deadLink = "auth.passwordRecovery.reset.errors.invalid_token";
-  if (linkStatus === 410) deadLink = "auth.passwordRecovery.reset.errors.expired_token";
+  if (linkStatus === 404) deadLink = "auth.passwordRecovery.reset.invalid_link";
+  if (linkStatus === 410) deadLink = "auth.passwordRecovery.reset.expired_link";
 
   if (deadLink) {
     return (

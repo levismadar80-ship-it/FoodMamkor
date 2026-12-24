@@ -324,8 +324,8 @@ describe("ResetPasswordClient — confirm-field eye toggle (:136-154)", () => {
 
 describe("ResetPasswordClient — a dead link says so on arrival", () => {
   it.each([
-    [404, "errors.invalid_token"],
-    [410, "errors.expired_token"],
+    [404, "invalid_link"],
+    [410, "expired_link"],
   ])("%s from the check → the message and a new-link link, no form", async (status, key) => {
     apiMock.post.mockImplementation(reject(status, "dead"));
     await act(async () => {
