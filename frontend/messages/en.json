@@ -8961,6 +8961,7 @@
           "estimate": "Estimated price, set after weighing",
           "estimate_range": "Estimated price, set on confirming",
           "total": "To pay: {total} ₪",
+          "total_paid": "Total: ₪{total}",
           "delivery_fee": "Includes delivery {fee} ₪",
           "margin_left": "Left after your cost: {left} ₪",
           "margin_loss": "Your cost is {loss} ₪ more than the order",

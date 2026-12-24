@@ -8955,6 +8955,7 @@
           "estimate": "מחיר משוער, נקבע אחרי שקילה",
           "estimate_range": "מחיר משוער, הסופי ייקבע כשתאשרו",
           "total": "לתשלום: {total} ₪",
+          "total_paid": "סה״כ: {total} ₪",
           "delivery_fee": "כולל משלוח {fee} ₪",
           "margin_left": "נשאר לכם אחרי העלות: {left} ₪",
           "margin_loss": "העלות גבוהה מסכום ההזמנה ב-{loss} ₪",
