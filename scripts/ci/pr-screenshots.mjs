@@ -89,7 +89,7 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // MEH-3816 follow-up: a changed state that no URL opens (a picked map card, an open
 // sheet) is captured from a `Screenshot state:` line: a route, then steps, e.g.
 // `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3 lines; each
-// is shot at both widths after its steps. A step that fails is recorded with its
+// is shot at both widths after its steps, unless it names its own (`at`). A step that fails is recorded with its
 // error, and the visual reviewer reports the state as not captured. #6413's broken
 // row lived in such a state; the CI shot of `/` could never have shown it.
 //
@@ -110,7 +110,12 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
 //
-// Before the steps, a line can say two more things, and either may stand alone:
+// Before the steps, a line can say three more things, in this order, and each may
+// stand alone:
+//   at <width>                the screen width in pixels, 280 to 1920. The state is
+//       then shot once: up to 767 on the phone browser, from 768 on the desktop one.
+//       For a change that shows only on a narrow phone (#7352, 24/12: a footer row
+//       that wrapped at 320 and looked right in every shot at 390).
 //   as <field>=<true|false>   WHO is signed in, which no click reaches (#7386,
 //       23/12: a row drawn only for an unverified phone, and the demo customer's
 //       is verified). The answer of /auth/me is edited on its way in; nothing is
@@ -154,8 +159,13 @@ function stepText(s) {
   return s.unread || `click ${s.click}`;
 }
 const AS = new RegExp(String.raw`^as\s+([a-z_]+)=(true|false)${NEXT}`);
+const WIDTHS = { min: 280, desktop: 768, max: 1920 };
 function parseState(route, text) {
   let rest = text.trim();
+  // A width out of range stays in the text, where it is reported as unread.
+  const wide = rest.match(/^at\s+(\d+)(?=\s|$)\s*/);
+  const at = wide && wide[1] >= WIDTHS.min && wide[1] <= WIDTHS.max ? Number(wide[1]) : null;
+  if (at) rest = rest.slice(wide[0].length);
   let as = null;
   if (/^as\b/i.test(rest)) {
     const m = rest.match(AS);
@@ -167,7 +177,7 @@ function parseState(route, text) {
   }
   const held = rest.match(/^hold\s+(\/\S+)\s*/);
   if (held) rest = rest.slice(held[0].length);
-  return { route, as, hold: held ? held[1] : null, steps: parseSteps(rest) };
+  return { route, at, as, hold: held ? held[1] : null, steps: parseSteps(rest) };
 }
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
   .map((m) => parseState(m[1], m[2]))
@@ -472,7 +482,9 @@ async function shootState(page, name, used, st, i) {
   const tall = st.steps.some((s) => s.fill) && !st.steps.some((s) => s.show || s.drag);
   userState = st.as?.error ? null : st.as;
   userStateSeen = false;
+  const usual = page.viewportSize();
   try {
+    if (st.at) await page.setViewportSize({ ...usual, width: st.at });
     const unread = st.steps.find((s) => s.unread);
     if (types) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
@@ -515,7 +527,7 @@ async function shootState(page, name, used, st, i) {
   userState = null;
   manifest.push({
     route: st.route,
-    state: [st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
+    state: [st.at && `at ${st.at}`, st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -524,6 +536,7 @@ async function shootState(page, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
+  if (st.at) await page.setViewportSize(usual);
   if (types) {
     // The next state shares this tab: a saved draft must not open it half filled.
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
@@ -551,7 +564,10 @@ async function shoot(browserType, name, contextOptions) {
     if (!sessions.has(key)) sessions.set(key, await openPage(browser, contextOptions, account));
     return sessions.get(key);
   };
-  for (const [i, st] of states.entries()) await shootState(await pageFor(st.route), name, used, st, i);
+  for (const [i, st] of states.entries()) {
+    if (st.at && (st.at < WIDTHS.desktop) !== (browserType === webkit)) continue;
+    await shootState(await pageFor(st.route), name, used, st, i);
+  }
   for (const p of pages) {
     const page = await pageFor(p);
     // The HTTP status and the route the page ended on go in the manifest, so

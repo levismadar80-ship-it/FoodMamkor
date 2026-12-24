@@ -158,7 +158,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line; other steps (`fill`, `type`, `drag`, `show`, `answer`), `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; other steps (`fill`, `type`, `drag`, `show`, `answer`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,

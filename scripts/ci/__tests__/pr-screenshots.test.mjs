@@ -99,6 +99,7 @@ const browser = (name) => ({
             },
             url: () => url.href,
             viewportSize: () => viewport,
+            async setViewportSize(size) { viewport = size; },
             async screenshot({ path, fullPage }) {
               if (clicked || env.STEP_LOG) log("shot " + (fullPage ? "whole page" : "one screen"));
               writeFileSync(path, name + ":" + url.pathname + (env.STUB_ME ? me + other + clicked : "") + (env.STUB_TEXT ? ":" + text : ""));
@@ -236,6 +237,17 @@ test("a `hold` state is shot while its request waits, and the page after it is l
   assert.deepEqual([clicked.state, clicked.error, clicked.shot], ["hold /list click #tab", null, "webkit:/food:loading"]);
   const [missed] = run("/food hold /other");
   assert.match(missed.error, /no request to \/other/);
+});
+
+test("`at` shoots the state once, at its own width, and the pages keep theirs", (t) => {
+  const shots = captureStates(t, "Screenshot pages: /food\nScreenshot state: /food at 320 show footer\nScreenshot state: /food at 1440 click #a");
+  assert.deepEqual(shots.map((s) => [s.browser, s.viewport.width, s.state, s.error]), [
+    ["webkit", 320, "at 320 show footer", null], ["webkit", 390, undefined, null],
+    ["chromium", 1440, "at 1440 click #a", null], ["chromium", 1280, undefined, null],
+  ]);
+  for (const s of captureStates(t, "Screenshot pages: /food\nScreenshot state: /food at 100 click #a").filter((x) => x.state)) {
+    assert.match(s.error, /cannot read this part of the Screenshot state line: at 100 click #a/);
+  }
 });
 
 const PAGE = "Screenshot pages: /my-orders\n";

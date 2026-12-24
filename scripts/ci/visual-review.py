@@ -43,7 +43,8 @@ CHECKLIST = """\
    "not-captured": the PR must add a `Screenshot pages:` line with a URL that
    shows it, or a `Screenshot state: <route> click <selector>` line that opens
    it. A step can also be `fill <selector> with "<text>"`; `<route> hold <api
-   path>` shows a loading state (that shot is meant to show placeholders), and
+   path>` shows a loading state (that shot is meant to show placeholders),
+   `<route> at 320 show <selector>` a narrower or wider screen, and
    `<route> as phone_verified=false click ...` a state only another kind of
    customer sees.
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
@@ -186,7 +187,7 @@ def brief(folder, body, out_path):
         lines.append(f"- `{os.path.join(folder, s['file'])}` — route `{s.get('route')}`, "
                      f"{s.get('browser')} {vp.get('width')}×{vp.get('height')}"
                      + (f", after `{s['state']}`" if s.get("state") else ""))
-        if str(s.get("state") or "").startswith("as "):
+        if re.match(r"(at \d+ )?as ", str(s.get("state") or "")):
             lines.append("  - the browser was told this about the signed-in user; the account and every other "
                          "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if s.get("error"):
