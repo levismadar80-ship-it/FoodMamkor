@@ -66,6 +66,17 @@ from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import business_news, still_relevant
 from app.services.product_order_news import starts_at as _starts
+from app.schemas.payment_link import refund_timing
+from app.services.prepay_copy import (
+    CUSTOMER_CANCEL_DEPOSIT,
+    CUSTOMER_CANCEL_MARKED,
+    CUSTOMER_CANCEL_MAYBE,
+    buyer_refund_line,
+)
+from app.services.product_order_paid import (
+    cancelled_after_paying,
+    with_logged_payment,
+)
 from app.services.product_order_copy import (  # MEH-4467
     ADDRESS_LINE,
     BUSINESS_ITEMS_HEADING,
@@ -104,6 +115,7 @@ from app.services.product_order_copy import (  # MEH-4467
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
     ORDER_NEWS,
+    NOT_CHARGED,
     READY_BODY,
     READY_SUBJECT,
     RECEIVED_BODY,
@@ -617,6 +629,17 @@ def price_line(db: Session, order: ProductOrder, body: str, reader: str) -> str:
     return with_price_line(db, order, body, reader)
 
 
+def refund_line(db: Session, order: ProductOrder, producer: Producer) -> str:
+    """The buyer-cancelled email's last line: whose the refund is."""
+    logged = order.id in with_logged_payment(db, [order])
+    if not cancelled_after_paying(order, producer.payment_info, logged):
+        return ""
+    if logged or order.paid_at is not None:
+        return f"\n{CUSTOMER_CANCEL_MARKED}"
+    deposit = refund_timing(None, producer.payment_info) == "deposit"
+    return f"\n{CUSTOMER_CANCEL_DEPOSIT if deposit else CUSTOMER_CANCEL_MAYBE}"
+
+
 def repeat_tag(orders: int) -> str:
     """« (לקוח חוזר · שתי הזמנות)» after the customer's name in the new-order
     email, in the order card's words (he.json orders.card.repeat_count), or
@@ -1113,6 +1136,11 @@ def _closed_email(
     name = wa_param(str(producer.name))
     subject, opening = CLOSED_EMAIL[_closed_variant(db, order)]
     lines = [opening.format(business_name=name, day=_day(order.slot_start))]
+    if order.confirmed_at is not None:
+        lines = [lines[0].removesuffix(NOT_CHARGED)]
+    logged = order.id in with_logged_payment(db, [order])
+    if cancelled_after_paying(order, producer.payment_info, logged):
+        lines.append(buyer_refund_line(name))
     # Imported here: product_order_views → product_order_actions →
     # product_order_state → this module would be a cycle at import time.
     from app.services.product_order_views import business_note
@@ -1249,6 +1277,8 @@ def _business_message(
         if row.kind == "new_order":
             body = price_line(db, order, body, "business")
             body += sold_out_line(db, order)  # daily stock (27/11)
+        if row.kind == "buyer_cancelled":
+            body += refund_line(db, order, producer)
         # MEH-3691 (04/12): the business's own name first, as Shopify's
         # «[Store] Order placed» does. Her inbox also holds the mails of
         # what she bought herself (each names the business she bought from).

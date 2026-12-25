@@ -85,22 +85,24 @@ def reservation_timing(info: Any) -> str:
 
 def refund_timing(stored: str | None, info: Any) -> str | None:
     """How a cancelled reservation may have been paid ahead: "advance",
-    "deposit", or None (paid at the counter, nothing to return). The stored
-    terms stored when it was made count, and so do today's: the buyer's page
-    and reminders read the business's live link, so a reservation made at the
-    counter may still have been paid through a link added later. Missing a
+    "deposit", or None (paid at the counter, nothing to return). The terms
+    stored when it was made count, and so do today's: the buyer's page
+    and reminders read the business's live settings, so a reservation made at
+    the counter may still have been paid ahead later. No link is needed: a
+    business may ask for the money ahead by a Bit number or a call. Missing a
     refund costs a buyer money; an extra note only says «אם … התקבל»."""
     if stored in PREPAY_TIMINGS:
         return stored
-    return str(info["timing"]) if prepay_link(info) is not None else None
+    timing = info.get("timing") if isinstance(info, dict) else None
+    return str(timing) if timing in PREPAY_TIMINGS else None
 
 
 def shown_timing(stored: str | None, info: Any, paid: bool) -> str | None:
-    """MEH-4467: refund_timing as a screen or a reminder shows it. A bag that
-    was marked paid and kept no terms (reserved before the column) reads the
-    business's own timing even with its link gone, as its refund email does."""
-    timing = refund_timing(stored, info)
-    if timing is None and paid and isinstance(info, dict):
-        live = info.get("timing")
-        return live if live in PREPAY_TIMINGS else None
-    return timing
+    """MEH-4467: refund_timing as a screen or a reminder shows it. Terms that
+    were not stored count only while the business still shows its link, or once
+    this bag was marked paid: a maybe is for a refund note, not for a fact."""
+    if stored in PREPAY_TIMINGS:
+        return stored
+    if not paid and prepay_link(info) is None:
+        return None
+    return refund_timing(stored, info)

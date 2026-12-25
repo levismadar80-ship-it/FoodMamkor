@@ -25,8 +25,8 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
-from app.services.email_layout import button_table, frame
-from app.services.prepay_copy import Prepay, buyer_pay_lines
+from app.services.email_layout import button_table, escape_ranges, frame
+from app.services.prepay_copy import Prepay, buyer_pay_lines, buyer_refund_line
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
 
@@ -228,13 +228,17 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
             <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 
-def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> None:
+def send_cancel_email(
+    to: str, producer_name: str, test_cause: bool = False, may_have_paid: bool = False
+) -> None:
     """MEH-2737 — the buyer cancelled; confirm it. Copy approved word for word
     by Sapir on 6/11 (text 4). No code in it: the code is no longer valid."""
     name = " ".join(producer_name.split())
     subject = f"השריון ב{name} בוטל"
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
+    if may_have_paid:
+        line2 = f"{line2} {buyer_refund_line(name)}"
     body = f"{line1}\n{line2}\n\nצוות מהמקור"
 
     e = html_escape
@@ -253,6 +257,13 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
         test_cause=test_cause,
         kind="rescue_cancelled",
     )
+
+
+def _nothing_to_do(name: str, may_have_paid: bool, off_site: bool = False) -> str:
+    """«אין מה לשלם» only to a buyer who could not have paid already."""
+    if may_have_paid:
+        return f"אין צורך להגיע. {buyer_refund_line(name, off_site=off_site)}"
+    return "אין צורך להגיע ואין מה לשלם."
 
 
 def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> None:
@@ -283,7 +294,11 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
 
 
 def send_business_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False, tomorrow: bool = False
+    to: str,
+    producer_name: str,
+    test_cause: bool = False,
+    tomorrow: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-2738 — the business cancelled today's bag, so the buyer's
     reservation went with it. Copy approved word for word by Sapir on 6/11
@@ -293,13 +308,13 @@ def send_business_cancel_email(
     day = "מחר" if tomorrow else "היום"
     line1 = (
         f"בית העסק {name} ביטל את סל ההפתעה של {day}, ולכן גם השריון שלכם בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)
 
 
 def send_delisted_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False
+    to: str, producer_name: str, test_cause: bool = False, may_have_paid: bool = False
 ) -> None:
     """MEH-3227 (D1) — the SITE took the business off (suspended, rejected,
     deleted), so its live bags went with it. «בית העסק ביטל» would be false
@@ -308,6 +323,6 @@ def send_delisted_cancel_email(
     name = " ".join(producer_name.split())
     line1 = (
         f"בית העסק {name} כבר לא מופיע במהמקור, ולכן השריון שלכם לסל בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid, off_site=True)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)

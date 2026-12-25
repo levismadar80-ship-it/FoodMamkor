@@ -24,6 +24,7 @@ from sqlalchemy import true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
 from app.schemas.payment_link import prepay_link, shown_timing
+from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
 from app.models.models import (
@@ -452,6 +453,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "reviewed": o.review is not None,
             "producer_id": o.offer.location.producer_id,
             "cancelled_by_business": o.id in by_business,
+            "may_have_paid": bag_may_have_paid(o, o.offer.location.producer),
         }
         for o in rows
     ]

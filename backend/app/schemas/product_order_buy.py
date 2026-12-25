@@ -337,6 +337,8 @@ class BuyerOrderOut(_OrderOut):
     business_note: str | None = None
     # MEH-4467: it expired waiting for the buyer, not for the business.
     lapsed_proposal: bool = False
+    # A cancelled order she may already have paid for: the page says whom to ask.
+    refund_note: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at

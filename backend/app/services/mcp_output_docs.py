@@ -239,6 +239,10 @@ _BUYER_ORDER_FIELDS: Docs = {
         "confirmed or ready, null before and after."
     ),
     "business_note": "A note the business wrote to her.",
+    "refund_note": (
+        "True on a cancelled order she may already have paid for: the money went "
+        "straight to the business, so she asks the business about a refund."
+    ),
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",

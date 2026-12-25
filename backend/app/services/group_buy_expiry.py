@@ -39,7 +39,12 @@ from app.services.group_buy_pricing import (
     freeze_final_price,
     participant_unit_price,
 )
-from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
+from app.services.prepay_refunds import (
+    Mail,
+    group_buy_cancel_mails,
+    group_payers,
+    send_mails,
+)
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -61,13 +66,14 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         .with_for_update(skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, bool]] = []
+    outbox: list[tuple[str, str, str, bool, bool]] = []
     refunds: list[Mail] = []
     closed: list[tuple[list[str], BusinessNews, bool]] = []
     for gb in due:
         # MEH-3897: a group that was funded and fell back may hold payments.
         refund = group_buy_cancel_mails(db, gb, "expired")
         refunds += refund
+        payers = group_payers(db, gb)
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
@@ -78,7 +84,7 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
             .all()
         ):
             if email:
-                outbox.append((email, gb.title, name, test_cause))  # type: ignore[arg-type]
+                outbox.append((email, gb.title, name, test_cause, email in payers))  # type: ignore[arg-type]
         if producer and not refund:  # the refund note opens with the same news
             news = business_closed_below_goal(
                 str(gb.title or ""),
@@ -88,9 +94,11 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
             closed.append((owner_emails(db, producer), news, test_cause))
         gb.status = "cancelled"  # type: ignore[assignment]
     db.commit()
-    for email, title, name, test_cause in outbox:
+    for email, title, name, test_cause, paid in outbox:
         try:
-            notify_participant_expired(email, title, name, test_cause=test_cause)
+            notify_participant_expired(
+                email, title, name, test_cause=test_cause, may_have_paid=paid
+            )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] expiry email to a participant failed")
     send_mails(refunds)

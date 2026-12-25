@@ -35,7 +35,11 @@ from app.models.product_orders import (
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cancel_until
-from app.services.product_order_paid import is_owed  # MEH-3962
+from app.services.product_order_paid import (
+    cancelled_after_paying,
+    is_owed,
+    with_logged_payment,
+)
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
@@ -257,6 +261,7 @@ class _BuyerFacts:
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
+    logged: set[Any]  # cancelled orders the business logged a payment on
 
     @classmethod
     def load(
@@ -275,6 +280,7 @@ class _BuyerFacts:
             primary=_primaries(db, pick_ids) if "primary" in parts else {},
             points=_points(db, orders) if "points" in parts else {},
             closing=_closing_events(db, orders) if "closing" in parts else {},
+            logged=with_logged_payment(db, orders) if "closing" in parts else set(),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -366,6 +372,11 @@ class _BuyerFacts:
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
+            "refund_note": cancelled_after_paying(
+                order,
+                producer.payment_info if producer else None,
+                order.id in self.logged,
+            ),
             "prepay_link": link,  # MEH-4199
             "prepay_timing": prepay_timing(producer.payment_info)
             if link and producer

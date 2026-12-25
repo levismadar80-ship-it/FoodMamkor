@@ -26,7 +26,14 @@ from app.models.models import RescueOffer, RescueOrder
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
 from app.schemas.payment_link import refund_timing
-from app.services.prepay_copy import Prepay, business_pay_line, prepay_from_info
+from app.services.prepay_copy import (
+    CUSTOMER_CANCEL_DEPOSIT,
+    CUSTOMER_CANCEL_MARKED,
+    CUSTOMER_CANCEL_MAYBE,
+    Prepay,
+    business_pay_line,
+    prepay_from_info,
+)
 from app.services.rescue_emails import day_word, israel_hhmm
 from app.utils.money import shekels_text
 
@@ -47,6 +54,8 @@ class BusinessReservation:
     prepay: Prepay | None = None
     # MEH-4467: cancelled after the free cancel, by an account's deletion.
     late: bool = False
+    # The buyer cancelled, so the business's own cancellation terms decide.
+    by_customer: bool = False
 
 
 def _qty_line(qty: int) -> str:
@@ -121,7 +130,27 @@ def _late_refund_line(deposit: bool, paid: bool) -> str:
     what = "המקדמה" if deposit else "התשלום מראש"
     came = "התקבלה" if deposit else "התקבל"
     ask = f"סימנתם ש{what} {came}." if paid else f"אם {what} כבר {came},"
-    return f"{ask} ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n\n"
+    return f"{ask} ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+
+
+def _refund_ask(m: BusinessReservation, deposit: bool, paid: bool) -> str:
+    if m.late:
+        return _late_refund_line(deposit, paid)
+    if m.by_customer:
+        if paid:
+            return CUSTOMER_CANCEL_MARKED
+        return CUSTOMER_CANCEL_DEPOSIT if deposit else CUSTOMER_CANCEL_MAYBE
+    if deposit:
+        # A deposit's size is the business's, not ours: no amount.
+        # MEH-3897: the business marked it paid, so no «אם».
+        opening = "סימנתם שהמקדמה התקבלה, ולכן" if paid else "אם המקדמה כבר התקבלה,"
+        return f"{opening} צריך להחזיר אותה באותה דרך שבה שולמה."
+    opening = "סימנתם שהתשלום מראש התקבל, ולכן" if paid else "אם התשלום מראש כבר התקבל,"
+    return f"{opening} צריך להחזיר {_sum_text(m)} באותה דרך שבה שולם."
+
+
+def _sum_text(m: BusinessReservation) -> str:
+    return f"{shekels_text(m.total_agorot)} {MARKET.currency_symbol}"
 
 
 def send_business_refund_email(
@@ -131,7 +160,8 @@ def send_business_refund_email(
     test_cause: bool = False,
     paid: bool = False,
 ) -> None:
-    """MEH-3895 — a reservation of a prepaid bag was cancelled by the buyer.
+    """MEH-3895 — a reservation of a prepaid bag was cancelled, by the buyer
+    (`m.by_customer`) or with the whole bag.
 
     The money went to the business directly (its own link), so only the
     business can return it; the email says how much. «אם התשלום התקבל»: the
@@ -141,25 +171,13 @@ def send_business_refund_email(
     """
     name = " ".join(m.producer_name.split())
     after = ", אחרי מועד הביטול החינמי" if m.late else ""
+    # The sum stays a fact in the opening line (a deposit's is not ours to say).
+    amount = f", {_sum_text(m)}" if m.by_customer and not deposit else ""
     body = (
         "שלום,\n\n"
-        f"שריון של {_bags(m.qty)} בוטל עכשיו{after} (קוד האיסוף {m.pickup_code}).\n"
-        + (
-            _late_refund_line(deposit, paid)
-            if m.late
-            # MEH-3897: the business marked it paid, so no «אם».
-            else "סימנתם שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
-            if paid and deposit
-            else f"סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
-            "באותה דרך שבה שולם.\n\n"
-            if paid
-            # A deposit's size is the business's, not ours: no amount.
-            else "אם המקדמה כבר התקבלה, צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
-            if deposit
-            else f"אם התשלום מראש כבר התקבל, צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
-            "באותה דרך שבה שולם.\n\n"
-        )
-        + "את כל השריונים אפשר לראות בלוח הבקרה:\n"
+        f"שריון של {_bags(m.qty)} בוטל עכשיו{after} (קוד האיסוף {m.pickup_code}{amount}).\n"
+        f"{_refund_ask(m, deposit, paid)}\n\n"
+        "את כל השריונים אפשר לראות בלוח הבקרה:\n"
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
@@ -178,9 +196,10 @@ def queue_business_refund_email(
     offer: RescueOffer,
     order: RescueOrder,
     late: bool = False,
+    by_customer: bool = False,
 ) -> int:
     """Queue the refund note to every owner login, AFTER the cancel's commit,
-    when the business shows a prepay link or marked this order paid
+    when the business asks for the money ahead or marked this order paid
     (MEH-3897: a mark outlives a link removed since). Returns how many were
     queued (0 = no prepayment and no mark, or no owner has an email)."""
     location = offer.location
@@ -200,6 +219,7 @@ def queue_business_refund_email(
         pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
         pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
         late=late,
+        by_customer=by_customer,
     )
     recipients = owner_emails(db, producer)
     for to in recipients:

@@ -239,6 +239,8 @@ def _compose_copy(
         if row.kind == "new_order":
             body = owner_lane.price_line(db, order, body, "business")
             body += owner_lane.sold_out_line(db, order)
+        if row.kind == "buyer_cancelled":
+            body += owner_lane.refund_line(db, order, producer)
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
         body += UNSUBSCRIBE_LINE.format(

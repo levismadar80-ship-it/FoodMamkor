@@ -34,6 +34,7 @@ import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import Button from "@/components/ui/Button";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
+import RefundNote from "@/components/ui/RefundNote";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductThumb from "@/components/ui/ProductThumb";
@@ -366,6 +367,9 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
+      )}
+      {order.refund_note && (
+        <p className="text-text"><RefundNote name={order.producer_name} testId="order-refund-note" /></p>
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
           MEH-4467: right under the status, not below the business and the seller. */}

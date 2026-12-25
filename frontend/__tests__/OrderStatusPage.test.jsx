@@ -473,6 +473,14 @@ describe("the business photo", () => {
     expect(screen.queryByTestId("order-business-name")).toBeNull();
   });
 
+  it("a cancelled order she may have paid for says whom to ask about the money", () => {
+    show(order({ status: "cancelled", can_cancel: false, refund_note: true }));
+    expect(screen.getByTestId("order-refund-note").textContent).toMatch(/^אם כבר שילמתם, הכסף עבר ישירות אל .*המאפייה של רותי.*\. פנו אליהם לגבי ההחזר\.$/);
+    cleanup();
+    show(order({ status: "cancelled", can_cancel: false, refund_note: false }));
+    expect(screen.queryByTestId("order-refund-note")).toBeNull();
+  });
+
   it("shows the business's initial when it has no photo", () => {
     show(order({ producer_image_url: null }));
     const cell = screen.getByTestId("order-business-photo");

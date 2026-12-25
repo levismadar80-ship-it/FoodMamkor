@@ -152,6 +152,8 @@ class GroupBuyDetail(GroupBuyOut):
 
     user_committed: bool = False
     user_commit: GroupBuyCommitOut | None = None
+    # A cancelled group she may have paid ahead for: the page says whom to ask.
+    refund_note: bool = False
     # MEH-3592: she is on this group's waitlist.
     user_waitlisted: bool = False
 

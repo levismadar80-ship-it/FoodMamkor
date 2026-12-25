@@ -19,6 +19,7 @@ import { showToast } from "@/lib/toast";
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
 import { Link } from "@/i18n/navigation";
 import PrepayButton from "@/components/ui/PrepayButton";
+import RefundNote from "@/components/ui/RefundNote";
 
 const QTY_MIN = 1;
 const QTY_MAX = 100;
@@ -73,6 +74,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
       {off ? (
         <p className="rounded-md bg-border px-4 py-3 text-text text-sm text-center" data-testid="group-buy-member-off">
           {t("member_off")}
+          {gb.refund_note && <RefundNote name={gb.producer_name} className="mt-1" testId="group-buy-refund-note" />}
         </p>
       ) : (
       <div className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center">
