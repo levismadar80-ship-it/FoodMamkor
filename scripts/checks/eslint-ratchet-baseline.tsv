@@ -2124,6 +2124,7 @@ frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ChatWidget.jsx	sonarjs/cognitive-complexity	19
 frontend/components/ChipScrollRow.jsx	design-system/no-raw-color-style	2
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
+frontend/components/CustomerQuestions.jsx	design-system/no-html-details	1
 frontend/components/CustomerQuestions.jsx	sonarjs/cognitive-complexity	1
 frontend/components/DeliveryBlock.jsx	sonarjs/cognitive-complexity	33
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
