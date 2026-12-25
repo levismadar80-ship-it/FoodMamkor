@@ -53,7 +53,7 @@ def test_staging_admin_pending_to_staff_number_is_not_sent(staging, graph_spy):
 
 
 def test_staging_welcome_to_staff_number_is_not_sent(staging, graph_spy):
-    template = wt.ProducerWelcomeV2(producer_name="משק")
+    template = wt.ProducerWelcomeV3(producer_name="משק")
     assert whatsapp.send_template(STAFF, template) is False
     assert graph_spy == []
 

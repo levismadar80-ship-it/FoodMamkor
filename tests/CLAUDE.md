@@ -24,7 +24,8 @@ Backend pytest suite. Tests live at the **repo root** `tests/`, not
 - **Fixtures** from `tests/conftest.py`: `db` (SQLAlchemy session),
   `client` (`TestClient(app)`), factory helpers `make_user`,
   `make_producer`, `make_category` (lines 95-180). Per-test isolation
-  via `_clean_tables` autouse fixture (TRUNCATE CASCADE every test).
+  via `_clean_tables` autouse fixture (TRUNCATE CASCADE every test). In CI Postgres
+  runs without crash safety, which makes that cheap (`_skip_crash_safety`).
 - **Auth headers**: `auth_header(user)` from `tests/conftest.py` —
   builds a `Bearer <jwt>` header for the given user.
 - **Test database**: `TEST_DATABASE_URL` env var; defaults to
