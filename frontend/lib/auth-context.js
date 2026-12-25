@@ -356,8 +356,9 @@ export function AuthProvider({ children }) {
   const logoutAllDevices = async () => {
     const res = await api.post("/auth/logout-all-devices");
     localStorage.setItem("token", res.data.access_token);
-    const me = await api.get("/auth/me");
-    setUser(me.data);
+    // MEH-4467: the other devices are out already. A failed re-read of the
+    // profile must not come back to the card as «it did not work».
+    await refreshUser();
   };
 
   return (
