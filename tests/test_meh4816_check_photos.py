@@ -2,6 +2,7 @@
 scrollbar, leaves a real photo alone, and never touches the original."""
 
 import importlib.util
+import io
 import random
 import sys
 from pathlib import Path
@@ -82,11 +83,70 @@ def test_only_a_dark_photo_is_made_lighter():
     [
         "https://res.cloudinary.com/dfzpscjks/image/upload/v1/mehamakor/u/a/b.jpg",
         "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto/v1/mehamakor/u/a/b.jpg",
-        "https://img.mehamakor.co.il/r43/w320/v1/mehamakor/u/a/b.jpg",
+        "https://res.cloudinary.com/dfzpscjks/image/upload/c_fill,w_9/f_auto/v1/mehamakor/u/a/b.jpg",
+        "http://res.cloudinary.com/dfzpscjks/image/upload/v1/mehamakor/u/a/b.jpg",
+        "https://img.mehamakor.co.il/4x3/w320/v1/mehamakor/u/a/b.jpg",
     ],
 )
 def test_our_links_are_read_from_our_copy(link):
-    assert check.OURS.match(link)[1] == "v1/mehamakor/u/a/b.jpg"
+    ours = "https://img.mehamakor.co.il/o/w1200/v1/mehamakor/u/a/b.jpg"
+    assert check.link_to_read(link) == ours
+
+
+@pytest.mark.parametrize(
+    "link",
+    ["http://example.com/a.jpg", "https://res.cloudinary.com/dfzpscjks/odd/a.jpg"],
+)
+def test_other_links_are_refused(link):
+    with pytest.raises(ValueError):
+        check.link_to_read(link)
+
+
+def test_a_link_is_asked_for_with_our_own_user_agent(monkeypatch):
+    asked = []
+
+    def urlopen(request, timeout):
+        asked.append(request)
+        buf = io.BytesIO()
+        _photo().save(buf, "JPEG")
+        return io.BytesIO(buf.getvalue())
+
+    monkeypatch.setattr(check.urllib.request, "urlopen", urlopen)
+    assert check.read("https://example.com/a.jpg").size == (900, 700)
+    assert "python" not in asked[0].get_header("User-agent").lower()
+
+
+def test_a_product_centred_on_white_is_left_whole():
+    img = Image.new("RGB", (1200, 1200), "white")
+    ImageDraw.Draw(img).ellipse((250, 300, 750, 900), fill=(150, 40, 40))
+    assert check.photo_box(img) == (0, 0, 1200, 1200)
+
+
+def test_a_plain_wall_at_one_edge_is_left_whole():
+    img = _photo(1200, 800)
+    ImageDraw.Draw(img).rectangle((1180, 0, 1200, 800), fill=(250, 250, 250))
+    assert check.photo_box(img) == (0, 0, 1200, 800)
+
+
+def test_a_16_bit_photo_keeps_its_grey(tmp_path):
+    Image.new("I;16", (60, 60), 119 * 256).save(tmp_path / "a.png")
+    assert check.read(str(tmp_path / "a.png")).getpixel((5, 5)) == (119, 119, 119)
+
+
+def test_a_line_with_no_tab_is_an_error_and_a_long_hebrew_name_is_not(tmp_path):
+    photo, out = tmp_path / "a.png", tmp_path / "out"
+    _with_scrollbar(_photo(1200, 571)).save(photo)
+    rows = tmp_path / "rows.tsv"
+    rows.write_text(f"farm {photo}\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        check.main(["--list", str(rows), "--out", str(out)])
+    rows.write_text(f"{'משק ' * 60}\t{photo}\n", encoding="utf-8-sig")
+    assert check.main(["--list", str(rows), "--fix", "--out", str(out)]) == 0
+    fixed = next((out / "fixed").iterdir())
+    before = fixed.read_bytes()
+    # The fixed copy given back as input, into the same folder.
+    check.main([str(fixed), "--fix", "--out", str(out)])
+    assert fixed.read_bytes() == before
 
 
 def test_run_reports_fixes_copies_and_keeps_the_original(tmp_path, capsys):

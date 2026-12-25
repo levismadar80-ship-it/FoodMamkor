@@ -2,7 +2,7 @@
 """Check a business's photos before they go on its page, and fix copies.
 
 Why (MEH-4816): on 25/12 a look at the 114 photos of the 34 live businesses
-found about 20 that were screen captures (empty bars at the sides, a strip of
+found 16 that were screen captures (empty bars at the sides, a strip of
 the browser's scrollbar), and covers that were not the best photo of the set.
 The first photo is the one on the card, so which one it is matters most.
 
@@ -15,8 +15,8 @@ It does NOT know what is in a photo: look at the sheet before you act on it.
   python3 scripts/photos/check_photos.py --list photos.tsv --out DIR
       photos.tsv: one photo a line, «business<TAB>file or link»
   --fix   also writes fixed copies to DIR/fixed: bars cut off, and a dark photo
-          made a little lighter. Colours and food are never changed, nothing is
-          uploaded, and the original file is not touched.
+          made a little lighter. No colour filter, nothing about the food is
+          changed, nothing is uploaded, and the original file is not touched.
 
 Links to our own photos are read from img.mehamakor.co.il, never from
 Cloudinary (its Free plan counts every download, MEH-4190). Needs Pillow only.
@@ -34,9 +34,9 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps, ImageStat
 
-GOOD_SIDE = 720  # Google Business asks for 720x720; the owners' upload check too
+GOOD_SIDE = 720  # Google Business asks for 720x720
 MIN_SIDE = 480  # below this a phone's card (up to 430 points wide) is blurry
 BAR_NOISE = 4.0  # a JPEG's plain bar is not perfectly flat
 MIN_BAR = 0.01  # a thinner edge is a border, not worth a cut
@@ -47,12 +47,12 @@ DARK_MEAN = 80
 DARK_TARGET = 105
 LAPLACE = ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), 1, 128)
 OURS = re.compile(
-    r"^https://(?:res\.cloudinary\.com/dfzpscjks/image/upload/(?:[^/]*[,_][^/]*/)?"
-    r"|img\.mehamakor\.co\.il/[a-z0-9]+/w\d+/)(v\d+/.+)$"
+    r"^https?://(?:res\.cloudinary\.com/dfzpscjks/image/upload/(?:[^/]*[,_][^/]*/)*"
+    r"|img\.mehamakor\.co\.il/[a-z0-9]+/w\d+/)((?:v\d+/)?mehamakor/.+)$"
 )
 
 
-@dataclass
+@dataclass(eq=False)
 class Photo:
     business: str
     source: str
@@ -63,15 +63,41 @@ class Photo:
     look: int = 0
 
 
+def link_to_read(source: str) -> str:
+    ours = OURS.match(source)
+    if ours:
+        return f"https://img.mehamakor.co.il/o/w1200/{ours[1]}"
+    if "res.cloudinary.com/dfzpscjks/" in source:
+        raise ValueError("our own photo, in a link this script does not know")
+    if not source.startswith("https://"):
+        raise ValueError("only https links are read")
+    return source
+
+
 def read(source: str) -> Image.Image:
-    if source.startswith("https://"):
-        ours = OURS.match(source)
-        url = f"https://img.mehamakor.co.il/o/w1200/{ours[1]}" if ours else source
-        with urllib.request.urlopen(url, timeout=20) as r:  # noqa: S310 (https only)
+    if "://" in source:
+        # Cloudflare answers 403 to Python's own User-Agent.
+        ask = urllib.request.Request(  # noqa: S310 (link_to_read: https only)
+            link_to_read(source), headers={"User-Agent": "mehamakor-photo-check"}
+        )
+        with urllib.request.urlopen(ask, timeout=20) as r:  # noqa: S310
             raw = r.read(30_000_000)
     else:
         raw = Path(source).read_bytes()
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw)))
+    if img.mode.startswith("I"):  # 16-bit grey: convert() would clip it to white
+        img = img.convert("I").point([v // 256 for v in range(65536)], "L")
+    profile = img.info.get("icc_profile")
+    if profile and img.mode in ("RGB", "CMYK"):
+        try:
+            img = ImageCms.profileToProfile(
+                img,
+                ImageCms.ImageCmsProfile(io.BytesIO(profile)),
+                ImageCms.createProfile("sRGB"),
+                outputMode="RGB",
+            )
+        except ImageCms.PyCMSError:
+            pass  # a broken profile: browsers ignore it too
     if img.mode in ("RGBA", "LA", "P"):
         img = img.convert("RGBA")
         flat = Image.new("RGB", img.size, "white")
@@ -109,6 +135,9 @@ def _strip(img: Image.Image) -> int:
         width += 1
     if not 5 <= width <= most:
         return 0
+    # A scrollbar has a handle. A plain strip may be a wall or a door frame.
+    if not any(_spread(c) > 15 for c in columns[:width]):
+        return 0
     inside = edge.crop((0, 0, width - 1, img.height))
     red, green, blue = ImageStat.Stat(inside).median
     if max(red, green, blue) - min(red, green, blue) > 12:
@@ -117,6 +146,23 @@ def _strip(img: Image.Image) -> int:
     before, after = columns[width - 3], columns[min(width + 2, most)]
     far = sum(abs(p - q) > 8 for p, q in zip(before, after, strict=True))
     return width + 1 if far > 0.7 * img.height else 0
+
+
+def _spread(column: bytes) -> float:
+    mean = sum(column) / len(column)
+    return math.sqrt(sum((v - mean) ** 2 for v in column) / len(column))
+
+
+def _hard_edge(img: Image.Image, bar: int) -> bool:
+    """Does the photo start all along the bar's edge? On a product shot with a
+    white background only the product's own rows do."""
+    if not 3 <= bar < img.width - 6:
+        return False
+    gray = img.convert("L")
+    colour = sorted(gray.crop((bar - 3, 0, bar - 2, img.height)).tobytes())
+    middle = colour[len(colour) // 2]
+    inside = gray.crop((bar + 3, 0, bar + 4, img.height)).tobytes()
+    return sum(abs(v - middle) > 8 for v in inside) > 0.6 * len(inside)
 
 
 def _mostly_flat(column: bytes) -> bool:
@@ -133,10 +179,15 @@ def photo_box(img: Image.Image) -> tuple[int, int, int, int]:
     bar_l = _plain_columns(inner)
     if bar_l == inner.width:  # one flat colour: nothing to cut to
         return (0, 0, w, h)
-    bar_r = _plain_columns(ImageOps.mirror(inner))
+    mirrored = ImageOps.mirror(inner)
+    bar_r = _plain_columns(mirrored)
     # A bar comes in pairs. One flat side alone is often the photo's own
     # background (a product on a white table).
-    if min(bar_l, bar_r) >= w * MIN_BAR:
+    if (
+        min(bar_l, bar_r) >= w * MIN_BAR
+        and _hard_edge(inner, bar_l)
+        and _hard_edge(mirrored, bar_r)
+    ):
         left, right = left + bar_l + 2, right - bar_r - 2
     return (left, 0, right, h)
 
@@ -219,6 +270,8 @@ def _mark_repeats(photos: list[Photo]) -> None:
 
 
 def sheet(photos: list[Photo], first: set[int], path: Path) -> None:
+    """Every photo as it would be used. The number is the one in the report:
+    Pillow's built-in font has no Hebrew."""
     cols, cw, ch = 6, 240, 215
     out = Image.new("RGB", (cols * cw, -(-len(photos) // cols) * ch), "white")
     draw = ImageDraw.Draw(out)
@@ -227,7 +280,7 @@ def sheet(photos: list[Photo], first: set[int], path: Path) -> None:
         t.thumbnail((cw - 8, ch - 40))
         x, y = i % cols * cw, i // cols * ch
         out.paste(t, (x, y))
-        name = p.business.encode("ascii", "replace").decode()[:22]
+        name = p.business[:22] if p.business.isascii() else ""
         cover = "FIRST " if id(p) in first else ""
         draw.text((x, y + ch - 36), f"{i + 1} {name} {cover}{p.score}", fill="black")
         draw.text((x, y + ch - 22), ", ".join(p.notes), fill="red")
@@ -243,8 +296,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     rows = [("photos", p) for p in args.photos]
     if args.list:
-        lines = args.list.read_text(encoding="utf-8").splitlines()
-        rows += [tuple(ln.split("\t", 1)) for ln in lines if "\t" in ln]
+        lines = args.list.read_text(encoding="utf-8-sig").splitlines()
+        for n, line in enumerate(lines, 1):
+            if line.strip() and "\t" not in line:
+                ap.error(f"{args.list} line {n}: no tab between business and photo")
+        rows += [tuple(ln.split("\t", 1)) for ln in lines if ln.strip()]
     if not rows:
         ap.error("no photos given")
     photos, failed = [], 0
@@ -268,22 +324,32 @@ def main(argv: list[str] | None = None) -> int:
         if best.score - group[0].score < CLEARLY_BETTER:
             best = group[0]
         first.add(id(best))
-        n = group.index(best) + 1
-        advice = "keep the first photo" if n == 1 else f"photo {n} is a better first"
+        n = photos.index(best) + 1
+        same = best is group[0]
+        advice = "keep the first photo" if same else f"photo {n} is a better first"
         print(f"\n{business}: {advice}")
         for p in group:
             size = "x".join(map(str, p.image.crop(p.box).size))
-            print(f"  {p.score:5} {size:>9} {', '.join(p.notes) or 'ok'}  {p.source}")
+            n = photos.index(p) + 1
+            print(
+                f"  {n:3}. {p.score:5} {size:>9} {', '.join(p.notes) or 'ok'}  {p.source}"
+            )
     if photos:
         sheet(photos, first, args.out / "sheet.jpg")
     if args.fix:
         (args.out / "fixed").mkdir(exist_ok=True)
+        sources = {Path(p.source).resolve() for p in photos if "://" not in p.source}
         for i, p in enumerate(photos, 1):
             if not {"bars", "dark"} & set(p.notes):
                 continue
-            name = re.sub(r"[^\w-]+", "-", f"{p.business}-{i}") + ".jpg"
-            lighter(p.image.crop(p.box)).save(args.out / "fixed" / name, quality=92)
-            print("fixed:", args.out / "fixed" / name)
+            name = re.sub(r"[^\w-]+", "-", p.business)[:40] + f"-{i}.jpg"
+            target = args.out / "fixed" / name
+            if target.resolve() in sources:
+                print(f"NOT WRITTEN {target}: it is one of the photos given")
+                failed += 1
+                continue
+            lighter(p.image.crop(p.box)).save(target, quality=92)
+            print("fixed:", target)
     print(
         f"\n{len(photos)} read, {failed} could not be read. Look at {args.out}/sheet.jpg"
     )
