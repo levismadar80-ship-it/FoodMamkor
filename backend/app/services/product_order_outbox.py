@@ -673,7 +673,7 @@ def _business_text(
             f"לקוח: {customer}{repeat_tag(repeat)}\n"
             # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
             # order screen shows it, so the business can call or WhatsApp
-            # her; a reply to the email reaches no one (noreply sender).
+            # her; an answer to the email reaches us, not her.
             f"טלפון: {_phone_text(order)}\n"
             f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
             f"אופן קבלה: {_fulfilment_text(order, place)}\n"

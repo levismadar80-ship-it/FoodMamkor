@@ -2103,7 +2103,9 @@
       "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
-      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect."
+      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
+      "missed": "The group did not reach its goal by the deadline, so it was cancelled.",
+      "member_off": "Your join was cancelled."
     },
     "dashboard": {
       "status": {
@@ -4072,7 +4074,10 @@
         "group_buy_joined": "New group buy member, to the business",
         "group_buy_join_confirmed": "Group buy joining confirmed",
         "group_buy_goal_reached": "Group buy reached its goal, to members",
-        "group_buy_below_goal": "Group buy dropped below its goal",
+        "group_buy_below_goal": "Group buy dropped below its goal, to members",
+        "group_buy_below_goal_business": "Group buy dropped below its goal, to the business",
+        "group_buy_back_at_goal_business": "Group buy back at its goal, to the business",
+        "group_buy_closed_business": "Group buy closed below its goal, to the business",
         "group_buy_cancelled": "Group buy cancelled",
         "group_buy_expired": "Group buy closed below its goal",
         "group_buy_final_price": "Final group buy price",
@@ -6268,7 +6273,7 @@
       },
       "revenue_model": {
         "q": "If the shop is free, how does Mehamakor make money?",
-        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business Mehamakor already brings results to. That way we earn only if it works for you. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
+        "a": "Right now it doesn't. We are building Mehamakor because local food deserves a home. Later, income will come from a commission on orders and paid sign-ups received through Mehamakor, and from a subscription for those who choose it. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
       },
       "customer_ownership": {
         "q": "Who gets the customers, you or me?",
@@ -6287,8 +6292,8 @@
         "a": "Right now there is no paid promotion, and no business buys a place above you. The order of the list changes every day, so every business is sometimes near the top. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your shop is open to Google search, so you have an online presence even without another site."
       },
       "new_site": {
-        "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your shop works from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your shop is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your shop and how many contacted you."
+        "q": "Will it really bring me customers?",
+        "a": "No one can promise customers in advance. What you get from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your shop is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your shop and how many contacted you."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
@@ -6489,9 +6494,9 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b>: an image storage service. We use it to store and process images uploaded to the site.",
-          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
+          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
-          "osm": "<b>OpenStreetMap</b>: the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
+          "osm": "<b>OpenStreetMap</b>: address search when no other provider is available, and the site's maps when our own background does not load. In that case your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b>: to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b>: the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
@@ -9383,7 +9388,7 @@
           "mark": "Mark as paid",
           "paid": "Paid",
           "unpaid": "Not paid",
-          "remind": "Payment reminder on WhatsApp",
+          "remind": "Send reminder",
           "filter": "Not paid ({count})",
           "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!",
@@ -10647,7 +10652,7 @@
     "banner": "This is a preview of the shop we prepared for you on Mehamakor. It is not live yet, and only people with this link can see it.",
     "about": {
       "title": "What is Mehamakor?",
-      "body": "A new site that helps people find food from small local businesses. Every business has an online shop with its story, photos, products and prices, and can take orders in it. Your shop is free, and customers contact you directly.",
+      "body": "A site that helps people find food from local businesses. Every business has an online shop with its story, photos, products and prices, and can take orders in it. Your shop is free, and customers contact you directly.",
       "built": "We built the shop from what you have already published. You can correct it, or ask us to delete it, at any point.",
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
@@ -12175,7 +12180,7 @@
     "cta": "Open a group buy",
     "answer_cost_a": "During the launch every tool is free, group buys included.",
     "answer_no_goal_q": "What if we don't reach the goal?",
-    "answer_no_goal_a": "At the deadline the group closes by itself, the participants get an email, and nobody pays.",
+    "answer_no_goal_a": "At the deadline the group closes by itself, you and the participants get an email, and nobody pays.",
     "answer_too_many_q": "What if more people join than I can supply?",
     "answer_too_many_a": "Set a maximum of participants or a maximum quantity. When it runs out, people who want in join a waiting list.",
     "customer_1": "Sees the group in your shop and in the group buys list",
@@ -12184,7 +12189,7 @@
     "customer_3": "When the group reaches its goal, they get an email and contact you to arrange the order",
     "customer_3_body": "On the group's page they have a 4-digit pickup code.",
     "owner_email_title": "An email when the group reaches its goal",
-    "owner_email_body": "With the number of joins. Anyone who joins after that brings another email.",
+    "owner_email_body": "With the number of joins. Another email comes when someone joins after that, and also if the group drops below its goal.",
     "owner_codes_title": "Pickup codes and quantities in the dashboard",
     "owner_codes_body": "No names, to keep participants' privacy. Whoever collects says the code, and you mark «Handed over» or «Didn't come».",
     "setup_title": "Open a group in 5 steps",
