@@ -38,8 +38,9 @@ import "@/lib/use-back-closes"; // its popstate listener has to be added before 
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import HeaderAccountButton from "@/components/HeaderAccountButton";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
-import { hasBottomNav } from "@/lib/bottom-nav-routes";
+import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
@@ -240,6 +241,7 @@ export default function Header() {
   // A hub's city narrows its offers, not the separate global business search.
   const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
+  const inWorkArea = isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -620,9 +622,12 @@ export default function Header() {
                 a business page too. */}
             {assistantButton}
             {/* On a phone the bottom bar has the cart (MEH-4821); the header
-                keeps it where there is no bar, such as a business page. On
-                desktop it is always here and the account follows it. */}
-            <HeaderCartLink className={hasBottomNav(pathname) ? "max-md:hidden" : ""} />
+                keeps it where there is no bar, such as a business page. The
+                owner dashboard and the admin have no bar either, but there the
+                phone shows the account, not a shopper's cart. On desktop the
+                cart is always here and the account follows it. */}
+            <HeaderCartLink className={hasBottomNav(pathname) || inWorkArea ? "max-md:hidden" : ""} />
+            {inWorkArea && user && <HeaderAccountButton user={user} logout={logout} />}
             {user ? (
               <UserMenu
                 user={user}
