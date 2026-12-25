@@ -655,6 +655,43 @@ const savedCityRender = {
   },
 };
 
+/**
+ * A scroll from code with a literal "smooth" beats the CSS off-switch in
+ * globals.css, so it glides for a visitor who asked for less motion (MEH-4467).
+ * Leaflet's flyTo has the same blind spot. Only the literal is seen: a caller
+ * that reads the setting itself, or passes the value in a variable, is left alone.
+ */
+const reducedMotionScroll = {
+  meta: {
+    type: "problem",
+    docs: { description: "A gliding scroll asks scrollBehavior(), never a literal \"smooth\"" },
+    schema: [],
+    messages: {
+      literal: 'behavior: "smooth" ignores reduced motion. Use scrollBehavior() from @/lib/reduced-motion.',
+      flight: "Leaflet's flyTo ignores reduced motion. Pass animate: !prefersReducedMotion() from @/lib/reduced-motion.",
+    },
+  },
+  create(context) {
+    return {
+      Property(node) {
+        const key = node.key.type === "Identifier" && !node.computed ? node.key.name : node.key.value;
+        if (key === "behavior" && node.value.type === "Literal" && node.value.value === "smooth") {
+          context.report({ node, messageId: "literal" });
+        }
+      },
+      // Leaflet's flyTo(latlng, zoom, options) animates unless animate is false.
+      CallExpression(node) {
+        if (node.callee.type !== "MemberExpression" || node.callee.property.name !== "flyTo") return;
+        const options = node.arguments[2];
+        const says = options?.type === "ObjectExpression"
+          ? options.properties.some((p) => p.type !== "Property" || p.key.name === "animate" || p.key.value === "animate")
+          : Boolean(options);
+        if (!says) context.report({ node, messageId: "flight" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
   rules: {
@@ -668,5 +705,6 @@ export default {
     "map-attribution": mapAttribution,
     "chip-row-gate": chipRowGate,
     "saved-city-render": savedCityRender,
+    "reduced-motion-scroll": reducedMotionScroll,
   },
 };

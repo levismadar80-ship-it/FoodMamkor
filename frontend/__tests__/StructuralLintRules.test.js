@@ -21,6 +21,30 @@ const ids = (ruleName, code, filename = "components/X.jsx") =>
     .verify(code, [{ files: ["**/*.jsx", "**/*.js"], languageOptions: LANG, plugins: { s: plugin }, rules: { [`s/${ruleName}`]: "error" } }], filename)
     .map((m) => m.messageId || `fatal: ${m.message}`);
 
+describe("structural/reduced-motion-scroll", () => {
+  const R = "reduced-motion-scroll";
+  it.each([
+    ['el.scrollIntoView({ behavior: "smooth", block: "start" });', "literal"],
+    // Split across lines, a quoted key, and an options object kept aside.
+    ['row.scrollBy({\n  left: 9,\n  behavior:\n    "smooth",\n});', "literal"],
+    ['const opts = { "behavior": "smooth" };', "literal"],
+    ["map.flyTo(latlng, 13);", "flight"],
+    ["ref.current?.getMap()?.flyTo([a, b], 13, { duration: 1.2 });", "flight"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+
+  it.each([
+    "el.scrollIntoView({ behavior: scrollBehavior() });",
+    'el.scrollIntoView({ behavior: still ? "auto" : "smooth" });',
+    'window.scrollTo({ top: 0, behavior: "instant" });',
+    "map.flyTo(latlng, 13, { duration: 1.2, animate: !prefersReducedMotion() });",
+    "map.flyTo(latlng, 13, options);",
+  ])("leaves %s alone", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/producer-path-owner", () => {
   const R = "producer-path-owner";
   it.each([
@@ -442,6 +466,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
     ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
     ["hooks/__structural_probe__.ts", 'import { useUserCityInRender } from "@/lib/use-user-city";', "saved-city-render"],
+    ["lib/__structural_probe__.ts", 'const el: Element = document.body; el.scrollIntoView({ behavior: "smooth" });', "reduced-motion-scroll"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);

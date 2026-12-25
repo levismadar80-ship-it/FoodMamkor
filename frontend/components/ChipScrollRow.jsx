@@ -8,6 +8,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -275,7 +276,7 @@ export default function ChipScrollRow({
     const chip = chipRefs.current.get(key);
     if (!chip) return;
     const inline = chipPastEndEdge(chip) ? "start" : "nearest"; // MEH-3911
-    chip.scrollIntoView({ behavior: "smooth", inline, block: "nearest" });
+    chip.scrollIntoView({ behavior: scrollBehavior(), inline, block: "nearest" });
   }
 
   // On mount — if no chip is actively filtering, pin the scroll

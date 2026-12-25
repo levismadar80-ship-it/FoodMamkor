@@ -65,6 +65,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -466,7 +467,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const firstInvalid = EXPERIENCE_FIELD_ORDER.find((field) => errors[field]);
       const el = document.getElementById(EXPERIENCE_FIELD_ID[firstInvalid]);
       el?.focus();
-      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
       return;
     }
     setFieldErrors({});

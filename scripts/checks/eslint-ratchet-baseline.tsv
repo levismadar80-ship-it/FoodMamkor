@@ -2233,6 +2233,7 @@ frontend/components/producer/RequestReviewCard.jsx	design-system/no-html-heading
 frontend/components/producer/WeeklySummaryToggle.jsx	design-system/no-html-heading	1
 frontend/components/producer/WhatsNewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/print-kit/PrintKitLayouts.jsx	design-system/no-html-heading	3
+frontend/components/public/OrderBar.jsx	structural/reduced-motion-scroll	1
 frontend/components/public/OrderSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/OrderSheet.jsx	react-hooks/set-state-in-effect	1
 frontend/components/public/OrderSheet.jsx	sonarjs/cognitive-complexity	94
