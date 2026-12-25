@@ -38,6 +38,15 @@ def test_a_note_with_a_payment_asks_for_the_payment_back():
     assert "• הצטרפות בלי קוד איסוף: מקדמה" in body
 
 
+def test_a_leave_note_leaves_the_refund_to_the_business_terms():
+    terms = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+    paid = pr._refund_body("פתיחה.", [("A1", 5000, False)], PATH, by_customer=True)
+    deposit = pr._refund_body("פתיחה.", [("A1", 5000, True)], PATH, by_customer=True)
+    assert f"\nאם התשלום מראש כבר התקבל, {terms}\n" in paid
+    assert f"\nאם המקדמה כבר התקבלה, {terms}\n" in deposit
+    assert "צריך להחזיר" not in paid + deposit
+
+
 def test_a_row_without_a_business_reads_its_own_terms():
     # Kills `producer.payment_info if producer or True` (None has no payment_info).
     assert pr._timing(SimpleNamespace(prepay_timing="deposit"), None) == "deposit"

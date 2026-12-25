@@ -101,6 +101,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «להמשיך עם Google» — our own Google button, every Google sign-in (MEH-3690) | `ui/GoogleButton.jsx` | — |
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
 | «לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy (MEH-3895) | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
+| Cancelled, and the buyer may already have paid: whom to ask about the money — an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
 | A clock time on a 24-hour clock (hour + minute selects; `<input type="time">` shows AM/PM on an English iPhone) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`, MEH-3955) |
 | A calendar date («YYYY-MM-DD», a native `<input type="date">` shows the phone's own format): a field-like button that opens a Hebrew month calendar (React DayPicker) in `ui/Dialog` — every owner/admin date field | `ui/DateField.jsx` (its month grid, loaded on first open: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |

@@ -242,6 +242,8 @@ def test_a_leave_from_a_funded_group_tells_the_business_what_to_return(
     assert subject == 'בוטלה הצטרפות לקבוצה "רכש קמח מלא"'
     assert "(קוד האיסוף 1001)" in body
     assert "• קוד 1001: 180 ₪" in body  # 2 × 90 ₪
+    # Her choice to leave: the business's own cancellation terms decide.
+    assert "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק." in body
 
 
 def test_a_leave_from_a_group_never_funded_sends_nothing(client, db, notes):
@@ -269,6 +271,35 @@ def test_the_owner_cancel_of_a_funded_group_lists_every_member(client, db, notes
     assert "₪" not in body  # a deposit's size is the business's
 
 
+REFUND_LINE = "אם כבר שילמתם, הכסף עבר ישירות אל"
+# A business taken off the site has no page left to reach it through.
+OFF_SITE = "אין לכם דרך להשיג אותם? כתבו לנו: contact@mehamakor.co.il"
+
+
+def test_a_member_of_a_cancelled_funded_group_is_told_whom_to_ask(
+    client, db, notes, monkeypatch
+):
+    sent = []
+    monkeypatch.setattr(
+        "app.services.group_buy_notifications.send_email",
+        lambda to, _s, body, **_kw: sent.append((to, body)),
+    )
+    gb, owner, (a, _b) = _group(db, info=DEPOSIT)
+
+    def page():
+        return client.get(f"/group-buys/{gb.id}", headers=auth_header(a)).json()
+
+    assert page()["refund_note"] is False  # still on: nothing to return
+    client.patch(
+        f"/group-buys/{gb.id}/status",
+        json={"status": "cancelled", "expected_status": "funded"},
+        headers=auth_header(owner),
+    )
+    assert page()["refund_note"] is True
+    (body,) = [b for to, b in sent if to == a.email]
+    assert REFUND_LINE in body
+
+
 def test_the_daily_close_of_a_group_that_fell_back_tells_the_business(db, notes):
     gb, _owner, _users = _group(db)
     gb.status = "open"  # funded once, then someone left
@@ -278,6 +309,63 @@ def test_the_daily_close_of_a_group_that_fell_back_tells_the_business(db, notes)
     ((_to, _subject, body),) = notes
     assert 'הקבוצה "רכש קמח מלא" נסגרה בלי להגיע למינימום.' in body
     assert "• קוד 1000: 90 ₪\n• קוד 1001: 180 ₪" in body
+
+
+@pytest.fixture
+def member_mail(monkeypatch):
+    sent = {}
+    monkeypatch.setattr(
+        "app.services.group_buy_notifications.send_email",
+        lambda to, _s, body, **_kw: sent.__setitem__(to, body),
+    )
+    return sent
+
+
+COUNTER = {"methods": ["cash"], "timing": "on_pickup", "note": None}
+
+
+def _close_by(how, client, db, gb, owner):
+    if how == "owner":
+        client.patch(
+            f"/group-buys/{gb.id}/status",
+            json={"status": "cancelled", "expected_status": gb.status},
+            headers=auth_header(owner),
+        )
+    elif how == "admin":
+        boss = make_user(db, email="admin-3897@example.com", role="admin")
+        client.patch(
+            f"/admin/group-buys/{gb.id}/status?status=cancelled",
+            headers=auth_header(boss),
+        )
+    elif how == "delisted":
+        from fastapi import BackgroundTasks
+
+        from app.services.booking_cancellations import delist_business
+
+        tasks = BackgroundTasks()
+        delist_business(db, db.get(Producer, gb.producer_id), tasks, "hidden")
+        db.commit()
+        for t in tasks.tasks:
+            t.func(*t.args, **t.kwargs)
+    else:
+        gb.status, gb.deadline = "open", utc_now() - timedelta(hours=1)
+        db.commit()
+        expire_unfunded_group_buys(db)
+
+
+@pytest.mark.parametrize("how", ["owner", "admin", "delisted", "expired"])
+def test_only_the_member_who_may_have_paid_reads_whom_to_ask(
+    client, db, notes, member_mail, how
+):
+    gb, owner, (paid, counter) = _group(db, info=COUNTER)
+    rows = {c.user_id: c for c in gb.commits}
+    rows[paid.id].prepay_timing = "advance"  # the link was removed since
+    db.commit()
+    _close_by(how, client, db, gb, owner)
+    assert REFUND_LINE in member_mail[paid.email]
+    assert (OFF_SITE in member_mail[paid.email]) is (how == "delisted")
+    assert OFF_SITE not in member_mail[counter.email]
+    assert "שילמתם" not in member_mail[counter.email]
 
 
 def test_the_daily_close_of_a_group_never_funded_sends_nothing(db, notes):
@@ -361,6 +449,37 @@ def test_a_buyer_who_cancelled_first_is_not_listed_again(
     assert f"• קוד {second['pickup_code']}" in body
     assert first["pickup_code"] not in body  # her own cancel was told about already
     assert "₪" not in body  # a deposit
+
+
+def test_the_reservations_are_of_this_bag_only_and_listed_by_code(db, shop):
+    from app.models.models import RescueOrder
+
+    buyer = make_user(db, email="two-bags3897@example.com")
+    stranger = make_user(db, email="not-asked3897@example.com")
+    now = utc_now()
+    before = now - timedelta(hours=1)
+    offer, other = (_seed_offer(db, shop["location"], status="cancelled") for _ in "ab")
+    for bag, who, code, at in (
+        (offer, buyer, "9000", now),
+        (offer, buyer, "1000", now),
+        (other, buyer, "5000", now),
+        (offer, buyer, "6000", before),  # the buyer's own cancel, told about then
+        (offer, stranger, "7000", now),  # not among the buyers of this cancel
+    ):
+        db.add(
+            RescueOrder(
+                offer_id=bag.id,
+                user_id=who.id,
+                qty=1,
+                pickup_code=code,
+                status="cancelled",
+                cancelled_at=at,
+            )
+        )
+        db.flush()
+    db.commit()
+    taken = refunds._taken_by_business(db, offer, {buyer.id})
+    assert [o.pickup_code for o in taken] == ["1000", "9000"]
 
 
 def test_no_cancelled_reservation_means_no_note(db, shop):
@@ -485,7 +604,7 @@ def test_a_link_removed_after_reserving_still_gets_the_refund_note(
     r = client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(buyer))
     assert r.status_code == 200, r.text
     ((_s, body),) = [(s, b) for to, s, b in outbox if to == "owner@example.com"]
-    assert "אם התשלום מראש כבר התקבל, צריך להחזיר 15 ₪" in body
+    assert "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם" in body
 
 
 def test_a_link_added_after_reserving_still_counts(client, db, shop, rescue_on, outbox):
@@ -621,6 +740,63 @@ def test_a_business_taken_off_the_site_lists_the_unmarked_reservations(
     assert marked["pickup_code"] not in body  # it gets the certain email instead
 
 
+def test_a_buyer_who_may_have_prepaid_a_cancelled_bag_is_told_whom_to_ask(
+    client, db, shop, rescue_on, outbox
+):
+    _pay(db, shop["producer"].id, ADVANCE)
+    offer = _seed_offer(db, shop["location"])
+    own, order = _reserve(client, db, offer, "own-cancel@example.com")
+    _reserve(client, db, offer, "shop-cancel@example.com")
+    outbox.clear()
+    client.post(f"/rescue/orders/{order['id']}/cancel", headers=auth_header(own))
+    client.post(f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"]))
+    for email in ("own-cancel@example.com", "shop-cancel@example.com"):
+        (body,) = [b for to, _s, b in outbox if to == email]
+        assert f"{REFUND_LINE} {shop['producer'].name}. פנו אליהם לגבי ההחזר." in body
+        assert "אין מה לשלם" not in body
+        assert OFF_SITE not in body  # still on the site, reachable there
+
+
+def test_a_delisted_business_buyers_read_whom_to_ask_only_if_they_may_have_paid(
+    client, db, shop, rescue_on, outbox
+):
+    from fastapi import BackgroundTasks
+
+    from app.services.booking_cancellations import delist_business
+
+    offer = _seed_offer(db, shop["location"])
+    _reserve(client, db, offer, "counter-delist@example.com")
+    _u, paid = _reserve(client, db, offer, "paid-delist@example.com")
+    _order(db, paid["id"]).paid_at = utc_now()
+    db.commit()
+    outbox.clear()
+    tasks = BackgroundTasks()
+    delist_business(db, db.get(Producer, shop["producer"].id), tasks, "hidden")
+    db.commit()
+    for t in tasks.tasks:
+        t.func(*t.args, **t.kwargs)
+    mail = {to: body for to, _s, body in outbox}
+    assert f"פנו אליהם לגבי ההחזר. {OFF_SITE}\n" in mail["paid-delist@example.com"]
+    assert OFF_SITE not in mail["counter-delist@example.com"]
+    assert "אין צורך להגיע ואין מה לשלם." in mail["counter-delist@example.com"]
+
+
+def test_the_page_says_a_paid_reservation_may_have_been_paid_without_a_link(
+    client, db, shop, rescue_on, outbox
+):
+    offer = _seed_offer(db, shop["location"])
+    buyer, order = _reserve(client, db, offer, "page-paid@example.com")
+
+    def mine():
+        rows = client.get("/rescue/orders/mine", headers=auth_header(buyer)).json()
+        return rows[0]["may_have_paid"]
+
+    assert mine() is False
+    _order(db, order["id"]).paid_at = utc_now()
+    db.commit()
+    assert mine() is True
+
+
 def test_a_business_taken_off_the_site_without_a_link_gets_no_list(
     client, db, shop, rescue_on, outbox
 ):
@@ -634,3 +810,19 @@ def test_a_business_taken_off_the_site_without_a_link_gets_no_list(
     delist_business(db, db.get(Producer, shop["producer"].id), tasks, "hidden")
     db.commit()
     assert not [t for t in tasks.tasks if t.func is refunds.send_mails]
+
+
+@pytest.mark.parametrize("timing", ["advance", "deposit", "on_pickup"])
+def test_paid_ahead_needs_no_link_for_the_buyer_to_read_whom_to_ask(
+    client, db, shop, rescue_on, outbox, timing
+):
+    # A business may take the money ahead by a Bit number or a phone call.
+    _pay(db, shop["producer"].id, {"methods": ["bit"], "timing": timing, "note": None})
+    offer = _seed_offer(db, shop["location"])
+    _reserve(client, db, offer, "nolink@example.com")
+    outbox.clear()
+    client.post(f"/rescue/offers/{offer.id}/cancel", headers=auth_header(shop["owner"]))
+    (body,) = [b for to, _s, b in outbox if to == "nolink@example.com"]
+    ahead = timing != "on_pickup"
+    assert (REFUND_LINE in body) is ahead
+    assert ("אין מה לשלם" in body) is not ahead
