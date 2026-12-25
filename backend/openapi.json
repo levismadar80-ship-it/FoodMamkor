@@ -32393,6 +32393,21 @@
             "title": "Pickup Start",
             "type": "string"
           },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "deposit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
+          },
           "price_agorot": {
             "title": "Price Agorot",
             "type": "integer"
@@ -33652,6 +33667,21 @@
             "default": false,
             "title": "Prepay",
             "type": "boolean"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "deposit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "qty": {
             "title": "Qty",
