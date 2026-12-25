@@ -34,6 +34,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 
@@ -44,7 +45,9 @@ export default function AdminNameChangeRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-  const [reasons, setReasons] = useState(/** @type {Record<string, string>} */ ({}));
+  // A rejection waits for a second press: it cannot be taken back here.
+  const [rejecting, setRejecting] = useState(null);
+  const [reason, setReason] = useState("");
 
   const STATUS_LABELS = {
     pending: t("status.pending"),
@@ -88,18 +91,25 @@ export default function AdminNameChangeRequestsPage() {
     );
   }
 
-  const review = async (requestId, status) => {
+  const closeReject = () => {
+    setRejecting(null);
+    setReason("");
+  };
+
+  const review = async (requestId, status, reasonForBusiness = "") => {
     setActionLoading(requestId);
     try {
-      const reason = (reasons[requestId] || "").trim();
-      await api.patch(
-        `/admin/name-change-requests/${requestId}`,
-        status === "rejected" && reason ? { status, reason_for_business: reason } : { status }
-      );
+      await api.patch(`/admin/name-change-requests/${requestId}`, {
+        status,
+        // MEH-4467: the business reads it in the email about the rejection.
+        ...(reasonForBusiness ? { reason_for_business: reasonForBusiness } : {}),
+      });
       // Drop the row rather than recolour it: this queue is filtered to
       // ?status=pending, so a decided request no longer belongs to the list
       // being displayed. Leaving it would show a row the next reload won't.
       setRequests((prev) => prev.filter((r) => r.id !== requestId));
+      // Only this row's own window: another row's may be open with a typed note.
+      setRejecting((open) => (open?.id === requestId ? null : open));
       showToast.success(
         status === "approved" ? t("approved_toast") : t("rejected_toast")
       );
@@ -113,117 +123,141 @@ export default function AdminNameChangeRequestsPage() {
   if (loading) return <SkeletonList count={3} label={tc("common.loading_f")} />;
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div>
-        <PageTitle kind="tool">{t("title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">
-          {t("subtitle", { count: requests.length })}
-        </p>
-      </div>
-
-      {requests.length === 0 && (
-        <div
-          className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted"
-          data-testid="name-change-queue-empty"
-        >
-          {t("empty")}
+    <>
+      <div className="space-y-6" dir="rtl">
+        <div>
+          <PageTitle kind="tool" tabIndex={-1}>{t("title")}</PageTitle>
+          <p className="text-muted text-sm mt-1">
+            {t("subtitle", { count: requests.length })}
+          </p>
         </div>
-      )}
 
-      <AdminPagedList rows={requests} className="space-y-6">
-        {(shown) =>
-          shown.map((r) => (
-            <div
-              key={r.id}
-              className="bg-surface border border-border rounded-md p-5 space-y-4"
-              data-testid="name-change-queue-row"
-            >
-              {/* The comparison is the whole point of this screen — old and new
-                  side by side on desktop, stacked on mobile. `current_name` is the
-                  value STORED AT FILING, not a live read: producers.name can move
-                  between filing and review, and the admin must judge the change she
-                  was actually asked to approve. */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-fg-muted mb-1">
-                    {t("current_label")}
-                  </p>
-                  <p className="text-base text-text" data-testid="name-change-old">
-                    {r.current_name}
-                  </p>
+        {requests.length === 0 && (
+          <div
+            className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted"
+            data-testid="name-change-queue-empty"
+          >
+            {t("empty")}
+          </div>
+        )}
+
+        <AdminPagedList rows={requests} className="space-y-6">
+          {(shown) =>
+            shown.map((r) => (
+              <div
+                key={r.id}
+                className="bg-surface border border-border rounded-md p-5 space-y-4"
+                data-testid="name-change-queue-row"
+              >
+                {/* The comparison is the whole point of this screen — old and new
+                    side by side on desktop, stacked on mobile. `current_name` is the
+                    value STORED AT FILING, not a live read: producers.name can move
+                    between filing and review, and the admin must judge the change she
+                    was actually asked to approve. */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-fg-muted mb-1">
+                      {t("current_label")}
+                    </p>
+                    <p className="text-base text-text" data-testid="name-change-old">
+                      {r.current_name}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-fg-muted mb-1">
+                      {t("requested_label")}
+                    </p>
+                    <p
+                      className="text-base font-bold text-primary-dark"
+                      data-testid="name-change-new"
+                    >
+                      {r.requested_name}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-fg-muted mb-1">
-                    {t("requested_label")}
-                  </p>
-                  <p
-                    className="text-base font-bold text-primary-dark"
-                    data-testid="name-change-new"
+
+                {r.reason && (
+                  <div>
+                    <p className="text-sm font-semibold text-fg-muted mb-1">
+                      {t("reason_label")}
+                    </p>
+                    <p className="text-sm text-text">{r.reason}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
                   >
-                    {r.requested_name}
-                  </p>
-                </div>
-              </div>
-
-              {r.reason && (
-                <div>
-                  <p className="text-sm font-semibold text-fg-muted mb-1">
-                    {t("reason_label")}
-                  </p>
-                  <p className="text-sm text-text">{r.reason}</p>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
-                >
-                  {STATUS_LABELS[r.status] || r.status}
-                </span>
-                {formatEventDate(r.created_at, locale) && (
-                  <span className="text-xs text-fg-muted">
-                    {formatEventDate(r.created_at, locale)}
+                    {STATUS_LABELS[r.status] || r.status}
                   </span>
+                  {formatEventDate(r.created_at, locale) && (
+                    <span className="text-xs text-fg-muted">
+                      {formatEventDate(r.created_at, locale)}
+                    </span>
+                  )}
+                </div>
+
+                {r.status === "pending" && (
+                  <div className="flex gap-3 flex-wrap">
+                    <Button
+                      type="button"
+                      onClick={() => review(r.id, "approved")}
+                      disabled={actionLoading === r.id}
+                      variant="primary" size="sm"
+                      data-testid="name-change-approve"
+                    >
+                      {t("approve")}
+                    </Button>
+                    <Pressable
+                      type="button"
+                      onClick={() => (setReason(""), setRejecting(r))}
+                      disabled={actionLoading === r.id}
+                      className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
+                      data-testid="name-change-reject"
+                    >
+                      {t("reject")}
+                    </Pressable>
+                  </div>
                 )}
               </div>
+            ))
+          }
+        </AdminPagedList>
 
-              {r.status === "pending" && (
-                <Textarea
-                  label={t("reject_reason_label")}
-                  value={reasons[r.id] || ""}
-                  onChange={(e) => setReasons((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                  rows={2}
-                  data-testid="name-change-reject-reason"
-                  {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestUpdate.reason_for_business)}
-                />
-              )}
-
-              {r.status === "pending" && (
-                <div className="flex gap-3 flex-wrap">
-                  <Button
-                    type="button"
-                    onClick={() => review(r.id, "approved")}
-                    disabled={actionLoading === r.id}
-                    variant="primary" size="sm"
-                    data-testid="name-change-approve"
-                  >
-                    {t("approve")}
-                  </Button>
-                  <Pressable
-                    type="button"
-                    onClick={() => review(r.id, "rejected")}
-                    disabled={actionLoading === r.id}
-                    className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
-                    data-testid="name-change-reject"
-                  >
-                    {t("reject")}
-                  </Pressable>
-                </div>
-              )}
-            </div>
-          ))
-        }
-      </AdminPagedList>
-    </div>
+      </div>
+      {/* Outside the stack: `space-y` would push the overlay down 24px. */}
+      {rejecting && (
+        <Dialog onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
+          <h2 id="name-reject-title" className="text-lg font-semibold text-text mb-2">
+            {t("reject_title", { name: rejecting.requested_name })}
+          </h2>
+          <p className="text-sm text-fg-muted mb-3">{t("reject_body", { name: rejecting.current_name })}</p>
+          <Textarea
+            label={t("reject_reason_label")}
+            value={reason}
+            {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestUpdate.reason_for_business)}
+            onChange={(e) => setReason(e.target.value)}
+            data-testid="name-change-reject-reason"
+          />
+          <div className="flex gap-3 justify-end mt-4">
+            <Button type="button" variant="outlined" size="sm" className="min-h-touch md:min-h-8" onClick={closeReject}>
+              {tc("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={actionLoading === rejecting.id}
+              className="min-h-touch md:min-h-8"
+              onClick={() => review(rejecting.id, "rejected", reason.trim())}
+              data-testid="name-change-reject-confirm"
+            >
+              {t("reject_confirm")}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </>
   );
 }

@@ -280,7 +280,11 @@ const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method ===
 async function openSettings(page: Page): Promise<void> {
   await page.goto("/admin/settings");
   await expect(block(page).getByRole("heading", { name: "רשימת בדיקה לפני אישור", exact: true }), "control: the checklist block never rendered").toBeVisible({ timeout: 15_000 });
-  await expect(labelInputs(page).first(), "control: the items never loaded").toBeVisible();
+  // A saved item is a line of text until «עריכה» opens its fields.
+  const edit = block(page).getByRole("button", { name: /^עריכה: / });
+  await expect(edit.first(), "control: the items never loaded").toBeVisible();
+  while (await edit.count()) await edit.first().click();
+  await expect(labelInputs(page).first()).toBeVisible();
 }
 
 async function openEdit(page: Page): Promise<void> {

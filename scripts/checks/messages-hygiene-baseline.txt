@@ -15,6 +15,7 @@ duplicate	11	הכול
 duplicate	11	וואטסאפ
 duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
+duplicate	12	וואטסאפ
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
 duplicate	14	נשמר
@@ -35,11 +36,13 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
+duplicate	2	אימות טלפון
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין הזמנות בחודש הזה.
 duplicate	2	אין תוצאות עבור
 duplicate	2	איסוף
+duplicate	2	איסוף או משלוח
 duplicate	2	איסוף ומשלוח
 duplicate	2	אירוע חדש
 duplicate	2	אירועים וסדנאות
@@ -87,10 +90,12 @@ duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה מוכנה
 duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
+duplicate	2	ההזמנות שלי
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
+duplicate	2	הזמנה קבועה
 duplicate	2	הזמנת מקום (קישור)
 duplicate	2	החוויה לא נמצאה.
 duplicate	2	החוויות שלי
@@ -158,6 +163,7 @@ duplicate	2	חנות אונליין למחלבה ולמשק ביצים
 duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
+duplicate	2	חשבון שנמחק
 duplicate	2	טוענים…
 duplicate	2	טופז שנפ.
 duplicate	2	טיקטוק
@@ -183,7 +189,6 @@ duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו 
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
-duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
@@ -199,11 +204,11 @@ duplicate	2	לא, להשאיר
 duplicate	2	לאשר
 duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
-duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
+duplicate	2	לוח הבקרה
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
@@ -248,6 +253,7 @@ duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
 duplicate	2	מחיר ליחידה
+duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקו
 duplicate	2	מחקי
@@ -266,6 +272,7 @@ duplicate	2	מעלים…
 duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
 duplicate	2	מפתח גישה
+duplicate	2	מצב ההזמנה
 duplicate	2	מקום איסוף
 duplicate	2	משהו השתבש, נסו שוב
 duplicate	2	משלוח חינם מעל (₪)
@@ -300,6 +307,7 @@ duplicate	2	עד {date}
 duplicate	2	עדכון
 duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עדכנו סיסמה
+duplicate	2	עזרה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
 duplicate	2	עסק של מילואימניקים
@@ -316,6 +324,8 @@ duplicate	2	פעילות
 duplicate	2	פעילות אחרונה
 duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
+duplicate	2	פרטי קשר
+duplicate	2	פרטיות
 duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
@@ -352,7 +362,6 @@ duplicate	2	שינויים
 duplicate	2	שיסמכו עליכם
 duplicate	2	שיפנו אליכם
 duplicate	2	שישי
-duplicate	2	שיתוף
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
@@ -394,7 +403,6 @@ duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	ברוכים הבאים למהמקור
 duplicate	3	דירוג
-duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
 duplicate	3	הוסיפו מוצר
@@ -412,7 +420,6 @@ duplicate	3	העתקה
 duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
-duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
 duplicate	3	חובה
@@ -426,8 +433,10 @@ duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
+duplicate	3	כשרות
 duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
+duplicate	3	לבתי עסק
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה
@@ -454,13 +463,11 @@ duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
-duplicate	3	מתכונים
 duplicate	3	נדחו
 duplicate	3	ניקוי הכול
 duplicate	3	ניתוק
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
-duplicate	3	סינון
 duplicate	3	סל הפתעה
 duplicate	3	עזרה אם נתקעתם
 duplicate	3	ערים
@@ -473,6 +480,7 @@ duplicate	3	קרוב אליי
 duplicate	3	שאלו אותנו
 duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שומרת…
+duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
 duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
@@ -487,14 +495,15 @@ duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
-duplicate	4	ביקורות
 duplicate	4	בעונה
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
+duplicate	4	הגדרות
 duplicate	4	החנות שלכם
 duplicate	4	הסרת תמונה
+duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חזרו לדף הבית
@@ -515,21 +524,21 @@ duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים
 duplicate	4	מתי?
+duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
+duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
 duplicate	4	שתפו את מהמקור
-duplicate	4	תנאי שימוש
-duplicate	5	אודות
+duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
 duplicate	5	הזמנות
 duplicate	5	חזרה לכלים
-duplicate	5	חיפוש
 duplicate	5	כותרת
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
@@ -542,26 +551,28 @@ duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שאלות נפוצות
 duplicate	5	שליחה
+duplicate	5	שעות פתיחה
 duplicate	5	תזונה
 duplicate	5	תמונות
+duplicate	5	תנאי שימוש
+duplicate	6	אודות
 duplicate	6	אין נתונים עדיין
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
+duplicate	6	חיפוש
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	שומרים…
 duplicate	6	תאריך
-duplicate	7	אירועים
 duplicate	7	אישור
 duplicate	7	אשרי
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגור
 duplicate	7	סיסמה
-duplicate	7	סלי הפתעה
-duplicate	7	עריכה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
+duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה

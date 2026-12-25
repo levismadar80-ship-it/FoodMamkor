@@ -59,6 +59,7 @@ def build() -> dict[str, object]:
         cities_match,
         delivery_time,
         experiences,
+        group_buys_requests,
         market_stands,
         partner_stores,
         payment_link,

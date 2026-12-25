@@ -25498,6 +25498,71 @@
         "title": "ProducerNameChangeRequestOut",
         "type": "object"
       },
+      "ProducerNameChangeRequestOwnerOut": {
+        "description": "What the business owner reads: no admin note.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_name": {
+            "title": "Current Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "requested_name": {
+            "title": "Requested Name",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_id",
+          "current_name",
+          "requested_name",
+          "status",
+          "created_at"
+        ],
+        "title": "ProducerNameChangeRequestOwnerOut",
+        "type": "object"
+      },
       "ProducerNameChangeRequestUpdate": {
         "properties": {
           "admin_notes": {
@@ -54893,7 +54958,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProducerNameChangeRequestOut"
+                    "$ref": "#/components/schemas/ProducerNameChangeRequestOwnerOut"
                   },
                   "title": "Response List Own Name Change Requests Producers Me Name Change Requests Get",
                   "type": "array"
@@ -54931,7 +54996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProducerNameChangeRequestOut"
+                  "$ref": "#/components/schemas/ProducerNameChangeRequestOwnerOut"
                 }
               }
             },
