@@ -367,8 +367,8 @@ class TestTheWindow:
     def test_the_window_param_is_the_israel_clock(self, db, shop, gates_on):
         offer = _offer(db, shop)
         window = build_window_param(offer)
-        assert "–" in window
-        hh, mm = window.split("–")[0].split(":")
+        assert "-" in window
+        hh, mm = window.split("-")[0].split(":")
         assert 0 <= int(hh) <= 23 and 0 <= int(mm) <= 59
         assert "\n" not in window
 

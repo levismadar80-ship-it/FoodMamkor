@@ -278,8 +278,14 @@ class Wire:
         self.headers = []
 
         def fake_mail(  # noqa: PLR0913 — the signature of send_email_result
-            to, subject, body, html=None, reply_to=None, test_cause=False,
-            kind=None, headers=None,
+            to,
+            subject,
+            body,
+            html=None,
+            reply_to=None,
+            test_cause=False,
+            kind=None,
+            headers=None,
         ):
             self.mail.append((to, subject, body, test_cause))
             self.headers.append(headers)
@@ -406,7 +412,9 @@ def test_an_observant_business_sends_nothing_during_shabbat(db, monkeypatch):
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
     assert (held.outcome, held.attempts) == ("pending", 0)
-    assert held.send_after == datetime(2026, 11, 21, 19, tzinfo=UTC)  # Saturday 21:00 Israel
+    assert held.send_after == datetime(
+        2026, 11, 21, 19, tzinfo=UTC
+    )  # Saturday 21:00 Israel
     assert wire.wa == []
 
 
@@ -431,7 +439,7 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
     assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
     assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
-    assert "לאישור ההזמנה: " in body
+    assert "לאישור או לדחייה: " in body
     assert "/he/producer/dashboard/orders" in body
 
 
@@ -606,7 +614,9 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert outcome_of(db, wa) == ("skipped", "auto_confirmed", 0)
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
-    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · ")
+    assert subject.startswith(
+        f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · "
+    )
     assert "לאישור" not in body and "לפרטי ההזמנה: " in body
     assert body.startswith(outbox.NEW_ORDER_AUTO_OPENING)
 
@@ -631,7 +641,7 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     _, subject, body, _ = wire.mail[0]
     assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
-    assert " בוטלה. פרטים: " in body
+    assert " בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: " in body
 
 
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():
