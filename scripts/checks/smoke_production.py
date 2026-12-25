@@ -15,6 +15,7 @@ History:  MEH-2088 (creation, post-Release-#2 smoke for MEH-1909 / MEH-2083);
           MEH-3555 (--quick, run by the uptime probe every 30 minutes);
           MEH-3151 (WhatsApp link-preview check, scripts/checks/link_preview.py;
           the Sentry line names the thread + connector, not Sapir);
+          MEH-953 (the maps' own background);
           MEH-2109 (the MCP ordering journey, scripts/checks/mcp_journey.py)
 
 Usage
@@ -26,8 +27,8 @@ Usage
 
 ``--quick`` (MEH-3555) is the version the uptime probe runs every 30 minutes:
 the same control and the same journey (readiness, the catalog, home /
-producers / map / one real business page, a Cloudinary image, the WhatsApp
-link preview), without the two parts that fetch a URL per row — the full
+producers / map / one real business page, a Cloudinary image, a piece of the
+map background, the WhatsApp link preview), without the two parts that fetch a URL per row — the full
 sitemap crawl and the fixture slugs. Those stay in the post-deploy run.
 
 Exit codes
@@ -63,6 +64,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -77,6 +79,17 @@ SEED_FILE = REPO_ROOT / "backend" / "seed_data.py"
 
 DEFAULT_BASE_URL = "https://mehamakor.co.il"
 TIMEOUT_S = 25
+
+# Our own map background (MEH-953; frontend/lib/basemap.js builds the same
+# address). Cloudflare's edge keeps a tile for a year, so asking for one fixed
+# tile would stay green after the files behind it are gone. The run therefore
+# asks for another tile every 30 minutes: 24x48 tiles between Jerusalem and
+# the Sharon, 24 days without a repeat. Each holds at least 3 KB; a tile the
+# Worker has no drawing for is a blank of about 100 bytes, answered 200.
+MAP_TILES = "https://img.mehamakor.co.il/tiles/v1/he/14"
+MAP_TILE_X, MAP_TILE_COLUMNS = 9778, 24
+MAP_TILE_Y, MAP_TILE_ROWS = 6632, 48
+MAP_TILE_MIN_BYTES = 1000
 
 # A path that must never exist. Used by the control, and by nothing else.
 CONTROL_404_PATH = "/__smoke-control-must-404__"
@@ -364,6 +377,31 @@ def check_cloudinary_image(base: str, board: Board, producers: list[dict]) -> No
     )
 
 
+def map_tile_url(now: float) -> str:
+    """The map tile this half hour asks for (see MAP_TILES)."""
+    row, column = divmod(
+        int(now // 1800) % (MAP_TILE_COLUMNS * MAP_TILE_ROWS), MAP_TILE_COLUMNS
+    )
+    return f"{MAP_TILES}/{MAP_TILE_X + column}/{MAP_TILE_Y + row}.webp"
+
+
+def check_map_background(board: Board) -> None:
+    """Fetch one piece of our own map background.
+
+    When it stops loading nobody sees an error: the maps fall back to
+    OpenStreetMap. This line is what says so.
+    """
+    url = map_tile_url(time.time())
+    status, body, headers = fetch(url)
+    kind = headers.get("content-type", "?")
+    ok = status == 200 and kind.startswith("image/") and len(body) >= MAP_TILE_MIN_BYTES
+    board.add(
+        PASS if ok else FAIL,
+        "our own map background loads (else the maps show OpenStreetMap)",
+        f"HTTP {status} · content-type {kind} · {len(body):,} bytes · {url}",
+    )
+
+
 def _first_image_url(p: dict) -> str | None:
     for url in p.get("images") or []:
         if url:
@@ -502,6 +540,7 @@ def main(argv: list[str] | None = None) -> int:
             [s.strip() for s in args.slugs.split(",")] if args.slugs else seed_slugs(),
         )
     check_cloudinary_image(base, board, detail_producers(base, listing))
+    check_map_background(board)
     # MEH-3151: replaces «send yourself the link on WhatsApp and look».
     check_link_preview(base, board, fetch, "/", "home")
     if listing and listing[0].get("slug"):
