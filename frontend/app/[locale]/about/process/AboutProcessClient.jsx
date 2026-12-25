@@ -188,9 +188,9 @@ export default function AboutProcessClient() {
                 <div>
                   <div className="flex items-center gap-2.5 mb-2">
                     <Icon size={20} className="text-primary shrink-0" aria-hidden />
-                    <h3 className="font-headline-md font-bold text-xl leading-tight text-text">
+                    <SectionHeading size="content" className="leading-tight">
                       {t(`steps.s${i + 1}_title`)}
-                    </h3>
+                    </SectionHeading>
                   </div>
                   <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-[50ch]">
                     {t(`steps.s${i + 1}_body`)}
