@@ -136,7 +136,7 @@ check() {
     echo "announced-guard: no PR body to read — nothing to check."
     return 2
   fi
-  if printf '%s\n' "$body" | has_line; then
+  if has_line <<<"$body"; then
     echo "announced-guard: OK — the PR body has an Announced: line."
     return 0
   fi

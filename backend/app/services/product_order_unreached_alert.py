@@ -84,8 +84,8 @@ _REASONS = {
     "error": "השליחה נכשלה",
 }
 # Not a failure, and not proof that the business heard either: no WhatsApp went
-# out for an order that did not wait for approval (until Meta approves
-# product_order_auto_v1, or when the business approved it by hand first).
+# out for an order that did not wait for approval, because the business approved
+# it by hand first (or AUTO_APPROVED_LIVE is off).
 _NOT_SENT_BY_DESIGN = "auto_confirmed"
 
 SUBJECT = "מהמקור: {business} לא קיבלו הודעה על הזמנה חדשה"

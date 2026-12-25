@@ -13,7 +13,6 @@ so that is the layer these tests exercise: a raising Resend must not escape
 send_submission_confirmation.
 """
 
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 

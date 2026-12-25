@@ -31,6 +31,8 @@ const NOT_A_NAME_ON_THE_SITE = new Set([
   "אשמח להזמין לאיסוף ב״שוק הנמל״ ביום שלישי 8.12",
   "לחם מחמצת חיפה",
   "איפה קונים [מה שאתם מוכרים] ב[עיר]?",
+  // A line the business writes about its own payment terms.
+  "לעוגות מעוצבות: מקדמה של 30% בהזמנה",
 ]);
 // Whole sentences in quotes are examples of a business's own text.
 const EXAMPLE_KEYS = /^guides\.business_story\.body\.s4\./;
