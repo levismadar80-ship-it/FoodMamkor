@@ -662,7 +662,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
         </IconButton>
         <IconButton
           onClick={onDelete}
-          disabled={deleting}
+          busy={deleting}
           label={t("delete_aria")}
           className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
         >

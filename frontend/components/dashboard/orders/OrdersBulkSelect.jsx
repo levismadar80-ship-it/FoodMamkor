@@ -117,7 +117,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
           {allOn ? tOrganize("clear_selection") : tPay("select_all")}
         </Button>
       </div>
-      <Button size="sm" disabled={none || Boolean(state.busy)} onClick={run} data-testid={`orders-bulk-${move.action}`}>
+      <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
         {t(move.label)}
       </Button>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}

@@ -86,7 +86,8 @@
     "verify": {
       "banner": "Verify your email address. It keeps your account secure",
       "dismiss": "Dismiss verification notice",
-      "resend": "Resend",
+      "resend": "Resend the verification email",
+      "sending": "Sending again…",
       "sent": "✓ Sent!",
       "rate_limited": "Rate limited. Try again in an hour",
       "publish_gate": "Please verify your email address first to publish."
@@ -13080,7 +13081,9 @@
     "no_show": "The business marked the order as not handed over",
     "no_show_body": "If that is a mistake, you can contact the business.",
     "business_note": "What the business wrote: {note}",
-    "cancel_confirm": "Cancel the order? The business will be notified.",
+    "cancel_confirm": "Cancel the order?",
+    "cancel_body": "The business will be told that you cancelled.",
+    "cancel_go": "Cancel order",
     "change": "Change the order",
     "change_confirm": "Change the order?",
     "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items to fix and send again. You'll pick the day, time and notes again. The business will be told it was cancelled.",

@@ -131,7 +131,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
       <p>{t("confirm", { name, day: dayName })}{owner && ` ${t("confirm_menu")}`}</p>
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
       <ActionRow>
-        <Button type="button" variant="danger" size="sm" onClick={run} disabled={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
+        <Button type="button" variant="danger" size="sm" onClick={run} busy={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
         <Button type="button" variant="outlined" size="sm" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="sold-out-no">{tOrders("staff_leave_cancel")}</Button>
       </ActionRow>
     </div>

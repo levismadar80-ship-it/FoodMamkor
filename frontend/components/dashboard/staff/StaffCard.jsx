@@ -43,14 +43,14 @@ function StaffRow({ row, onRemove, onResend, busy }) {
       </div>
       <div className="flex gap-2">
         {row.expired && (
-          <Button variant="outlined" size="sm" disabled={busy} onClick={() => onResend(row.email)} data-testid="staff-resend">
+          <Button variant="outlined" size="sm" busy={busy} onClick={() => onResend(row.email)} data-testid="staff-resend">
             {t("resend")}
           </Button>
         )}
         <Button
           variant="outlined"
           size="sm"
-          disabled={busy}
+          busy={busy}
           onClick={onRemove}
           aria-label={t("remove_aria", { email: row.email })}
           data-testid="staff-remove"
@@ -115,7 +115,7 @@ function InviteForm({ onSend, busy, full }) {
         />
         </AutofillScope>
       </div>
-      <Button type="submit" loading={busy} disabled={busy} data-testid="staff-invite-submit">
+      <Button type="submit" busy={busy} data-testid="staff-invite-submit">
         {t("invite")}
       </Button>
     </form>

@@ -144,11 +144,11 @@ export function VideoCard() {
         />
         {/* MEH-4606: one width for every action; the remove confirm is its own row under the line that asks. */}
         <ActionRow>
-          <Button type="submit" size="sm" loading={busy} data-testid="video-submit">
+          <Button type="submit" size="sm" busy={busy} data-testid="video-submit">
             {t("submit")}
           </Button>
           {(live || pending) && !confirmRemove && (
-            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="video-remove">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} busy={busy} data-testid="video-remove">
               {t("remove")}
             </Button>
           )}
@@ -157,7 +157,7 @@ export function VideoCard() {
           <div className="space-y-2">
             <p className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</p>
             <ActionRow>
-              <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
+              <Button variant="danger" size="sm" onClick={remove} busy={busy} data-testid="video-remove-confirm">
                 {t("remove_yes")}
               </Button>
               <Button variant="outlined" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>

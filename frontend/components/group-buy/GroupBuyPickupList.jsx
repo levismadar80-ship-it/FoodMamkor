@@ -140,11 +140,11 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}
                     {data.can_mark && !p.handed_at && !p.no_show_at && (
                       <>
-                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
+                        <Button size="sm" variant="primary" busy={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
                           {tStatus("handed")}
                         </Button>
                         {allowNoShow && (
-                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_group"), confirm: tAsk("no_show.confirm"), run: () => markAs(p.id, "no-show") })} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
+                          <Button size="sm" variant="outlined" busy={busy === p.id} onClick={() => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_group"), confirm: tAsk("no_show.confirm"), run: () => markAs(p.id, "no-show") })} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
                             {tStatus("no_show")}
                           </Button>
                         )}

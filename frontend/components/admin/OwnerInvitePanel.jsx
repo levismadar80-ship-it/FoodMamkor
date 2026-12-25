@@ -443,7 +443,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               pending → it mints a fresh link for the same invite (resend), so
               a lost link is one click, as before. */}
           {pending ? (
-            <Button type="button" data-testid="owner-invite-resend" onClick={resend} disabled={busy} variant="primary" size="sm">
+            <Button type="button" data-testid="owner-invite-resend" onClick={resend} busy={busy} variant="primary" size="sm">
               {account("label")}
             </Button>
           ) : (
@@ -460,7 +460,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
                 });
                 setOpen(true);
               }}
-              disabled={busy}
+              busy={busy}
               variant="primary"
               size="sm"
             >
@@ -468,7 +468,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             </Button>
           )}
           {pending && (
-            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), cancels: true, run: cancel })} disabled={busy} variant="secondary" size="sm">
+            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), run: cancel })} busy={busy} variant="secondary" size="sm">
               {t("cancel_invite")}
             </Button>
           )}

@@ -79,7 +79,7 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-fg-muted">{t("label")}:</span>
           <span className="font-medium" data-testid="admin-product-source-name">{source.name}</span>
-          <Button variant="secondary" size="sm" disabled={saving} onClick={() => save(null)}>
+          <Button variant="secondary" size="sm" busy={saving} onClick={() => save(null)}>
             {t("clear")}
           </Button>
         </p>
@@ -89,7 +89,7 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
             <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="admin-product-source-suggested">
               <span className="text-fg-muted">{t("suggested")}</span>
               {suggested.map((s) => (
-                <Button key={s.source_id} variant="secondary" size="sm" disabled={saving} onClick={() => save(s.source_id)}>
+                <Button key={s.source_id} variant="secondary" size="sm" busy={saving} onClick={() => save(s.source_id)}>
                   {s.source_name}
                 </Button>
               ))}
@@ -141,7 +141,7 @@ function SourceSearch({ inputId, query, onQuery, hits, saving, onPick }) {
         <ul className="flex flex-wrap gap-2" data-testid="admin-product-source-hits">
           {hits.map((h) => (
             <li key={h.id}>
-              <Button variant="secondary" size="sm" disabled={saving} onClick={() => onPick(h.id)}>
+              <Button variant="secondary" size="sm" busy={saving} onClick={() => onPick(h.id)}>
                 {h.city ? `${h.name} · ${h.city}` : h.name}
               </Button>
             </li>

@@ -1113,7 +1113,7 @@ export default function ProductsSection({
               <Button
                 type="button"
                 data-testid="duplicate-confirm"
-                disabled={saving}
+                busy={saving}
                 onClick={() => {
                   setConfirmDuplicate(false);
                   submitAdd();

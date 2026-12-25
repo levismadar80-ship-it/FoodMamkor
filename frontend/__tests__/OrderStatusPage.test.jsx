@@ -284,7 +284,7 @@ describe("acting on the order", () => {
     const onChange = vi.fn();
     show(order(), onChange);
     fireEvent.click(screen.getByTestId("order-cancel"));
-    expect(screen.getByText("לבטל את ההזמנה? בית העסק יקבל על כך הודעה.")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "לבטל את ההזמנה?" })).toHaveTextContent("בית העסק יקבל הודעה על הביטול.");
     expect(api.post).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(screen.getByTestId("order-cancel-confirm")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/cancel", { token: TOKEN }, { _noAuth: true });

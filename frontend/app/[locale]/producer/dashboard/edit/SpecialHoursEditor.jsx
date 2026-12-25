@@ -230,7 +230,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               key={chip.key}
               type="button"
               onClick={() => applyChip(chip)}
-              disabled={chip.added || saving}
+              busy={saving} disabled={chip.added}
               aria-pressed={chip.added}
               data-testid={`special-hours-chip-${chip.key}`}
               className="inline-flex min-h-touch items-center rounded-full border border-border px-3 py-1 text-xs text-text transition hover:border-primary md:min-h-8 disabled:cursor-default disabled:border-primary/40 disabled:bg-primary/10 disabled:text-primary-dark"
@@ -377,7 +377,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           <Button
             type="button"
             onClick={revertChanges}
-            disabled={saving}
+            busy={saving}
             data-testid="special-hours-revert"
             variant="outlined" size="sm"
           >

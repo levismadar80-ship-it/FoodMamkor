@@ -85,7 +85,7 @@ function OutcomeForm({ row, onDone }) {
           type="button"
           variant="outlined"
           size="sm"
-          disabled={busy}
+          busy={busy}
           onClick={() => send({ status: "skipped" })}
         >
           {t("social_posts.actions.skipped")}

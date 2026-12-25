@@ -169,7 +169,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                       type="button"
                       data-testid="draft-product-confirm-delete"
                       onClick={() => remove(p.id)}
-                      disabled={deletingId === p.id}
+                      busy={deletingId === p.id}
                       variant="danger" size="sm"
                     >
                       {tConfirm("confirm")}

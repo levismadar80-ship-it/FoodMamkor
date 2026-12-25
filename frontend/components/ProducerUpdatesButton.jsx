@@ -249,7 +249,8 @@ export default function ProducerUpdatesButton({
       <Pressable
         type="button"
         onClick={toggle}
-        disabled={busy || (Boolean(user) && (prefs === null || loadFailed))}
+        busy={busy}
+        disabled={Boolean(user) && (prefs === null || loadFailed)}
         aria-pressed={on}
         // The circle carries no visible text, so the label moves to aria-label.
         aria-label={businessAction || variant === "gallery" ? t("updates_button.label") : undefined}

@@ -176,7 +176,7 @@ function CategoriesEditor() {
           </div>
           <Button
             type="submit"
-            disabled={isBusy("category-create")}
+            busy={isBusy("category-create")}
             variant="primary" size="sm"
             className="self-start"
           >
@@ -330,7 +330,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         <>
           <Button variant="outlined" size="sm"
             onClick={() => onSave(cat.id, name)}
-            disabled={!dirty || saving}
+            busy={saving} disabled={!dirty}
             data-testid={`category-save-${cat.id}`}
           >
             {t("content.categories.save")}

@@ -884,7 +884,7 @@ export default function ReviewsSection({
             // MEH-2592: a full-width button, like Airbnb's «הצגת כל הביקורות».
             // MEH-3052: the shared ShowMore (block) — one look site-wide.
             <div className="mt-4">
-              <ShowMore onClick={handleShowAll} disabled={loading} label={t("show_all", { count: total })} />
+              <ShowMore onClick={handleShowAll} busy={loading} label={t("show_all", { count: total })} />
             </div>
           )}
         </>

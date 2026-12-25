@@ -225,8 +225,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         type="button"
         data-testid="draft-copy-claim-message"
         onClick={onClick}
-        disabled={busy || locked}
-        aria-busy={busy}
+        busy={busy} disabled={locked}
         className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}

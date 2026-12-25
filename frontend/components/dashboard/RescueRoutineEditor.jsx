@@ -207,20 +207,20 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
           <MoreFields draft={draft} set={set} />
         </RescueDisclosure>
       </div>
-      <Button disabled={busy || ticked.length === 0 || problem !== null} onClick={save} data-testid="rescue-schedule-save" className="w-full">{t("save")}</Button>
+      <Button busy={busy} disabled={ticked.length === 0 || problem !== null} onClick={save} data-testid="rescue-schedule-save" className="w-full">{t("save")}</Button>
       {problem && problem.key !== "none_picked" && <ProblemLine problem={problem} />}
       {note && <EditorNote note={note} busy={busy} />}
       {held.length > 0 && !asking && (
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Button variant="text" disabled={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
-          <Button variant="text" disabled={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
+          <Button variant="text" busy={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
+          <Button variant="text" busy={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
         </div>
       )}
       {held.length > 0 && asking && (
         <div tabIndex={-1} className="space-y-2 focus:outline-none" data-testid="rescue-schedule-remove-ask">
           <p className="text-sm text-text">{single ? t("remove_ask") : t("remove_ask_many", { places: held.map(placeOf).join(", ") })}</p>
           <ActionRow>
-            <Button variant="danger" disabled={busy} onClick={() => remove(held)} data-testid="rescue-schedule-remove-yes">{t("day_hours_remove")}</Button>
+            <Button variant="danger" busy={busy} onClick={() => remove(held)} data-testid="rescue-schedule-remove-yes">{t("day_hours_remove")}</Button>
             <Button variant="outlined" disabled={busy} onClick={() => ask(false)} data-testid="rescue-schedule-remove-no">{t("remove_no")}</Button>
           </ActionRow>
         </div>
@@ -258,7 +258,7 @@ function EditorNote({ note, busy }) {
     <InlineMessage as="div" variant="box" className="rounded-md px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
       {note.saved && <p className="text-text">{note.saved}</p>}
       <p>{note.text}</p>
-      {note.retry && <Button variant="outlined" size="sm" disabled={busy} onClick={note.retry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
+      {note.retry && <Button variant="outlined" size="sm" busy={busy} onClick={note.retry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
     </InlineMessage>
   );
 }

@@ -178,7 +178,7 @@ export default function EmailChangeForm() {
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       <ActionRow>
-        <Button type="submit" form={FORM_ID} size="sm" disabled={saving}>
+        <Button type="submit" form={FORM_ID} size="sm" busy={saving}>
           {t("save")}
         </Button>
         <Button variant="outlined" size="sm" disabled={saving} onClick={cancel}>

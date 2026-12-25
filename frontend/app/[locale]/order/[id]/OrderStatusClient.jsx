@@ -40,6 +40,7 @@ import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -254,8 +255,8 @@ function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="space-y-4">
-        <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
-        <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
+        <Heading level={2} size={4} id={id}>{t("change_confirm")}</Heading>
+        <p className="text-sm text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
@@ -273,10 +274,11 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="space-y-4">
-        <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
+        <Heading level={2} size={4} id={id}>{t("cancel_confirm")}</Heading>
+        <p className="text-sm text-fg-muted">{t("cancel_body")}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
+          <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel_go")}</Button>
           <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
         </ActionRow>
       </div>

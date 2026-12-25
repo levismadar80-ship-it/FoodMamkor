@@ -142,7 +142,7 @@ function HandoverList({ list, busy, onRefresh }) {
           </ul>
         </>
       )}
-      <Button variant="outlined" size="sm" onClick={onRefresh} disabled={busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-refresh">
+      <Button variant="outlined" size="sm" onClick={onRefresh} busy={busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-refresh">
         {t("refresh")}
       </Button>
       <p className="text-xs text-fg-muted">{t("live_note", { day: dayLabel(list.expires_at, locale), time: hhmm(list.expires_at) })}</p>
@@ -201,7 +201,7 @@ export default function HandoverListClient() {
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
-          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} disabled={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
+          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} busy={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
         </div>
       )}
       {/* Always mounted, so a list that dies on refresh is read out. StatusPage

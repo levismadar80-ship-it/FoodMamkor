@@ -115,7 +115,7 @@ export default function ManageEventsPage() {
   // Switching off cancels every sign-up and mails them; switching on harms no one.
   const askToToggle = (ev) => {
     if (!ev.is_active) { toggleActive(ev); return; }
-    ask({ title: tAsk("event.cancel_title", { title: ev.title }), body: tAsk("event.cancel_body"), confirm: tAsk("event.cancel_confirm"), cancels: true, run: () => toggleActive(ev) });
+    ask({ title: tAsk("event.cancel_title", { title: ev.title }), body: tAsk("event.cancel_body"), confirm: tAsk("event.cancel_confirm"), run: () => toggleActive(ev) });
   };
 
   // People may have signed up: deleting mails them, so it asks. Otherwise

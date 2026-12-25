@@ -118,10 +118,10 @@ function StampItem({ row, onDone, t }) {
         </p>
         <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
         <ActionRow>
-          <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
+          <Button size="sm" onClick={() => decide("approve")} busy={busy} disabled={!name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
-          <Button size="sm" variant="outlined" onClick={() => decide("reject")} disabled={busy} data-testid="admin-product-stamp-reject">
+          <Button size="sm" variant="outlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
         </ActionRow>

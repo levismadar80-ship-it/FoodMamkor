@@ -306,7 +306,7 @@ export default function AdminUsersPage() {
                         {canToggleBlock(u) && <Pressable
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
-                          disabled={isBusy(`block:${u.id}`)}
+                          busy={isBusy(`block:${u.id}`)}
                           className={`inline-flex min-h-touch items-center text-xs px-2 py-1 rounded-lg md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed ${
                             u.is_blocked
                               ? "bg-danger-100 text-danger-700"

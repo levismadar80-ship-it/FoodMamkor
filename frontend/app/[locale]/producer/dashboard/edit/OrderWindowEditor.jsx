@@ -279,7 +279,7 @@ export default function OrderWindowEditor({
             <Button
               type="button"
               onClick={revertChanges}
-              disabled={saving}
+              busy={saving}
               data-testid="order-window-revert"
               variant="outlined" size="sm"
             >
@@ -291,7 +291,7 @@ export default function OrderWindowEditor({
           <Pressable
             type="button"
             onClick={clearAll}
-            disabled={saving}
+            busy={saving}
             data-testid="order-window-clear"
             className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >

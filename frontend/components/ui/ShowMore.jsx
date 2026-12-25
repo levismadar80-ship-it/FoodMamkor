@@ -2,6 +2,7 @@
 "use client";
 
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
+import Pressable from "./Pressable";
 
 /**
  * Module:   ShowMore
@@ -49,18 +50,19 @@ const SIZE_CLASSES = {
  *   size?: "block" | "inline" | "compact",
  *   expanded?: boolean,
  *   disabled?: boolean,
+ *   busy?: boolean,
  *   className?: string,
  *   "data-testid"?: string,
  *   "aria-controls"?: string,
  * }} props
  */
 export default function ShowMore(props) {
-  const { onClick, label, size = "block", expanded, disabled, className = "" } = props;
+  const { onClick, label, size = "block", expanded, disabled, busy, className = "" } = props;
   const Caret = expanded ? CaretUp : CaretDown;
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onClick}
+      busy={busy}
       disabled={disabled}
       aria-expanded={expanded}
       aria-controls={props["aria-controls"]}
@@ -73,6 +75,6 @@ export default function ShowMore(props) {
     >
       {label}
       <Caret size={16} weight="bold" aria-hidden="true" className="shrink-0" />
-    </button>
+    </Pressable>
   );
 }

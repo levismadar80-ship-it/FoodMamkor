@@ -90,7 +90,7 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
       />
       {error && <InlineMessage data-testid="draft-product-rename-error">{error}</InlineMessage>}
       <ActionRow>
-        <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="draft-product-rename-save">
+        <Button type="submit" variant="primary" size="sm" busy={saving} data-testid="draft-product-rename-save">
           {tCommon("save")}
         </Button>
         <Button type="button" variant="outlined" size="sm" disabled={saving} onClick={() => setOpen(false)}>

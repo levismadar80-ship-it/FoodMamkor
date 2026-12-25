@@ -165,7 +165,7 @@ export default function AdminCategoryRequestsPage() {
                             <ActionRow>
                               <Button
                                 onClick={() => updateStatus(req.id, "approved")}
-                                disabled={actionLoading === req.id}
+                                busy={actionLoading === req.id}
                                 variant="primary"
                                 size="sm"
                               >
@@ -173,7 +173,7 @@ export default function AdminCategoryRequestsPage() {
                               </Button>
                               <Button
                                 onClick={() => updateStatus(req.id, "rejected")}
-                                disabled={actionLoading === req.id}
+                                busy={actionLoading === req.id}
                                 variant="outlined"
                                 size="sm"
                               >
@@ -181,7 +181,7 @@ export default function AdminCategoryRequestsPage() {
                               </Button>
                               <Button
                                 onClick={() => updateStatus(req.id, "merged")}
-                                disabled={actionLoading === req.id}
+                                busy={actionLoading === req.id}
                                 variant="outlined"
                                 size="sm"
                               >
@@ -192,7 +192,7 @@ export default function AdminCategoryRequestsPage() {
                           {req.status !== "pending" && (
                             <Button
                               onClick={() => updateStatus(req.id, "pending")}
-                              disabled={actionLoading === req.id}
+                              busy={actionLoading === req.id}
                               variant="outlined"
                               size="sm"
                             >

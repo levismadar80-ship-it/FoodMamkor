@@ -156,7 +156,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
               />
               <Pressable
                 type="submit"
-                disabled={searching || saving || !manual.trim()}
+                busy={searching || saving} disabled={!manual.trim()}
                 className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t("manual_submit")}
@@ -171,7 +171,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                   <Pressable
                     type="button"
                     onClick={() => pick(c.place_id)}
-                    disabled={saving}
+                    busy={saving}
                     className="w-full rounded-lg border border-border p-2.5 text-start hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="block font-medium text-text">{c.display_name}</span>

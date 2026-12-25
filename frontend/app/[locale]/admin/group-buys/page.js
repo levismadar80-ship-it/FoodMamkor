@@ -82,7 +82,7 @@ export default function AdminGroupBuysPage() {
   // Cancelling mails everyone who joined, and a cancelled group cannot reopen.
   const askToMove = (gb, status) => {
     if (status !== "cancelled") { updateStatus(gb, status); return; }
-    ask({ title: tAsk("group_buy.title", { title: gb.title }), body: tAsk("group_buy.body"), confirm: tActions("cancel"), cancels: true, run: () => updateStatus(gb, status) });
+    ask({ title: tAsk("group_buy.title", { title: gb.title }), body: tAsk("group_buy.body"), confirm: tActions("cancel"), run: () => updateStatus(gb, status) });
   };
 
   const statusLabel = (s) => {
@@ -183,7 +183,7 @@ export default function AdminGroupBuysPage() {
                           key={opt}
                           data-testid={`gb-move-${opt}`}
                           onClick={() => askToMove(gb, opt)}
-                          disabled={updating === gb.id}
+                          busy={updating === gb.id}
                           // Design sweep 21/12: drawn as a button, not a status chip,
                           // so it reads as an action next to the status badge.
                           className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}

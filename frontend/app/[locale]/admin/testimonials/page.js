@@ -49,15 +49,15 @@ function ShotTile({ shot, busy, live, onDecide }) {
         <img src={optimizeCloudinary(shot.url, { width: 320 })} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
       </Link>
       {live ? (
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">
           {t("take_down")}
         </Button>
       ) : (
         <ActionRow>
-          <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
+          <Button type="button" variant="primary" size="sm" busy={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
             {tName("approve")}
           </Button>
-          <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
+          <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
             {tName("reject")}
           </Button>
         </ActionRow>

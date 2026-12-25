@@ -75,7 +75,7 @@ export default function RestockControl({ producerId, productId, productName, wid
       {waits ? (
         <span className={wide ? "flex items-center gap-2" : "flex flex-col items-center"}>
           <span className="text-xs text-primary" data-testid="restock-waiting">{t("waiting")}</span>
-          <Button variant="text" size="sm" disabled={busy} onClick={() => run(cancel)} data-testid="restock-cancel">
+          <Button variant="text" size="sm" busy={busy} onClick={() => run(cancel)} data-testid="restock-cancel">
             {t("cancel")}
             <span className="sr-only"> {productName}</span>
           </Button>
@@ -85,7 +85,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           variant={wide ? "primary" : "outlined"}
           size={wide ? "md" : "sm"}
           className={wide ? "w-full" : undefined}
-          disabled={busy}
+          busy={busy}
           onClick={onAsk}
           data-testid="restock-ask"
         >

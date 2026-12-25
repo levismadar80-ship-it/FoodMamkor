@@ -247,7 +247,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
             {status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.approve")}
               </Button>
@@ -255,7 +255,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
             {status !== "needs_revision" && (
               <Button variant="outlined" size="sm"
                 onClick={() => onChanges(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.changes")}
               </Button>
@@ -263,7 +263,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
             {status !== "rejected" && (
               <Button variant="outlined" size="sm"
                 onClick={() => onReject(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.reject")}
               </Button>

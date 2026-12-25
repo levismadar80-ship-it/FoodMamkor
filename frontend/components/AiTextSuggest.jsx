@@ -137,7 +137,7 @@ export default function AiTextSuggest({
         size="sm"
         variant="secondary"
         onClick={ask}
-        disabled={phase === "loading"}
+        busy={phase === "loading"}
         aria-describedby={hintId}
       >
         {t("cta")}

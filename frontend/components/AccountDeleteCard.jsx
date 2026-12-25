@@ -53,7 +53,7 @@ function GoogleReauth({ onToken, onError }) {
     onIdToken: onToken,
     onError: (err) => onError(formErrorMessage(err, tError, t("google_error"))),
   });
-  return <GoogleButton onClick={start} busy={busy} label={t("google_continue")} testId="delete-reauth-google" />;
+  return <GoogleButton onClick={start} loading={busy} label={t("google_continue")} testId="delete-reauth-google" />;
 }
 
 /** @param {{ onToken: (token: string) => void, label: string }} props */

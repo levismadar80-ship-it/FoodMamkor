@@ -505,7 +505,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
             // stale: the server refused (409) because the group changed while
             // the dialog was open. Confirming again would only repeat the 409;
             // «חזרה» returns her to the card, which now shows the real state.
-            disabled={busy || stale}
+            busy={busy} disabled={stale}
             onClick={onConfirm}
           >
             {/* The close and deliver confirms reuse their button's own label —

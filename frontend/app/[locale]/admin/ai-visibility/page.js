@@ -190,7 +190,7 @@ export default function AdminAiVisibilityPage() {
           type="button"
           variant="primary"
           size="sm"
-          disabled={busy || !slugs.trim()}
+          busy={busy} disabled={!slugs.trim()}
           onClick={start}
         >
           {t("start")}

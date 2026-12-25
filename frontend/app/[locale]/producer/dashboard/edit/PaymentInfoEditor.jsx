@@ -269,7 +269,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           <Button
             type="button"
             onClick={revert}
-            disabled={saving}
+            busy={saving}
             data-testid="payment-info-revert"
             variant="outlined" size="sm"
           >

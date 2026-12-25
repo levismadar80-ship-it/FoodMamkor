@@ -13,10 +13,9 @@
  *           lib/use-undo-delete.js instead of a question.
  * Related:  components/ui/Dialog.jsx, __tests__/AskFirst.test.jsx.
  *
- * Order: the action, then «ביטול». Focus starts on «ביטול», so Enter never
- * confirms by accident. When the action itself is a cancel, pass
- * `cancels: true`: the way out reads «חזרה», so two buttons never both say
- * «ביטול». After the action, when the pressed button is gone (its row was
+ * Order: the action, then «חזרה». Focus starts on «חזרה», so Enter never
+ * confirms by accident. The way out is never «ביטול»: under «הנרשמים יקבלו
+ * מייל על הביטול» that word read as the harm itself. After the action, when the pressed button is gone (its row was
  * deleted), focus goes to the section it was in and not to the page's top.
  *
  * @example
@@ -37,12 +36,11 @@ import { showErrorToast } from "@/lib/errors";
 
 /**
  * @typedef {{ title: string, body?: string, confirm: string, danger?: boolean,
- *   cancels?: boolean, run: () => unknown }} Question
+ *   run: () => unknown }} Question
  */
 
 /** @param {{ asked: Question, place: Element | null, onClose: () => void }} props */
 function AskFirstDialog({ asked, place, onClose }) {
-  const t = useTranslations("settings.security.common");
   const tBack = useTranslations("dashboard.producer.orders.actions");
   const tError = useTranslations("error");
   const titleId = useId();
@@ -80,7 +78,7 @@ function AskFirstDialog({ asked, place, onClose }) {
           {asked.confirm}
         </Button>
         <Button variant="outlined" disabled={busy} onClick={onClose} data-autofocus data-testid="ask-first-cancel">
-          {asked.cancels ? tBack("back") : t("cancel")}
+          {tBack("back")}
         </Button>
       </ActionRow>
     </Dialog>,

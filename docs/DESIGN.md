@@ -955,6 +955,14 @@ width; a long job that has something to tell («קוראים את התפריט�
 `loadingText`, seen beside the seeds. After a save, `saved` + `savedText`
 shows a check and «נשמר» in a width held from the start. A working or
 just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
+When one state holds several buttons (a row, a list), each takes `busy={busy}`,
+not `disabled={busy}`: they all stop taking presses and only the pressed one
+shows the seeds. A press that opens a question shows none: the question's own
+button does. `Pressable`, `IconButton` and `ShowMore` do the same, over their
+own look; on `GoogleButton` the seeds come with `loading`, and `busy` only greys
+it while another sign-in runs. A switch that flips under the finger (the heart,
+the star) shows the press by itself. `ButtonRowGuard` fails any button,
+a raw `<button>` too, that only greys while it works.
 Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
 a card that still writes its own save button moves to it when it is next edited.
 
@@ -983,8 +991,8 @@ header lists what it cannot see):
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
-  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. When the action is itself a cancel, the way out
-  reads «חזרה», so two buttons never both say «ביטול».
+  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
+  reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
 - **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
 Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
 reason: the small tools beside one row of a list, back/next around a label, a
@@ -998,8 +1006,8 @@ button names the action («מחיקת המתכון»), never «כן» or «אי�
 dangerous button may sit next to a daily one only because it asks first. While
 the action runs its button is loading; if it fails, the error is a toast,
 because a line on the page behind can be off a phone's screen. The action comes
-first and «ביטול» after it, both one width; red only when something is deleted,
-removed or stopped (a new link in place of the old one is not red), and the focus starts on «ביטול». A delete that can be taken
+first and «חזרה» after it, both one width; red only when something is deleted,
+removed or stopped (a new link in place of the old one is not red), and the focus starts on «חזרה». A delete that can be taken
 back uses `lib/use-undo-delete.js` instead. The browser's own grey box
 (`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
 is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
@@ -1769,7 +1777,7 @@ hover-only underline (or none):
 - whole-card links (the card is the link);
 - nav items (header, footer columns, bottom nav, tab bars, breadcrumbs);
 - buttons and pills (a filled or bordered shape). A text-only button — no fill,
-  no border, e.g. «נסו שוב», «שלחו שוב» — is a link for this rule and gets the
+  no border, e.g. «נסו שוב», «לשלוח שוב את מייל האימות» — is a link for this rule and gets the
   underline;
 - icon buttons;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,

@@ -97,14 +97,14 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         {soon && (
           <IconButton
             onClick={() => save(null)}
-            disabled={busy}
+            busy={busy}
             className="text-fg-muted hover:text-danger-600 transition inline-flex"
             label={t("opening_date_remove")}
           >
             <X size={14} weight="bold" aria-hidden="true" />
           </IconButton>
         )}
-        <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
+        <Button type="button" onClick={() => save(value)} busy={busy} variant="primary" size="sm">
           {t("vacation_confirm")}
         </Button>
       </div>

@@ -97,7 +97,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
         />
         {/* MEH-3680: one tree either way, so the field keeps focus when
             `verified` flips while she types. */}
-        {!verified && <Button type="button" variant="outlined" disabled={preview || !valid || busy} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
+        {!verified && <Button type="button" variant="outlined" busy={busy} disabled={preview || !valid} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
           {t(sentTo ? "send_code_again" : "send_code")}
         </Button>}
       </div>
