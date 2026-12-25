@@ -111,7 +111,8 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     )
     e = html_escape
     rows = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
-    return Mail(subject, body, frame(e(subject), rows, _button(m.manage_url, title)))
+    button = _button(m.manage_url, "לרשימת המתעניינים")
+    return Mail(subject, body, frame(e(subject), rows, button))
 
 
 def sign_up(

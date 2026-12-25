@@ -1,6 +1,6 @@
 ---
 name: social-content
-description: "When the user wants help creating, scheduling, or optimizing social media content for LinkedIn, Twitter/X, Instagram, TikTok, Facebook, or other platforms. Also use when the user mentions 'LinkedIn post,' 'Twitter thread,' 'social media,' 'content calendar,' 'social scheduling,' 'engagement,' 'viral content,' 'what should I post,' 'repurpose this content,' 'tweet ideas,' 'LinkedIn carousel,' 'social media strategy,' or 'grow my following.' Use this for any social media content creation, repurposing, or scheduling task. For broader content strategy, see content-strategy."
+description: "Plan and write social media content for any network: LinkedIn, X, TikTok, Facebook, content calendar, repurposing. NOT for Mehamakor's own Instagram or Facebook posts (mehamakor-instagram-posts) or replies and DMs (hebrew-human-comments). For wider content plans, see content-strategy."
 metadata:
   version: 1.2.0
 ---
