@@ -3,13 +3,14 @@ import { render, screen } from "@testing-library/react";
 
 // MEH-4815: a business accepts the business terms when it joins, so the
 // sign-up consent must link to them, next to the terms of use.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => (
-    <a href={href} {...rest}>{children}</a>
-  ),
-  useRouter: () => ({ push: () => {}, prefetch: () => {} }),
-  usePathname: () => "/register/producer",
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: Link } = await import("next/link");
+  return {
+    Link,
+    useRouter: () => ({ push: () => {}, prefetch: () => {} }),
+    usePathname: () => "/register/producer",
+  };
+});
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
   useLocale: () => "he",
