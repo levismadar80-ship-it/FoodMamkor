@@ -77,9 +77,16 @@ load only then (code.claude.com/docs/en/memory). So:
 | one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
 | a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
 
-- **Shape of a rule:** one bullet, a bold name, the date, her words when they
-  matter, and the check that holds it (a guard, a test) or «no check». A rule
-  with a check beats a rule in prose (workflow.md, Bug Protocol step 3).
+- **Shape of a rule:** a bold name, when it applies, what to do, and the check
+  that holds it (a guard, a test) or «no check». Nothing else. The date, her
+  words, the incident, measurements and sources go in
+  `docs/rules-notes/<file>.md` under the same heading, which nothing loads.
+  A date stays only when it changes what to do («blocks from 30/12»). A rule
+  with a blocking CI check is one line that names the check.
+- **No room, no rule.** Every rules file has a size cap
+  (`scripts/checks/rules-size-caps.tsv`) and the total may not go up:
+  shorten another rule in the same PR
+  (`always-loaded-rules-cap-guard.sh`; raising the total is Sapir's call).
 - **Same day, docs-only PR.** Memory then keeps one line that ends with
   `Repo: <path>`, or nothing. What a thread is waiting for is state: it goes
   in memory, Linear or the «איפה עצרנו» doc, never here.
