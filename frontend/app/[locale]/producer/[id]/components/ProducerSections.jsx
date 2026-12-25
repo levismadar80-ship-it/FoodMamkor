@@ -499,7 +499,7 @@ export default function ProducerSections({
               {/* Forward chevron points LEFT in RTL — same convention as
                   ReviewExcerpt.jsx:86. Only when the card actually opens. */}
               {signatureProduct && (
-                <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+                <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
               )}
             </SignatureShell>
           )}
@@ -648,7 +648,7 @@ export default function ProducerSections({
                     </div>
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         A row with «הוספה» drops it: the control sits there. */}
-                    {!orderable && <CaretLeft size={14} className="shrink-0 text-fg-muted" aria-hidden="true" />}
+                    {!orderable && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
                   </Pressable>
                 );
                 if (!orderable) return row;

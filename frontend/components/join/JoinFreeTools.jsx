@@ -52,7 +52,7 @@ export default function JoinFreeTools() {
               <span className="hidden sm:block text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
               <span className="mt-auto pt-2 sm:pt-0 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
                 {t(`${key}_link`)}
-                <ArrowLeft size={16} aria-hidden="true" />
+                <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
               </span>
             </Link>
           </li>

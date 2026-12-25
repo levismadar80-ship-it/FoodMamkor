@@ -226,7 +226,6 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
           placeholder={t("search_placeholder")}
           startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
           className="text-base"
-          dir="rtl"
         />
       </div>
 

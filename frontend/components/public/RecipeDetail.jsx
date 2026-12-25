@@ -322,7 +322,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       >
                         {i + 1}
                       </span>
-                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5">
+                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5" lang={hebrewLang(step)}>
                         {step}
                       </p>
                     </li>
@@ -381,7 +381,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                           <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
                         ) : null}
                       </div>
-                      <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+                      <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
                     </Link>
                     </li>
                     );
@@ -420,7 +420,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 )}
                 <Link
                   href={`/${producer.slug}`}
-                  className={`text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}
+                  className={`tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}
                 >
                   {t("producer_cta_link", { name: producer.name })}
                 </Link>

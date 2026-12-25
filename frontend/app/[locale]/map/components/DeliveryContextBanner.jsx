@@ -38,7 +38,6 @@ export default function DeliveryContextBanner({ city }) {
 
   return (
     <div
-      dir="rtl"
       role="status"
       data-testid="delivery-context-banner"
       className="mt-2 rounded-md border border-border bg-background-alt px-3 py-2"
@@ -47,8 +46,8 @@ export default function DeliveryContextBanner({ city }) {
         <p className="text-2xs text-fg-muted">
           {t("map.filter.delivery_context_banner", { city: cityLabel(city) })}
         </p>
-        {/* rtl-ok: geometry comes from DOM order in a dir="rtl" flex row —
-            the second child lands at the inline-end (visual left), the same
+        {/* rtl-ok: geometry comes from DOM order in a flex row —
+            the second child lands at the inline-end, the same
             outcome the MEH-2038 end-* rule produces for absolutely
             positioned close buttons; no physical class involved. */}
         <IconButton
@@ -61,7 +60,7 @@ export default function DeliveryContextBanner({ city }) {
       </div>
       <Link
         href={`/producers?city=${encodeURIComponent(city)}`}
-        className="mt-1 inline-block text-2xs text-primary underline underline-offset-2 hover:opacity-80 transition"
+        className="tap-area mt-1 inline-block text-2xs text-primary underline underline-offset-2 hover:opacity-80 transition"
       >
         {t("map.filter.day_bridge_cta")}
       </Link>

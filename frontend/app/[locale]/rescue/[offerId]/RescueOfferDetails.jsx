@@ -19,6 +19,8 @@ import { useNow } from "@/lib/use-israel-today";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
+import { isolate } from "@/lib/bidi";
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 // MEH-4320: a business that takes payment ahead (or a deposit) through its own
@@ -77,14 +79,14 @@ export default function RescueOfferDetails({ offer }) {
           {address && (
             <li className="flex items-start gap-2">
               <MapPin aria-hidden="true" size={20} className="text-primary shrink-0 mt-0.5" />
-              <span data-testid="rescue-offer-address">{address}</span>
+              <span data-testid="rescue-offer-address" lang={hebrewLang(address)}>{address}</span>
             </li>
           )}
           {/* MEH-3593: the business's «הוראות איסוף»; no line when it wrote none. */}
           {offer.pickup_note && (
             <li className="flex items-start gap-2">
               <Info aria-hidden="true" size={20} className="text-primary shrink-0 mt-0.5" />
-              <span data-testid="rescue-offer-pickup-note">{t("offer_page.pickup_note", { note: offer.pickup_note })}</span>
+              <span data-testid="rescue-offer-pickup-note">{t("offer_page.pickup_note", { note: isolate(offer.pickup_note) })}</span>
             </li>
           )}
         </ul>
@@ -102,7 +104,7 @@ export default function RescueOfferDetails({ offer }) {
               </p>
             )}
             {offer.item_description && (
-              <p className="text-base text-text" data-testid="rescue-offer-item-description">{offer.item_description}</p>
+              <p className="text-base text-text" data-testid="rescue-offer-item-description" lang={hebrewLang(offer.item_description)}>{offer.item_description}</p>
             )}
           </section>
         )

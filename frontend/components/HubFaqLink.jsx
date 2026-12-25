@@ -32,8 +32,9 @@ export default function HubFaqLink({ hub, variant, item = false, className = "" 
   const label = tLink(variant === "list" ? "list_link" : detailKey);
   // MEH-4778: the list link stands alone on its line, so it carries the tap
   // floor (DESIGN.md «Interactive sizing minimums»). A real box, not
-  // `.tap-area`: it takes no tap from the lines around it.
-  const reach = variant === "list" ? "inline-flex items-center min-h-touch md:min-h-8 " : "";
+  // `.tap-area`: it takes no tap from the lines around it. The other one closes a
+  // card with nothing to press beside it, so there the area grows and nothing moves.
+  const reach = variant === "list" ? "inline-flex items-center min-h-touch md:min-h-8 " : "inline-block tap-area ";
   const link = (
     <Link href={`${path}#${HUB_FAQ_ANCHOR}`} className={`${reach}font-semibold`} data-testid={`hub-faq-link-${variant}`}>
       {label}

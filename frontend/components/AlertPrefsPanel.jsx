@@ -224,7 +224,6 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       role="group"
       aria-labelledby={headingId}
       className="rounded-md border border-border bg-surface p-4 space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"
-      dir="rtl"
     >
       <div className="flex items-center justify-between gap-2">
         {/* MEH-1359: the fixed "הודיעו לי כש…" label (+ bell) stays shrink-0 so it

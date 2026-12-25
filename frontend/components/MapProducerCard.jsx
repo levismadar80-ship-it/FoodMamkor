@@ -147,7 +147,6 @@ export default function MapProducerCard({ producer, active, onClick }) {
       // padding 8→7px, so the 1px→2px border swap keeps border+padding = 9px on
       // every side (border-box) → identical content box, zero layout jump.
       style={{
-        direction: "rtl",
         ...(active && {
           borderWidth: "2px",
           borderColor: categoryColor,

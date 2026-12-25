@@ -5,7 +5,7 @@ import { render, screen, fireEvent, within, waitFor } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Dialog from "../components/ui/Dialog";
-import DateField, { parseIsoDate, toIsoDate, formatHebrewDate, loadCalendar } from "../components/ui/DateField";
+import DateField, { parseIsoDate, toIsoDate, formatFieldDate, loadCalendar } from "../components/ui/DateField";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
@@ -19,7 +19,7 @@ describe("DateField helpers", () => {
     expect(toIsoDate(parseIsoDate("0099-12-17"))).toBe("0099-12-17");
   });
   it("prints the day in Hebrew, day before month", () => {
-    const s = formatHebrewDate(parseIsoDate("2026-12-17"));
+    const s = formatFieldDate(parseIsoDate("2026-12-17"));
     expect(s).toContain("17.12.2026");
     expect(s).toContain("ה׳");
   });
