@@ -12,6 +12,8 @@ permissions:
 jobs:
   changelog:
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: under a minute.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

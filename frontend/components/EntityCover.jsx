@@ -52,7 +52,7 @@ export default function EntityCover({ imageUrl, alt, tone = "primary", Icon, act
       {cover ? (
         <div
           data-testid={`${testIdPrefix}-cover`}
-          className="h-[210px] md:h-[300px] lg:h-[380px] bg-cover bg-center lg:rounded-xl bg-border"
+          className="h-[210px] md:h-[300px] lg:h-[min(380px,40svh)] bg-cover bg-center lg:rounded-xl bg-border"
           style={{ backgroundImage: cssUrl(cover) }}
           role="img"
           aria-label={alt}

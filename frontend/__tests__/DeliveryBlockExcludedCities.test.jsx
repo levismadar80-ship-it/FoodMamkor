@@ -23,7 +23,7 @@ vi.mock("@phosphor-icons/react", () => {
 });
 
 import DeliveryBlock from "@/components/DeliveryBlock";
-import { labelNamesCity } from "@/lib/address-line";
+import { labelNamesCity } from "@/lib/label-names-city";
 
 const producer = { id: 1, name: "חוות", phone: "0501234567" };
 const cityNames = (n) => Array.from({ length: n }, (_, i) => `עיר${i + 1}`);

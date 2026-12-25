@@ -106,6 +106,9 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"((?:^|[?&])[\w-]*token=)[^&#\s]*", re.IGNORECASE),
         r"\1[token]",
     ),
+    # MEH-4467: ?rt=<token>, the owner's review-invite link (30 days), and
+    # ?prefill=<token>, the sign-up link that returns a lead's name and phone.
+    (re.compile(r"((?:^|[?&])(?:rt|prefill)=)[^&#\s]*"), r"\1[token]"),
 )
 
 

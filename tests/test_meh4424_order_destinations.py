@@ -184,7 +184,7 @@ def test_a_buyer_cancel_reaches_the_email_destinations_that_heard_the_order(db):
         row = owe_now(db, order, dest)
         row.outcome = outcome
     db.commit()
-    lane.owe_buyer_cancelled(db, order, utc_now())
+    lane.owe_news(db, order, "buyer_cancelled", utc_now())
     db.commit()
     cancels = [
         r.destination_id

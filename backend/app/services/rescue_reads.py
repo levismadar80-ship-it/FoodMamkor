@@ -23,7 +23,7 @@ from uuid import UUID
 from sqlalchemy import true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
-from app.schemas.payment_link import prepay_link
+from app.schemas.payment_link import prepay_link, shown_timing
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
 from app.models.models import (
@@ -382,6 +382,15 @@ def offer_detail(
     return out
 
 
+def order_timing(order: RescueOrder, producer: Producer | None) -> str | None:
+    """MEH-4467: how this reservation is paid ahead, by its own terms."""
+    return shown_timing(
+        order.prepay_timing,  # type: ignore[arg-type]
+        producer.payment_info if producer else None,
+        order.paid_at is not None,
+    )
+
+
 def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str, Any]]:
     """The caller's own live reservations on today's bags (MEH-2680).
 
@@ -401,7 +410,9 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
         db.query(RescueOrder)
         .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
         .options(
-            selectinload(RescueOrder.offer).selectinload(RescueOffer.location),
+            selectinload(RescueOrder.offer)
+            .selectinload(RescueOffer.location)
+            .selectinload(ProducerLocation.producer),
             selectinload(RescueOrder.review),
         )
         .filter(
@@ -432,6 +443,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "handed_at": o.handed_at,
             "cancelled_at": o.cancelled_at,
             "paid_at": o.paid_at,
+            "prepay_timing": order_timing(o, o.offer.location.producer),
             "created_at": o.created_at,
             "price_agorot": o.offer.price_agorot,
             "cancel_until": o.offer.cancel_until,
@@ -579,6 +591,7 @@ def business_orders_today(
             # MEH-3897: the dashboard offers «סמן כשולם» only to a business
             # that asks buyers to pay ahead through its own link.
             "prepay": prepay,
+            "prepay_timing": order_timing(order, producer),
         }
         for order, offer in rows
     ]

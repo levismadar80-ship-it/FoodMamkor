@@ -22,9 +22,10 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
 }));
 const fixture = { status: "approved", user: { id: "u1", role: "producer", email_verified: false } };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: fixture.user, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: fixture.user, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn((url) => {
