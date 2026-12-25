@@ -8813,6 +8813,49 @@
           "real": "Real produce as it is, not over-styled",
           "no_stock": "No stock photos, only real photos from your business"
         },
+        "ideas": {
+          "title": "What to photograph",
+          "fresh": {
+            "first": "The produce up close, still in the field",
+            "second": "A box or basket the way customers get it",
+            "third": "You at work: in the field or while packing"
+          },
+          "eggs": {
+            "first": "The eggs up close",
+            "second": "A tray the way customers get it",
+            "third": "The hens, or you at work"
+          },
+          "baked": {
+            "first": "A whole cake or loaf, up close",
+            "second": "A slice that shows the inside",
+            "third": "Hands at work: kneading, decorating or by the oven"
+          },
+          "kitchen": {
+            "first": "One dish up close",
+            "second": "A tray or package the way customers get it",
+            "third": "Hands while cooking"
+          },
+          "shelf": {
+            "first": "One product up close, with its label if it has one",
+            "second": "The product out of its package: sliced, on a spoon or in a glass",
+            "third": "A few products together, the way customers get them"
+          },
+          "care": {
+            "first": "One product up close, with its label if it has one",
+            "second": "The product in use, for example cream on a hand or a lit candle",
+            "third": "A few products together, the way customers get them"
+          },
+          "market": {
+            "first": "A wide view of the market with a crowd",
+            "second": "One stall up close",
+            "third": "The products on the stalls"
+          },
+          "general": {
+            "first": "One product up close",
+            "second": "A few products together",
+            "third": "You at work"
+          }
+        },
         "uploading": "Uploading image…",
         "remove_aria": "Remove image",
         "last_photo": "You can't remove the last photo. Add another photo first, then remove this one.",
