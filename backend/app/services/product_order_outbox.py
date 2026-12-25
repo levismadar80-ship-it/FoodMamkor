@@ -64,6 +64,8 @@ from app.services import whatsapp_templates as wt
 from app.services.address_line import address_line
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
+from app.services.product_order_news import business_news, still_relevant
+from app.services.product_order_news import starts_at as _starts
 from app.services.product_order_copy import (  # MEH-4467
     ADDRESS_LINE,
     BUSINESS_ITEMS_HEADING,
@@ -139,8 +141,6 @@ DAY_BEFORE_MIN_NOTICE = timedelta(hours=26)
 DAY_OF_LEAD = timedelta(hours=3)
 DAY_OF_EARLIEST = time(8)
 DAY_OF_MIN_NOTICE = timedelta(hours=2)
-# A send held back by retries or a stopped worker is dropped this close to it.
-DAY_OF_LAST_CALL = timedelta(hours=1)
 MAX_ATTEMPTS = 5
 RETRY_BASE = timedelta(minutes=5)
 # A message more than this late (downtime, the flag turned on over a backlog)
@@ -245,26 +245,6 @@ def _day_of_at(order: ProductOrder) -> datetime | None:
     return at if start - at >= DAY_OF_MIN_NOTICE else None
 
 
-def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
-    """She was asked on an earlier day, tapped neither button, and the pickup
-    is later today, with time left to act on it (a send held over Shabbat or by
-    retries may come due too late)."""
-    start, today = (
-        as_utc(cast(datetime, _starts(order))),
-        now.astimezone(ISRAEL_TZ).date(),
-    )
-    asked = order.arrival_asked_at
-    return (
-        str(order.status) == "confirmed"
-        and asked is not None
-        and as_utc(cast(datetime, asked)).astimezone(ISRAEL_TZ).date() < today
-        and order.arrival_confirmed_at is None
-        and order.arrival_cant_at is None
-        and start.astimezone(ISRAEL_TZ).date() == today
-        and start - now >= DAY_OF_LAST_CALL
-    )
-
-
 def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None:
     """The buyer tapped «לא מסתדר לי» (product_order_arrival): an email to the
     business now. Once per order (the outbox key); a second «לא מסתדר לי»
@@ -293,21 +273,10 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         return
     at = as_utc(now or utc_now())
     _owe_for_move(db, order, to_status, actor_kind, note, at)
-    news = _business_news(from_status, to_status)
+    news = business_news(from_status, to_status)
     if news is not None:
         _owe(db, order, news, ("email",), at)
         _destinations().owe_news(db, order, news, at)
-
-
-def _business_news(from_status: str | None, to_status: str) -> str | None:
-    """MEH-4467: the moves the business did not make and would otherwise learn
-    of only by opening its orders screen: the buyer said yes to its change, or
-    the time ran out (its own answer, or the buyer's). None for any other."""
-    if to_status == "expired":
-        return "change_unanswered" if from_status == "change_proposed" else "expired"
-    if (from_status, to_status) == ("change_proposed", "confirmed"):
-        return "change_accepted"
-    return None
 
 
 def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
@@ -379,7 +348,7 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     _owe(db, order, "new_order", business, now)
     if order.user_id is not None:
         # MEH-4066: the buyer hears her order went out; a guest has no
-        # address on file. Dropped in _still_relevant once answered.
+        # address on file. Dropped in still_relevant once answered.
         _owe(db, order, "received", ("email",), now)
     _owe(
         db,
@@ -501,11 +470,6 @@ def _hhmm(at: object) -> str:
 
 # MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
 COORDINATED_HOURS = "השעה בתיאום"
-
-
-def _starts(order: ProductOrder) -> object:
-    """The hand-over's start: the hour agreed for a day order, else the slot."""
-    return order.handover_start or order.slot_start
 
 
 def _ends(order: ProductOrder) -> object:
@@ -1325,60 +1289,6 @@ def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
 # --- dispatching ---------------------------------------------------------------
 
 
-# MEH-4066: a buyer email that is news only while the order is in one of these.
-# «received» answered (or auto-confirmed) before it went out: the «אושרה» or
-# the «closed» message is the news now.
-_RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
-    "received": ("pending",),
-    "change_proposed": ("change_proposed",),
-    "change_email": ("change_proposed",),
-    # MEH-4467: cancelled again before it went out — that news goes instead.
-    "change_accepted": ("confirmed", "ready", "handed"),
-    # MEH-4113: handed over (or closed) before it went out — not news.
-    "ready": ("ready",),
-    "ready_email": ("ready",),
-}
-# MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
-_SLOT_BOUND = ("ready", "ready_email")
-# MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
-_ANSWER_BOUND = ("change_proposed", "change_email")
-
-
-def _reminder_still_due(kind: str, order: ProductOrder, now: datetime) -> bool:
-    if kind == "day_of":
-        return _awaits_day_of(order, now)
-    # MEH-4343: once «מוכנה» went out it already said when to come; a
-    # reminder after it repeats it. Only «confirmed» still needs one.
-    return str(order.status) == "confirmed" and bool(order.slot_start > now)
-
-
-def _still_relevant(
-    row: ProductOrderNotification, order: ProductOrder, now: datetime
-) -> bool:
-    if row.kind == "business_reminder":
-        return str(order.status) == "pending"
-    if row.kind == "new_order":
-        # MEH-3768: an order closed before its «new order» went out (the
-        # business was taken off the site, the buyer cancelled at once) is not
-        # news to the business. Auto-confirmed stays relevant: the email still
-        # tells her about it, the WhatsApp is skipped in _compose.
-        return str(order.status) not in ("cancelled", "declined", "expired")
-    if row.kind == "confirmed" and row.channel == "email":
-        # MEH-4008: an order closed before the email went out is not news.
-        return str(order.status) in ("confirmed", "ready", "handed")
-    if row.kind in _RELEVANT_WHILE:
-        in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
-        until = None
-        if row.kind in _SLOT_BOUND:
-            until = order.handover_end or order.slot_end
-        elif row.kind in _ANSWER_BOUND:
-            until = order.expires_at
-        return in_state and (until is None or bool(until > now))
-    if row.kind in ("day_before", "day_of"):
-        return _reminder_still_due(str(row.kind), order, now)
-    return True
-
-
 def _finish(row: ProductOrderNotification, outcome: str, now: datetime) -> None:
     if outcome == "sent":
         row.outcome, row.sent_at, row.last_error = "sent", now, None  # type: ignore[assignment]
@@ -1400,7 +1310,7 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     if row.send_after < now - STALE_AFTER:
         _finish(row, "stale", now)
         return
-    if not _still_relevant(row, order, now):
+    if not still_relevant(row, order, now):
         _finish(row, "not_relevant", now)
         return
     if held_for_rest(db, row, producer, now):
