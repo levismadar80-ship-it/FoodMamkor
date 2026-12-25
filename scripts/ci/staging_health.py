@@ -26,6 +26,7 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -197,12 +198,17 @@ def _req(method: str, path: str, body: dict | None = None):
     attempts = GET_ATTEMPTS if method == "GET" else 1
     for attempt in range(1, attempts + 1):
         try:
-            with _urlopen(req, timeout=30) as r:  # noqa: S310 — fixed https host
+            # 15 s: three reads that time out on every try still end inside the
+            # job's 5 minutes, so the failure status gets posted.
+            with _urlopen(req, timeout=15) as r:  # noqa: S310 — fixed https host
                 return json.loads(r.read() or b"null")
         except urllib.error.HTTPError as exc:
             if exc.code < 500 or attempt == attempts:
                 raise
-        except urllib.error.URLError:
+        # urlopen wraps only a failure to connect in URLError. A connection
+        # dropped before the answer, or a timeout while reading it, arrives
+        # bare (RemoteDisconnected, 25/12: it put #7831 out of the queue).
+        except (OSError, http.client.HTTPException):
             if attempt == attempts:
                 raise
         _sleep(2 ** attempt)
@@ -380,7 +386,8 @@ def _batch_self_test() -> int:
 
 
 def _retry_self_test() -> int:
-    """_req tries a GET again on a 5xx, not on a 4xx, and sends a POST once."""
+    """_req tries a GET again on a 5xx or a dropped connection, not on a 4xx,
+    and sends a POST once."""
     global _urlopen, _sleep
     saved = (_urlopen, _sleep)
 
@@ -400,11 +407,14 @@ def _retry_self_test() -> int:
         def _open(req, timeout=None):
             calls.append(req.get_method())
             code = codes[len(calls) - 1] if len(calls) <= len(codes) else None
+            if isinstance(code, Exception):
+                raise code
             if code:
                 raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
             return _Resp()
         return _open, calls
 
+    DROPPED = http.client.RemoteDisconnected("closed without response")
     status = 0
     try:
         _sleep = lambda s: None
@@ -413,12 +423,16 @@ def _retry_self_test() -> int:
             ("GET 502 ×4 → raises after 4 tries", "GET", [502] * 4, False, 4),
             ("GET 404 → raises at once", "GET", [404], False, 1),
             ("POST 502 → sent once", "POST", [502], False, 1),
+            ("GET dropped connection, then 200 → read succeeds", "GET", [DROPPED], True, 2),
+            ("GET timeout, then 200 → read succeeds", "GET", [TimeoutError("t")], True, 2),
+            ("GET dropped ×4 → raises after 4 tries", "GET", [DROPPED] * 4, False, 4),
+            ("POST dropped connection → sent once", "POST", [DROPPED], False, 1),
         ]:
             _urlopen, calls = opener(codes)
             try:
                 _req(method, "/x", {} if method == "POST" else None)
                 got_ok = True
-            except urllib.error.HTTPError:
+            except (OSError, http.client.HTTPException):
                 got_ok = False
             ok = got_ok == want_ok and len(calls) == want_calls
             status |= not ok
