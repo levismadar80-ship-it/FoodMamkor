@@ -108,6 +108,8 @@ class RegistrationCreate(BaseModel):
     @field_validator("email", mode="before")
     @classmethod
     def _clean_email(cls, v: Any) -> Any:
+        if v is not None and not isinstance(v, str):
+            return v  # not text: the field's own type refuses it with a 422
         cleaned = _normalize_contact_email(v)
         if cleaned is None:
             raise ValueError("כתובת מייל לא תקינה")

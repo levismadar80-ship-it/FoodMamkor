@@ -44,6 +44,10 @@ backend/openapi.json merge=regen
 docs/ci/patch-register.tsv merge=union
 docs/data/retention.tsv merge=union
 docs/privacy/columns.tsv merge=union
+# Two PRs that change the same row leave it twice, and checks-tracker-guard.sh
+# fails on a row that is there twice.
+docs/checks/rows/*.tsv merge=union
+docs/checks/skills.tsv merge=union
 # MEH-4440: generated docs are kept from this branch during the merge, then
 # scripts/merge-staging.sh rebuilds them from the merged code (as openapi.json).
 docs/DB_SCHEMA.md merge=regen

@@ -242,6 +242,7 @@
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
+| `HTTPS_PROXY` | `scripts/ops/passive_scan.py` |
 | `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
 | `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |

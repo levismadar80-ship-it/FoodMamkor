@@ -430,7 +430,7 @@ class BusinessSuggestionCreate(BaseModel):
     def _normalize_business_email(cls, v: Any) -> Any:
         # REUSES: _normalize_suggester_email below — same normalizer, same cap.
         normalized = _normalize_contact_email(v)
-        if normalized is not None and len(normalized) > 254:
+        if isinstance(normalized, str) and len(normalized) > 254:
             raise ValueError("כתובת מייל לא תקינה")
         return normalized
 
@@ -503,7 +503,7 @@ class BusinessSuggestionCreate(BaseModel):
         normalized = _normalize_contact_email(v)
         # The length cap lives here, not in Field(...) — see the docstring.
         # 254 is the column width and the RFC 5321 maximum for an address.
-        if normalized is not None and len(normalized) > 254:
+        if isinstance(normalized, str) and len(normalized) > 254:
             raise ValueError("כתובת מייל לא תקינה")
         return normalized
 

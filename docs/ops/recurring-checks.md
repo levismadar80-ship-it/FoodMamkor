@@ -48,13 +48,16 @@
 | חולשות בספריות | חבילות עם בעיות אבטחה | `.github/workflows/dependency-audit.yml`, ב׳ 05:00 | GitHub | פעילה | GitHub |
 | סט הזהב של ה-AI | טקסטים אמיתיים של בעלי עסקים עוברים דרך קוראי ה-AI ב-staging, ומשווים לתשובה הנכונה (`scripts/ai_golden/cases.json`) | `.github/workflows/recurring-checks.yml` (job ai_golden), א׳ 10:13. בערך 6 קריאות קצרות למודל בשבוע, על המפתח של staging | GitHub | פעילה | issue כשמקרה נכשל |
 | מסלול הזהב ב-staging | שבע הדמויות המוכנות (`frontend/e2e/golden/`) עוברות את האתר ב-staging | `.github/workflows/golden-path.yml`, ב׳ 06:00 | GitHub | פעילה | issue `ci-alert` כשנכשל |
+| בקשות אקראיות לשרת | כל כתובת של השרת מקבלת בקשות מוזרות (מספר ענק, אובייקט במקום מייל, תו אסור), ובודקים שאף אחת לא מפילה אותו (Schemathesis, `scripts/ops/api_fuzz.sh`, MEH-4467) | `recurring-checks.yml` (job api_fuzz), ג׳ 05:37, מול מסד נתונים זמני, בלי AI | GitHub | פעילה | issue כשבקשה הפילה את השרת פעמיים (הכמות וה-seed בלבד), או כשאין תשובה מההרצה |
+| סריקת האתר החי | מה האתר החי שולח החוצה: כותרות אבטחה, עוגיות, פרטים בעמודי שגיאה. קריאה בלבד, בלי תקיפה (OWASP ZAP, `scripts/ops/passive_scan.py`, MEH-4467) | `recurring-checks.yml` (job passive_scan), ג׳ 05:37, בלי AI | GitHub | פעילה | issue עם הכמות בלבד, או כשלא נקראו מספיק עמודים; הפירוט בהרצה מקומית |
 | שחזור גיבוי | שהגיבוי של מסד הנתונים באמת עולה | `.github/workflows/backup-restore-verify.yml`, ב׳ 06:00 | GitHub | פעילה | GitHub |
-| בדיקת אייפון | האתר ב-Safari של אייפון | `.github/workflows/ios-safari-check.yml`, ב׳ 05:40 | GitHub | פעילה | GitHub |
+| בדיקת אייפון | האתר ב-Safari של אייפון | `.github/workflows/ios-safari-check.yml`, ב-PR של גרסה ל-main וידנית (אין לה לוח שבועי, נבדק 24/12) | GitHub | פעילה | GitHub |
 | בדיקות אחרי עלייה לאוויר | דפים מרכזיים באתר החי | `.github/workflows/post-deploy-checks.yml`, א׳ 05:17 | GitHub | פעילה | GitHub |
 | חיפוש טקסטים זמניים | טקסט דמה שנשאר באתר | `.github/workflows/placeholder-search-cron.yml`, א׳ 07:00 | GitHub | פעילה | GitHub |
 | התאמת PR | PR שמצבם לא תואם ל-Linear | `.github/workflows/pr-reconcile.yml`, א׳ 08:00 | GitHub | פעילה | GitHub |
 | PR ירוקים שלא בתור | PR ל-staging שעברו CI, Deploy ו-Repo guards ואין עליהם merge-queue | `recurring-checks.yml` (job ready_not_queued), כל יום 07:17 | GitHub | פעילה | issue «PR ירוקים שלא נכנסו לתור», נסגר כשאין |
 | **תחזוקה שבועית** | בריאות הריפו (קבצים יתומים, כללים שמפנים לקבצים שאינם, ושורות ב-`docs/ACCESS.md` שלא נבדקו מול הדף החי 120 יום, `scripts/checks/access-staleness.sh`) ותיקון חולשות בספריות | `.github/workflows/recurring-checks.yml` (job weekly), ב׳ 06:40, בלי AI. | GitHub | פעילה | issue «בדיקה שבועית: אזהרות בריפו» כשיש ממצא |
+| מה עוד לא נבדק באתר | כמה דפים ומצבים נבדקו, מה נכשל, מה פג, איזו בדיקה אוטומטית נכשלה או הפסיקה לרוץ, ועשר הבדיקות הבאות (MEH-4467) | `recurring-checks.yml` (job checks_tracker), ב׳ 06:40, בלי AI. הנתונים ב-[docs/checks/](../checks/README.md) | GitHub | פעילה מהמיזוג | issue אחד «מה עוד לא נבדק באתר», שהטקסט שלו מתחלף כל שבוע |
 | דוח כניסות שבועי | תזכורת להכין דוח: כניסות מגוגל, צפיות, הדרך להזמנה ולהצטרפות, עד שלוש מסקנות (MEH-4733) | `recurring-checks.yml` (job traffic_report), ב׳ 06:40, בלי AI. הדוח עצמו בשיחה בפרויקט, לפי [weekly-traffic-report.md](./weekly-traffic-report.md) | GitHub | פעילה מהמיזוג | issue «תזכורת: דוח כניסות שבועי» |
 | סקירת רשתות | ביצועי הפוסטים ותוכנית לשבוע | משימה מתוזמנת, א׳ 10:40 | א׳ | מושהית | הודעה בפרויקט |
 | בדיקה שבועית על בתי עסק חיים | ה-golden set של קוראי ה-AI, ופיצ'ר אחד בשבוע על נתונים אמיתיים (מחירים, חיפוש, «פתוח עכשיו», מיילים, צ'אט, דשבורד, קורא מסך) | משימה מתוזמנת, א׳ 10:13 | ב׳ | **כובתה 16/12**, להקים בא׳ ([ההוראה](./scheduled-tasks-account-b.md#weekly-dogfooding)) | הערה ב-MEH-4554, PR לתיקונים |
@@ -99,6 +102,7 @@
 |---|---|---|---|
 | סריקת ora.ai | אחרי ש-v1.5.39 עולה לאוויר | כמה האתר מוכן לסוכני AI (47 ב-3/12, 48 ב-7/12) | השוואה לציון הקודם |
 | בדיקת מוטציות | כל PR שנוגע בכסף או בהרשאות | שהטסטים באמת תופסים באגים | טבלה בגוף ה-PR (`scripts/mutation/run.sh`) |
+| קורא מסך אמיתי | שינוי גדול בעמוד ציבורי חשוב | מה גולש עיוור שומע בעמוד, בעברית (Orca) | פלט של `scripts/qa/screen-reader/listen.sh <כתובת>`, קוראים אותו |
 | בדיקות CI | כל PR | build, טסטים, שומרים | GitHub |
 
 ## איפה כל בדיקה רצה (ספיר, 16/12/2026)
