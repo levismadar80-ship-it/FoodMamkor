@@ -56,6 +56,8 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 
 **Only the related specs on a labeled PR (MEH-4467, Sapir 15/12).** A full staging run records which pages each spec opens (`frontend/e2e/flows/_route-map.ts`, on when `E2E_ROUTE_MAP` is set) and uploads the map as `e2e-route-map-<shard>`. On a PR run, `scripts/ci/e2e-select-specs.mjs --base HEAD^1` maps the changed files to the specs that reach them and runs only those, on as few shards as they need (Lighthouse then runs on shard 1). A change it cannot place (shared code, config, a missing map) runs the whole suite; a change that reaches no spec skips the suite and `E2E gate` passes on mode `none`. A Mergify batch (`mergify/merge-queue/*`), a push to staging, the nightly and a manual run always run everything. The workflow half is `docs/ci/e2e-smart-select.patch.md`.
 
+**Only the related unit tests on a labeled PR (MEH-4467, Sapir 25/12/2026).** `scripts/ci/select-unit-tests.mjs --base HEAD^1` picks the vitest and pytest files a PR runs: the ones that import a changed file, name it, quote a changed wording, or walk the source tree. Backend code, manifests, shared test files and `pr-checks.yml` run the whole suite, and so does a selector that fails. The batch, a release PR and a manual run always run everything, with the coverage floors. Measured that day: 153 full runs on PRs used 38% of the runner minutes, and 6 failed.
+
 ### Adding a new test
 
 1. Create `frontend/e2e/flows/NN-my-feature.spec.ts`
