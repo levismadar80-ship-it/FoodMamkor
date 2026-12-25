@@ -59,6 +59,7 @@ from app.services.mcp_admin_writes import (
     _apply_write,
     _draft_for_update,
     _draft_links,
+    _joined,
     _require_write_scope,
     _row_uuid,
     _shared_with_business,
@@ -90,6 +91,7 @@ from app.services.mcp_owner_page_writes import (
     _version,
 )
 from app.services.owner_products import apply_product_update
+from app.services.page_contradictions import product_warning
 from app.services.share_links import mint_share_code
 
 logger = logging.getLogger(__name__)
@@ -312,7 +314,10 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
             bound,
             state,
             {**args, "products": count + 1},
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer),
+                product_warning(producer, validated.model_dump()),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -553,7 +558,10 @@ def admin_update_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             before,
             {k: args[k] for k in keys},
             bound=current,
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer),
+                product_warning(producer, payload, product),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, current, token):

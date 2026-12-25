@@ -52,6 +52,11 @@ from app.services.mcp_admin_writes import WRITE_HANDLERS, WRITE_TOOLS
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import AdminSession
+from app.services.page_contradictions import (
+    admin_lines,
+    missing_hours,
+    page_contradictions,
+)
 from app.utils.clock import israel_iso
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -263,6 +268,11 @@ def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str
         for e in events
     ]
     out.update(mcp_admin_reads.business_extras(ctx.db, producer))
+    # MEH-4467: read before a draft is shown to anyone.
+    out["page_contradictions"] = [
+        *admin_lines(page_contradictions(producer)),
+        *missing_hours(producer),
+    ]
     # Whether the consent screenshot exists, not its address: the image is
     # someone's private chat and stays on /admin (Fable review 10/12, finding 7).
     out["has_consent_screenshot"] = bool(

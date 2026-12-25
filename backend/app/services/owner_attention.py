@@ -14,7 +14,8 @@ Related:  backend/app/routers/producer_me.py `dashboard` (the only caller) ·
 History:  MEH-3108 (creation); MEH-3430 (product count for the menu row);
           MEH-3445 (products with no allergen declaration); MEH-3767 (live
           rescue bags — the home's rescue card became this row); MEH-3180 (the
-          billing notice under way).
+          billing notice under way); MEH-4467 (the page contradicts itself,
+          and a kashrut certificate about to end).
 """
 
 import logging
@@ -37,7 +38,10 @@ from app.models import (
 )
 from app.models.models import GroupBuy
 from app.services import billing_track
-from app.utils.clock import utc_now
+from app.services.document_expiry_email import DAYS_BEFORE, kashrut_day
+from app.services.kashrut_status import kashrut_current
+from app.services.page_contradictions import Contradiction, page_contradictions
+from app.utils.clock import israel_today, utc_now
 from app.services.review_conflicts import conflict_free  # MEH-3258
 
 logger = logging.getLogger(__name__)
@@ -58,7 +62,14 @@ class BillingNoticeItem(TypedDict):
     waiting: bool
 
 
-class OwnerAttention(TypedDict):
+class _PageRows(TypedDict):
+    # MEH-4467: where the page contradicts itself, at most one row of a kind
+    page_checks: list[Contradiction]
+    # the last day of a checked kashrut certificate, when it is near
+    kashrut_ends_on: date | None
+
+
+class OwnerAttention(_PageRows):
     unreplied_reviews: int
     new_signups: list[SignupItem]
     funded_group_buys: int
@@ -208,6 +219,32 @@ def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
     return {"choose_until": notice.ends_on, "waiting": waiting}
 
 
+def _page_rows(db: Session, producer_id: UUID) -> _PageRows:
+    """The rows about the page itself. A guard of its own: they read free
+    text, and a sentence that breaks a rule must not hide a waiting order."""
+    try:
+        producer: Any = db.get(Producer, producer_id)
+        return {
+            "page_checks": page_contradictions(producer),
+            "kashrut_ends_on": _kashrut_ends_on(producer),
+        }
+    except Exception:  # noqa: BLE001 — logged; the rest of the card stays
+        logger.exception("page checks failed for producer %s", producer_id)
+        db.rollback()
+        return {"page_checks": [], "kashrut_ends_on": None}
+
+
+def _kashrut_ends_on(producer: Any) -> date | None:
+    """From the day of the first reminder email (document_expiry_email.py),
+    until the badge drops by itself."""
+    if not kashrut_current(producer.kashrut_verified_at, producer.kashrut_expires_at):
+        return None
+    last = kashrut_day(producer.kashrut_expires_at)
+    if last is None or (last - israel_today()).days > max(DAYS_BEFORE):
+        return None
+    return last
+
+
 def owner_attention(
     db: Session, producer_id: UUID, host_user_id: Any
 ) -> OwnerAttention:
@@ -232,6 +269,8 @@ def owner_attention(
             "products_no_allergens": 0,
             "live_rescue_offers": 0,
             "billing_notice": None,
+            "page_checks": [],
+            "kashrut_ends_on": None,
         }
 
 
@@ -245,4 +284,5 @@ def _counts(db: Session, producer_id: UUID, host_user_id: Any) -> OwnerAttention
         "products_no_allergens": _products_no_allergens(db, producer_id),
         "live_rescue_offers": _live_rescue_offers(db, producer_id),
         "billing_notice": _billing_notice(db, producer_id),
+        **_page_rows(db, producer_id),
     }

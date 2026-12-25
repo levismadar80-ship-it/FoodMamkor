@@ -7983,7 +7983,16 @@
         "rescue_cta": "Manage",
         "billing": "Choose by {until} how to continue when the commission starts",
         "billing_info": "From {start} there will be a commission on paid bookings",
-        "billing_cta": "Choose"
+        "billing_cta": "Choose",
+        "check_price": "Your starting price says “{quote}”, but {product} costs {price}",
+        "check_delivery_on": "Your description says “{quote}”, but delivery isn’t marked",
+        "check_delivery_off": "Your description says “{quote}”, but delivery is marked",
+        "check_pickup": "Your description says “{quote}”, but you haven’t added a pickup point",
+        "check_cta": "Update",
+        "check_ok": "No mistake here",
+        "check_hidden": "We hid this row. If these details change, we’ll check again.",
+        "kashrut": "Your kashrut certificate is valid until {date}. Without a new one, the badge comes off your shop.",
+        "kashrut_cta": "Upload a certificate"
       },
       "status": {
         "pending": {
