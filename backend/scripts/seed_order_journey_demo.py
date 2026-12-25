@@ -50,7 +50,7 @@ PRODUCTS = [
     {"name": "עוגיות דמו להזמנה", "price_min": 30},
 ]
 OPEN, CLOSE = time(8, 0), time(20, 0)
-DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
 
 
 def _db_host() -> str:

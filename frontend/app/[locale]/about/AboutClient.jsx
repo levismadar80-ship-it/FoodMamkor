@@ -406,7 +406,10 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               ].map(({ photo, alt }) => (
                 <div key={photo.slug} className="relative aspect-[5/4] rounded-lg overflow-hidden bg-background-alt">
                   <Image
-                    src={optimizeCloudinary(photo.src, { aspectRatio: "5:4", width: DUO_WIDTH })}
+                    // No ratio: 5:4 is not a crop we store, and asking for it kept
+                    // both photos on Cloudinary, uncropped, for every view. The
+                    // box crops them (object-cover), as before.
+                    src={optimizeCloudinary(photo.src, { width: DUO_WIDTH })}
                     alt={tAbout(alt)}
                     fill
                     sizes="(min-width: 768px) 328px, 46vw"
