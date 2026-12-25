@@ -14,7 +14,7 @@ from app.models.models import ProducerWhatsAppClick
 from app.services import email as email_module
 from app.services import whatsapp as whatsapp_module
 from app.services.whatsapp_templates import OtpCodeV1
-from app.services.whatsapp_templates import ProducerApprovedV1
+from app.services.whatsapp_templates import ProducerApprovedV2
 from tests.conftest import auth_header
 from tests.conftest import make_producer
 from tests.conftest import make_submit_ready_producer
@@ -93,7 +93,7 @@ def test_send_email_test_cause_is_checked_before_every_other_check(
 @pytest.mark.parametrize("fn", ["send_text", "send_template"])
 def test_whatsapp_with_test_cause_never_posts(transport, caplog, fn):
     send = getattr(whatsapp_module, fn)
-    payload = "שלום" if fn == "send_text" else ProducerApprovedV1(producer_name="x")
+    payload = "שלום" if fn == "send_text" else ProducerApprovedV2(producer_name="x")
     with caplog.at_level(logging.INFO, logger="app.services.whatsapp"):
         ok = send("+972501234567", payload, test_cause=True)
     assert ok is False
@@ -106,7 +106,7 @@ def test_whatsapp_with_test_cause_never_posts(transport, caplog, fn):
 @pytest.mark.parametrize("fn", ["send_text", "send_template"])
 def test_whatsapp_control_without_test_cause_does_post(transport, fn):
     send = getattr(whatsapp_module, fn)
-    payload = "שלום" if fn == "send_text" else ProducerApprovedV1(producer_name="x")
+    payload = "שלום" if fn == "send_text" else ProducerApprovedV2(producer_name="x")
     assert send("+972501234567", payload) is True
     assert _wa_to(transport.whatsapp) == ["972501234567"]
 
