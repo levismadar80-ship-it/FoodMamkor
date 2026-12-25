@@ -46,6 +46,7 @@ CHECKLIST = """\
    path>` shows a loading state (that shot is meant to show placeholders),
    `<route> at 320 show <selector>` a narrower or wider screen,
    `<route> pretend <api path> with <json>` a screen behind a switch that is off,
+   `<route> fail <api path>` what the page says when that request got no answer,
    `<route> built with NEXT_PUBLIC_X=value` a part drawn only when a build setting is on,
    `<route> crash frame` the last error page (app/global-error.js), and
    `<route> as phone_verified=false click ...` a state only another kind of
@@ -203,6 +204,9 @@ def brief(folder, body, out_path):
         if s.get("crash"):  # a flag, not the text: a typed value can hold the same words
             lines.append("  - the capture made the site's frame fail on purpose, to show the last error page "
                          "(app/global-error.js): the crash itself is not a finding, the look of the page is")
+        if s.get("failed"):
+            lines.append("  - the capture left a request of this page without an answer on purpose: that something did "
+                         "not load or was not sent is not a finding, what the screen says about it is")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -437,7 +441,7 @@ def self_test():
     status |= 0 if told == [True, False] else 1
     print(f"  [{'ok' if told == [True, False] else 'XX'}] a pretended answer is named in the brief")
     # 24/12: the same for a pretended build setting and a crash made on purpose.
-    for flag, note in (("built", "built with that setting"), ("crash", "fail on purpose")):
+    for flag, note in (("built", "built with that setting"), ("crash", "fail on purpose"), ("failed", "without an answer on purpose")):
         told = []
         for said in ({flag: True}, {"state": 'fill #x with "a crash frame built with NEXT_PUBLIC_A=b"'}):
             d = tempfile.mkdtemp()
