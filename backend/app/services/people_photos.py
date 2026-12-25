@@ -145,7 +145,7 @@ def avatar_jpeg(clean: bytes) -> bytes:
     return _jpeg(square)
 
 
-def clean(contents: bytes, sniffed: str, kind: str) -> bytes | None:
+def clean_photo(contents: bytes, sniffed: str, kind: str) -> bytes | None:
     """The photo as we keep it for this kind: a JPEG with no metadata, at the
     size of the kind. None for a HEIC; raises review_photos.Unreadable."""
     from app.services import review_photos

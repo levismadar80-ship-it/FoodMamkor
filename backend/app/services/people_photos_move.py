@@ -66,7 +66,7 @@ def _clean_photo(kind: str, url: str) -> bytes:
         image_mirror._source_url(url, path), timeout=image_mirror.DOWNLOAD_TIMEOUT_S
     )
     source.raise_for_status()
-    jpeg = people_photos.clean(source.content, "stored", kind)
+    jpeg = people_photos.clean_photo(source.content, "stored", kind)
     if jpeg is None:
         raise review_photos.Unreadable("stored")
     return jpeg

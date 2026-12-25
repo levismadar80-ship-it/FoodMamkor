@@ -199,7 +199,7 @@ export function optimizeCloudinary(url, opts = {}) {
 const PREVIEW_WIDTH = 320;
 
 /** @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts] */
-export function ppeoplePhotoUrl(url, opts = {}) {
+export function previewPhotoUrl(url, opts = {}) {
   const small = optimizeCloudinary(url, { aspectRatio: opts.aspectRatio, width: PREVIEW_WIDTH });
   return typeof small === "string" && small.startsWith(`${R2_IMAGE_HOST}/`) ? small : null;
 }
@@ -215,7 +215,7 @@ export function ppeoplePhotoUrl(url, opts = {}) {
 // Brand LOCK (05-photography-style + onboarding email #3): consistency here
 // means crop + f_auto/q_auto/dpr ONLY. No auto color-grade / filters — that
 // is a separate brand-book decision (brand-book-precedes-code). The blur on
-// a card's loading preview (ppeoplePhotoUrl) is not a filter on the photo:
+// a card's loading preview (previewPhotoUrl) is not a filter on the photo:
 // it shows only until the photo itself has loaded, then it is removed.
 //
 // Surfaces that intentionally OPT OUT (full/intrinsic photo, no fixed crop) —

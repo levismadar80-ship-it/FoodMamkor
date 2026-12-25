@@ -501,7 +501,7 @@ async def _clean_person_photo(contents: bytes, kind: str) -> bytes:
 
     sniffed = _sniff_image_type(contents[:32]) or ""
     try:
-        jpeg = await asyncio.to_thread(people_photos.clean, contents, sniffed, kind)
+        jpeg = await asyncio.to_thread(people_photos.clean_photo, contents, sniffed, kind)
     except review_photos.Unreadable:
         jpeg = None
     if jpeg is None:
