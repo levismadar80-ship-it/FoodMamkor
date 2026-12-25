@@ -150,12 +150,26 @@ describe("FeedPostCanvas", () => {
     expect(caption.textContent).not.toContain("לחם");
   });
 
-  it("all sold out: no week post is offered, the others still are", async () => {
+  // MEH-4467: with everything sold out, «מוצר חדש» still offered the first product.
+  it("a product marked sold out is in no post: not in «מוצר חדש», its picker or the holiday", async () => {
+    holidayMock.value = { key: "chanuka" };
+    apiMock.get.mockImplementation(answer(ordering([A, false], [B, true])));
+    render(<FeedPostCanvas producer={producer} />);
+    fireEvent.click(await screen.findByTestId("feed-post-moment-new"));
+    expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"עוגה"}');
+    expect(screen.queryByTestId("feed-post-product")).toBeNull(); // one product left: nothing to pick
+    fireEvent.click(screen.getByTestId("feed-post-moment-holiday"));
+    expect(screen.getByTestId("feed-post-caption").textContent).toContain("עוגה");
+    expect(screen.getByTestId("feed-post-caption").textContent).not.toContain("לחם");
+  });
+
+  it("all marked sold out: no post at all, and a line that says why", async () => {
     apiMock.get.mockImplementation(answer(ordering([A, false], [B, false])));
     render(<FeedPostCanvas producer={producer} />);
-    const caption = await screen.findByTestId("feed-post-caption");
-    expect(caption.textContent).toContain("caption_new");
-    expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
+    expect((await screen.findByTestId("feed-post-all-out")).textContent).toContain("orders.share.empty");
+    expect(screen.queryByTestId("feed-post-caption")).toBeNull();
+    expect(screen.queryByTestId("feed-post-moments")).toBeNull();
+    expect(screen.queryByTestId("feed-post-empty")).toBeNull();
   });
 
   describe("with an order menu", () => {
@@ -168,6 +182,13 @@ describe("FeedPostCanvas", () => {
       const caption = await screen.findByTestId("feed-post-caption");
       expect(caption.textContent).toContain("לחם");
       expect(caption.textContent).not.toContain("עוגה");
+    });
+
+    it("nothing left this week but nothing sold out: no week post, «מוצר חדש» stays", async () => {
+      apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A, { lead_days: 5 }), row(B, { lead_days: 5 })])));
+      render(<FeedPostCanvas producer={producer} />);
+      expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("caption_new");
+      expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
     });
 
     it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {

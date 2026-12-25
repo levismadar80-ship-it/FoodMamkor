@@ -46,31 +46,37 @@ const HOLIDAY_AHEAD_DAYS = 21;
 const COPIED_MS = 2500;
 
 /**
- * The ids that cannot be sold this week: marked sold out in «הזמנות», or on
- * the order menu with no day left (sizes out, notice, the days it is made).
+ * `out`: marked sold out in «הזמנות», so no post offers it. `late`: on
+ * the order menu with no day left (sizes out, notice, the days it is made), so
+ * only the week post leaves it out.
  * A 404 is a site without ordering: nothing is known to be sold out, and the
  * post is offered as before. Any other failure is the card's own, with its
  * «נסו שוב», never a post that may offer what is gone.
- * @returns {Promise<Set<string>>}
+ * @returns {Promise<{ out: Set<string>, late: Set<string> }>}
  */
 async function loadSoldOut() {
   let rows;
   try {
     rows = await loadProductsOrdering();
   } catch (/** @type {any} */ err) {
-    if (err?.response?.status === 404) return new Set();
+    if (err?.response?.status === 404) return { out: new Set(), late: new Set() };
     throw err;
   }
   const menu = await loadOwnerMenuPreview();
-  return new Set([
-    ...rows.filter((r) => !r.in_stock).map((r) => String(r.id)),
-    ...(menu ? notThisWeek(menu) : []),
-  ]);
+  return {
+    out: new Set(rows.filter((r) => !r.in_stock).map((r) => String(r.id))),
+    late: new Set(menu ? notThisWeek(menu) : []),
+  };
 }
 
-/** The owner's products in her own order, each with `soldOut`; null while loading. */
+/**
+ * The owner's products that are not marked sold out, in her own order, each
+ * with `late`; null while loading. `allOut`: she has products and every one is
+ * marked sold out.
+ */
 function useOwnerProducts() {
   const [products, setProducts] = useState(/** @type {any[]|null} */ (null));
+  const [allOut, setAllOut] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -79,8 +85,11 @@ function useOwnerProducts() {
       .get("/producers/me/products")
       .then(async (r) => {
         const own = orderProducts(Array.isArray(r.data) ? r.data : []);
-        const soldOut = own.length > 0 ? await loadSoldOut() : new Set();
-        if (live) setProducts(own.map((p) => ({ ...p, soldOut: soldOut.has(String(p.id)) })));
+        const { out, late } = own.length > 0 ? await loadSoldOut() : { out: new Set(), late: new Set() };
+        if (!live) return;
+        const kept = own.filter((p) => !out.has(String(p.id)));
+        setAllOut(own.length > 0 && kept.length === 0);
+        setProducts(kept.map((p) => ({ ...p, late: late.has(String(p.id)) })));
       })
       .catch(() => live && setFailed(true));
     return () => {
@@ -91,7 +100,7 @@ function useOwnerProducts() {
     setFailed(false);
     setAttempt((n) => n + 1);
   };
-  return { products, failed, retry };
+  return { products, allOut, failed, retry };
 }
 
 /**
@@ -134,7 +143,7 @@ function contentFor({ moment, products, pickedId, holidayName, t }) {
       caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items) }),
     };
   }
-  const items = weekItems(products.filter((p) => !p.soldOut));
+  const items = weekItems(products.filter((p) => !p.late));
   return {
     draw: { kind: "list", kicker: t("kicker_week"), items },
     caption: t("caption_week", { items: itemsLine(items) }),
@@ -173,8 +182,9 @@ function usePostActions({ producer }) {
   return { download, share };
 }
 
-/** @param {{ t: (k: string) => string, failed: boolean, retry: () => void }} props */
-function EmptyOrError({ t, failed, retry }) {
+/** @param {{ t: (k: string) => string, failed: boolean, allOut: boolean, retry: () => void }} props */
+function EmptyOrError({ t, failed, allOut, retry }) {
+  const tWeek = useTranslations("dashboard.producer.orders.share");
   if (failed) {
     return (
       <div data-testid="feed-post-error" className="mt-3">
@@ -182,6 +192,10 @@ function EmptyOrError({ t, failed, retry }) {
         <Button variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
       </div>
     );
+  }
+  if (allOut) {
+    // The same line «מה יש השבוע» in «הזמנות» shows for the same state.
+    return <p data-testid="feed-post-all-out" className="mt-3 text-sm text-fg-muted">{tWeek("empty")}</p>;
   }
   return (
     <p data-testid="feed-post-empty" className="mt-3 text-sm text-fg-muted">
@@ -226,8 +240,8 @@ export default function FeedPostCanvas({ producer }) {
   const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
   const tError = useTranslations("error");
-  const { products, failed, retry } = useOwnerProducts();
-  const { list: moments, holidayName } = useMoments(t, tHoliday, (products ?? []).some((p) => !p.soldOut));
+  const { products, allOut, failed, retry } = useOwnerProducts();
+  const { list: moments, holidayName } = useMoments(t, tHoliday, (products ?? []).some((p) => !p.late));
   const [picked, setMoment] = useState("week");
   const moment = moments.some((m) => m.id === picked) ? picked : moments[0].id;
   const [pickedId, setPickedId] = useState("");
@@ -268,7 +282,7 @@ export default function FeedPostCanvas({ producer }) {
       {products === null && !failed ? (
         <p className="mt-3 text-sm text-fg-muted">{t("generating")}...</p>
       ) : !content ? (
-        <EmptyOrError t={t} failed={failed} retry={retry} />
+        <EmptyOrError t={t} failed={failed} allOut={allOut} retry={retry} />
       ) : (
         <>
           <MomentChips moments={moments} value={moment} onChange={setMoment} label={t("moments_label")} />
