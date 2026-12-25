@@ -183,6 +183,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
       // answer later than 500 ms after the tap counts as a layout shift (CLS
       // 0.16 on /map, 23/12), so it is held; the load itself stays guarded.
       await page.route((url) => url.pathname.startsWith("/api/") && url.search.includes("city="), () => {});
+      // On /map the tap also asks OpenStreetMap where the city is. That is an
+      // outside service that refuses a busy address (24/12, CORS error), and
+      // the map says the same for «not found»: answer that.
+      await page.route("**/nominatim.openstreetmap.org/**", (route) => route.fulfill({ json: [] }));
       await button.click();
       await expect(button).toHaveText("חיפה");
       await expect(page.getByRole("dialog")).toHaveCount(0);
