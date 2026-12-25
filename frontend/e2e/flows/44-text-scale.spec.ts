@@ -124,7 +124,8 @@ function plantOnce(page: Page): Promise<number> {
     const doc = document as unknown as Record<string, { stateNode: { current: Fiber } }>;
     const rootKey = Object.keys(doc).find((k) => k.startsWith("__reactContainer$"));
     if (!rootKey) return notHydrated;
-    const waiting = new Set<unknown>(rows);
+    // The last item too: a committed row can still hold a part React has not reached.
+    const waiting = new Set<unknown>(rows.flatMap((row) => [row, row.lastElementChild]));
     const stack: Fiber[] = [doc[rootKey].stateNode.current];
     while (stack.length > 0 && waiting.size > 0) {
       const fiber = stack.pop()!;
@@ -343,6 +344,9 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
     await expect(page.locator("[data-planted]"), "nothing is planted in the server's copy").toHaveCount(0);
     release();
     expect(await planting).toBeGreaterThan(0);
+    // Unmarked, it is a last item that is not in React's tree.
+    await page.locator("[data-planted]").first().evaluate((el) => el.removeAttribute("data-planted"));
+    expect(await plantOnce(page), "a last item React does not own yet is waited for").toBe(NOT_HYDRATED);
     // A mismatch fails this test through the load guard.
     await hydrated(page.locator("main h1").first(), "the page's title");
   });
