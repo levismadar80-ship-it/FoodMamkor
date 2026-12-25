@@ -159,21 +159,21 @@ export default function EditProducerPage() {
     );
   }
 
-  if (loadError) {
+  // With no business to name, the page still has a title and a way back
+  // (MEH-4467); both used to be a bare line with neither.
+  if (loadError || !producer) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <AdminLoadError
-          onRetry={() => setReloadKey((k) => k + 1)}
-          testId="admin-producer-edit-load-error"
-        />
-      </div>
-    );
-  }
-
-  if (!producer) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-12 text-center text-muted">
-        {t("producers.edit.not_found")}
+      <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
+        <BackLink href="/admin?tab=producers" label={t("common.back")} />
+        <PageTitle kind="tool" className="mt-2 mb-6">
+          {loadError ? t("producers.list.title") : t("producers.edit.not_found")}
+        </PageTitle>
+        {loadError && (
+          <AdminLoadError
+            onRetry={() => setReloadKey((k) => k + 1)}
+            testId="admin-producer-edit-load-error"
+          />
+        )}
       </div>
     );
   }

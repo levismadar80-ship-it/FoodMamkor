@@ -118,6 +118,13 @@ export default function AdminExperiencesPage() {
         <div>
           <PageTitle kind="tool">
             {t("experiences.title")}
+            {/* Not in the «Claude» column heading: on a phone the headings are
+                hidden, and a button there takes the keyboard unseen (MEH-4467). */}
+            <InfoTooltip
+              content={t("experiences.claude_tooltip")}
+              label={t("experiences.claude_tooltip_label")}
+              position="bottom"
+            />
           </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
@@ -174,14 +181,7 @@ export default function AdminExperiencesPage() {
                 t("experiences.columns.host"),
                 t("experiences.columns.date"),
                 t("experiences.columns.city"),
-                <span key="claude">
-                  {t("experiences.columns.claude")}
-                  <InfoTooltip
-                    content={t("experiences.claude_tooltip")}
-                    label={t("experiences.claude_tooltip_label")}
-                    position="bottom"
-                  />
-                </span>,
+                t("experiences.columns.claude"),
                 t("experiences.columns.actions"),
               ]}
             >

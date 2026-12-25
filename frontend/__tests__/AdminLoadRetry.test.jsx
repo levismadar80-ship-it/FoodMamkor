@@ -14,7 +14,20 @@ const { api } = vi.hoisted(() => ({ api: { get: vi.fn(), post: vi.fn(), patch: v
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/admin/WhatsappBlockedSection", () => ({ default: () => null }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children }) => <span>{children}</span>,
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/admin",
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useParams: () => ({ id: "p1" }),
+  usePathname: () => "/admin",
+  useSearchParams: () => new URLSearchParams(),
+}));
+const adminAuth = { user: { role: "admin" }, loading: false };
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => adminAuth }));
 
 import NameChangeRequests from "@/app/[locale]/admin/name-change-requests/page";
 import CategoryRequests from "@/app/[locale]/admin/category-requests/page";
@@ -23,6 +36,9 @@ import AuditLog from "@/app/[locale]/admin/audit-log/page";
 import Billing from "@/app/[locale]/admin/billing/page";
 import AiVisibility from "@/app/[locale]/admin/ai-visibility/page";
 import AdminHome from "@/app/[locale]/admin/page";
+import AdminSettings from "@/app/[locale]/admin/settings/page";
+import AdminAnalytics from "@/app/[locale]/admin/analytics/page";
+import EditProducer from "@/app/[locale]/admin/producers/[id]/edit/page";
 import { AdminDashboardProvider } from "@/app/[locale]/admin/dashboard-data";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
@@ -94,4 +110,30 @@ it("the demand card asks its page again", () => {
   show(<AdminLiquidity data={null} onRetry={onRetry} />);
   fireEvent.click(screen.getByTestId("admin-liquidity-load-error-retry"));
   expect(onRetry).toHaveBeenCalledTimes(1);
+});
+
+/**
+ * A page whose data did not load still says which page it is: with no h1 a
+ * screen reader lands on a page with no name (MEH-4467).
+ */
+const TITLED = [
+  ["the admin home", () => <AdminDashboardProvider><AdminHome /></AdminDashboardProvider>, "admin-home-load-error", A.dashboard.title],
+  ["settings", () => <AdminSettings />, "admin-settings-load-error", A.settings.title],
+  ["analytics", () => <AdminAnalytics />, "admin-analytics-load-error", A.analytics.title],
+  ["billing", () => <Billing />, "admin-billing-error", A.billing.title],
+  ["the edit page", () => <EditProducer />, "admin-producer-edit-load-error", A.producers.list.title],
+];
+
+it.each(TITLED)("%s keeps its title when the read fails", async (_name, ui, id, title) => {
+  api.get.mockRejectedValue(new Error("down"));
+  show(ui());
+  await screen.findByTestId(id);
+  expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([title]);
+});
+
+it("the edit page of a business that is gone says so in its title, with a way back", async () => {
+  api.get.mockImplementation((url) => Promise.resolve({ data: url === "/admin/producers/p1" ? null : [] }));
+  show(<EditProducer />);
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(A.producers.edit.not_found);
+  expect(screen.getByText(A.common.back)).toBeInTheDocument();
 });

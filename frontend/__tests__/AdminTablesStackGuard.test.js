@@ -70,16 +70,22 @@ function dataTableColumns(src) {
     if (list?.type === "CallExpression" && list.callee.property?.name === "map") list = list.callee.object;
     if (list?.type === "Identifier") list = lists.get(list.name);
     if (list?.type !== "ArrayExpression") throw new Error("ui/DataTable columns must be an array this file spells out");
-    return list.elements.length;
+    return list.elements;
   });
 }
+
+// On a phone the headings of a stacked table are hidden by clipping, so a
+// control in one takes the keyboard where nobody sees it (MEH-4467, the help
+// button of /admin/experiences). A heading is words only.
+const headingsWithMarkup = (src) =>
+  dataTableColumns(src).flat().filter((node) => /"type":"JSX(?:Element|Fragment)"/.test(JSON.stringify(node))).length;
 
 // Every <th> except one identity column (the row's title, which heads the
 // card) needs a labelled or actions cell. Counted per file, so one labelled
 // cell can no longer stand in for a whole table.
 function unlabelledColumns(src) {
   const shared = dataTableColumns(src);
-  const headers = count(src, /<th\b/g) + shared.reduce((sum, n) => sum + n, 0);
+  const headers = count(src, /<th\b/g) + shared.reduce((sum, list) => sum + list.length, 0);
   const tables = count(src, /<table\b/g) + shared.length;
   const covered = count(src, /data-label=/g) + count(src, /data-cell="actions"/g);
   return Math.max(0, headers - tables - covered);
@@ -129,6 +135,13 @@ describe("guard self-test (MEH-1619 — the checks must be able to fail)", () =>
     expect(() => unlabelledColumns(page("columnsFor(tab)"))).toThrow(/spells out/);
   });
 
+  it("finds a control in a column heading, also behind a condition", () => {
+    const page = (cell) => `const T = () => <DataTable columns={["a", ${cell}]}><tbody /></DataTable>;`;
+    expect(headingsWithMarkup(page("<span>b<InfoTooltip /></span>"))).toBe(1);
+    expect(headingsWithMarkup(page("on && <button>b</button>"))).toBe(1);
+    expect(headingsWithMarkup(page('t("b")'))).toBe(0);
+  });
+
   it("passes a clipped-corner card whose table scrolls inside it (real file: AdminProducersTable.jsx)", () => {
     const real = fs.readFileSync(path.join(ADMIN_DIR, "producers", "AdminProducersTable.jsx"), "utf8");
     expect(real).toMatch(/overflow-hidden/);
@@ -142,6 +155,10 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
     expect(files.length).toBeGreaterThanOrEqual(13);
     expect(files.map((f) => f.rel)).toContain("app/[locale]/admin/experiences/page.js");
     expect(files.map((f) => f.rel)).toContain("components/admin/AdminLiquidity.jsx");
+  });
+
+  it.each(files.map((f) => [f.rel, f.src]))("%s: a column heading is words only", (_rel, src) => {
+    expect(headingsWithMarkup(src)).toBe(0);
   });
 
   it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {

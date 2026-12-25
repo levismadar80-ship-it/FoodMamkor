@@ -43,11 +43,25 @@ export default function AdminHome() {
   const { data, loadError, errorDetail, retry } = useAdminDashboard();
   const error = loadError ? detailToMessage(errorDetail) || t("common.error_loading") : "";
 
-  if (error) {
-    return <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />;
-  }
-  if (!data) {
-    return <SkeletonTiles count={4} label={t("common.loading")} />;
+  // One header for every state: a page that is loading or failed still says
+  // which page it is, and the title does not jump in with the data (MEH-4467).
+  const header = (
+    <div>
+      <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
+      <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
+    </div>
+  );
+  if (error || !data) {
+    return (
+      <div className="space-y-6 max-w-3xl">
+        {header}
+        {error ? (
+          <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />
+        ) : (
+          <SkeletonTiles count={4} label={t("common.loading")} />
+        )}
+      </div>
+    );
   }
 
   const stats = data.stats || {};
@@ -69,10 +83,7 @@ export default function AdminHome() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
-      </div>
+      {header}
 
       {/* 1. Pending businesses — the job. 0 / 1 / many share one frame; the
           count is in the heading so the empty state is explicit, not blank. */}

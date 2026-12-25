@@ -120,9 +120,21 @@ export default function AdminSettingsPage() {
     setAttempt((n) => n + 1);
   };
 
-  if (loadError) return <AdminLoadError message={t("settings.load_error")} onRetry={retry} testId="admin-settings-load-error" />;
+  // One title for every state, as on the admin home (MEH-4467).
+  const title = <PageTitle kind="tool">{t("settings.title")}</PageTitle>;
   const sectionsSettled = Boolean(checklistPreload && passkeyPreload) || waitedEnough;
-  if (!settings || !sectionsSettled) return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-2xl" />;
+  if (loadError || !settings || !sectionsSettled) {
+    return (
+      <div className="space-y-6 max-w-2xl">
+        {title}
+        {loadError ? (
+          <AdminLoadError message={t("settings.load_error")} onRetry={retry} testId="admin-settings-load-error" />
+        ) : (
+          <SkeletonForm fields={6} label={t("common.loading")} />
+        )}
+      </div>
+    );
+  }
 
   const update = (key, value) => {
     setSettings({ ...settings, [key]: value });
@@ -208,7 +220,7 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       {question}
-      <PageTitle kind="tool">{t("settings.title")}</PageTitle>
+      {title}
 
       {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
           component — this file already carries a blanket max-lines-per-function

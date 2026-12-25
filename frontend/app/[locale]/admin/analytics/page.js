@@ -49,8 +49,25 @@ export default function AdminAnalyticsPage() {
     setAttempt((n) => n + 1);
   };
 
-  if (loadError) return <AdminLoadError message={t("analytics.load_error")} onRetry={retry} testId="admin-analytics-load-error" />;
-  if (!data) return <SkeletonTiles count={4} label={t("common.loading")} />;
+  // One header for every state, as on the admin home (MEH-4467).
+  const header = (
+    <div>
+      <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
+      <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
+    </div>
+  );
+  if (loadError || !data) {
+    return (
+      <div className="space-y-6">
+        {header}
+        {loadError ? (
+          <AdminLoadError message={t("analytics.load_error")} onRetry={retry} testId="admin-analytics-load-error" />
+        ) : (
+          <SkeletonTiles count={4} label={t("common.loading")} />
+        )}
+      </div>
+    );
+  }
 
   // Two stacked line series for monthly chart
   const months = data.monthly || [];
@@ -79,10 +96,7 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
-      </div>
+      {header}
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
       <AdminLiquidity data={liquidityError ? null : liquidity} onRetry={loadLiquidity} />
