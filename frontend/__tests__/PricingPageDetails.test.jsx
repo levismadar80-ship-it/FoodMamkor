@@ -39,14 +39,14 @@ describe.each(["he", "en"])("price list, closed rows (%s)", (locale) => {
     expect(rows).toHaveLength(10);
     expect(rows.every((row) => !row.hasAttribute("open"))).toBe(true);
     rows.forEach((row) => row.remove());
-    for (const key of ["results_lead", "sub_price", "sub_note", "sub_fee_no_rescue", "fee_price", "fee_note", "fee_off", "early_body_no_rescue"]) {
+    for (const key of ["results_lead", "sub_price", "sub_note", "sub_fee_no_rescue", "fee_price", "fee_note", "fee_off", "launch_title", "launch_body", "step2_title", "step2_body", "step3_title", "step3_body", "early_body_no_rescue"]) {
       expect(view.textContent, key).toContain(t(key, v));
     }
   });
 
   it("drops no sentence: the detail is inside the rows", async () => {
     const inRows = [...(await render()).querySelectorAll("details")].map((row) => row.textContent).join("\n");
-    for (const key of ["sub_example", "fee_item_order", "fee_example", "notice_body", "cancel_body", "unpaid_body"]) {
+    for (const key of ["sub_example", "fee_item_order", "notice_body", "cancel_body", "unpaid_body"]) {
       expect(inRows, key).toContain(t(key, v));
     }
   });

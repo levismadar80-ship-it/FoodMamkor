@@ -34,7 +34,7 @@ class BillingSummaryOut(BaseModel):
     bookings: int
     value_agorot: int
     by_kind: list[BillingKindOut]
-    # Paid bookings (agorot) a month must reach before it is billed.
+    # Paid bookings (agorot) of a month that carry no commission.
     threshold_agorot: int
     over_threshold: bool
     # What each route WOULD cost under the price list. Nothing is charged.
@@ -56,7 +56,7 @@ class BillingOverviewRowOut(BaseModel):
     value_agorot: int
     over_threshold: bool
     months_over_in_a_row: int
-    # Plain commission the month would cost; 0 under the threshold.
+    # Plain commission the month would cost, on the part above the threshold.
     would_pay_agorot: int
     # MEH-3180: where the business stands, and the last day of its notice.
     billing_state: BillingStateName = "launch"

@@ -315,29 +315,34 @@ export const SITE_CLAIMS = {
   },
   // the price list
   "join.faq.a_cost": {
-    sha: "52b6aeb485a1",
+    sha: "763e935ca224",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
     ],
   },
+  "pricing.page.early_title": { sha: "fcf38f8ca2db", noClaim: "a heading over what applies to a business that joins now" },
   "pricing.page.early_body": {
-    sha: "ca31cdae0c9e",
+    sha: "47ef5bc6a254",
     claims: [
       { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+      { says: "a month with a commission under {minCharge} is not one of the {earlyMonths}", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month" },
+      { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
   "pricing.page.early_body_no_rescue": {
-    sha: "0ad5efb3b64a",
+    sha: "11d57569664e",
     claims: [
       { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+      { says: "a month with a commission under {minCharge} is not one of the {earlyMonths}", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month" },
+      { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
   "pricing.page.fee_price": {
@@ -347,31 +352,30 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.results_lead": {
-    sha: "c3a3cb2afee3",
+    sha: "a93047182f8a",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
   "pricing.page.step3_title": {
-    sha: "0db75bf13eb6",
+    sha: "2574de3d0ef2",
     claims: [
-      { says: "a commission only after the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_track_without_the_tick_is_refused" },
+      { says: "after the reduced months the business picks a track", check: "pytest:tests/test_meh3180_billing_notice.py::test_the_joiners_choice_starts_when_the_reduced_rate_ends" },
     ],
   },
   "pricing.page.step3_body": {
-    sha: "2f8b4027c894",
+    sha: "fb9d258a0f11",
     claims: [
-      { says: "nothing starts without the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{subPercent}, {percent} and {monthly} are the price list's numbers", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subPercent === String(l.subscriberCommission.paidBookingPercent) && v.percent === String(l.commission.paidBookingPercent) && v.monthly === String(l.subscription.monthly); } },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
     ],
   },
   "pricing.page.sub_example": {
     sha: "1c5de7c07936",
     claims: [
-      { says: "from {breakEven} on, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const plain = (m) => (m * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + (m * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
+      { says: "from {breakEven} on, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; const plain = (m) => ((m - free) * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + ((m - free) * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
     ],
   },
   "pricing.page.sub_note": {
@@ -381,12 +385,11 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.fee_note": {
-    sha: "4a04bd479e27",
+    sha: "9b4def93a028",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-      { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "the example: a month under the threshold, and one over it with its whole commission", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); return n(v.monthBelow) < l.thresholdPaidBookingsPerMonth && n(v.monthAbove) >= l.thresholdPaidBookingsPerMonth && n(v.monthAboveFee) === (n(v.monthAbove) * l.commission.paidBookingPercent) / 100; } },
+      { says: "the example: a month over the free amount pays only on the part above it, and enough to be collected", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; return n(v.monthAboveFee) >= l.minCharge && n(v.monthAboveFee) === ((n(v.monthAbove) - free) * l.commission.paidBookingPercent) / 100; } },
     ],
   },
   "pricing.page.fee_off": {
@@ -508,10 +511,10 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "e7162a2d9fcc",
+    sha: "ead183c0b458",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },

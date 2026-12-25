@@ -89,7 +89,7 @@ def _open_reports(db: Session, statement_ids: list[Any]) -> dict[Any, int]:
 
 
 def _commission_owed(statement: Any) -> bool:
-    """False too once a correction took the month under the threshold."""
+    """False too once a correction took the month under the free amount."""
     return bool(statement.commission_agorot + statement.adjustment_agorot > 0)
 
 
@@ -184,9 +184,7 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
     # neither is one of a day with no approved track.
     events = [
         e
-        for e in billing_month.events_of(db, statement.producer_id, month).order_by(
-            BillableEvent.occurred_at, BillableEvent.id
-        )
+        for e in billing_month.events_of(db, statement.producer_id, month)
         if account.counts(billing_month.booking_of(e).day())
         and (e.status == "counted" or as_utc(e.voided_at) >= as_utc(written))
     ]
@@ -199,10 +197,15 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
     }
     names = _item_names(db, events)
     charged = _commission_owed(statement)
+    counted = [e for e in events if e.status == "counted"]
+    # What each booking pays by the month's order; the same order as `counted`.
+    fees = billing_statement.counted_fees(
+        month, [billing_month.booking_of(e) for e in counted], account
+    )
+    paid = {e.id: fee for e, (_, fee) in zip(counted, fees)}
     rows = []
     for event in events:
         report: Any = reports.get(event.id)
-        booking = billing_month.booking_of(event)
         rows.append(
             {
                 "id": event.id,
@@ -211,11 +214,8 @@ def statement_detail(db: Session, statement: Any) -> dict[str, Any]:
                 "counted_at": as_utc(event.occurred_at),
                 "quantity": event.quantity,
                 "value_agorot": event.base_amount_agorot,
-                "commission_agorot": (
-                    billing_statement.booking_commission(account, booking)
-                    if charged
-                    else 0
-                ),
+                # 0 = under the free amount, or taken off since.
+                "commission_agorot": paid.get(event.id, 0) if charged else 0,
                 "cancelled": event.status == "voided",
                 "report": report
                 and {

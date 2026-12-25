@@ -285,12 +285,37 @@ def test_notice_and_reminder_say_what_the_commission_is_on():
     assert "לא נחייב אתכם בלי אישור" in reminder
     assert "ייעצרו עד שתאשרו" in reminder
     assert "- מנוי חודשי: 49 ₪ לחודש" in reminder  # the options, not only the ask
-    assert "נמוך מ-1,000 ₪, אין עמלה" in reminder
+    # No track picked: the plain rate, and only on the part above the amount.
+    assert "על 1,000 ₪ הראשונים בכל חודש אין עמלה" in reminder
+    assert "כשהעמלה 5%: על הזמנות ב-3,000 ₪ משלמים 100 ₪." in reminder
     free = "החנות שלכם נשארת בחינם. העמלה היא רק על"
     assert free in reminder
     for joiner in (True, False):
         _, notice = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=joiner)
         assert free in notice
+
+
+@pytest.mark.parametrize(
+    ("track", "joiner", "example"),
+    [
+        ("monthly", False, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("yearly", False, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("commission", True, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("commission", False, "כשהעמלה 5%: על הזמנות ב-1,500 ₪ משלמים 50 ₪."),
+    ],
+)
+def test_the_example_is_at_the_rate_the_business_pays(track, joiner, example):
+    _, text = billing_notice.build_track_email(
+        "א",
+        track,
+        LAST_DAY,
+        pricing.PRICE_LISTS[2],
+        joiner=joiner,
+        approved_on=LAST_DAY,
+        change_until=None,
+    )
+    assert "על 500 ₪ הראשונים" in text
+    assert example in text
 
 
 def test_the_dropped_page_only_track_is_offered_to_nobody(
@@ -729,7 +754,7 @@ def test_the_bag_fee_is_named_while_bags_are_on(monkeypatch):
     assert "קבוצות רכישה, סלי הפתעה והרשמות" in body
     monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: False)
     _, body = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=False)
-    assert "סל" not in body
+    assert "סלי הפתעה" not in body and "סל הפתעה" not in body
 
 
 def test_a_business_that_left_the_notice_is_not_reminded(

@@ -30,29 +30,18 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate } from "@/lib/format-date";
 import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } from "@/lib/generated/api.zod";
-import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
-import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
+import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
-
-/** When a month carries no commission at all. @param {{ account: BillingAccount }} props */
-function Threshold({ account }) {
-  const t = useTranslations("dashboard.producer.billing");
-  return (
-    <p className="my-4 text-text" data-testid="billing-threshold">
-      {t("threshold", { amount: formatAgorot(account.prices.threshold_paid_bookings_agorot) })}
-    </p>
-  );
-}
 
 /**
  * A saved approval takes the form away, so the message that replaces it takes
@@ -98,7 +87,7 @@ function NoticeState({ account, onSaved }) {
           <SavedMessage focus={savedNow} className="mt-4" data-testid="billing-track-saved">
             {t("saved_joiner", dates)}
           </SavedMessage>
-          <Threshold account={account} />
+          <ThresholdNote account={account} track={account.offered[0]} />
         </>
       ) : (
         <>
@@ -184,7 +173,7 @@ function AccountState({ account, onSaved }) {
   else if (charged && account.track)
     body = (
       <>
-        <Threshold account={account} />
+        <ThresholdNote account={account} track={account.track} />
         <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} />
       </>
     );

@@ -44,6 +44,7 @@ const NEXT = {
   commission: { paidBookingPercent: 6, rescueBagFee: 3 },
   subscriberCommission: { paidBookingPercent: 4, rescueBagFee: 2 },
   thresholdPaidBookingsPerMonth: 1500,
+  minCharge: 30,
   noticeDays: 90,
   launchJoinerMonths: 6,
   disputeDays: 10,
@@ -73,9 +74,9 @@ describe("comingPrices", () => {
 
   it("has a line for every value of a list that differs", () => {
     const lines = comingPrices(DAY, true, [NOW, NEXT]).lines;
-    // currency, phase, version, the example's price and the start day are not terms.
+    // currency, phase, version, the example's month and the start day are not terms.
     const leaves = Object.entries(NEXT)
-      .filter(([key]) => !["version", "effectiveFrom", "currency", "phase", "exampleBookingPrice"].includes(key))
+      .filter(([key]) => !["version", "effectiveFrom", "currency", "phase", "exampleBusyMonth"].includes(key))
       .flatMap(([, value]) => (typeof value === "object" ? Object.values(value) : [value]));
     expect(lines).toHaveLength(leaves.length);
   });
@@ -101,7 +102,7 @@ describe.each(["he", "en"])("the price page (%s)", (locale) => {
   it("shows every change, the new price before the old", async () => {
     coming.value = comingPrices(DAY, true, [NOW, NEXT]);
     const block = await shown(locale);
-    expect(block.querySelectorAll("li")).toHaveLength(12);
+    expect(block.querySelectorAll("li")).toHaveLength(13);
     expect(block.textContent).toMatch(/59.*49/);
     expect(block.textContent).not.toMatch(/[{}]/);
   });

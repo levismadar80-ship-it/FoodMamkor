@@ -189,7 +189,7 @@ def test_no_email_leaves_before_both_approvals(  # noqa: PLR0913 — fixtures
         {"subscriber_booking_percent": 4},
         {"rescue_bag_fee_agorot": 300},
         {"subscriber_bag_fee_agorot": 200},
-        {"threshold_paid_bookings_agorot": 90000},
+        {"threshold_paid_bookings_agorot": 40000},
     ],
 )
 def test_a_list_that_raises_a_price_is_never_sent(  # noqa: PLR0913 — fixtures
@@ -218,7 +218,7 @@ def test_the_email_says_what_changes_and_when(db, owner, announced, mail):
         "עמלה עם מנוי: 2% במקום 3%",
         "מנוי חודשי: 39 ₪ במקום 49 ₪",
         "מנוי שנתי: 390 ₪ במקום 490 ₪",
-        "1,500 ₪ במקום 1,000 ₪",
+        "1,500 ₪ במקום 500 ₪",
     ):
         assert line in body
     assert "ימים לכתוב לנו" not in body  # it did not change
@@ -368,9 +368,10 @@ def test_a_business_that_was_not_told_keeps_its_prices(  # noqa: PLR0913 — fix
     clock(date(2028, 7, 10))
     row = book(db, owner, 1200, STARTS)
     assert (row.price_list_version, row.fee_agorot) == (2, 6000)
-    # The new threshold (1,500 ₪) would have made this month free.
+    # The new threshold (1,500 ₪) would have made this month free; 5% of the
+    # 700 ₪ above today's 500 ₪ is 35 ₪.
     july = owes(db, owner, Month(2028, 7))
-    assert (july.price_list_version, july.commission_agorot) == (2, 6000)
+    assert (july.price_list_version, july.commission_agorot) == (2, 3500)
     seen = client.get("/producers/me/billing/account", headers=auth_header(owner))
     assert seen.json()["prices"]["paid_booking_percent"] == 5
 
@@ -398,8 +399,8 @@ def test_a_yearly_plan_keeps_the_prices_it_was_bought_at(db, announced, clock):
     clock(date(2028, 7, 10))
     book(db, yearly, 1200, STARTS)
     july = owes(db, yearly, Month(2028, 7))
-    # 3% and the old 1,000 ₪ threshold, not 2% and 1,500 ₪.
-    assert (july.threshold_agorot, july.commission_agorot) == (100000, 3600)
+    # 3% above the old 500 ₪, not 2% above 1,500 ₪.
+    assert (july.threshold_agorot, july.commission_agorot) == (50000, 2100)
 
 
 def test_a_yearly_plan_is_charged_the_price_it_was_shown(db, announced):
