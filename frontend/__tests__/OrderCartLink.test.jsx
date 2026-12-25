@@ -257,7 +257,7 @@ describe("«להמשך ההזמנה» opens the order sheet (?order=open)", () =
     act(() => result.current.setOpen(false));
     act(() => result.current.cart.reload());
     await waitFor(() => expect(menuRead).toHaveBeenCalledTimes(2));
-    await act(async () => {});
+    await act(() => menuRead.mock.results[1].value);
     expect(result.current.open).toBe(false);
   });
 
