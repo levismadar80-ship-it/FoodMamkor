@@ -224,7 +224,7 @@
       "items": [
         {
           "id": "verified_badge",
-          "label": "תג \"מאומת\" אחרי שבדקנו את הרישיון"
+          "label": "תג «מאומת» אחרי שבדקנו את הרישיון"
         },
         {
           "id": "kashrut_verified",

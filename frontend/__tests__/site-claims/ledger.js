@@ -42,6 +42,7 @@ import path from "node:path";
 import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
 import { GUIDE_CLAIMS } from "./ledger-guides";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
+import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 
 export const SITE_CLAIMS = {
   ...ORDER_AND_PRICE_CLAIMS,
@@ -855,7 +856,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.verification.body_1": {
-    sha: "b6453430ec69",
+    sha: "6a33b50a8bfd",
     claims: [
       { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
@@ -1022,15 +1023,6 @@ export const SITE_CLAIMS = {
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
-  "process.badge.absence_body": {
-    sha: "520d503f6af2",
-    claims: [
-      { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
-      { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "an owner who claims a page signs the declaration", check: "pytest:tests/test_producer_claim.py::TestClaim::test_claim_links_the_draft_and_stamps_her_declaration" },
-      { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
-    ],
-  },
   "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },
   "process.closing.quote": { sha: "f5ddb2fc268e", noClaim: "the founder's own words about why she built it" },
   "process.hero.h1": {
@@ -1041,7 +1033,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.hero.sub": {
-    sha: "528ebc30dd57",
+    sha: "9227a692aa9d",
     claims: [
       { says: "we go over a business before it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "we can write back before approving", check: "pytest:tests/test_register_personas.py::TestPersona5ResubmitLoop::test_request_changes_then_owner_resubmit_closes_loop" },
@@ -1056,15 +1048,9 @@ export const SITE_CLAIMS = {
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
-  "process.steps.badge_aside_body": {
-    sha: "ed505c0869e5",
-    claims: [
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
-      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
-    ],
-  },
+  "join.how.heading": { sha: "e7c657e9352f", noClaim: "a heading; the four steps under it carry the claims" },
   ...GUIDE_CLAIMS,
+  ...VERIFIED_BADGE_CLAIMS,
   "business_features.groups.page.card_title": {
     sha: "578ca3b78b29",
     claims: [

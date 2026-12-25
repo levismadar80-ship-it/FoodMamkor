@@ -412,7 +412,7 @@ test.describe("locations editor — the same-town label rule", () => {
     await stubEdit(page, { locations: [loc({ id: 1, is_primary: true, label: "החנות" }), loc({ id: 2, kind: "pickup", city: "עכו", label: "הדוכן" })], deleteFails: { status: 500, detail: null } });
     await openLocations(page);
     await rowsOf(page).nth(1).click();
-    await expect(page.getByText("שגיאה במחיקת המיקום")).toBeVisible();
+    await expect(page.getByText("לא הצלחנו למחוק את המיקום. נסו שוב.")).toBeVisible();
     await expect(formError(page)).toHaveCount(0);
     await expect(rowsOf(page), "the row must survive a failed delete").toHaveCount(2);
   });

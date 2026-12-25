@@ -885,7 +885,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.closing.question` *(new)* | `שאלה לפני?` + link `כתבו לנו` (reuses `join.draft.cta`) |
 | sticky bar button | `מצטרפים` — reuses `join.cta` |
 
-Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` · `join.how.*` (except step 3) · `join.prepare.*` · `join.faq.eyebrow` · `join.faq.q_cost` · `join.faq.all_link` · `business_features.groups.{g}.label` / `.lead`.
+Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` · `join.how.*` (except step 3) · `join.prepare.*` · `join.faq.eyebrow` (removed 24/12/2026, MEH-4467) · `join.faq.q_cost` · `join.faq.all_link` · `business_features.groups.{g}.label` / `.lead`.
 
 **Removed from the page and from he/en in #4123** (grep-before-delete: only `join/page.js` read them): `join.card.*` (the duplicate «כל בית עסק עובר היכרות אישית» card) · `join.testimonial.*` (already render-gated off, MEH-2419) · the per-panel total line.
 

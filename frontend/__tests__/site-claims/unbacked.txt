@@ -289,7 +289,6 @@ business_features.items.top_cities.tile_title e8f902bd4b5b
 business_features.items.vacation_mode.label 7b6c02b6afbd
 business_features.items.vanity_link.tile_line 0007eac89077
 business_features.items.vanity_link.tile_title cbce08cefbbc
-business_features.items.verified_badge.label 31652f6022cd
 business_features.items.verified_badge.tile_line 70d1bec6b1ca
 business_features.items.verified_badge.tile_title de1db812db3d
 business_features.items.views.tile_line 9000c34aac26
@@ -833,7 +832,6 @@ join.draft.cta_own c3166371bdda
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_customers f535956b8b82
 join.faq.all_link e8214638fb8c
-join.faq.eyebrow 69d865911a0a
 join.faq.heading 76b94ea2ac35
 join.faq.q_cost 1f720c132f48
 join.faq.q_customers 6ca76b9885b3
@@ -852,7 +850,6 @@ join.guide_links.group_buys ee21d7b37eb5
 join.guide_links.rescue_bags a2c646f3ac81
 join.h1 e677861b502f
 join.how.eyebrow 46d3eaad713f
-join.how.heading 5fe105e2d053
 join.how.process_link b0e1b07b1f59
 join.how.step1_text b7a3e39fd314
 join.how.step1_title 20dee322bc3f
@@ -862,7 +859,6 @@ join.prepare.item_photos 29879b9c2e9a
 join.prepare.item_story 6229270d5f10
 join.prepare.title 31c29081fc57
 join.recent.heading 5ea2c94e64cc
-join.video.eyebrow 724d4ebeae98
 kashrut.badges.badatz.label 46425b352d26
 kashrut.badges.badatz.tooltip dc8926bf597c
 kashrut.badges.chalak.label 8b36367b8cb6
@@ -1075,9 +1071,6 @@ pricing.page.unpaid_title 56f5b65c5997
 pricing.page.vat 0867c70ad0ad
 process.badge.absence_h3 0ac173d9b46a
 process.badge.absence_kicker 6df0a0b9f81d
-process.badge.h2 89615299ad23
-process.badge.marker 7e7de5d52d92
-process.badge.oneliner 32313e18969c
 process.closing.em_mark cce7b46bbb07
 process.crosslink_from_about f4875fb2b985
 process.cta.h2 e646b215b6f6
@@ -1091,8 +1084,6 @@ process.everyone.c3_body 9064134d92e8
 process.everyone.c3_title 456122bb572b
 process.everyone.h2 577314692681
 process.everyone.intro d1608180b07f
-process.everyone.marker 55d5e1dbdb4a
-process.hero.eyebrow 3870086bb33c
 process.matrix.catA.bread 87c7dcdf12f8
 process.matrix.catA.chocolate 94ef075cadd6
 process.matrix.catA.dairy 5f3518e73fad
@@ -1119,22 +1110,16 @@ process.matrix.catB.vegetables.declare 9a747de49bfc
 process.matrix.catB.vegetables.doc a9497a44504e
 process.matrix.catB.vegetables.label 1b9aec6f45d3
 process.matrix.caveat 0eb9c8f192c9
-process.matrix.groupA_desc d6a2530735ca
 process.matrix.groupA_doc 5acd774e353c
 process.matrix.groupA_title bee6bff84300
-process.matrix.groupB_desc b6939036350a
 process.matrix.groupB_title edd24839f6ab
 process.matrix.h2 b0d4bb848495
 process.matrix.honey_doc 8debb0b0865c
-process.matrix.intro 0dea83a10fee
-process.matrix.marker d7a8a5206b0f
 process.matrix.path_or 28f6fab1a2fe
 process.meta.og_description 168598808f4a
 process.meta.og_title 8e57bb7e0a59
 process.meta.title 8e57bb7e0a59
-process.steps.badge_aside_title c77a2c94c208
 process.steps.lead 3f4535018616
-process.steps.marker a38b62cb3aa1
 process.steps.s1_body 4a27ae5021e1
 process.steps.s1_title f283993adaf7
 process.steps.s2_body 04eea1f0ca9f
