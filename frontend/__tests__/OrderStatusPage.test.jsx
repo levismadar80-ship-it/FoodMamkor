@@ -304,9 +304,29 @@ describe("acting on the order", () => {
     expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
+    // MEH-4467: what the new sum and hour replace.
+    expect(screen.getByTestId("order-proposal-was-total").textContent).toBe("במקום 56\u00A0₪");
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום .*09:00–10:00/);
     await act(async () => fireEvent.click(screen.getByTestId("order-accept")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/accept-change", { token: TOKEN }, { _noAuth: true });
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it("a custom request's first quote replaces no sum (MEH-4467)", () => {
+    show(order({ status: "change_proposed", is_custom: true, items: [], estimated_total_agorot: 0, proposal: { slot_start: null, slot_end: null, total_agorot: 18000, note: "" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+  });
+
+  it("a day order moved to another day names the day she asked for (MEH-4467)", () => {
+    show(order({ status: "change_proposed", time_coordinated: true, proposal: { slot_start: "2026-11-22T07:00:00Z", slot_end: "2026-11-22T08:00:00Z", total_agorot: null, note: "" } }));
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום /);
+    expect(screen.getByTestId("order-proposal-was-time").textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
+  it("a proposal that changes neither sum nor hour says nothing about before (MEH-4467)", () => {
+    show(order({ status: "change_proposed", proposal: { slot_start: "2026-11-20T07:00:00Z", slot_end: "2026-11-20T08:00:00Z", total_agorot: null, note: "אין לנו קינמון" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+    expect(screen.queryByTestId("order-proposal-was-time")).toBeNull();
   });
 
   it("a refused action shows the server's Hebrew reason", async () => {
@@ -463,9 +483,14 @@ describe("a photo beside each dish (MEH-4518)", () => {
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
   const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
 
-  it("no photo: the line keeps its initial cell, hidden from screen readers", () => {
+  it("no photo on any line: text rows, no letter squares (MEH-4467)", () => {
     show(order({ items: [dish("חלה", null)] }));
-    expect(cells()).toHaveLength(1);
+    expect(cells()).toHaveLength(0);
+  });
+
+  it("no photo beside one that has: the line keeps its initial cell, hidden from screen readers", () => {
+    show(order({ items: [dish("חלה", null), dish("פיתה", PHOTO)] }));
+    expect(cells()).toHaveLength(2);
     expect(cells()[0].querySelector("img")).toBeNull();
     expect(cells()[0].textContent).toContain("ח");
     expect(cells()[0].querySelector('[aria-hidden="true"]')).not.toBeNull();

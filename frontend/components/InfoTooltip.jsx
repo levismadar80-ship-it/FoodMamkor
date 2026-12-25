@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { clamp, MENU_PAD_PX } from "@/lib/panel-position";
 
 const POSITION_CLASSES = {
   top: "bottom-full left-1/2 -translate-x-1/2 mb-2", // rtl-ok: horizontal center, direction-neutral
@@ -22,6 +23,8 @@ export default function InfoTooltip({
   const triggerLabel = label ?? t("trigger_aria");
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
+  /** @type {import("react").RefObject<HTMLSpanElement | null>} */
+  const bubbleRef = useRef(null);
   const tooltipId = useId();
   // MEH-2178: what `open` was BEFORE hover touched it, so a click can toggle
   // against the user's intent rather than against the hover state.
@@ -65,6 +68,18 @@ export default function InfoTooltip({
     };
   }, [open]);
 
+  // The bubble is centred on the icon, and 224px wide: with the icon near the
+  // edge of a phone its text ran off the screen (MEH-4467, /admin/settings at
+  // 390). Moved sideways by as much as it takes to fit, before it is painted.
+  useLayoutEffect(() => {
+    const el = bubbleRef.current;
+    if (!open || !el) return;
+    el.style.translate = "";
+    const { left, width } = el.getBoundingClientRect();
+    const fits = clamp(MENU_PAD_PX, left, document.documentElement.clientWidth - width - MENU_PAD_PX);
+    if (fits !== left) el.style.translate = `${fits - left}px`;
+  }, [open, content, position]);
+
   return (
     <span className="relative inline-block align-middle" ref={wrapperRef}>
       <Pressable
@@ -99,6 +114,7 @@ export default function InfoTooltip({
       </Pressable>
       {open && (
         <span
+          ref={bubbleRef}
           id={tooltipId}
           role="tooltip"
           className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 bg-text text-white text-2xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}

@@ -18,8 +18,8 @@
 #
 # Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
 # shot only its author had looked at. After the capture, a Claude that did
-# not write the code (Sonnet, over the API) reads every shot with the
-# brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
+# not write the code (Sonnet: over the API, or on the subscription when the key
+# gave no answer) reads every shot with the brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
 # `Visual review answer: <why>` line in the body; the next run weighs it
@@ -269,12 +269,13 @@ jobs:
 
       # MEH-3816 (Sapir 22/12): one API request with the CI key, which has its own
       # monthly cap in the Console. The subscription token below shares one
-      # person's usage limit, and once that ran out no UI PR could merge. It
-      # stays as the reviewer only while the secret is not set.
+      # person's usage limit, and once that ran out no UI PR could merge. So the
+      # key goes first, and the subscription reads only when the key gave no
+      # answer (its cap was used up on 25/12) or is not set (Sapir 25/12).
       - name: Install the API reviewer (this step does not hold the key)
         id: vr_install
         if: steps.vr_brief.outputs.api == 'true'
-        continue-on-error: true  # the reviewer step is then skipped = a red `Visual review`
+        continue-on-error: true  # the subscription reviewer then reads instead
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/vr"
@@ -283,16 +284,27 @@ jobs:
       - name: Visual review over the API (a fresh Claude reads the screenshots)
         id: visual_reviewer_api
         if: steps.vr_install.outcome == 'success'
-        continue-on-error: true  # no answer file = a red `Visual review`, posted below
+        continue-on-error: true  # no answer: the subscription reviewer below reads instead
+        timeout-minutes: 8  # a hung call must leave that reviewer time inside the job's 25
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           "$RUNNER_TEMP/vr/bin/python" -I scripts/ci/visual_review_api.py \
             "$OUT_DIR" "$OUT_DIR/visual-review-brief.md" "$OUT_DIR/visual-review.json"
 
+      # The API reviewer answers inline; this one has to be told which file to write.
+      - name: Write the brief for the subscription reviewer
+        id: vr_brief_subscription
+        if: steps.vr_brief.outcome == 'success' && steps.visual_reviewer_api.outcome != 'success'
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/claude-execution-output.json"  # the key's error is not this reviewer's
+          python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
+            > "$OUT_DIR/visual-review-brief.md"
+
       - name: Visual review (a fresh Claude reads the screenshots)
         id: visual_reviewer
-        if: steps.vr_brief.outcome == 'success' && steps.vr_brief.outputs.api != 'true'
+        if: steps.vr_brief_subscription.outcome == 'success'
         continue-on-error: true  # no answer file = a red `Visual review`, posted below
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -382,7 +394,7 @@ jobs:
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
           REVIEW: ${{ steps.pr.outputs.review }}
-          REVIEW_OUTCOME: ${{ steps.vr_brief.outputs.api == 'true' && steps.visual_reviewer_api.outcome || steps.visual_reviewer.outcome }}
+          REVIEW_OUTCOME: ${{ steps.visual_reviewer_api.outcome == 'success' && 'success' || steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
           comment=""

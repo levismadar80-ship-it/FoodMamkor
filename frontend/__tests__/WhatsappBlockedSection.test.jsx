@@ -48,6 +48,8 @@ describe("admin — WhatsApp blocked outside production", () => {
     await renderWith([row()]);
     expect(await screen.findByText("הודעות שנחסמו בסביבת הבדיקות")).toBeInTheDocument();
     expect(screen.getByText("תוכן ההודעה")).toBeInTheDocument();
+    expect(screen.getByText("הזמנה חדשה, לעסק")).toBeInTheDocument();
+    expect(screen.queryByText(/template\[/)).toBeNull();
     expect(screen.getByText("product_order_new_v1: משק הגליל | 2")).toBeInTheDocument();
   });
 

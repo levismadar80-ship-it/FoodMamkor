@@ -39,6 +39,8 @@ describe.each(CASES)("%s unsubscribe landing", (_name, Page, endpoint, t) => {
     renderPage(Page, "");
     expect(screen.getByRole("heading", { name: t.error_title })).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
+    // The text says «פנו אלינו»: the way to do it stands beside it (MEH-4467).
+    expect(screen.getByRole("link", { name: he.error.contact }).getAttribute("href")).toBe("/contact");
   });
 
   it("valid token → posts to its own endpoint, success copy, link home, token gone from the URL", async () => {

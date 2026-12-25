@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
@@ -32,14 +33,35 @@ export default function AdminCategoryRequestsPage() {
     merged: "bg-gold-on-dark/40 text-gold-deep",
   };
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/category-requests")
       .then((r) => setGroups(r.data))
-      .catch(() => showToast.error(t("category_requests.load_error")))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(load, [load]);
+
+  if (loadFailed) {
+    return (
+      <div className="space-y-6" dir="rtl">
+        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
+        <AdminLoadError
+          testId="category-requests-load-error"
+          message={t("category_requests.load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
 
   const updateStatus = async (requestId, status, adminNotes = null) => {
     setActionLoading(requestId);

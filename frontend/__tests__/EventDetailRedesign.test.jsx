@@ -334,3 +334,12 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.queryByText("events.detail.all_events")).toBeNull();
   });
 });
+
+describe("a cancelled event says so", () => {
+  it("shows the notice and no add-to-calendar", async () => {
+    await renderEvent({ is_active: false });
+    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    expect(screen.queryByTestId("event-past-notice")).toBeNull();
+    expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});

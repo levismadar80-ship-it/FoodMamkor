@@ -15,19 +15,21 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           product_order_notifications. Does NOT verify a destination: phase 1
           adds them through the admin route only (routers/admin_order_destinations.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
-          (_owe_born and the buyer-cancel branch call in here),
+          (_owe_born and _owe_for_move call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
           docs/decisions/ADR-045-order-delivery-routes.md
 History:  MEH-4424 (creation; ADR-045 phase 1) · MEH-4429 (an email copy
           carries an unsubscribe link and List-Unsubscribe headers; the link
-          pauses the destination as `opted_out`, like a WhatsApp opt-out)
+          pauses the destination as `opted_out`, like a WhatsApp opt-out) ·
+          MEH-4467 (an accepted change and an expired order)
 
 What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
   owner's 4-hour reminder, and only while the order is still `pending`;
 - a destination tied to a pickup point gets only that point's orders;
-- `buyer_cancelled` by email only (no approved business-side WhatsApp for it),
-  and only to a destination whose `new_order` went out;
+- what became of the order (`buyer_cancelled`, `change_accepted`, `expired`,
+  `change_unanswered`) by email only (no approved business-side WhatsApp for
+  it), and only to a destination whose `new_order` went out;
 - a custom request goes by email only, as on the owner's route.
 At send time the destination is read again: removed, paused or unverified
 ends the row `skipped`.
@@ -51,6 +53,7 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
+    ProductOrderEvent,
     ProductOrder,
     ProductOrderNotification,
 )
@@ -129,10 +132,11 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         _owe_copy(db, order, destination, "new_order", when)
 
 
-def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None:
-    """The buyer cancelled: every email destination that was told of the
-    order hears it was cancelled. A WhatsApp destination cannot yet: there is
-    no approved business-side template for it (ADR-045 §5)."""
+def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None:
+    """The buyer cancelled or accepted a change, or the order expired: every
+    email destination that was told of the order hears what became of it. A
+    WhatsApp destination cannot yet: there is no approved business-side
+    template for it (ADR-045 §5)."""
     if scheduled_send_blocked():
         return
     told = (
@@ -152,7 +156,7 @@ def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None
         .all()
     )
     for destination in told:
-        _owe_copy(db, order, destination, "buyer_cancelled", now)
+        _owe_copy(db, order, destination, kind, now)
 
 
 # --- sending -------------------------------------------------------------------
@@ -174,8 +178,12 @@ def _skip_code(
     status = str(order.status)
     if row.kind == "new_order" and int(destination.step) == 2 and status != "pending":
         return "not_relevant"  # answered before the backup was needed
-    if row.kind == "new_order" and status in ("cancelled", "declined", "expired"):
-        return "not_relevant"  # MEH-3768, as on the owner's route
+    over = {  # MEH-3768, MEH-4467: as on the owner's route
+        "new_order": ("cancelled", "declined", "expired"),
+        "change_accepted": ("cancelled", "no_show"),
+    }
+    if status in over.get(str(row.kind), ()):
+        return "not_relevant"
     return None
 
 
@@ -190,6 +198,27 @@ def _staff_still_active(db: Session, destination: ProducerOrderDestination) -> b
         .scalar()
     )
     return bool(status == "active")
+
+
+# On since Meta approved product_order_auto_v1 (UTILITY, seen in WhatsApp Manager
+# 25/12/2026). Set it to False if Meta pauses the template: the email still goes.
+AUTO_APPROVED_LIVE = True
+
+
+def auto_approved_template(
+    db: Session, order: ProductOrder, template: wt.WhatsAppTemplate
+) -> wt.WhatsAppTemplate | None:
+    """The WhatsApp for an order the site approved in the business's name, or
+    None: the switch is off, or the business itself answered. Both lanes use
+    it; it lives here because product_order_outbox is over the size it may grow."""
+    if not AUTO_APPROVED_LIVE or type(template) is not wt.ProductOrderNewV1:
+        return None
+    by_site = db.query(ProductOrderEvent.id).filter_by(
+        order_id=order.id, to_status="confirmed", actor="system"
+    )
+    if by_site.first() is None:
+        return None
+    return wt.ProductOrderAutoV1(**template.model_dump())
 
 
 def _compose_copy(
@@ -208,6 +237,7 @@ def _compose_copy(
     )
     if email:
         if row.kind == "new_order":
+            body = owner_lane.price_line(db, order, body, "business")
             body += owner_lane.sold_out_line(db, order)
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
@@ -228,7 +258,10 @@ def _compose_copy(
     if row.kind != "new_order":
         return "no_template"
     if str(order.status) != "pending":
-        return "auto_confirmed"  # the template asks for approval
+        approved = auto_approved_template(db, order, template)
+        if approved is None:
+            return "auto_confirmed"  # the template asks for approval
+        template = approved
     return owner_lane._Message(
         owner_lane._wa(f"+{destination.address}", template, test)
     )

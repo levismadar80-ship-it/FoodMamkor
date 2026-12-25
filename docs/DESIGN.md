@@ -736,6 +736,18 @@ is 16px on mobile, 24px on desktop. Desktop content sits in a fixed max-width
 column; mobile is fluid. Whitespace is a feature, not waste — the editorial
 feel comes from letting content breathe.
 
+**Line length (24/12/2026).** Running text stays under 75 characters a line on
+a computer (GOV.UK and Cedar, REI's design system, both name 75). The class is
+`max-w-read` (31em, `tailwind.config.js`), measured on every page in Hebrew and
+English. Never `ch` or `max-w-prose` to keep to the 75: `ch` is the width of a zero, and
+`max-w-[56ch]` gave Hebrew lines of 83 characters. A page that is all text
+(guide, story, terms, badges) also narrows its column with `max-w-read-page`,
+so headings and cards share the text's edge; a page with cards or tables keeps
+its width and puts `read-lines` (`globals.css`) on the column. Inside a box the text fills the
+box, or the box shrinks to it (`w-fit`), never an empty end; stacked boxes that open and
+close keep one width. Check:
+`node scripts/qa/line-length.mjs --routes <file>`.
+
 Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
@@ -935,10 +947,14 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.
 - **Cards (ProducerCard et al.):** white `surface` on cream, no hairline and no
-  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. Every text line
-  has a fixed place: the name (2 lines at most), category and city on one line
-  (the lead text truncates, the city keeps its room), how it is received, the
-  order status. Captions and metadata use the `muted`
+  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. The
+  photo is tall (25:27 on a phone, square from `sm`) and the same size on every
+  card: no wide or «featured» card in a list, and no view switch (Sapir
+  23/12/2026). Every text line has a fixed place: the name (2 lines at most),
+  what the business makes (2 lines, kept even for a short text; the category
+  when the description only repeats a fact), where it is (with the category
+  first from `sm`; the category truncates, the city keeps its room), how it is
+  received, the order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton`: bars in a 15%
   tint of `fg-muted` («Loading» below), never a solid gray block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
@@ -951,9 +967,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     `after:bg-accent` underline is a **nav-only** active indicator, deliberately
     not on the card (Sapir, v4). The v4 mock showed it on name-hover; it was
     intentionally not shipped. A future re-port must not reintroduce it.
-  - **Place first (MEH-2440, Sapir 27/10/2026):** the line above the name is the
-    **city** (`accent` gold, 12px semibold) with the distance beside it; the
-    category sits in the muted line under the name. No city → no place line.
+  - **Place (Sapir 23/12/2026; replaces MEH-2440's city above the name):** the
+    city and the distance sit in the muted 12px line under the description. No
+    city and no distance → no place line on a phone.
   - **No photo (MEH-2440):** a typographic name plate — the business name in
     Frank Ruhl 900 (22px / 30px sm+), `background-alt` fill, bottom-aligned.
     With a logo (MEH-3894, Sapir 26/11/2026) the logo sits in the seed's
@@ -1012,8 +1028,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Organizer cover — all photos (`GalleryViewAllButton`, MEH-3341):** the
   organizer page keeps `images[0]` as its cover; with **2+** photos the same gold
   «כל התמונות (N)» pill sits in the cover's bottom inline-END corner (the avatar
-  holds the start corner) and opens the shared `Lightbox`. **0** = green band,
-  **1** = cover only — no pill in either.
+  holds the start corner) and opens the shared `Lightbox`. **0** = no band (the avatar and share
+  sit on a plain row), **1** = cover only — no pill in either.
 - **Organizer contact = the business `ContactCard` (MEH-3459):** the organizer
   page renders the same card as the business page — the preferred channel as the
   big button, the others as the named circles. No ready-made questions: they
@@ -1108,7 +1124,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
   contact card → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
-  facts are one card of rows (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
+  facts are one flat list of rows, with no frame around it or inside it (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
   phone a row says its short answer and opens on a tap, from `lg` it is open.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
   MEH-1168 P2 tab bar):** the section nav on
@@ -1207,6 +1223,34 @@ the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי ה
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
 part in the wrong place, or two parts that do one job.
+
+### A public page shows the real thing: which skills run, and when
+
+Applies to a new page a visitor browses, and to a changed one whose layout or
+first screen moves. Why: on 24/12/2026 six live pages read as machine-made, and
+none had a wrong colour or font. They explained in words and equal boxes.
+
+1. **Before code**, write in the PR body what is true only of this page. If its
+   title and nouns could be swapped and another feature could use it, the idea
+   is not ready.
+2. **On the first phone screenshots**, run `critique`. Then one of: `arrange`
+   (equal boxes, no clear first element), `distill` (too much text), `bolder`
+   (the real thing is there but small).
+3. **`polish` last.** It refines; it does not rescue a weak idea. If the page is
+   generic, go back to step 1.
+
+`bolder` here means giving more room to what we already own (a real photo, a
+real screen, the headline font). Its gradients, textures, decorative frames and
+parallax are off-brand, whatever the skill's text suggests.
+
+How it is checked: item 16 of the CI `Visual review` asks five questions about
+each public page in the shots and writes a note on the PR when the page looks
+generic. The note never blocks (Sapir, 24/12/2026).
+
+Item 17 asks, on every screen PR and for states after a press too, whether the
+title, text, details and buttons look like one screen. Also a note. Before
+showing a screen for approval, ask it yourself with the old version out of
+sight: next to a worse one, a half-fitting screen looks finished.
 
 **Contact CTA colour per channel (MEH-2813).** One map,
 `components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
@@ -1320,7 +1364,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** clamp a card's preview text with `line-clamp-N`, and show it at a
   breakpoint with `sm:[display:-webkit-box]`, never `sm:block`: line-clamp only
   works on `-webkit-box`, so `sm:block` silently lets the text wrap without
-  limit. The producer card's description is at most 2 lines (and 80 chars + «…»;
+  limit. The producer card's description, on a phone too, is at most 2 lines (and 80 chars + «…»;
   the owner can type 160) (MEH-2487).
 
 - **Do** let the words of a button, tab, form label, heading or city name wrap
@@ -1455,6 +1499,12 @@ Every modal (`aria-modal="true"`) keeps one contract: an accessible name
 returns to what opened it (`hooks/useDialogFocus.js`; mark the safe button
 `data-autofocus`), and Escape closes it (each dialog owns its Escape rule, e.g.
 not mid-request). `DialogContractGuard.test.js` enforces it.
+Whatever covers the page on a phone also closes on the phone's Back
+(`lib/use-back-closes.js`, MEH-4467): a dialog, a sheet, a panel over a dimmed
+page. ESLint `structural/dialog-contract` refuses a file that has one without
+it; it does not see a bottom panel with neither a dialog role nor a scrim, nor a
+second overlay in a file whose first one has it. The chat panel
+(`ChatWidget.jsx`) does not have it yet; PR #7540 changes that file.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /
@@ -1735,6 +1785,26 @@ element supplying the group's accessible name (the `aria-label`/
 `aria-labelledby` target) — same "(חובה)" wording as `license_required_label`,
 audible once, never announced as "star".
 
+## Typed text is never lost (Apple HIG «Modality», approved 24/12/2026)
+
+A window or a form that closes before it was sent keeps what was typed, and
+opens with it again. X, Escape, Back, a tap outside and going to another page
+all count as closing; none of them asks a question first. `useKeptDraft`
+(`frontend/lib/use-kept-draft.js`) takes the place of `useState`:
+
+- The key names the window and the item: `order-cancel:<order id>`.
+- It is forgotten once sent, and on «ביטול» in a form that edits something.
+  «סגירה» and «חזרה» keep it.
+- It lives in this tab's memory only, never in storage (it can hold a name, a
+  phone, an address), and goes on sign-out. A text typed while signed in opens
+  only for that person, also when her session just expired. A code is never kept.
+- Nothing brings it back after it was sent or dropped: a photo or an AI answer
+  that arrives later is not kept.
+- If the saved item changed meanwhile, the saved one is shown.
+
+Guards: `__tests__/KeptTextGuard.test.js` (a new `<Dialog>` with a text field
+that does not use it fails), `__tests__/KeptDrafts.test.jsx` (each form).
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
@@ -1759,6 +1829,13 @@ small text, so it is not used for message text. A field's own error under its
 input belongs to the form-field primitives (MEH-3060). Guard:
 `__tests__/InlineMessageGuard.test.js` (per-file ratchet on hand-written
 `role="alert"`).
+
+**A toast stays long enough to read** (Apple HIG «Accessibility», «Minimize use
+of time-boxed interface elements»; approved 24/12/2026): a plain confirmation
+2.8 s, an error 6 s, a toast with a link or a button 8 s. `lib/toast.js`
+(`lifeOf`) holds the floors, so a caller can ask an error or an action to stay
+longer and never shorter. It also waits while a pointer or the focus is on it.
+Guard: `__tests__/toast.test.js`.
 
 ## Small brand touches (Sapir 07/12/2026)
 

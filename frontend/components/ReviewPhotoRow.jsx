@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import Lightbox from "@/components/Lightbox";
+import Lightbox from "@/components/LazyLightbox";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import Pressable from "@/components/ui/Pressable";
 

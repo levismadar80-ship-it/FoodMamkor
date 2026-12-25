@@ -507,6 +507,14 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     # disposition. Narrower on purpose rather than copied wholesale.
     status: str = Field(..., pattern="^(approved|rejected)$")
     admin_notes: str | None = None
+    # MEH-4467: written for the business, which reads it in the email about a
+    # rejection. `admin_notes` is the team's own note and is never mailed.
+    reason_for_business: str | None = Field(None, max_length=300)
+
+    @field_validator("reason_for_business")
+    @classmethod
+    def _sanitize_reason_for_business(cls, v: str | None) -> str | None:
+        return sanitize_text(v, max_length=300)
 
     @field_validator("admin_notes")
     @classmethod

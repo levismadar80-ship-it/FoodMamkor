@@ -53,9 +53,19 @@ const browser = (name) => ({
                   });
                 }
               }
+              // The order page's read, a write beside it, and an ordinary path, each asked by POST.
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/new"] : []) {
+                if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
+                await h({
+                  request: () => ({ method: () => "POST" }),
+                  fetch: async () => ({ status: () => 200 }),
+                  fulfill: async ({ body }) => log("post " + path + " -> " + body),
+                  fallback: () => log("post " + path + " not answered"),
+                });
+              }
               // A state that types registers a filter on everything.
               if (matches === "**/*") {
-                for (const [method, to] of [["GET", ORIGIN + "/api/x"], ["POST", ORIGIN + "/api/x"], ["POST", "https://places.googleapis.com/v1/x"]]) {
+                for (const [method, to] of [["GET", ORIGIN + "/api/x"], ["POST", ORIGIN + "/api/x"], ["POST", "https://places.googleapis.com/v1/x"], ["POST", ORIGIN + "/api/product-orders/quote"]]) {
                   const say = (verdict) => () => log("net " + method + " " + new URL(to).host + " " + verdict);
                   await h({ request: () => ({ method: () => method, url: () => to }), fallback: say("goes out"), abort: say("stopped") });
                 }
@@ -87,7 +97,7 @@ const browser = (name) => ({
               text = "loading";
               const answer = async () => { text = "loaded"; };
               const held = routes.find(([m]) => typeof m === "function" && m(new URL("/api/list", url)));
-              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer });
+              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer, abort: () => { text = "did not load"; } });
               else await answer();
               return { status: () => 200 };
             },
@@ -182,7 +192,7 @@ const runState = (t, line, extra) => {
   const { shots, steps } = capture(t, `Screenshot pages: /map\nScreenshot state: ${line}`, extra);
   return { shots: shots.filter((s) => s.state), steps };
 };
-const NET = ["net GET 127.0.0.1:3000 goes out", "net POST 127.0.0.1:3000 stopped", "net POST places.googleapis.com goes out"];
+const NET = ["net GET 127.0.0.1:3000 goes out", "net POST 127.0.0.1:3000 stopped", "net POST places.googleapis.com goes out", "net POST 127.0.0.1:3000 goes out"];
 
 test("a state line clicks, types, drags and scrolls, in the order written", (t) => {
   const line = '/map click [data-testid="add"], a:has-text("עוד") fill #city input with "תל אביב" drag .pin by -60,40 show .hint';
@@ -235,6 +245,14 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
+test("the order page's read is pretended though it is a POST; a write and any other POST are not", (t) => {
+  const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
+  assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
+  assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
+  assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
+});
+
 test("a pretended answer never says who is signed in", (t) => {
   const { shots } = runState(t, '/map pretend /api/auth/me with {"role":"admin"} click #go');
   assert.match(shots[0].error, /cannot read this part of the Screenshot state line: pretend \/api\/auth\/me/);
@@ -250,6 +268,17 @@ test("a build setting is in place before the page opens, in a tab of its own", (
 
 test("the words of a new step inside a selector stay in the selector", (t) => {
   assert.deepEqual(runState(t, "/map click text=Site built with love").steps[0], "click text=Site built with love");
+});
+
+test("a `fail` path gets no answer, ends with its shot, and one nobody asked for fails the state", (t) => {
+  const run = (state) => capture(t, `Screenshot pages: /food\nScreenshot state: ${state}`, { STUB_TEXT: "1" })
+    .shots.filter((s) => s.browser === "webkit");
+  const [failed, after] = run("/map fail /api/list show .retry");
+  assert.deepEqual([failed.state, failed.error, failed.failed], ["fail /api/list show .retry", null, true]);
+  assert.match(failed.shot, /:did not load$/);
+  assert.match(after.shot, /:loaded$/);
+  assert.match(run("/map fail /api/other show .retry")[0].error, /never asked for \/api\/other/);
+  assert.match(run("/map fail /api/auth/me show .retry")[0].error, /cannot read this part/);
 });
 
 test("a setting that is not public, or has no value, is not read", (t) => {

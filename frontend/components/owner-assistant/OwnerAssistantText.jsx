@@ -50,6 +50,7 @@ const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
   delivery: "group_buys.delivery.heading",
   "payment-info": "dashboard.producer.payment_info.heading",
   questions: "diet_pages.faq_heading",
+  faq: "dashboard.producer.faq.heading",
   categories: "admin.producers.table.columns.categories",
   "contact-channels": "chat.pages.contact",
 });

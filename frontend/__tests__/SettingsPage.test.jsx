@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import SettingsPage from "@/app/[locale]/settings/page";
 // The mocked module — imported so the password test can assert the exact
 // request PasswordChangeCard issues (vi.mock below replaces the real client).
@@ -479,7 +479,7 @@ describe("SettingsPage", () => {
     // MEH-3248 (D15): the right email alone no longer arms it — the server
     // also wants the password, so the button waits for one.
     expect(confirmBtn).toBeDisabled();
-    fireEvent.change(document.getElementById("danger-password"), { target: { value: "example-pass-123" } });
+    fireEvent.change(screen.getByLabelText(/password/i, { selector: "input" }), { target: { value: "example-pass-123" } });
     expect(confirmBtn).not.toBeDisabled();
 
     fireEvent.click(confirmBtn);
@@ -497,17 +497,22 @@ describe("Changing the email from inside the profile form", () => {
     userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
     mockUpdateProfile.mockClear();
     render(<SettingsPage />);
-    fireEvent.click(screen.getByTestId("email-change").querySelector("button"));
+    const box = () => within(screen.getByTestId("email-change"));
+    fireEvent.click(box().getByRole("button"));
     expect(document.querySelector("form form")).toBeNull();
 
-    const email = document.getElementById("email-change-new");
-    const profileForm = document.getElementById("profile-email").form;
-    expect(email.form).not.toBeNull();
-    expect(email.form).not.toBe(profileForm);
+    // Each field belongs to the form «save» sends, not to the profile form around it.
+    const email = box().getByRole("textbox");
+    const password = box().getByLabelText(/current_label/, { selector: "input" });
+    const save = box().getByRole("button", { name: /\.save$/ });
+    const own = save.getAttribute("form");
+    expect(own).toBeTruthy();
+    expect(email).toHaveAttribute("form", own);
+    expect(password).toHaveAttribute("form", own);
 
     fireEvent.change(email, { target: { value: "new@example.com" } });
-    fireEvent.change(document.getElementById("email-change-password"), { target: { value: "Shkedim-9" } });
-    fireEvent.click(screen.getByTestId("email-change").querySelector("button[type=submit]"));
+    fireEvent.change(password, { target: { value: "Shkedim-9" } });
+    fireEvent.click(save);
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     expect(mockUpdateProfile).toHaveBeenCalledWith({ email: "new@example.com", current_password: "Shkedim-9" });
   });

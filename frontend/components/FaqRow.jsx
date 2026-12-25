@@ -17,10 +17,10 @@ export default function FaqRow({ question, open = false, children, extra = null 
   return (
     <details open={open} className="group rounded-lg border border-border bg-surface">
       <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
-        <span>{question}</span>
+        <span className="max-w-read">{question}</span>
         <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary" />
       </summary>
-      <p className="px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{children}</p>
+      <p className="box-content max-w-read px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{children}</p>
       {extra ? <div className="px-4 pb-4 -mt-2">{extra}</div> : null}
     </details>
   );

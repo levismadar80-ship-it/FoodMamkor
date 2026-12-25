@@ -3,8 +3,8 @@ Module:   test_meh4343_reminder_v2
 Purpose:  The day-before WhatsApp is product_order_tomorrow_v2: no «לא מסתדר?
           אפשר לבטל כאן», and it is not sent once «מוכנה» went out (that
           message already said when to come).
-Related:  backend/app/services/product_order_outbox.py (_buyer_template,
-          _still_relevant), backend/app/services/whatsapp_template_bodies.py
+Related:  backend/app/services/product_order_outbox.py (_buyer_template),
+          product_order_news.py (still_relevant), backend/app/services/whatsapp_template_bodies.py
 History:  MEH-4343 (creation; Sapir 05/12)
 """
 

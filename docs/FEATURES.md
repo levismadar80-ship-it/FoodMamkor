@@ -145,6 +145,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/rescue/schedule` | Weekly surprise-bag routine per pickup point, and the days to skip |
 | `/join/for/[type]` | One /join page per food type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order (MEH-4619) |
 | `/order/handover` | One day's list for a pickup host or a driver, opened by the link the owner sends from the day sheet; no account, noindex, ends 24 hours after the last handover (MEH-4232) |
+| `/join/compare` | What a business gains from a shop here (found in search, one link, a menu read from a photo), then selling without a site or with one compared with a shop, the full table behind a tap, and what it costs; linked from the compare block on /join and /join/tools (MEH-4574) |
 
 ### About, trust and legal
 
@@ -345,7 +346,7 @@ stored.
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `next-pwa` |
+| ✅ | v1 | PWA: manifest with map and favorites shortcuts, install row in the account menu, offline page (MEH-4793) | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `frontend/components/InstallPrompt.jsx`, `frontend/public/sw.js` (push + offline page, registered by `frontend/components/ServiceWorkerRegister.jsx`), `frontend/public/offline.html`, `frontend/public/offline-en.html` |
 | ✅ | v1 | Responsive bottom navigation: up to four tabs (events and opportunities share one when both have something to show) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |

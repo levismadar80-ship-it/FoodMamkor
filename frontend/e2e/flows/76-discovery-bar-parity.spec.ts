@@ -95,7 +95,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    label: /^הכל$/,
+    label: /^הכו?ל$/,
     reason: "The reset chip of the desktop category row; the phone sheet clears with «ניקוי».",
   },
   {

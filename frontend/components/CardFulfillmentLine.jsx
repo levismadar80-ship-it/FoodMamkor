@@ -146,10 +146,12 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
       )}
       {p.takes_site_orders && (
         <p
-          className="flex items-center gap-1 text-xs font-semibold text-primary"
+          // The words, not the icon, set the baseline, so they sit level with
+          // the facts beside them.
+          className="flex items-baseline gap-1 text-xs font-semibold text-primary"
           data-testid="card-site-orders"
         >
-          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0" />
+          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0 self-center" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}

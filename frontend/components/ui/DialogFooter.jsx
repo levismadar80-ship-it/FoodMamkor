@@ -11,6 +11,9 @@
  *           phone fields, so there it is an ordinary last row of the form
  *           (W3C WCAG technique C34, «un-fix sticky headers / footers» with a
  *           height media query; Ahmad Shadeed, «vertical media queries»).
+ *           The same when the row itself is tall: with enlarged text a stuck
+ *           row covered most of the sheet and cut the heading (MEH-4467), so
+ *           a row over half the panel is an ordinary last row too.
  * Does NOT: hold the buttons or copy — the caller passes them as children.
  * Related:  components/ui/Dialog.jsx (the p-6 panel the negative margins
  *           reach), components/public/OrderSheet.jsx,
@@ -18,6 +21,10 @@
  *           e2e/flows/57-order-journey.spec.ts (the landscape check).
  * History:  09/12/2026 (creation, from the two copies of MEH-4002's row).
  */
+
+import { useEffect, useRef, useState } from "react";
+
+const MAX_STUCK_SHARE = 0.5;
 
 /**
  * The negative margins reach the panel's p-6 edges, and -bottom-6 pins the
@@ -27,9 +34,22 @@
  * @param {{ children: import("react").ReactNode, testId?: string }} props
  */
 export default function DialogFooter({ children, testId }) {
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [tall, setTall] = useState(false);
+  useEffect(() => {
+    const row = ref.current;
+    const panel = row?.parentElement;
+    if (!row || !panel || typeof ResizeObserver === "undefined") return undefined;
+    // Sticking or not changes neither height, so this cannot loop.
+    const seen = new ResizeObserver(() => setTall(row.offsetHeight > panel.clientHeight * MAX_STUCK_SHARE));
+    seen.observe(row);
+    seen.observe(panel);
+    return () => seen.disconnect();
+  }, []);
   return (
     <div
-      className="sticky -bottom-6 [@media(max-height:500px)]:static -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle"
+      ref={ref}
+      className={`${tall ? "static" : "sticky [@media(max-height:500px)]:static"} -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle`}
       data-testid={testId}
     >
       {children}
