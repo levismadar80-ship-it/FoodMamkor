@@ -31,11 +31,8 @@ const ROOT = path.resolve(__dirname, "..");
 const ALLOWED = {
   "app/[locale]/dev/components/page.jsx": 1, // dev-only component catalog
   "app/[locale]/map/MapClient.jsx": 1, // central component: its own PR with the rule-20 review
-  "app/[locale]/producer/dashboard/group-buys/page.js": 1, // orders thread (MEH-4461) edits it now; migrates after
   "app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx": 1, // orders thread (MEH-4462); migrates after
-  "app/[locale]/producer/dashboard/orders/page.js": 1, // orders thread (MEH-4464); migrates after
   "app/[locale]/producer/dashboard/rescue/counter-card/page.js": 1, // the printed till card: its title is part of the print design
-  "app/[locale]/producer/dashboard/tools/page.js": 1, // orders thread PR C touches it; migrates after
   "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": 1, // sr-only h1 of the sold-out state
   "app/global-error.js": 1, // renders without the root layout (no fonts, no tokens loaded)
   "components/producer/print-kit/PrintKitLayouts.jsx": 3, // printed sheets: sized for paper
