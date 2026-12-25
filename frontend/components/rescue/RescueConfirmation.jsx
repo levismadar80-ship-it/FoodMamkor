@@ -94,7 +94,11 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       data-testid="rescue-confirmation"
       className="border border-primary/20 bg-background rounded-md px-4 py-5 text-center"
     >
-      <p className="font-body-sm text-sm text-text">{t("confirm.title")}</p>
+      <p className="font-body-sm text-sm text-text">{t(handed ? "confirm.title_handed" : "confirm.title")}</p>
+
+      {/* A handed bag has no code left to say and nothing to pay at the counter. */}
+      {!handed && (
+      <>
 
       {/* 56px, LTR: the code is digits and must not render reversed, and it is
           read aloud across a counter — it is the largest thing on the screen
@@ -111,14 +115,16 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       <p className="font-body-sm text-sm text-fg-muted mt-1" data-testid="rescue-confirmation-say">
         {t("confirm.say_at_counter")}
       </p>
+      </>
+      )}
 
-      {price !== null && (
+      {price !== null && (!handed || (paidConfirmed && !payDeposit)) && (
         <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
           {t(`confirm.${priceKey}`, { price })}
         </p>
       )}
 
-      {from && until && (
+      {from && until && !handed && (
         <p className="font-body-sm text-sm text-text mt-1" data-testid="rescue-confirmation-window">
           {/* MEH-3702: a bag for tomorrow says so; today's keeps the bare window. */}
           {when}

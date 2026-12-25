@@ -187,6 +187,18 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(await screen.findByText("ההרשמה נסגרה")).toBeInTheDocument();
     expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
   });
+  it("a full waiting list removes the form: there is nothing left to send", async () => {
+    api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "waitlist_full", message: "רשימת ההמתנה מלאה" } } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
+    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("רשימת ההמתנה מלאה")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
+    expect(screen.queryByTestId("registration-form")).toBeNull();
+  });
 });
 
 describe("MEH-3314 — a full on-site form is the waitlist", () => {

@@ -69,11 +69,14 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
+const FEW_SPOTS = 3;
+
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -176,6 +179,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
   const isFull = event.max_participants != null && event.spots_left === 0;
+  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
@@ -344,7 +348,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
                 <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
-                <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>
+                <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
+                  {/* As on a workshop page: the free places are named only when few are left. */}
+                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
+                </p>
               </div>
             )}
             <div className="border-t border-border p-4 space-y-3">
