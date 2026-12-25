@@ -18,8 +18,8 @@
 #
 # Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
 # shot only its author had looked at. After the capture, a Claude that did
-# not write the code (Sonnet, over the API) reads every shot with the
-# brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
+# not write the code (Sonnet: over the API, or on the subscription when the key
+# gave no answer) reads every shot with the brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
 # `Visual review answer: <why>` line in the body; the next run weighs it
@@ -285,6 +285,7 @@ jobs:
         id: visual_reviewer_api
         if: steps.vr_install.outcome == 'success'
         continue-on-error: true  # no answer: the subscription reviewer below reads instead
+        timeout-minutes: 8  # a hung call must leave that reviewer time inside the job's 25
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
@@ -297,6 +298,7 @@ jobs:
         if: steps.vr_brief.outcome == 'success' && steps.visual_reviewer_api.outcome != 'success'
         run: |
           set -euo pipefail
+          rm -f "$RUNNER_TEMP/claude-execution-output.json"  # the key's error is not this reviewer's
           python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
             > "$OUT_DIR/visual-review-brief.md"
 
