@@ -143,6 +143,21 @@ function fileReads(f) {
   return perFile.get(f);
 }
 
+/**
+ * MEH-4467: `import "server-only"` fails the build when a client file imports
+ * the module, so what sits behind it runs on the server, which has every
+ * message. The walk stops there, but only where no component sits behind it (a
+ * server module may draw a client one, which does read in the browser).
+ */
+const isServerOnly = (f) =>
+  /^import "server-only";$/m.test(src.get(f)) && ![...importedBy(f)].some((g) => /\.[jt]sx$/.test(g) || /^"use client"/m.test(src.get(g)));
+
+/** Everything a file imports, through any depth. */
+function importedBy(f, seen = new Set()) {
+  for (const g of imports.get(f) ?? []) if (!seen.has(g)) importedBy(g, seen.add(g));
+  return seen;
+}
+
 /** These files and everything they import. */
 function reach(entry) {
   const seen = new Set();
@@ -151,7 +166,7 @@ function reach(entry) {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    stack.push(...(imports.get(f) ?? []));
+    if (!isServerOnly(f)) stack.push(...(imports.get(f) ?? []));
   }
   return seen;
 }

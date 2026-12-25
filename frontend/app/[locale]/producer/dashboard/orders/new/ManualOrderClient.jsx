@@ -204,9 +204,9 @@ export default function ManualOrderClient() {
       description={t("manual_banner")}
     >
       {readFailed && step !== "failed" ? (
-        <MissingStepLine step="failed" />
+        <MissingStepLine step="failed" className="mb-6" />
       ) : (
-        step && step !== "loading" && <MissingStepLine step={step} />
+        step && step !== "loading" && <MissingStepLine step={step} className="mb-6" />
       )}
       {producer && (
         <PreviewModeProvider ownerOrderMenu manualOrder>

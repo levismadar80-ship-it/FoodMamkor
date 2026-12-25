@@ -96,6 +96,7 @@ describe("ChatWidgetLazy", () => {
     "/claim/abc",
     "/owner-invite/abc",
     "/staff-invite/abc",
+    "/freshness/confirm",
   ])(
     "asks the widget to hide on mobile on the form page %s",
     async (route) => {

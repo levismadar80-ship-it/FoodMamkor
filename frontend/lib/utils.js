@@ -203,7 +203,7 @@ export function isPriceLabel(label) {
 /**
  * MEH-3076: a free-text price label that is ONLY a number or a number range
  * («380», «30-45») gets the shekel sign the canon gives a numeric price
- * («380₪», «30₪–45₪»). Anything with words or a sign of its own («מ-30₪»,
+ * («380 ₪», «30–45 ₪»). Anything with words or a sign of its own («מ-30₪»,
  * «45₪/ק״ג») is data and passes through untouched (MEH-1140).
  * @param {string | null | undefined} label
  * @returns {string | null | undefined}
@@ -227,12 +227,15 @@ const PLAIN_NUMBER = {
 };
 
 /**
- * MEH-1140: min–max range in the same canon: "35₪–60₪".
+ * MEH-1140: min–max range in the same canon: "35–60 ₪", one ₪ after both
+ * numbers (24/12/2026, as the shops write it). The numbers are an LTR isolate:
+ * in a Hebrew line the dash between them would draw them as «60–35».
  * min only → "35₪" · both equal → "35₪" · neither → null.
  */
 export function formatPriceRange(min, max) {
   const lo = formatPrice(min);
   const hi = formatPrice(max);
-  if (lo && hi && lo !== hi) return `${lo}–${hi}`;
+  const digits = (/** @type {string} */ price) => price.split("\u00A0")[0];
+  if (lo && hi && lo !== hi) return `\u2066${digits(lo)}–${digits(hi)}\u2069\u00A0${MARKET.currencySymbol}`;
   return lo || hi;
 }
