@@ -177,10 +177,11 @@ _MISSING_ITEM_PHONE = (
     "• אימות מספר הוואטסאפ: קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
 )
 # MEH-2100: the one addition to MEH-1818's locked copy, approved by Sapir as
-# part of that batch. Verbatim from the ticket.
+# part of that batch. MEH-4467: a workshop passes the submit gate too, so the
+# line names both.
 _MISSING_ITEM_PRODUCT = (
-    "• מוצר ראשון בקטלוג. החנות שלכם מציגה את המוצרים שלכם, "
-    "ובלי מוצר אחד לפחות אין ללקוחות מה לראות."
+    "• מוצר ראשון או סדנה. בלי מוצר אחד או סדנה אחת לפחות, "
+    "אין ללקוחות מה לראות בחנות שלכם."
 )
 
 # MEH-2100: code → locked Hebrew line. The CODES come from the shared submit

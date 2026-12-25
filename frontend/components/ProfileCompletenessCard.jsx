@@ -167,6 +167,8 @@ function buildSteps(producer, missingLabels) {
     },
     {
       key: "products",
+      // MEH-4467: one label for this item everywhere, and it names a workshop.
+      gateLabel: MISSING_PRODUCT,
       required: true,
       // MEH-4423: a workshop counts as the offering, as in the submit gate.
       done: productsCount >= CHECKLIST_PRODUCTS_MIN || hasWorkshops(producer),
@@ -260,7 +262,7 @@ function buildDraftRows(producer) {
       href: categoryMissing ? `${EDIT_HUB}#profile-categories` : locationHref,
     },
     { key: "image", done: !missing.has(MISSING_IMAGE), href: `${EDIT_HUB}#profile-images` },
-    { key: "product", done: !missing.has(MISSING_PRODUCT), href: `${EDIT_HUB}#profile-products` },
+    { key: "product", gateLabel: MISSING_PRODUCT, done: !missing.has(MISSING_PRODUCT), href: `${EDIT_HUB}#profile-products` },
     // The OTP card opens inside this row — no navigation.
     { key: "phone_verified", done: !missing.has(MISSING_PHONE_VERIFIED), inline: true },
     // MEH-3660: only while the owner's email is unconfirmed (a Google signup
@@ -303,7 +305,7 @@ function EmailResend({ t }) {
 }
 
 const ROW_LINK =
-  "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
+  "flex flex-1 min-h-touch md:min-h-0 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
 const PRIMARY_BTN =
   "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
@@ -558,7 +560,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       <Checklist
         rows={steps}
         label={t("checklist_aria")}
-        labelOf={(row) => t(`steps.${row.key}`)}
+        labelOf={(row) => (row.gateLabel ? tMissing(row.gateLabel) : t(`steps.${row.key}`))}
         t={t}
         onDismiss={dh.hide}
         checkGaps={checkGaps}

@@ -123,7 +123,7 @@ export function PreviewEmpty() {
 // completeness checklist links here next.
 /**
  * @param {{ anchorId: string, title: any, summary?: any, marker?: any, preview?: any,
- *   recommended?: boolean, open?: boolean, onToggle?: () => void, children?: any }} props
+ *   recommended?: boolean, metElsewhere?: boolean, open?: boolean, onToggle?: () => void, children?: any }} props
  */
 export default function EditAccordionCard({
   anchorId,
@@ -142,6 +142,9 @@ export default function EditAccordionCard({
   // in a license-required category) shows «מומלץ» in gold instead of «רשות».
   // Never overrides «חובה».
   recommended = false,
+  // MEH-4467: the submit gate already has this item from another card (a
+  // workshop stands in for a first product), so the card is not «חובה» for her.
+  metElsewhere = false,
   open,
   onToggle,
   children,
@@ -155,8 +158,9 @@ export default function EditAccordionCard({
   // registry-drift class .claude/rules/testing.md documents.
   const kind = useContext(EditAccordionKindContext);
   const baseKey = chipKeyFor(anchorId, kind);
-  const required = baseKey === "chip_required";
-  const chipKey = !required && recommended ? "chip_recommended" : baseKey;
+  const required = baseKey === "chip_required" && !metElsewhere;
+  const optionalKey = recommended ? "chip_recommended" : "chip_optional";
+  const chipKey = required ? baseKey : optionalKey;
   return (
     <section
       id={anchorId}

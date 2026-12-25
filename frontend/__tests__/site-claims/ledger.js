@@ -31,6 +31,7 @@ import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { ORDER_STYLES } from "@/lib/order-style";
+import { submissionMissingItems } from "@/lib/submission-gate";
 import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
 import { sortValuesFor } from "@/lib/producers-sort";
 import { numberFormat } from "@/lib/intl-cache";
@@ -214,6 +215,14 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
+  "join.how.step2_text": {
+    sha: "a681c738f1a5",
+    claims: [
+      { says: "a photo, an offering, the phone and the email are asked for before review", check: () => ["image", "product", "phone_verified", "email_verified"].every((item) => submissionMissingItems({}).includes(item)) },
+      { says: "a workshop counts where a product is asked for", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
+      { says: "the button is called «שליחה לבדיקה»", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
+    ],
+  },
   "join.how.step3_title": {
     sha: "4d6bfcc44450",
     claims: [
