@@ -45,6 +45,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { useCityLabel } from "@/lib/place-names-context";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
@@ -200,7 +201,7 @@ function GroupBuyCard({ gb }) {
                 {/* Design pass 09/12: two lines, not one. A pickup note usually
                     ends with its hours («…יום ה' שאחרי סגירת הקבוצה, 17:00»),
                     and one truncated line cut exactly them off at 390. */}
-                <span className="line-clamp-2">{note}</span>
+                <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
               </span>
             ))}
         </div>
