@@ -461,9 +461,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               invalid={Boolean(fieldErrors.event_date)}
             />
             <div className="grid grid-cols-2 gap-3 items-start">
-              <TimeOfDaySelect id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
+              <TimeOfDaySelect size="md" id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
               {/* MEH-2469: optional end time — shown as «09:30–15:00». */}
               <TimeOfDaySelect
+                size="md"
                 id="end_time"
                 optional
                 label={t("field_end_time_label")}

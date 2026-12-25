@@ -117,6 +117,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
               {t("field_time")}
             </span>
             <TimeOfDaySelect
+              size="sm"
               id={i === firstHalf && s.date ? incompleteId : undefined}
               optional
               ariaLabel={label("field_time", i)}

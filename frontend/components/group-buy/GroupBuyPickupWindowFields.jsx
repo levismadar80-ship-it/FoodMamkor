@@ -39,7 +39,7 @@ export default function GroupBuyPickupWindowFields({ start, endTime, onStart, on
       <div className="col-span-2 min-w-0">
         <DateTimeField label={t("pickup_window_start")} ariaLabel={t("pickup_window_start")} value={start} onChange={(v) => onStart({ target: { value: v } })} />
       </div>
-      <TimeOfDaySelect label={t("pickup_window_end")} ariaLabel={t("pickup_window_end")} optional value={endTime} onChange={(v) => onEnd({ target: { value: v } })} />
+      <TimeOfDaySelect size="sm" label={t("pickup_window_end")} ariaLabel={t("pickup_window_end")} optional value={endTime} onChange={(v) => onEnd({ target: { value: v } })} />
       <p className="col-span-2 text-xs text-fg-muted">{t("pickup_window_helper")}</p>
       {error && (
         <InlineMessage ref={revealOnMount} size="xs" className="col-span-2" data-testid="gb-pickup-window-error">

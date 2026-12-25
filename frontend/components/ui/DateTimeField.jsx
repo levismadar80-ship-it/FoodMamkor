@@ -81,7 +81,9 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
           onChange={(date) => emit({ ...parts, date })}
           className="flex-1 min-w-0"
         />
+        {/* The date's size, so the boxes beside it are as tall (they were 32px next to 38px). */}
         <TimeOfDaySelect
+          size="sm"
           optional
           // A required field needs its time too: the empty «--» hour then
           // fails the browser's own check, as datetime-local did (MEH-3955 review).

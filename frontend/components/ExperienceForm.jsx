@@ -718,7 +718,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               helperText={fieldErrors.event_date}
               invalid={Boolean(fieldErrors.event_date)}
             />
-            <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
+            <TimeOfDaySelect size="md" label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
           </div>
         )}
         {/* MEH-3898: a course swaps the one date for its list of meetings, in

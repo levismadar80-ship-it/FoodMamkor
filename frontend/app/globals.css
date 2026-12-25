@@ -226,6 +226,11 @@
 :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: calc(var(--chrome-top, 82px) + 4.5rem);
 }
+/* A field's name stands above it: with the room above alone, a form that jumped
+   to its first wrong field showed the field and hid half its name. */
+:where(input, select, textarea) {
+  scroll-margin-top: calc(var(--chrome-top, 82px) + 6.25rem);
+}
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
    links scrolled the page up behind it. */
