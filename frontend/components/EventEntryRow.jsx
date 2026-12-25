@@ -277,7 +277,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         </div>
       </RowShell>
       <div className="absolute top-2 end-2 z-10">
-        <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} variant="row" />
+        <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} itemName={entry.title} variant="row" />
       </div>
     </div>
   );
