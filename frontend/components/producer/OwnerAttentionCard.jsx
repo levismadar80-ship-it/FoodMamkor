@@ -110,6 +110,24 @@ const SIGNUP_HREF = {
  */
 
 /**
+ * MEH-3180: the written notice runs. It has a last day, so it comes before the
+ * rows that can wait; it stays after an approval, which can still change. Once
+ * the day passed with none, paid orders are stopped until there is one.
+ * @param {any} notice @param {string} locale
+ * @returns {{ key: string, text: [string, Record<string, any>], cta: string, href: string }[]}
+ */
+function billingRows(notice, locale) {
+  const row = { key: "billing", href: "/producer/dashboard/billing" };
+  if (notice?.stopped) return [{ ...row, text: ["billing_stopped", {}], cta: "billing_cta" }];
+  if (!notice?.choose_until) return [];
+  const dates = {
+    until: formatDate(notice.choose_until, locale),
+    start: formatDate(addDays(notice.choose_until, 1), locale),
+  };
+  return [{ ...row, text: [notice.waiting ? "billing" : "billing_info", dates], cta: notice.waiting ? "billing_cta" : "group_buys_cta" }];
+}
+
+/**
  * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), a billing notice under way (MEH-3180), reviews, the item with the most new
  * sign-ups, funded group buys, what the page contradicts and a kashrut certificate about to end (MEH-4467),
  * no products yet (MEH-3430), products with no allergens
@@ -134,20 +152,7 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
   if (bags > 0) {
     rows.push({ key: "rescue", text: ["rescue", { count: bags }], cta: "rescue_cta", href: "/producer/dashboard/rescue" });
   }
-  // MEH-3180: the written notice runs. It has a last day, so it comes before
-  // the rows that can wait; it stays after a choice, which can still change.
-  const notice = attention.billing_notice;
-  if (notice?.choose_until) {
-    rows.push({
-      key: "billing",
-      text: [notice.waiting ? "billing" : "billing_info", {
-        until: formatDate(notice.choose_until, locale),
-        start: formatDate(addDays(notice.choose_until, 1), locale),
-      }],
-      cta: notice.waiting ? "billing_cta" : "group_buys_cta",
-      href: "/producer/dashboard/billing",
-    });
-  }
+  rows.push(...billingRows(attention.billing_notice, locale));
   const reviews = Number(attention.unreplied_reviews) || 0;
   if (reviews > 0) {
     rows.push({ key: "reviews", text: ["reviews", { count: reviews }], cta: "reviews_cta", href: "/producer/dashboard/reviews" });

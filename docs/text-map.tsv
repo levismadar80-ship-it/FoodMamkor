@@ -52,7 +52,7 @@ frontend/lib/cookie-consent.js	privacy	Privacy	frontend/messages/he.json → pri
 frontend/components/*Script.jsx	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/components/Cookie*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/app/constants.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/routers/billing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/billing*.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/services/billing_*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/services/verification_status.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/services/cert_badges.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)

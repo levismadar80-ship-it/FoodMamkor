@@ -216,7 +216,7 @@ export default async function JoinComparePage({ params }) {
   const tAbout = await getTranslations({ locale, namespace: "about_business" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   // What will be charged, so the last price list and not the one in force today:
-  // nobody pays during the launch (list 2, from 1/1/2027, has another percent).
+  // nobody pays during the launch (list 2 has another percent).
   const pricingValues = pricingCopyValues(latestPriceList());
   const later = ["when", "fee", "early", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues));
   return (

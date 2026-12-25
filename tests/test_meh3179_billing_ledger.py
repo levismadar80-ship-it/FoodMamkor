@@ -176,7 +176,7 @@ class TestRegistrations:
         """A negative fee breaks ck_billable_events_amounts INSIDE the
         savepoint: the row is refused, the sign-up still commits."""
         seen = []
-        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base: -1)
+        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base, pl: -1)
         monkeypatch.setattr(
             billing_ledger,
             "capture_background_exception",
@@ -270,7 +270,7 @@ class TestRegistrations:
         def boom(*a, **kw):
             raise RuntimeError("ledger down")
 
-        monkeypatch.setattr(billing_ledger, "current_price_list", boom)
+        monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )

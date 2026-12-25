@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.models import Event, Experience, Registration
 from app.schemas.schemas import RegistrationCreatedOut
+from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
@@ -56,6 +57,21 @@ def has_started(day: date, at: time | None) -> bool:
     return at is not None and israel_now().time() >= at
 
 
+def paid_stopped(db: Session, item: Event | Experience) -> bool:
+    """MEH-3180: a paid sign-up with a business that did not approve the
+    payment terms. A free one goes on, and so does a host with no business."""
+    price: Any
+    producer_id: Any
+    if isinstance(item, Event):
+        price, producer_id = item.price, item.producer_id
+    else:
+        price = item.price_per_person
+        producer_id = item.host.producer_id if item.host is not None else None
+    return capabilities.is_paid_site_signup(
+        price, item.registration_method, on_request=item.price_on_request
+    ) and capabilities.orders_stopped(db, producer_id)
+
+
 def places_to_offer(
     db: Session,
     item: Event | Experience,
@@ -68,6 +84,8 @@ def places_to_offer(
     tally of off-site sign-ups shares it). Mirrors the sign-up gates above.
     MEH-3315: how many places are free (0 = offer nothing, None = no cap)."""
     if not item.is_active or item.registration_method != "site_form":
+        return 0
+    if paid_stopped(db, item):
         return 0
     recurring = bool(getattr(item, "is_recurring", False))
     if has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]

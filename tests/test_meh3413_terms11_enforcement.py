@@ -35,31 +35,66 @@ _FILE = "test_meh3413_terms11_enforcement.py"
 _SUMMARY = "test_meh3181_billing_summary.py"
 _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
+_MONTH = "test_meh3180_monthly_summary.py"
+_CHANGE = "test_meh3180_price_change.py"
+_STATEMENT = "test_meh3180_monthly_statement.py"
+_STOPPED = "test_meh3180_orders_stopped.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
+        ("blocker", "terms11-notice-reaches-every-business"),
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
         (
             "test",
             f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
         ),
         ("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page"),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_is_not_charged"),
     ],
     "scope": [
         ("test", f"{_LEDGER}::test_paid_event_signup_is_counted_with_five_percent"),
         ("test", f"{_LEDGER}::test_a_host_with_no_business_is_not_counted"),
     ],
-    "dispute": [("blocker", "terms11-monthly-summary-and-dispute")],
+    "dispute": [
+        ("test", f"{_MONTH}::test_the_summary_is_emailed_before_anything_is_due"),
+        (
+            "test",
+            f"{_MONTH}::test_a_reported_booking_holds_the_charge_until_it_is_answered",
+        ),
+        ("test", f"{_MONTH}::test_an_accepted_report_takes_the_booking_off"),
+    ],
     "early": [
-        ("blocker", "terms11-launch-joiner-reduced-rate"),
+        (
+            "test",
+            f"{_NOTICE}::test_the_joiner_is_told_once_when_its_months_were_all_charged",
+        ),
+        ("test", f"{_MONTH}::test_the_reduced_rate_does_not_end_without_a_notice"),
+        ("test", f"{_STATEMENT}::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month"),
         ("blocker", "terms11-launch-end-published"),
+        ("test", f"{_NOTICE}::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms"),
+        ("test", f"{_NOTICE}::test_a_launch_joiner_who_approves_late_still_gets_the_reduced_rate"),
+        ("test", f"{_NOTICE}::test_the_end_of_the_reduced_months_without_an_answer_closes_the_track"),
     ],
     "change": [
         ("test", f"{_FILE}::test_price_list_1_is_what_was_published"),
-        ("blocker", "terms11-price-change-notice"),
-        ("blocker", "terms11-yearly-price-kept"),
+        (
+            "test",
+            f"{_CHANGE}::test_the_new_prices_apply_sixty_whole_days_after_the_email",
+        ),
+        ("test", f"{_CHANGE}::test_a_business_that_was_not_told_keeps_its_prices"),
+        ("test", f"{_CHANGE}::test_a_yearly_plan_keeps_the_prices_it_was_bought_at"),
+        ("test", f"{_CHANGE}::test_a_list_that_raises_a_price_is_never_sent"),
     ],
+    "several_pages": [("copy", "may, not must: an admin adds the pages up by hand")],
+    "small": [
+        ("test", f"{_STATEMENT}::test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum"),
+        ("blocker", "terms11-small-charge-joins-the-next"),
+    ],
+    "refunded": [("blocker", "terms11-refund-lowers-the-commission")],
     "threshold": [
+        ("test", f"{_STATEMENT}::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap"),
+        ("test", f"{_STATEMENT}::test_a_bag_is_never_split_and_the_one_that_crosses_pays_nothing"),
+        ("test", f"{_STATEMENT}::test_the_order_they_were_counted_in_decides_not_the_order_given"),
         (
             "test",
             f"{_SUMMARY}::test_the_threshold_is_an_amount_reached_at_exactly_its_value",
@@ -75,7 +110,17 @@ TERMS11 = {
             f"{_NOTICE}::test_the_notice_records_sixty_whole_days_after_the_day_it_left",
         ),
         ("test", f"{_NOTICE}::test_an_email_that_did_not_leave_is_not_a_notice"),
-        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_leaves_the_page_only"),
+        ("test", f"{_NOTICE}::test_no_answer_by_the_last_day_is_not_charged"),
+        ("test", f"{_NOTICE}::test_a_track_without_the_tick_is_refused"),
+        ("test", f"{_NOTICE}::test_the_approval_is_kept_with_its_day_and_the_version_of_the_terms"),
+        ("test", f"{_NOTICE}::test_a_late_approval_starts_the_same_day_and_opens_orders"),
+        ("test", f"{_STOPPED}::test_a_product_order"),
+        ("test", f"{_STOPPED}::test_a_paid_sign_up"),
+        ("test", f"{_STOPPED}::test_joining_a_group"),
+        ("test", f"{_STOPPED}::test_a_surprise_bag"),
+        ("test", f"{_STOPPED}::test_an_order_sent_before_the_approval_is_kept_out_of_the_charged_days"),
+        ("test", f"{_NOTICE}::test_paid_orders_stop_at_midnight_not_at_the_daily_run"),
+        ("test", f"{_MONTH}::test_days_with_no_approved_track_are_in_no_sum"),
         (
             "test",
             "test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking",
@@ -111,6 +156,7 @@ def _keepers(kind):
 PRICE_LIST_1 = {
     "version": 1,
     "effective_from": "2026-11-14",
+    "published_on": None,
     "subscription_monthly_agorot": 4900,
     "subscription_yearly_agorot": 49000,
     "paid_booking_percent": 5,
@@ -118,6 +164,9 @@ PRICE_LIST_1 = {
     "subscriber_booking_percent": 2,
     "subscriber_bag_fee_agorot": 100,
     "threshold_paid_bookings_agorot": 100000,
+    # Added to every list on 25/12/2026, before any business had agreed to one:
+    # it only puts off a small charge.
+    "min_charge_agorot": 2000,
     "notice_days": 60,
     "launch_joiner_months": 12,
     "dispute_days": 14,

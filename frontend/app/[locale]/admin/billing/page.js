@@ -6,12 +6,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { Receipt } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } from "@/lib/generated/api.zod";
-import { formatEventDate } from "@/lib/format-date";
+import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
+import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -26,10 +27,10 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * Touches:  GET /admin/billing/overview (read only).
  * Does NOT: charge, change a business's state or hold a price. Every number
  *           comes from the server; the price list is ADR-042 / lib/pricing.js.
- *           The «needs attention» queue and manual corrections arrive with
- *           the billing stage (MEH-3180). Two actions: a CSV of a month
- *           (MEH-3189, read only) and, once notices are opened, the written
- *           notice to one business (components/admin/BillingNoticeAction.jsx).
+ *           Actions: a CSV of a month (MEH-3189, read only) and, once
+ *           notices are opened (MEH-3180), the written notice to one business
+ *           (components/admin/BillingNoticeAction.jsx), answering reports and
+ *           lowering a summary (components/admin/BillingStatementsAdmin.jsx).
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
  *           (the «חיוב» nav entry).
  * History:  MEH-3182 (creation, 2026-11-14); the six-month history (shadow
@@ -41,13 +42,6 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * States (5-state rule): loading · error · 0 businesses · 1 · many. A row is
  * a card, not a table, so the list reads the same on a phone.
  */
-
-/** "2026-11" → "נובמבר 2026". @param {string} label @param {string} locale */
-const monthName = (label, locale) =>
-  formatEventDate(`${label}-15T12:00:00Z`, locale, {
-    month: "long",
-    year: "numeric",
-  });
 
 /** An amount inside a sentence, kept left-to-right. @param {number} agorot */
 const amountOf = (agorot) =>
@@ -151,8 +145,8 @@ function MonthCard({ data }) {
   );
 }
 
-/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number }} props */
-function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
+/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number, onNoticeSent: (producerId: string, endsOn: string) => void }} props */
+function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) {
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
@@ -184,6 +178,7 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
         endsOn={row.notice_ends_on}
         open={noticesOpen}
         days={noticeDays}
+        onSent={(endsOn) => onNoticeSent(row.producer_id, endsOn)}
       />
     </li>
   );
@@ -240,6 +235,15 @@ export default function AdminBillingPage() {
     setLoadError(false);
     setAttempt((n) => n + 1);
   };
+
+  // Kept in the list, not in the row: AdminPagedList unmounts a row on a page turn.
+  const noticeSent = (/** @type {string} */ producerId, /** @type {string} */ endsOn) =>
+    setData((/** @type {any} */ now) => ({
+      ...now,
+      rows: now.rows.map((/** @type {any} */ row) =>
+        row.producer_id === producerId ? { ...row, billing_state: "notice", notice_ends_on: endsOn } : row,
+      ),
+    }));
 
   const header = (
     <div className="mb-6">
@@ -300,6 +304,11 @@ export default function AdminBillingPage() {
         </p>
       </div>
 
+      {/* A summary is of a finished month, so the running one is not offered. */}
+      {data.notices_open === true && earlier.length > 0 && (
+        <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
+      )}
+
       <ReadyCard data={data} />
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}
       <BillingYearCard year={data.year} charging={charging} />
@@ -335,6 +344,7 @@ export default function AdminBillingPage() {
                     threshold={data.threshold_agorot}
                     noticesOpen={data.notices_open === true}
                     noticeDays={data.notice_days}
+                    onNoticeSent={noticeSent}
                   />
                 ))}
               </ul>

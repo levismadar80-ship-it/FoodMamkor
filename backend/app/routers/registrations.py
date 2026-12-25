@@ -95,7 +95,7 @@ def _event_for_signup(db: Session, event_id: UUID) -> Event:
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
     if not event.is_active or waitlist.has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
         raise HTTPException(status_code=409, detail=_CLOSED)
-    if event.registration_method != "site_form":
+    if event.registration_method != "site_form" or waitlist.paid_stopped(db, event):
         raise HTTPException(status_code=409, detail=_CLOSED)
     return event
 
@@ -122,7 +122,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     started = waitlist.has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
     if not ex.is_active or (started and not ex.is_recurring):
         raise HTTPException(status_code=409, detail=_CLOSED)
-    if ex.registration_method != "site_form":
+    if ex.registration_method != "site_form" or waitlist.paid_stopped(db, ex):
         raise HTTPException(status_code=409, detail=_CLOSED)
     return ex
 

@@ -24,7 +24,7 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
     hide_business,  # MEH-2871
 )
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
-from app.services import retired_slugs  # MEH-2528
+from app.services import billing_report, retired_slugs  # MEH-3180, MEH-2528
 from app.services import indexnow  # MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
@@ -353,6 +353,7 @@ def admin_delete_producer(
     # the UNIQUE slot, and without the tombstone the next business with this
     # name would inherit every link to this one.
     retired_slugs.retire_slug(db, producer, "deleted")
+    billing_report.forget_words(db, cast(UUID, producer.id))
 
     # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE) plus
     # passive_deletes=True on the Producer.otp_tokens backref (MEH-773 Chunk B),
