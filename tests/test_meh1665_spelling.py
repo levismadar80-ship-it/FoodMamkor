@@ -57,6 +57,23 @@ class TestBestWord:
         names = ["אגס", "אגוז מלך", "אגוז פקאן"]
         assert best_word("אגוס", names) == "אגוז"
 
+    def test_a_short_word_with_an_unlikely_letter_is_another_word(self):
+        # MEH-4821: a real word that is not in the catalog was rewritten to
+        # whatever was one letter away, and showed a business for it.
+        assert edit_distance("קסדה", "קאדה") == 1
+        assert best_word("קסדה", ["קאדה"]) is None
+        assert best_word("תפוז", ["תפוח עץ"]) is None
+
+    def test_a_short_slip_is_still_corrected(self):
+        assert best_word("חלוע", ["חלוה ביתית"]) == "חלוה"  # sound alike
+        assert best_word("תמרין", ["תמרים"]) == "תמרים"  # ן next to ם
+        assert best_word("גבנה", ["גבינה"]) == "גבינה"  # a dropped letter
+        assert best_word("גבניה", ["גבינה"]) == "גבינה"  # two swapped
+
+    def test_the_letter_rule_stops_at_six_letters(self):
+        # A long word one letter away is rarely a different word.
+        assert best_word("שוקולג", ["שוקולד מריר"]) == "שוקולד"
+
     def test_nothing_close_is_none(self):
         assert best_word("פלאפל", ["גבינה", "דבש"]) is None
 
