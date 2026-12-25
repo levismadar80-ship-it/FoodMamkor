@@ -53,6 +53,16 @@ const browser = (name) => ({
                   });
                 }
               }
+              // The order page's read, a write beside it, and an ordinary path, each asked by POST.
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/new"] : []) {
+                if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
+                await h({
+                  request: () => ({ method: () => "POST" }),
+                  fetch: async () => ({ status: () => 200 }),
+                  fulfill: async ({ body }) => log("post " + path + " -> " + body),
+                  fallback: () => log("post " + path + " not answered"),
+                });
+              }
               // A state that types registers a filter on everything.
               if (matches === "**/*") {
                 for (const [method, to] of [["GET", ORIGIN + "/api/x"], ["POST", ORIGIN + "/api/x"], ["POST", "https://places.googleapis.com/v1/x"]]) {
@@ -233,6 +243,14 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   assert.deepEqual(lines, [
     'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "storage cleared", "shot whole page",
   ]);
+});
+
+test("the order page's read is pretended though it is a POST; a write and any other POST are not", (t) => {
+  const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
+  assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
+  assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
+  assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
 });
 
 test("a pretended answer never says who is signed in", (t) => {
