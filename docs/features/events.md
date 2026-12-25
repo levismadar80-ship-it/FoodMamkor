@@ -46,6 +46,7 @@
 * `frontend/__tests__/MEH2863EventsReshow.test.jsx` — «חזרה» ל-`/events` עם סינון, כשהדף נשמר ברקע: הרשימה נשארת על המסך ומתרעננת בשקט, בלי שלד. אחרי טעינה שנכשלה הדף ממשיך להראות שהטעינה נכשלה ולא «אין אירועים» (MEH-2863).
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
+* `backend/app/services/date_rules.py` — «כבר התחיל?» במקום אחד (MEH-4467): פרסום באותו יום בשעה שעברה נדחה, אירוע שהתחיל היום לא נחשב עתידי בביטול, במייל ובעמלה, וקורס שכבר התחיל לא מאבד את העמלה כשמפסיקים אותו באמצע. **השומר:** `tests/test_meh3224_past_date.py` · `tests/test_meh3227_delist_cascade.py`.
 * `tests/test_events.py` · `tests/test_event_end_time.py` · `tests/test_events_cross_owner.py` · `tests/test_events_mine.py`
 * `tests/test_meh2763_registrations.py` · `tests/test_meh3373_registration_recipient_limit.py` · `tests/test_meh1161_event_producer_gate.py` · `tests/test_meh3314_registration_waitlist.py` · `tests/test_meh3315_party_size_attendance.py`
 * `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts` · `frontend/e2e/flows/08-calendar-view.spec.ts`

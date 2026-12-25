@@ -15,7 +15,7 @@ Related:  routers/registrations.py::register_for_event / ::cancel_registration;
           services/booking_cancellations.py::_active_registrations (an item
           cancelled by its business mails the waitlist too)
 History:  MEH-3314 (creation); MEH-3441 (scope: one date of a workshop);
-          MEH-4800 (has_started / places_to_offer moved here from the router)
+          MEH-4800 (places_to_offer moved here from the router)
 """
 
 from __future__ import annotations
@@ -34,9 +34,10 @@ from app.schemas.schemas import RegistrationCreatedOut
 from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
 from app.services import experience_sessions as sessions_svc  # MEH-3441
+from app.services.date_rules import has_started
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
 from app.services.registrations import registered_counts
-from app.utils.clock import israel_now, israel_today, utc_now
+from app.utils.clock import utc_now
 
 # MEH-3022: nothing grows without bound — a waitlist longer than this would
 # never be reached, and every row is a stranger's contact details.
@@ -45,16 +46,6 @@ WAITLIST_MAX = 50
 _WAITLIST_FULL = {"code": "waitlist_full", "message": "רשימת ההמתנה מלאה"}
 
 WAITLISTED = RegistrationCreatedOut(status="waitlisted")
-
-
-def has_started(day: date, at: time | None) -> bool:
-    """MEH-3288: past day, or today at/after its start time (Israel clock).
-
-    No start time = the whole day stays open, as before."""
-    today = israel_today()
-    if day != today:
-        return day < today
-    return at is not None and israel_now().time() >= at
 
 
 def paid_stopped(db: Session, item: Event | Experience) -> bool:

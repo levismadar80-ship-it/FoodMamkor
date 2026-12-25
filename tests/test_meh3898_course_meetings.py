@@ -11,7 +11,7 @@ from datetime import datetime, time, timedelta
 import pytest
 
 import app.routers.registrations as reg_router
-import app.services.registration_waitlist as waitlist
+import app.services.date_rules as date_rules
 from app.models.models import Experience, Registration
 from app.utils.clock import israel_today
 
@@ -379,9 +379,9 @@ class TestCourseSignup:
     ):
         host = _owner(db, email="host@example.com")
         ex = _course(db, host, [_m(D1, "10:00"), _m(D2, "10:00")])
-        monkeypatch.setattr(waitlist, "israel_today", lambda: D1)
+        monkeypatch.setattr(date_rules, "israel_today", lambda: D1)
         monkeypatch.setattr(
-            waitlist, "israel_now", lambda: datetime.combine(D1, time(10, 30))
+            date_rules, "israel_now", lambda: datetime.combine(D1, time(10, 30))
         )
         res = client.post(f"/experiences/{ex.id}/registrations", json=_signup())
         assert res.status_code == 409, res.text

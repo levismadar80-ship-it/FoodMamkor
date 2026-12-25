@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import Experience, Registration
-from app.utils.clock import israel_now, israel_today
+from app.services.date_rules import has_started
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
 # months of a weekly workshop (Airbnb lets a host schedule further, but a
@@ -48,9 +48,7 @@ def _key(s: dict[str, Any]) -> Key:
 
 def _started(k: Key) -> bool:
     """A date whose start is now or past, on the Israel clock (MEH-3288)."""
-    d, t = k
-    today = israel_today()
-    return d < today or (d == today and israel_now().time() >= t)
+    return has_started(*k)
 
 
 def _stored(s: dict[str, Any]) -> dict[str, Any]:

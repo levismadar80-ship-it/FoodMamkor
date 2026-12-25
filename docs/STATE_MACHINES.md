@@ -219,7 +219,7 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 | waitlisted → registered | the same email re-submits once a place is free | `routers/registrations.py` `_signup_row` | capacity; her row is promoted, not duplicated |
 | waitlisted → cancelled | the holder of the emailed link; host cancels the item; business delisted | `cancel_registration` · `services/booking_cancellations.py` | as the registered rows below |
 | registered → cancelled | the holder of the emailed link | `routers/registrations.py` `cancel_registration` | row lock; ledger voided when the item is still upcoming; an upcoming item emails the next waitlisted visitor (`registration_waitlist.offer_next`) |
-| registered → cancelled | host cancels or deletes the item | `services/booking_cancellations.py` `cancel_item_signups` | items dated today or later, and every recurring workshop (MEH-2871); ledger voided |
+| registered → cancelled | host cancels or deletes the item | `services/booking_cancellations.py` `cancel_item_signups` | items that did not start yet (day and hour, `services/date_rules.py`), a course until its last meeting (MEH-4467), and every recurring workshop (MEH-2871); ledger voided, except for a course that began |
 | registered → cancelled | the host removes an upcoming date of a recurring workshop (MEH-3441) | `services/booking_cancellations.py` `cancel_session_signups`, from `routers/experiences.py` `update_experience` | that date's registered and waitlisted rows only; one cancel email each |
 | registered → cancelled | the business leaves the live state | `services/booking_cancellations.py` `delist_business` | same |
 | → interested | anyone (no account), on a workshop «בתיאום מראש» with no upcoming date (MEH-4019) | `services/experience_interest.py` `sign_up`, from `register_for_experience` | item row locked; fewer than 50 interested; a repeat email is a silent success; owner email «מתעניין חדש», no ledger row |
@@ -349,9 +349,9 @@ section above when it has transitions worth drawing.
 Each needs a decision or new copy, so none was fixed in code. Four more were
 closed on Sapir's decision of 18/11 (MEH-2871): blocking the only owner,
 changing an owner's role, fewer places than sign-ups, and a recurring workshop
-past its first date — `tests/test_meh2871_open_combinations.py`.
+past its first date — `tests/test_meh2871_open_combinations.py`. A sign-up on the day, after the
+start time, is closed too: refused by `has_started` (MEH-3288).
 
 | Combination | What happens today | What is needed |
 |---|---|---|
-| Sign-up on the day, after the start time | Accepted (the gate is by date). | Open PR #4624. |
 | Rating recompute runs in a second, unlocked commit | Two reviews at once can leave the aggregate one behind until the next write. | Post-launch (audit §6.1). |

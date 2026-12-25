@@ -41,6 +41,7 @@ from app.pricing import (
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services import billing_track
+from app.services.date_rules import has_started
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
@@ -403,12 +404,14 @@ def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:
     """Void the rows of an UPCOMING event / experience that is being deleted.
 
     Its sign-ups never take place, so they are not bookings the business got.
-    A past item keeps its rows: those sign-ups happened. MEH-3441: a sign-up
+    An item that started keeps its rows, also later the same day (MEH-4467):
+    those sign-ups happened. MEH-3441: a sign-up
     for a listed date goes by that date instead. Call BEFORE the
     delete — the registrations cascade away with the item.
     """
-    today = israel_today()
-    upcoming = item.event_date is not None and item.event_date >= today
+    upcoming = item.event_date is not None and not has_started(
+        item.event_date, item.event_time
+    )
     column = (
         Registration.event_id
         if kind == "event_registration"
@@ -419,12 +422,14 @@ def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:
         with db.begin_nested():
             ids = [
                 row_id
-                for (row_id, day) in db.query(
-                    Registration.id, Registration.session_date
+                for (row_id, day, at) in db.query(
+                    Registration.id,
+                    Registration.session_date,
+                    Registration.session_time,
                 ).filter(column == item.id)
                 # MEH-3441: a sign-up for a listed date is upcoming by its
                 # own date, whatever the workshop's first date says.
-                if (day >= today if day is not None else upcoming)
+                if (not has_started(day, at) if day is not None else upcoming)
             ]
             if not ids:
                 return

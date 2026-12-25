@@ -379,7 +379,7 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     }
     # The save's own checks, here too, so a preview is never issued for an
     # event the confirm would refuse.
-    past = past_date_problem(validated.event_date)
+    past = past_date_problem(validated.event_date, at=validated.event_time)
     if past:
         raise ToolInputError(past)
     tool = "admin_add_draft_event"
@@ -674,16 +674,20 @@ def admin_update_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     data = _event_changes(arguments)
     validated: EventUpdate = _page_validated(EventUpdate, data)
     changes = validated.model_dump(exclude_unset=True)
-    if "event_date" in changes:
-        past = past_date_problem(changes["event_date"])
-        if past:
-            raise ToolInputError(past)
     tool = "admin_update_draft_event"
     db: Session = ctx.db
     producer = _draft_for_update(db, producer_id, lock=confirm)
     event = _draft_event(db, producer_id, arguments)
     if confirm:
         db.refresh(event, with_for_update=True)
+    past = past_date_problem(
+        changes.get("event_date", event.event_date),
+        event.event_date,  # type: ignore[arg-type]
+        at=changes.get("event_time", event.event_time),
+        old_at=event.event_time,  # type: ignore[arg-type]
+    )
+    if past:
+        raise ToolInputError(past)
     args = {
         "event_id": str(event.id),
         **{

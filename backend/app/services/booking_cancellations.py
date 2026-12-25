@@ -33,7 +33,7 @@ from functools import partial
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -48,6 +48,7 @@ from app.models import (
     User,
 )
 from app.services import billing_ledger
+from app.services.date_rules import has_started, is_over
 from app.services.email import send_email
 from app.services.group_buy_delist import cancel_live_group_buys, count_live_commits
 from app.services.registration_emails import (
@@ -63,7 +64,7 @@ from app.services.product_order_actions import (  # MEH-3768
     release_unaccepted_orders,
 )
 from app.services.rescue_emails import send_delisted_cancel_email
-from app.utils.clock import israel_today, utc_now
+from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
@@ -104,7 +105,11 @@ def _message(
         # bool(): mypy reads the comparison as a SQL expression; at runtime it is a str.
         else experience_place(item, registered=bool(reg.status == "registered"))
     )
-    past_first = _is_recurring(item) and not _is_upcoming(item)
+    # Also a course after its first meeting (MEH-4467).
+    past_first = (_is_recurring(item) or _course_began(item)) and has_started(
+        item.event_date,  # type: ignore[arg-type]
+        item.event_time,  # type: ignore[arg-type]
+    )
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
         day, at, past_first = reg.session_date, reg.session_time, False
@@ -131,12 +136,21 @@ _ACTIVE_SIGNUP = ("registered", "waitlisted")
 
 
 def _not_past_date() -> Any:
-    """MEH-3441: a sign-up for a date that has passed took place — it is
+    """MEH-3441: a sign-up for a date that has started took place — it is
     neither cancelled nor mailed, and its booking stays. Shared by the cancel
-    and the admin's pre-block count (MEH-3375), so the two agree."""
+    and the admin's pre-block count (MEH-3375), so the two agree. The same
+    rule as ``date_rules.has_started``, in SQL."""
+    today = israel_today()
     return or_(
         Registration.session_date.is_(None),
-        Registration.session_date >= israel_today(),
+        Registration.session_date > today,
+        and_(
+            Registration.session_date == today,
+            or_(
+                Registration.session_time.is_(None),
+                Registration.session_time > israel_now().time(),
+            ),
+        ),
     )
 
 
@@ -169,17 +183,22 @@ def _cancel_and_queue(
 
     MEH-2871: also void its billing-ledger row. Every caller passes upcoming
     items only, so these are bookings the business never received — the same
-    rule the registrant's own cancel applies (registrations.py)."""
+    rule the registrant's own cancel applies (registrations.py). Except a
+    course that began (MEH-4467): its guests came, so the booking stays counted
+    and stopping it before the last meeting does not erase the commission."""
     now = utc_now()
     for reg, item, host_name in regs:
         message = _message(reg, item, host_name)
         reg.status = "cancelled"  # type: ignore[assignment]
         reg.cancelled_at = now  # type: ignore[assignment]
-        billing_ledger.void(
-            db,
-            kind="event_registration" if reg.event_id else "experience_registration",
-            source_id=reg.id,
-        )
+        if not _course_began(item):
+            billing_ledger.void(
+                db,
+                kind="event_registration"
+                if reg.event_id
+                else "experience_registration",
+                source_id=reg.id,
+            )
         if reg.email:
             background_tasks.add_task(sender, reg.email, message, test_cause=test_cause)
     return len(regs)
@@ -207,8 +226,9 @@ def _live_offers_query(db: Session, producer: Producer) -> Any:
 def _upcoming_items(
     db: Session, producer: Producer
 ) -> tuple[list[Event], list[Experience]]:
-    """Events of ``producer`` from today on, and experiences its owner hosts
-    from today on (a recurring one whatever its first date, MEH-2871)."""
+    """Events of ``producer`` that did not start yet, and such experiences its
+    owner hosts (a recurring one whatever its first date, MEH-2871; a course
+    until its last meeting, MEH-4467)."""
     today = israel_today()
     events = (
         db.query(Event)
@@ -220,10 +240,19 @@ def _upcoming_items(
         .join(User, Experience.host_user_id == User.id)
         .filter(User.producer_id == producer.id)
         # MEH-2871: a recurring experience is live past its first date.
-        .filter(or_(Experience.event_date >= today, Experience.is_recurring.is_(True)))
+        .filter(
+            or_(
+                Experience.event_date >= today,
+                Experience.is_recurring.is_(True),
+                Experience.course_meetings.isnot(None),
+            )
+        )
         .all()
     )
-    return events, experiences
+    return (
+        [e for e in events if _signups_live(e)],
+        [x for x in experiences if _signups_live(x)],
+    )
 
 
 def _not_own(producer: Producer) -> Any:
@@ -533,8 +562,16 @@ def _is_recurring(item: Event | Experience) -> bool:
     return bool(getattr(item, "is_recurring", False))
 
 
+def _course_began(item: Event | Experience) -> bool:
+    """A course whose first meeting took place (its own date is that meeting)."""
+    return bool(getattr(item, "course_meetings", None)) and has_started(
+        item.event_date,  # type: ignore[arg-type]
+        item.event_time,  # type: ignore[arg-type]
+    )
+
+
 def _is_upcoming(item: Event | Experience) -> bool:
-    return bool(item.event_date and item.event_date >= israel_today())
+    return not is_over(item)
 
 
 def _signups_live(item: Event | Experience) -> bool:
@@ -707,7 +744,7 @@ def after_item_edit(
     sent = 0
     moved = (item.event_date, item.event_time) != (old_date, old_time)
     # A past item moved forward: its registrants were for the old, past date.
-    was_upcoming = bool(old_date and old_date >= israel_today())
+    was_upcoming = bool(old_date) and not has_started(old_date, old_time)
     if item.is_active and moved and was_upcoming:
         sent += notify_item_moved(db, item, background_tasks, test_cause)
     left_site_form = (

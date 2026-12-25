@@ -17,6 +17,7 @@ from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
+from app.schemas.events import naive_wall_clock  # MEH-4467
 from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
     _LETTER_REGEX,
@@ -215,6 +216,12 @@ class ExperienceCreate(BaseModel):
     def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
         return refuse_negative_price(v)
 
+    # MEH-4467: "15:00+02:00" is a 500 on the first comparison, as in events.py.
+    @field_validator("event_time")
+    @classmethod
+    def _strip_time_offset(cls, v: time | None) -> time | None:
+        return naive_wall_clock(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -339,6 +346,12 @@ class ExperienceUpdate(SeenMixin):
     @classmethod
     def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
         return refuse_negative_price(v)
+
+    # MEH-4467: "15:00+02:00" is a 500 on the first comparison, as in events.py.
+    @field_validator("event_time")
+    @classmethod
+    def _strip_time_offset(cls, v: time | None) -> time | None:
+        return naive_wall_clock(v)
 
     @field_validator("category")
     @classmethod

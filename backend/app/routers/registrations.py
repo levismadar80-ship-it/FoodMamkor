@@ -42,6 +42,7 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, Registration, User
 from app.rate_limit import email_from_body, limiter
 from app.services import billing_ledger  # MEH-3179
+from app.services.date_rules import has_started, is_over
 from app.services.producer_listing import is_live_owner_row  # MEH-2952
 from app.routers.experiences import _publicly_visible_query
 from app.schemas.schemas import (
@@ -70,7 +71,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.registrations import registered_counts
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
-from app.utils.clock import israel_today, utc_now
+from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_cancellations import experience_place  # MEH-4361
 
@@ -93,7 +94,7 @@ def _event_for_signup(db: Session, event_id: UUID) -> Event:
     # MEH-2952: a seeded test row's event takes no real sign-ups either.
     if not is_live_owner_row(producer):
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
-    if not event.is_active or waitlist.has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
+    if not event.is_active or has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
         raise HTTPException(status_code=409, detail=_CLOSED)
     if event.registration_method != "site_form" or waitlist.paid_stopped(db, event):
         raise HTTPException(status_code=409, detail=_CLOSED)
@@ -119,7 +120,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     # MEH-3219 B12: a recurring experience's event_date is its first
     # occasion, not its last — it stays open after it (experiences.py feed).
     # MEH-3288: a dated one also closes once it has started today.
-    started = waitlist.has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
+    started = has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
     if not ex.is_active or (started and not ex.is_recurring):
         raise HTTPException(status_code=409, detail=_CLOSED)
     if ex.registration_method != "site_form" or waitlist.paid_stopped(db, ex):
@@ -619,6 +620,12 @@ def _day(reg: Registration, item: Any) -> date:
     return reg.session_date or item.event_date  # type: ignore[return-value]
 
 
+def _occasion(reg: Registration, item: Any) -> tuple[date, time | None]:
+    """The day and start time she booked."""
+    at = reg.session_time if reg.session_date else item.event_time
+    return _day(reg, item), at  # type: ignore[return-value]
+
+
 @router.get("/registrations/{token}", response_model=RegistrationCancelInfoOut)
 @limiter.limit("30/minute")
 def get_registration(
@@ -679,10 +686,11 @@ def cancel_registration(
     if was_active or reg.status in ("waitlisted", "interested"):
         reg.status = "cancelled"  # type: ignore[assignment]
         reg.cancelled_at = utc_now()  # type: ignore[assignment]
+    started = has_started(*_occasion(reg, item))
     if was_active:
         # MEH-3179: a cancel before the item took place is not a booking the
         # business got. A late cancel of a past item stays counted.
-        if _day(reg, item) >= israel_today():
+        if not started:
             billing_ledger.void(
                 db,
                 kind=(
@@ -691,9 +699,11 @@ def cancel_registration(
                 source_id=reg.id,
             )
     # A late cancel of a past item changes nothing for the owner — no email.
-    # MEH-3250: a recurring experience is never past by its first date.
-    is_upcoming = _day(reg, item) >= israel_today() or (
-        reg.session_date is None and bool(getattr(item, "is_recurring", False))
+    # MEH-3250: a recurring experience is never past by its first date, and a
+    # course not before its last meeting (MEH-4467).
+    is_upcoming = not started or (
+        reg.session_date is None
+        and (bool(getattr(item, "is_recurring", False)) or not is_over(item))
     )
     # MEH-3314: the freed spot goes to the first one waiting (stamped here,
     # mailed after the commit). Flush first: the session does not autoflush,

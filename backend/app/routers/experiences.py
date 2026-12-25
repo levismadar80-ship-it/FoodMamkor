@@ -536,7 +536,12 @@ def submit_experience_for(
     _by_arrangement_create(data)  # MEH-4019
     if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
         data.price_per_person = None
-    refuse_past_date(data.event_date)  # MEH-3224 (D6)
+    # MEH-3224 (D6). A recurring one goes on after today's hour, and a course's
+    # meetings are checked one by one (course_meetings.normalise_meetings).
+    refuse_past_date(
+        data.event_date,
+        at=None if data.is_recurring or data.course_meetings else data.event_time,
+    )
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
     problem = method_problem(
@@ -927,7 +932,15 @@ def update_experience_row(
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
-    refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
+    at, old_at = payload.get("event_time", ex.event_time), ex.event_time
+    if payload.get("is_recurring", ex.is_recurring):
+        at = old_at = None
+    refuse_past_date(
+        payload.get("event_date", ex.event_date),
+        ex.event_date,  # type: ignore[arg-type]
+        at=at,
+        old_at=old_at,  # type: ignore[arg-type]
+    )
     assert_own_new_images(actor, payload.get("image_url"), ex.image_url)  # MEH-3247
     _refuse_inverted_range(ex, payload)
     refuse_too_few_places(  # MEH-2871

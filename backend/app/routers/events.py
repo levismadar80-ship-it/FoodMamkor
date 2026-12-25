@@ -502,7 +502,7 @@ def create_event_for(
         )
     # MEH-3224 (D6): a past date would publish a dead event and fire the
     # new-event alert to every follower.
-    refuse_past_date(data.event_date)
+    refuse_past_date(data.event_date, at=data.event_time)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
         data.price = 0
@@ -639,7 +639,12 @@ def update_event_row(
     price_on_request.reconcile(changes, "price", 0)  # MEH-4423
     # MEH-3224 (D6): moving an event INTO the past is refused; an edit that
     # leaves the stored date alone is not.
-    refuse_past_date(changes.get("event_date"), event.event_date)  # type: ignore[arg-type]
+    refuse_past_date(
+        changes.get("event_date", event.event_date),
+        event.event_date,  # type: ignore[arg-type]
+        at=changes.get("event_time", event.event_time),
+        old_at=event.event_time,  # type: ignore[arg-type]
+    )
     assert_own_new_images(actor, changes.get("image_url"), event.image_url)  # MEH-3247
     # MEH-2469: a PUT may carry only one of the pair, so the end-time rule is
     # checked against the values the row will hold after the update — never
