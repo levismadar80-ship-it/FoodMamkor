@@ -1,10 +1,5 @@
 // @ts-check
 "use client";
-
-import { Link } from "@/i18n/navigation";
-import { trackEvent } from "@/lib/analytics";
-import { viewerHasBusinessRole } from "@/lib/viewer";
-
 /**
  * Module:   join/JoinLink
  * Purpose:  The one plain link to the business sign-up form
@@ -15,7 +10,13 @@ import { viewerHasBusinessRole } from "@/lib/viewer";
  *           הבקרה שלי» is <BusinessCtaLink>, which draws this for a guest.
  * Related:  components/BusinessCtaLink.jsx · components/ClosingCtaBand.jsx ·
  *           __tests__/EveryLinkIsCounted.test.jsx (no other link to the form).
- *
+ */
+
+import { Link } from "@/i18n/navigation";
+import { trackEvent } from "@/lib/analytics";
+import { viewerHasBusinessRole } from "@/lib/viewer";
+
+/**
  * @param {{ href: string, placement?: string, onClick?: (e: import("react").MouseEvent) => void, children: import("react").ReactNode, className?: string } & Record<string, any>} props
  *   placement: a short fixed slug, such as "join-hero".
  */
