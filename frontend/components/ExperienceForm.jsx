@@ -58,6 +58,7 @@ import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/Exper
 import ExperienceMoreFields from "@/components/ExperienceMoreFields";
 import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -317,7 +318,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const tEvent = useTranslations("sweep_tail.event_new"); // MEH-4467: one label for the two forms
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
-  const [form, setForm] = useState(() => seed(initial));
+  // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
+  const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -355,12 +357,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
-  }, []);
+  }, [setForm]);
 
   const setLocationType = useCallback((value) => {
     setForm((f) => ({ ...f, location_type: value }));
     setFieldErrors((errs) => (errs.location_type ? { ...errs, location_type: undefined } : errs));
-  }, []);
+  }, [setForm]);
 
   // MEH-2012: click-to-upload replaces the raw Cloudinary-URL input. Experiences
   // were the LAST surface still asking a business owner to paste a CDN URL she
@@ -522,6 +524,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         : isEdit
           ? await api.put(`/experiences/${initial.id}`, withSeen(payload, initial))
           : await api.post("/experiences", payload);
+      forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -1004,6 +1007,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           : t("submit_cta")}
         disabled={submitting || uploading || verdict?.status === "REJECTED"}
         cancelLabel={t("cancel")}
+        beforeCancel={forgetForm}
         onCancel={onCancel}
         cancelHref={cancelHref}
       />
