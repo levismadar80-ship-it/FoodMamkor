@@ -157,6 +157,8 @@ describe("edit page", () => {
     // page one ByRole pass costs ~170 ms (447 elements, accessible names for
     // all of them), so a loaded runner fit one or two polls into findBy's 1 s
     // and timed out (#6003). Inside the section it costs ~5 ms.
+    // The import lives in the «כלים» tab.
+    fireEvent.click(await screen.findByTestId("admin-edit-tab-tools"));
     const importPanel = await screen.findByTestId("admin-product-import");
     const approve = await within(importPanel).findByRole("button", { name: new RegExp(`^${label}`) });
     fireEvent.click(approve);
@@ -180,5 +182,34 @@ describe("edit page", () => {
     expect(within(r1).getByText(O.photo_cta)).toBeTruthy();
     expect(within(r2).getByText(O.photo_replace_cta)).toBeTruthy();
     expect(within(r2).getByTestId("admin-product-image-thumb")).toBeTruthy();
+  });
+
+  // Sections: one shown, the rest mounted but hidden (design review 24/12).
+  it("shows one section at a time, keeps unsaved text, and keeps the pick in the address", async () => {
+    window.history.replaceState(null, "", "/");
+    stubPage({ id: "p-9", name: "סנדרה", status: "approved", products: [peach] });
+    wrap(<EditProducerPage />);
+    await screen.findByTestId("admin-product-images-panel");
+    const panels = () => [...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map((el) => el.id);
+    expect(panels()).toEqual(["admin-edit-panel-details"]);
+    const field = document.querySelector("#admin-edit-panel-details input[type='text']");
+    fireEvent.change(field, { target: { value: "טיוטה שלא נשמרה" } });
+    fireEvent.click(screen.getByTestId("admin-edit-tab-products"));
+    expect(panels()).toEqual(["admin-edit-panel-products"]);
+    expect(window.location.search).toBe("?tab=products");
+    fireEvent.click(screen.getByTestId("admin-edit-tab-details"));
+    expect(field.value).toBe("טיוטה שלא נשמרה");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("a link with ?tab= opens that section; an unknown one opens the details", async () => {
+    stubPage({ id: "p-9", name: "סנדרה", status: "approved", products: [peach] });
+    for (const [query, want] of [["?tab=owner", "owner"], ["?tab=nope", "details"]]) {
+      window.history.replaceState(null, "", `/${query}`);
+      const view = wrap(<EditProducerPage />);
+      expect(await screen.findByTestId(`admin-edit-tab-${want}`)).toHaveAttribute("aria-selected", "true");
+      view.unmount();
+    }
+    window.history.replaceState(null, "", "/");
   });
 });

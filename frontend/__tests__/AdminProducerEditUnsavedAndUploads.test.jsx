@@ -176,7 +176,7 @@ describe("unsaved sections hold «שמרו שינויים» (MEH-3915)", () => {
 
 describe("gallery upload failures surface and keep what uploaded (MEH-3915)", () => {
   const pick = (n) => {
-    const input = screen.getByLabelText(FORM.sections.images);
+    const input = screen.getByLabelText(FORM.fields.add_images);
     const files = Array.from({ length: n }, (_, i) => new File(["x"], `p${i}.jpg`, { type: "image/jpeg" }));
     fireEvent.change(input, { target: { files } });
   };
