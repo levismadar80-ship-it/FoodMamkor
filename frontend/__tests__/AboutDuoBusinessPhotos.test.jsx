@@ -105,6 +105,6 @@ describe("/about — business photos and symmetry (22/12)", () => {
     );
     expect(heads).toHaveLength(2);
     for (const th of heads) expect(th.className.split(/\s+/)).toContain("pt-3");
-    expect(heads[1].querySelector("span").className).toContain("min-h-[18px]");
+    expect(within(heads[1]).getByText(/col_super$/).className).toContain("min-h-[18px]");
   });
 });

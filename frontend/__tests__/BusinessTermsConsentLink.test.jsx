@@ -38,9 +38,9 @@ describe("sign-up consent links the business terms (MEH-4815)", () => {
         runRequiredGate={() => true}
       />,
     );
-    const link = screen.getByText("auth.register.producer.terms.btos_link").closest("a");
+    const link = screen.getByRole("link", { name: "auth.register.producer.terms.btos_link" });
     expect(link.getAttribute("href")).toBe("/terms/business");
-    const tos = screen.getByText("auth.register.producer.terms.tos_link").closest("a");
+    const tos = screen.getByRole("link", { name: "auth.register.producer.terms.tos_link" });
     expect(tos.getAttribute("href")).toBe("/terms");
   });
 });
