@@ -107,7 +107,7 @@ function namesIn(slot) {
  * @param {string} slot @param {number} now
  */
 function tidyKept(slot, now) {
-  /** @type {any[]} */
+  /** @type {any} */
   const kept = [];
   for (const name of namesIn(slot)) {
     const one = readKept(name, now);
