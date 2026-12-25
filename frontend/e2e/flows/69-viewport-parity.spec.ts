@@ -130,6 +130,13 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
+    page: /^\/$/,
+    side: "phone",
+    key: /^link \/$/,
+    reason: "The logo joins the search row on the phone once the photo scrolls away (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
+    card: "MEH-4821",
+  },
+  {
     page: /^\/(producers|map)$/,
     side: "phone",
     key: /^button (משלוח|איסוף עצמי)$/,
