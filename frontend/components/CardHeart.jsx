@@ -13,6 +13,7 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
 import { playSaveBloom } from "@/lib/save-bloom";
 import { useGuestHeart } from "@/lib/use-guest-heart";
+import { labelWithItem } from "@/lib/label-in-name";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
 import { setFavorite } from "@/lib/favorite-save";
@@ -80,17 +81,18 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     }
   };
 
+  const label = labelWithItem(t("producer.card.favorites.aria"), producer.name);
   // The same green glyph and 44px button as the business page.
   return (
     <>
     <Pressable
       type="button"
       onClick={toggle}
-      aria-label={t("producer.card.favorites.aria")}
+      aria-label={label}
       aria-pressed={filled}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
-      title={t("producer.card.favorites.aria")}
+      title={label}
       data-testid="card-heart"
       data-card-heart=""
       className={`absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}

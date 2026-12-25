@@ -11,7 +11,7 @@ import { watchFavorited } from "@/lib/watch-favorited";
 import { useGuestHeart } from "@/lib/use-guest-heart";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
-import { labelInName } from "@/lib/label-in-name";
+import { labelInName, labelWithItem } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
   BUSINESS_ACTION_BUTTON,
@@ -134,7 +134,7 @@ function ProducerFavoriteButton({
     });
   };
 
-  const label = favorited ? t("remove_aria") : t("add_aria");
+  const label = labelWithItem(favorited ? t("remove_aria") : t("add_aria"), producerName);
   const commonProps = {
     onClick: toggle,
     disabled: loading,

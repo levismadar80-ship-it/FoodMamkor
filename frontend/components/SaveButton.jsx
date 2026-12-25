@@ -21,6 +21,7 @@ import {
 import LoginPromptModal from "./LoginPromptModal";
 import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
+import { labelWithItem } from "@/lib/label-in-name";
 
 /**
  * SaveButton — the heart for a recipe, event or experience (MEH-2558,
@@ -43,7 +44,8 @@ import Pressable from "@/components/ui/Pressable";
 const PHOTO = { button: OVERLAY_ICON_BUTTON, face: OVERLAY_ICON_FACE, size: OVERLAY_ICON_SIZE };
 const VARIANT = { overlay: PHOTO, row: PHOTO };
 
-export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
+/** @param {{ itemType: "recipe" | "event" | "experience", itemId: number | string, itemName: string, variant?: "overlay" | "row" }} props */
+export default function SaveButton({ itemType, itemId, itemName, variant = "overlay" }) {
   const t = useTranslations("favorites.button");
   const tError = useTranslations("error");
   const { user } = useAuth();
@@ -110,7 +112,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     window.scrollTo({ top: intent.scrollY });
   }, [user, pendingType, itemType, itemId]);
 
-  const label = saved ? t("remove_aria") : t("add_aria");
+  const label = labelWithItem(saved ? t("remove_aria") : t("add_aria"), itemName);
   const look = VARIANT[variant] ?? VARIANT.overlay;
   const heart = (
     <HeartStraight
