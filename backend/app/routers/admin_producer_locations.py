@@ -40,6 +40,7 @@ from app.routers.producer_me_locations import (
     _clear_other_primaries,
     _fill_centroid_when_unpinned,
     _reject_last_market_stand,  # MEH-4423
+    _reject_point_with_reserved_bags,  # MEH-4467
     _reject_same_city_without_label,
     _sync_producer_city_from_primary,
 )
@@ -211,6 +212,7 @@ def admin_delete_location(
     # only go when it is the last row; otherwise promote another first.
     loc = _get_location_of(db, producer_id, location_id)
     _reject_last_market_stand(db, producer_id, loc)  # MEH-4423 (review F2)
+    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
     if loc.is_primary:
         others_remain = (
             db.query(ProducerLocation.id)
