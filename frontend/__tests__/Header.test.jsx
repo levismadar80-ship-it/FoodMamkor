@@ -829,9 +829,9 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
 
   it("no account button on a page with a bottom bar, nor for a guest (MEH-4821)", () => {
     userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
-    render(<Header />);
+    const { unmount } = render(<Header />);
     expect(screen.queryByTestId("header-account-button")).toBeNull();
-    cleanup();
+    unmount();
     pathnameRef.current = "/producer/dashboard";
     userRef.current = null;
     render(<Header />);
