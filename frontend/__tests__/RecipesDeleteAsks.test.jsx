@@ -7,7 +7,7 @@ import { FreshSwr } from "./helpers/fresh-swr";
 
 const auth = { user: { id: "u1", role: "producer", email_verified: true }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...rest }) => <a {...rest}>{children}</a>, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink, useRouter: () => ({ push: vi.fn() }) }));
 const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 

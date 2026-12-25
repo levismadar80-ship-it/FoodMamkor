@@ -15,7 +15,7 @@ import { SWRConfig } from "swr";
 const auth = vi.hoisted(() => ({ user: { id: "u1", role: "producer", email_verified: true, producer_status: "approved" }, loading: false }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 const router = vi.hoisted(() => ({ push: () => {} }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...rest }) => <a {...rest}>{children}</a>, useRouter: () => router }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink, useRouter: () => router }));
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 
