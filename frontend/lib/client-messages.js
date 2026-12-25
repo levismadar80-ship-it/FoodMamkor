@@ -277,7 +277,7 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
   "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail"],
   "freshness/confirm": ["page_freshness"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
@@ -524,6 +524,29 @@ export function routeScopedMessages(messages) {
 }
 
 /**
+ * The business page and its previews show a customer nothing of the owner's
+ * screens: the rescue and group-buys dashboard strings and all of the settings
+ * namespace but the product form (the allergen names, ProductFacts.jsx).
+ * __tests__/RouteMessagesScope.test.jsx fails when a file those routes reach
+ * reads one of these.
+ */
+export const CUSTOMER_PAGE_ROUTES = ["[slug]", "producer/[id]", "v/[token]", "draft-preview/[token]"];
+export const CUSTOMER_PAGE_OMITS = { group_buys: ["dashboard"], rescue: ["dashboard"] };
+export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
+
+/** @param {string} route @param {Record<string, any>} picked */
+function trimForRoute(route, picked) {
+  if (!CUSTOMER_PAGE_ROUTES.includes(route)) return picked;
+  for (const [ns, keys] of Object.entries(CUSTOMER_PAGE_OMITS)) {
+    if (ns in picked) picked[ns] = Object.fromEntries(Object.entries(picked[ns]).filter(([k]) => !keys.includes(k)));
+  }
+  for (const [ns, paths] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
+    if (ns in picked) picked[ns] = pickSubtrees(picked[ns], paths);
+  }
+  return picked;
+}
+
+/**
  * MEH-4088: the pick for one route's own namespaces (ROUTE_NAMESPACES).
  * An unknown route throws at render, so a typo fails the build, not a page.
  * @param {string} route
@@ -534,7 +557,7 @@ export function routeMessages(route) {
   // MEH-4088: what the page mounts itself stays out of the layout's segment.
   const own = new Set(PAGE_NAMESPACES[route] ?? []);
   const layout = namespaces.filter((ns) => !own.has(ns));
-  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, layout);
+  return (/** @type {Record<string, any>} */ messages) => trimForRoute(route, pickNamespaces(messages, layout));
 }
 
 /**
@@ -572,7 +595,7 @@ export const PAGE_NAMESPACES = {
 export function routePageMessages(route) {
   const namespaces = PAGE_NAMESPACES[route];
   if (!namespaces) throw new Error(`routePageMessages: no PAGE_NAMESPACES entry for "${route}"`);
-  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, namespaces);
+  return (/** @type {Record<string, any>} */ messages) => trimForRoute(route, pickNamespaces(messages, namespaces));
 }
 
 /** What /register/producer adds: the admin form-field labels its form reuses. */
@@ -590,5 +613,6 @@ export function registerProducerMessages(messages) {
 export function clientMessagesFor(route, messages) {
   const parts = route === "/" ? ["/"] : route.split("/").map((_, i, all) => all.slice(0, i + 1).join("/"));
   const extra = parts.flatMap((k) => ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (k)] ?? []);
-  return { ...rootClientMessages(messages), ...pickNamespaces(messages, extra) };
+  const trimmed = trimForRoute(route, pickNamespaces(messages, extra));
+  return { ...rootClientMessages(messages), ...trimmed };
 }
