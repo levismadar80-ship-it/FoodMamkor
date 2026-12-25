@@ -81,6 +81,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ChatCircle: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-4569: business update subscription row.
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
 // MEH-4431: the api mock is shared by every case. Cases call through it,

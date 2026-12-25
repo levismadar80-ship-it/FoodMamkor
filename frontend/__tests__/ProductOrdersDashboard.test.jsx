@@ -213,7 +213,7 @@ describe("settings body", () => {
     lead_time_hours: 2,
     businessId: "512345678",
   };
-  it("sends every field, an empty minimum as null", () => {
+  it("sends its own fields, an empty minimum as null, and leaves shipping alone", () => {
     expect(toBody(form).body).toEqual({
       enabled: true,
       auto_confirm: false,
@@ -230,11 +230,7 @@ describe("settings body", () => {
       // MEH-4389: off unless switched on, with the server's default 3 days.
       custom_requests: false,
       custom_lead_days: 3,
-      // MEH-4293: nationwide shipping, off with nothing filled in.
-      shipping_enabled: false,
-      shipping_fee_agorot: null,
-      shipping_free_above_agorot: null,
-      shipping_transit_days: null,
+      // No shipping_* key: the parcel (MEH-4293) is saved from the delivery card.
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
