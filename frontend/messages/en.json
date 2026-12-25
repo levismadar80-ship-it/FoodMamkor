@@ -6791,6 +6791,7 @@
       }
     },
     "showcase": {
+      "example_name": "Ruach HaSadeh Bakery",
       "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it",
       "products_alt": "The product list in the shop: a photo, a name, a short description and a price for each product",
       "heading": "What a complete shop on Mehamakor looks like",
