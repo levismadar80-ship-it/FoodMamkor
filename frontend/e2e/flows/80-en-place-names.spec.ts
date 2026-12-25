@@ -20,6 +20,11 @@ import serverConstants from "../../lib/server-constants.json";
  * A street address stays in Hebrew on purpose: it is what a driver types into
  * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
  * neither is a business's own name that has a town in it («משק חיפה»).
+ *
+ * What an owner typed is shown as typed, so a town inside it is not a leak
+ * either: «איסוף — גן שמואל», a pickup point's name, stopped a merge batch on
+ * 25/12, in the runs that happened to pick that business. The business and the
+ * event page are read together with their record (`ownWords`).
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
@@ -33,13 +38,37 @@ async function openTownField(page: Page, isMobile: boolean) {
 
 const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
 
-/** The runs of Hebrew in `texts` that are a town, a region or a tag. */
-function hebrewLeft(texts: string[]): string[] {
+const isPlaceOrTag = (run: string) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run));
+
+/**
+ * The Hebrew an owner typed: every text of a record that says more than a town
+ * or a tag. A value that is only that («חיפה», «חיפה, עכו») is left out: the
+ * page must show it in English, so it stays reported.
+ */
+function ownWords(record: unknown): string[] {
+  if (typeof record === "string") {
+    const runs = [...record.matchAll(HEBREW_RUN)].map((run) => run[0].trim());
+    return runs.some((run) => !isPlaceOrTag(run)) ? [record.trim()] : [];
+  }
+  return record && typeof record === "object" ? Object.values(record).flatMap(ownWords) : [];
+}
+
+/** True when `text` from `start` to `end` is inside a place where `own` is written. */
+function insideOwn(text: string, start: number, end: number, own: string): boolean {
+  for (let at = text.indexOf(own); at !== -1 && at <= start; at = text.indexOf(own, at + 1)) {
+    if (at + own.length >= end) return true;
+  }
+  return false;
+}
+
+/** The runs of Hebrew in `texts` that are a town, a region or a tag, and not inside what an owner typed (`own`). */
+function hebrewLeft(texts: string[], own: string[] = []): string[] {
   return texts.flatMap((text) =>
     [...text.matchAll(HEBREW_RUN)]
       .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
-      .map((run) => run[0].trim())
-      .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
+      .filter((run) => isPlaceOrTag(run[0].trim()))
+      .filter((run) => !own.some((words) => insideOwn(text, run.index, run.index + run[0].trimEnd().length, words)))
+      .map((run) => run[0].trim()),
   );
 }
 
@@ -74,6 +103,15 @@ test("the finder reports a Hebrew town and tag, and not an address, a business n
   ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
 });
 
+test("the finder leaves what the owner typed, and still reports the same town outside it", () => {
+  const label = "איסוף — גן שמואל";
+  const own = ownWords({ city: "חיפה", areas: "חיפה, עכו", locations: [{ label, city: "גן שמואל" }] });
+  expect(own, "a value that is only towns is not the owner's sentence").toEqual([label]);
+  expect(hebrewLeft([label])).toEqual(["גן שמואל"]);
+  expect(hebrewLeft([label, ` ${label} `], own)).toEqual([]);
+  expect(hebrewLeft(["Pickup in גן שמואל", `${label} · גן שמואל`, "חיפה, עכו"], own)).toEqual(["גן שמואל", "גן שמואל", "חיפה", "עכו"]);
+});
+
 /** The map's cards name the business only, so its control is a drawn element. */
 const PAGES = [
   { path: "/en", card: null },
@@ -92,6 +130,9 @@ async function rowsDrawn(page: Page, card: string | null) {
 }
 for (const { path, card } of PAGES) {
   test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
+    // /map asks OpenStreetMap where the city is: an outside service that
+    // refuses a busy address (24/12). «Not found» draws the same page.
+    await page.route("**/nominatim.openstreetmap.org/**", (route) => route.fulfill({ json: [] }));
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
@@ -105,11 +146,18 @@ test("a business page and an event page show their town in English", async ({ pa
   const event = (await rows(request, "/api/events/upcoming?limit=20")).find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business with a known town").toBeTruthy();
   expect(event, "control: an event with a known town").toBeTruthy();
-  for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
+  const pages = [
+    { path: `/en/${business!.slug}`, row: business!, record: `/api/producers/by-slug/${business!.slug}` },
+    { path: `/en/events/${event!.id}`, row: event!, record: `/api/events/${event!.id}` },
+  ];
+  for (const { path, row, record } of pages) {
+    const res = await request.get(record);
+    expect(res.ok(), `control: ${record} must answer`).toBe(true);
+    const own = ownWords(await res.json());
     await page.goto(path);
     await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
     expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
-    await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
+    await expect.poll(async () => hebrewLeft(await shownTexts(page), own), { message: path }).toEqual([]);
   }
 });
 
