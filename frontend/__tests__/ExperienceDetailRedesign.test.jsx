@@ -5,7 +5,7 @@
  * (real he.json). "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, queryAllByAttribute } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -268,7 +268,7 @@ describe("the price says it is for one person", () => {
 
 // MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
 describe("the chat button steps aside for the sign-up controls", () => {
-  const actions = () => screen.getByTestId("experience-actions").closest("[data-chat-hide]");
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("experience-actions"))) ?? null;
   it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
     await renderWith();
     expect(actions()).not.toBeNull();

@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within, queryAllByAttribute } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -39,7 +39,7 @@ class FakeIO {
   unobserve(el) { this.targets.delete(el); }
   disconnect() { this.targets.clear(); }
 }
-const cardButton = () => screen.getByTestId("group-buy-join-card").querySelector('form button[type="submit"]');
+const cardButton = () => within(screen.getByTestId("group-buy-join-card")).queryAllByRole("button").find((b) => b.type === "submit") ?? null;
 const cardButtonOnScreen = (isIntersecting) => {
   const button = cardButton();
   act(() => {
@@ -77,10 +77,10 @@ describe("the join bar of a group buy", () => {
   it("is in the server HTML, phone only, with the price and the card's own words", () => {
     const html = renderToString(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} />);
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const el = doc.querySelector('[data-testid="registration-bar"]');
-    expect(el?.className).toContain("lg:hidden");
-    expect(el?.textContent).toContain("80");
-    expect(el?.querySelector("button")?.textContent).toBe("group_buys.detail.submit_join");
+    const el = within(doc.body).getByTestId("registration-bar");
+    expect(el.className).toContain("lg:hidden");
+    expect(el.textContent).toContain("80");
+    expect(within(el).getByText("group_buys.detail.submit_join").tagName).toBe("BUTTON");
   });
 
   it("goes while the card's button is on screen and comes back after it", async () => {
@@ -120,7 +120,7 @@ describe("the join bar of a group buy", () => {
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
     fireEvent.click(barButton());
     expect(scrolled).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(cardButton());
+    expect(cardButton()).toHaveFocus();
     await act(() => Promise.resolve());
     expect(post).not.toHaveBeenCalled();
     expect(screen.queryByTestId("login-window")).toBeNull();
@@ -143,7 +143,7 @@ describe("the join bar of a group buy", () => {
 });
 
 describe("the chat button steps aside for the join controls", () => {
-  const marked = () => document.querySelector('[data-testid="group-buy-join-card"] [data-chat-hide]');
+  const marked = () => queryAllByAttribute("data-chat-hide", screen.getByTestId("group-buy-join-card"), /^/).at(0) ?? null;
   it("the card's controls and the bar carry the mark", async () => {
     await show();
     expect(marked()?.contains(cardButton())).toBe(true);
