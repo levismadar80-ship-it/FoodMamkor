@@ -17,7 +17,7 @@ import NextDeliveryLine from "@/components/NextDeliveryLine";
 import PickupSchedule from "@/components/PickupSchedule"; // MEH-3512
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
-import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow"; // MEH-3511
+import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
@@ -31,8 +31,8 @@ import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
 
-// MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
-// card instead of between hairlines, and rows carry their own side padding.
+// MEH-4467: every row list in the block (areas and pickup) is plain rows with a
+// line between them (AreaTermsRow's LIST_ROWS), no frame.
 // MEH-2592 C: the 44px logo circles (Waze, Google Maps) on each pickup stop.
 const NAV_CIRCLE =
   "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
@@ -237,7 +237,7 @@ function AreaGroup({ label, rows, t, feeOf = () => null, days = null, producer =
 function AreaList({ rows, feeOf, days, producer, allRows = rows, keyOf }) {
   const shared = sharedCutoff(allRows);
   return (
-    <ul className={LIST_CARD}>
+    <ul className={LIST_ROWS}>
       {bucketRows(rows, keyOf).map((bucket) => (
         <AreaTermsRow
           key={bucket[0].id ?? bucket[0].city}
@@ -342,7 +342,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
-    <li className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
+    <li className="flex items-center justify-between gap-3 py-3 text-sm">
       <div className="min-w-0">
         {/* Sapir 20/11 («עמוס»): the city joins the name's line, muted, only
             when a distinct label owns it. MEH-4016: not when the label already
@@ -437,8 +437,8 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
-    <div className="mb-4">
-      <ul className={LIST_CARD}>
+    <div>
+      <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
         ))}
@@ -753,7 +753,7 @@ export default function DeliveryBlock({
         daysMax={producer?.delivery_days_max}
         minOrder={producer?.delivery_min_order}
         // One «·» line, not a stack (Sapir 20/11).
-        className="-mt-2 mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']"
+        className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
         testid="delivery-business-terms"
       />
 

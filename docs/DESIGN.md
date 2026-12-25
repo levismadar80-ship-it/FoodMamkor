@@ -1112,7 +1112,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
   contact card → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
-  facts are one card of rows (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
+  facts are one flat list of rows, with no frame around it or inside it (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
   phone a row says its short answer and opens on a tap, from `lg` it is open.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
   MEH-1168 P2 tab bar):** the section nav on
