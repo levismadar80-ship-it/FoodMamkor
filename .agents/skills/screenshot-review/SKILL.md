@@ -1,6 +1,6 @@
 ---
 name: "screenshot-review"
-description: "Review every screenshot a task takes before it reaches Sapir: measure the captured screen (overflow, tap targets, broken images, axe) and walk one fixed checklist (states, widths, RTL, prices and times, consistency, 5-second test). Use whenever a task captures screenshots: QA, PR evidence, a gallery, a bug report."
+description: "Review every screenshot before it reaches Sapir: measure the screen (overflow, tap targets, broken images, axe) and walk one checklist (states, widths, RTL, prices, times, consistency). Use whenever a task captures screenshots: QA, PR evidence, a gallery, a bug report."
 ---
 
 # screenshot-review — one fixed check for every screenshot
