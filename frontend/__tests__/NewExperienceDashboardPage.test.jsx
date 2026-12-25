@@ -73,7 +73,7 @@ describe("/producer/dashboard/experiences/new (MEH-2249)", () => {
     wrap();
 
     const backLink = screen.getByRole("link", {
-      name: he.sweep_tail.event_new.crumb_dashboard,
+      name: he.dashboard.producer.manage_experiences.back,
     });
     expect(backLink).toHaveAttribute("href", "/producer/dashboard/experiences");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(he.experiences.new.title);

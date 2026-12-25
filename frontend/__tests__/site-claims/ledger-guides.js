@@ -118,16 +118,20 @@ export const GUIDE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.revenue_model.a": {
-    sha: "9985a05b6486",
+    sha: "884f35a39c35",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
         check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
       },
+      { says: "the commission is on orders placed through the site", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "and on paid sign-ups", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
+      { says: "an order the business typed in itself is not charged", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+      { says: "nothing is charged today", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
   "about_business.faq.new_site.a": {
-    sha: "4fc175e148e1",
+    sha: "a3ba8a412890",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -187,6 +191,19 @@ export const GUIDE_CLAIMS = {
       { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
     ],
   },
+  "orders_guide.owner_wa": {
+    sha: "5323489b2248",
+    claims: [
+      { says: "a waiting order is sent to the owner in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.") },
+    ],
+  },
+  "orders_guide.after_wa": {
+    sha: "0ac3c0cf2197",
+    claims: [
+      { says: "the approved order is sent in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, ההזמנה שלכם מבית העסק {{1}} אושרה.") },
+    ],
+  },
+  "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
   "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "7d485718519f",
@@ -332,6 +349,7 @@ export const GUIDE_CLAIMS = {
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
     ],
   },
+  "about_business.faq.new_site.q": { sha: "3c78cd87e68e", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.revenue_model.q": { sha: "6edb0d77776a", noClaim: "a question; its answer carries the claims" },
   "guides.seasonal_calendar.body.s4.i0": {
     sha: "2685885f20e1",
@@ -650,6 +668,21 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the group shows on the business page", check: "vitest:__tests__/ProducerActivities.test.jsx::1 group buy: a compact card with no photo and no business name" },
       { says: "and in the group-buy list", check: "pytest:tests/_test_group_buys_api__p01.py::TestListAndGet::test_list_returns_open_by_default" },
+    ],
+  },
+  "group_buys_guide.answer_no_goal_a": {
+    sha: "401c141df091",
+    claims: [
+      { says: "the group closes by itself and those who joined get an email", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+      { says: "the business gets an email too", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_the_business_hears_that_its_group_closed" },
+      { says: "nobody pays: a group that closed short of its goal is cancelled, not funded", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+    ],
+  },
+  "group_buys_guide.owner_email_body": {
+    sha: "3ecf69268e57",
+    claims: [
+      { says: "an email about whoever joins after the goal", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_a_join_after_the_goal_tells_the_business_count_and_units" },
+      { says: "and when the group drops below its goal", check: "pytest:tests/test_meh3311_group_buy_below_goal.py::test_the_business_hears_the_count_and_the_goal" },
     ],
   },
   "group_buys_guide.setup_2_body": {

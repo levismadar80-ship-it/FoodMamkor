@@ -5,6 +5,7 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
+import SampleScreen from "@/components/join/SampleScreen";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
@@ -24,7 +25,7 @@ import PageTitle from "@/components/ui/PageTitle";
  *           does → what the business gets → after approving → 5 setup
  *           steps → telling customers → questions → CTAs.
  * Touches:  nothing — a static server page, no fetch. Screenshots are
- *           frontend/public/join/orders/*.webp (Hebrew UI, 27/11).
+ *           frontend/public/join/orders/*.webp (Hebrew UI, 24/12).
  * Does NOT: state a number of its own. Hours and the staff cap come from
  *           lib/orders-guide.js, the notice days from lib/pricing.js.
  * Related:  app/[locale]/join/pricing/page.js (the sibling page) ·
@@ -48,16 +49,16 @@ const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
 /** @type {Record<string, { src: string, width: number, height: number }>} */
 const SHOTS = {
-  customer_1: { src: "/join/orders/customer-1-page.webp", width: 780, height: 1158 },
-  customer_2: { src: "/join/orders/customer-2-bar.webp", width: 780, height: 808 },
-  customer_3: { src: "/join/orders/customer-3-form.webp", width: 780, height: 1328 },
-  owner_nav: { src: "/join/orders/owner-nav.webp", width: 780, height: 180 },
-  owner_order: { src: "/join/orders/owner-order.webp", width: 716, height: 712 },
-  setup_1: { src: "/join/orders/setup-1-business-id.webp", width: 716, height: 250 },
-  setup_2: { src: "/join/orders/setup-2-windows.webp", width: 716, height: 860 },
-  setup_3: { src: "/join/orders/setup-3-products.webp", width: 716, height: 1000 },
-  setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 110 },
-  setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
+  customer_1: { src: "/join/orders/customer-1-add.webp", width: 800, height: 795 },
+  customer_2: { src: "/join/orders/customer-2-total.webp", width: 800, height: 768 },
+  customer_3: { src: "/join/orders/customer-3-when.webp", width: 720, height: 1400 },
+  owner_nav: { src: "/join/orders/owner-tab.webp", width: 975, height: 180 },
+  owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 800, height: 843 },
+  setup_1: { src: "/join/orders/setup-1-number.webp", width: 800, height: 365 },
+  setup_2: { src: "/join/orders/setup-2-days.webp", width: 800, height: 1363 },
+  setup_3: { src: "/join/orders/setup-3-open-products.webp", width: 800, height: 1250 },
+  setup_4: { src: "/join/orders/setup-4-switch.webp", width: 800, height: 175 },
+  setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 800, height: 905 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
 const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
@@ -73,9 +74,14 @@ const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
 // before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
 const SOMETIMES = ["day_before", "ready", "review"];
 
-/** @param {{ id: string, alt: string }} props */
-function OrdersShot({ id, alt }) {
-  return <GuideShot shot={SHOTS[id]} alt={alt} />;
+/** `sample`: the visible mark on a screen of the demo shop itself. @param {{ id: string, alt: string, sample?: string }} props */
+function OrdersShot({ id, alt, sample }) {
+  if (!sample) return <GuideShot shot={SHOTS[id]} alt={alt} />;
+  return (
+    <div className="mx-auto w-full max-w-[20rem] sm:mx-0">
+      <SampleScreen screen={SHOTS[id]} alt={alt} label={sample} />
+    </div>
+  );
 }
 
 /** @param {{ label?: string, text: string, testId: string }} props */
@@ -96,6 +102,7 @@ export default async function OrdersGuidePage({ params }) {
   // reads in the dashboard and on /join, so they cannot drift apart.
   const tActions = await getTranslations({ locale, namespace: "dashboard.producer.orders.actions" });
   const tFaq = await getTranslations({ locale, namespace: "join.faq" });
+  const sample = (await getTranslations({ locale, namespace: "join.features" }))("sample_label");
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
   const v = { ...(await pricingCopyValuesToday()), ...ORDERS_GUIDE_NUMBERS };
   const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
@@ -190,10 +197,10 @@ export default async function OrdersGuidePage({ params }) {
         <section id="customer" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-customer">
           <SectionHeading className="mb-4">{t("customer_title")}</SectionHeading>
           <ol className="flex flex-col gap-4">
-            <Step n={1} title={t("customer_1")}><OrdersShot id="customer_1" alt={t("customer_1_alt")} /></Step>
-            <Step n={2} title={t("customer_2")}><OrdersShot id="customer_2" alt={t("customer_2_alt")} /></Step>
+            <Step n={1} title={t("customer_1")}><OrdersShot id="customer_1" sample={sample} alt={t("customer_1_alt")} /></Step>
+            <Step n={2} title={t("customer_2")}><OrdersShot id="customer_2" sample={sample} alt={t("customer_2_alt")} /></Step>
             <Step n={3} title={t("customer_3")}>
-              <OrdersShot id="customer_3" alt={t("customer_3_alt")} />
+              <OrdersShot id="customer_3" sample={sample} alt={t("customer_3_alt")} />
               {after("customer_3_after")}
             </Step>
           </ol>
@@ -264,7 +271,7 @@ export default async function OrdersGuidePage({ params }) {
               {see("setup_4_see")}
             </Step>
             <Step n={5} title={t("setup_5")}>
-              <OrdersShot id="setup_5" alt={t("setup_5_alt")} />
+              <OrdersShot id="setup_5" sample={sample} alt={t("setup_5_alt")} />
               {after("setup_5_body")}
             </Step>
           </ol>
