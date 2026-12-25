@@ -123,9 +123,7 @@ def apply_badge(
     producer.kashrut_none_declared_at = None  # type: ignore[assignment]
 
 
-def remove_badge(
-    producer: Producer, badge_code: str, printed: dict[str, date]
-) -> None:
+def remove_badge(producer: Producer, badge_code: str, printed: dict[str, date]) -> None:
     """Take one kashrut badge down. Caller commits.
 
     «rabanut» takes with it any badge that has no approved row behind it: it
