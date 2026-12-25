@@ -1,6 +1,6 @@
 /**
  * MEH-2859 — the shared hub tab row. MEH-3125 — split into two groups: the
- * row shows only the active tab's group.
+ * row shows the active tab's group, and (MEH-4821) what the other one has.
  *
  * What a green here is supposed to mean: the row shows «אירועים» ·
  * «חוויות» · «קבוצות רכישה» · «סלי הפתעה» in that order, the last two appear
@@ -26,9 +26,12 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-const gates = { groupBuys: false, rescue: false };
+const gates = { events: false, experiences: false, groupBuys: false, rescue: false };
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
 
 const labels = () => screen.getAllByRole("tab").map((el) => el.textContent);
@@ -39,14 +42,25 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
-  gates.groupBuys = false;
-  gates.rescue = false;
+  for (const key of Object.keys(gates)) gates[key] = false;
 });
 
 describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
-  it("events group: «אירועים · חוויות» only, whatever the other group's supply", () => {
-    gates.groupBuys = true;
-    gates.rescue = true;
+  // MEH-4821: one tab in the phone's bottom bar serves both groups when both
+  // have supply, so this row is the way between them. 1 and 2 of the others.
+  it.each([
+    ["events", ["rescue"], ["events", "experiences", "rescue"]],
+    ["events", ["groupBuys", "rescue"], ["events", "experiences", "groupBuys", "rescue"]],
+    ["rescue", ["events", "rescue"], ["events", "rescue"]],
+    ["groupBuys", ["experiences", "groupBuys"], ["experiences", "groupBuys"]],
+  ])("on %s, with supply in %j: the row is %j", (active, open, expected) => {
+    for (const hub of open) gates[hub] = true;
+    render(<ListingHubTabs active={active} />);
+    expect(values()).toEqual(expected);
+    expect(screen.getAllByRole("tab", { selected: true }).map((el) => el.getAttribute("data-tab-value"))).toEqual([active]);
+  });
+
+  it("events group, nothing in the other group: «אירועים · חוויות» only", () => {
     render(<ListingHubTabs active="events" />);
     expect(values()).toEqual(["events", "experiences"]);
     expect(labels()).toEqual([
@@ -96,10 +110,20 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     });
     // MEH-3076 (Sapir 21/11, «להחליט בשרת»): with the sibling's supply read
     // on the server, the row is decided before paint.
-    it(`/${active}, server read ${other} = 0: no row at all (a lone tab is not drawn)`, () => {
-      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+    it(`/${active}, server read ${other} = 0 and no events: no row at all (a lone tab is not drawn)`, () => {
+      render(
+        <NavSupplyProvider supply={{ events: false, experiences: false, groupBuys: true, rescue: true }}>
+          <ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />
+        </NavSupplyProvider>,
+      );
       expect(screen.queryByTestId("listing-hub-tabs")).toBeNull();
       expect(screen.queryByRole("tablist")).toBeNull();
+    });
+
+    // MEH-4821: an events tab may still land after paint, and must not bring the row with it.
+    it(`/${active}, server read ${other} = 0 but events unknown: the row stays`, () => {
+      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+      expect(values()).toEqual([active]);
     });
 
     it(`/${active}, server read ${other} = 2: both tabs on the first render, before the client gate`, () => {

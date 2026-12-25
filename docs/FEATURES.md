@@ -71,7 +71,7 @@ left in v1" vs "what's planned for v2".
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags). Signed out: the businesses saved in this browser, moved to the account on sign-in (MEH-4785) |
 | `/favorites/shared/[token]` | MEH-4783: the live, view-only list of businesses behind a shared favourites link; no sign-in, no owner name, noindex |
-| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
+| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page with the order sheet open (`?order=open`, MEH-4821); 22/12/2026 design pass). Reached from the shopping-bag icon in the header on desktop (count badge), and on a phone from the round cart button at the end of the bottom bar (MEH-4821, 25/12); a business page has no bottom bar, so there the header keeps the icon on a phone too; noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
 | `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
 | `/messages` | Redirect to the shopper FAQ on `/about#faq`; the site has no inbox (23/12/2026) |
@@ -346,7 +346,7 @@ stored.
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `next-pwa` |
-| ✅ | v1 | Responsive bottom navigation (5 tabs) | `frontend/components/BottomNav.jsx` |
+| ✅ | v1 | Responsive bottom navigation: up to four tabs (events and opportunities share one when both have something to show) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
 | ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |

@@ -892,6 +892,12 @@ html[data-saved-city] [data-saved-city-off] {
 html[data-saved-city] [data-saved-city-on="name"]::after {
   content: var(--saved-city);
 }
+/* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
+   flag on <html> holds it until React knows (BottomNavCart.jsx). */
+html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
+[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
+  @apply border-primary bg-primary text-white;
+}
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
 [data-greeting-word] {
