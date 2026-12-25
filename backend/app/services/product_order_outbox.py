@@ -61,6 +61,7 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.address_line import address_line
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_copy import (  # MEH-4467
@@ -82,6 +83,8 @@ from app.services.product_order_copy import (  # MEH-4467
     CUSTOM_RECEIVED_SUBJECT,
     CUSTOM_WAITING_BODY,
     CUSTOM_WAITING_SUBJECT,
+    DELIVERY_ADDRESS_LINE,
+    FEE_LINE,
     DAY_LINE,
     FULFILMENT_LINE,
     HOURS_COORDINATED,
@@ -114,7 +117,7 @@ from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
-from app.utils.phone import canonical_il_msisdn
+from app.utils.phone import canonical_il_msisdn, local_digits
 
 log = logging.getLogger(__name__)
 
@@ -430,6 +433,31 @@ def address_line_for(order: ProductOrder, place: str | None) -> str:
     return ""
 
 
+def _fee_line(order: ProductOrder) -> str:
+    """The delivery fee under the items, so they add up to the sum
+    (real-screens check 23/12: 40 + 40 read as «לתשלום: 109»); "" when free."""
+    fee = int(order.delivery_fee_agorot or 0)
+    return FEE_LINE.format(fee=shekels_text(fee)) if fee else ""
+
+
+def _delivery_address_line(order: ProductOrder) -> str:
+    """Where to deliver, for the business only; "" for a pickup. The buyer
+    typed it, so a link in it never becomes a button (_no_links)."""
+    if str(order.fulfilment) == "pickup":
+        return ""
+    # A street that ends with its city is not given the city twice; one named
+    # after a city («דרך חיפה 10») still gets it.
+    line = address_line(order.delivery_address, order.delivery_city)  # type: ignore[arg-type]
+    address = _no_links(line)
+    return DELIVERY_ADDRESS_LINE.format(address=address) if address else ""
+
+
+def _phone_text(order: ProductOrder) -> str:
+    """The buyer's phone as people dial it («0501234567»), as stored when abroad."""
+    phone = str(order.customer_phone)
+    return local_digits(phone) or _no_links(phone)
+
+
 def _local(at: datetime) -> datetime:
     return as_utc(at).astimezone(ISRAEL_TZ)
 
@@ -656,9 +684,10 @@ def _business_text(
             # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
             # order screen shows it, so the business can call or WhatsApp
             # her; a reply to the email reaches no one (noreply sender).
-            f"טלפון: {_no_links(str(order.customer_phone))}\n"
+            f"טלפון: {_phone_text(order)}\n"
             f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
             f"אופן קבלה: {_fulfilment_text(order, place)}\n"
+            f"{_delivery_address_line(order)}"
             f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
             f"לתשלום: {total} {MARKET.currency_symbol}\n"
             + (f"הערת הלקוח: {note}\n" if note else "")
@@ -880,7 +909,8 @@ def _no_links(text: str) -> str:
 
 def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
-    them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
+    them («2 × חלה · קופסה של 12»), then the delivery fee; empty when the order
+    has neither."""
     lines = []
     for item in order.items:
         line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
@@ -894,7 +924,8 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
             price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
         )
         lines.append(line)
-    return "\n".join([heading, *lines]) + "\n" if lines else ""
+    items = "\n".join([heading, *lines]) + "\n" if lines else ""
+    return items + _fee_line(order)
 
 
 def order_facts(order: ProductOrder, place: str | None = None) -> str:

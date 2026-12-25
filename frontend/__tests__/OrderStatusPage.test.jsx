@@ -545,3 +545,35 @@ describe("until when to cancel", () => {
     expect(screen.queryByTestId("order-cancel-until")).toBeNull();
   });
 });
+
+describe("what the sum is made of (real-screens check 23/12)", () => {
+  const parts = () => screen.queryByTestId("order-price-parts")?.textContent ?? null;
+  const DELIVERY = { fulfilment: "delivery", delivery_fee_agorot: 2900, delivery_city: "תל אביב-יפו" };
+  // isolate() wraps the city in direction marks, which she does not see.
+  const plain = (/** @type {string | null} */ text) => text?.replace(/[\u2066-\u2069]/g, "").replace(/\u00a0/g, " ") ?? null;
+
+  it("names the products and the delivery to her city, which add up to the sum", () => {
+    const { container } = show(order(DELIVERY));
+    expect(plain(parts())).toBe("מוצרים: 56 ₪משלוח לתל אביב-יפו: 29 ₪");
+    expect(plain(container.textContent)).toContain("לתשלום לבית העסק: 85 ₪");
+  });
+
+  it("uses the final price once the business set it", () => {
+    show(order({ ...DELIVERY, status: "confirmed", final_total_agorot: 5000 }));
+    expect(plain(parts())).toContain("מוצרים: 50 ₪");
+  });
+
+  it("says «עד» while a weighed product has no final price", () => {
+    const items = [{ name: "עוף", qty: 1, unit_price_agorot: 5600, price_unit: "kg", price_is_estimate: true, contains_alcohol: false }];
+    show(order({ ...DELIVERY, items }));
+    expect(plain(parts())).toContain("מוצרים: עד 56 ₪");
+  });
+
+  it("is not shown without a delivery fee", () => {
+    show(order({ fulfilment: "delivery", delivery_city: "חיפה" }));
+    expect(parts()).toBeNull();
+    cleanup();
+    show(order());
+    expect(parts()).toBeNull();
+  });
+});
