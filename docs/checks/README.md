@@ -8,6 +8,7 @@
 |---|---|
 | `rows/<אזור>.tsv` | השורות. קובץ קטן לכל אזור, כדי ששני PR כמעט לא ייגעו באותו קובץ. שורות שנוספו בשני PR נשמרות שתיהן (`merge=union`), ושורה כפולה נעצרת בבדיקה |
 | `marks/` | `mark` כותב כאן קובץ קטן לכל בדיקה, כדי ששני PR שבדקו אותו עמוד לא יתנגשו. החדש ביותר קובע. `… fold` מכניס אותם לשורות ומוחק את הקבצים, ביום שקט |
+| `skills.tsv` | איזה סקיל עיצוב רץ בכל דוח: שורה אחת לדוח, לא לכל עמוד. `report` מראה על כמה מסכים כל סקיל רץ |
 | `check-types.tsv` | סוגי הבדיקות, אחרי כמה ימים כל אחת פגה, ומה נחשב ראיה |
 | `not-checks.tsv` | דוחות בקבצי הפרויקט שאינם בדיקה של האתר, עם הסיבה |
 | `automated.tsv` | בדיקות שרצות לבד. התאריך והתוצאה נקראים מהריצה עצמה ב-GitHub, ואף אחד לא כותב אותם |
@@ -27,7 +28,7 @@
 ## הפקודות
 
 ```
-python scripts/ops/check_tracker.py mark "/cart" look passed --evidence https://… --commit <sha>
+python scripts/ops/check_tracker.py mark "/cart" look passed --evidence https://… --commit <sha> --skills arrange,critique
 python scripts/ops/check_tracker.py add events state "אירוע: נדחה" look --value events.status=postponed
 ```
 
@@ -48,3 +49,9 @@ python scripts/ops/check_tracker.py add events state "אירוע: נדחה" look
 ## למה לא כלי מוכן (נבדק 25/12/2026)
 
 Doorstop שומר דרישות כקבצים בגיט עם טביעת אצבע, ומזהה מה השתנה מאז הסקירה ([התיעוד](https://github.com/doorstop-dev/doorstop/blob/develop/docs/reference/item.md)). זה הרעיון שאומץ כאן ב«השתנה מאז». הכלי עצמו מכיר מסמכים וקבצים שרושמים ביד, ולא איזה קוד שייך לאיזה עמוד. Kiwi TCMS ודומיו דורשים שרת ומסד נתונים נפרד, כלומר מקום שני. Danger JS בודק גוף PR, והבדיקות ב-`scripts/checks/` כבר עושות זאת.
+
+## כלים פתוחים שאומצו (25/12/2026)
+
+- **Schemathesis** (MIT): `scripts/ops/api_fuzz.sh`, שבועי. ההרצה המלאה הראשונה מצאה חמישה סוגי בקשות שהפילו את השרת, וכולם תוקנו.
+- **OWASP ZAP** (Apache 2.0), סריקה פסיבית בלבד: `scripts/ops/passive_scan.py`, שבועי. ממצא שהוחלט להשאיר נרשם עם הסיבה ב-`scripts/ops/passive_scan_accepted.tsv`.
+- **Orca** (LGPL), קורא מסך אמיתי: `scripts/qa/screen-reader/listen.sh`, ביד. Guidepup לא נבחר: על לינוקס הוא דורש גרסת מערכת שאין כאן, ו-VoiceOver דורש מק.

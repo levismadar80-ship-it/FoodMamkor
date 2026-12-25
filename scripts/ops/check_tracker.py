@@ -3,7 +3,7 @@
 
     python scripts/ops/check_tracker.py report [--runs] [--next 10]
     python scripts/ops/check_tracker.py view [--area orders]
-    python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> [--note t] [--commit sha]
+    python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> --commit sha [--note t] [--skills arrange,critique]
     python scripts/ops/check_tracker.py add <area> page|state|site "<item>" <check> [--value table.column=value] [--prio 2]
     python scripts/ops/check_tracker.py validate
     python scripts/ops/check_tracker.py --self-test
@@ -37,6 +37,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import check_tracker_changes as changes
+import check_tracker_skills as skills
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELDS = [
@@ -224,6 +225,7 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
         if key in seen:
             faults.append(f"{where}: «{key[0]}» {key[1]} is already at {seen[key]}")
         seen[key] = where
+    faults += skills.faults(base)
     disk = pages_on_disk(base)
     listed = {r["item"] for r in rows if r["kind"] == "page"}
     if not disk or not listed:
@@ -259,10 +261,11 @@ def gh_json(path: str) -> dict:
 def last_real_run(wf: dict, repo: str, get: Callable[[str], dict]) -> dict | None:
     """The newest run that did the work. A run can end green with its suite
     skipped (the nightly on an unchanged commit), so where automated.tsv names
-    a job, that job has to have executed."""
+    a job, that job has to have executed. 30 runs: a weekly job shares its
+    workflow with a daily one."""
     api = f"repos/{repo}/actions"
     runs = get(
-        f"{api}/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=10"
+        f"{api}/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=30"
     )["workflow_runs"]
     for run in runs:
         if run["conclusion"] in {"skipped", "cancelled"}:
@@ -444,6 +447,8 @@ def mark(base: Path, a: argparse.Namespace, today: str) -> int:
     bad = row_faults(row, set(valid_days(base)), today)
     if not commit_exists(base, a.commit):
         bad.append(f"commit {a.commit} is not in this clone (git fetch origin?)")
+    named = {n.strip() for n in (a.skills or "").split(",") if n.strip()}
+    bad += [f"no skill named «{n}»" for n in skills.unknown(base, named)]
     if a.evidence.startswith("docs/") and not (base / a.evidence).exists():
         bad.append(f"{a.evidence} does not exist")
     if bad:
@@ -455,6 +460,7 @@ def mark(base: Path, a: argparse.Namespace, today: str) -> int:
     path.parent.mkdir(exist_ok=True)
     path.write_text("\t".join(FIELDS) + "\n", encoding="utf-8")
     write_row(path, None, row)
+    skills.record(base, a.evidence, named)
     if hits[0]["note"] and a.note is None:
         print(f"the old note was dropped: {hits[0]['note']}")
     print(f"{path.relative_to(base)}: {a.item} {a.check} = {a.result}")
@@ -668,6 +674,20 @@ def self_test() -> int:
     put("4", line("/gone", "passed", **ok))
     if not any("has no row to mark" in f for f in validate(base, today)[0]):
         fails.append("a mark of a page with no row is not caught")
+    # Skills belong to the report: every page that points at it counts, a
+    # screen nobody looked at does not, and a misspelled skill is a fault.
+    base = tree([line("/", "found", **ok), line("/a", "found", **ok), line("/b")])
+    (base / ".claude/skills/arrange").mkdir(parents=True)
+    (base / ".claude/skills/arrange/SKILL.md").write_text("x")
+    skills.record(base, ok["evidence"], {"arrange"})
+    text = "\n".join(skills.part(base, load(base)))
+    if "arrange: רשום שרץ על 2" not in text or "critique: רשום שרץ על 0" not in text:
+        fails.append(f"skills part: {text}")
+    if skills.faults(base):
+        fails.append(f"skills faults on a good file: {skills.faults(base)}")
+    skills.record(base, ok["evidence"], {"arange"})
+    if not any("arange" in f for f in validate(base, today)[0]):
+        fails.append("a misspelled skill is not caught")
     fails += changes_self_test(tree, line, ok)
     print("\n".join(fails) or "check_tracker self-test: PASS")
     return 1 if fails else 0
@@ -798,6 +818,7 @@ def main(argv: list[str]) -> int:
         "--commit", required=True, help="the commit the site ran when you looked"
     )
     p.add_argument("--date")
+    p.add_argument("--skills", help="the design skills that ran on it, comma separated")
     p = sub.add_parser("add")
     p.add_argument("area")
     p.add_argument("kind", choices=sorted(KINDS))
@@ -849,6 +870,7 @@ def main(argv: list[str]) -> int:
     changed, unread = changes.changed_since(a.base, rows)
     print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
     stale = stale_part(changed, unread, changes.unrecorded(rows, known))
+    stale += skills.part(a.base, rows)
     print(report(rows, days, a.today, runs, a.next, stale), end="")
     return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 
