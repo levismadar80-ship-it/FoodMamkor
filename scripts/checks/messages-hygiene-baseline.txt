@@ -52,6 +52,7 @@ duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
+duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
@@ -113,7 +114,6 @@ duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
-duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
@@ -532,6 +532,7 @@ duplicate	4	ללא סוכר מוסף
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
+duplicate	4	משלוחים
 duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
@@ -555,7 +556,6 @@ duplicate	5	כותרת
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
 duplicate	5	משלוח חינם
-duplicate	5	משלוחים
 duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
