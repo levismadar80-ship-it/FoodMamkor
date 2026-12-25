@@ -3957,6 +3957,7 @@
         "kashrut_expiry_reminder": "תעודת הכשרות עומדת לפוג, לעסק",
         "rescue_codes_digest": "סלי ההפתעה לאיסוף היום, לעסק",
         "admin_business_pending": "בית עסק מחכה לאישור, לאדמין",
+        "product_order_auto": "הזמנה חדשה שאושרה אוטומטית, לעסק",
         "product_order_custom": "בקשה אישית חדשה, לעסק",
         "product_order_change": "בית העסק ביקש לשנות הזמנה, ללקוח",
         "product_order_closed": "ההזמנה בוטלה, ללקוח",

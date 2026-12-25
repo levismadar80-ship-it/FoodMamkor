@@ -25,7 +25,8 @@ _NUMBER = r"\d+(?:[:.,]\d+)*"
 # Not a piece of a longer token: a word, an id, or a day name before the dash.
 # A Hebrew letter with its hyphen is a prefix, not a token: «ב-10:00–11:00».
 _RANGE = re.compile(rf"(?:(?<![\w:.,–-])|(?<=[א-ת]-))({_NUMBER})–({_NUMBER})(?![\w–-])")
-_TAG = re.compile(r"(<[^>]*>)")
+# `<` is refused inside a tag, so a text of many «<» is read once, not once per «<».
+TAG = re.compile(r"(<[^<>]*>)")
 
 
 def text_ranges_ltr(text: str) -> str:
@@ -36,7 +37,7 @@ def text_ranges_ltr(text: str) -> str:
 def html_ranges_ltr(html: str) -> str:
     """HTML: each range in its own left-to-right span that never breaks over
     two lines. Tags (and so links and attributes) are left as they are."""
-    parts = _TAG.split(html)
+    parts = TAG.split(html)
     return "".join(
         part
         if part.startswith("<")

@@ -3957,6 +3957,7 @@
         "kashrut_expiry_reminder": "Kashrut certificate about to expire",
         "rescue_codes_digest": "Surprise bags to collect today, to the business",
         "admin_business_pending": "Business waiting for approval, to the admin",
+        "product_order_auto": "New automatically approved order for a business",
         "product_order_custom": "New custom request for a business",
         "product_order_change": "Business asked to change an order",
         "product_order_closed": "Order cancelled",

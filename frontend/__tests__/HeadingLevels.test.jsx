@@ -3,14 +3,13 @@
  * This file holds the rule of GuideBlocks. The pages themselves are held by
  * GuideJumpNav (every guide), AboutProcessSeeds and JoinFeatures.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
 
 import { GuideBlocks } from "@/components/GuideArticle";
 
-afterEach(cleanup);
 const tags = (blocks) =>
   [...render(<GuideBlocks blocks={blocks} />).container.querySelectorAll("h1,h2,h3,h4")].map((h) => h.tagName);
 

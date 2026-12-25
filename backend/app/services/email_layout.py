@@ -30,7 +30,7 @@ from html import escape as html_escape
 
 from app.market import MARKET
 from app.services.email_branding import email_logo_html, email_signoff_html
-from app.services.hour_ranges import html_ranges_ltr, text_ranges_ltr
+from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
@@ -167,14 +167,17 @@ _ITEM_PRICE = re.compile(
 ITEM_IMAGE_SIZE = 48
 
 
-# A number and its currency sign, in text (never inside a tag's attribute).
-_PRICE = re.compile(rf"(\d) ({re.escape(MARKET.currency_symbol)})(?![^<]*>)")
+# A number and its currency sign. Used on text only, never inside a tag.
+_PRICE = re.compile(rf"(\d) ({re.escape(MARKET.currency_symbol)})")
 
 
 def keep_prices(html: str) -> str:
     """A price never breaks before its currency sign, in every email: frame()
     runs it on every part."""
-    return _PRICE.sub("\\1\u00a0\\2", html)
+    return "".join(
+        part if part.startswith("<") else _PRICE.sub("\\1\u00a0\\2", part)
+        for part in TAG.split(html)
+    )
 
 
 def keep_quantities(text: str) -> str:
