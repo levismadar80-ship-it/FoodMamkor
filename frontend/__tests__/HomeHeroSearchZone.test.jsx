@@ -336,12 +336,12 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
-  it("keeps the flower in the sticky search row, so it stays when the photo leaves", () => {
+  it("has a logo on the photo and one in the sticky row for when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
     const mark = screen.getByTestId("home-hero-brand-mark");
     expect(mark.closest("[data-home-search-entry]"), "the row that docks at the top").not.toBeNull();
-    expect(mark.querySelectorAll("[data-seed-mark]")).toHaveLength(2); // light and dark theme
-    expect(screen.getByTestId("home-hero").querySelector("[data-seed-mark]"), "none on the photo").toBeNull();
+    expect(mark.innerHTML.match(/data-seed-mark/g)).toHaveLength(2); // light and dark theme
+    expect(screen.getByTestId("home-photo-logo").innerHTML, "the photo's own logo").toContain("data-seed-mark");
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     fireEvent.click(mark);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });

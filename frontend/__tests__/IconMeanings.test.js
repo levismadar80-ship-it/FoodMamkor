@@ -48,7 +48,7 @@ const PHOSPHOR = /import\s*\{([^}]*)\}\s*from\s*["']@phosphor-icons\/react(?:\/s
 /** Phosphor names a source imports; its `…Icon` alias counts as the same one. */
 const imported = (src) =>
   [...src.matchAll(PHOSPHOR)].flatMap((m) =>
-    m[1].split(",").map((n) => n.trim().split(/\s+as\s+/)[0].replace(/Icon$/, "")).filter(Boolean));
+    m[1].split(",").map((n) => n.trim().split(" ")[0].replace(/Icon$/, "")).filter(Boolean));
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
