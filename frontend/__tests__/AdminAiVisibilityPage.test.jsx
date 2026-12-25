@@ -83,6 +83,8 @@ describe("admin AI-visibility page", () => {
     for (const card of cards) expect(card).toHaveTextContent("15.12.2026");
     const looks = screen.getAllByTestId("ai-visibility-run-status").map((el) => el.className);
     expect(new Set(looks).size).toBe(3);
+    // A red with no step (`text-danger`) is no class at all: the line stayed black.
+    expect(looks[1]).toMatch(/\btext-danger-\d00\b/);
   });
 
   it("a failed read shows the error with a retry that reads again", async () => {

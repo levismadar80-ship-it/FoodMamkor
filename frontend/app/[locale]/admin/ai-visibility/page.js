@@ -29,7 +29,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 // How a run ended is seen before it is read.
-const RUN_TONE = { done: "text-primary font-medium", failed: "text-danger font-medium" };
+const RUN_TONE = { done: "text-primary font-medium", failed: "text-danger-700 font-medium" };
 
 const Count = z.number().int().nonnegative();
 const Usage = z.object({
@@ -196,7 +196,7 @@ export default function AdminAiVisibilityPage() {
             })}
           </p>
           {data.models.length === 0 ? (
-            <p className="text-sm text-danger">{t("no_keys")}</p>
+            <p className="text-sm text-danger-700">{t("no_keys")}</p>
           ) : null}
           <ul className="space-y-2">
             {data.runs.map((run) => (
