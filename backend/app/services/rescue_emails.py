@@ -25,7 +25,7 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
-from app.services.email_layout import button_table, escape_ranges, frame
+from app.services.email_layout import button_table, frame
 from app.services.prepay_copy import Prepay, buyer_pay_lines, buyer_refund_line
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
