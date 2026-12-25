@@ -8253,18 +8253,19 @@
         "save_error": "Save failed. Please try again.",
         "guide_link": "How to shoot with your phone: the full guide →",
         "coach": {
+          "checking": "Checking your photos…",
           "title": "{count, plural, one {We checked your photo} other {We checked your photos}}",
-          "subtitle": "We only improved the photography. The food stays exactly as you shot it.",
+          "subtitle": "We only improved the photography. What is in the photo stays exactly as you shot it.",
           "before": "Original",
           "after": "Improved",
           "photo_n": "Photo {number}",
           "fixed_light": "We improved the light",
-          "fixed_bars": "We cut off the borders",
-          "fixed_both": "We cut off the borders and improved the light",
-          "tip_small": "This photo is small and may look blurry in your shop. If you have the original file, upload it instead.",
-          "tip_blurry": "This photo is blurry. A sharper one would work better.",
-          "upload": "{count, plural, one {Upload the photo} other {Upload # photos}}",
-          "cancel": "Cancel"
+          "fixed_bars": "We removed the empty borders",
+          "fixed_both": "We removed the empty borders and improved the light",
+          "tip_small": "This photo is small and may look blurry in your shop. If you have it in full size, upload that instead.",
+          "tip_blurry": "This photo looks blurry. A sharper one would work better.",
+          "others": "{count, plural, one {One more photo goes up as it is.} other {# more photos go up as they are.}}",
+          "upload": "{count, plural, one {Upload the photo} other {Upload # photos}}"
         },
         "cover": {
           "title": "A suggestion for your main photo",

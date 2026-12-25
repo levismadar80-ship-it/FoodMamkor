@@ -1,7 +1,7 @@
 /**
  * MEH-4817 — the photo check before upload, on synthetic pictures.
  * Real pixels go through the real functions; the canvas half
- * (photo-coach-browser) needs a browser and is covered by the Playwright spec.
+ * (photo-coach-browser) is in photo-coach-browser.test.js.
  */
 import { describe, it, expect } from "vitest";
 import { analyzePhoto, canImprove, enhancePhoto } from "../lib/photo-coach.js";
@@ -56,6 +56,16 @@ describe("analyzePhoto", () => {
 });
 
 describe("screenshot bars", () => {
+  // Reviewer finding: these were cut before MIN_EDGE, MIN_KEPT and the tighter flatness.
+  it.each([
+    ["a bottle as tall as the picture", (x, y) => (Math.abs(x - 100) < (y < 50 ? 8 : 22) ? good(x, y) : [255, 255, 255])],
+    ["a straight can as tall as the picture", (x, y) => (Math.abs(x - 100) < 22 ? good(x, y) : [255, 255, 255])],
+    ["a round tray from side to side", (x, y) => ((x - 100) ** 2 / 1e4 + (y - 75) ** 2 / 1600 < 1 ? good(x, y) : [255, 255, 255])],
+    ["a wall lit unevenly", (x, y) => (Math.abs(x - 100) < 60 ? good(x, y) : [150 + y / 4, 150 + y / 4, 150 + y / 4])],
+  ])("keeps %s", (_, colour) => {
+    expect(analyzePhoto(picture(colour), BIG).bars).toBeNull();
+  });
+
   const bar = [40, 40, 40];
 
   it("finds a pair of bars, past a scrollbar at the edge", () => {
