@@ -1443,15 +1443,16 @@ jobs:
       - name: tsc ratchet (baseline frozen; only NEW errors fail)
         run: node scripts/tsc-ratchet.mjs
 
-  # MEH-2779: 4 parallel shards (`vitest --shard`, blob reporter); the
+  # MEH-2779: 6 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
   # and runs the coverage ratchet on the merged numbers. Measured 4–6/11/2026:
   # ~9 min as one job, most of it per-file jsdom setup (vitest.config.js,
   # MEH-1912), which is exactly the cost that splits across machines.
   # 3 shards until 24/12/2026: with 1,731 test files shard 2 was cut twice at the
   # 15 minute limit (04:46Z, 05:12Z) and shard 1 took 14.5 minutes.
+  # 4 until 25/12/2026: 1,769 files, one shard cut at 15:17 and one at 12.8 minutes.
   frontend-vitest-shard:
-    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || needs.changes.outputs.vitest_total || 4 }})
+    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || needs.changes.outputs.vitest_total || 6 }})
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
@@ -1459,8 +1460,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # MEH-3453: 4 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
-        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || needs.changes.outputs.vitest_shards || '[1, 2, 3, 4]') }}
+        # MEH-3453: 6 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
+        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || needs.changes.outputs.vitest_shards || '[1, 2, 3, 4, 5, 6]') }}
     defaults:
       run:
         working-directory: frontend
@@ -1491,12 +1492,12 @@ jobs:
           read -ra files <<<"$FILES"
           echo "${#files[@]} test files related to this change"
           npx vitest run "${files[@]}" --shard="$SHARD" --retry=0
-      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} (with coverage — merged below)
+      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }} (with coverage — merged below)
         if: needs.changes.outputs.vitest_mode != 'some'
         env:
           VITEST_RETRY: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') && '1' || '0' }}
           VITEST_FLAKY_OUT: .vitest-flaky/flaky-${{ matrix.shard }}.json
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
       - name: Upload blob report
         if: needs.changes.outputs.vitest_mode != 'some'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1534,7 +1535,7 @@ jobs:
         working-directory: .
         run: |
           if [ "$R_SHARDS" != "success" ]; then
-            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/4)' jobs."
+            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/6)' jobs."
             exit 1
           fi
       # MEH-4467: a related run has no coverage to merge, so every step below
@@ -1563,7 +1564,7 @@ jobs:
       - name: Exactly one blob report per shard
         if: needs.changes.outputs.vitest_mode != 'some'
         env:
-          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }}
+          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }}
         run: |
           set -euo pipefail
           ls -la .vitest-reports

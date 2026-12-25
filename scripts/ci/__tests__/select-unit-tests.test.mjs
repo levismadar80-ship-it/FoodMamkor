@@ -110,7 +110,7 @@ test("names, wordings, shards and output lines", () => {
   assert.deepEqual(namesOf("frontend/lib/product-price.js"), ["product-price.js", "product-price"]);
   assert.deepEqual(wordingChunks(JSON.stringify("סך הכול {sum} <b>לתשלום</b>")), ["סך הכול", "לתשלום"]);
   assert.deepEqual(wordingChunks(JSON.stringify("בעוד {n, plural, one {יום אחד} two {יומיים} other {# ימים}}")), ["בעוד", "יום אחד", "יומיים", "ימים"]);
-  assert.deepEqual(shardsFor("vitest", { mode: "full", files: [] }), [1, 2, 3, 4]);
+  assert.deepEqual(shardsFor("vitest", { mode: "full", files: [] }), [1, 2, 3, 4, 5, 6]);
   assert.deepEqual(shardsFor("pytest", { mode: "some", files: Array(151).fill("x") }), [1, 2]);
   const lines = outputs({ vitest: { mode: "some", files: ["frontend/__tests__/a.test.js"] }, pytest: { mode: "full", files: [] } });
   assert.ok(lines.includes("vitest_files=__tests__/a.test.js") && lines.includes("vitest_shards=[1]") && lines.includes("pytest_shards=[1,2,3]"));

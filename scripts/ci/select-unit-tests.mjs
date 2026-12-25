@@ -43,9 +43,9 @@ const MESSAGES_RE = /^frontend\/messages\/[a-z]+\.json$/;
 const SRC_DIRS = ["app", "components", "hooks", "lib", "i18n", "types", "data", "__tests__", "emails"];
 /** Over this share of a suite the selection is not worth it: run it all. */
 export const FULL_SHARE = 0.6;
-/** Test files per machine. The whole vitest suite is ~1,730 files on 4. */
-const PER_SHARD = { vitest: 450, pytest: 150 };
-const MAX_SHARDS = { vitest: 4, pytest: 3 };
+/** Test files per machine. The whole vitest suite is ~1,770 files on 6. */
+const PER_SHARD = { vitest: 300, pytest: 150 };
+const MAX_SHARDS = { vitest: 6, pytest: 3 };
 
 const BOTH_FULL = [/^\.github\/workflows\/pr-checks\.yml$/, /^scripts\/ci\/(select-unit-tests|e2e-select-specs)\.mjs$/];
 const VITEST_FULL = [
