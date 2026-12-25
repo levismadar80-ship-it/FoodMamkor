@@ -62525,7 +62525,7 @@
     },
     "/upload/avatar": {
       "post": {
-        "description": "Upload a profile photo to Cloudinary. Same magic-byte validation as\n/upload/image but no freemium gate, smaller crop (400px square), and\na dedicated avatars/ folder so producer gallery images stay separate.\nSaves avatar_url to users table atomically so the caller needs no\nseparate PATCH /users/me call.",
+        "description": "Store a profile photo in our own R2 bucket (MEH-4837), as a 400px\nsquare with no metadata, and save it on the user. Same size cap and\nmagic-byte check as /upload/image. Her previous photo is deleted.",
         "operationId": "upload_avatar_upload_avatar_post",
         "requestBody": {
           "content": {
@@ -62859,7 +62859,7 @@
     },
     "/upload/review-photo": {
       "post": {
-        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   transcoded to JPEG by Cloudinary instead (format=\"jpg\"), and Cloudinary\n   strips metadata on any transformation.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored (a HEIC, checked by its URL, is destroyed). No verdict\n   (no key, an outage) lets it through, like the review text.\n4. Stored in the author's reviews sub-folder; a review accepts only URLs\n   from there (review_photos.sync_photos), so this route is the only door.",
+        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   refused: the only way to open it was to send it to Cloudinary.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored. No verdict (no key, an outage) lets it through, like the\n   review text.\n4. Stored in our own R2 bucket under the author's key (MEH-4837); a review\n   accepts only URLs from there (review_photos.sync_photos), so this route\n   is the only door.",
         "operationId": "upload_review_photo_upload_review_photo_post",
         "requestBody": {
           "content": {

@@ -52,7 +52,7 @@ def _to_move() -> list[tuple[str, str, UUID]]:
     return [row for row in rows if image_mirror.mirror_path(row[1])]
 
 
-def _clean(kind: str, url: str) -> bytes:
+def _clean_photo(kind: str, url: str) -> bytes:
     path = image_mirror.mirror_path(url) or ""
     source = httpx.get(
         image_mirror._source_url(url, path), timeout=image_mirror.DOWNLOAD_TIMEOUT_S
@@ -85,7 +85,7 @@ def _point_at(kind: str, old: str, new: str, whose: UUID) -> int:
 def _move_one(kind: str, url: str, whose: UUID, client: Any) -> bool:
     """True when moved, False when the photo was replaced meanwhile. Raises on
     a failure, with the database untouched."""
-    jpeg = _clean(kind, url)
+    jpeg = _clean_photo(kind, url)
     pid = people_photos.new_id(kind, owner_key(whose))
     new = people_photos.store(pid, jpeg, original=url)
     try:

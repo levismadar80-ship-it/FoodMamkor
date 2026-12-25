@@ -186,6 +186,7 @@ export function ProfileTab() {
   const { setCity: setUserCity } = useUserCity();
   const tCommon = useTranslations("settings.common");
   const t = useTranslations("settings.profile");
+  const tApi = useTranslations("error.api");
   const [name, setName] = useState(user.name || "");
   const [city, setCity] = useState(user.city || "");
   const [phone, setPhone] = useState(user.phone || "");
@@ -252,7 +253,7 @@ export function ProfileTab() {
     const file = await prepareUpload(picked);
     const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!ALLOWED.includes(file.type)) {
-      setError(t("upload_type_error"));
+      setError(tApi("person_photo_format"));
       e.target.value = "";
       return;
     }

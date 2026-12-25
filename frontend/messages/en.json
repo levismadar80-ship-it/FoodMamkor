@@ -9763,7 +9763,6 @@
       "avatar_hint": "Tap the photo to change",
       "saved_msg": "Details saved",
       "save_error_fallback": "We couldn't save. Please try again.",
-      "upload_type_error": "Only image files allowed: JPG, PNG, WEBP, GIF",
       "upload_size_error": "File too large. 4MB maximum",
       "avatar_uploaded_msg": "Profile photo updated",
       "avatar_upload_error_fallback": "Upload error. Please try again",

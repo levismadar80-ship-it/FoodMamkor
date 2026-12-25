@@ -9757,7 +9757,6 @@
       "avatar_hint": "לחצו על התמונה לשינוי",
       "saved_msg": "הפרטים נשמרו",
       "save_error_fallback": "לא הצלחנו לשמור. נסו שוב.",
-      "upload_type_error": "רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF",
       "upload_size_error": "הקובץ גדול מדי. מקסימום 4MB",
       "avatar_uploaded_msg": "תמונת הפרופיל עודכנה",
       "avatar_upload_error_fallback": "שגיאה בהעלאת התמונה. נסו שוב",
