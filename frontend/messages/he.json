@@ -1916,7 +1916,6 @@
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
     "form": {
-      "heading_edit": "עריכת מתכון",
       "heading_create": "פרסום מתכון חדש",
       "title_label": "שם המתכון",
       "description_label": "תיאור קצר",
