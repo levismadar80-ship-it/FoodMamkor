@@ -335,7 +335,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="tap-area inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}

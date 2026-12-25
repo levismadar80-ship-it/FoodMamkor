@@ -284,7 +284,7 @@ export default async function DietLandingPage({ params }) {
               <li key={s.slug}>
                 <Link
                   href={dietPagePath(s.slug)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {dietPageLabel(s, tRoot)}
                 </Link>

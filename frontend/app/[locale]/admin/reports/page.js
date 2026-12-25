@@ -125,14 +125,14 @@ export default function AdminReportsPage() {
                       <Pressable
                         onClick={() => suspendProducer(r)}
                         disabled={isBusy(`suspend:${r.producer_id}`)}
-                        className="bg-warning-200 text-warning-900 min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-warning-200 text-warning-900 min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
                       </Pressable>
                       )}
                       <Pressable
                         onClick={() => setDismissTarget(r)}
-                        className="bg-surface border border-border min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-xs"
+                        className="bg-surface border border-border min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs"
                       >
                         {t("reports.actions.ignore")}
                       </Pressable>
@@ -197,7 +197,7 @@ export default function AdminReportsPage() {
               <Pressable data-autofocus
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={() => setDismissTarget(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                className="min-h-touch md:min-h-8 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
               </Pressable>
