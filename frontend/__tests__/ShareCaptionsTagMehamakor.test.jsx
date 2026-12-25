@@ -22,23 +22,23 @@ vi.mock("@/lib/clipboard", () => clip);
 const shareMock = vi.hoisted(() => ({ shareFile: vi.fn(() => Promise.resolve("shared")) }));
 vi.mock("@/lib/share-link", async (orig) => ({ ...(await orig()), shareFile: shareMock.shareFile }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
-vi.mock("@/components/producer/feed-post-draw", () => ({ drawPost: () => Promise.resolve(true) }));
+const draw = vi.hoisted(() => ({ drawPost: vi.fn(() => Promise.resolve(true)) }));
+vi.mock("@/components/producer/feed-post-draw", () => draw);
 
 // Keys resolve to their path + values, so the assertion names the key.
-// One `t` per namespace, as next-intl keeps it: a new one on every render made
-// FeedPostCanvas redraw after the copy click, and the share button is off while
-// it draws, so on a slow machine the next click did nothing (MEH-4365).
+// One function per namespace, as next-intl gives: with a new `t` on every render
+// FeedPostCanvas redraws without end, its share button goes off and on, and a
+// click that lands while it is off is lost (PR 7627, 24/12).
 vi.mock("next-intl", () => {
-  const byNamespace = new Map();
-  const make = (ns) => {
-    const t = (k, v) => `${ns ? `${ns}.${k}` : k}${v ? JSON.stringify(v) : ""}`;
-    t.rich = (k) => (ns ? `${ns}.${k}` : k);
-    return t;
-  };
+  const made = new Map();
   return {
     useTranslations: (ns) => {
-      if (!byNamespace.has(ns)) byNamespace.set(ns, make(ns));
-      return byNamespace.get(ns);
+      if (!made.has(ns)) {
+        const t = (k, v) => `${ns ? `${ns}.${k}` : k}${v ? JSON.stringify(v) : ""}`;
+        t.rich = (k) => (ns ? `${ns}.${k}` : k);
+        made.set(ns, t);
+      }
+      return made.get(ns);
     },
   };
 });
@@ -95,6 +95,8 @@ describe("ready captions tag Mehamakor's Instagram", () => {
     await waitFor(() => expect(clip.copyText).toHaveBeenCalled());
     const copied = clip.copyText.mock.calls.at(-1)[0];
     expect(copied.endsWith(TAG)).toBe(true);
+    // Control: the picture is at rest, so the share button is not going off and on.
+    expect(draw.drawPost, "the post was redrawn with nothing changed").toHaveBeenCalledTimes(1);
     fireEvent.click(shareBtn);
     await waitFor(() => expect(shareMock.shareFile).toHaveBeenCalled());
     const sent = shareMock.shareFile.mock.calls.at(-1)[0];

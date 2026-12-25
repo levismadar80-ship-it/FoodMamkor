@@ -32,7 +32,7 @@ from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.product_orders import ProducerOrderSettings
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
-from app.services.email_layout import button, frame, note_row
+from app.services.email_layout import button, escape_ranges, frame, note_row
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_menu import open_and_full_slots, takes_orders
 from app.services.product_order_slots import Slot
@@ -251,7 +251,7 @@ def _alert_body(when: str, business: str, link: str) -> str:
 
 
 def _alert_html(when: str, business: str, link: str) -> str:
-    b, w = html_escape(business), html_escape(when)
+    b, w = html_escape(business), escape_ranges(when)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(

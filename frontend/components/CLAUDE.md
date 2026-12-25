@@ -48,7 +48,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers or a list row's own tools (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
+| Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers, a list row's own tools, or the event / experience / recipe forms (`SubmitCancelRow`) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
+| The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too (MEH-4467) | `SubmitCancelRow.jsx` | — |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a form turns into once it was sent (title, one line, details, way on; same edge and button width as the form, takes focus). A page opened from a mail link is `StatusPage.jsx` (MEH-4467) | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
@@ -142,7 +143,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | The site logo in the page's language (seeds + «מהמקור» in Rubik on /he, seeds + «Mehamakor» on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Background of a react-leaflet map: our own quiet tiles, OpenStreetMap when they do not load (/map uses `lib/basemap.js` directly) | `BasemapTiles.jsx` | `basemap`, `scripts/checks/one-owner-per-job.sh` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
-| A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
+| A product's photo (square, or the `ratio` you pass), or its initial on a light tint when there is no photo or it fails (product row and product photo on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
 | Admin line about another business with the same phone / email / site / social (link, status, owner, why) — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |

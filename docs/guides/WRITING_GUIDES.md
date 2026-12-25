@@ -44,7 +44,7 @@
 
 - המבנה של כל מדריך הוא `BLOCKS_STRUCTURE` ב-`page.js` שלו, והטקסט ב-`guides.<ns>.body` ב-`he.json` וב-`en.json`.
 - חלק סגור: `{ type: "details", key, list: { type: "ul" | "ol" | "p", key, count? } }`. הכותרת היא `body.<key>`, והתוכן הוא בלוק אחד (`components/GuideDetails.jsx`).
-- צילום מסך של מקום בלוח הבקרה נכנס אחרי הבלוק שמפנה אליו (`frontend/lib/guide-dashboard-links.js`).
+- צילום מסך של מקום בלוח הבקרה נכנס אחרי הבלוק שמפנה אליו (`frontend/lib/guide-dashboard-links.js`). הצילומים בעברית, ולכן באנגלית מופיע רק הקישור.
 
 ## מקורות
 
