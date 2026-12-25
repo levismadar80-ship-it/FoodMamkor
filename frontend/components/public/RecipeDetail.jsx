@@ -322,7 +322,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       >
                         {i + 1}
                       </span>
-                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5">
+                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5" lang={hebrewLang(step)}>
                         {step}
                       </p>
                     </li>

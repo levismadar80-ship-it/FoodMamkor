@@ -28,6 +28,7 @@ import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   ClaimClient
@@ -470,7 +471,7 @@ function Preview({ preview, kicker }) {
         {preview.name}
       </PageTitle>
       {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
-      {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
+      {preview.short_description && <p className="text-text mt-3" lang={hebrewLang(preview.short_description)}>{preview.short_description}</p>}
     </div>
   );
 }

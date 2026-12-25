@@ -14,6 +14,10 @@ import en from "@/messages/en.json";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import DateCalendar from "@/components/ui/DateCalendar";
 import DateField from "@/components/ui/DateField";
+import WhereSection from "@/components/offer-detail/WhereSection";
+import ProductFacts from "@/components/public/ProductFacts";
+import ProducerPosts from "@/app/[locale]/producer/[id]/components/ProducerPosts";
+import MapPickupPointPanel from "@/app/[locale]/map/components/MapPickupPointPanel";
 
 const CHIPS = [
   { key: "all", label: "All" },
@@ -108,6 +112,25 @@ describe("the calendar on /en", () => {
     expect(container.innerHTML).toContain(`dir="${dir}"`);
     expect(container.innerHTML).not.toContain(`dir="${dir === "ltr" ? "rtl" : "ltr"}"`);
     expect(container).toHaveTextContent(name);
+  });
+});
+
+// globals.css gives a Hebrew sentence on /en its own direction by this mark; without
+// it «…הקבוצה, 08:00-13:00.» ends with the full stop on the wrong side.
+describe("a sentence the business wrote is marked Hebrew on /en", () => {
+  const NOTE = "איסוף מהמאפייה, 08:00-13:00.";
+  it.each([
+    ["pickup row of an offer", () => <WhereSection title="Pickup" headingId="w" rows={[{ key: "pickup", Icon: () => null, label: "Pickup:", text: NOTE }]} />],
+    ["storage of a product", () => <ProductFacts product={{ id: "1", name: "x", storage_info: NOTE }} />],
+    ["an update of a business", () => <ProducerPosts posts={[{ id: "1", body: NOTE, image_url: null, created_at: "2026-12-11T10:00:00", expires_at: "2027-01-10T10:00:00" }]} />],
+    ["the note of a pickup point", () => <MapPickupPointPanel producer={{ id: "1" }} location={{ kind: "pickup", pickup_note: NOTE }} />],
+  ])("%s", (_where, part) => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
+        {part()}
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(NOTE)).toHaveAttribute("lang", "he");
   });
 });
 
