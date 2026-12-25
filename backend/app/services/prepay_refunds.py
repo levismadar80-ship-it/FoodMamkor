@@ -2,7 +2,8 @@
 Module:   prepay_refunds
 Purpose:  When money may have been paid ahead through the business's own link
           (MEH-3895) and the thing it paid for is gone, the business is told
-          what to return: a group-buy member left, a group buy was cancelled
+          what to return: a group-buy member left (or deleted her account),
+          a member lowered her quantity, a group buy was cancelled
           (by the business, the admin, the delist of the business, or the
           daily close of a group that had been funded and fell back), or the
           business cancelled a bag.
@@ -14,7 +15,8 @@ Does NOT: move money or know whether anyone paid: the link does not tell us,
 Related:  app/schemas/payment_link.py::prepay_link (when a link counts) ·
           routers/group_buys.py::cancel_commit, ::update_group_buy_status ·
           services/group_buy_expiry.py · routers/rescue.py::cancel_offer
-History:  MEH-3897 (creation)
+          routers/group_buy_capacity.py::update_commit · services/user_deletion.py
+History:  MEH-3897 (creation) · MEH-4467 (a lower quantity, a deleted account)
 """
 
 from __future__ import annotations
@@ -25,10 +27,11 @@ from datetime import datetime
 from typing import Any, Callable, TypeVar
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET
 from app.services.group_buy_pricing import (
     committed_units,
     participant_unit_price,
@@ -45,6 +48,7 @@ from app.models.models import (
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
 from app.schemas.payment_link import refund_timing
+from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels, shekels_text
 
 logger = logging.getLogger(__name__)
@@ -159,19 +163,110 @@ def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
 
 GB_PATH = "/producer/dashboard/group-buys"
 
+# MEH-4467: what is returned once the free cancel is over, or when only part
+# of it is owed, is the business's own terms and the law, not ours to say.
+BY_YOUR_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+
+
+def _late_leave_body(title: str, code: str, item: Item) -> str:
+    _code, agorot, deposit = item
+    paid = (
+        "אם המקדמה כבר התקבלה"
+        if deposit
+        else f"אם התשלום מראש כבר התקבל ({shekels_text(agorot)} {MARKET.currency_symbol})"
+    )
+    return (
+        "שלום,\n\n"
+        f'הצטרפות לקבוצה "{title}" בוטלה עכשיו, אחרי המועד האחרון{code}.\n'
+        f"{paid}, {BY_YOUR_TERMS}\n\n"
+        f"אפשר לראות הכל בלוח הבקרה:\n{settings.frontend_url}{GB_PATH}\n\n"
+        "צוות מהמקור"
+    )
+
 
 @_fail_open
 def group_buy_leave_mails(
-    db: Session, gb: GroupBuy, commit: GroupBuyCommit
+    db: Session, gb: GroupBuy, commit: GroupBuyCommit, late: bool = False
 ) -> list[Mail]:
-    """Read BEFORE the commit row is deleted."""
+    """Read BEFORE the commit row is deleted. `late`: after the deadline, when
+    a buyer can no longer leave on her own (only her account's deletion can)."""
     items = _gb_items(gb, [commit]) if _gb_could_be_paid(gb) else []
     if not items:
         return []
     title = " ".join(str(gb.title or "").split())
     code = f" (קוד האיסוף {commit.pickup_code})" if commit.pickup_code else ""
-    body = _refund_body(f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.', items, GB_PATH)
+    body = (
+        _late_leave_body(title, code, items[0])
+        if late
+        else _refund_body(
+            f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.', items, GB_PATH
+        )
+    )
     return _mails(db, gb.producer, f'בוטלה הצטרפות לקבוצה "{title}"', body)
+
+
+@_fail_open
+def user_leaving_mails(db: Session, user_id: Any) -> list[Mail]:
+    """MEH-4467: an account that is deleted leaves its live group buys, and
+    each business hears what a leave tells it. Read BEFORE the user row goes:
+    the commits cascade away with it. Closed groups are a record, and once the
+    pickup is over there is nothing left to return."""
+    now = utc_now()
+    commits = (
+        db.query(GroupBuyCommit)
+        .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
+        .filter(
+            GroupBuyCommit.user_id == user_id,
+            GroupBuy.status.in_(("open", "funded")),
+            or_(GroupBuy.pickup_ends_at.is_(None), GroupBuy.pickup_ends_at > now),
+        )
+        .order_by(GroupBuyCommit.id)
+        .all()
+    )
+    return [
+        m
+        for c in commits
+        for m in group_buy_leave_mails(
+            db, c.group_buy, c, late=c.group_buy.deadline < now
+        )
+    ]
+
+
+@_fail_open
+def group_buy_lowered_mails(
+    db: Session, gb: GroupBuy, commit: GroupBuyCommit, before: int
+) -> list[Mail]:
+    """MEH-4467: she stays in the group with fewer units, so what may be owed
+    is the difference and not the payment (_refund_body says the payment).
+    Called after the new quantity is on the row. Nothing when her total did
+    not go down: below the big-buyer minimum fewer units can cost more."""
+    timing = _timing(commit, gb.producer) if _gb_could_be_paid(gb) else None
+    if timing is None:
+        return []
+    now = int(commit.quantity or 1)
+    # A group that could be paid has a frozen or a flat price, so its total
+    # units no longer move it; only her own quantity does (big-buyer price).
+    units = committed_units(gb.commits)
+    was = participant_unit_price(gb, units, before) * before
+    owed = was - participant_unit_price(gb, units, now) * now
+    if owed <= 0:
+        return []
+    title = " ".join(str(gb.title or "").split())
+    code = f" (קוד האיסוף {commit.pickup_code})" if commit.pickup_code else ""
+    # A deposit's size is the business's, not ours: no amount (MEH-3895).
+    ask = (
+        "אם המקדמה כבר התקבלה, ייתכן שצריך להחזיר חלק ממנה."
+        if timing == "deposit"
+        else f"אם התשלום מראש על {before} כבר התקבל, ההפרש הוא {shekels_text(agorot_from_shekels(owed))} {MARKET.currency_symbol}."
+    )
+    body = (
+        "שלום,\n\n"
+        f'הכמות בהצטרפות אחת לקבוצה "{title}"{code} ירדה מ-{before} ל-{now}.\n'
+        f"{ask} {BY_YOUR_TERMS}\n\n"
+        f"אפשר לראות הכל בלוח הבקרה:\n{settings.frontend_url}{GB_PATH}\n\n"
+        "צוות מהמקור"
+    )
+    return _mails(db, gb.producer, f'הכמות ירדה בהצטרפות לקבוצה "{title}"', body)
 
 
 GB_CANCEL_INTRO = {

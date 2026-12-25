@@ -45,6 +45,8 @@ class BusinessReservation:
     tomorrow: bool = False
     # MEH-3897: the business asks for the money ahead (its own link).
     prepay: Prepay | None = None
+    # MEH-4467: cancelled after the free cancel, by an account's deletion.
+    late: bool = False
 
 
 def _qty_line(qty: int) -> str:
@@ -115,6 +117,13 @@ def _bags(qty: int) -> str:
     return "סל אחד" if qty == 1 else f"{'שני' if qty == 2 else qty} סלים"
 
 
+def _late_refund_line(deposit: bool, paid: bool) -> str:
+    what = "המקדמה" if deposit else "התשלום מראש"
+    came = "התקבלה" if deposit else "התקבל"
+    ask = f"סימנתם ש{what} {came}." if paid else f"אם {what} כבר {came},"
+    return f"{ask} ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n\n"
+
+
 def send_business_refund_email(
     to: str,
     m: BusinessReservation,
@@ -126,15 +135,20 @@ def send_business_refund_email(
 
     The money went to the business directly (its own link), so only the
     business can return it; the email says how much. «אם התשלום התקבל»: the
-    link does not tell us whether she paid.
+    link does not tell us whether she paid. `m.late` (MEH-4467): after the free
+    cancel, which only a deleted account can do, what is returned is by the
+    business's own terms.
     """
     name = " ".join(m.producer_name.split())
+    after = ", אחרי מועד הביטול החינמי" if m.late else ""
     body = (
         "שלום,\n\n"
-        f"שריון של {_bags(m.qty)} בוטל עכשיו (קוד האיסוף {m.pickup_code}).\n"
+        f"שריון של {_bags(m.qty)} בוטל עכשיו{after} (קוד האיסוף {m.pickup_code}).\n"
         + (
+            _late_refund_line(deposit, paid)
+            if m.late
             # MEH-3897: the business marked it paid, so no «אם».
-            "סימנתם שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
+            else "סימנתם שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
             if paid and deposit
             else f"סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
             "באותה דרך שבה שולם.\n\n"
@@ -163,6 +177,7 @@ def queue_business_refund_email(
     db: Session,
     offer: RescueOffer,
     order: RescueOrder,
+    late: bool = False,
 ) -> int:
     """Queue the refund note to every owner login, AFTER the cancel's commit,
     when the business shows a prepay link or marked this order paid
@@ -184,6 +199,7 @@ def queue_business_refund_email(
         total_agorot=int(offer.price_agorot) * int(order.qty),
         pickup_from=israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
         pickup_until=israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+        late=late,
     )
     recipients = owner_emails(db, producer)
     for to in recipients:
