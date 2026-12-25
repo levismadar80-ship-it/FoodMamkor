@@ -120,7 +120,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
             className="mt-1.5 shrink-0 flex items-center justify-center min-h-touch min-w-touch rounded-full focus-ring text-primary font-medium md:text-fg-muted md:hover:bg-primary/5"
             data-testid="header-search-sheet-close">
             {/* On a phone the word: beside a field an X reads as «clear». */}
-            <span className="md:hidden">{t("report.cancel")}</span>
+            <span className="md:hidden">{t("sweep_tail.event_new.cancel")}</span>
             <span className="hidden md:block">
               <X size={24} weight="regular" aria-hidden="true" />
               <span className="sr-only">{t("common.aria.close")}</span>
