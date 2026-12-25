@@ -5721,6 +5721,7 @@
       "submit_aria": "חפשו",
       "loading": "טעינת תוצאות…",
       "no_results_for": "אין תוצאות עבור",
+      "search_failed": "לא הצלחנו לחפש כרגע",
       "no_results_hint": "אפשר לחפש אחרת, או לעבור לכל בתי העסק ולסנן שם.",
       "no_results_cta": "לכל בתי העסק ←",
       "no_results_businesses": "בתי עסק במהמקור",
