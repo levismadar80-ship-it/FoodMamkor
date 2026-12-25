@@ -26,15 +26,17 @@ import { test, expect } from "./_cloudinary-stub";
  * Shown failing (04/12, local `next start`): staging fe08025 shipped 589 KB on
  * /he with the Sentry marker in a first-load chunk; this branch 461 KB and no
  * marker. With only BottomNav's `motion.div` put back, all three pages go red
- * (490.7 / 455.3 / 458.0 against 485 / 447 / 450).
+ * (490.7 / 455.3 / 458.0 against the budgets of that day, 485 / 447 / 450).
  */
 
 // gzip KB before `load`. Ratchet: lower when a page gets lighter.
 const BUDGET_KB: Record<string, number> = {
-  // Measured 04/12 on this branch (local `next start`): 461.0 · 425.4 · 428.1.
+  // Measured 25/12 (local `next start`): 419.7 on /map, 423.1 on /producers, down
+  // from 444.9 and 448.3 once each page got only the response schemas it reads
+  // (scripts/split-generated.mjs, MEH-4467). /he still carries its 04/12 line.
   "/he": 485,
-  "/he/map": 447,
-  "/he/producers": 450,
+  "/he/map": 436,
+  "/he/producers": 440,
 };
 
 const MIN_PLAUSIBLE_KB = 150;
