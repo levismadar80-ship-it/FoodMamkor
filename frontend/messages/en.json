@@ -186,8 +186,8 @@
     },
     "oauth": {
       "google_continue": "Continue with Google",
-      "google_error": "Google sign-in failed",
-      "apple_error": "Apple sign-in failed",
+      "google_error": "We could not sign you in with Google. Try again.",
+      "apple_error": "We could not sign you in with Apple. Try again.",
       "apple_continue": "Continue with Apple",
       "apple_continue_f": "Continue with Apple",
       "producer_quick_signup": "Quick sign-up",
@@ -196,7 +196,7 @@
       "producer_already_account": "You already have a Mehamakor account. Sign in to manage it",
       "rate_limited": "Too many attempts, try again in a minute",
       "connection_failed": "We couldn't connect, please try again",
-      "generic_error": "Sign-in failed"
+      "generic_error": "We could not sign you in. Try again."
     },
     "register": {
       "consumer": {
@@ -1941,7 +1941,7 @@
       "toast_created": "Recipe sent for approval",
       "toast_published": "Recipe published in your shop",
       "errors": {
-        "upload_image_failed": "Image upload failed",
+        "upload_image_failed": "We could not upload the recipe photo. Try again.",
         "rejected_default": "Content does not meet our criteria"
       },
       "help": {
@@ -1981,7 +1981,7 @@
       "delete": "Delete",
       "delete_confirm": "Delete this recipe?",
       "toast_deleted": "Recipe deleted",
-      "toast_delete_error": "Delete failed"
+      "toast_delete_error": "We could not delete the recipe. Try again."
     },
     "edit": {
       "back": "Back to recipes",
@@ -2060,7 +2060,7 @@
       "share_text": "Join me in a group buy: {title} in {city}\nhttps://mehamakor.co.il/group-buys/{id}",
       "share_default_region": "Israel",
       "errors": {
-        "cancel_failed": "Cancellation failed",
+        "cancel_failed": "We could not cancel your spot. Try again.",
         "action_failed": "That didn't work, please try again"
       },
       "toast_cancelled": "Your participation was cancelled",
@@ -2566,7 +2566,7 @@
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
-      "error_loading": "Error loading data",
+      "error_loading": "We could not load the data.",
       "error_generic": "Something went wrong. Try again in a moment.",
       "no_data": "No data yet",
       "no_results": "No data yet",
@@ -2830,10 +2830,10 @@
       },
       "form": {
         "errors": {
-          "image_upload": "Image upload error",
+          "image_upload": "Try again in a moment.",
           "images_failed": "{failed, plural, one {1 of {total} photos was not uploaded} other {# of {total} photos were not uploaded}}: {reason}",
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
-          "save": "Save error"
+          "save": "We could not save the business. Try again."
         },
         "submit_create": "Create business",
         "submit_update": "Save changes",
@@ -3004,7 +3004,7 @@
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
-        "error": "Could not create the link"
+        "error": "Could not create the link. Try again."
       },
       "draft_preview": {
         "title": "Preview link",
@@ -3016,7 +3016,7 @@
         "copied": "Copied",
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
-        "error": "Could not create the link"
+        "error": "Could not create the link. Try again."
       },
       "review_link": {
         "title": "Review request link",
@@ -3031,12 +3031,12 @@
         "submit": "Publish the page",
         "publishing": "Publishing…",
         "published": "The page is live",
-        "error": "Could not publish the page",
+        "error": "Could not publish the page. Try again.",
         "screenshot_label": "Screenshot of the approval (optional)",
         "screenshot_uploading": "Uploading the screenshot…",
         "screenshot_attached": "Screenshot attached. View",
         "screenshot_remove": "Remove",
-        "screenshot_error": "Could not upload the screenshot",
+        "screenshot_error": "Could not upload the screenshot. Try again.",
         "screenshot_view": "Screenshot of the approval",
         "slug_needed": "This business has no English address yet. Check the suggestion below, edit it if needed, and publish again.",
         "slug_label": "Page address in English",
@@ -3089,7 +3089,7 @@
         "expires": "Valid until {date}",
         "link_shown_once": "The link is shown once only. If it is lost, send the invite again.",
         "cancel_invite": "Cancel invite",
-        "error": "We could not send the invite",
+        "error": "We could not send the invite. Try again.",
         "detach": {
           "button": "Detach owner",
           "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business stays live with all its content, and you can then invite the new owner. We'll email {email} about it.",
@@ -3097,7 +3097,7 @@
           "confirm": "Detach",
           "confirming": "Detaching…",
           "cancel": "Cancel",
-          "error": "We couldn't detach the owner"
+          "error": "We couldn't detach the owner. Try again."
         }
       },
       "status_label": {
@@ -3386,7 +3386,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading recipes",
+      "error_loading": "We could not load the recipes.",
       "empty": "No recipes in this status",
       "columns": {
         "title": "Title",
@@ -3409,11 +3409,11 @@
         "reject": "Reject"
       },
       "approve_toast": "Recipe approved and published",
-      "approve_error": "Approval error",
+      "approve_error": "We could not approve the recipe. Try again.",
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Recipe rejected",
-      "submit_error": "Submission error",
+      "submit_error": "We could not save the decision about the recipe. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject recipe",
@@ -3438,7 +3438,7 @@
         "rejected": "Rejected",
         "all": "All"
       },
-      "error_loading": "Error loading experiences",
+      "error_loading": "We could not load the experiences.",
       "empty": "No experiences in this status",
       "columns": {
         "title": "Title",
@@ -3463,11 +3463,11 @@
         "view": "View"
       },
       "approve_toast": "Experience approved",
-      "approve_error": "Approval error",
+      "approve_error": "We could not approve the experience. Try again.",
       "validate_feedback": "Please fill in a note",
       "changes_toast": "Change request sent",
       "reject_toast": "Experience rejected",
-      "submit_error": "Submission error",
+      "submit_error": "We could not save the decision about the experience. Try again.",
       "modal": {
         "changes_title": "Request changes",
         "reject_title": "Reject experience",
@@ -3594,7 +3594,7 @@
         "rejected": "Rejected",
         "revoked": "Revoked"
       },
-      "load_error": "Error loading requests",
+      "load_error": "We could not load the kashrut requests.",
       "no_requests": "No requests",
       "approved_toast": "Badge approved",
       "rejected_toast": "Request rejected",
@@ -3788,7 +3788,7 @@
         "vacation_save": "Save vacation mode",
         "vacation_saved_on": "Vacation mode enabled until {date}",
         "vacation_saved_off": "Vacation mode cancelled",
-        "vacation_error": "Failed to save vacation mode",
+        "vacation_error": "We could not save vacation mode. Try again.",
         "vacation_date_required": "A return date is required when vacation mode is on",
         "tests": "Connection tests",
         "categories": "Manage categories",
@@ -3827,7 +3827,7 @@
         "intro": "The items you see when you review a business. A change takes effect right away. An item already ticked for a business can't be deleted, only retired.",
         "label_too_short": "Label too short. At least 3 letters",
         "save_error_gone": "One of the items no longer exists. Refresh the page",
-        "save_error": "Saving failed",
+        "save_error": "We could not save the checklist. Try again.",
         "move_up": "Move “{label}” up",
         "move_down": "Move “{label}” down",
         "new_item": "New item",
@@ -3881,9 +3881,9 @@
     "category_requests": {
       "title": "Category requests",
       "subtitle": "Categories that businesses asked to add, grouped by name. {count, plural, one {# group} other {# groups}}",
-      "load_error": "Error loading",
+      "load_error": "We could not load the category requests.",
       "status_updated": "Status updated",
-      "update_error": "Update error",
+      "update_error": "We could not update the request. Try again.",
       "empty": "No category requests yet",
       "request_one": "request",
       "request_many": "requests",
@@ -3911,7 +3911,7 @@
       "title": "Undelivered WhatsApp messages",
       "subtitle": "Last 7 days: customers who didn't receive the message",
       "empty": "No undelivered messages in the last 7 days, great",
-      "load_error": "Error loading messages",
+      "load_error": "We could not load the messages.",
       "columns": {
         "phone": "Recipient",
         "kind": "Message type",
@@ -3937,7 +3937,7 @@
       "title": "Admin audit log",
       "subtitle": "Every change made from an admin account: when, who, what and on what. Rows cannot be edited or deleted.",
       "empty": "No actions recorded yet.",
-      "load_error": "Could not load the log",
+      "load_error": "We could not load the log.",
       "load_more": "Show earlier actions",
       "deleted_actor": "Deleted account",
       "columns": {
@@ -4120,7 +4120,7 @@
       },
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
-      "load_error": "Could not load the posts",
+      "load_error": "We could not load the posts.",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",
@@ -4165,8 +4165,8 @@
         "cancelled": "Cancelled",
         "fulfilled": "Fulfilled"
       },
-      "load_error": "Error loading data",
-      "update_error": "Status update error",
+      "load_error": "We could not load the group buys.",
+      "update_error": "We could not update the status. Try again.",
       "all": "All",
       "empty": "No group buys",
       "until": "until {date}",
@@ -4579,7 +4579,7 @@
         "rejected": "Rejected"
       },
       "load_error": "Failed to load requests",
-      "update_error": "Failed to update the request",
+      "update_error": "We could not update the name request. Try again.",
       "approved_toast": "Name approved and updated",
       "rejected_toast": "Request rejected"
     },
@@ -4635,7 +4635,7 @@
       "approved_toast": "Approved. It now appears on the business page",
       "rejected_toast": "Screenshot rejected",
       "load_error": "Couldn't load the screenshots",
-      "update_error": "Couldn't update the screenshot",
+      "update_error": "We could not update the screenshot. Try again.",
       "view_label": "What to show",
       "view_pending": "Waiting for approval",
       "view_approved": "Live on pages",
@@ -4659,7 +4659,7 @@
       "reject": "Reject",
       "approved_toast": "The video was approved and is on the page",
       "rejected_toast": "The video was rejected",
-      "update_error": "The update failed",
+      "update_error": "We could not update the video. Try again.",
       "load_error": "Loading the videos failed"
     },
     "business_posts": {
@@ -5853,7 +5853,7 @@
     "reason_placeholder": "Tell us what the issue is…",
     "submit": "Send report",
     "cancel": "Cancel",
-    "error_generic": "Submission error",
+    "error_generic": "We could not send the report. Try again.",
     "success_title": "Thanks for the report",
     "success_message": "We'll review the report within 3 business days.",
     "success_close": "Close",
@@ -9807,8 +9807,9 @@
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
         "price_max_below_min": "Max price must be higher than min price",
-        "save_failed": "Save error",
-        "delete_failed": "Delete error",
+        "save_failed": "We could not save the product. Try again.",
+        "saved_not_shown": "The product was saved, but we could not show it here. Refresh the page.",
+        "delete_failed": "We could not delete the product. Try again.",
         "load_failed": "We couldn't load your products",
         "image_autosave_failed": "The image uploaded but isn't saved yet. Click Save to retry",
         "top_product_failed": "We couldn't update your top product. Please try again"
@@ -10185,8 +10186,8 @@
       "delete_aria": "Delete location",
       "edit_aria": "Edit location",
       "errors": {
-        "save_failed": "Failed to save location",
-        "delete_failed": "Failed to delete location",
+        "save_failed": "We could not save the location. Try again.",
+        "delete_failed": "We could not delete the location. Try again.",
         "same_city": {
           "labelled": "You already have ''{label}'' in {city}.",
           "unlabelled": "You already have a {kind} in {city}.",
@@ -10219,7 +10220,7 @@
         "eye_show_confirm": "Show confirm password",
         "mismatch_error": "Passwords do not match",
         "save_toast": "Password updated successfully",
-        "error_fallback": "Error updating password",
+        "error_fallback": "We could not update the password. Try again.",
         "submit_cta": "Update password",
         "submit_saving": "Saving…"
       },
@@ -11892,7 +11893,7 @@
     "submit": "Approve and go to the dashboard",
     "submit_publish": "Approve and publish the shop",
     "submitting": "Signing in…",
-    "submit_error": "We could not complete the sign-up",
+    "submit_error": "We could not complete the sign-up. Try again.",
     "existing": {
       "signed_in_as": "You're signed in as {email}. The shop will move to this account.",
       "code_sent": "We sent a code to {email}. Not there? Check your spam folder, or write to us.",
