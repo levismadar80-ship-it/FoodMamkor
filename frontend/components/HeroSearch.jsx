@@ -611,10 +611,6 @@ export default function HeroSearch({
               }}
             />
           )}
-          {(loading || !resultsAreCurrent) && !hasAutoResults && (
-            // The rows below: the same thumbnail, two lines and padding.
-            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
-          )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
               report absence (NN/g: explain, then give one clear next action).
               This block used to be the bare sentence below — the highest-traffic
@@ -648,7 +644,9 @@ export default function HeroSearch({
 
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
-          <div id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
+          {/* Keyed: when the answer swaps the rows for a message, a new list is
+              drawn under it; the old one does not slide down the page. */}
+          <div key={rowsMode} id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {foundNothing && popular.length > 0 && (
             <Section title={t("section_categories")} testId="hero-search-no-results-categories">
@@ -778,6 +776,11 @@ export default function HeroSearch({
             </Section>
           )}
           </div>
+          {(loading || !resultsAreCurrent) && !hasAutoResults && (
+            // The rows to come: the same thumbnail, two lines and padding. Under
+            // the «לחפש» row, so that row stays put when they go (MEH-4821).
+            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
+          )}
         </div>
       )}
 
