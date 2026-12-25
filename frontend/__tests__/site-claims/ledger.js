@@ -325,7 +325,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.early_body": {
-    sha: "61c3b2f8ae18",
+    sha: "ca31cdae0c9e",
     claims: [
       { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
@@ -333,7 +333,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.early_body_no_rescue": {
-    sha: "29528decd472",
+    sha: "0ad5efb3b64a",
     claims: [
       { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
@@ -360,7 +360,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.step3_body": {
-    sha: "3a2070e273f9",
+    sha: "2f8b4027c894",
     claims: [
       { says: "nothing starts without the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },

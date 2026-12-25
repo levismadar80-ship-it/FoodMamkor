@@ -969,12 +969,8 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test or producer.is_test (always False: a test owner is refused before it, NoOwnerEmail)",
     ),
-    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
-        1,
-        OWN,
-        "owner.is_test or producer.is_test",
-    ),
-    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+    # The approval, the reminder and «paid orders stopped» all go through it.
+    ("services/billing_notice.py", "_queue_letter", "enqueue_email"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",
