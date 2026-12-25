@@ -10,6 +10,7 @@ import {
   sessionOf,
 } from "./_every-page";
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
+import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 
 /**
@@ -35,6 +36,8 @@ const WIDTH = 375;
 const SETTLE_MS = 8_000;
 /** One page load each: the most businesses one test opens. */
 const MOST_BUSINESSES = 5;
+/** The heading of app/[locale]/error.js. */
+const CRASH_HEADING = he.errors.boundary.heading;
 
 /** The site's own reads that have not been answered yet. */
 function openReads(page: Page): () => string[] {
@@ -46,6 +49,19 @@ function openReads(page: Page): () => string[] {
   page.on("requestfinished", answered);
   page.on("requestfailed", answered);
   return () => [...waiting].map((r) => new URL(r.url()).pathname);
+}
+
+/**
+ * The page that was asked for: a 200 with a heading is also what a redirect to
+ * another page and the site's own crash screen give, and their controls fit.
+ */
+async function expectAsked(page: Page, target: string): Promise<void> {
+  const [, businessId] = /^\/producer\/([0-9a-f-]{36})$/.exec(target) ?? [];
+  // A business page moves to the business's own short address: that one, no other.
+  const business = businessId ? await (await page.request.get(`/api/producers/${businessId}`)).json() : null;
+  const asked = business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname;
+  expect(decodeURI(new URL(page.url()).pathname), `${target} stays on its own address`).toBe(decodeURI(asked));
+  await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
 }
 
 /**
@@ -62,6 +78,7 @@ async function open(page: Page, entry: ScanEntry): Promise<void> {
   await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
   await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
   await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
+  await expectAsked(page, target);
 }
 
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
@@ -147,6 +164,19 @@ test.describe("control: the reader sees what does not fit", () => {
     await scaleText(page, "200%");
     expect((await readTextScale(page)).overlapping).toEqual([]);
   });
+});
+
+test("control: a 200 that shows another page is refused", async ({ page }) => {
+  const shell = (body: string) => page.route("**/contact", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body }));
+  await shell("<h1>יצירת קשר</h1>");
+  await page.goto("/contact");
+  await expectAsked(page, "/contact");
+  await shell(`<h1>${CRASH_HEADING}</h1>`);
+  await page.goto("/contact");
+  await expect(expectAsked(page, "/contact")).rejects.toThrow("did not crash");
+  await shell('<h1>כניסה</h1><script>history.replaceState(null, "", "/login")</script>');
+  await page.goto("/contact");
+  await expect(expectAsked(page, "/contact")).rejects.toThrow("stays on its own address");
 });
 
 test.describe("200% text on every public page", () => {
