@@ -23,8 +23,13 @@ from app.services.unanswered_topics import TOPICS
 
 # Recommended checklist items that are not true of every business: a market
 # stand or a by-appointment workshop has no fixed hours; some owners keep
-# their face off the page. The required items are not here on purpose.
-CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
+# their face off the page; some products are fine without a picture. The
+# required items are not here on purpose.
+CHECKLIST_HINTS: tuple[str, ...] = (
+    "checklist:hours",
+    "checklist:product_photos",
+    "checklist:owner_photo",
+)
 
 # MEH-4467: suggestion rows of «מה ממתין לטיפול». The allergens row is kept
 # with the count it had when hidden («attention:allergens:3»): it comes back

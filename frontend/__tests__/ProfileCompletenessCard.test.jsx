@@ -24,6 +24,7 @@ vi.mock("next-intl", () => ({
       "steps.contact": "פרטי קשר",
       "steps.phone_verified": "אימות וואטסאפ",
       "steps.hours": "שעות פתיחה",
+      "steps.product_photos": "תמונה לכל מוצר",
       "steps.owner_photo": "תמונה שלך",
       "draft_steps.details": "פרטי העסק",
       "draft_steps.image": "תמונה של העסק או המוצרים",
@@ -68,7 +69,7 @@ const base = {
   opening_hours: "א׳-ה׳ 9:00-17:00",
   phone_verified: true,
   owner_photo_url: "https://res.cloudinary.com/x/owner.jpg",
-  products: [{ id: "p1" }],
+  products: [{ id: "p1", image_url: "https://res.cloudinary.com/x/p1.jpg" }],
   owner_email_verified: true,
   status: "approved",
 };
@@ -92,10 +93,10 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
     expect(screen.queryByTestId("completeness-counter")).toBeNull();
   });
 
-  it("one missing (photo) → «לשפר את החנות», 6 מתוך 7, the photo row is the open one", () => {
+  it("one missing (photo) → «לשפר את החנות», 7 מתוך 8, the photo row is the open one", () => {
     render(<ProfileCompletenessCard producer={{ ...base, images: [] }} />);
     expect(screen.getByText("לשפר את החנות שלכם")).toBeInTheDocument();
-    expect(counter()).toBe("6 מתוך 7");
+    expect(counter()).toBe("7 מתוך 8");
     expect(openRows().map((r) => r.dataset.testid)).toEqual(["completeness-open-image"]);
     expect(screen.getByTestId("completeness-open-cta-image").getAttribute("href")).toBe(
       `${EDIT}#profile-images`,
@@ -108,7 +109,7 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
         producer={{ ...base, images: [], opening_hours: "", owner_photo_url: null }}
       />,
     );
-    expect(counter()).toBe("4 מתוך 7");
+    expect(counter()).toBe("5 מתוך 8");
     expect(openRows()).toHaveLength(1);
     expect(screen.getByTestId("completeness-open-image")).toBeInTheDocument();
     expect(screen.getByTestId("completeness-row-hours").dataset.done).toBe("false");
@@ -133,12 +134,28 @@ describe("ProfileCompletenessCard — improve mode (after submission)", () => {
     expect(phone.querySelector("[data-testid='row-caret']")).toBeNull();
   });
 
-  it("step order is stable: image, location, products, contact, WhatsApp, hours, owner photo", () => {
+  it("step order is stable: image, location, products, contact, WhatsApp, hours, product photos, owner photo", () => {
     render(<ProfileCompletenessCard producer={{ ...base, images: [] }} />);
     const keys = within(list())
       .getAllByRole("listitem")
       .map((li) => li.dataset.testid.replace(/^completeness-(open|row)-/, ""));
-    expect(keys).toEqual(["image", "location", "products", "contact", "phone_verified", "hours", "owner_photo"]);
+    expect(keys).toEqual(["image", "location", "products", "contact", "phone_verified", "hours", "product_photos", "owner_photo"]);
+  });
+
+  // MEH-4823: a photo on every product the public sees.
+  it("a product with no photo (or a blank one) opens the product-photos row", () => {
+    for (const image_url of [null, "  "]) {
+      render(<ProfileCompletenessCard producer={{ ...base, products: [...base.products, { id: "p2", image_url }] }} />);
+      expect(screen.getByTestId("completeness-open-cta-product_photos").getAttribute("href")).toBe(`${EDIT}#profile-products`);
+      expect(counter()).toBe("7 מתוך 8");
+      cleanup();
+    }
+  });
+
+  it("no product means no product-photos row", () => {
+    render(<ProfileCompletenessCard producer={{ ...base, products: [] }} />);
+    expect(screen.queryByTestId("completeness-row-product_photos")).toBeNull();
+    expect(counter()).toBe("6 מתוך 7");
   });
 
   it("no chips and no «השלב הבא» box any more", () => {
@@ -352,7 +369,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
     put.mockReset();
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["checklist:hours"], customer_questions_missing: [] } });
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
-    expect(counter()).toBe("6 מתוך 7");
+    expect(counter()).toBe("7 מתוך 8");
     dismissRow("hours");
     expect(await screen.findByTestId("completeness-row-hidden")).toBeInTheDocument();
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: true });

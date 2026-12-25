@@ -7919,6 +7919,7 @@
           "product_photos": {
             "label": "תמונה לכל מוצר",
             "missing": "לחלק מהמוצרים אין תמונה.",
+            "missing_counted": "{scope, select, all {{total, plural, one {למוצר שלכם אין תמונה.} two {לשני המוצרים אין תמונה.} other {לאף אחד מ-# המוצרים אין תמונה.}}} other {{missing, plural, one {למוצר אחד מתוך {total} אין תמונה.} two {לשני מוצרים מתוך {total} אין תמונה.} other {ל-# מתוך {total} המוצרים אין תמונה.}}}}",
             "action": "לתמונות המוצרים"
           },
           "owner_photo": {
@@ -8090,6 +8091,7 @@
           "contact": "פרטי קשר",
           "phone_verified": "אימות וואטסאפ",
           "hours": "שעות פתיחה למבקרים",
+          "product_photos": "תמונה לכל מוצר",
           "owner_photo": "תמונה של בעלי העסק"
         },
         "fields": {

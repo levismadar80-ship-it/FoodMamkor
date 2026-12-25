@@ -7925,6 +7925,7 @@
           "product_photos": {
             "label": "A photo for every product",
             "missing": "Some products have no photo.",
+            "missing_counted": "{scope, select, all {{total, plural, one {Your product has no photo.} other {None of your # products has a photo.}}} other {{missing, plural, one {1 of {total} products has no photo.} other {# of {total} products have no photo.}}}}",
             "action": "Product photos"
           },
           "owner_photo": {
@@ -8096,6 +8097,7 @@
           "contact": "Contact details",
           "phone_verified": "WhatsApp verification",
           "hours": "Hours open to visitors",
+          "product_photos": "A photo for every product",
           "owner_photo": "Your photo"
         },
         "fields": {

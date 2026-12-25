@@ -230,7 +230,8 @@ def producer_analytics(
         the business, and how many of those went on to open and contact it
       - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the
         business that its card leaves empty (agent_gaps.GAP_KEYS order)
-      - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what
+      - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100,
+        missing_count, total}] (the last two for product photos only) what
         the page is missing (gallery, product photos, owner photo) and the
         site-wide WhatsApp taps per 100 views with and without it, numbers
         null unless the sample is large and the difference clear
