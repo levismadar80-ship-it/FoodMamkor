@@ -8,8 +8,7 @@
  * Touches:  nothing — reads the producer the page already loaded.
  * Does NOT: decide what counts as a hint (lib/about-field-hints.js) or edit
  *           anything. Renders nothing when there is no hint.
- * Placement: above «ספרו לנו על העסק», the panel that turns free text into
- *           fields, so the admin reads the list and fixes it right below.
+ * Placement: at the top of the «פרטים» tab, above the fields it names.
  * History:  MEH-3953 (creation).
  */
 import { useTranslations } from "next-intl";
