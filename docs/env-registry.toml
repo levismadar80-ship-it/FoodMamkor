@@ -390,6 +390,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Server Places API key for the Google rating line (MEH-1490)."
 
+[vars.HTTPS_PROXY]
+owner = "ops"
+integration = "http"
+secret = false
+status = "active"
+set_in = []
+purpose = "The machine's own outgoing proxy, a system variable nobody sets for us; the passive scan passes it on to ZAP."
+
 [vars.JWT_SECRET_KEY]
 owner = "api"
 integration = "auth"
