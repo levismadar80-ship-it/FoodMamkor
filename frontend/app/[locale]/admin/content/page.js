@@ -296,7 +296,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         aria-label={t("content.categories.name_placeholder")}
         title={locked ? t("content.categories.system_hint") : undefined}
         data-testid={`category-name-${cat.id}`}
-        className={`flex-1 min-w-[10rem] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
+        className={`flex-1 min-w-[min(10rem,100%)] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
       />
       {cat.requires_license === true && (
         <span

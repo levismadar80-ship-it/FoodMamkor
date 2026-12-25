@@ -168,10 +168,10 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     <div className="space-y-5">
       <p className="text-xs text-fg-muted">{t("where")}</p>
 
-      <fieldset className="space-y-3">
+      <fieldset className="[container:payment-methods/inline-size] space-y-3">
         <legend className="sr-only">{t("heading")}</legend>
         <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 [@container_payment-methods_(max-width:12rem)]:grid-cols-1 gap-2">
           {PAYMENT_METHODS.map((m) => (
             <MethodTile
               key={m}

@@ -116,6 +116,11 @@ function tabsFor(user, withOrders = false) {
   return withOrders ? [TABS[0], ORDERS_TAB, ...TABS.slice(1)] : TABS;
 }
 
+// MEH-4467: with the text enlarged (from about 135% on a phone) the tabs take a
+// second line instead of leaving the screen. Measured in rem, so at the normal
+// size the row never wraps, whatever its words.
+const WRAPS_AT_BIG_TEXT = "[@container_dashboard-tabs_(max-width:17rem)]:flex-wrap [@container_dashboard-tabs_(max-width:17rem)]:[&>*]:!min-w-fit";
+
 /**
  * MEH-1638: what renders while useAuth() is still resolving /auth/me.
  *
@@ -142,8 +147,8 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div data-top-bar="always" className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
-        <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
+      <div data-top-bar="always" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
+        <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
             <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
               {/* On a phone the real tab is an icon over a word: a taller row. */}
@@ -286,7 +291,7 @@ export default function ProducerDashboardLayout({ children }) {
         // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
         data-top-bar="always"
-        className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border"
+        className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
             tab and pushed "צפייה בדף" fully off-screen — measured on staging
@@ -294,7 +299,7 @@ export default function ProducerDashboardLayout({ children }) {
             (MEH-4467: equal shares ran «סקירה» into «הזמנות» at 320) with the icon
             stacked over the label, so all four + the view link fit without
             horizontal scroll. sm+ keeps the original inline row. */}
-        <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
+        <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {tabs.map((tab) => {
             const active = isActive(tab);
             return (

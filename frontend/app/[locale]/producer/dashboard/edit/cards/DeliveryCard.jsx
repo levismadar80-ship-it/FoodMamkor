@@ -421,7 +421,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           {t("offers_delivery")}
         </Checkbox>
         {form.offersDelivery && (
-          <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             <Checkbox
               className="flex items-center gap-2 text-sm"
               checked={form.nationwide}
@@ -478,7 +478,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.fee}
                   onChange={(e) => set({ fee: e.target.value })}
                   placeholder={t("fee_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <div>
@@ -498,7 +498,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.freeAbove}
                   onChange={(e) => set({ freeAbove: e.target.value })}
                   placeholder={t("free_above_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <DeliveryDefaultTerms
@@ -546,8 +546,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
-                        <li key={c} className="flex items-center justify-between gap-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
-                          <span data-testid="delivery-city-name" className="min-w-0 flex-1 break-words">{c}</span>
+                        <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
+                          <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words">{c}</span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
                       ) : (
@@ -575,7 +575,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                               set({ fees: { ...form.fees, [c]: e.target.value } })
                             }
                             placeholder={t("area_fee_placeholder")}
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
@@ -592,10 +592,11 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             onChange={(e) =>
                               set({ mins: { ...form.mins, [c]: e.target.value } })
                             }
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <Select inline size="xs"
+                            className="max-w-full"
                             value={form.days[c] || ""}
                             aria-label={t("day_select_aria", { city: c })}
                             data-testid={`delivery-day-select-${c}`}

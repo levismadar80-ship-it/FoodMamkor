@@ -1037,7 +1037,7 @@ function RegisterProducerPageBody({ routeKind }) {
             Stepper is gated on !isUpgrade — upgrade users start at DETAILS and
             never see it, so there is no separate 3-step variant to render. */}
         {step < STEP.CONFIRM && !isUpgrade && (
-          <div className="flex justify-center gap-4 mb-5">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-5">
             {[
               { s: STEP.ACCOUNT, caption: t("auth.register.producer.step_captions.account") },
               { s: STEP.DETAILS, caption: t(isOrganizer ? "auth.register.producer.step_captions.details_organizer" : "auth.register.producer.step_captions.details") },

@@ -190,7 +190,7 @@ export default function EditProducerPage() {
   const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>

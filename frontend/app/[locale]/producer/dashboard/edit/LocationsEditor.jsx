@@ -504,15 +504,20 @@ export default function LocationsEditor({
       </p>
 
       {locations.length === 0 && !adding ? (
-        <EmptyState
-          icon={MapPin}
-          title={t("empty_title")}
-          ctaLabel={t("empty_cta")}
-          ctaOnClick={() => {
-            clearSaveError();
-            setAdding(true);
-          }}
-        />
+        // Enlarged text needs the empty state's own side padding for its words.
+        <div className="[container:no-locations/inline-size]">
+          <div className="[@container_no-locations_(max-width:12rem)]:-mx-6">
+            <EmptyState
+              icon={MapPin}
+              title={t("empty_title")}
+              ctaLabel={t("empty_cta")}
+              ctaOnClick={() => {
+                clearSaveError();
+                setAdding(true);
+              }}
+            />
+          </div>
+        </div>
       ) : null}
 
       <ul className="space-y-2">

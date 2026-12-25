@@ -37,7 +37,7 @@ export default function DeliveryTimeFields({ min, max, testid, onChange }) {
       <FieldHelpLabel labelId={labelId} label={t("time_label")} help={t("time_hint")} testId={`${testid}-help`} />
       <div className="flex flex-wrap gap-3">
         {ends.map(([key, label, value]) => (
-          <label key={key} className="flex items-center gap-1.5 text-xs text-muted">
+          <label key={key} className="flex max-w-full items-center gap-1.5 text-xs text-muted">
             {label}
             <Input
               inline
@@ -50,7 +50,7 @@ export default function DeliveryTimeFields({ min, max, testid, onChange }) {
               value={value}
               onChange={(e) => onChange({ [key]: e.target.value })}
               data-testid={`${testid}-${key}`}
-              className="w-20"
+              className="w-20 min-w-0"
             />
           </label>
         ))}

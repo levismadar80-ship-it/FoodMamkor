@@ -88,7 +88,7 @@ function ServingsStepper({ value, onChange, t }) {
   const atMin = value <= MIN_SERVINGS;
   const atMax = value >= MAX_SERVINGS;
   return (
-    <div className="mb-2 flex items-center justify-between gap-3" data-testid="servings-stepper">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-3" data-testid="servings-stepper">
       <span className="text-base font-medium text-text">{t("servings_stepper_label")}</span>
       <div className="flex items-center gap-2">
         <IconButton
@@ -264,7 +264,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           )}
         </header>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
           {ingredients.length > 0 && (
             <section className="lg:sticky lg:top-24 bg-surface-card border border-border rounded-lg p-5">
               <SectionHeading size="content" className="mb-3">
