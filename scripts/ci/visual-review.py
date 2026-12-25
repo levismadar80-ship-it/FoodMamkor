@@ -21,7 +21,7 @@ Usage:    brief   <capture dir> <pr body file> <out json path | ->
               PR comment (markdown). Exit 0 either way: the status carries it.
           --self-test
 Does NOT: run the model (visual_review_api.py does, or
-          anthropics/claude-code-action while no API key is set), approve anything on its own, or read screenshots that
+          anthropics/claude-code-action when the key gave no answer or is not set), approve anything on its own, or read screenshots that
           are not in the capture dir. A missing or unreadable answer is a
           failure, never a pass; when the action logged why it stopped, that
           error (sanitised) is the status text (reviewer_error, 21/12).
