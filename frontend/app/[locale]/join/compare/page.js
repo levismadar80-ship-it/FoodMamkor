@@ -231,14 +231,14 @@ export default async function JoinComparePage({ params }) {
               </PageTitle>
               <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>
               <div className="mt-5 sm:mt-7">
-                <OpenShop placement="join-compare-page-hero" label={tPricing("page.cta")} hint={t("compare_page.hero.hint")} />
+                <OpenShop placement="join-compare-page-hero" label={t("cta")} hint={t("compare_page.hero.hint")} />
               </div>
             </header>
             <SearchScene name={tAbout("showcase.example_name")} t={tPage} tag={t("features.sample_label")} />
           </div>
         </div>
         <Gains t={tPage} tag={t("features.sample_label")}>
-          <OpenShop placement="join-compare-page-gains" label={tPricing("page.cta")} hint={t("trust_hint")} />
+          <OpenShop placement="join-compare-page-gains" label={t("cta")} hint={t("trust_hint")} />
         </Gains>
         <section className="pt-12 sm:pt-20">
           <SectionHeading className="mb-3 text-balance">{t("compare_page.keep_title")}</SectionHeading>
@@ -262,7 +262,7 @@ export default async function JoinComparePage({ params }) {
       </div>
 
       <Cost title={t("faq.q_cost")} now={t("compare_page.cost.now")} later={later} linkLabel={t("compare_page.cost.link")}>
-        <OpenShop placement="join-compare-page" label={tPricing("page.cta")} hint={t("trust_hint")} />
+        <OpenShop placement="join-compare-page" label={t("cta")} hint={t("trust_hint")} />
       </Cost>
     </div>
   );
