@@ -1,3 +1,5 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { test, expect } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { settledField } from "./_settled-field";
@@ -59,6 +61,55 @@ async function recordCityButton(page: import("@playwright/test").Page, ids: stri
 }
 
 /**
+ * Home's own HTML and stylesheets, from a local server that stops inside the
+ * city button until `next()` sends the piece up to the following tag. The site
+ * sends its HTML in pieces too, but where they end is chance: this is the race
+ * made certain (MEH-4467). Its script files come back empty, so what shows
+ * is what the browser draws before React.
+ */
+async function homeInPieces(request: import("@playwright/test").APIRequestContext, testId: string) {
+  const view = await (await request.get("/")).text();
+  expect(view, "home's server HTML holds the city button").toContain(`data-testid="${testId}"`);
+  const button = view.indexOf(">", view.indexOf(`data-testid="${testId}"`)) + 1;
+  const end = view.indexOf("</button>", button) + "</button>".length;
+  const cuts = [button];
+  while (cuts.at(-1)! < end) cuts.push(view.indexOf(">", cuts.at(-1)) + 1);
+  let sent = 0;
+  let out: http.ServerResponse;
+  const server = http.createServer(async (req, res) => {
+    if (req.url === "/") {
+      out = res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      out.write(`${view.slice(0, cuts[0])}<!--piece 0-->`);
+      return;
+    }
+    if (!/^\/_next\/static\/.+\.css(\?|$)/.test(req.url!)) {
+      // Answered empty, not held: six open requests would keep the stylesheet waiting.
+      res.writeHead(204).end();
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/css" }).end(await (await request.get(req.url!)).body());
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    pieces: cuts.length,
+    next: () => { sent += 1; out.write(`${view.slice(cuts[sent - 1], cuts[sent])}<!--piece ${sent}-->`); },
+    close: () => { server.closeAllConnections(); server.close(); },
+  };
+}
+
+/** The words an element shows, text drawn by CSS included, however it is built. */
+const wordsShown = (el: Element): string => {
+  const walk = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+    if (!(node instanceof Element) || getComputedStyle(node).display === "none") return "";
+    const drawn = (part: string) => getComputedStyle(node, part).content.match(/^"(.*)"$/)?.[1] ?? "";
+    return drawn("::before") + [...node.childNodes].map(walk).join("") + drawn("::after");
+  };
+  return walk(el).trim();
+};
+
+/**
  * GET /producers is 120/minute per IP, and the PR burn-in repeats this spec ×10
  * from one IP: 2 of 310 runs got 429 on /map (23/12). So the two pages that read
  * it run in the first repeats only. REUSES: 57-order-journey.spec.ts CODE_REPEATS.
@@ -115,6 +166,31 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     // With a city chosen the same button opens the dialog, to change it.
     await bar.click();
     await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
+  });
+
+  // The city with no «?» reads as a chosen place. It showed when a piece of the
+  // HTML ended between the two (staging, 25/12).
+  test("/: wherever the HTML stops inside the button, the saved city is never shown without its «?»", async ({ page, request, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser name, which the product cannot move
+    test.skip(browserName !== "chromium", "small pieces are drawn as they come in Chromium");
+    const city = "מודיעין-מכבים-רעות";
+    await saveCity(page, city);
+    const testId = page.viewportSize()!.width < 768 ? "home-entry-location" : "home-bar-location";
+    const home = await homeInPieces(request, testId);
+    try {
+      await page.goto(home.url, { waitUntil: "commit" });
+      const shown: string[] = [];
+      for (let piece = 0; piece < home.pieces; piece += 1) {
+        if (piece > 0) home.next();
+        await page.waitForFunction((mark) => document.documentElement?.outerHTML.includes(mark), `<!--piece ${piece}-->`);
+        shown.push(await page.getByTestId(testId).evaluate(wordsShown));
+      }
+      await expect(page.getByTestId(testId)).toBeVisible();
+      expect(shown.at(-1), "the whole button offers the city").toBe(`${city}?`);
+      expect(shown.filter((text) => text !== "" && text !== `${city}?`), "words shown at a stop").toEqual([]);
+    } finally {
+      home.close();
+    }
   });
 
   // The offer never flashes over a place home already has: every text the
