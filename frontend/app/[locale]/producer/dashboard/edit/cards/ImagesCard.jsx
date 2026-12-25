@@ -11,6 +11,8 @@
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
  *           MEH-4818 — choose the main (first) photo; a suggestion under the grid.
+ *           MEH-4827 — reorder the gallery (GalleryOrder.jsx); the event
+ *           `main_photo_changed`.
  *           MEH-4826 — what to photograph, by business type (PhotoIdeas.jsx).
  */
 
@@ -24,16 +26,19 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
 import { checkPhotos } from "@/lib/photo-coach-browser";
 import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
+import GalleryOrder from "@/components/dashboard/GalleryOrder";
 import PhotoIdeas from "@/components/dashboard/PhotoIdeas";
 import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSuggestion";
 import { showToast, dismissToast } from "@/lib/toast";
 import { UNDO_MS } from "@/lib/use-undo-delete";
+import { trackEvent } from "@/lib/analytics";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -58,6 +63,87 @@ const LAST_PHOTO_GUARDED_STATUSES = new Set(["approved", "inactive"]);
 
 // MEH-4818: the «התמונה הראשית הוחלפה» toast, closed by any later change.
 const MOVED_TOAST = "cover-moved";
+
+// MEH-4827: with two photos «הפיכה לתמונה ראשית» is the whole job.
+const REORDER_FROM = 3;
+
+/**
+ * MEH-4827: how often the main photo changes, and by which way. No business id.
+ * @typedef {{ how: "suggestion" | "tap" | "reorder" | "undo", before: string[] }} PhotoMove
+ * @param {PhotoMove | null} move null when the save was not about the order
+ * @param {string[]} after
+ */
+function reportMainPhoto(move, after) {
+  if (!move || move.before[0] === after[0]) return;
+  const { how, before } = move;
+  trackEvent("main_photo_changed", { how, from_index: before.indexOf(after[0]), photo_count: after.length });
+}
+
+/** @param {string[]} one @param {string[]} two */
+const sameOrder = (one, two) => one.length === two.length && one.every((url, i) => url === two[i]);
+
+/** @param {string[]} one @param {string[]} two */
+const samePhotos = (one, two) => [...one].sort().join("\n") === [...two].sort().join("\n");
+
+/**
+ * MEH-4827: «סידור התמונות», open or closed. Every move already sits in
+ * `images`, so leaving the page warns like any unsaved change. «סיום» saves
+ * only a new order of the photos that are stored; with an unsaved removal in
+ * the list it just closes, and «שמירת תמונות» stays the one place that
+ * deletes a photo.
+ *
+ * @param {{ stored: string[], images: string[], dirty: boolean, saveImages: (list: string[], move: PhotoMove) => Promise<boolean> }} card
+ */
+function useGalleryOrder({ stored, images, dirty, saveImages }) {
+  const [open, setOpen] = useState(false);
+  const entryRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const finish = async () => {
+    if (dirty && samePhotos(stored, images)) {
+      if (!(await saveImages(images, { how: "reorder", before: stored }))) return;
+    }
+    setOpen(false);
+    requestAnimationFrame(() => entryRef.current?.focus());
+  };
+  return { open, start: () => setOpen(true), finish, entryRef };
+}
+
+/** @param {{ count: number, buttonRef: import("react").Ref<HTMLButtonElement>, disabled: boolean, onOpen: () => void }} props */
+function OrderEntry({ count, buttonRef, disabled, onOpen }) {
+  const t = useTranslations("dashboard.producer.images.reorder");
+  if (count < REORDER_FROM) return null;
+  return (
+    <Pressable
+      ref={buttonRef}
+      tapArea
+      disabled={disabled}
+      onClick={onOpen}
+      className="mt-4 block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+    >
+      {t("open_cta")}
+    </Pressable>
+  );
+}
+
+/** @param {{ saved?: boolean, error: string | null }} props */
+function SaveStatus({ saved = false, error }) {
+  const t = useTranslations("dashboard.producer.images");
+  // MEH-1099: text-error (ADR-026) — the drag-drop path made this error
+  // display newly reachable; sibling text-red-600 sites in the other
+  // cards stay for the MEH-1086 follow-up sweep.
+  if (error) {
+    return (
+      <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
+        <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+        {error}
+      </InlineMessage>
+    );
+  }
+  return saved ? (
+    <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
+      {t("saved")}
+    </InlineMessage>
+  ) : null;
+}
 
 // Exported for isolation tests (EditTabImagesCard.test.jsx) — see CategoriesCard.
 export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
@@ -106,8 +192,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // Dirty when the list differs from the seeded set (order-sensitive). A new
   // main photo (MEH-4818) on a clean card saves at once; on a dirty card it
   // waits for «שמירה» with the rest.
-  const dirty =
-    seed.length !== images.length || seed.some((url, i) => url !== images[i]);
+  const dirty = !sameOrder(seed, images);
   // MEH-1100: lift to the page-level unsaved-changes aggregate.
   useEffect(() => {
     reportDirty("images", dirty);
@@ -224,7 +309,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // MEH-4818: `list` is what to store. handleSave passes the card's state;
   // makeMain passes the new order at once, as setImages has not landed yet.
   // Resolves true when the server took it.
-  const saveImages = async (list) => {
+  const saveImages = async (list, /** @type {PhotoMove | null} */ move = null) => {
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
@@ -232,6 +317,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       const payload = { images: list };
       seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ images: list });
+      reportMainPhoto(move, list);
       setSaved(true); // MEH-2926: shown under the grid until the next change
       return true;
     } catch (err) {
@@ -272,14 +358,14 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // its «ביטול» never writes back a list that is no longer the one on screen.
   const busy = saving || uploading;
   const gridRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const makeMain = async (index) => {
+  const makeMain = async (index, /** @type {"tap" | "suggestion"} */ how = "tap") => {
     if (index <= 0 || index >= images.length || busy) return;
     const before = images;
     const next = [images[index], ...images.filter((_, i) => i !== index)];
     setImages(next);
     gridRef.current?.focus();
     if (dirty) return;
-    if (!(await saveImages(next))) {
+    if (!(await saveImages(next, { how, before }))) {
       setImages(before);
       return;
     }
@@ -290,11 +376,27 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         label: t("cover.undo"),
         onClick: () => {
           setImages(before);
-          saveImages(before);
+          saveImages(before, { how: "undo", before: next });
         },
       },
     });
   };
+
+  const { open: ordering, start, finish, entryRef } = useGalleryOrder({ stored: seed, images, dirty, saveImages });
+  const openOrder = () => {
+    dismissToast(MOVED_TOAST);
+    setSaved(false);
+    start();
+  };
+
+  if (ordering) {
+    return (
+      <div>
+        <GalleryOrder images={images} onChange={setImages} onDone={finish} busy={busy} />
+        <SaveStatus error={errorMsg} />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -367,6 +469,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         {t("guide_link")}
       </Link>
 
+      <OrderEntry count={images.length} buttonRef={entryRef} disabled={busy} onOpen={openOrder} />
+
       {images.length > 0 && (
         <div
           ref={gridRef}
@@ -433,23 +537,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       {/* MEH-4818: under the grid, so its late arrival never moves a thumbnail
           under a finger. Quiet while a save or an upload runs, and on a card
           with unsaved changes. */}
-      <CoverSuggestion images={images} onMove={makeMain} paused={busy || dirty} />
+      <CoverSuggestion images={images} onMove={(index) => makeMain(index, "suggestion")} paused={busy || dirty} />
 
-      {saved && !errorMsg && (
-        <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
-          {t("saved")}
-        </InlineMessage>
-      )}
-
-      {errorMsg && (
-        // MEH-1099: text-error (ADR-026) — the drag-drop path made this error
-        // display newly reachable; sibling text-red-600 sites in the other
-        // cards stay for the MEH-1086 follow-up sweep.
-        <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
-          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
-        </InlineMessage>
-      )}
+      <SaveStatus saved={saved} error={errorMsg} />
 
       <Button
         onClick={handleSave}
