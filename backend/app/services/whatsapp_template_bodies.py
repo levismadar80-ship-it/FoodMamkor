@@ -153,14 +153,44 @@ _HE: dict[str, str] = {
     # MEH-4443 (9/12/2026): copied from WhatsApp Manager, where these were
     # approved before this file existed (their text was never in the repo).
     "producer_welcome_v1": "שלום {{1}}\n\nברוכה הבאה למהמקור 💚\nהפרופיל שלך נוצר בהצלחה ונמצא כרגע בבדיקה.\nנעדכן אותך ברגע שיאושר.\n\nmehamakor.co.il",  # guard-ok: Meta-approved copy
-    "producer_approved_v1": "שלום {{1}},\n\nהליך האימות של החשבון שלך במהמקור הושלם. \nהחשבון מאומת ופעיל.",
-    "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy · retired-ok: Meta holds this text until a new template is approved
-    "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.co.il/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',  # guard-ok: Meta-approved copy
+    # MEH-4407, 24/12/2026 (Sapir «מאשרת מה שתחליט אם צריך תשנה»): new versions of
+    # six texts that spoke to a woman only. approved_v1 also said «מאומת», the
+    # licence badge, which approval does not give (ADR-022).
+    "producer_approved_v2": (
+        "שלום {{1}},\n"
+        "בית העסק שלכם אושר ומופיע עכשיו באתר מהמקור.\n"
+        "לעדכון הפרטים: mehamakor.co.il/producer/dashboard\n"  # guard-ok: the body as submitted to Meta
+        + SIGNATURE
+    ),
+    "producer_welcome_v3": (
+        "שלום {{1}},\n"
+        "ברוכים הבאים למהמקור. החשבון נפתח.\n"
+        "כדי לעלות לאוויר, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». "
+        "אחרי השליחה נחזור אליכם, בדרך כלל תוך 3 ימי עסקים.\n"
+        "ללוח הבקרה: mehamakor.co.il/producer/dashboard\n"  # guard-ok: the body as submitted to Meta
+        + SIGNATURE
+    ),
+    "producer_changes_requested_v2": (
+        "שלום, בדקנו את הבקשה של {{1}} להצטרף למהמקור. כדי שנוכל לאשר ולפרסם, "
+        "נשאר להשלים:\n\n{{2}}\n\n"
+        "משלימים בלוח הבקרה: mehamakor.co.il/producer/dashboard\n"  # guard-ok: the body as submitted to Meta
+        "בסיום לוחצים שם על «השלמנו, שלחו לבדיקה», ואנחנו בודקים שוב ומעדכנים אתכם.\n"
+        + SIGNATURE
+    ),
     "producer_otp_v1": "\u200f*{{1}}*\u200f הוא קוד האימות שלך. מטעמי אבטחה, אין לשתף את הקוד הזה.",
-    "kashrut_expiry_reminder": "שלום {{1}}, תעודת הכשרות של {{2}} במהמקור בתוקף עד {{3}}. אחרי חידוש אצל הגוף המנפיק אפשר להעלות תעודה מעודכנת מהדשבורד, וה-badge יישאר רציף.",
+    "kashrut_expiry_reminder_v2": (
+        "שלום {{1}}, תעודת הכשרות שלכם שמופיעה במהמקור בתוקף עד {{2}}. "
+        "אחרי החידוש, כדאי להעלות את התעודה החדשה בלוח הבקרה עוד לפני התאריך הזה. "
+        "אחרי שנאשר אותה, תג הכשרות ימשיך להופיע.\n" + SIGNATURE
+    ),
     "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
-    "vacation_response_he_v2": "שלום,\n\nהודעתך ל{{1}} התקבלה. בית העסק כעת בהפסקה ולא זמין למענה. נחזור אלייך בהקדם.",
-    "after_hours_response_he": "שלום,\n\nהודעתך התקבלה במהמקור. אנחנו מחוץ לשעות הפעילות כרגע ונחזור אלייך בהקדם בשעות הפעילות.",
+    "vacation_response_he_v3": (
+        "שלום,\n\nההודעה שלכם ל{{1}} התקבלה. אנחנו בהפסקה כרגע, ונענה לכם כשנחזור."
+    ),
+    "after_hours_response_he_v2": (
+        "שלום,\n\nההודעה שלכם התקבלה במהמקור. אנחנו מחוץ לשעות הפעילות כרגע, "
+        "ונחזור אליכם בהקדם."
+    ),
 }
 
 # MEH-4443: Meta's model is one template name with one approved translation
