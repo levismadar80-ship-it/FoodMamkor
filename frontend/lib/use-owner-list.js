@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { deleteOnItsWay } from "@/lib/use-undo-delete";
 
 /** @param {string} path e.g. "/events/mine" */
 export function useOwnerList(path) {
@@ -36,8 +37,9 @@ export function useOwnerList(path) {
       return;
     }
     let cancelled = false; // an older answer never overrides a newer one
-    api
-      .get(path)
+    // A row she deleted a moment ago, on the page she just left, goes first.
+    const read = () => api.get(path);
+    (deleteOnItsWay()?.then(read) ?? read())
       .then((r) => {
         if (cancelled) return;
         setItems(r.data);

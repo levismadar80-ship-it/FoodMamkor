@@ -13899,6 +13899,18 @@
             "maxItems": 500,
             "title": "Product Ids",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OptionGroupProductsIn",
@@ -15734,6 +15746,18 @@
         "additionalProperties": false,
         "description": "The whole week. PUT replaces every window of the business.",
         "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "windows": {
             "items": {
               "$ref": "#/components/schemas/OrderWindowIn"
@@ -23632,7 +23656,8 @@
         "title": "ProducerDetailOut",
         "type": "object"
       },
-      "ProducerFaqIn": {
+      "ProducerFaqEditIn": {
+        "description": "An edit also says what the form was opened with (MEH-3625).",
         "properties": {
           "answer": {
             "maxLength": 2000,
@@ -23645,13 +23670,25 @@
             "minLength": 1,
             "title": "Question",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
           "question",
           "answer"
         ],
-        "title": "ProducerFaqIn",
+        "title": "ProducerFaqEditIn",
         "type": "object"
       },
       "ProducerFaqNewIn": {
@@ -25883,6 +25920,18 @@
               }
             ],
             "title": "Min Order Agorot"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "shabbat_observant": {
             "title": "Shabbat Observant",
@@ -30259,6 +30308,18 @@
             "minItems": 1,
             "title": "Options",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -30374,6 +30435,18 @@
             "maxItems": 8,
             "title": "Group Ids",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "ProductOptionLinksIn",
@@ -34375,8 +34448,8 @@
         "title": "RescueReviewOut",
         "type": "object"
       },
-      "RescueScheduleIn": {
-        "description": "What the business sets once. Hours are the Israel wall clock.",
+      "RescueScheduleEditIn": {
+        "description": "A save also says what the form was opened with (MEH-3625).",
         "properties": {
           "cancel_minutes": {
             "default": 60,
@@ -34420,6 +34493,18 @@
             "title": "Qty",
             "type": "integer"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "value_max_agorot": {
             "anyOf": [
               {
@@ -34460,7 +34545,7 @@
           "qty",
           "price_agorot"
         ],
-        "title": "RescueScheduleIn",
+        "title": "RescueScheduleEditIn",
         "type": "object"
       },
       "RescueScheduleRow": {
@@ -54163,7 +54248,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProducerFaqIn"
+                "$ref": "#/components/schemas/ProducerFaqEditIn"
               }
             }
           },
@@ -58555,7 +58640,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RescueScheduleIn"
+                "$ref": "#/components/schemas/RescueScheduleEditIn"
               }
             }
           },
@@ -60076,7 +60161,7 @@
     },
     "/producers/{producer_id}/restock-requests/mine": {
       "get": {
-        "description": "The products of this business the caller waits for (for the button's\n«נשלח מייל כשיחזור» state). Only the caller's own rows.",
+        "description": "The products of this business the caller waits for (for the button's\n«נשלח לכם מייל כשיחזור» state). Only the caller's own rows.",
         "operationId": "get_my_restock_requests_producers__producer_id__restock_requests_mine_get",
         "parameters": [
           {

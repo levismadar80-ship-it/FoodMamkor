@@ -36,9 +36,10 @@ import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
-import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
+import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
+import { useUndoRows } from "@/lib/use-undo-rows";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -136,13 +137,16 @@ function SignupCountField({ ex, t, onSaved, label, max }) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tAsk = useTranslations("ask_first");
+  const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const reveal = useRevealRow();
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const { allowed, items, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
+  const { allowed, items: all, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
+  const undoable = useUndoRows(all);
+  const items = undoable.shown;
   const [busyId, setBusyId] = useState(null);
 
   if (!allowed) return null;
@@ -185,6 +189,22 @@ export default function ManageExperiencesPage() {
   };
 
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);
+
+  // People may have signed up: deleting mails them, so it asks. Otherwise
+  // «ביטול המחיקה» in the toast is enough.
+  const askOrRemove = (ex) => {
+    if (deleteMayMail(ex, experiencePast(ex, today))) {
+      ask({ title: tAsk("experience.title", { title: ex.title }), body: tAsk("experience.body"), confirm: tAsk("experience.confirm"), run: () => remove(ex) });
+      return;
+    }
+    undoable.remove({
+      id: ex.id,
+      url: `/experiences/${ex.id}`,
+      message: t("toast_deleted"),
+      failed: tPosts("delete_error"),
+      after: () => setItems((list) => list.filter((other) => other.id !== ex.id)),
+    });
+  };
 
   const split = splitOwnerExperiences(items ?? [], today);
 
@@ -246,7 +266,7 @@ export default function ManageExperiencesPage() {
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
           toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => askToToggle(ex) } : null}
-          onDelete={() => ask({ title: tAsk("experience.title", { title: ex.title }), body: tAsk("experience.body"), confirm: tAsk("experience.confirm"), run: () => remove(ex) })}
+          onDelete={() => askOrRemove(ex)}
           busy={busyId === ex.id}
         />
       </div>
