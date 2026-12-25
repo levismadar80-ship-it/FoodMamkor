@@ -160,6 +160,7 @@ function Consent({ check, params }) {
       icon={PlugsConnected}
       title={t(audienceKeys(check).title, { app: check.client_name })}
       testid="oauth-consent"
+      stickyActions
       primary={{
         label: t("approve"),
         onClick: () => !busy && decide("/oauth/authorize/approve"),
@@ -173,7 +174,16 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{t(scopeKey(scope, check))}</span>
+              {/* Same words, one sentence to a line: as one block it was not read. */}
+              <span>
+                {t(scopeKey(scope, check))
+                  .split(/(?<=\.)\s+/)
+                  .map((sentence, i) => (
+                    <span key={sentence} className={i ? "mt-1.5 block" : "block"}>
+                      {sentence}
+                    </span>
+                  ))}
+              </span>
             </li>
           ))}
         </ul>

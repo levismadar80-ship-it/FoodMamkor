@@ -30,7 +30,7 @@ describe("terms page — §12–14", () => {
     render(await TermsPage({ params: Promise.resolve({ locale }) }));
     const s = MESSAGES[locale].terms.sections;
     for (const [id, n] of Object.entries(SECTIONS)) {
-      expect(screen.getByText(s[id].title)).toBeTruthy();
+      expect(screen.getByRole("heading", { name: s[id].title })).toBeTruthy();
       for (let i = 1; i <= n; i += 1) expect(screen.getByText(s[id][`p${i}`])).toBeTruthy();
       expect(s[id][`p${n + 1}`]).toBeUndefined();
     }
