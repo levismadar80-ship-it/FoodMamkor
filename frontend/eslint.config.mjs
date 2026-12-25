@@ -331,6 +331,7 @@ export default [
     files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
     plugins: { structural },
     rules: {
+      "structural/locale-router": "warn",
       "structural/producer-path-owner": "warn",
       "structural/kept-page-motion": "warn",
       "structural/no-route-push-state": "warn",

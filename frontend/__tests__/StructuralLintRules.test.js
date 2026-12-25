@@ -88,6 +88,29 @@ describe("structural/producer-path-owner", () => {
   });
 });
 
+describe("structural/locale-router (MEH-4467)", () => {
+  const plain = 'import { useRouter } from "next/navigation"; const router = useRouter(); ';
+  const locale = plain.replace("next/navigation", "@/i18n/navigation");
+  const found = (code) => ids("locale-router", code);
+
+  it("blocks a page path pushed through the router that drops /en", () => {
+    expect(found(`${plain}router.push("/login?reset=1");`)).toEqual(["push"]);
+    expect(found(`${plain}router.replace(\`/events/\${id}\`);`)).toEqual(["push"]);
+    expect(found(`${plain}router.push(ok ? \`/admin/\${id}\` : "/admin");`)).toEqual(["push"]);
+    expect(found(`${plain}router.push(producerPath({ slug, id }));`)).toEqual(["push"]);
+    expect(found('import Link from "next/link";')).toEqual(["link"]);
+    expect(found('window.location.assign("/login");')).toEqual(["assign"]);
+    expect(found("window.location.assign(loginLinkBackHere());")).toEqual(["assign"]);
+  });
+
+  it("allows the locale-aware router, and a path that already settled its language", () => {
+    expect(found(`${locale}router.push("/login");`)).toEqual([]);
+    expect(found(`${plain}router.push(loginHrefBackHere());`)).toEqual([]);
+    expect(found("window.location.assign(loginHrefBackHere()); location.replace(url);")).toEqual([]);
+    expect(found(`${plain}router.push(localizedHref); rows.push("/x");`)).toEqual([]);
+  });
+});
+
 describe("structural/saved-city-render", () => {
   const R = "saved-city-render";
   const I = 'import { readUserCity } from "@/lib/use-user-city";\n';

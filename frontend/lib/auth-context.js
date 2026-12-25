@@ -18,6 +18,7 @@ import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
+import { loginLinkBackHere } from "./safe-redirect"; // MEH-4467
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
 
 /** MEH-3305: the passkey step was not finished on this device; the login page
@@ -147,12 +148,11 @@ export function AuthProvider({ children }) {
       resetRestockRequests();
       setUser(null);
       setAuthUnreachable(false);
-      const redirect = encodeURIComponent(window.location.pathname);
       showToast.info(t("sessionExpired"), {
         // MEH-3173: fixed id — however many times expiry is announced, one toast.
         id: "session-expired",
         duration: 5000,
-        action: { label: t("loginAgainCta"), href: `/login?redirect=${redirect}` },
+        action: { label: t("loginAgainCta"), href: loginLinkBackHere() },
       });
     };
     window.addEventListener("auth:expired", handle);

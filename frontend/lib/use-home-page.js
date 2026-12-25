@@ -3,7 +3,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
@@ -35,11 +34,10 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 // omission MEH-1083 fixed once for the diet keys. Deriving removes the class.
 const HOME_CHIP_KEYS = CHIPS_CONFIG.map((c) => c.key);
 // MEH-1774: attribute chips deep-link to /producers instead of filtering here.
-// The LOCALE-AWARE router is required, not the next/navigation one imported
-// above: under localePrefix "as-needed" a bare push("/producers?…") drops an
+// The LOCALE-AWARE router is required, not next/navigation's: under localePrefix "as-needed" a bare push("/producers?…") drops an
 // /en session onto the default locale — the class MEH-1157 closed on the
 // dashboard login redirect.
-import { useRouter as useLocaleRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
@@ -223,9 +221,8 @@ export function useHomePage({
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
+  // MEH-1774: locale-preserving (see import note), for the chip deep-link too.
   const router = useRouter();
-  // MEH-1774: locale-preserving push for the chip deep-link (see import note).
-  const localeRouter = useLocaleRouter();
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
@@ -713,7 +710,7 @@ export function useHomePage({
       (filters.delivery_days || []).forEach((d) => params.append("delivery_days", d));
     }
     if (filters.available_on) params.set("available_on", filters.available_on);
-    localeRouter.push(`/producers?${params.toString()}`);
+    router.push(`/producers?${params.toString()}`);
   };
 
   // MEH-1269: geographic listing fetch with a one-shot empty-guard. Runs the

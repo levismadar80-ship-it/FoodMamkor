@@ -15,7 +15,8 @@ import he from "../messages/he.json";
 
 const post = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { post: (...a) => post(...a) } }));
-const loginWithGoogle = vi.fn(async () => {});
+const ME = { id: "u1", role: "consumer", producer_id: null };
+const loginWithGoogle = vi.fn(async () => ME);
 vi.mock("@/lib/auth-context", () => ({
   PasskeyStepRequired: class extends Error {},
   useAuth: () => ({ loginWithGoogle }),
@@ -59,7 +60,7 @@ async function mount(props = {}) {
 beforeEach(() => {
   post.mockReset();
   loginWithGoogle.mockReset();
-  loginWithGoogle.mockResolvedValue(undefined);
+  loginWithGoogle.mockResolvedValue(ME);
 });
 afterEach(() => {
   cleanup();
@@ -108,7 +109,7 @@ describe("our own Google button (MEH-3690)", () => {
     await act(async () => { await codeClient.config.callback({ code: "4/0Abc" }); });
     expect(post).toHaveBeenCalledWith("/auth/google/code", { code: "4/0Abc" });
     expect(loginWithGoogle).toHaveBeenCalledWith("google-id-token", { termsAccepted: true });
-    expect(onSuccess).toHaveBeenCalledWith("google-id-token");
+    expect(onSuccess).toHaveBeenCalledWith("google-id-token", ME);
     expect(onError).not.toHaveBeenCalled();
   });
 
