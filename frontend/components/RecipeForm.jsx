@@ -75,8 +75,8 @@ function toInt(v) {
 
 // MEH-3138: emailUnverified (from the page's useAuth) shows the verify notice
 // up front, before the form is filled — same pattern as EventForm (MEH-2918).
-/** @param {{ mode?: "create"|"edit", initial?: Record<string, unknown>, onSaved?: (recipe: object) => void, onCancel?: () => void, emailUnverified?: boolean }} props */
-export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, emailUnverified = false }) {
+/** @param {{ mode?: "create"|"edit", initial?: Record<string, unknown>, onSaved?: (recipe: object) => void, onCancel?: () => void, beforeCreate?: () => Promise<void>, emailUnverified?: boolean }} props */
+export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, beforeCreate, emailUnverified = false }) {
   const t = useTranslations("recipes.form");
   // MEH-848: shared generic error copy (collapsed from recipes.form.errors.generic).
   const tError = useTranslations("error");
@@ -169,7 +169,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       const res =
         mode === "edit" && initial?.id
           ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
-          : await api.post("/producers/me/recipes", payload);
+          : await Promise.resolve(beforeCreate?.()).then(() => api.post("/producers/me/recipes", payload));
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =
         res.data?.moderation_status === "approved" ? t("toast_published") : t("toast_created");

@@ -1042,10 +1042,6 @@
       "body": "אי אפשר לשחזר את הטיוטה אחרי המחיקה.",
       "confirm": "מחיקת הטיוטה"
     },
-    "recipe": {
-      "title": "למחוק את המתכון «{title}»?",
-      "confirm": "מחיקת המתכון"
-    },
     "event": {
       "title": "למחוק את האירוע «{title}»?",
       "body": "אי אפשר לשחזר. אם האירוע עוד לא התקיים, הנרשמים יקבלו מייל על הביטול.",
@@ -8782,6 +8778,7 @@
         "action_cancel": "ביטול",
         "action_activate": "הפעלה",
         "action_delete": "מחיקה",
+        "toast_deleted": "האירוע נמחק",
         "action_error": "הפעולה נכשלה. נסו שוב.",
         "badge_past": "הסתיים",
         "action_duplicate": "שכפול",
@@ -8803,6 +8800,7 @@
         "action_cancel": "ביטול",
         "action_activate": "הפעלה",
         "action_delete": "מחיקה",
+        "toast_deleted": "החוויה נמחקה",
         "action_error": "הפעולה נכשלה. נסו שוב.",
         "badge_inactive": "מבוטלת",
         "status_pending": "בבדיקה",

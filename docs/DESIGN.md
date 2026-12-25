@@ -920,7 +920,12 @@ question, with the name of the thing; the body says what happens to whom; the
 button names the action («מחיקת המתכון»), never «כן» or «אישור». The action comes
 first and «ביטול» after it, both one width; red only when something is deleted,
 removed or stopped, and the focus starts on «ביטול». A delete that can be taken
-back uses `lib/use-undo-delete.js` instead. The browser's own grey box
+back does not ask (Apple HIG «Alerts»): the row goes at once, and «ביטול המחיקה»
+in the toast brings it back for 8 s. `lib/use-undo-rows.js` does it for a list of
+rows (recipes, events, workshops), `lib/use-undo-delete.js` for anything else
+(the products list, which also keeps its short question from before). An
+event or a workshop still ahead that takes sign-ups on the site asks first, because
+deleting it mails whoever signed up (`deleteMayMail`, `lib/owner-lists.js`). The browser's own grey box
 (`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
 is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
 

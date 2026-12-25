@@ -17,10 +17,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
-import { showToast } from "@/lib/toast";
 import { Bread } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 import RecipeForm from "@/components/RecipeForm";
@@ -32,13 +29,11 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useUndoRows } from "@/lib/use-undo-rows";
 import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
-  const tAsk = useTranslations("ask_first");
-  const { ask, question } = useAskFirst();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [showForm, setShowForm] = useState(false);
@@ -53,19 +48,21 @@ export default function ProducerRecipesPage() {
   // effect calls; `reload` after a write. A failed read shows the empty
   // state, as before.
   const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
+  const { shown, remove, flush } = useUndoRows(list.rows);
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.loading ? null : list.rows;
+  const items = list.loading ? null : shown;
   const load = list.reload;
 
-  const handleDelete = async (recipeId) => {
-    try {
-      await api.delete(`/producers/me/recipes/${recipeId}`);
-      showToast.success(t("toast_deleted"));
-      load();
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("toast_delete_error"));
-    }
-  };
+  // No question: «ביטול המחיקה» in the toast brings it back. `update`, not a
+  // re-read: it also drops a read that left before the delete did.
+  const handleDelete = (recipeId) =>
+    remove({
+      id: recipeId,
+      url: `/producers/me/recipes/${recipeId}`,
+      message: t("toast_deleted"),
+      failed: t("toast_delete_error"),
+      after: () => list.update((rows) => rows.filter((recipe) => recipe.id !== recipeId)),
+    });
 
   if (authLoading || !user || user.role !== "producer") return null;
 
@@ -94,6 +91,7 @@ export default function ProducerRecipesPage() {
         <div className="mb-8">
           <RecipeForm
             mode="create"
+            beforeCreate={flush} // a recipe she just deleted still counts toward the 50 until it leaves
             emailUnverified={user?.email_verified === false}
             onSaved={() => {
               setShowForm(false);
@@ -137,7 +135,9 @@ export default function ProducerRecipesPage() {
           {items.map((r) => (
             <div
               key={r.id}
-              className="bg-surface rounded-lg border border-border p-5"
+              data-owner-row={r.id}
+              tabIndex={-1}
+              className="bg-surface rounded-lg border border-border p-5 focus-ring scroll-mt-40"
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
@@ -186,7 +186,7 @@ export default function ProducerRecipesPage() {
                 {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
                 <Pressable
-                  onClick={() => ask({ title: tAsk("recipe.title", { title: r.title }), body: tAsk("no_restore"), confirm: tAsk("recipe.confirm"), run: () => handleDelete(r.id) })}
+                  onClick={() => handleDelete(r.id)}
                   className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
@@ -196,7 +196,6 @@ export default function ProducerRecipesPage() {
           ))}
         </div>
       )}
-      {question}
     </DashboardPage>
   );
 }

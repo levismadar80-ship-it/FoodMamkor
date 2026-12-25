@@ -90,7 +90,8 @@ describe("MEH-1405 — ManageEventsPage", () => {
     );
   });
 
-  it("delete confirms then DELETEs and removes the row", async () => {
+  it("delete of an event with sign-ups asks, then DELETEs and removes the row", async () => {
+    api.get.mockResolvedValue({ data: EVENTS.map((event) => ({ ...event, registered_count: 3 })) });
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action_delete })).toBeNull();
@@ -103,6 +104,7 @@ describe("MEH-1405 — ManageEventsPage", () => {
   });
 
   it("delete does nothing when the question is cancelled", async () => {
+    api.get.mockResolvedValue({ data: EVENTS.map((event) => ({ ...event, registered_count: 3 })) });
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     openMenu("אירוע פעיל");
