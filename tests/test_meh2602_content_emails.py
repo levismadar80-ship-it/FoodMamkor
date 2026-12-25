@@ -150,7 +150,7 @@ def test_kashrut_approval_mails_the_owner_with_the_expiry(client, db, sent):
 
     assert r.status_code == 200, r.text
     assert [s[0] for s in sent] == [owner.email]
-    assert expires.strftime("%d/%m/%Y") in sent[0][2]
+    assert expires.strftime("%d.%m.%Y") in sent[0][2]
 
 
 def test_kashrut_rejection_mails_the_notes(client, db, sent):

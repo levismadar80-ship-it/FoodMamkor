@@ -388,7 +388,7 @@ UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
 ONE_CLICK_PATH = "/order-destinations/unsubscribe/one-click"
 # Copy: approved by Sapir 08/12 (rule 22), listed in the PR body.
 UNSUBSCRIBE_LINE = (
-    "\n\nקיבלתם את ההזמנה הזאת כי {business_name} ביקשו לשלוח לכאן את ההזמנות שלהם."
+    "\n\nקיבלתם את ההזמנה הזאת כי בית העסק {business_name} ביקש לשלוח לכאן את ההזמנות שלו."
     "\nכדי להפסיק לקבל הזמנות בכתובת הזאת: {url}"
 )
 
@@ -455,8 +455,8 @@ def opt_out_by_token(db: Session, token: str) -> bool:
 SAMPLE_CUSTOMER = "הזמנה לדוגמה, לא אמיתית"
 SAMPLE_SUBJECT = "הזמנה לדוגמה"
 SAMPLE_EMAIL_BODY = (
-    "זו הזמנה לדוגמה, לא הזמנה אמיתית. {business_name} שלחו אותה כדי לבדוק "
-    "שההזמנות שלהם מגיעות לכאן.\n\n"
+    "זו הזמנה לדוגמה, לא הזמנה אמיתית. בית העסק {business_name} שלח אותה כדי לבדוק "
+    "שההזמנות שלו מגיעות לכאן.\n\n"
     "כך תיראה הזמנה חדשה: שם הלקוח, מספר הפריטים, הסכום, איסוף או משלוח, "
     "והיום והשעות. לדוגמה: 2 פריטים, 120 ₪, איסוף עצמי מחר בין 10:00 ל-12:00."  # guard-ok: a Hebrew sample order in shekels
 )

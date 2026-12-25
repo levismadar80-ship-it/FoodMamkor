@@ -236,7 +236,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
             # read back as the Israeli calendar day the public page shows.
             as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
             .astimezone(ISRAEL_TZ)
-            .strftime("%d/%m/%Y"),
+            .strftime("%d.%m.%Y"),
             path,
             test_cause=bool(producer.is_test),  # MEH-2952
         )

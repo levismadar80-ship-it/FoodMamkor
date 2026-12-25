@@ -135,19 +135,14 @@ _SUBJECT_DAY_3 = "עוד [מספר] צעדים והעסק שלכם עולה לא
 _SUBJECT_DAY_7 = "המקום שלכם שמור. נשארו [מספר] צעדים"
 
 _COUNT_TOKEN = "[מספר]"
-# MEH-4467: one missing step went out as «עוד 1 צעדים» / «נשארו 1 צעדים». The
-# approved sentences stay as they are; only the words around a 1 change.
-_ONE_STEP = (
-    (f"עוד {_COUNT_TOKEN} צעדים", "עוד צעד אחד"),
-    (f"נשארו {_COUNT_TOKEN} צעדים", "נשאר צעד אחד"),
-)
 
 
-def _subject_with_count(template: str, count: int) -> str:
+def _with_count(subject: str, count: int) -> str:
+    """The count in words where Hebrew wants them: «צעד אחד», «שני צעדים»."""
     if count == 1:
-        for many, one in _ONE_STEP:
-            template = template.replace(many, one)
-    return template.replace(_COUNT_TOKEN, str(count))
+        subject = subject.replace(f"נשארו {_COUNT_TOKEN} צעדים", "נשאר צעד אחד")
+        return subject.replace(f"{_COUNT_TOKEN} צעדים", "צעד אחד")
+    return subject.replace(_COUNT_TOKEN, "שני" if count == 2 else str(count))
 
 
 _SUBJECT_BY_MARK: dict[int, str] = {
@@ -163,7 +158,9 @@ _BODY = """\
 
 {missing_items}
 
-הכל בלוח הבקרה, לוקח פחות מ-5 דקות:
+הכל בלוח הבקרה, לוקח פחות מ-5 דקות.
+
+ללוח הבקרה:
 {frontend_url}/producer/dashboard
 
 צריך עזרה או משהו לא ברור? אפשר פשוט לענות למייל הזה, וכל מייל נקרא.
@@ -422,7 +419,7 @@ def _build_email(
     """
     subjects = _SUBJECT_BY_MARK_ORGANIZER if organizer else _SUBJECT_BY_MARK
     body = _BODY_ORGANIZER if organizer else _BODY
-    return _subject_with_count(subjects[mark], len(items)), body.format(
+    return _with_count(subjects[mark], len(items)), body.format(
         greeting=_greeting(first_name),
         missing_items="\n".join(items),
         frontend_url=settings.frontend_url,

@@ -59,7 +59,11 @@ _SENTENCE_BREAK = re.compile(r"[.!?]\s")
 _TRAILING_PUNCT = ".,;:!?…)]»\"'׳״"
 # An opt-out is never the main action of an email, so it is never the filled
 # button (the weekly summary's «להפסקת הסיכום השבועי»).
-_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה)")
+_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח)")
+
+_STOP_LINE = re.compile(
+    rf"(?P<label>(?:{_OPT_OUT.pattern})[^:\n]*):\s*(?P<url>https?://\S+)$"
+)
 
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
@@ -440,6 +444,34 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
+def _split_stop_links(
+    paras: list[list[str]],
+) -> tuple[list[list[str]], list[tuple[str, str]]]:
+    """The «stop these emails» lines that close a reminder, after its sign-off:
+    (the paragraphs before them, [(label, url)]). They go to the small print
+    under the card, as in the weekly summary, never a button in the letter."""
+    stops: list[tuple[str, str]] = []
+    end = len(paras)
+    while end:
+        # Read the line itself: a label too long for a button is still a link.
+        links = [_STOP_LINE.match(line) for line in paras[end - 1]]
+        if not all(links):
+            break
+        stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
+        end -= 1
+    # Without a sign-off above them they belong to the letter itself.
+    if not stops or not end or paras[end - 1][-1] != _SIGNOFF:
+        return paras, []
+    return paras[:end], stops
+
+
+def _stop_link_html(label: str, url: str) -> str:
+    return (
+        f'<a href="{html_escape(url)}" style="color:{MUTED};'
+        f'text-decoration:underline;">{html_escape(label)}</a>'
+    )
+
+
 class _BodyRows:
     """Collects the HTML rows of a plain-text body, one action at a time."""
 
@@ -501,12 +533,16 @@ def text_to_html(
     follow the order of item rows, with None for each item without a photo.
     """
     out = _BodyRows(item_images)
-    for para in _drop_signoff(_paragraphs(body)):
+    letter, stops = _split_stop_links(_paragraphs(body))
+    for para in _drop_signoff(letter):
+        if para == ["---"]:
+            continue  # a divider of the plain text; the spacing divides here
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()
     return frame(
         html_escape(heading_from_subject(subject)),
         "".join(out.rows),
+        footer_html="<br>\n".join(_stop_link_html(*stop) for stop in stops),
         preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
     )

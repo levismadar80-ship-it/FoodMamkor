@@ -100,7 +100,7 @@ class NotDelivered(Exception):
 
 
 def _notice_day(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+    return f"{day:%d.%m.%Y}"
 
 
 def _price_text(agorot: int) -> str:
