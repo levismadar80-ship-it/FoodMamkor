@@ -62,10 +62,10 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 
 | Secret | Used for | Rotated |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`, off until MEH-569), and `Visual review` only while `ANTHROPIC_API_KEY_CI` is not set. Runs on Smadar's Claude account (Sapir, 2026-12-22) and uses that account's quota | 2026-12-22 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`, off until MEH-569), and `Visual review` when `ANTHROPIC_API_KEY_CI` gave no answer (its cap is used up) or is not set. Runs on Smadar's Claude account (Sapir, 2026-12-22) and uses that account's quota | 2026-12-22 |
 | `ANTHROPIC_API_KEY_CI` | The visual reviewer in `pr-screenshots.yml` (`scripts/ci/visual_review_api.py`), one Claude API request per run. A key of the Console workspace `ci-visual-review` in the levismadar80 org (§5c), with its own monthly cap so it cannot use up the site's credit. Created by Sapir | 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404). Also the staging API on Railway, for the page refresh (approved 2026-12-24, not set yet, MEH-4758): rotate both together | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
 | `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` | — |
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
@@ -227,7 +227,7 @@ is a secret; these are names and where they are read.
 | OpenStreetMap tiles | `frontend/lib/basemap.js`, only when our own tiles do not load | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
 | Cloudflare Turnstile | `backend/app/services/human_check.py`, `frontend/lib/human-check.js` | `TURNSTILE_SECRET_KEY` · `NEXT_PUBLIC_TURNSTILE_SITE_KEY` |
-| Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
+| Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). On staging the call also needs `VERCEL_AUTOMATION_BYPASS_SECRET`, or Vercel's login wall answers 401 first (MEH-4758). To rotate: a new value in both, then a deploy of both |
 
 **‏`R2_*` and the other script variables are in the env registry (MEH-4234).**
 `docs/env-registry.toml` lists every variable with its owner service, purpose,
@@ -309,6 +309,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | `CLAUDE_CODE_OAUTH_TOKEN` (§4, Smadar's Claude account, replaced 2026-12-22) | 2027-12-22 (a `setup-token` token lasts one year; the exact day was not read) | Sapir | `claude setup-token`, then replace the Actions secret |
 | `frontend/public/.well-known/security.txt` `Expires` (MEH-3303) | 2027-10-31 | Claude | Set a new `Expires` less than a year ahead (RFC 9116); the test in `SecurityTxt.test.js` fails once it lapses |
 | עוסק פטור yearly ceiling (admin billing screen, pricing calculator; MEH-3739) | 2027-01-01 | Claude | Each January, once the Tax Authority's VAT amounts table shows the new year, add the year's row in `backend/app/pricing.py` (`EXEMPT_DEALER_CEILINGS_AGOROT`) and update the amount and year in `frontend/lib/pricing-calculator.js` (`EXEMPT_DEALER_CEILING_*`) together (`PricingCeilingSync.test.js` fails when they differ), then move this date a year on. Until then the copy names the year it is for |
+| VAT rate 18% in the pricing calculator (`frontend/lib/pricing-calculator.js`, `VAT_RATE`; MEH-4407) | 2027-01-01 | Claude | A VAT change has usually started on 1 January. Check the rate on the Tax Authority's site, change `VAT_RATE` if it moved, and move this date a year on |
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |
 | `RESEND_API_KEY` (Railway; MEH-4132) | none (does not expire; can be revoked) | Sapir (resend.com → API Keys) | Create a key, replace it in Railway. `/api/health/email` answers `token_invalid` if it is revoked |
 | Fine-grained token `uptime-probe` (Cloudflare Worker secret `GITHUB_TOKEN`, Issues read+write on FoodMamkor only; 15/12/2026) | 2027-12-15 | Sapir (GitHub → Settings → Developer settings → Fine-grained tokens) | Regenerate, then Cloudflare → Workers → `uptime-probe` → Settings → Variables and Secrets → `GITHUB_TOKEN`. A dead token alerts nothing: the Worker's log shows `GitHub GET … -> 401` and `uptime.yml` stays the only probe that writes issues (`infra/cloudflare/uptime-probe/README.md`) |

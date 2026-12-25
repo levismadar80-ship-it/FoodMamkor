@@ -59,6 +59,7 @@ const OWNER_ANCHORS = Object.freeze({
   "kashrut": "kashrut",
   "owner-story": "owner-story",
   "questions": "questions",
+  "faq": "faq",
 });
 
 const UUID_SEGMENT = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi;

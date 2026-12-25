@@ -14,6 +14,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
+import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
 import { ownerSectionFor, splitOwnerLinks } from "@/lib/owner-pages";
 
@@ -306,3 +307,21 @@ describe("OwnerAssistantNudge", () => {
   });
 });
 
+
+describe("the phone's Back (MEH-4467)", () => {
+  it("closes the panel that covers the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    renderIt();
+    openPanel();
+    await expectBackCloses(() => screen.queryByTestId("owner-assistant-panel") !== null);
+  });
+
+  it("on a computer the panel sits beside the page: Back is the page's", async () => {
+    screenWidth(1440);
+    standOnPage();
+    renderIt();
+    openPanel();
+    await expectBackLeavesPage();
+  });
+});

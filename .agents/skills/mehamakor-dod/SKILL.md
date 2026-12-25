@@ -1,6 +1,6 @@
 ---
 name: mehamakor-dod
-description: Run Mehamakor's Definition-of-Done as one executable gate. Invoke before declaring any /goal loop or agentic task "done", and before opening a PR to staging. Runs frontend build, vitest, backend pytest, the RTL physical-props scan, the lucide-react import ban, the forbidden-"יצרן" UI-string check, and en.json key parity — exit 0 means the DoD is met, non-zero names every failed gate.
+description: "Run Mehamakor's Definition of Done as one gate: build, vitest, pytest, RTL scan, lucide import ban, forbidden «יצרן» strings, en.json parity. Use before saying a code task or /goal loop is done and before opening a PR to staging. Exit 0 means done; otherwise it names each failed gate."
 ---
 
 # mehamakor-dod — Definition-of-Done self-check

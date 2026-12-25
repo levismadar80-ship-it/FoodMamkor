@@ -447,8 +447,9 @@ def business_hand_over(
 
 
 def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
-    """Two of these close ordering to the buyer's phone for ninety days, so
-    it can only be said once the slot has actually passed."""
+    """Two of the owner's marks close ordering to the buyer's phone for ninety
+    days (a mark by the order staff only closes the order, MEH-4467), so it can
+    only be said once the slot has actually passed."""
     order = lock_order(db, order_id)
     if order.fulfilment == "shipping":
         raise HTTPException(

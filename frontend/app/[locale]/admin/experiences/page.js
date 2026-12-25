@@ -7,16 +7,19 @@ import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/r
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
@@ -34,7 +37,10 @@ export default function AdminExperiencesPage() {
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that
   // an effect calls; `reload` after a write.
   const list = useAdminList("/admin/experiences", { params: { status: tab } });
-  const { rows, loading } = list;
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
     ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
     : "";
@@ -50,10 +56,13 @@ export default function AdminExperiencesPage() {
   const approve = async (ex) => {
     setBusy(true);
     try {
-      await api.post(`/admin/experiences/${ex.id}/approve`);
+      await api.post(`/admin/experiences/${ex.id}/approve`, undefined, {
+        params: { expected_status: ex.status },
+      });
       showToast.success(t("experiences.approve_toast"), { icon: <Leaf size={18} /> });
       load();
     } catch (e) {
+      if (alreadyDecided(e)) load();
       showToast.error(detailToMessage(e.response?.data?.detail) || t("experiences.approve_error"));
     } finally {
       setBusy(false);
@@ -84,6 +93,7 @@ export default function AdminExperiencesPage() {
         modalAction === "changes" ? "request-changes" : "reject";
       await api.post(`/admin/experiences/${modalEx.id}/${endpoint}`, {
         feedback: feedback.trim(),
+        expected_status: modalEx.status,
       });
       showToast.success(
         modalAction === "changes" ? t("experiences.changes_toast") : t("experiences.reject_toast"),
@@ -91,6 +101,10 @@ export default function AdminExperiencesPage() {
       closeModal();
       load();
     } catch (e) {
+      if (alreadyDecided(e)) {
+        closeModal();
+        load();
+      }
       showToast.error(detailToMessage(e.response?.data?.detail) || t("experiences.submit_error"));
     } finally {
       setBusy(false);
@@ -134,18 +148,18 @@ export default function AdminExperiencesPage() {
         ))}
       </div>
 
-      {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">
-          {error}
-        </div>
+      {list.error && !loading && (
+        <AdminLoadError testId="admin-experiences-load-error" message={error} onRetry={() => load()} />
       )}
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
-        <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
-          {t("experiences.empty")}
-        </div>
+        !list.error && (
+          <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
+            {t("experiences.empty")}
+          </div>
+        )
       ) : (
         // MEH-2426: overflow-x-auto, not -hidden — between md and lg the six
         // columns can still outgrow the card, and -hidden clipped the actions
@@ -161,6 +175,7 @@ export default function AdminExperiencesPage() {
                     <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
                     <th className="text-start p-3 font-medium">
                       {t("experiences.columns.claude")}
                       <InfoTooltip
@@ -210,6 +225,11 @@ export default function AdminExperiencesPage() {
   );
 }
 
+function decisionNote(ex) {
+  if (ex.status === "rejected") return ex.rejection_reason;
+  return ex.status === "changes_requested" ? ex.admin_feedback : null;
+}
+
 // MEH-2426: the AI verdict rendered raw ("PENDING"). Labels are the ones the
 // column tooltip already defines (ממתין / דורש תיקון) plus the recipes queue's
 // approved/rejected; an unknown value still shows as-is rather than vanishing.
@@ -242,7 +262,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
+            aria-expanded={expanded}
+            className="min-h-touch md:min-h-8 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>
@@ -258,6 +279,9 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           {ex.by_arrangement ? tWhen("when_by_arrangement") : shortDate(ex.event_date, locale)}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.city")}>{ex.city || "—"}</td>
+        <td className="p-3" data-label={t("recipes.columns.status")}>
+          <ModerationStatusChip status={ex.status} />
+        </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
           <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
@@ -302,7 +326,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       </tr>
       {expanded && (
         <tr className="bg-green-50/20 border-t border-border">
-          <td colSpan={6} className="p-4">
+          <td colSpan={7} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
               {ex.address && (
@@ -329,6 +353,16 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               {ex.requirements && (
                 <p>
                   <span className="font-medium">{t("experiences.requirements_label")}</span> {ex.requirements}
+                </p>
+              )}
+              {/* What the admin wrote to the host. Both texts stay on the row
+                  after a later decision, so each shows only in its own status. */}
+              {decisionNote(ex) && (
+                <p className="whitespace-pre-wrap" data-testid="admin-experience-decision-note">
+                  <span className="font-medium">
+                    {t(ex.status === "rejected" ? "experiences.modal.reject_label" : "experiences.modal.changes_label")}:
+                  </span>{" "}
+                  {decisionNote(ex)}
                 </p>
               )}
               {ex.moderation_reason && (

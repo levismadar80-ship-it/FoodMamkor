@@ -35,9 +35,10 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: stableUser, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const captureMessage = vi.fn();
 // MEH-4277: app code reports through the lazy wrapper, not the SDK.

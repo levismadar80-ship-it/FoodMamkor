@@ -228,6 +228,13 @@ export default function HomeClient({
           pilot is off, with no town, or with no bags today. */}
       <RescueHomeModule city={userCity} />
 
+      {/* «מה קורה» (MEH-2859): events, experiences, group buys and surprise
+          baskets in one strip; hides when all four are empty. Its rows come
+          with the page; pictures wait until it nears the viewport (MEH-4110).
+          Above the map (24/12/2026): it is the only dated content on the page,
+          and below the map it sat three to four phone screens down. */}
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
+
       {/* Mini-map (MEH-2747, Sapir 6/11): same place on phone and desktop, by
           DOM position. Never reorder sections with CSS: VisualOrderGuard.test.js
           fails on a new `order-*` / `*-reverse`. Leaflet loads only when the
@@ -251,11 +258,6 @@ export default function HomeClient({
         inSeason={initialInSeason}
       />
       <HomeSeasonalRecipes recipes={initialSeasonalRecipes} />
-
-      {/* «מה קורה» (MEH-2859): events, experiences, group buys and surprise
-          baskets in one strip; hides when all four are empty. Its rows come
-          with the page; pictures wait until it nears the viewport (MEH-4110). */}
-      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* «איך היה אצל X?» for a contact 2 to 14 days ago (MEH-4092). */}
       <HomeReviewNudge />

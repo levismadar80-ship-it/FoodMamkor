@@ -13,6 +13,13 @@ beforeEach(() => {
   _resetExistenceLookup();
 });
 
+// A form's unsent text outlives the form (lib/use-kept-draft.js), so the next
+// test in the file would find it. Imported here and not at the top: a module
+// loaded before a test file's vi.mock keeps the real imports.
+beforeEach(async () => {
+  (await import("../lib/use-kept-draft")).forgetKeptDrafts();
+});
+
 // MEH-729: jsdom omits a few browser APIs that components touch during
 // render/interaction. Stub them globally so unit tests don't each have to.
 // These are environment shims, not behavioural mocks — no component logic

@@ -50,12 +50,14 @@ import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/EventPlaceField";
 import FormSection from "@/components/ui/FormSection";
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const DEFAULTS = {
   title: "",
@@ -206,12 +208,18 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tPrice = useTranslations("product_price"); // MEH-4423
   const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
-  const [repeat, setRepeat] = useState(false);
-  const [repeatUntil, setRepeatUntil] = useState("");
+  // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
+  // `of`: the choice belongs to the event it was made on, not to the next new one.
+  const draftKey = formKey("event", adminProducerId, mode, initial);
+  const [{ on: repeat, until: repeatUntil }, setRepeatChoice, forgetRepeat] = useKeptDraft(`${draftKey}:repeat`, { on: false, until: "", of: seed(initial) });
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 
-  const [form, setForm] = useState(() => seed(initial));
+  const [form, setForm, forgetForm] = useKeptDraft(draftKey, seed(initial));
+  const forget = () => {
+    forgetForm();
+    forgetRepeat();
+  };
   const place = useEventPlace({ adminProducerId, hasPlace: Boolean(form.location || form.city) });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -280,7 +288,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       setFieldErrors(errors);
       const el = document.getElementById(pickPlace ? EVENT_PLACE_ID : firstInvalid);
       el?.focus();
-      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
       return;
     }
     setFieldErrors({});
@@ -316,6 +324,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       // where to land (events/new may still be asking for the business status).
       // MEH-4082: a weekly repeat says how many events it made.
       if (r.data?.repeat_count > 1) showToast.success(tRepeat("created", { count: r.data.repeat_count }));
+      forget();
       await onSuccess?.(r.data);
     } catch (err) {
       if (isUnverifiedEmailError(err)) {
@@ -482,8 +491,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <EventRepeatField
               repeat={repeat}
               until={repeatUntil}
-              onRepeatChange={setRepeat}
-              onUntilChange={setRepeatUntil}
+              onRepeatChange={(/** @type {boolean} */ on) => setRepeatChoice((old) => ({ ...old, on }))}
+              onUntilChange={(/** @type {string} */ until) => setRepeatChoice((old) => ({ ...old, until }))}
               error={fieldErrors.repeat_until}
             />
           )}
@@ -595,6 +604,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           submitLabel={submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
           disabled={submitting || uploading}
           cancelLabel={t("cancel")}
+          beforeCancel={forget}
           onCancel={onCancel}
           cancelHref={cancelHref}
         />

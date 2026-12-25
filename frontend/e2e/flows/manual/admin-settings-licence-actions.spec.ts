@@ -257,7 +257,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // /admin/reports + its two actions; /admin/users + block.
   await page.route((u) => /\/api\/admin\/reports\/?$/.test(u.pathname), (r) => json(r, reports));
   await page.route("**/admin/reports/*/dismiss", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { detail: "Report closed", status: "dismissed" }); });
-  await page.route("**/admin/producers/*/toggle-status", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
+  await page.route("**/admin/producers/*/toggle-status*", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
   await page.route((u) => /\/api\/admin\/users\/?$/.test(u.pathname), (r) => json(r, users));
   // MEH-3375: «חסום» opens a confirm that first reads the block's impact.
   await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0 }));
@@ -547,7 +547,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2024-01-15");
     await page.waitForURL(/\/admin(\?|$)/);
     // The save-error toast copy (producers.form.errors.save) must not appear.
-    await expect(page.getByText("שגיאה בשמירה")).toHaveCount(0);
+    await expect(page.getByText("לא הצלחנו לשמור את בית העסק")).toHaveCount(0);
   });
 });
 

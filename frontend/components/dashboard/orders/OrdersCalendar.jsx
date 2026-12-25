@@ -75,13 +75,13 @@ function RangeNav({ view, anchor, onMove, today }) {
   return (
     <div className="flex items-center gap-2">
       <IconButton label={t("previous")} onClick={() => onMove(shift(view, anchor, -1))} className="text-text">
-        <CaretRight size={20} aria-hidden="true" />
+        <CaretRight size={20} aria-hidden="true" className="ltr:rotate-180" />
       </IconButton>
       <span className="flex-1 text-center font-semibold text-text" aria-live="polite" data-testid="calendar-range">
         <RangeTitle view={view} from={from} to={to} />
       </span>
       <IconButton label={t("next")} onClick={() => onMove(shift(view, anchor, 1))} className="text-text">
-        <CaretLeft size={20} aria-hidden="true" />
+        <CaretLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
       </IconButton>
       <Button variant="outlined" size="sm" onClick={() => onMove(today)} disabled={today >= from && today <= to}>
         {tOrders("tabs.today")}

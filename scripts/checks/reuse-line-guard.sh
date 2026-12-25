@@ -120,11 +120,11 @@ check() {
     echo "reuse-line-guard: no PR body to read — nothing to check."
     return 2
   fi
-  if [ -n "$modules" ] && ! printf '%s\n' "$body" | has_line reuse; then
+  if [ -n "$modules" ] && ! has_line reuse <<<"$body"; then
     echo "::warning::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
     status=1
   fi
-  if [ -n "$tests" ] && ! printf '%s\n' "$body" | has_line "new tests"; then
+  if [ -n "$tests" ] && ! has_line "new tests" <<<"$body"; then
     echo "::warning::reuse-line-guard: this PR adds ${tests}but its body has no 'New tests:' line. First look for a test file that already covers this code and add the case there; then write 'New tests: <why no existing file fits> — <the real failure it catches>' (testing-specs.md «Two questions before a new test file», MEH-4467)."
     status=1
   fi

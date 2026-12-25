@@ -51,6 +51,7 @@ mehamakor/
 | Check past decisions | `docs/decisions/README.md` (ADR index) |
 | See every scheduled job and when it runs (generated from code) | `docs/JOBS.md` |
 | See every automated check (CI workflow): what it checks, when it runs, whether it blocks a merge, who acts on a red | `docs/CI_CATALOG.md` |
+| Measure what our reviewers catch on past bugs, before changing their brief or model | `docs/evals/reviewer.md` |
 | See every status and who can move it | `docs/STATE_MACHINES.md` |
 | See every message the site sends, by channel | `docs/NOTIFICATIONS.md` |
 | See what talks to what, where data lives, what breaks first under load | `docs/SYSTEM_MAP.md` |
