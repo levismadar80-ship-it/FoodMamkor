@@ -6,7 +6,7 @@ import { Truck, Phone, Clock } from "@phosphor-icons/react";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
-import { labelNamesCity } from "@/lib/address-line";
+import { labelNamesCity } from "@/lib/label-names-city";
 import { telHref } from "@/lib/contact-method";
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
 import { daysText } from "@/lib/delivery-days";
