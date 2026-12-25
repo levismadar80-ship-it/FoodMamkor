@@ -579,6 +579,15 @@
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     },
+    "mehamakor-business-photos": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-25",
+      "audit_verdict": "approved",
+      "notes": "Mehamakor operations skill for business photos, written for Sapir on 2026-12-25 and saved to her claude.ai account; she asked for the repo copy (MEH-4822). Prose only: one SKILL.md, no scripts, no executables, no env vars or credentials. It names the repo's own scripts/photos/check_photos.py (MEH-4816) and the session's own connectors, and adds no capability.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "mehamakor-daily-outreach": {
       "source": "local",
       "author_verified": false,
