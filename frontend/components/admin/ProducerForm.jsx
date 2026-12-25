@@ -847,7 +847,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             <AdminLoadError onRetry={() => categoriesRead.mutate()} testId="admin-categories-error" />
           </div>
         )}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {
             // MEH-1297: first-selected = primary; cap blocks new picks at 3.
             const checked = form.category_ids.includes(c.id);
@@ -862,15 +862,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 disabled={capDisabled}
                 onChange={() => toggleCategory(c.id)}
               >
-                <span>{c.name}</span>
-                {isPrimary && (
-                  <span
-                    data-testid="admin-primary-badge"
-                    className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
-                  >
-                    {t("producers.form.primary_badge")}
-                  </span>
-                )}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <span className="min-w-0">{c.name}</span>
+                  {isPrimary && (
+                    <span
+                      data-testid="admin-primary-badge"
+                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                    >
+                      {t("producers.form.primary_badge")}
+                    </span>
+                  )}
+                </span>
               </Checkbox>
             );
           })}
@@ -1101,7 +1103,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {t("producers.form.fields.offers_delivery")}
           </Checkbox>
           {form.offers_delivery && (
-            <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+            <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
               <Checkbox
                 className="flex items-center gap-2 text-sm"
                 checked={form.delivery_nationwide}

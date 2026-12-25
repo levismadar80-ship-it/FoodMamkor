@@ -74,9 +74,10 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
       />
 
       {producerId && (
-        <div>
+        <div className="[container:photo/inline-size]">
           <span className="text-sm font-medium block mb-1">{t("owner_photo")}</span>
-          <div className="flex items-center gap-3">
+          {/* Wraps at enlarged text only: a container's rem follows the text size. */}
+          <div className="flex [@container_photo_(max-width:12rem)]:flex-wrap items-center gap-3">
             {photoUrl && (
               <span data-testid="admin-owner-photo-preview" data-src={photoUrl}>
                 {/* Shared person-photo primitive (components/CLAUDE.md). */}

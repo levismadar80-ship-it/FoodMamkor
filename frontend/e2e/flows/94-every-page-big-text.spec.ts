@@ -9,6 +9,7 @@ import {
   resolvePath,
   sessionOf,
 } from "./_every-page";
+import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 
 /**
@@ -32,6 +33,8 @@ import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 
 const WIDTH = 375;
 const SETTLE_MS = 8_000;
+/** One page load each: the most businesses one test opens. */
+const MOST_BUSINESSES = 5;
 
 /** The site's own reads that have not been answered yet. */
 function openReads(page: Page): () => string[] {
@@ -171,3 +174,47 @@ for (const role of SIGNED_IN_ROLES) {
     }
   });
 }
+
+/**
+ * The page list opens one business per page, the first by id, and ids are drawn
+ * again with every seed. So the edit form of a business that delivers, the
+ * longest form there is, was opened on some runs only: 25/12/2026 it passed
+ * locally and failed the burn-in, up to 317px too wide. Here it is every one.
+ */
+test.describe("200% text on the edit form of every business that delivers", () => {
+  const reason = notProvisioned("admin");
+  // eslint-disable-next-line playwright/no-skipped-test -- as above: the login fixture, not the product
+  test.skip(reason !== null, reason ?? "");
+  test.use({ storageState: async ({}, use) => use(sessionOf("admin")) });
+
+  test("delivery fields, zones and opening hours stay on the screen", async ({ page }) => {
+    const res = await page.request.get("/api/producers?limit=100");
+    const rows = (await res.json()) as Array<{ id: string; name: string; offers_delivery?: boolean }>;
+    // Not stableCatalog: the business it leaves out, «delivery-days-demo», has the zones.
+    const delivering = rows
+      .filter((row) => row.offers_delivery && !RUN_FIXTURE_NAME.test(row.name))
+      .slice(0, MOST_BUSINESSES);
+    expect(delivering.length, "a seeded business delivers").toBeGreaterThan(0);
+    for (const { id } of delivering) {
+      const path = `/admin/producers/${id}/edit`;
+      await expectFits(page, { route: path });
+      await expect(page.getByTestId("delivery-default-block"), `${path} shows the delivery fields`).toBeVisible();
+    }
+  });
+});
+
+/**
+ * The same gap on the public page: with no photo the name is drawn on the
+ * colored panel, and at 200% it stood a letter a line (25/12/2026, 23 of 37
+ * seeded businesses; the first by id has a photo on some seeds only).
+ */
+test("200% text on the page of a business with no photo keeps the words of its name", async ({ page }) => {
+  const res = await page.request.get("/api/producers?limit=100");
+  const rows = stableCatalog((await res.json()) as Array<{ id: string; images?: unknown[] }>);
+  const bare = rows.filter((row) => !row.images?.length).slice(0, MOST_BUSINESSES);
+  expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);
+  for (const { id } of bare) {
+    await expectFits(page, { route: `/producer/${id}` });
+    await expect(page.getByTestId("masthead-name-block"), `${id} draws its name on the panel`).toBeVisible();
+  }
+});
