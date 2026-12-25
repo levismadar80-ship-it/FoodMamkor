@@ -28,8 +28,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
+import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
@@ -56,7 +55,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
-import { useSeen } from "@/lib/use-seen";
+import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 
@@ -183,7 +182,6 @@ export default function ProductsSection({
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -201,7 +199,6 @@ export default function ProductsSection({
   // where false is the safe answer; here it is the destructive one. Same
   // direction MEH-1250 already took in GroupBuyDetailClient.
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
-  const [editUploading, setEditUploading] = useState(false);
   // MEH-1261 F1: a failed catalog fetch is NOT an empty catalog. `loadError`
   // renders a distinct error card + retry instead of the "no products yet"
   // EmptyState; `reloadKey` re-fires the mount fetch on retry.
@@ -311,40 +308,18 @@ export default function ProductsSection({
     if (products !== null) onCountChange?.(products.length);
   }, [products, onCountChange]);
 
-  const handleImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
-      // doesn't exist yet, so there is nothing to PUT until the Add submit
-      // creates it. Closing the form discards the whole draft, image included.
-      setForm((f) => ({ ...f, image_url: r.data.url }));
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+  const uploadOptions = {
+    words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
+    // The form was left meanwhile: a toast, so the line of another product's form stays clean.
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
   };
+  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
+
+  // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
+  // doesn't exist yet, so there is nothing to PUT until the Add submit
+  // creates it. Closing the form discards the whole draft, image included.
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -428,6 +403,7 @@ export default function ProductsSection({
     seen.open(product);
     setEditingId(product.id);
     setEditForm({
+      id: product.id, // whose values these are
       name: product.name,
       description: product.description || "",
       image_url: product.image_url || "",
@@ -456,36 +432,21 @@ export default function ProductsSection({
     setEditFormErrors({});
   };
 
+  // A row's late answer (its stamp photo still going up) changes only its own form.
+  const setFormOf = (/** @type {any} */ id) => (/** @type {(f: any) => any} */ next) =>
+    setEditForm((f) => (f.id === id ? next(f) : f));
+
   const cancelEdit = () => {
     setEditingId(null);
     setError("");
     setEditFormErrors({});
   };
 
-  const handleEditImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setEditUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      setEditForm((f) => ({ ...f, image_url: r.data.url }));
+  const handleEditImageUpload = (e) =>
+    pickEdit(e, async (image_url, stillOpen) => {
+      // The photo is saved on the product that was open when it was picked. The
+      // form, its opening values and its error line may belong to another one by now.
+      setFormOf(editingId)((f) => ({ ...f, image_url }));
       // MEH-1261 F3: kill the upload≠save trap on the edit form — the image
       // used to persist only on the explicit Save, so closing via X orphaned
       // the upload and the change looked lost. Auto-persist the image alone
@@ -493,22 +454,18 @@ export default function ProductsSection({
       // removal keeps the explicit-Save intent too).
       // REUSES: edit/cards.jsx ImagesCard uploadFiles (MEH-1236, PR #1787).
       try {
-        const image = { image_url: r.data.url };
-        const saved = await api.put(`/producers/me/products/${editingId}`, seen.add(image));
-        seen.saved(image, saved);
+        const image = { image_url };
+        const body = stillOpen() ? seen.add(image) : withSeen(image, products.find((x) => x.id === editingId));
+        const saved = await api.put(`/producers/me/products/${editingId}`, body);
+        if (stillOpen()) seen.saved(image, saved);
         setProducts((p) => p.map((x) => (x.id === editingId ? saved.data : x)));
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        setError(tErr("image_autosave_failed"));
+        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setEditUploading(false);
-      e.target.value = "";
-    }
-  };
+    });
 
   const handleEdit = async (productId, e) => {
     e.preventDefault();
@@ -836,7 +793,7 @@ export default function ProductsSection({
                 />
               </div>
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} tErr={tErr} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />

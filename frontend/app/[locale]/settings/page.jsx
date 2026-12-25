@@ -13,8 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
+import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
@@ -202,7 +201,6 @@ export function ProfileTab() {
     () => !!(user.phone || "").trim() && !validateIsraeliPhone(user.phone),
   );
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
@@ -246,41 +244,17 @@ export function ProfileTab() {
     }
   };
 
-  const handleAvatarChange = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(t("upload_type_error"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(t("upload_size_error"));
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    setError(null);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      await api.post("/upload/avatar", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+  const { uploading, pick } = useImageUpload({
+    to: "avatar",
+    words: { failed: t("avatar_upload_error_fallback"), type: t("upload_type_error"), size: t("upload_size_error") },
+    onError: setError,
+  });
+  const handleAvatarChange = (e) =>
+    pick(e, async () => {
       await refreshUser();
       setMessage(t("avatar_uploaded_msg"));
       setTimeout(() => setMessage(null), 3000);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("avatar_upload_error_fallback"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+    });
 
   return (
     // MEH-2565: card from md up only. On a phone the profile form uses the full

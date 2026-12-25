@@ -236,67 +236,9 @@
     {
       "id": "image-upload",
       "what": "upload an image and track busy / error",
-      "owner": "frontend/components/admin/useGalleryUpload.js",
+      "owner": "frontend/lib/image-upload.js",
       "signal": "\\.post\\(\\s*[`\"'](/api)?/upload(/|[\"'`])|fetch\\(\\s*[`\"'](/api)?/upload(/|[\"'`])",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/settings/page.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminKashrutPanel.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminLogoField.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminOwnerStoryFields.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminProductImageButton.jsx"
-        },
-        {
-          "file": "frontend/components/admin/PublishWithConsentPanel.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/PackagingStampField.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/RescueItemFields.jsx"
-        },
-        {
-          "file": "frontend/components/EventForm.jsx"
-        },
-        {
-          "file": "frontend/components/ExperienceForm.jsx"
-        },
-        {
-          "file": "frontend/components/ProductsSection.jsx"
-        },
-        {
-          "file": "frontend/components/public/CustomRequestPhoto.jsx"
-        },
-        {
-          "file": "frontend/components/RecipeForm.jsx"
-        },
-        {
-          "file": "frontend/components/ReviewPhotoPicker.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "channel-icons",

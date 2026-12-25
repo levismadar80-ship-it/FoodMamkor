@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
@@ -90,28 +91,14 @@ export function BadgeRequestRow({ label, status, tone = "good", note }) {
 function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   const [badgeCode, setBadgeCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setSubmitted(false);
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/kashrut-cert", fd);
-      setCertUrl(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
+  const { uploading, pick } = useImageUpload({ to: "kashrutCert", words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const upload = (/** @type {any} */ e) => {
+    if (e.target.files?.[0]) setSubmitted(false);
+    return pick(e, setCertUrl);
   };
 
   const stopAt = (/** @type {string} */ id, /** @type {string} */ message) => {
