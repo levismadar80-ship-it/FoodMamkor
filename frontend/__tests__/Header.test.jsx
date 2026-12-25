@@ -815,7 +815,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
       expect(account).toHaveAttribute("aria-expanded", "true");
       const sheet = screen.getByRole("dialog");
       // Inside the sticky header the cookie banner would cover its last rows.
-      expect(sheet.closest("header")).toBeNull();
+      expect(screen.getByRole("banner")).not.toContainElement(sheet);
     },
   );
 
