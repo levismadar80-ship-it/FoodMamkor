@@ -23,7 +23,7 @@ export function FaqList({ children, as: Box = "div" }) {
   return <Box className="divide-y divide-border rounded-lg border border-border bg-surface">{children}</Box>;
 }
 
-/** @param {{ question: string, open?: boolean, children: import("react").ReactNode, extra?: import("react").ReactNode, asHeading?: boolean, testId?: string }} props
+/** @param {{ question: import("react").ReactNode, open?: boolean, children: import("react").ReactNode, extra?: import("react").ReactNode, asHeading?: boolean, testId?: string }} props
  *  `extra`: a link under the answer. `asHeading`: the question is an h3, for a
  *  page whose sections are h2, so a screen reader can jump between questions. */
 export default function FaqRow({ question, open = false, children, extra = null, asHeading = false, testId }) {

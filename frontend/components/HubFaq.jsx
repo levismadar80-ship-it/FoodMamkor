@@ -50,8 +50,8 @@ export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, ope
         {items.map((i, index) => (
           <FaqRow key={i.key} question={i.q} open={openFirst && index === 0}>{i.a}</FaqRow>
         ))}
+        {children}
       </FaqList>
-      {children && <div className="mt-2 space-y-2">{children}</div>}
     </section>
   );
 }
