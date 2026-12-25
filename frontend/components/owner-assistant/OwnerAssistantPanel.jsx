@@ -32,6 +32,7 @@ import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistan
 import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
@@ -75,6 +76,10 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const sendingRef = useRef(false);
   // Bumped by «שיחה חדשה»: an answer to the old conversation is dropped.
   const generation = useRef(0);
+
+  // MEH-4467: on a phone the panel covers the page, so Back closes it. From md
+  // it sits beside the page, and Back stays the page's.
+  useBackClosesBelow(768, true, onClose);
 
   useEffect(() => {
     logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
