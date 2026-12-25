@@ -616,7 +616,7 @@ test.describe("double-submit protection — reports and users", () => {
     await expect(page.getByRole("heading", { name: "משתמשים" }), "control: the users page never rendered").toBeVisible({ timeout: 15_000 });
     const row = page.locator("tbody tr").filter({ has: page.getByText("דנה לוי", { exact: true }) });
     await expect(row).toHaveCount(1);
-    await row.getByRole("button", { name: "חסום", exact: true }).click();
+    await row.getByRole("button", { name: "חסימה", exact: true }).click();
     // MEH-3375: the first click only opens the confirm; the double click moves to it.
     const confirm = page.getByTestId("block-confirm-submit");
     await expect(confirm).toBeEnabled();

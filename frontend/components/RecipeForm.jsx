@@ -29,6 +29,7 @@
  *   producer can edit and retry.
  */
 
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -41,7 +42,6 @@ import { Leaf } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
@@ -189,9 +189,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       onSubmit={handleSubmit}
       className="space-y-4 bg-surface rounded-lg border border-border p-6"
     >
-      <h2 className="font-headline-md text-lg font-bold text-text">
-        {mode === "edit" ? t("heading_edit") : t("heading_create")}
-      </h2>
+      {/* The edit page's title already says «עריכת מתכון». */}
+      {mode !== "edit" && <h2 className="font-headline-md text-lg font-bold text-text">{t("heading_create")}</h2>}
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (
@@ -387,24 +386,12 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         </InlineMessage>
       )}
 
-      <div className="flex items-center gap-3">
-        <Button
-          type="submit"
-          disabled={submitting || uploading}
-          variant="primary" size="lg"
-        >
-          {submitting ? t("submit_saving") : t("submit")}
-        </Button>
-        {onCancel && (
-          <Pressable
-            type="button"
-            onClick={onCancel}
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text"
-          >
-            {t("cancel")}
-          </Pressable>
-        )}
-      </div>
+      <SubmitCancelRow
+        submitLabel={submitting ? t("submit_saving") : t("submit")}
+        disabled={submitting || uploading}
+        cancelLabel={t("cancel")}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

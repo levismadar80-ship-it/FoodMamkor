@@ -12,7 +12,7 @@ import pytest
 from app.config import settings
 from app.models.models import InboundMessage
 from app.services import whatsapp
-from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV1
+from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from app.utils.clock import utc_now
 
 PHONE = "+972541112233"
@@ -54,19 +54,19 @@ def _inbound(db, body, minutes_ago):
 
 def test_control_no_inbound_message_sends(db, graph):
     """Control: the recorder sees a send when nothing stops it."""
-    assert whatsapp.send_template(PHONE, ProducerApprovedV1(producer_name="משק")) is True
-    assert graph == ["producer_approved_v1"]
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is True
+    assert graph == ["producer_approved_v2"]
 
 
 def test_after_hasser_a_business_message_is_not_sent(db, graph):
     _inbound(db, "הסר", minutes_ago=5)
-    assert whatsapp.send_template(PHONE, ProducerApprovedV1(producer_name="משק")) is False
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is False
     assert graph == []
 
 
 def test_after_hasser_the_outcome_twin_reports_opted_out(db, graph):
     _inbound(db, " STOP ", minutes_ago=5)
-    result = whatsapp.send_template_result(PHONE, ProducerApprovedV1(producer_name="משק"))
+    result = whatsapp.send_template_result(PHONE, ProducerApprovedV2(producer_name="משק"))
     assert result.ok is False
     assert result.outcome == whatsapp.OUTCOME_OPTED_OUT
     assert graph == []
@@ -81,14 +81,14 @@ def test_after_hasser_a_code_she_asked_for_still_goes(db, graph):
 def test_a_later_message_clears_the_stop(db, graph):
     _inbound(db, "הסר", minutes_ago=10)
     _inbound(db, "שלום, יש לי שאלה", minutes_ago=1)
-    assert whatsapp.send_template(PHONE, ProducerApprovedV1(producer_name="משק")) is True
-    assert graph == ["producer_approved_v1"]
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is True
+    assert graph == ["producer_approved_v2"]
 
 
 def test_hasser_from_another_number_does_not_stop_this_one(db, graph):
     db.add(InboundMessage(from_phone="972549998877", body="הסר"))
     db.commit()
-    assert whatsapp.send_template(PHONE, ProducerApprovedV1(producer_name="משק")) is True
+    assert whatsapp.send_template(PHONE, ProducerApprovedV2(producer_name="משק")) is True
 
 
 @pytest.mark.parametrize(
@@ -106,5 +106,5 @@ def test_order_outbox_records_opted_out_as_a_skip(monkeypatch, outcome, expected
         "send_template_result",
         lambda *_a, **_k: whatsapp.WhatsAppSendResult(outcome=outcome, ok=False),
     )
-    send = product_order_outbox._wa(PHONE, ProducerApprovedV1(producer_name="משק"), False)
+    send = product_order_outbox._wa(PHONE, ProducerApprovedV2(producer_name="משק"), False)
     assert send() == expected
