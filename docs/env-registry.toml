@@ -76,7 +76,7 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = []
-purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace. Not set until Sapir adds it."
+purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace."
 
 [vars.ANTHROPIC_MODEL]
 owner = "api"
@@ -140,7 +140,7 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = ["github:secret"]
-purpose = "Claude review workflow (off since 08/11)."
+purpose = "Claude review workflow (off since 08/11); the visual reviewer when ANTHROPIC_API_KEY_CI gave no answer."
 
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
