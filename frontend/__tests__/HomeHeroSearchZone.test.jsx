@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, queryAllByAttribute } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -339,7 +339,8 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   it("has a logo on the photo and one in the sticky row for when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
     const mark = screen.getByTestId("home-hero-brand-mark");
-    expect(mark.closest("[data-home-search-entry]"), "the row that docks at the top").not.toBeNull();
+    const docks = queryAllByAttribute("data-home-search-entry", document.body, /^/);
+    expect(docks.some((el) => el.contains(mark)), "the row that docks at the top").toBe(true);
     expect(mark.innerHTML.match(/data-seed-mark/g)).toHaveLength(2); // light and dark theme
     expect(screen.getByTestId("home-photo-logo").innerHTML, "the photo's own logo").toContain("data-seed-mark");
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
