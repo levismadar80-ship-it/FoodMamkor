@@ -22,14 +22,19 @@ from sqlalchemy.orm import Session
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
-from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
+from app.cloudinary_utils import (
+    CLOUDINARY_TIMEOUT_S,
+    configure_cloudinary,  # MEH-4443
+    destroy_image,
+)
 from app.config import settings
 from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.services.human_check import require_human  # MEH-4467
 from app.services.image_ownership import owner_key  # MEH-3247
-from app.services.image_mirror import schedule_mirror  # MEH-4190
+from app.services import people_photos  # MEH-4837
+from app.services.image_mirror import r2_configured, schedule_mirror  # MEH-4190
 from app.utils.db_worker import run_db_worker_for_session
 
 log = logging.getLogger("app.upload")
@@ -216,55 +221,29 @@ async def upload_avatar(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Upload a profile photo to Cloudinary. Same magic-byte validation as
-    /upload/image but no freemium gate, smaller crop (400px square), and
-    a dedicated avatars/ folder so producer gallery images stay separate.
-    Saves avatar_url to users table atomically so the caller needs no
-    separate PATCH /users/me call.
+    """Store a profile photo in our own R2 bucket (MEH-4837), as a 400px
+    square with no metadata, and save it on the user. Same size cap and
+    magic-byte check as /upload/image. Her previous photo is deleted.
     """
     contents = await read_validated_image(file)  # MEH-3456: one size cap, one sniff
-
-    if not settings.cloudinary_cloud_name:
+    old_url = user.avatar_url
+    if _no_image_store():
         url = f"/placeholder-image.png?avatar={uuid.uuid4().hex[:8]}"
-        user.avatar_url = url  # type: ignore[assignment]
-        await run_db_worker_for_session(db, db.commit)  # MEH-4715: off the event loop
-        return {"url": url}
-
-    try:
-        import cloudinary
-        import cloudinary.uploader
-
-        configure_cloudinary()
-        # MEH-375: fixed public_id per user with overwrite=True so a
-        # re-upload reuses the same Cloudinary slot instead of creating a
-        # new asset and orphaning the previous one. PATCH /users/me still
-        # needs an explicit destroy hook (chunk F) for the case where the
-        # user swaps avatar_url without going through this endpoint.
-        result = await asyncio.to_thread(
-            cloudinary.uploader.upload,
-            contents,
-            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
-            folder="mehamakor/avatars",
-            public_id=f"user_{user.id}",
-            overwrite=True,
-            invalidate=True,
-            resource_type="image",
-            transformation=[
-                {"width": 400, "height": 400, "crop": "fill", "gravity": "face"}
-            ],
+    else:
+        clean = await _clean_person_photo(contents)
+        square = await asyncio.to_thread(people_photos.avatar_jpeg, clean)
+        url = await _store_person_photo(square, user, people_photos.AVATARS)
+    user.avatar_url = url  # type: ignore[assignment]
+    await run_db_worker_for_session(db, db.commit)  # MEH-4715: off the event loop
+    if old_url:
+        await run_db_worker_for_session(
+            db,
+            destroy_image,
+            old_url,
+            context="upload.upload_avatar old photo",
+            db=db,  # MEH-3247
         )
-        url = result["secure_url"]
-        user.avatar_url = url
-        await run_db_worker_for_session(db, db.commit)  # MEH-4715: off the event loop
-        schedule_mirror(url)  # MEH-4190
-        return {"url": url}
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.error("Cloudinary upload failed: %s", e)
-        raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
-        )
+    return {"url": url}
 
 
 @router.post("/owner-photo", response_model=None)
@@ -497,6 +476,10 @@ REVIEW_PHOTO_LIMIT = "15/hour"
 _REVIEW_FORMAT_DETAIL = api_error_detail(
     "upload_image_format", "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות"
 )
+# MEH-4837: no HEIC on a photo of a person (see _clean_person_photo).
+_PERSON_PHOTO_FORMAT_DETAIL = api_error_detail(
+    "person_photo_format", "רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF"
+)
 _REVIEW_UPLOAD_FAILED_DETAIL = api_error_detail(
     "upload_failed", "שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
 )
@@ -514,61 +497,64 @@ async def upload_review_photo(
     1. The shared size cap and magic-byte sniff (read_validated_image).
     2. Metadata out: re-encoded as a JPEG with no EXIF / GPS
        (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is
-       transcoded to JPEG by Cloudinary instead (format="jpg"), and Cloudinary
-       strips metadata on any transformation.
+       refused: the only way to open it was to send it to Cloudinary.
     3. The AI check, before the photo is kept: REJECTED is a 422 and nothing
-       is stored (a HEIC, checked by its URL, is destroyed). No verdict
-       (no key, an outage) lets it through, like the review text.
-    4. Stored in the author's reviews sub-folder; a review accepts only URLs
-       from there (review_photos.sync_photos), so this route is the only door.
+       is stored. No verdict (no key, an outage) lets it through, like the
+       review text.
+    4. Stored in our own R2 bucket under the author's key (MEH-4837); a review
+       accepts only URLs from there (review_photos.sync_photos), so this route
+       is the only door.
     """
     from app.routers.reviews import _get_ai_client
     from app.services import review_photos
 
     contents = await read_validated_image(file)
+    jpeg = await _clean_person_photo(contents)
+    verdict = await asyncio.to_thread(
+        review_photos.moderate_photo, _get_ai_client(), jpeg
+    )
+    if verdict == "REJECTED":
+        raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
+    if _no_image_store():
+        return {"url": f"/placeholder-image.png?name={uuid.uuid4().hex[:8]}"}
+    return {"url": await _store_person_photo(jpeg, user, people_photos.REVIEWS)}
+
+
+def _no_image_store() -> bool:
+    """Dev and CI: neither R2 nor Cloudinary is configured."""
+    return not r2_configured() and not settings.cloudinary_cloud_name
+
+
+async def _clean_person_photo(contents: bytes) -> bytes:
+    """The photo as a JPEG with no metadata, or a 400. MEH-4837: a photo of a
+    person is opened here or not at all, never by an outside service."""
+    from app.services import review_photos
+
     kind = _sniff_image_type(contents[:32]) or ""
     try:
         jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
     except review_photos.Unreadable:
-        raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
-    client = _get_ai_client()
-    if jpeg is not None:
-        verdict = await asyncio.to_thread(
-            review_photos.moderate_photo, client, jpeg, None
-        )
-        if verdict == "REJECTED":
-            raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
-        url = await _store_review_photo(jpeg, user)
-        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
-        return {"url": url}
-    # A HEIC: Cloudinary transcodes it, and the AI reads the JPEG it serves.
-    # It is mirrored to R2 only once accepted.
-    url = await _store_review_photo(contents, user)
-    verdict = await asyncio.to_thread(review_photos.moderate_photo, client, None, url)
-    if verdict == "REJECTED":
-        from app.cloudinary_utils import destroy_image
-
-        gone = await asyncio.to_thread(
-            destroy_image, url, context="upload.review_photo rejected"
-        )
-        if not gone:
-            log.error("review photo REJECTED but not destroyed: %s", url)
-        raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
-    schedule_mirror(url)
-    return {"url": url}
+        jpeg = None
+    if jpeg is None:
+        raise HTTPException(status_code=400, detail=_PERSON_PHOTO_FORMAT_DETAIL)
+    return jpeg
 
 
-async def _store_review_photo(contents: bytes, user: User) -> str:
-    from app.services import review_photos
-
-    return await _store_clean_photo(contents, review_photos.folder_for(user))
+async def _store_person_photo(jpeg: bytes, user: User, kind: str) -> str:
+    pid = people_photos.new_id(kind, owner_key(user.id))
+    try:
+        return await asyncio.to_thread(people_photos.store, pid, jpeg)
+    except people_photos.StoreFailed as exc:
+        # DO NOT fall back to Cloudinary here (MEH-4837).
+        log.error("people photo upload failed (%s): %s", kind, exc)
+        raise HTTPException(status_code=500, detail=_REVIEW_UPLOAD_FAILED_DETAIL)
 
 
 async def _store_clean_photo(contents: bytes, folder: str) -> str:
     # REUSES: _upload_to_own_folder above — same config, UUID public_id,
-    # resource_type="image"; the folder and format="jpg" differ, and the R2
-    # mirror is the caller's (a HEIC is mirrored only once the AI accepts it).
-    # MEH-4399: shared by review photos and sample-page request photos.
+    # resource_type="image"; the folder and format="jpg" differ.
+    # MEH-4399: sample-page request photos. Review photos used it until
+    # MEH-4837 moved them to R2 (_store_person_photo).
     from app.services import review_photos
 
     if not settings.cloudinary_cloud_name:

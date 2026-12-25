@@ -13,7 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
+import { MAX_UPLOAD_BYTES, PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
@@ -305,7 +305,7 @@ export function ProfileTab() {
             </div>
           )}
         </label>
-        <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
+        <input id="avatar-upload" type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
         <div>
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted" dir="ltr">{user.email}</p>

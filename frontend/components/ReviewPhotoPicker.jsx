@@ -14,7 +14,8 @@
  * Related:  components/public/CustomRequestPhoto.jsx (the same upload shape),
  *           backend/app/services/review_photos.py
  * History:  MEH-3034 (creation); MEH-4399 (kind, max and hint props, for
- *           the sample-page request — one picker, not a second copy).
+ *           the sample-page request — one picker, not a second copy);
+ *           MEH-4837 (a review photo is never a HEIC).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ import { Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
@@ -143,7 +145,7 @@ export default function ReviewPhotoPicker({
             <span>{busy ? tImg("image_uploading") : t("photo_add")}</span>
             <input
               type="file"
-              accept="image/*"
+              accept={kind === "review" ? PERSON_PHOTO_ACCEPT : "image/*"}
               className="sr-only"
               onChange={upload}
               disabled={busy}

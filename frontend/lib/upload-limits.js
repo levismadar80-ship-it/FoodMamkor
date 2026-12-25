@@ -7,6 +7,13 @@
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 /**
+ * What a photo of a person may be (MEH-4837): a review photo and a profile
+ * photo. No HEIC, because our server cannot open one and nobody else may see
+ * the photo. With a list like this an iPhone hands over a JPEG instead.
+ */
+export const PERSON_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+
+/**
  * The line shown for any upload the size cap or a 413 rejects. The existing
  * approved string the upload forms already show for an oversize pick — no
  * new copy, and none in code (HebrewLiteralRatchet).

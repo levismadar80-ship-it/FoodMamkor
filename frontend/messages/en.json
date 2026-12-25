@@ -819,6 +819,7 @@
       "review_not_found": "Review not found",
       "review_photo_not_found": "Photo not found",
       "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
+      "person_photo_format": "Only image files allowed: JPG, PNG, WEBP, GIF",
       "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
       "upload_failed": "The upload failed. Try again in a moment",
       "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard.",

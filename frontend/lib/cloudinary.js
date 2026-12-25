@@ -134,9 +134,21 @@ export function r2OgUrl(url) {
   return `${R2_IMAGE_HOST}/og/w1200/${m[1]}`;
 }
 
+// MEH-4837: a customer's review photo is ours only (never on Cloudinary), in
+// two sizes written by backend/app/services/people_photos.py: the photo, and a
+// 320px copy beside it. A profile photo has one size, 400px.
+const REVIEW_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/people/reviews/[0-9a-f]{20}/[0-9a-f]{32})\\.jpg$`);
+const REVIEW_THUMB_WIDTH = 320;
+
+/** @param {string} url @param {number | null} width */
+function reviewPhotoUrl(url, width) {
+  const m = REVIEW_PHOTO.exec(url);
+  return m && width && width <= REVIEW_THUMB_WIDTH ? `${m[1]}-${REVIEW_THUMB_WIDTH}.jpg` : url;
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
-  if (!isCloudinaryUrl(url)) return url;
+  if (!isCloudinaryUrl(url)) return reviewPhotoUrl(url, usableWidth(opts.width));
   // Already transformed — leave it alone.
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
   // MEH-4190: one of the allowed widths from here on, so the R2 copy and the

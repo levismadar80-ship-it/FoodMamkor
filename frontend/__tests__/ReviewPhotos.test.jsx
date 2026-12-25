@@ -37,6 +37,15 @@ describe("ReviewPhotoPicker", () => {
     expect(apiMock.post.mock.calls[0][0]).toBe("/upload/review-photo");
   });
 
+  // MEH-4837: with "image/*" an iPhone may send a HEIC, which the server refuses.
+  it("a review photo asks the phone for a JPEG; the request form is unchanged", () => {
+    const { unmount } = render(<ReviewPhotoPicker value={[]} onChange={vi.fn()} />);
+    expect(screen.getByTestId("review-photo-input").getAttribute("accept")).toBe("image/jpeg,image/png,image/webp");
+    unmount();
+    render(<ReviewPhotoPicker kind="request" value={[]} onChange={vi.fn()} />);
+    expect(screen.getByTestId("review-photo-input").getAttribute("accept")).toBe("image/*");
+  });
+
   it("a photo removed while another uploads stays removed", async () => {
     let finish = (/** @type {any} */ _v) => {};
     apiMock.post.mockReturnValue(new Promise((res) => { finish = res; }));

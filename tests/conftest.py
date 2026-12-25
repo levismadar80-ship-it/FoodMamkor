@@ -188,6 +188,7 @@ from app.models.models import (  # noqa: E402
     User,
 )
 from app.utils.clock import ISRAEL_TZ, israel_now  # noqa: E402
+from _fake_r2 import people_r2  # noqa: E402,F401  (fixture, MEH-4837)
 
 # MEH-4715: fail any DB statement run on the event loop's thread (an
 # `async def` route doing sync DB work). Bare import, like ci_shard below.

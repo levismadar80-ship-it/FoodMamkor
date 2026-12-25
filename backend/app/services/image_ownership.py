@@ -28,6 +28,8 @@ from fastapi import HTTPException
 
 from app.cloudinary_utils import extract_public_id
 from app.config import settings
+from app.market import MARKET
+from app.services import people_photos  # MEH-4837
 
 # Our assets all live under this namespace. A Cloudinary URL whose public_id is
 # outside it cannot map to one of our assets on destroy, so it is left alone.
@@ -89,7 +91,28 @@ def _mentions_cloudinary(url: str) -> bool:
     return "cloudinary" in folded
 
 
+def _mentions_people_photo(url: str) -> bool:
+    # The folding above, and what a browser also drops or maps in a host name:
+    # tabs, newlines, invisible characters, the ideographic full stop.
+    folded = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
+    folded = "".join(c for c in folded if unicodedata.category(c) not in ("Cc", "Cf"))
+    folded = folded.replace("\u3002", ".")
+    return f"img.{MARKET.site_domain}" in folded and "people" in folded
+
+
+def is_own_person_photo(user: Any, url: object, kind: str) -> bool:
+    """MEH-4837: exactly a photo she uploaded, of this kind (`reviews` or
+    `avatars`), in our R2 bucket."""
+    pid = people_photos.photo_id(url)
+    folder = f"{people_photos.PREFIX}{kind}/{owner_key(user.id)}/"
+    return pid is not None and pid.startswith(folder)
+
+
 def is_allowed_new_url(user: Any, url: object) -> bool:
+    if isinstance(url, str) and _mentions_people_photo(url):
+        # A profile photo of hers, and nothing else: a review photo goes in
+        # through review_photos, never into another image field.
+        return is_own_person_photo(user, url, people_photos.AVATARS)
     if not isinstance(url, str) or not _mentions_cloudinary(url):
         return True  # not a Cloudinary asset: today's behaviour
     match = _CANONICAL.match(url)
