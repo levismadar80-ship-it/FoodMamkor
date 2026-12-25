@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 
 const show = (screenUnderTest) => renderHe(<FreshSwr>{screenUnderTest}</FreshSwr>);
-const said = (text) => waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text));
+const expectSaid = (text) => waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(text));
 
 describe("an admin action says what it did", () => {
   it("a category with no name is refused in words, and a saved one is confirmed", async () => {
@@ -58,28 +58,28 @@ describe("an admin action says what it did", () => {
     fireEvent.change(screen.getByLabelText("כתובת באנגלית"), { target: { value: "jams" } });
     fireEvent.click(screen.getByLabelText("לא, לא דורשת"));
     fireEvent.click(add);
-    await said("הקטגוריה נוספה");
+    await expectSaid("הקטגוריה נוספה");
   });
 
   it("closing reports", async () => {
     show(<AdminReportsPage />);
     fireEvent.click(await screen.findByRole("button", { name: /התעלם/ }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /התעלם/ }));
-    await said("הדיווחים נסגרו");
+    await expectSaid("הדיווחים נסגרו");
   });
 
   it("suspending a business", async () => {
     apiMock.post.mockResolvedValue({ data: { status: "inactive" } });
     show(<AdminReportsPage />);
     fireEvent.click(await screen.findByRole("button", { name: /השהה עסק/ }));
-    await said("בית העסק הושהה והדיווחים נסגרו");
+    await expectSaid("בית העסק הושהה והדיווחים נסגרו");
   });
 
   it("changing a group buy's status", async () => {
     show(<AdminGroupBuysPage />);
     const row = (await screen.findByText("שמן זית")).closest("li, article, div.bg-surface");
     fireEvent.click(within(row).getByRole("button", { name: /הושלמה/ }));
-    await said("הסטטוס עודכן");
+    await expectSaid("הסטטוס עודכן");
   });
 
   it.each([
@@ -92,7 +92,7 @@ describe("an admin action says what it did", () => {
     show(<AdminUsersPage />);
     fireEvent.click((await screen.findAllByRole("button", { name: answer.is_blocked ? "חסימה" : "שחרור חסימה" }))[0]);
     if (answer.is_blocked) fireEvent.click(await screen.findByRole("button", { name: "לחסום" }));
-    await said(sentence);
+    await expectSaid(sentence);
   });
 });
 
@@ -135,7 +135,7 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(apiMock.post).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: "ריבת תות" } });
     fireEvent.click(screen.getByTestId("draft-product-add"));
-    await said("המוצר נוסף");
+    await expectSaid("המוצר נוסף");
   });
 
   it("the price of a product: a wrong price takes the cursor, a saved one is confirmed", async () => {
@@ -149,7 +149,7 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(apiMock.put).not.toHaveBeenCalled();
     fireEvent.change(min, { target: { value: "25" } });
     fireEvent.click(screen.getByTestId("admin-product-price-save"));
-    await said("נשמר ✓");
+    await expectSaid("נשמר ✓");
   });
 
   it("the name of a product: an empty one takes the cursor, a saved one is confirmed", async () => {
@@ -163,7 +163,7 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(apiMock.patch).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: "ריבת תאנים" } });
     fireEvent.click(screen.getByTestId("draft-product-rename-save"));
-    await said("נשמר ✓");
+    await expectSaid("נשמר ✓");
   });
 
   it("orders on behalf without the owner's yes", async () => {
@@ -184,7 +184,7 @@ describe("a refused save on the business edit page puts her where the mistake is
     expect(apiMock.post).not.toHaveBeenCalled();
     fireEvent.change(reason, { target: { value: "לא של העסק" } });
     fireEvent.click(screen.getByTestId("video-reject"));
-    await said("הסרטון נדחה");
+    await expectSaid("הסרטון נדחה");
   });
 
   it("a new business: a locked save says why beside the button", async () => {
