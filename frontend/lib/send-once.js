@@ -70,7 +70,7 @@ function readKept(name, now) {
 }
 
 /** @param {string} name */
-function drop(name) {
+function dropKept(name) {
   memory.delete(name);
   try {
     localStorage.removeItem(name);
@@ -106,15 +106,16 @@ function namesIn(slot) {
  * Drop what is too old or unreadable, and the oldest above the limit.
  * @param {string} slot @param {number} now
  */
-function tidy(slot, now) {
+function tidyKept(slot, now) {
+  /** @type {any[]} */
   const kept = [];
   for (const name of namesIn(slot)) {
     const one = readKept(name, now);
     if (one) kept.push({ name, at: one.at });
-    else drop(name);
+    else dropKept(name);
   }
   const oldestFirst = kept.toSorted((a, b) => a.at - b.at);
-  for (const { name } of oldestFirst.slice(0, Math.max(0, kept.length - MAX_KEPT))) drop(name);
+  for (const { name } of oldestFirst.slice(0, Math.max(0, kept.length - MAX_KEPT))) dropKept(name);
 }
 
 /**
@@ -155,16 +156,16 @@ const SERVER_ERROR = 500;
  */
 export async function sendOnce({ kind, body, now = Date.now() }, post) {
   const slot = `${PREFIX}${kind}_${body.producer_id}`;
-  const name = `${slot}_${whatIsSent(body)}`;
+  const name = `${PREFIX}${kind}_${body.producer_id}_${whatIsSent(body)}`;
   const same = readKept(name, now);
   const key = same?.key ?? crypto.randomUUID();
   if (!same) {
     writeKept(name, { key, at: now });
-    tidy(slot, now);
+    tidyKept(slot, now);
   }
   // Another tab may have started this order again meanwhile: only this key goes.
   const settle = () => {
-    if (readKept(name, now)?.key === key) drop(name);
+    if (readKept(name, now)?.key === key) dropKept(name);
   };
   try {
     const result = await post({ ...body, idempotency_key: key });
