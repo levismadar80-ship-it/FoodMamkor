@@ -512,6 +512,40 @@ describe("a custom request (MEH-4389)", () => {
   });
 });
 
+// MEH-4467: the cancel deadline is said again after sending.
+describe("until when to cancel", () => {
+  it("shows the server's deadline on an open order, worded for one not yet confirmed", () => {
+    show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11\u00a0\u200f09:00.");
+  });
+
+  it("never leaves a bare no-break space between two numbers (RTL would swap them)", () => {
+    show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
+  });
+
+  it("a proposed change: the line sits in the proposal card, above its buttons, once", () => {
+    const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
+    show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
+    const line = screen.getByTestId("order-cancel-until");
+    expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
+    expect(line.nextElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+  });
+
+  it("a confirmed order gets the plain line", () => {
+    show(order({ status: "confirmed", cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11\u00a0\u200f09:00.");
+  });
+
+  it("no line without a deadline, or once it can no longer be cancelled", () => {
+    show(order({ status: "confirmed", cancel_until: null }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+    cleanup();
+    show(order({ status: "confirmed", can_cancel: false, cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+  });
+});
+
 describe("what the sum is made of (real-screens check 23/12)", () => {
   const parts = () => screen.queryByTestId("order-price-parts")?.textContent ?? null;
   const DELIVERY = { fulfilment: "delivery", delivery_fee_agorot: 2900, delivery_city: "תל אביב-יפו" };

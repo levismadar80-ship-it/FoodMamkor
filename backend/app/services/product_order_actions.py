@@ -186,6 +186,33 @@ def cutoff_hours(db: Session, order: ProductOrder) -> int:
     return int(row[0]) if row is not None else 0
 
 
+def cancel_deadline(start: datetime, cutoff: int) -> datetime:
+    """The last moment an agreed order can be cancelled."""
+    return start - timedelta(hours=cutoff)
+
+
+def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | None:
+    """The deadline to show the buyer after sending, or None when there is no
+    true one: closed or packed, already passed, or the hour is still open (a
+    day order moves the deadline when the hour is agreed)."""
+    if order.status not in ("pending", "change_proposed", "confirmed"):
+        return None
+    if order.time_coordinated and order.handover_start is None:
+        return None
+    start = agreed_start(order)
+    # A day order's proposal already carries its hour (handover_start).
+    if (
+        order.status == "change_proposed"
+        and not order.time_coordinated
+        and order.proposed_slot_start
+    ):
+        start = order.proposed_slot_start  # type: ignore[assignment]
+    if start is None:
+        return None
+    deadline = cancel_deadline(start, cutoff)
+    return deadline if now <= deadline else None
+
+
 def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
     """A request not yet agreed can always be withdrawn; an agreed order only
     until the business's cutoff before the slot; a packed one not at all."""
@@ -193,7 +220,7 @@ def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
         return True
     if order.status == "confirmed":
         # MEH-4012: a day order's cutoff runs from the agreed hour.
-        return bool(now <= agreed_start(order) - timedelta(hours=cutoff))
+        return bool(now <= cancel_deadline(agreed_start(order), cutoff))
     return False
 
 
