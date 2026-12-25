@@ -256,7 +256,7 @@ def confirm_newsletter(
     if read is None:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
     email, version = read[0].lower().strip(), read[1]
-    exists = (
+    exists: Any = (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
         .first()
