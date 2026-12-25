@@ -5,7 +5,8 @@
  * Purpose:  «לעדכן אותי במייל אם יתפנה» under a full order time (MEH-3216
  *           follow-up, Sapir 15/12; OpenTable / Resy «Notify»). After the
  *           tap: «נשלח לכם מייל אם יתפנה מקום במועד הזה.» and «ביטול העדכון».
- *           Signed out: to login and back.
+ *           Signed out: to login and back, and the ask is finished there
+ *           (PendingAlerts).
  * Touches:  GET /producers/{id}/slot-alerts/mine (once per business and
  *           account), PUT and DELETE /producers/{id}/slot-alert.
  * Does NOT: decide which times are full (menu.full_slots) or send anything:
@@ -23,6 +24,9 @@ import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { MySlotAlertsSchema } from "@/lib/api-responses";
 import { useOptionalAuth } from "@/lib/auth-context";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { isUnverifiedEmailError, refusalText } from "@/lib/errors";
+import { SLOT_ALERT_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -57,6 +61,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     return new Set(parsed.success ? parsed.data.alerts.map(slotAlertKey) : []);
   });
   const [busy, setBusy] = useState(false);
+  const [unverified, setUnverified] = useState(false); // MEH-4467: as RestockControl.
   const mine = slotAlertKey(slot);
   const waits = Boolean(data?.has(mine));
   // Signed in: wait for /mine before a tap, or its answer would land after
@@ -67,10 +72,12 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
   const save = async (on) => {
     if (!userId) {
       // A full load: login reads the token on load (as RestockControl).
+      setPendingAction(SLOT_ALERT_INTENT, producerId, params(slot)); // PendingAlerts finishes it.
       window.location.assign(loginHrefBackHere());
       return;
     }
     setBusy(true);
+    setUnverified(false);
     try {
       if (on) await api.put(`/producers/${producerId}/slot-alert`, params(slot));
       else await api.delete(`/producers/${producerId}/slot-alert`, { params: params(slot) });
@@ -80,8 +87,9 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
         else next.delete(mine);
         return next;
       });
-    } catch {
-      showToast.error(tSave("error"));
+    } catch (err) {
+      if (isUnverifiedEmailError(err)) setUnverified(true);
+      else showToast.error(refusalText(err) ?? tSave("error"));
     } finally {
       setBusy(false);
     }
@@ -98,8 +106,11 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     );
   }
   return (
-    <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
-      {t("slot_alert_ask")}
-    </Button>
+    <>
+      <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
+        {t("slot_alert_ask")}
+      </Button>
+      {unverified && <UnverifiedEmailNotice className="w-full" text={tSave("needs_verified")} />}
+    </>
   );
 }

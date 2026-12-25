@@ -704,7 +704,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `recipes` | return | live | `/producer/dashboard/recipes` | weak `tests/test_meh1000_recipe_admin_notification.py:142` (7/8 routes in file) | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | GAP | weak (capped by its router) |
 | `follower_updates` | return | live | `/producer/dashboard/insights` | n/a | `frontend/__tests__/DashboardInsightsFollowersCopy.test.jsx:24` | `frontend/e2e/flows/manual/dashboard-shell.spec.ts:647` | covered |
 | `standing_orders` | return | live | — | n/a | `frontend/__tests__/OrderRepeat.test.jsx:19` | n/a | covered |
-| `restock_alerts` | return | live | — | n/a | `frontend/__tests__/RestockControl.test.jsx:16` | n/a | covered |
+| `restock_alerts` | return | live | — | n/a | `frontend/__tests__/RestockControl.test.jsx:17` | n/a | covered |
 | `waitlist` | return | live | — | `tests/test_delivery_waitlist.py:21` (imports module) | `frontend/__tests__/DeliveryWaitlistForm.test.jsx:74` | n/a | covered |
 | `rescue_bags` | return | live | `/producer/dashboard/rescue` | n/a | `frontend/__tests__/OfferCardOneOwnerGuard.test.jsx:41` | GAP | covered |
 | `rescue_schedule` | return | live | — | `tests/test_meh3703_rescue_schedule.py:39` (imports module) | `frontend/__tests__/RescueDayHours.test.jsx:27` | n/a | covered |

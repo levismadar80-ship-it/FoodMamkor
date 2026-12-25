@@ -16,6 +16,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
 
 import api from "@/lib/api";
 import OrderSheet from "@/components/public/OrderSheet";
+import { consumePendingAction, SLOT_ALERT_INTENT } from "@/lib/pending-action";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -63,7 +64,19 @@ describe("«לעדכן אותי במייל אם יתפנה»", () => {
     expect(String(assign.mock.calls[0][0])).toContain("login");
     expect(api.put).not.toHaveBeenCalled();
     expect(api.get).not.toHaveBeenCalled();
+    // MEH-4467: the ask is kept for after the sign-in (PendingAlerts).
+    expect(consumePendingAction(SLOT_ALERT_INTENT, PRODUCER)?.data).toMatchObject({ start: D1_10, fulfilment: "pickup" });
     vi.unstubAllGlobals();
+  });
+
+  it("signed in with an unverified address: says to verify, not to try again", async () => {
+    auth.user = { id: "u1" };
+    api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
+    renderSheet(menu([slot(D1_08)], [slot(D1_10)]));
+    fireEvent.click(byValue("order-sheet-slot", D1_10));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-slot-alert")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("order-sheet-slot-alert"));
+    expect(await screen.findByText(he.restock.needs_verified, { exact: false })).toBeInTheDocument();
   });
 
   it("signed in: asks with the slot's start, kind and place; then waits; cancel deletes the same slot", async () => {
