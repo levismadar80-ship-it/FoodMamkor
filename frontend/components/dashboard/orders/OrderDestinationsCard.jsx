@@ -24,7 +24,6 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ListLoadError from "@/components/ui/ListLoadError";
 import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -138,6 +137,7 @@ function useDestinations(active) {
 /** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
 export default function OrderDestinationsCard({ active }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
+  const tError = useTranslations("error");
   const tList = useTranslations("registration.list");
   const { rows, failed, reload, recordAdded } = useDestinations(active);
   const [adding, setAdding] = useState(false);
@@ -157,11 +157,15 @@ export default function OrderDestinationsCard({ active }) {
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="block w-fit text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
+      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
         {t("guide_link")}
       </Link>
       {failed && (
-        <ListLoadError inline message={tList("load_error")} onRetry={reload} testId="destinations-load-error" />
+        // A text button: «הוספת מישהו» under it is the card's one outlined action.
+        <InlineMessage data-testid="destinations-load-error">
+          {tList("load_error")}
+          <Button variant="text" size="sm" onClick={reload}>{tError("retry")}</Button>
+        </InlineMessage>
       )}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
       {rows && rows.length > 0 && (
