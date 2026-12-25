@@ -179,6 +179,7 @@ my_orders.guest_link.add_phone_description	22
 my_orders.guest_link.verify_description	27
 option_groups.upsell_tip	15
 order_destination_verify.body	19
+order_destination_verify.privacy	18
 order_handover.code_hint	19
 order_handover.live_note	15
 order_repeat.business_line	15
