@@ -493,6 +493,10 @@ body {
   background-color: theme("colors.background");
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
   color: theme("textColor.text"); /* MEH-4350: text = ink, not the fill */
+  /* A word wider than its line (an address, a business name, large text on a
+     phone) goes on to the next line instead of off the screen. Changes nothing
+     for a word that fits. Inside a flex row the item also needs min-w-0. */
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3 {
@@ -1446,7 +1450,7 @@ body:has([aria-modal="true"]:not(
      holds (text, a badge, a link, several of them) keeps its own flow. */
   :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]:not(.hidden) {
     position: relative;
-    padding-inline-start: 6rem;
+    padding-inline-start: min(6rem, 40%); /* the % holds only at enlarged text */
     min-height: 1.75rem;
   }
   :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]::before {
@@ -1454,7 +1458,7 @@ body:has([aria-modal="true"]:not(
     position: absolute;
     inset-inline-start: 0;
     top: 0.3rem;
-    width: 5.5rem;
+    width: min(5.5rem, 37%);
     font-size: 0.75rem;
     line-height: 1.25rem;
     letter-spacing: normal;
@@ -1525,7 +1529,7 @@ body:has([aria-modal="true"]:not(
   .table-stack--compact td[data-cell="primary"]:not(.hidden) {
     order: 0;
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 5rem; /* enlarged text: the rest of line 1 wraps under it */
     font-size: 0.875rem;
     color: inherit;
   }

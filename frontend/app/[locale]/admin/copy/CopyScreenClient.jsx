@@ -79,10 +79,10 @@ function GroupBlock({ group, all, startOpen }) {
       className="group"
       data-testid="copy-group"
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex flex-wrap min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span
           dir="ltr"
-          className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
+          className="min-w-24 flex-1 text-end font-mono text-sm font-semibold [overflow-wrap:anywhere]"
         >
           {group.name}
         </span>

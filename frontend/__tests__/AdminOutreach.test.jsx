@@ -489,6 +489,17 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
     });
 
+    it("a second press while the first thank-you is out sends nothing", async () => {
+      listRef.current = { data: [communityLead] };
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
+      const btn = await screen.findByTestId("thank-suggester-lead-2");
+      api.post.mockClear();
+      api.post.mockReturnValueOnce(new Promise(() => {}));
+      fireEvent.click(btn);
+      fireEvent.click(btn);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
+
     it("thank button is DISABLED when the suggester asked for no update", async () => {
       listRef.current = { data: [{ ...communityLead, suggester_wants_update: false }] };
       render(<AdminOutreachPage />, { wrapper: FreshSwr });

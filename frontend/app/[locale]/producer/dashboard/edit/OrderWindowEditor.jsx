@@ -178,7 +178,7 @@ export default function OrderWindowEditor({
         </p>
       )}
 
-      <div className="space-y-2.5">
+      <div className="[container:hours/inline-size] space-y-2.5">
         {DAY_KEYS.map((key, i) => {
           const day = days[i];
           const issueReason = issueByDay.get(i);
@@ -204,7 +204,7 @@ export default function OrderWindowEditor({
                       {/* Time range is inherently LTR numeric (HH:MM–HH:MM);
                           dir="ltr" keeps the two inputs in reading order on the
                           RTL page. rtl-ok */}
-                      <div className="flex items-center gap-2" dir="ltr">
+                      <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-2" dir="ltr">
                         <TimeOfDaySelect
                           value={range.from}
                           onChange={(v) => patchRange(i, rangeIdx, { from: v })}

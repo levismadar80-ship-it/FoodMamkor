@@ -137,8 +137,8 @@ export default function ProducerRecipesPage() {
               key={r.id}
               className="bg-surface rounded-lg border border-border p-5"
             >
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
+                <div className="flex-1 min-w-24">
                   <h2 className="font-semibold text-text break-words">
                     {r.title}
                   </h2>
@@ -169,7 +169,7 @@ export default function ProducerRecipesPage() {
                 </div>
               )}
 
-              <div className="flex items-center gap-4 text-xs text-fg-muted">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
                 <span>
                   {r.published ? t("published") : t("not_published")}
                 </span>

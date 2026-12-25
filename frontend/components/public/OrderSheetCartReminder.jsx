@@ -20,7 +20,7 @@
  * History:  Refs MEH-4069 (creation, 14/12/2026)
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Checkbox from "@/components/ui/Checkbox";
@@ -42,11 +42,14 @@ export default function OrderSheetCartReminder({ producerId, picks }) {
   const { data } = useApi(verified ? CART_REMINDER_PATH : null, { dedupingInterval: 0 });
   const [checked, setChecked] = useState(/** @type {boolean | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const sending = useRef(false); // MEH-4467: one change at a time, as in CartReminderSetting.jsx
   // Shown only while the server says off; a tick here keeps it on screen.
   if (!verified || !data || (data.on && checked === null)) return null;
 
   /** @param {boolean} on */
   const change = (on) => {
+    if (sending.current) return;
+    sending.current = true;
     setChecked(on);
     setFailed(false);
     const call = on
@@ -55,6 +58,8 @@ export default function OrderSheetCartReminder({ producerId, picks }) {
     call.catch(() => {
       setChecked(!on);
       setFailed(true);
+    }).finally(() => {
+      sending.current = false;
     });
   };
 

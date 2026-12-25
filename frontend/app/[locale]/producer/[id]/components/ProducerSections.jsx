@@ -91,7 +91,7 @@ const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
 
 const SIGNATURE_SHELL_CLASS =
-  "mb-5 flex items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
+  "mb-5 flex flex-wrap items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
 
 function SignatureShell({ product, onOpen, children }) {
   if (!product) {
@@ -471,7 +471,8 @@ export default function ProducerSections({
                   </div>
                 )}
               </div>
-              <div className="min-w-0">
+              {/* Beside the photo; under it when large text leaves no room (200%). */}
+              <div className="min-w-0 flex-1 basis-24">
                 {/* MEH-1463: accent eyebrow so the card reads as "the signature
                     product", not just a bigger unlabeled row. */}
                 {showSignatureLabel && (
@@ -598,7 +599,7 @@ export default function ProducerSections({
                     type="button"
                     onClick={() => openSheetFor(product)}
                     data-testid="product-row"
-                    className={`${orderable ? "flex pe-32" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
+                    className={`${orderable ? "flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
                   >
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
@@ -654,11 +655,12 @@ export default function ProducerSections({
                 if (!orderable) return row;
                 // The stepper is the row button's sibling, laid over its
                 // inline end (pe-32 keeps the text clear of it), because a
-                // control inside a <button> cannot be reached.
+                // control inside a <button> cannot be reached. With enlarged
+                // text the two do not fit side by side: it goes under the row.
                 return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
+                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative [container:order-row/inline-size]`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
                     {row}
-                    <div className="absolute end-0 top-1/2 -translate-y-1/2">
+                    <div className="absolute end-0 top-1/2 -translate-y-1/2 [@container_order-row_(max-width:14rem)]:static [@container_order-row_(max-width:14rem)]:translate-y-0 [@container_order-row_(max-width:14rem)]:w-fit [@container_order-row_(max-width:14rem)]:pb-2">
                       <RowOrderControl
                         orderable={orderable}
                         picks={orderCart.picks}

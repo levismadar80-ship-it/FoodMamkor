@@ -1,6 +1,6 @@
 // Refs MEH-4069 — the cart's server copy and the opt-in to one reminder email.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 
@@ -111,6 +111,18 @@ describe("OrderSheetCartReminder", () => {
     expect(screen.queryByTestId("order-sheet-cart-reminder")).toBeNull();
   });
 
+  it("an untick while the tick is still being saved sends nothing", async () => {
+    auth.value = { user: { email_verified: true } };
+    renderBox(false);
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    vi.mocked(api.put).mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(box);
+    fireEvent.click(box);
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(box).toBeChecked();
+  });
+
   it("a tick turns it on, and a failed save unticks it with an error", async () => {
     auth.value = { user: { email_verified: true } };
     renderBox(false);
@@ -155,6 +167,23 @@ describe("CartReminderSetting (/settings)", () => {
     expect(screen.getByText(t.body)).toBeTruthy();
     fireEvent.click(sw);
     expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder");
+  });
+
+  it("a second tap while the first is out sends nothing, and the switch works again after the answer", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
+    let answer;
+    vi.mocked(api.put).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(sw);
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.delete).not.toHaveBeenCalled();
+    await act(async () => answer({ data: {} }));
+    fireEvent.click(sw);
+    expect(api.delete).toHaveBeenCalledTimes(1);
   });
 
   it("on → the switch turns it off; a failed save shows the error", async () => {

@@ -1,0 +1,143 @@
+/**
+ * Spec:     96-every-page-press-twice (MEH-4467)
+ * Purpose:  No button on any page sends the same write twice when it is
+ *           pressed twice while the first request is still out. Every page of
+ *           ../axe-routes.ts, as a guest and signed in per role.
+ * Found:    24/12/2026, the admin settings' «בדוק WhatsApp» and «בדוק
+ *           Cloudinary»: a message and a call, each sent twice.
+ * Does NOT: see a switch whose two presses send two different writes, a form
+ *           that refused the values it was given, a write that leaves late (a
+ *           debounce, a delete with «ביטול»), or a button more than two
+ *           presses deep (`_press-twice.ts` «Blind to»). The send forms a
+ *           visitor meets first (order, contact, event sign-up, newsletter, the
+ *           owner's break) are tapped with a real finger in
+ *           69-send-once-and-offline.
+ * Runs:     in CI nightly, a seventh of the pages a night; the self-tests in
+ *           every E2E run.
+ * Writes:   none reach the backend but the session's own refresh; each is held
+ *           in the browser.
+ * Control:  the self-tests: a button with no lock is found, a locked one is not;
+ *           the contact form's page must have sent something; and a page that
+ *           turned into the sign-in page fails.
+ */
+import { test, expect } from "./_cloudinary-stub";
+import { SCANNED } from "../axe-routes";
+import { GUEST_PAGES, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
+import { pressEveryButtonTwice, type PressReport } from "./_press-twice";
+
+test.use({ loadGuard: "off" }); // a held write and a page left mid-request log errors by design
+test.describe.configure({ timeout: 400_000 });
+
+test.beforeEach(({}, info) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: a handler's lock is the same on every size
+  test.skip(info.project.name !== "mobile", "the phone project only");
+});
+
+/** What was pressed and what left, kept with the test: a page that sent nothing is seen, not assumed. */
+async function note(report: PressReport): Promise<void> {
+  test.info().annotations.push({ type: "pressed", description: `${report.pressed.length} buttons, ${report.missed.length} not found again, sent: ${report.writes.join(" · ") || "nothing"}` });
+  await test.info().attach("pressed", { body: [...report.pressed, "", "not found again:", ...report.missed].join("\n"), contentType: "text/plain" });
+}
+
+/** Where the parts every page shares (the footer, the owner's assistant) are pressed. */
+const CHROME_PAGES = new Set(["/", "/producer/dashboard"]);
+
+/** Pages that show no button of their own (billing is closed to the test business). Any other page with none pressed did not open as it should. */
+const NO_BUTTONS = new Set([
+  "/categories", "/about/process", "/about/badges", "/about/why-local",
+  "/about/for-businesses/guides", "/accessibility", "/terms", "/account-deleted",
+  "/business-gone", "/join/for/[type]", "/stories/[slug]", "/producer/dashboard/billing",
+  // Opened from a link in a message: without a real one they only say it is not valid, so their button is NOT checked here.
+  "/reset-password", "/verify-email", "/claim", "/owner-invite",
+  "/staff-invite", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
+  "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize",
+  "/order-destinations/verify", "/order/handover", "/unsubscribe/cart-reminders", "/unsubscribe/order-copies",
+  "/unsubscribe/owner", "/unsubscribe/weekly",
+]);
+
+/**
+ * All pages take about 25 minutes of one worker. So on a PR only the self-tests
+ * run, and the nightly (or a manual run) takes one seventh of the pages, by the
+ * date. The order moves one day every week, because the nightly is skipped while
+ * staging has not changed: a weekday that is always quiet would otherwise leave
+ * the same pages out every week. Locally all of them run.
+ */
+const NIGHTLY = ["schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME ?? "");
+const DAYS = 7;
+const DAY_MS = 86_400_000;
+let pages = 0;
+function pageTurn(): () => boolean {
+  pages += 1;
+  const mine = pages % DAYS;
+  return () => {
+    const day = Math.floor(Date.now() / DAY_MS);
+    return !process.env.CI || (NIGHTLY && (day + Math.floor(day / DAYS)) % DAYS === mine);
+  };
+}
+
+const ORIGIN = "https://press.test"; // https: a page gets crypto.randomUUID there only
+const sends = (body: string) => `fetch('/api/contact',{method:'POST',body:'${body}'})`;
+const SEND = sends("hi");
+const HI = ["POST /api/contact hi"];
+const BYE = ["POST /api/contact bye"];
+for (const { what, label, onclick, writes, doubled } of [
+  { what: "a button with no lock is found", label: "send", onclick: SEND, writes: HI, doubled: ["«||send» sent 2×: POST /api/contact hi"] },
+  { what: "both buttons of a dialog a button opens are pressed, also after the first one sent", label: "open", onclick: "document.querySelector('dialog').showModal()", writes: [...HI, ...BYE], doubled: ["«||send» sent 2×: POST /api/contact hi", "«||remove» sent 2×: POST /api/contact bye"] },
+  { what: "an id made per press does not hide the second one", label: "send", onclick: SEND.replace("'hi'", "'hi '+crypto.randomUUID()"), writes: ["POST /api/contact hi #"], doubled: ["«||send» sent 2×: POST /api/contact hi #"] },
+  { what: "a button that locks itself passes", label: "send", onclick: `this.disabled=true;${SEND}`, writes: HI, doubled: [] },
+]) {
+  test(`self-test: ${what}`, async ({ page }) => {
+    // The search field takes the button away when it is typed into, as a list that matches nothing does.
+    await page.route(`${ORIGIN}/`, (r) => r.fulfill({ contentType: "text/html", body: `<main><input type="search" oninput="this.nextElementSibling.remove()"><button onclick="${onclick}">${label}</button><dialog><button onclick="${SEND}">send</button><button onclick="${sends("bye")}">remove</button></dialog></main>` }));
+    const report = await pressEveryButtonTwice(page, `${ORIGIN}/`);
+    expect(report.writes, "control: the press sent a write").toEqual(writes);
+    expect(report.doubled).toEqual(doubled);
+    expect(report.missed, "every button it saw was pressed").toEqual([]);
+  });
+}
+
+test("self-test: a page that is still loading is waited for, not passed with nothing pressed", async ({ page }) => {
+  const late = `setTimeout(() => { document.querySelector('main').innerHTML = '<button onclick="${SEND.replaceAll("'", "&quot;")}">send</button>'; }, 1500)`;
+  await page.route(`${ORIGIN}/`, (r) => r.fulfill({ contentType: "text/html", body: `<main><div aria-busy="true">wait</div></main><script>${late}</script>` }));
+  const report = await pressEveryButtonTwice(page, `${ORIGIN}/`);
+  expect(report.pressed).toEqual(["||send"]);
+});
+
+test.describe("a double press sends once, as a guest", () => {
+  for (const entry of GUEST_PAGES) {
+    const myTurn = pageTurn();
+    const mustSend = entry.route === "/contact" ? "POST /api/contact" : "";
+
+    test(entry.route, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
+      test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
+      const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
+      await note(report);
+      expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
+      expect(report.doubled, "a write left twice").toEqual([]);
+      expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
+    });
+  }
+});
+
+for (const role of SIGNED_IN_ROLES) {
+  test.describe(`a double press sends once, signed in as ${role}`, () => {
+    const missing = notProvisioned(role);
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on a fixture file and an env var, which the product cannot move
+    test.skip(missing !== null, missing ?? "");
+    test.use({ storageState: async ({}, use) => use(missing ? undefined : sessionOf(role)) });
+    for (const entry of SCANNED[role]) {
+      const myTurn = pageTurn();
+
+      test(entry.route, async ({ page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
+        test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
+        const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
+        await note(report);
+        expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
+        expect(report.doubled, "a write left twice").toEqual([]);
+        await keepRefreshedSession(page, role);
+      });
+    }
+  });
+}

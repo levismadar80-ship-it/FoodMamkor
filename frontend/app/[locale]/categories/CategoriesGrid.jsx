@@ -32,7 +32,9 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 export default function CategoriesGrid({ tiles }) {
   const intent = useIntentPrefetch();
   return (
-    <ul className="mt-6 grid grid-cols-3 gap-3 max-[359px]:gap-2 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
+    // Three across; two when the reader's enlarged text does not fit three.
+    <div className="[container:categories/inline-size]">
+    <ul className="mt-6 grid grid-cols-3 [@container_categories_(max-width:14rem)]:grid-cols-2 gap-3 max-[359px]:gap-2 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
       {tiles.map((tile) => {
         const { glyph: Glyph } = resolveCategoryGlyph(tile.glyphSource);
         const style = tile.glyphSource?.slug ? CATEGORY_STYLES[tile.glyphSource.slug] : undefined;
@@ -66,5 +68,6 @@ export default function CategoriesGrid({ tiles }) {
         );
       })}
     </ul>
+    </div>
   );
 }

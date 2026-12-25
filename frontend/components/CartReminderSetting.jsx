@@ -16,7 +16,7 @@
  * History:  Refs MEH-4069 (creation, 14/12/2026)
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
@@ -36,16 +36,23 @@ export default function CartReminderSetting() {
   const tError = useTranslations("error");
   const { data, error, isValidating, mutate } = useUserApi("/users/me/cart-reminder");
   const [failed, setFailed] = useState(false);
+  // MEH-4467: a second tap while the first is out would send «on» and «off» at
+  // once, and whichever the server ends with is not what the switch shows.
+  const sending = useRef(false);
   const on = Boolean(data?.on);
   const readFailed = Boolean(error) && !data && !isValidating;
 
   const toggle = () => {
+    if (sending.current) return;
+    sending.current = true;
     const next = !on;
     setFailed(false);
     mutate({ on: next }, { revalidate: false });
     (next ? api.put("/users/me/cart-reminder") : api.delete("/users/me/cart-reminder")).catch(() => {
       mutate({ on }, { revalidate: false });
       setFailed(true);
+    }).finally(() => {
+      sending.current = false;
     });
   };
 

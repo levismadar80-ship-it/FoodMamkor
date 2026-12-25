@@ -16,6 +16,10 @@ import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 
+/** Enlarged text on a phone: hour over minute, so the chosen time is not hidden under the arrow. */
+const STACKED_WHEN_ENLARGED =
+  "[@container_cutoff_(max-width:6rem)]:flex-wrap [@container_cutoff_(max-width:6rem)]:[&>select]:basis-full [@container_cutoff_(max-width:6rem)]:[&>span]:hidden";
+
 /**
  * @param {{ day: string, time: string, hint: string, testid: string,
  *   onChange: (patch: { order_cutoff_day?: string, order_cutoff_time?: string }) => void }} props
@@ -24,7 +28,7 @@ export default function OrderCutoffPicker({ day, time, hint, testid, onChange })
   const t = useTranslations("settings.locations.form");
   const half = Boolean(day) !== Boolean(time);
   return (
-    <fieldset>
+    <fieldset className="[container:cutoff/inline-size] min-w-0">
       <legend className="mb-1 text-xs font-medium text-fg-muted">{t("pickup_cutoff_label")}</legend>
       <div className="flex flex-wrap items-center gap-2">
         <Select
@@ -33,7 +37,7 @@ export default function OrderCutoffPicker({ day, time, hint, testid, onChange })
           value={day}
           onChange={(e) => onChange({ order_cutoff_day: e.target.value })}
           aria-label={t("pickup_cutoff_day_aria")}
-          className="w-auto"
+          className="w-auto max-w-full"
           data-testid={`${testid}-day`}
         >
           <option value="">{t("pickup_cutoff_none")}</option>
@@ -48,7 +52,7 @@ export default function OrderCutoffPicker({ day, time, hint, testid, onChange })
           value={time}
           onChange={(v) => onChange({ order_cutoff_time: v })}
           ariaLabel={t("pickup_cutoff_time_aria")}
-          className="w-36"
+          className={`w-36 max-w-full ${STACKED_WHEN_ENLARGED}`}
           testId={`${testid}-time`}
         />
       </div>
