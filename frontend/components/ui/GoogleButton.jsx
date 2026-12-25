@@ -1,8 +1,6 @@
 // @ts-check
 "use client";
 
-import Pressable from "./Pressable";
-
 /**
  * Module:   GoogleButton
  * Purpose:  Our own «להמשיך עם Google» button (MEH-3690). Drawn by us, so it
@@ -27,6 +25,8 @@ import Pressable from "./Pressable";
  *
  * @param {{ onClick: () => void, busy?: boolean, loading?: boolean, label: string, testId?: string, size?: "md" | "lg" }} props
  */
+import Pressable from "./Pressable";
+
 export default function GoogleButton({ onClick, busy = false, loading = false, label, testId = "google-auth-button", size = "md" }) {
   return (
     <Pressable
