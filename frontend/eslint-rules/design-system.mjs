@@ -234,6 +234,37 @@ const noRawColorStyle = {
   },
 };
 
+// A step number drawn by hand: a round element whose only content is a counter
+// (`{i + 1}`, `{n}`). Not seen: a circle that prints its `children`, or a typed
+// digit (the map legend shows sample markers that way).
+const COUNTERS = new Set(["n", "step", "stepNumber", "numeral"]);
+/** @returns {boolean} the node prints 1, 2, 3 and nothing else */
+function isCounter(node) {
+  if (node.type !== "JSXExpressionContainer") return false;
+  const e = node.expression;
+  if (e.type === "Identifier") return COUNTERS.has(e.name);
+  return e.type === "BinaryExpression" && e.operator === "+" && e.right.type === "Literal" && e.right.value === 1;
+}
+const noHtmlStepNumber = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A step number in a hand-made circle. Use ui/StepNumber (plain sentences in a numbered list: offer-detail/HowSteps).",
+    },
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const cls = attr(node.openingElement, "className");
+        if (!cls || !/\brounded-full\b/.test(context.sourceCode.getText(cls))) return;
+        const inside = node.children.filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+        if (inside.length === 1 && isCounter(inside[0])) context.report({ node, messageId: "hand" });
+      },
+    };
+  },
+};
+
 // MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
 // five templates), not from PageHeader plus a hand-picked width. Codemod:
 // scripts/codemods/dashboard-page.mjs. Checked: page files and the page-sized
@@ -276,6 +307,7 @@ const plugin = {
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,
+    "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
   },
 };

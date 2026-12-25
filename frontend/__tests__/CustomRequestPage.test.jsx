@@ -127,7 +127,7 @@ describe("the custom request form", () => {
   it("groups the form in three named parts: the request, then day and way, then contact", () => {
     open();
     const parts = ["what", "when", "contact"].map((part) => screen.getByTestId(`custom-request-section-${part}`));
-    expect(parts.map((part) => part.querySelector("legend")?.textContent)).toEqual(["1מה מבקשים", "2מתי ואיך מקבלים", "3איך חוזרים אליכם"]);
+    expect(parts.map((part) => part.querySelector("legend")?.textContent)).toEqual(["מה מבקשים", "מתי ואיך מקבלים", "איך חוזרים אליכם"]);
     expect(parts[0].contains(screen.getByTestId("custom-request-text"))).toBe(true);
     expect(parts[1].contains(screen.getByTestId("custom-request-day"))).toBe(true);
     expect(parts[2].contains(screen.getByTestId("custom-request-name"))).toBe(true);

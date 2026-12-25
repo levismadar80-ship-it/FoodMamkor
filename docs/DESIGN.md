@@ -1648,6 +1648,17 @@ prices read aloud say nothing). `decorative={false}` where the struck price is
 the information: it has its own visible label, or nothing else on the card says
 what it was. `StruckPriceOneOwnerGuard.test.jsx` reds a price struck by hand.
 
+## Step numbers (24/12/2026)
+
+A number says «do this in order», so it stands only beside real steps. The parts
+of a form that can be filled in any order (a custom order, the price calculator)
+get a heading and no number. A real step's number is `ui/StepNumber`: a 28px
+light-green circle with a green number. Steps that are plain sentences
+are `offer-detail/HowSteps`; steps on one line with a dot each are `ui/Timeline`.
+Drawn differently on purpose: the brand seeds on `/about/process`, the large
+numerals of a recipe, and the printed counter card. `design-system/no-html-step-number`
+counts any other circle with a number in it.
+
 ## Dates (MEH-3070, 13/11/2026)
 
 A date on screen is printed by `formatDate(value, locale, style)` or

@@ -2085,6 +2085,7 @@ frontend/app/[locale]/producer/dashboard/page.js	jsx-a11y/no-redundant-roles	1
 frontend/app/[locale]/producer/dashboard/page.js	sonarjs/cognitive-complexity	27
 frontend/app/[locale]/producer/dashboard/recipes/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js	design-system/no-html-heading	1
+frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js	design-system/no-html-step-number	1
 frontend/app/[locale]/producer/dashboard/reviews/page.js	sonarjs/cognitive-complexity	3
 frontend/app/[locale]/producer/dashboard/tools/page.js	design-system/no-html-heading	4
 frontend/app/[locale]/producer/dashboard/tools/page.js	react-hooks/set-state-in-effect	1
@@ -2219,6 +2220,7 @@ frontend/components/dashboard/orders/OrderSetupChecklist.jsx	design-system/no-ht
 frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-heading	1
 frontend/components/group-buy/GroupBuyMemberPanel.jsx	sonarjs/cognitive-complexity	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
+frontend/components/join/ToolGuide.jsx	design-system/no-html-step-number	1
 frontend/components/owner-assistant/OwnerAssistantPanel.jsx	sonarjs/cognitive-complexity	3
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/DraftSubmitBanner.jsx	sonarjs/cognitive-complexity	2
