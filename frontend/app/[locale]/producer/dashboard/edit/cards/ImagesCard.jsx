@@ -10,7 +10,8 @@
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
- *           MEH-4818 — choose the main (first) photo; a suggestion above the grid.
+ *           MEH-4818 — choose the main (first) photo; a suggestion under the grid.
+ *           MEH-4826 — what to photograph, by business type (PhotoIdeas.jsx).
  */
 
 import { useState, useEffect, useRef } from "react";
@@ -29,6 +30,7 @@ import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
 import { checkPhotos } from "@/lib/photo-coach-browser";
 import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
+import PhotoIdeas from "@/components/dashboard/PhotoIdeas";
 import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSuggestion";
 import { showToast, dismissToast } from "@/lib/toast";
 import { UNDO_MS } from "@/lib/use-undo-delete";
@@ -351,20 +353,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
                 : t("add_cta")}
       </label>
 
-      {/* MEH-1099: photography tips — wording from Brand Hub 05-photography-style
-          (imagery SoT, MEH-788) + the approved product-photography guide.
-          DO NOT reword here — brand-book-precedes-code. */}
-      <ul className="mt-3 space-y-1 text-xs text-fg-muted">
-        {["light", "real", "no_stock"].map((k) => (
-          <li key={k} className="flex items-start gap-1.5">
-            <span
-              aria-hidden="true"
-              className="mt-[5px] w-1 h-1 rounded-full bg-primary shrink-0"
-            />
-            {t(`tips.${k}`)}
-          </li>
-        ))}
-      </ul>
+      {/* MEH-4826: ideas by business type below five photos, the photography
+          tips (MEH-1099) from there on. */}
+      <PhotoIdeas profile={profile} count={images.length} />
       {/* 29/11/2026: the tips end in the full guide — the tip at the point of
           upload, the guide one tap away (Wolt / DoorDash / Airbnb pattern;
           Sapir chose this placement). Refs MEH-3429. */}

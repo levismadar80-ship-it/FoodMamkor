@@ -8243,6 +8243,44 @@
           "real": "Real produce as it is, not over-styled",
           "no_stock": "No stock photos, only real photos from your business"
         },
+        "ideas": {
+          "title": "What to photograph",
+          "fresh": {
+            "first": "The produce up close, as it is picked or gathered",
+            "second": "A box or basket the way customers get it",
+            "third": "You at work: in the field, picking or packing"
+          },
+          "baked": {
+            "first": "A whole cake or loaf, up close",
+            "second": "A slice that shows the inside",
+            "third": "Hands at work: kneading, decorating or taking it out of the oven"
+          },
+          "kitchen": {
+            "first": "One dish up close",
+            "second": "A tray or package the way customers get it",
+            "third": "Hands while cooking"
+          },
+          "shelf": {
+            "first": "One product up close, with the label showing",
+            "second": "The product opened, sliced or poured",
+            "third": "A few products together, packed the way customers get them"
+          },
+          "care": {
+            "first": "One product up close, with the label showing",
+            "second": "The product in use: on a hand, or a lit candle",
+            "third": "A few products together, packed the way customers get them"
+          },
+          "market": {
+            "first": "A wide view of the market when it is full",
+            "second": "One stall up close",
+            "third": "The produce on the stalls"
+          },
+          "general": {
+            "first": "One product up close",
+            "second": "A few products together",
+            "third": "You at work"
+          }
+        },
         "uploading": "Uploading image…",
         "remove_aria": "Remove image",
         "last_photo": "You can't remove the last photo. Add another photo first, then remove this one.",
