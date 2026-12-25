@@ -8,7 +8,8 @@ import { FreshSwr } from "./helpers/fresh-swr";
 const auth = { user: { id: "u1", role: "producer", email_verified: true }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink, useRouter: () => ({ push: vi.fn() }) }));
-const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
+// Leaving the screen sends the delete; its answer would reach a cache that closed with the test.
+const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn(() => new Promise(() => {})) }));
 vi.mock("@/lib/api", () => ({ default: api }));
 
 const { default: RecipesPage } = await import("@/app/[locale]/producer/dashboard/recipes/page");
