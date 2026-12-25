@@ -2,8 +2,6 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
-import dynamic from "next/dynamic";
-import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
@@ -14,9 +12,7 @@ import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
-// MEH-4467: opens only after a tap, so its code loads then.
-// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
-const Lightbox = dynamic(optionalChunk(() => import("./Lightbox"), "Lightbox"), { ssr: false });
+import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so its code loads then
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
@@ -408,6 +404,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             alt={imageAlt(1)}
             fill
             priority
+            fetchPriority="high" // Next 16 preloads a `priority` image without it
             className="object-cover"
             sizes="(min-width: 1024px) 40vw, 45vw"
           />
@@ -487,6 +484,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             aria-hidden={i === current ? undefined : true}
             fill
             priority={i === 0}
+            fetchPriority={i === 0 ? "high" : undefined}
             className={`object-cover${i === current ? "" : " opacity-0"}`}
             sizes="(max-width: 768px) 100vw, 60vw"
           />
