@@ -34,7 +34,7 @@ def google_verified(monkeypatch):
             "sub": GOOGLE_SUB,
             "email": EMAIL,
             "name": NAME,
-            "picture": "https://example.com/yael.jpg",
+            "picture": "https://lh3.googleusercontent.com/a/yael",
         },
     )
     monkeypatch.setattr(
@@ -44,7 +44,7 @@ def google_verified(monkeypatch):
             "sub": GOOGLE_SUB,
             "email": EMAIL,
             "name": NAME,
-            "picture": "https://example.com/yael.jpg",
+            "picture": "https://lh3.googleusercontent.com/a/yael",
         },
     )
 
@@ -82,7 +82,7 @@ class TestProducerOAuthSignup:
         assert user.google_id == GOOGLE_SUB
         assert user.role == "consumer"
         assert user.producer_id is None
-        assert user.avatar_url == "https://example.com/yael.jpg"
+        assert user.avatar_url == "https://lh3.googleusercontent.com/a/yael"
 
     def test_apple_happy_path_creates_consumer_and_returns_token(
         self, client, db, apple_verified
