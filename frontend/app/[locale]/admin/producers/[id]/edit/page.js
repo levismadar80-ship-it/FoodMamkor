@@ -1,8 +1,7 @@
 // @ts-check
 "use client";
 
-import SectionAnchorNav from "@/components/SectionAnchorNav";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/format-date";
@@ -43,14 +42,28 @@ import AdminBusinessFaqsPanel from "@/components/admin/AdminBusinessFaqsPanel"; 
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 import PageTitle from "@/components/ui/PageTitle";
+import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
+import { useUrlSearch } from "@/lib/use-client-store";
 
 /** @type {{ key: string|null, producer: any, loadError: boolean }} */
 const NO_READ = { key: null, producer: null, loadError: false };
 
-// Where a section link lands: below the site header, the admin phone strip
-// and the jump row itself (each publishes its live height).
-const JUMP_TARGET =
-  "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px)_+_var(--section-nav-h,68px)_+_8px)]";
+const TABS = ["details", "products", "delivery", "events", "owner", "badges", "orders", "tools"];
+const TAB_PREFIX = "admin-edit";
+
+/** @param {{ value: string, tab: string, children: import("react").ReactNode }} props */
+function EditTabPanel({ value, tab, children }) {
+  return (
+    <div
+      role="tabpanel"
+      id={pillPanelId(TAB_PREFIX, value)}
+      aria-labelledby={pillTabId(TAB_PREFIX, value)}
+      hidden={tab !== value}
+    >
+      {children}
+    </div>
+  );
+}
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -91,6 +104,19 @@ export default function EditProducerPage() {
   // form's «שמרו שינויים» saves only its own fields and then leaves the page,
   // which threw away a delivery fee typed into «משלוחים ואיסוף» unseen.
   const { reportDirty, unsavedSections } = useUnsavedSections();
+  // `?tab=` opens a section by link; a pick rewrites it on the same path.
+  const fromUrl = new URLSearchParams(useUrlSearch()).get("tab") ?? "";
+  const [picked, setPicked] = useState(/** @type {string|null} */ (null));
+  const tab = picked ?? (TABS.includes(fromUrl) ? fromUrl : TABS[0]);
+  const tabsAnchor = useRef(/** @type {HTMLDivElement|null} */ (null));
+  /** @param {string} next */
+  const pickTab = (next) => {
+    setPicked(next);
+    window.history.replaceState(null, "", `${window.location.pathname}?tab=${next}`);
+    // Read far down one section: start the next one from its top.
+    const anchor = tabsAnchor.current;
+    if (anchor && anchor.getBoundingClientRect().top < 0) anchor.scrollIntoView();
+  };
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
@@ -188,8 +214,9 @@ export default function EditProducerPage() {
   // catalogue); both panels list them too, marked, to show them again.
   const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
 
+  // No top padding on a phone: the admin content already pads there.
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-4 pb-8 md:pt-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
@@ -203,217 +230,221 @@ export default function EditProducerPage() {
         )}
         <TestBusinessToggle producerId={String(id)} />
       </div>
-      {/* Design pass 2 (10/12): the page is ~17,500px on a phone, so a sticky
-          row of section links (the /join/orders component) sits under the
-          title, below md only. Each link lands on an empty marker before its
-          group; the panels themselves are untouched. */}
-      <SectionAnchorNav
-        ariaLabel={t("producers.edit.nav_label")}
-        className="md:hidden -mx-4 px-4 mb-4"
-        stickyTop="calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))"
-        items={[
-          { id: "edit-products", label: t("producers.edit.nav_products") },
-          { id: "edit-owner", label: t("producers.edit.nav_owner") },
-          { id: "edit-badges", label: t("producers.edit.nav_badges") },
-          { id: "edit-details", label: t("producers.edit.nav_details") },
-          { id: "edit-delivery", label: t("producers.edit.nav_delivery") },
-          { id: "edit-events", label: t("producers.edit.nav_events") },
-          { id: "edit-orders", label: t("producers.edit.nav_orders") },
-        ]}
-      />
-      <div id="edit-products" className={JUMP_TARGET} />
+      {/* Design review 24/12: one section at a time, each with its own save.
+          Every panel stays mounted (hidden), so switching tabs keeps what was
+          typed and not saved yet. The tools live in their own tab. */}
+      <div ref={tabsAnchor} className="scroll-mt-[calc(var(--chrome-top,82px))]" />
+      {/* Eight sections: on a phone they wrap so none is off screen, and scroll away. */}
+      <div className="md:sticky md:top-[var(--chrome-top,82px)] z-30 -mx-4 px-4 py-2 mb-4 bg-background">
+        <PillTabs
+          label={t("producers.edit.nav_label")}
+          idPrefix={TAB_PREFIX}
+          tabs={TABS.map((value) => ({ value, label: t(`producers.edit.nav_${value}`) }))}
+          value={tab}
+          onChange={pickTab}
+          className="flex-wrap !rounded-lg md:flex-nowrap md:!rounded-full"
+        />
+      </div>
       {draftImport.notice}
-      {/* MEH-2326: the catalogue the owner receives with the claim link. A
-          draft; once she has claimed it the server answers 409, shown verbatim.
-          MEH-4286: also a live page with no owner yet (e.g. published with
-          consent) — strictly `has_owner === false`, so a response that did not
-          hydrate it keeps the read-only panel below. */}
-      {productsEditable && (
-        <DraftProductsPanel
-          // Same key as the read-only panel below: a new product list (after
-          // approving imported products) remounts it, so it is never stale.
-          key={adminProducts.map((p) => p.id).join(",")}
-          producerId={String(id)}
-          initialProducts={adminProducts}
-          // «on the site within minutes» is true of a live page only; a hidden
-          // page reads the draft copy (until she gets the page).
-          live={producer.status === "approved"}
+      <EditTabPanel value="details" tab={tab}>
+        {/* MEH-3483: the owner's «ספרו לנו על העסק», saved through the admin PUT;
+            a save reloads the business and remounts the forms. */}
+        <AdminAboutFieldHints producer={producer} />
+        <ProducerForm
+          key={`form-${fillKey}`}
+          initial={producer}
+          producerId={id}
+          unsavedSections={unsavedSections}
+          reportDirty={reportDirty}
+          prefill={draftImport.prefill}
+          galleryExtra={draftImport.galleryExtra}
+          onPrefillApplied={draftImport.onApplied}
+          logoCandidate={draftImport.logoCandidate}
         />
-      )}
-      {/* MEH-3456: any other page (Sandra's page is live and hers) gets the
-          same photo button per product; the panel above already carries it. */}
-      {!productsEditable && (
-        <AdminProductImagesPanel
-          // A new product list (after approving drafts) remounts it, so it
-          // never shows a stale list.
-          key={adminProducts.map((p) => p.id).join(",")}
+      </EditTabPanel>
+      <EditTabPanel value="products" tab={tab}>
+        {/* MEH-2326: the catalogue the owner receives with the claim link. A
+            draft; once she has claimed it the server answers 409, shown verbatim.
+            MEH-4286: also a live page with no owner yet (e.g. published with
+            consent) — strictly `has_owner === false`, so a response that did not
+            hydrate it keeps the read-only panel below. */}
+        {productsEditable && (
+          <DraftProductsPanel
+            // Same key as the read-only panel below: a new product list (after
+            // approving imported products) remounts it, so it is never stale.
+            key={adminProducts.map((p) => p.id).join(",")}
+            producerId={String(id)}
+            initialProducts={adminProducts}
+            // «on the site within minutes» is true of a live page only; a hidden
+            // page reads the draft copy (until she gets the page).
+            live={producer.status === "approved"}
+          />
+        )}
+        {/* MEH-3456: any other page (Sandra's page is live and hers) gets the
+            same photo button per product; the panel above already carries it. */}
+        {!productsEditable && (
+          <AdminProductImagesPanel
+            // A new product list (after approving drafts) remounts it, so it
+            // never shows a stale list.
+            key={adminProducts.map((p) => p.id).join(",")}
+            producerId={String(id)}
+            initialProducts={adminProducts}
+          />
+        )}
+        {/* MEH-3472: the owner's organizer, against the admin routes (same
+            service, drafts in scope). It renders nothing below 2 products —
+            the same rule as on the owner's dashboard. */}
+        {organizeProducts.length >= 2 && (
+          <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-product-organizer">
+            <ProductOrganizer
+              products={organizeProducts}
+              onProductsChange={recordOrganizeEdits}
+              onGroupsChange={() => setGroupsVersion((v) => v + 1)}
+              basePath={`/admin/producers/${id}`}
+            />
+          </section>
+        )}
+      </EditTabPanel>
+      <EditTabPanel value="delivery" tab={tab}>
+        {/* MEH-3475: delivery day + minimum per city, order window, payment —
+            the owner's own editors, saved through the admin PUT. */}
+        <AdminDeliveryPaymentPanel
+          key={`delivery-${fillKey}`}
           producerId={String(id)}
-          initialProducts={adminProducts}
+          producer={producer}
+          reportDirty={reportDirty}
         />
-      )}
-      {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
-          mechanism by state: an ownerless draft mints the /c/ claim link
-          (MEH-2325), an approved or hidden page gets the owner invite
-          (MEH-2974; `inactive` because the owner's approval is what publishes
-          a hidden page), and a page with an owner shows «יש בעלים». The two
-          server mechanisms stay separate — only the admin's choice is gone.
-          `onChanged` re-fetches: the invite panel's pending / connected line
-          comes from this page's producer. */}
-      <div id="edit-owner" className={JUMP_TARGET} />
-      <AccountLinkPanel
-        producerId={String(id)}
-        producer={producer}
-        onChanged={() => setReloadKey((k) => k + 1)}
-      />
-      {/* MEH-3885: another page of the same business (same phone, email,
-          website, Instagram or Facebook) — listed on demand, and a
-          never-published one with its own owner merged into this page. */}
-      <AdminIdentityMatchesPanel
-        producerId={String(id)}
-        status={producer.status}
-        onMerged={() => setReloadKey((k) => k + 1)}
-      />
-      {/* MEH-3377: the two steps for a business that says yes on WhatsApp
-          without opening an account — show it the page (preview link; since MEH-4370 it can also claim), then
-          publish with its written consent. Only an OWNERLESS draft: once she
-          has claimed it the page is hers to submit, and the server would
-          answer both with 409. `has_owner === false` and not `!has_owner`:
-          the field is null when a route did not hydrate it, and null must
-          hide the panels (fail closed, MEH-2495). */}
-      {producer.status === "draft" && producer.has_owner === false && (
-        <>
-          <DraftPreviewLinkPanel producerId={id} />
-          <PublishWithConsentPanel
-            producerId={id}
-            onPublished={() => {
-              showToast.success(t("producers.consent_publish.published"));
-              setReloadKey((k) => k + 1);
-            }}
-          />
-        </>
-      )}
-      {/* MEH-4026: the owner's «request a review» link, minted here so the
-          admin can send it to her ready-made. Approved only — the server
-          answers any other status with 409. */}
-      {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
-      {/* MEH-3326: a «כן» on WhatsApp to a post on Mehamakor's Instagram and
-          Facebook. Shown for every status: the post is queued only once the
-          page is live (chunk C), but the yes often comes before that. */}
-      <AdminSocialConsentToggle
-        key={`social-${id}-${producer.social_consent_at ?? "none"}`}
-        producerId={String(id)}
-        consentAt={producer.social_consent_at ?? null}
-        source={producer.social_consent_source ?? null}
-      />
-      {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
-          record can be checked later. Admin-only data (it shows a private
-          person's chat) — the public and owner shapes do not carry it. */}
-      {producer.consent_screenshot_url && (
-        <p className="text-sm mb-6">
-          <ExternalLink
-            data-testid="consent-screenshot-link"
-            href={producer.consent_screenshot_url}
-            newTab
-            className="tap-area underline text-primary"
-          >
-            {t("producers.consent_publish.screenshot_view")}
-          </ExternalLink>
-        </p>
-      )}
-      {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /
-          revoke-verified); the old checkbox in ProducerForm was removed in MEH-766. */}
-      <div id="edit-badges" className={JUMP_TARGET} />
-      <AdminVerifiedPanel
-        key={`verified-${id}-${producer.verified_at ?? "none"}`}
-        producerId={String(id)}
-        kind={producer.kind}
-        verifiedAt={producer.verified_at}
-        docType={producer.verification_doc_type}
-      />
-      {/* MEH-3081: attach a certificate the business sent (no owner account needed). */}
-      <AdminKashrutPanel
-        key={`kashrut-${id}`}
-        producerId={String(id)}
-        kind={producer.kind}
-        badges={producer.kashrut_badges}
-        verifiedAt={producer.kashrut_verified_at}
-        expiresAt={producer.kashrut_expires_at}
-      />
-      {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
-      <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
-      {/* MEH-2312: catalog import from the business's existing store → drafts
-          the admin approves. Any status: Sandra's page is approved and live. */}
-      {/* MEH-4415: which platform the catalog lives on, from the website link. */}
-      <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
-      <AdminProductImport
-        producerId={String(id)}
-        onApproved={refreshProducts}
-        onDraftsChange={setDrafts}
-        groupsVersion={groupsVersion}
-      />
-      {/* MEH-3472: the owner's organizer, against the admin routes (same
-          service, drafts in scope). It renders nothing below 2 products —
-          the same rule as on the owner's dashboard. */}
-      {organizeProducts.length >= 2 && (
-        <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-product-organizer">
-          <ProductOrganizer
-            products={organizeProducts}
-            onProductsChange={recordOrganizeEdits}
-            onGroupsChange={() => setGroupsVersion((v) => v + 1)}
-            basePath={`/admin/producers/${id}`}
-          />
-        </section>
-      )}
-      {/* MEH-3483: the owner's «ספרו לנו על העסק», saved through the admin PUT;
-          a save reloads the business and remounts the forms below. */}
-      <AdminAboutFieldHints producer={producer} />
-      {/* MEH-3915: `blocked` — its save remounts the panels below, which would
-          drop their unsaved edits. */}
-      <div id="edit-details" className={JUMP_TARGET} />
-      <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
-        blocked={unsavedSections.length > 0}
-        saveUrl={`/admin/producers/${id}`}
-        onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setFillKey((k) => k + 1); })} />
-      <ProducerForm
-        key={`form-${fillKey}`}
-        initial={producer}
-        producerId={id}
-        unsavedSections={unsavedSections}
-        reportDirty={reportDirty}
-        prefill={draftImport.prefill}
-        galleryExtra={draftImport.galleryExtra}
-        onPrefillApplied={draftImport.onApplied}
-        logoCandidate={draftImport.logoCandidate}
-      />
-      {/* MEH-3475: delivery day + minimum per city, order window, payment —
-          the owner's own editors, saved through the admin PUT. */}
-      <div id="edit-delivery" className={JUMP_TARGET} />
-      <AdminDeliveryPaymentPanel
-        key={`delivery-${fillKey}`}
-        producerId={String(id)}
-        producer={producer}
-        reportDirty={reportDirty}
-      />
-      {/* MEH-3873: the business's events, written on its behalf with consent. */}
-      {/* MEH-4181: an ownerless draft's event needs no consent box — the
-          business approves it with the page, at «פרסום העמוד». Same strict
-          `=== false` as the draft panels above. */}
-      <div id="edit-events" className={JUMP_TARGET} />
-      <AdminBusinessEventsPanel
-        producerId={String(id)}
-        consentAtPublish={producer.status === "draft" && producer.has_owner === false}
-      />
-      {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
-      <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
-      {/* MEH-4569: the business's live updates, with an admin delete. */}
-      <AdminBusinessPostsPanel producerId={String(id)} />
-      {/* MEH-3506: the questions and answers it wrote, with an admin delete. */}
-      <AdminBusinessFaqsPanel producerId={String(id)} />
-      {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
-          Last on the page: it loads after the form, and a panel that appears
-          above the form shifts it (load guard CLS ceiling, MEH-3872). */}
-      <div id="edit-orders" className={JUMP_TARGET} />
-      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
+      </EditTabPanel>
+      <EditTabPanel value="events" tab={tab}>
+        {/* MEH-3873: the business's events, written on its behalf with consent. */}
+        {/* MEH-4181: an ownerless draft's event needs no consent box — the
+            business approves it with the page, at «פרסום העמוד». Same strict
+            `=== false` as the draft panels above. */}
+        <AdminBusinessEventsPanel
+          producerId={String(id)}
+          consentAtPublish={producer.status === "draft" && producer.has_owner === false}
+        />
+        {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
+        <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
+        {/* MEH-4569: the business's live updates, with an admin delete. */}
+        <AdminBusinessPostsPanel producerId={String(id)} />
+        {/* MEH-3506: the questions and answers it wrote, with an admin delete. */}
+        <AdminBusinessFaqsPanel producerId={String(id)} />
+      </EditTabPanel>
+      <EditTabPanel value="owner" tab={tab}>
+        {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
+            mechanism by state: an ownerless draft mints the /c/ claim link
+            (MEH-2325), an approved or hidden page gets the owner invite
+            (MEH-2974; `inactive` because the owner's approval is what publishes
+            a hidden page), and a page with an owner shows «יש בעלים». The two
+            server mechanisms stay separate — only the admin's choice is gone.
+            `onChanged` re-fetches: the invite panel's pending / connected line
+            comes from this page's producer. */}
+        <AccountLinkPanel
+          producerId={String(id)}
+          producer={producer}
+          onChanged={() => setReloadKey((k) => k + 1)}
+        />
+        {/* MEH-3377: the two steps for a business that says yes on WhatsApp
+            without opening an account — show it the page (preview link; since MEH-4370 it can also claim), then
+            publish with its written consent. Only an OWNERLESS draft: once she
+            has claimed it the page is hers to submit, and the server would
+            answer both with 409. `has_owner === false` and not `!has_owner`:
+            the field is null when a route did not hydrate it, and null must
+            hide the panels (fail closed, MEH-2495). */}
+        {producer.status === "draft" && producer.has_owner === false && (
+          <>
+            <DraftPreviewLinkPanel producerId={id} />
+            <PublishWithConsentPanel
+              producerId={id}
+              onPublished={() => {
+                showToast.success(t("producers.consent_publish.published"));
+                setReloadKey((k) => k + 1);
+              }}
+            />
+          </>
+        )}
+        {/* MEH-4026: the owner's «request a review» link, minted here so the
+            admin can send it to her ready-made. Approved only — the server
+            answers any other status with 409. */}
+        {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
+        {/* MEH-3326: a «כן» on WhatsApp to a post on Mehamakor's Instagram and
+            Facebook. Shown for every status: the post is queued only once the
+            page is live (chunk C), but the yes often comes before that. */}
+        <AdminSocialConsentToggle
+          key={`social-${id}-${producer.social_consent_at ?? "none"}`}
+          producerId={String(id)}
+          consentAt={producer.social_consent_at ?? null}
+          source={producer.social_consent_source ?? null}
+        />
+        {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
+            record can be checked later. Admin-only data (it shows a private
+            person's chat) — the public and owner shapes do not carry it. */}
+        {producer.consent_screenshot_url && (
+          <p className="text-sm mb-6">
+            <ExternalLink
+              data-testid="consent-screenshot-link"
+              href={producer.consent_screenshot_url}
+              newTab
+              className="tap-area underline text-primary"
+            >
+              {t("producers.consent_publish.screenshot_view")}
+            </ExternalLink>
+          </p>
+        )}
+      </EditTabPanel>
+      <EditTabPanel value="badges" tab={tab}>
+        {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /
+            revoke-verified); the old checkbox in ProducerForm was removed in MEH-766. */}
+        <AdminVerifiedPanel
+          key={`verified-${id}-${producer.verified_at ?? "none"}`}
+          producerId={String(id)}
+          kind={producer.kind}
+          verifiedAt={producer.verified_at}
+          docType={producer.verification_doc_type}
+        />
+        {/* MEH-3081: attach a certificate the business sent (no owner account needed). */}
+        <AdminKashrutPanel
+          key={`kashrut-${id}`}
+          producerId={String(id)}
+          kind={producer.kind}
+          badges={producer.kashrut_badges}
+          verifiedAt={producer.kashrut_verified_at}
+          expiresAt={producer.kashrut_expires_at}
+        />
+        {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
+        <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
+      </EditTabPanel>
+      <EditTabPanel value="orders" tab={tab}>
+        {/* MEH-4022: site orders on the business's behalf, with the owner's consent. */}
+        <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
+      </EditTabPanel>
+      <EditTabPanel value="tools" tab={tab}>
+        {/* MEH-2312: catalog import from the business's existing store → drafts
+            the admin approves. Any status: Sandra's page is approved and live. */}
+        {/* MEH-4415: which platform the catalog lives on, from the website link. */}
+        <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
+        <AdminProductImport
+          producerId={String(id)}
+          onApproved={refreshProducts}
+          onDraftsChange={setDrafts}
+          groupsVersion={groupsVersion}
+        />
+        {/* MEH-3915: `blocked` — its save remounts the panels below, which would
+            drop their unsaved edits. */}
+        <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
+          blocked={unsavedSections.length > 0}
+          saveUrl={`/admin/producers/${id}`}
+          onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setFillKey((k) => k + 1); })} />
+        {/* MEH-3885: another page of the same business (same phone, email,
+            website, Instagram or Facebook) — listed on demand, and a
+            never-published one with its own owner merged into this page. */}
+        <AdminIdentityMatchesPanel
+          producerId={String(id)}
+          status={producer.status}
+          onMerged={() => setReloadKey((k) => k + 1)}
+        />
+      </EditTabPanel>
     </div>
   );
 }
