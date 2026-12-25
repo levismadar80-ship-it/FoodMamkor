@@ -186,6 +186,7 @@ function TabIcon({ tab, active, count }) {
 export default function ProducerDashboardLayout({ children }) {
   const t = useTranslations("dashboard.producer.nav");
   const tDenied = useTranslations("errors.access_denied.producer");
+  const tHome = useTranslations("errors.not_found");
   const tA11y = useTranslations("a11y");
   const tAccount = useTranslations("account.menu");
   const tNewTool = useTranslations("dashboard.producer.new_tool");
@@ -264,7 +265,7 @@ export default function ProducerDashboardLayout({ children }) {
           description={tDenied("message")}
           ctaLabel={tDenied("cta")}
           ctaHref="/register/producer"
-          secondaryLabel={tDenied("home")}
+          secondaryLabel={tHome("home")}
           secondaryHref="/"
         />
       </div>

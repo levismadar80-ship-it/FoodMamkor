@@ -129,6 +129,7 @@ export default function AdminLayout({ children }) {
 function AdminShell({ children }) {
   const t = useTranslations("admin");
   const tDenied = useTranslations("errors.access_denied.admin");
+  const tHome = useTranslations("errors.not_found");
   const tAccount = useTranslations("account.menu");
   const { user, loading, logout, authUnreachable } = useAuth();
   const router = useRouter();
@@ -246,7 +247,7 @@ function AdminShell({ children }) {
           icon={Lock}
           title={tDenied("heading")}
           description={tDenied("message")}
-          ctaLabel={tDenied("home")}
+          ctaLabel={tHome("home")}
           ctaHref={publicHome()}
         />
       </div>

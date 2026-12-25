@@ -10,7 +10,8 @@ import { SkeletonTable } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import Pressable from "@/components/ui/Pressable";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import FoldCard from "@/components/ui/FoldCard";
 
@@ -95,7 +96,8 @@ export default function AdminCategoryRequestsPage() {
   const waiting = only((r) => r.status === "pending");
   const decided = only((r) => r.status !== "pending");
 
-  const renderGroup = (group) => (
+  /** @param {any} group @param {boolean} isWaiting */
+  const renderGroup = (group, isWaiting) => (
             <div
               key={group.requested_name}
               className="bg-surface border border-border rounded-md overflow-x-auto"
@@ -104,7 +106,9 @@ export default function AdminCategoryRequestsPage() {
                 <div>
                   <span className="font-semibold text-text">{group.requested_name}</span>
                   <span className="ms-2 bg-primary/10 text-primary-dark text-compact font-bold px-2 py-0.5 rounded-full">
-                    {group.requests.length} {group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}
+                    {isWaiting
+                      ? t("category_requests.waiting", { count: group.requests.length })
+                      : `${group.requests.length} ${group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}`}
                   </span>
                 </div>
                 {group.examples.length > 0 && (
@@ -156,40 +160,44 @@ export default function AdminCategoryRequestsPage() {
                         className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:!w-auto max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
                         data-cell="actions"
                       >
-                        <div className="flex flex-wrap gap-2">
+                        <div>
                           {req.status === "pending" && (
-                            <>
-                              <Pressable
+                            <ActionRow>
+                              <Button
                                 onClick={() => updateStatus(req.id, "approved")}
                                 disabled={actionLoading === req.id}
-                                className="min-h-touch md:min-h-8 text-xs bg-green-50 text-green-700 border border-green-300 px-2 py-1 rounded-sm hover:bg-green-100 transition disabled:opacity-50"
+                                variant="primary"
+                                size="sm"
                               >
                                 {t("category_requests.actions.approve")}
-                              </Pressable>
-                              <Pressable
+                              </Button>
+                              <Button
                                 onClick={() => updateStatus(req.id, "rejected")}
                                 disabled={actionLoading === req.id}
-                                className="min-h-touch md:min-h-8 text-xs bg-danger-50 text-danger-700 border border-danger-200 px-2 py-1 rounded-sm hover:bg-danger-100 transition disabled:opacity-50"
+                                variant="outlined"
+                                size="sm"
                               >
                                 {t("category_requests.actions.reject")}
-                              </Pressable>
-                              <Pressable
+                              </Button>
+                              <Button
                                 onClick={() => updateStatus(req.id, "merged")}
                                 disabled={actionLoading === req.id}
-                                className="min-h-touch md:min-h-8 text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
+                                variant="outlined"
+                                size="sm"
                               >
                                 {t("category_requests.actions.merge")}
-                              </Pressable>
-                            </>
+                              </Button>
+                            </ActionRow>
                           )}
                           {req.status !== "pending" && (
-                            <Pressable
+                            <Button
                               onClick={() => updateStatus(req.id, "pending")}
                               disabled={actionLoading === req.id}
-                              className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-fg-muted hover:text-text transition"
+                              variant="outlined"
+                              size="sm"
                             >
                               {t("category_requests.actions.reset")}
-                            </Pressable>
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -216,7 +224,7 @@ export default function AdminCategoryRequestsPage() {
       )}
 
       <AdminPagedList rows={waiting} className="space-y-6">
-        {(shown) => shown.map(renderGroup)}
+        {(shown) => shown.map((g) => renderGroup(g, true))}
       </AdminPagedList>
 
       {decided.length > 0 && (
@@ -225,7 +233,7 @@ export default function AdminCategoryRequestsPage() {
           summary={<h2 className="font-semibold text-text">{t("category_requests.decided", { count: decided.reduce((sum, g) => sum + g.requests.length, 0) })}</h2>}
         >
           <AdminPagedList rows={decided} className="space-y-4">
-            {(shown) => shown.map(renderGroup)}
+            {(shown) => shown.map((g) => renderGroup(g, false))}
           </AdminPagedList>
         </FoldCard>
       )}

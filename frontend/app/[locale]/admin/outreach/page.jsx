@@ -39,7 +39,7 @@ import DataTable from "@/components/ui/DataTable";
  *   1. Admin adds leads manually (city + category + name + phone/instagram).
  *   2. Each lead advances through a status pipeline: new → contacted →
  *      replied → registered (or declined).
- *   3. "הכן פרופיל" mints a single-use prefill token that pre-populates
+ *   3. "הכיני פרופיל" mints a single-use prefill token that pre-populates
  *      the /register/producer form — prospect's only friction is a password.
  *   4. Three WhatsApp templates per spec: חמותה / מקצועי / קצר.
  *   5. Call-script modal shown before the admin picks up the phone.

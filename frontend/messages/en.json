@@ -3946,7 +3946,7 @@
         "item_label": "Item",
         "hint_label": "Explanation (optional)",
         "active": "In use",
-        "inactive": "No longer in use",
+        "inactive": "Not in use",
         "add": "Add item",
         "saving": "Saving…",
         "save": "Save checklist",
@@ -4019,7 +4019,8 @@
         "merge": "Merge",
         "reset": "Reset"
       },
-      "decided": "Handled requests ({count})"
+      "decided": "Handled requests ({count})",
+      "waiting": "{count, plural, one {# waiting} other {# waiting}}"
     },
     "whatsapp_failures": {
       "title": "Undelivered WhatsApp messages",
@@ -5293,7 +5294,6 @@
       "heading": "Something went wrong. Please try again",
       "message": "The page didn't load this time. It usually works on the second try.",
       "retry": "Try again",
-      "home": "Back to home",
       "contact_prefix": "If this continues,",
       "contact_link": "contact us"
     },
@@ -5305,9 +5305,7 @@
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
-      "message": "The link may be old, or the business is no longer active. You can find other businesses on the map.",
-      "discover": "Find businesses on the map",
-      "home": "Back to home"
+      "message": "The link may be old, or the business is no longer active. You can find other businesses on the map."
     },
     "producer_gone": {
       "heading": "This business is no longer on Mehamakor",
@@ -5317,13 +5315,11 @@
       "producer": {
         "heading": "You don't have access to the dashboard",
         "message": "The dashboard is open to business owners only. The account you signed in with isn't linked to a business.",
-        "cta": "Register a business",
-        "home": "Back to home"
+        "cta": "Register a business"
       },
       "admin": {
         "heading": "You don't have access to the admin area",
-        "message": "This area is open to the admin team only. The account you signed in with isn't part of it.",
-        "home": "Back to home"
+        "message": "This area is open to the admin team only. The account you signed in with isn't part of it."
       }
     }
   },

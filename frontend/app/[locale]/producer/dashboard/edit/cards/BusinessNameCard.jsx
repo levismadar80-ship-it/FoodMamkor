@@ -19,6 +19,7 @@ import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import { SkeletonForm } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -194,14 +195,16 @@ export function BusinessNameCard({ profile }) {
               {error}
             </InlineMessage>
           )}
-          <Button
-            type="submit"
-            disabled={saving}
-            variant="primary" size="sm"
-            data-testid="name-change-submit"
-          >
-            {saving ? t("submitting") : t("submit_cta")}
-          </Button>
+          <ActionRow>
+            <Button
+              type="submit"
+              disabled={saving}
+              variant="primary" size="sm"
+              data-testid="name-change-submit"
+            >
+              {saving ? t("submitting") : t("submit_cta")}
+            </Button>
+          </ActionRow>
         </form>
       )}
     </div>

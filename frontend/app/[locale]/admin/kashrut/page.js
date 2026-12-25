@@ -14,6 +14,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import DateField from "@/components/ui/DateField";
@@ -229,21 +230,20 @@ export default function AdminKashrutPage() {
                       <td className="px-4 py-3 text-fg-muted text-xs" data-label={t("kashrut.columns.notes")}>{row.notes || "—"}</td>
                       {statusFilter === "pending" && (
                         <td className="px-4 py-3" data-cell="actions">
-                          <div className="flex gap-2">
+                          <ActionRow>
                             <Button variant="primary" size="sm"
                               onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
                               disabled={busy}
                             >
                               {t("kashrut.actions.approve")}
                             </Button>
-                            <Pressable
+                            <Button variant="outlined" size="sm"
                               onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
                               disabled={busy}
-                              className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                             >
                               {t("kashrut.actions.reject")}
-                            </Pressable>
-                          </div>
+                            </Button>
+                          </ActionRow>
                         </td>
                       )}
                       {statusFilter === "approved" && (

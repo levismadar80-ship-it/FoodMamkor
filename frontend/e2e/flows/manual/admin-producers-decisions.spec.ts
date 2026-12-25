@@ -61,7 +61,7 @@ import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
  *      Asserted as measured. STALE on the count and the fifth label.
  * D2 · MT:MEH-1396:1 says the closed header reads «(0/7)». Since card 1399 the
  *      ticks are server state fetched on expand, and the closed header reads
- *      «(?/7)» until then — deliberately (AdminReviewChecklist.jsx: "a
+ *      «(7)» until then — deliberately (AdminReviewChecklist.jsx: "a
  *      confident 0/0 on a business somebody already reviewed"). MT:MEH-1399:12
  *      is the row that documents the new behaviour; both are asserted, the
  *      1396 row as STALE.
@@ -390,13 +390,13 @@ test.describe("decision modal — reject", () => {
 
 test.describe("review checklist", () => {
   // MT:MEH-1396:1 (⚠️ STALE on «(0/7)» and on the WhatsApp status — D2, D4) · MT:MEH-1399:10 · MT:MEH-1399:11 · MT:MEH-1399:12
-  test("a pending row carries the collapsed checklist reading «(?/7)»; an approved row carries none", async ({ page }) => {
+  test("a pending row carries the collapsed checklist reading «(7)»; an approved row carries none", async ({ page }) => {
     await stubAdmin(page, { rows: [row({ name: "ממתין לבדיקה" }), row({ status: "approved", name: "כבר מאושר" })] });
     await openQueue(page);
     await expect(rowOf(page, "כבר מאושר"), "control: the approved row never rendered").toHaveCount(1);
     await expect(checklistToggle(page)).toHaveCount(1);
     await expect(checklistToggle(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(checklistToggle(page)).toContainText("(?/7)");
+    await expect(checklistToggle(page)).toContainText("(7)");
     await expect(page.getByRole("checkbox")).toHaveCount(0);
   });
 
@@ -419,7 +419,7 @@ test.describe("review checklist", () => {
   test("items already recorded on the server arrive pre-checked, and the counter says so", async ({ page }) => {
     await stubAdmin(page, { rows: [row({ id: 302, name: "ממתין לבדיקה" })], checks: { 302: [ITEMS[0].id, ITEMS[3].id] } });
     await openQueue(page);
-    await expect(checklistToggle(page)).toContainText("(?/7)");
+    await expect(checklistToggle(page)).toContainText("(7)");
     await checklistToggle(page).click();
     await expect(itemBox(page, ITEMS[0].label)).toBeChecked();
     await expect(itemBox(page, ITEMS[3].label)).toBeChecked();

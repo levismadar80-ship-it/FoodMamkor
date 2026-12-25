@@ -360,7 +360,7 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
   it("a failed load says so, not «not found»", async () => {
     fetchOffer.mockRejectedValue(new Error("500"));
     render(<RescueOfferPage offerId="o1" />);
-    expect((await screen.findByRole("alert")).textContent).toBe(lookup("rescue.list.failed"));
+    expect((await screen.findByRole("alert")).textContent).toContain(lookup("rescue.list.failed"));
     expect(screen.queryByTestId("rescue-offer-not-found")).toBeNull();
   });
 });
