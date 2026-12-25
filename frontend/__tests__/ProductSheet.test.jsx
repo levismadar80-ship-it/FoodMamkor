@@ -207,6 +207,12 @@ describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
     expect(price.querySelector("[dir]")).toBeNull();
   });
 
+  it("MEH-4467: a product priced only per size shows «מ-» and the lowest, not «מחיר בפנייה»", () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 5500, in_stock: true }, { id: "l", name: "גדול", price_agorot: 7500, in_stock: true }];
+    renderSheet({ ...baseProduct, price_min: null, price_range: null, variants });
+    expect(screen.getByTestId("product-sheet-price")).toHaveTextContent("product_variants.from55 ₪");
+  });
+
   it("MEH-3076: a free-text price that is only a number shows with the shekel sign", () => {
     renderSheet({ ...baseProduct, price_min: null, price_range: "380" });
     expect(screen.getByTestId("product-sheet-price")).toHaveTextContent("380 ₪");

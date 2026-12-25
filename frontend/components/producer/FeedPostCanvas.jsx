@@ -127,9 +127,9 @@ function useMoments(t, tHoliday, hasStock) {
 
 /**
  * @param {{ moment: string, products: any[], pickedId: string, holidayName: string|null,
- *   t: (k: string, v?: object) => string }} a
+ *   from: string, t: (k: string, v?: object) => string }} a
  */
-function contentFor({ moment, products, pickedId, holidayName, t }) {
+function contentFor({ moment, products, pickedId, holidayName, from, t }) {
   if (moment === "new") {
     const item = products.find((p) => String(p.id) === pickedId) || products[0];
     return {
@@ -141,13 +141,13 @@ function contentFor({ moment, products, pickedId, holidayName, t }) {
     const items = weekItems(products);
     return {
       draw: { kind: "list", kicker: t("kicker_holiday", { holiday: holidayName }), items },
-      caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items) }),
+      caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items, from) }),
     };
   }
   const items = weekItems(products.filter((p) => !p.late));
   return {
     draw: { kind: "list", kicker: t("kicker_week"), items },
-    caption: t("caption_week", { items: itemsLine(items) }),
+    caption: t("caption_week", { items: itemsLine(items, from) }),
   };
 }
 
@@ -235,6 +235,7 @@ export default function FeedPostCanvas({ producer }) {
   // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
   const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
+  const from = useTranslations("product_variants")("from");
   const tError = useTranslations("error");
   const { products, allOut, failed, retry } = useOwnerProducts();
   const { list: moments, holidayName } = useMoments(t, tHoliday, (products ?? []).some((p) => !p.late));
@@ -247,21 +248,21 @@ export default function FeedPostCanvas({ producer }) {
   const { download, share } = usePostActions({ producer });
 
   const content = useMemo(
-    () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, t }) : null),
-    [moment, products, pickedId, holidayName, t],
+    () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, from, t }) : null),
+    [moment, products, pickedId, holidayName, from, t],
   );
 
   useEffect(() => {
     if (!content || !canvasRef.current) return undefined;
     let live = true;
     setRendered(false);
-    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), isCurrent: () => live })
+    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), from, isCurrent: () => live })
       .then((ok) => live && setRendered(ok === true))
       .catch(() => live && setRendered(false));
     return () => {
       live = false;
     };
-  }, [content, producer, t]);
+  }, [content, producer, from, t]);
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>

@@ -18,7 +18,7 @@ from uuid import uuid4
 from conftest import make_producer, make_user
 
 from app.models import Event, Experience, Product
-from app.models.catalog import DeliveryArea
+from app.models.catalog import DeliveryArea, ProductVariant
 from app.models.events import GroupBuy
 from app.services import chat_business_context as ctx
 from app.services import chat_business_extras as extras
@@ -130,6 +130,44 @@ def test_the_price_unit_is_the_page_word_and_the_group_is_named(db):
     assert items["מארז עוגיות"]["per"] == "למארז"
     assert items["מארז עוגיות"]["group"] == "עוגות"
     assert items["לחם"]["per"] == "לק״ג" and "group" not in items["לחם"]
+
+
+def test_a_product_sold_in_sizes_reaches_the_chat_with_every_size(db):
+    """24/12/2026, live: a box at 55 and a bigger one at 75. The chat was given
+    «55» and no sizes, so it could only answer that the product costs 55."""
+    p = make_producer(db, name="מאפיית הדגמה")
+    box = Product(producer_id=p.id, name="חיתוכיות", price_min=55, price_unit="unit")
+    box.variants = [
+        ProductVariant(name="קופסה 6-8 יחידות", price_agorot=5500, position=0),
+        ProductVariant(name="קופסה 10-12 יחידות", price_agorot=7500, position=1),
+        ProductVariant(name="מגש", price_agorot=None, position=2, in_stock=False),
+    ]
+    db.add_all([box, Product(producer_id=p.id, name="לחם", price_min=20)])
+    db.commit()
+    db.refresh(p)
+    items = {i["name"]: i for i in ctx.facts(p, "מה יש?")["products"]}
+    assert items["חיתוכיות"]["price"] == "55.00 ₪ עד 75.00 ₪"
+    assert items["חיתוכיות"]["sizes_or_flavours"] == [
+        {"name": "קופסה 6-8 יחידות", "price": "55.00 ₪"},
+        {"name": "קופסה 10-12 יחידות", "price": "75.00 ₪"},
+        {"name": "מגש", "sold_out": True},
+    ]
+    assert items["לחם"]["price"] == "20.00 ₪"
+    assert "sizes_or_flavours" not in items["לחם"]
+
+
+def test_a_size_with_no_price_makes_the_price_a_from_price(db):
+    p = make_producer(db, name="מאפיית הדגמה")
+    box = Product(producer_id=p.id, name="מארז")
+    box.variants = [
+        ProductVariant(name="קטן", price_agorot=5500, position=0),
+        ProductVariant(name="גדול", position=1),
+    ]
+    db.add(box)
+    db.commit()
+    db.refresh(p)
+    [item] = ctx.facts(p, "מה יש?")["products"]
+    assert item["price"] == "החל מ-55.00 ₪"
 
 
 # ---------- activities ----------
