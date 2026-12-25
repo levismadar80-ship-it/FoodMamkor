@@ -401,6 +401,8 @@ function LoginPageBody() {
                 }`}
               />
             </div>
+            {/* Keeps its height while empty, as the password line below. */}
+            <div className="-mb-3 min-h-5 md:min-h-4">
             {emailInvalid && (
               <InlineMessage id="login-email-error" size="xs" className="text-start">{t("email_invalid")}</InlineMessage>
             )}
@@ -408,6 +410,7 @@ function LoginPageBody() {
             {emailValid && !error && (
               <p className="text-xs text-primary text-start">{t("valid")}</p>
             )}
+            </div>
           </div>
 
           <div className="grid gap-2 text-start">

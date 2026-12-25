@@ -667,9 +667,12 @@ field hints, notes): 14/20 under 768px, 12/16 from there up, through
 `--text-xs` in `globals.css`. `text-compact` is a label that is seen and not
 read (status pills, count badges, order step names, the owner's top tab bar,
 table column headers): 12/16 everywhere. Under 12px stay only: bottom bar
-labels, number bubbles, date tiles, the map credit, and print and share
-pictures. On a phone small and body text are both 14, so tell them apart by
-weight, not by a paler grey. A line that no longer fits wraps; it is not cut.
+labels, number bubbles, date tiles, badges on a photo, the small heading above
+a heading, numbers in a chart, the map credit, and print and share pictures. On a phone small and body text are both 14, so tell them apart by
+weight, not by a paler grey. A line that no longer fits wraps; it is not cut,
+except the second line of cards that all keep one height. A line that appears
+on leaving a field keeps its height while empty (`min-h-5 md:min-h-4`), so the
+button below does not move under the finger.
 Facts joined by « · » drop the dot where the line breaks (each fact draws the
 dot before it, inside a clipped box). Under 360px the owner's top bar and the
 names under the round contact buttons are `text-2xs`.

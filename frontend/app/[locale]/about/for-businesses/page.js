@@ -260,7 +260,7 @@ export default async function FaqForBusinessesPage({ params }) {
             <figcaption className="mb-5">
               <p className="font-headline-md text-lg font-bold text-text">
                 {t("showcase.example_name")}{" "}
-                <span className="ms-1 align-middle rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-fg-muted">
+                <span className="ms-1 align-middle rounded-full bg-surface px-2 py-0.5 text-compact font-semibold text-fg-muted">
                   {t("showcase.label")}
                 </span>
               </p>

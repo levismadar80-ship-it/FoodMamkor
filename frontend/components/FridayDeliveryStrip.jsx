@@ -80,8 +80,8 @@ export function FridayStripSkeleton() {
             <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
-                <SkeletonBlock as="div" className="h-4 w-24 rounded" />
-                <SkeletonBlock as="div" className="h-3 w-16 rounded" />
+                <SkeletonBlock as="div" className="h-5 md:h-4 w-24 rounded" />
+                <SkeletonBlock as="div" className="h-4 md:h-3 w-16 rounded" />
               </div>
             </div>
           ))}
