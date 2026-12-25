@@ -75,10 +75,31 @@ const STEP_KEYS = {
   no_slots: "preview_no_slots",
 };
 
-/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots", onRetry: () => void }} props  onRetry: shown for "failed" */
-export function MissingStepLine({ step, onRetry }) {
+/** What is missing, and the link that fixes it (a retry when the read failed).
+ * @param {{ step: "failed" | "no_products" | "no_place" | "no_slots", onRetry?: () => void }} props  onRetry: shown for "failed" */
+function MissingStepText({ step, onRetry }) {
   const tr = useTranslations("dashboard.producer.orders");
   const tError = useTranslations("error");
+  return (
+    <>
+      {tr(STEP_KEYS[step])}{" "}
+      {step === "failed" && onRetry && (
+        <span className="block mt-2">
+          <Button type="button" variant="outlined" size="sm" onClick={onRetry} data-testid="order-preview-retry">{tError("retry")}</Button>
+        </span>
+      )}
+      {step !== "failed" && (
+        // MEH-4561: the address is set with her places, not on the orders tab.
+        <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+          {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
+        </Link>
+      )}
+    </>
+  );
+}
+
+/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots", className?: string, onRetry?: () => void }} props */
+export function MissingStepLine({ step, className = "mx-4 mt-2", onRetry }) {
   const failed = step === "failed";
   const Icon = failed ? Warning : Info;
   // REUSES: components/ui/InlineMessage.jsx — the one in-page message look.
@@ -88,23 +109,10 @@ export function MissingStepLine({ step, onRetry }) {
       variant="box"
       data-testid="order-preview-missing"
       data-step={step}
-      className="flex items-start gap-2 rounded-md px-4 py-3 mx-4 mt-2 text-start"
+      className={`flex items-start gap-2 rounded-md px-4 py-3 text-start ${className}`}
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
-      <span>
-        {tr(STEP_KEYS[step])}{" "}
-        {failed && (
-          <span className="block mt-2">
-            <Button type="button" variant="outlined" size="sm" onClick={onRetry} data-testid="order-preview-retry">{tError("retry")}</Button>
-          </span>
-        )}
-        {!failed && (
-          // MEH-4561: the address is set with her places, not on the orders tab.
-          <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
-            {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
-          </Link>
-        )}
-      </span>
+      <span><MissingStepText step={step} onRetry={onRetry} /></span>
     </InlineMessage>
   );
 }
@@ -126,8 +134,15 @@ export default function OrderPreviewClient() {
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
         {t("preview_banner")}
+        {/* MEH-4467: one band above the shop. A failed read stays an alert of
+            its own; a missing step is the band's second line. */}
+        {step && step !== "loading" && step !== "failed" && (
+          <span className="block mt-1" data-testid="order-preview-missing" data-step={step}>
+            <MissingStepText step={step} />
+          </span>
+        )}
       </PreviewBanner>
-      {step && step !== "loading" && <MissingStepLine step={step} onRetry={() => setAttempt((n) => n + 1)} />}
+      {step === "failed" && <MissingStepLine step={step} onRetry={() => setAttempt((n) => n + 1)} />}
       <PreviewModeProvider ownerOrderMenu>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         {/* key: «נסו שוב» reads the form itself again too, not only the line above. */}

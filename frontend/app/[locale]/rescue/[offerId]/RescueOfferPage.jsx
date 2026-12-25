@@ -165,7 +165,7 @@ export default function RescueOfferPage({ offerId }) {
               section starts below the fold. */}
           <PickupLine
             label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
-            text={`${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}`}
+            text={`\u2066${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}\u2069`}
             testId="rescue-offer-pickup"
             className="mb-4"
           />

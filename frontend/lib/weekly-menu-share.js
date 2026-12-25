@@ -43,7 +43,7 @@ export function weekDays(menu, now = new Date()) {
 }
 
 /**
- * «32₪», «40₪–60₪», plus «לק״ג» / «ל-100 גרם» for a price that is not per unit.
+ * «32₪», «40–60 ₪», plus «לק״ג» / «ל-100 גרם» for a price that is not per unit.
  * With sizes or flavours (MEH-3617), the range of the ones she can still
  * order this week: each carries the price the order stores.
  * @param {{ price_min_agorot: number, price_max_agorot: number, price_unit: string }} product

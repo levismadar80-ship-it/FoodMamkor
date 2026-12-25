@@ -119,7 +119,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("0 orders: the approved empty state, no tabs", () => {
     renderBoard([]);
-    expect(screen.getByText("עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "עוד אין הזמנות" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 

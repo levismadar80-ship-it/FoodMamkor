@@ -206,7 +206,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
   const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
   const tPrice = useTranslations("product_price"); // MEH-4423
-  const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
+  const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה» and the price hint, one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
   // `of`: the choice belongs to the event it was made on, not to the next new one.
@@ -520,7 +520,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 onChange={update("price")}
                 disabled={form.price_on_request}
                 error={form.price_on_request ? undefined : fieldErrors.price}
-                helperText={form.price_on_request ? undefined : t("field_price_hint")}
+                helperText={form.price_on_request ? undefined : tExp("field_price_hint")}
               />
               {/* MEH-4423: a tasting or a class priced per request — the page
                   says «מחיר בפנייה» (the product wording), never «חינם». */}

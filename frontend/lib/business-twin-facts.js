@@ -316,3 +316,35 @@ export function businessSections(p, locale, now) {
     ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
   ];
 }
+
+/** «איסוף — שוק האיכרים» under the heading «איסוף עצמי» says it twice. */
+const PICKUP_WORD = /^(?:איסוף(?: עצמי)?|pick-?up)\s*[\p{Pd}:]\s*/iu;
+
+/**
+ * The same facts for the owner's monthly «הכול נכון?» page (MEH-4467): only
+ * what goes stale (hours, delivery and pickup, prices, phone), no descriptions.
+ * @param {any} p the business's detail payload
+ * @param {"he" | "en"} locale
+ * @param {Date} now
+ * @returns {{ title: string, lines: string[] }[]}
+ */
+export function factsToConfirm(p, locale, now) {
+  const t = translator(locale);
+  const prices = (p.products || [])
+    .filter((/** @type {any} */ x) => oneLine(x?.name))
+    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
+  const status = twinStatusLine(p, locale, now);
+  const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
+  // Nine pickup places say «איסוף עצמי» once, as their heading.
+  const delivery = bare(deliveryLines(p, t));
+  const pickup = `${t(`${DELIVERY}.pickup`)}: `;
+  // A shop with no pickup place saved says only «איסוף עצמי»: that is pickup too, not delivery.
+  const isPickup = (/** @type {string} */ line) => `${line}: `.startsWith(pickup);
+  return [
+    { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))] },
+    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !isPickup(line)) },
+    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter(isPickup).map((line) => line.slice(pickup.length).replace(PICKUP_WORD, "") || line) },
+    { title: t(`${PRODUCTS}.heading`), lines: prices },
+    { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean) },
+  ].filter((group) => group.lines.length > 0);
+}

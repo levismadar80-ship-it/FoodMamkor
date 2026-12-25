@@ -23,6 +23,7 @@ import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
+import EmailAddress from "@/components/ui/EmailAddress";
 import { isolate } from "@/lib/bidi";
 import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
@@ -114,11 +115,12 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     );
   }
 
-  const sentTo =
-    preview?.status === "ok" && preview.data
-      ? t("sent_to", { business: preview.data.business_name, email: isolate(preview.data.invited_email) })
-      : "";
-  const intro = sentTo ? `${t("intro")} ${sentTo}` : t("intro");
+  // MEH-4467: who invites is the heading; which address to use is a line of
+  // its own. Without the preview (a failed read) the general words stay.
+  const invite = preview?.status === "ok" && preview.data ? preview.data : null;
+  const title = invite ? t("title_named", { business: isolate(invite.business_name) }) : t("title");
+  const intro = invite ? t("intro_named") : t("intro");
+  const email = invite && <EmailAddress email={invite.invited_email} className="inline-block" />;
 
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
   const backHere = encodeURIComponent(getPathname({ href: "/staff-invite", locale }));
@@ -129,11 +131,13 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       <StatusPage
         testid="staff-invite-guest"
         icon={UsersThree}
-        title={t("title")}
-        body={`${intro} ${sentTo ? t("guest_to") : t("guest")}`}
+        title={title}
+        body={intro}
         primary={{ label: tNav("login"), href: `/login?redirect=${backHere}`, testid: "staff-invite-login" }}
         secondary={{ label: t("register"), href: `/register?redirect=${backHere}`, testid: "staff-invite-register" }}
-      />
+      >
+        <p className="mt-3 text-text break-words">{email ? t.rich("guest_to", { email: () => email }) : t("guest")}</p>
+      </StatusPage>
     );
   }
 
@@ -155,10 +159,11 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     <StatusPage
       testid="staff-invite-signed-in"
       icon={UsersThree}
-      title={t("title")}
+      title={title}
       body={intro}
       primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
     >
+      {email && <p className="mt-3 text-text break-words">{t.rich("sent_to", { email: () => email })}</p>}
       {error && (
         <div className="mt-4" data-testid="staff-invite-error">
           <InlineMessage tone="error">{error}</InlineMessage>

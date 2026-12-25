@@ -24,7 +24,6 @@ duplicate	15	טלפון
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
-duplicate	2	2–3 תמונות של העסק או המוצרים
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
@@ -141,6 +140,7 @@ duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
+duplicate	2	זמינות ב׳–ה׳ ⁦9:00–17:00⁩
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
 duplicate	2	חוויה חדשה
@@ -380,6 +380,7 @@ duplicate	2	תמונה קודמת
 duplicate	2	תמונה ראשית
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
+duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	21	בשמירה…
 duplicate	26	ביטול

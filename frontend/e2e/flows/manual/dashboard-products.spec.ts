@@ -173,8 +173,8 @@ test.describe("products card — mount and add", () => {
     await expect(body(page).getByTestId("top-product-hint")).toHaveText("הוסיפו מוצר כדי לבחור מוצר מוביל.");
   });
 
-  // MT:MEH-295:11 — a range renders «50₪–80₪» and posts both prices.
-  test("adding a range shows «50₪–80₪» on the new row and posts both prices", async ({ page }) => {
+  // MT:MEH-295:11 — a range renders «50–80 ₪» and posts both prices.
+  test("adding a range shows «50–80 ₪» on the new row and posts both prices", async ({ page }) => {
     const writes: Rec[] = [];
     await stubEdit(page, [product({ id: 1, name: "חלה" })], writes);
     await openProducts(page);
@@ -184,7 +184,7 @@ test.describe("products card — mount and add", () => {
     await addForm(page).getByLabel(/^מחיר עד/).fill("80");
     await addForm(page).getByRole("button", { name: "הוסיפו מוצר" }).click();
     await expect(page.getByText("המוצר נוסף")).toBeVisible();
-    await expect(rowOf(page, "טסט-טווח")).toContainText("50\u00A0₪–80\u00A0₪") // no-break space before ₪, MEH-3816;
+    await expect(rowOf(page, "טסט-טווח")).toContainText("\u206650–80\u2069\u00A0₪") // no-break space before ₪, MEH-3816;
     expect(writes.map((w) => w.method)).toEqual(["POST"]);
     expect(writes[0].body).toMatchObject({ name: "טסט-טווח", price_min: 50, price_max: 80 });
   });

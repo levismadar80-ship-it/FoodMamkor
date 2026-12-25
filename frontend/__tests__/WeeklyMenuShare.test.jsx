@@ -112,7 +112,7 @@ describe("weekMenuText", () => {
     const v = (id, price, in_stock = true) => ({ id, name: id, price_agorot: price, price_is_estimate: false, in_stock });
     const m = menu({ products: [product({ name: "עוגה", price_min_agorot: 1000, price_max_agorot: 9000, variants: [v("44444444-4444-4444-8444-444444444444", 3000), v("55555555-5555-4555-8555-555555555555", 5000), v("66666666-6666-4666-8666-666666666666", 9000, false)] })] });
     const text = weekMenuText(args(m)) ?? "";
-    expect(text).toContain("30\u00A0₪–50\u00A0₪");
+    expect(text).toContain("\u206630–50\u2069\u00A0₪");
     expect(text).not.toContain("90");
   });
   it("a price per 100 g says so", () => {

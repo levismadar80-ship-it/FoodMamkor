@@ -167,7 +167,8 @@ export function buildBusinessMd(p, locale, now = new Date()) {
     `- ${url}`,
     `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`): ${SITE_URL}/api/mcp`,
     ...businessSections(p, locale, now),
-  ]);
+  // The marks keep «35–60» in order on a Hebrew screen; an agent reading plain text would not match it.
+  ]).replace(/[\u2066-\u2069]/g, "");
 }
 
 /**

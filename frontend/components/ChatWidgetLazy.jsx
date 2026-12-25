@@ -37,6 +37,7 @@ const FORM_ROUTES = [
   "/claim",
   "/owner-invite",
   "/staff-invite",
+  "/freshness", // MEH-4467: it sat on the shop's facts
 ];
 
 // MEH-1168 P3: the global chat FAB is suppressed on the public producer detail

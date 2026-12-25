@@ -215,7 +215,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
     ]);
-    expect(screen.getByText("38 ₪–45 ₪")).toBeTruthy();
+    expect(screen.getByText("\u206638–45\u2069 ₪")).toBeTruthy();
     expect(screen.getByText("מ-40₪ למארז")).toBeTruthy();
   });
 });
