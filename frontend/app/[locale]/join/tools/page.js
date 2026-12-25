@@ -13,7 +13,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * Module:   join/tools/page
  * Purpose:  The full list of business tools, moved off /join so that page
  *           stays short (MEH-4024). Renders the existing JoinFeatures section
- *           unchanged, with the «מצטרפים» button under it and a way back.
+ *           unchanged, with the «פותחים חנות» button under it and a way back.
  * Touches:  nothing — a static server page.
  * Does NOT: own the list or its words (lib/business-features.js and
  *           messages `business_features` do).

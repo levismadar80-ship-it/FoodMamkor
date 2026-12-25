@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -373,7 +373,7 @@ describe("the page around it", () => {
     expect(api.post).toHaveBeenCalledWith("/product-orders/status", { order_id: ID }, undefined);
   });
 
-  it.each([401, 404, 422])("a %s (wrong link, expired, ordering off) is the site's 404", async (status) => {
+  it.each([401, 422])("a %s (not signed in, not an order) is the site's 404", async (status) => {
     api.post.mockRejectedValue({ response: { status } });
     await act(async () => mount(`#t=${TOKEN}`));
     expect(notFound).toHaveBeenCalled();
@@ -391,11 +391,21 @@ describe("the page around it", () => {
     localStorage.removeItem("token");
   });
 
-  it("an old link, no saved login: the 404 stands and nothing is asked by id", async () => {
+  it("an old link, no saved login: says the link stopped working and where the order is", async () => {
     api.post.mockReset();
     api.post.mockRejectedValue({ response: { status: 404 } });
     await act(async () => mount(`#t=${TOKEN}`));
     expect(api.post).toHaveBeenCalledTimes(1);
+    expect(notFound).not.toHaveBeenCalled();
+    const box = screen.getByTestId("order-link-inactive");
+    expect(box.textContent).toContain("הקישור להזמנה הזאת כבר לא פעיל.");
+    expect(within(box).getByRole("link")).toHaveAttribute("href", "/my-orders");
+  });
+
+  it("a 404 with no token in the link is the site's 404", async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValue({ response: { status: 404 } });
+    await act(async () => mount(""));
     expect(notFound).toHaveBeenCalled();
   });
 

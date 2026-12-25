@@ -131,7 +131,7 @@ export default async function PricingPage({ params }) {
               data-testid="pricing-hero-cta"
               className={JOIN_CTA}
             >
-              {t("cta")}
+              {tJoin("cta")}
             </BusinessCtaLink>
           </p>
         </header>

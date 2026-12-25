@@ -301,7 +301,7 @@ export function HomeFeaturedProducer({ featured }) {
  * MEH-2824: the shared full-green ClosingCtaBand (was MEH-1041's cream surface
  * + green pill). It is the last section before the footer (HomeClient.jsx), so
  * it ends the page on the brand green like /join. Copy unchanged except the
- * heading, now neutral plural, and the button, now «מצטרפים» like /join — one
+ * heading, now neutral plural, and the button, now «פותחים חנות» like /join — one
  * band, one button site-wide (Sapir 08/11; home.cta.button retired).
  */
 /** @param {{ communityProducersCount?: number | null }} props */

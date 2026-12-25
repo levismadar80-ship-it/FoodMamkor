@@ -9,8 +9,10 @@
  * Touches:  lib/buyer-order.js (POST /product-orders/status…). Reads the
  *           token from `#t=` once and keeps it in memory only.
  * Does NOT: take payment (paid directly to the business, ADR-042 §5), or show
- *           the buyer's own phone or address. A missing, wrong or expired
- *           link, or ordering switched off, is the site's 404.
+ *           the buyer's own phone or address. A link that no longer opens an
+ *           order says so on the page (also when ordering is switched off: the
+ *           server answers both with 404); an address with no token is the
+ *           site's 404.
  * Related:  app/[locale]/order/[id]/page.js, lib/buyer-order.js
  * History:  MEH-3216 stage 5a (creation); MEH-3616 («הוספה ליומן»); MEH-3620 («כתבו ביקורת» once handed);
  *           MEH-3755 (business link, contact, nav — OrderBusinessLinks.jsx);
@@ -38,7 +40,7 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
@@ -451,6 +453,7 @@ export default function OrderStatusClient({ orderId }) {
   const ref = useRef(/** @type {object | null} */ (null));
   const [order, setOrder] = useState(/** @type {any} */ (null));
   const [missing, setMissing] = useState(false);
+  const [inactive, setInactive] = useState(false);
   const [failed, setFailed] = useState(false);
 
   // MEH-4543: Next scrolls to a hash's element and, when there is none (the
@@ -482,8 +485,10 @@ export default function OrderStatusClient({ orderId }) {
       .catch((/** @type {any} */ err) => {
         if (!live) return;
         const code = err?.response?.status;
-        // 401 (no token, not logged in), 404 (wrong link, flag off), 422.
-        if (code && code < 500 && code !== 429) setMissing(true);
+        // 404 on a link with its token: it closed a month ago, or was copied
+        // wrong. The rest (401 no token and not signed in, 422) is not an order.
+        if (code === 404 && body.token) setInactive(true);
+        else if (code && code < 500 && code !== 429) setMissing(true);
         else setFailed(true);
       });
     return () => {
@@ -520,6 +525,17 @@ export default function OrderStatusClient({ orderId }) {
   };
 
   if (missing) notFound();
+  if (inactive)
+    return (
+      <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-link-inactive">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        <p className="leading-relaxed text-text">
+          {t.rich("link_inactive", {
+            orders: (chunks) => <Link href="/my-orders" className="text-primary underline underline-offset-4">{chunks}</Link>,
+          })}
+        </p>
+      </div>
+    );
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
       <PageTitle kind="tool">{t("title")}</PageTitle>

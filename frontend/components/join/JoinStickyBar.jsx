@@ -11,9 +11,9 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 
 /**
  * Module:   JoinStickyBar
- * Purpose:  The /join sticky «מצטרפים» bar (MEH-2799). It appears only after the
+ * Purpose:  The /join sticky «פותחים חנות» bar (MEH-2799). It appears only after the
  *           hero CTA has left the viewport and hides again before the closing
- *           band arrives, so exactly one «מצטרפים» is ever on screen — phone
+ *           band arrives, so exactly one «פותחים חנות» is ever on screen — phone
  *           and desktop.
  * Does NOT: share code with StickyContactBar. That bar is bound to a producer
  *           (per-channel icon + href, WhatsApp beacon, review count, vacation

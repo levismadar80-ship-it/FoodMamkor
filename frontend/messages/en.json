@@ -1734,7 +1734,7 @@
       "bulk_unit_fallback": "units",
       "bulk_offer": "Bulk price on {product}: from {units} {unit} in one order, {price} per unit",
       "bulk_offer_no_product": "Bulk price: from {units} {unit} in one order, {price} per unit",
-      "favorites_count_short": "{count, plural, one {1 saved} other {# saved}}"
+      "favorites_count_short": "{count, plural, one {Saved once} other {Saved # times}}"
     },
     "offer": {
       "types": {
@@ -4872,7 +4872,7 @@
     },
     "new": {
       "title": "Submit a new experience",
-      "subtitle": "All submissions are reviewed by the Mehamakor team. We'll usually get back to you within 3 business days",
+      "subtitle": "After you send it, the experience is checked automatically. If all is well it goes live right away, and if not, our team checks it, usually within 3 business days. If your business is not approved yet, it appears on the site once it is.",
       "field_title": "Experience title",
       "field_title_placeholder": "Example: Sourdough bread baking workshop",
       "field_description": "Detailed description",
@@ -6093,7 +6093,7 @@
     "eyebrow": "For local businesses",
     "h1": "People nearby are looking for food like yours. Here they can find you.",
     "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get an online shop with your story, products and prices, where you can also take orders, offer workshops and open group buys. People search Mehamakor by area and by type of food, and customers contact you directly, on the channel you choose.",
-    "cta": "Join",
+    "cta": "Open a shop",
     "trust_hint": "The shop is free",
     "how": {
       "eyebrow": "How it works",
@@ -7209,7 +7209,7 @@
           "i1": "Write a name and a description: what you do, what people take home and who it suits.",
           "i2": "Add a photo, a price per person and a maximum number of participants.",
           "i3": "Add dates, up to 12 ahead.",
-          "i4": "Send it. An experience is approved by our team, usually within 3 business days. An event by an already approved business goes live right away."
+          "i4": "Send it. An experience is checked automatically: if all is well it goes live right away, and if not, our team checks it, usually within 3 business days. An event goes live right away. If your business is not approved yet, both appear on the site once it is."
         },
         "s1": "Event or experience?",
         "s2": {
@@ -7591,8 +7591,7 @@
       "error_questions_save": "Save error. Please try again",
       "vanity_link": {
         "label": "Your business's shop",
-        "hint": "This is your shop. Put the link in your bio, on Google and on WhatsApp.",
-        "hint_orders": "This is your shop, orders included. Put the link in your bio, on Google and on WhatsApp.",
+        "hint": "Put the link in your bio, on Google and on WhatsApp.",
         "copied": "Copied!",
         "copy_cta": "Copy link",
         "share_cta": "Share on WhatsApp",
@@ -8880,6 +8879,7 @@
           "business_id_required": "To take orders on the site, fill in your business or ID number.",
           "business_id_format": "The number must have 9 digits.",
           "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
+          "commission_launch": "During the launch period every tool is free, orders included. Before we start charging we'll tell you {noticeDays} days ahead, in writing. <link>The full price list</link>.",
           "auto_confirm_any": "Confirm orders automatically",
           "advanced_cta": "Advanced settings",
           "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional.",
@@ -10456,7 +10456,7 @@
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
   },
   "chat": {
-    "opening": "Hi, I'm here to help! You can ask me how to register or how to find businesses. What would you like to know?",
+    "opening": "Hi, I'm Mehamakor's AI assistant. You can ask me how to register or how to find businesses. What would you like to know?",
     "prompts": {
       "register": "How do I register as a business?",
       "find_nearby": "How do I find businesses near me?",
@@ -10545,7 +10545,7 @@
     "heading": "What's in season now",
     "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
     "businesses_heading": "What you can buy now",
-    "businesses_note": "We marked some of these businesses because they have seasonal produce now. The others sell something in season, going by what they wrote on their own page.",
+    "businesses_note": "We picked some of these businesses ourselves. The others are listed by what their own shop says.",
     "businesses_empty": "No businesses have seasonal produce right now.",
     "holidays_heading": "Coming holidays",
     "owners_text": "Customers look for holiday products a few weeks ahead. Our guide says what to prepare for each holiday and when to start.",
@@ -11990,8 +11990,7 @@
       "sub_more": "When the subscription pays off",
       "fee_more": "What the commission applies to",
       "stay_more": "What continues and what closes",
-      "notes_title": "Questions about payment",
-      "cta": "Open a shop"
+      "notes_title": "Questions about payment"
     }
   },
   "orders_guide": {
@@ -12247,6 +12246,7 @@
   },
   "order_status": {
     "title": "Your order",
+    "link_inactive": "The link to this order no longer works. If you sent it from your account on the site, it is under <orders>My orders</orders>. For any question about it, contact the business directly.",
     "progress": {
       "label": "Order progress",
       "sent": "Sent"
@@ -12554,7 +12554,7 @@
     "title": "Mehamakor assistant",
     "close": "Close the assistant",
     "log_label": "Conversation with the assistant",
-    "opening": "Hi, I'm the dashboard assistant. Ask me anything about your shop and signing up. I'll tell you the next step, and you can do it all here with me: fill in your details, add products and photos, and send your shop for review.",
+    "opening": "Hi, I'm the dashboard's AI assistant. Ask me anything about your shop and signing up. I'll tell you the next step, and you can do it all here with me: fill in your details, add products and photos, and send your shop for review.",
     "prompts": {
       "next_step": "What's my next step?",
       "fill": "Can you help me fill in my business details?",
