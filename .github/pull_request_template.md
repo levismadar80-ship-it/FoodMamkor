@@ -35,9 +35,12 @@ Siblings:
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?
 Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then fill in:
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
-scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612). -->
+scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
+Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
+(.claude/rules/testing-specs.md «Two questions before a new test file»). -->
 
 Reuse:
+New tests:
 
 ---
 
