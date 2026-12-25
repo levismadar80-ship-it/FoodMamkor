@@ -21,9 +21,11 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 import OwnerCard from "./OwnerCard";
 
 const CLAMP_LINES = 3;
-// A desktop line holds about 100 Hebrew characters: a text counted long here
-// is really cut on every width, so the button never opens nothing.
-const LINE_CHARS = 110;
+// `max-w-read` holds a line to 75 characters: a text counted long here is
+// really cut on every width, so the button never opens nothing.
+const LINE_CHARS = 75;
+// An owner's story longer than this waits behind the button, whole.
+const BIO_CHARS = 110;
 // The same for a phone's line (under 640px). A text that is long only there is
 // cut, and has its button, only there.
 const PHONE_LINE_CHARS = 55;
@@ -40,7 +42,7 @@ export default function AboutSection({ producer }) {
   const text = producer.description.trim();
   const longText = linesOf(text, LINE_CHARS) > CLAMP_LINES;
   const longOnPhone = linesOf(text, PHONE_LINE_CHARS) > CLAMP_LINES;
-  const longBio = (producer.owner_bio?.trim() ?? "").length > LINE_CHARS;
+  const longBio = (producer.owner_bio?.trim() ?? "").length > BIO_CHARS;
   const closed = !open;
   const clamp = longText ? "line-clamp-3" : longOnPhone ? "max-sm:line-clamp-3" : "";
   return (
@@ -50,7 +52,7 @@ export default function AboutSection({ producer }) {
         <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
       </div>
       <div id={bodyId}>
-        <p data-testid="about-text" className={`text-text/85 leading-relaxed whitespace-pre-line ${closed ? clamp : ""}`} lang={hebrewLang(text)}>
+        <p data-testid="about-text" className={`max-w-read text-text/85 leading-relaxed whitespace-pre-line ${closed ? clamp : ""}`} lang={hebrewLang(text)}>
           {text}
         </p>
         <OwnerCard producer={producer} nested bioHidden={closed && longBio} />

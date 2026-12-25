@@ -34,7 +34,10 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 const AUTH = { user: { id: "u1", role: "producer", producer_id: "p1" }, loading: false };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => AUTH;
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 

@@ -28,6 +28,7 @@ import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
 import { getPathname, Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { DASHBOARD_GAPS } from "@/lib/presence-saved";
 
 // REUSES: app/[locale]/join/page.js:211 — the draft card's request form.
@@ -52,14 +53,15 @@ export function PresenceSignup({ score, band, gaps }) {
       <div className="bg-primary px-5 py-8 text-white">
         <Heading level={2} className="mb-3 !text-white">{t(gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
-        <Link
+        <JoinLink
           href="/register/producer"
+          placement="presence-check"
           className={`${buttonLook("secondary", "lg")} w-full bg-surface-card hover:!bg-background active:!bg-background-alt sm:w-auto`}
           onClick={() => trackEvent("presence_check_cta", { score, band })}
           data-testid="presence-cta"
         >
           {t("cta")}
-        </Link>
+        </JoinLink>
         {gaps.some((g) => DASHBOARD_GAPS.includes(g.question)) && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
         <p className="mt-4"><Link href="/join/tools" className="tap-area text-sm text-white underline underline-offset-4" data-testid="presence-tools-link">{tf("tools")}</Link></p>
       </div>

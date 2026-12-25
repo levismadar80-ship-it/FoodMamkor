@@ -29,6 +29,7 @@ from app.schemas.schemas import (
     GroupBuyWaitlistRequest,
 )
 from app.services import group_buy_capacity as capacity
+from app.services import prepay_refunds
 from app.services.group_buy_goal_flap import participant_emails
 from app.services.group_buy_notifications import (
     send_allergens_changed,
@@ -153,15 +154,20 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
             status_code=404,
             detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
         )
-    delta = data.quantity - int(commit.quantity or 0)
+    before = int(commit.quantity or 0)
+    delta = data.quantity - before
     if delta > 0:
         people, units = capacity.counts(db, gb.id)
         capacity.refuse_unless_room(gb, people, units, 0, delta)
     commit.quantity = data.quantity  # type: ignore[assignment]
     db.flush()
+    lowered: list[prepay_refunds.Mail] = []
     if delta < 0:
         capacity.offer_freed_place(db, gb, background_tasks)
+        # MEH-4467: she may have paid for the larger quantity already.
+        lowered = prepay_refunds.group_buy_lowered_mails(db, gb, commit, before)
     db.commit()
+    prepay_refunds.queue_mails(background_tasks, lowered)
     return {"detail": "הכמות עודכנה", "quantity": data.quantity}
 
 

@@ -6,6 +6,7 @@ import Dialog from "@/components/ui/Dialog";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
 import { useAdminList } from "@/lib/use-admin-list";
 import { showToast } from "@/lib/toast";
@@ -541,7 +542,7 @@ function StatusChip({ id, label, count, active, onClick }) {
 
 function AddLeadModal({ onClose, onCreated }) {
   const t = useTranslations("admin");
-  const [form, setForm] = useState({
+  const [form, setForm, forgetForm] = useKeptDraft("outreach-lead", {
     name: "",
     phone: "",
     instagram: "",
@@ -564,6 +565,7 @@ function AddLeadModal({ onClose, onCreated }) {
     setSaving(true);
     try {
       await api.post("/admin/outreach", form);
+      forgetForm();
       showToast.success(t("outreach.toasts.lead_added"));
       onCreated();
     } catch (err) {
@@ -645,7 +647,7 @@ function AddLeadModal({ onClose, onCreated }) {
         <div className="flex gap-2">
           <Pressable
             type="button"
-            onClick={onClose}
+            onClick={() => { forgetForm(); onClose(); }}
             className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
           >
             {t("common.cancel")}

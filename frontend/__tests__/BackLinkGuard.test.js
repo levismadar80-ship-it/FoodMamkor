@@ -28,7 +28,7 @@ const EXEMPT_FILES = new Set([
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
 ]);
 const EXEMPT_KEYS = new Set([
-  "events.detail.back_to_all", "events.detail.all_events", // #4422
+  "events.detail.back_to_all", // #4422
   "experiences.detail.back_to_all", "experiences.detail.all_experiences", // #4422
   "group_buys.detail.back_to_list_arrow", // unused key, no caller
 ]);

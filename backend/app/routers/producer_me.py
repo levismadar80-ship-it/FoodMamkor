@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.services.producer_queries import business_not_found
 from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
@@ -107,9 +107,9 @@ def get_my_producer(
     producer = (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
         )
         .filter(Producer.id == user.producer_id)
         .first()

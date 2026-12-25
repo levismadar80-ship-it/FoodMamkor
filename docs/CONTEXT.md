@@ -13,6 +13,13 @@ Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; stag
 
 **Founder + developer:** Sapir Schnapp (ספיר שנפ), the only founder (Sapir, 22/12/2026).
 
+**B2B or B2C: both, as a two-sided platform (B2B2C) (Sapir, 25/12/2026, MEH-4814).** Two sides, and the usual way platforms such as Wolt or Etsy split them:
+- **Businesses are the paying customers (B2B).** They join free, and any revenue is billed to them (commission or tools subscription, ADR-042). Their terms, pricing and outreach are business-to-business.
+- **Buyers use the site free (B2C).** They find a business and order from it. The sale is between the buyer and the business: Mehamakor is not the seller and money never passes through it (`/terms` §1, §12). Consumer-protection duties toward the buyer fall on the business as the seller.
+- **A business can also be the buyer** (a restaurant or a kindergarten ordering in bulk, MEH-4439; MEH-1292). That sale is B2B between two businesses; it does not change the platform's model.
+
+A form that allows one answer: **B2B** for billing, payments, tax, CRM, contracts and anything about who pays Mehamakor; **B2C** for consumer advertising, social, app stores and audience analytics; **B2B2C** or «marketplace / two-sided» wherever offered (investors, startup directories). The word «marketplace» stays out of site copy until ADR-047 allows it.
+
 **Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card and the footer carry the brand sentence, the tagline has no site surface; table in BRAND.md §1b):
 > במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 

@@ -12,7 +12,7 @@
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx (the same card
  *           shape and CSV), backend/app/services/product_order_month_report.py
  * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026) ·
- *           MEH-4575 (מאיפה הגיעו ההזמנות)
+ *           MEH-4575 (מאיפה הגיעו ההזמנות) · MEH-3180 (הזמנות שבית העסק ביטל)
  */
 
 import { useEffect, useState } from "react";
@@ -38,6 +38,11 @@ function MonthFacts({ data }) {
     ["total", t("total", { total: shekelsText(data.total_agorot) })],
     ["received", t("received", { total: shekelsText(data.received_agorot) })],
   ];
+  // MEH-3180: orders the business accepted and then cancelled. None → no line;
+  // the server sends no numbers while the line is switched off.
+  const cancelled = data.cancelled_by_business ?? 0;
+  const accepted = data.accepted_orders ?? 0;
+  if (cancelled > 0 && accepted > 0) facts.splice(1, 0, ["cancelled", t("cancelled", { cancelled, accepted })]);
   if (data.cost_agorot !== null) facts.push(["cost", t("cost", { total: shekelsText(data.cost_agorot) })]);
   if (data.left_agorot !== null) facts.push(["left", t("left", { total: shekelsText(data.left_agorot) })]);
   return (
@@ -157,7 +162,9 @@ function MonthBody({ shown, failed, retry }) {
     );
   }
   if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
-  if (shown.orders === 0 && shown.payments.length === 0) {
+  // A month with only cancelled orders shows its figures: «no orders» would
+  // contradict the cancelled line.
+  if (shown.orders === 0 && shown.payments.length === 0 && !shown.cancelled_by_business) {
     return <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>;
   }
   return (

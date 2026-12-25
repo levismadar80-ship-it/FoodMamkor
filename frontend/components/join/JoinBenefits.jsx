@@ -46,7 +46,7 @@ export default function JoinBenefits() {
                 {t(`benefits.${key}_pain`)}
               </p>
               <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
-              <p className="text-text/85 leading-relaxed" data-testid="join-benefit-text">{t(`benefits.${key}_text`)}</p>
+              <p className="max-w-read text-text/85 leading-relaxed" data-testid="join-benefit-text">{t(`benefits.${key}_text`)}</p>
             </div>
           </li>
         ))}

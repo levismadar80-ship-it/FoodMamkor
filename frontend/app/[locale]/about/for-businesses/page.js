@@ -154,6 +154,7 @@ export default async function FaqForBusinessesPage({ params }) {
           {/* MEH-1489: auth-state-aware CTA (producer -> dashboard, admin -> hidden). */}
           <BusinessCtaLink
             href="/register/producer"
+            trackPlacement="for-businesses-hero"
             className={JOIN_CTA}
           >
             {t("cta")}
@@ -348,6 +349,7 @@ export default async function FaqForBusinessesPage({ params }) {
       data-testid="for-businesses-closing"
       title={tNav("business_question")}
       ctaHref="/register/producer"
+      ctaPlacement="for-businesses-closing"
       ctaLabel={tJoin("cta")}
     />
     </>

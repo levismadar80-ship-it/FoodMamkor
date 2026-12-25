@@ -78,7 +78,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על ה-batch של תור המיזוג (לא על כל push ל-PR, מ-MEH-4782), אחרי כל מיזוג ל-staging שנוגע בקוד, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
 | `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
-| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows, ותזכורת לדוח הכניסות. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 7 | לא | לא | thread תחזוקה | פעיל |
+| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows, ותזכורת לדוח הכניסות. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 8 | לא | לא | thread תחזוקה | פעיל |
 | `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
@@ -118,24 +118,24 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **איפה לשים טסט חדש:** ברמה הנמוכה ביותר שיכולה לתפוס את הבאג. פונקציה או
 רכיב → L0. נתיב API או הרשאה → L1. מסלול שעובר בין כמה מסכים → L2.
 
-מספר הקבצים נספר מהעץ בכל הרצה של הסקריפט, ולכן הוא נכון ליום הרצתו האחרונה; טסט חדש לא מכשיל PR בגלל מספר ישן. ההסבר, ה-glob וה-job נכתבים ביד ב-`docs/ci/test-layers.tsv`.
+מספר הקבצים לא נשמר כאן: כל PR עם טסט חדש היה משנה את אותן שורות ומתנגש עם האחרים. ההסבר, ה-glob וה-job נכתבים ביד ב-`docs/ci/test-layers.tsv`.
 ‏`tests/test_ci_catalog.py` נכשל כש-glob לא מוצא אף קובץ, כש-job ששורה מצביעה
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1864 (58%) · L1 1088 (34%) · L2 253 (8%) · L3 8 (0%).
+כמה קבצים בכל רמה: `python scripts/ci/ci_catalog.py --counts`.
 
-| רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
-|---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
-| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1744 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1088 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 182 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
-| L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
-| L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
-| L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
-| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
+| רמה | שכבה | מה היא תופסת | איפה בקוד | איזה job מריץ | מתי |
+|---|---|---|---|---|---|
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
+| L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
+| L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | — | ידני (--project=golden), לפני גרסה |
+| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
 <!-- END GENERATED: test-layers -->
 
 ## כל שומרי הקוד
@@ -166,6 +166,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`business-types-guard.sh`](../scripts/checks/business-types-guard.sh) | FAIL a pull request that changes business-facing code (what an owner fills or a customer sees on a business page, an email or a card) and whose body has no `Business types:` line saying the change was walked through the ten business types in… | Repo guards |
 | [`bypass-scope-guard.sh`](../scripts/checks/bypass-scope-guard.sh) | Fail when a Playwright browser context sends the Vercel protection-bypass secret in extraHTTPHeaders, which hands it to every host the page loads (MEH-3607). | Repo guards |
 | [`changelog-branch-guard.sh`](../scripts/checks/changelog-branch-guard.sh) | Fail a CODE pull request that also carries docs/CHANGELOG.md or HANDOFF.md, so the MEH-1372 rule ("append-only logs go in their own docs-only PR") is a gate instead of a suggestion. | Repo guards |
+| [`checks-tracker-guard.sh`](../scripts/checks/checks-tracker-guard.sh) | Every page has a row in the record of what was checked (docs/checks/rows/), and a row says «passed» only with a date, a commit and evidence. | Repo guards |
 | [`ci-catalog-guard.sh`](../scripts/checks/ci-catalog-guard.sh) | Fail when docs/CI_CATALOG.md no longer matches .github/workflows/ plus docs/ci/catalog.tsv: a workflow with no row, a row for a file that is gone, or a stale generated table; and when a script in scripts/checks/ has no `Purpose:` line or is not executable… | Repo guards |
 | [`ci-gate-cancelled-selftest.sh`](../scripts/checks/ci-gate-cancelled-selftest.sh) | Prove that the CI gate still treats a cancelled job as the MEH-1907 fix says, against the text of the real workflow file. | Repo guards |
 | [`ci-gate-selftest.sh`](../scripts/checks/ci-gate-selftest.sh) | Prove that the CI gate still sorts failed, skipped and passed jobs as the MEH-1582 fix says, against the text of the real workflow file. | Repo guards |
@@ -255,12 +256,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`reuse-line-guard.sh`](../scripts/checks/reuse-line-guard.sh) | WARN when a pull request ADDS a component, hook or helper module and its body has no `Reuse:` line saying what existing code was checked first (MEH-3612, Sapir 21/11: «תמיד עדיף לבדוק לפני אם משהו קיים לפני שעושים חדש»). | Repo guards |
 | [`rtl-logical-props-guard.sh`](../scripts/checks/rtl-logical-props-guard.sh) | Enforce the RTL logical-property rule (.claude/rules/rtl.md) in CI. The rule was mechanised only as a PreToolUse hook (.claude/hooks/check-rtl.sh) and a sub-agent scan. | Repo guards |
 | [`rules-inventory-guard.sh`](../scripts/checks/rules-inventory-guard.sh) | Prove that condensing a .claude/rules/ file removed no rule. Every heading and every numbered rule in a frozen archive under docs/rules-history/<name>.md must still exist in the live .claude/rules/<name>.md. | Repo guards |
+| [`script-first-guard.sh`](../scripts/checks/script-first-guard.sh) | WARN when a pull request makes the same edit in six files or more and its body does not say which script made it. | Repo guards |
 | [`secret-scan-guard.sh`](../scripts/checks/secret-scan-guard.sh) | Fail when a change ADDS a line that has the exact format of a live credential from a known provider (private key, cloud or API token, a database URL with a real password). | Repo guards |
 | [`secrets-scan-guard.sh`](../scripts/checks/secrets-scan-guard.sh) | Refuse a diff that types a password, a token or a login into a file as a plain string, or adds a key with a well-known prefix. | Repo guards |
+| [`select-unit-tests-selftest.sh`](../scripts/checks/select-unit-tests-selftest.sh) | Run the unit tests of scripts/ci/select-unit-tests.mjs, which picks the vitest and pytest files a PR runs, so a wrong pick cannot pass in silence (MEH-4467). | Repo guards |
 | [`server-constants-guard.sh`](../scripts/checks/server-constants-guard.sh) | Fail when frontend/lib/server-constants.json was edited by hand instead of generated from the backend (MEH-2109). | Repo guards |
 | [`shown-failing-guard.sh`](../scripts/checks/shown-failing-guard.sh) | Warn, never block, when a commit which adds a test file does not say in its message how the test was shown failing (MEH-1930). | Repo guards |
 | [`skill-links-guard.sh`](../scripts/checks/skill-links-guard.sh) | Prove scripts/check-skill-links.mjs tells a broken checkout from a good one, and that this repo's own links are good. | Repo guards |
-| [`skills-layout-guard.sh`](../scripts/checks/skills-layout-guard.sh) | Fail when a skill is not hash-locked in skills-lock.json, or not mounted at its one canonical path (MEH-1055). | Repo guards |
+| [`skills-layout-guard.sh`](../scripts/checks/skills-layout-guard.sh) | Fail when a skill is not hash-locked in skills-lock.json, not mounted at its one canonical path (MEH-1055), or its description is too long for the skill listing (24/12/2026). | Repo guards |
 | [`skills-line-guard.sh`](../scripts/checks/skills-line-guard.sh) | A pull-request body with no `Skills:` line — workflow rule 43 (match the task to skills before starting, MEH-3176). | Repo guards |
 | [`smoke_production.py`](../scripts/checks/smoke_production.py) | Post-release read-only smoke of the live public surface. Answers "is production actually serving" rather than "does production say it is fine" — every check prints what it measured, not just a verdict. | `post-deploy-checks.yml`, `uptime.yml` |
 | [`staging-health-selftest.sh`](../scripts/checks/staging-health-selftest.sh) | Run the self-test of scripts/ci/staging_health.py, which decides the required Staging health status, and check that Mergify uses the same fix label (MEH-4440). | Repo guards |
