@@ -204,7 +204,8 @@ jobs:
           git config user.email "mehamakor-sync@users.noreply.github.com"
           git fetch -q "https://github.com/$REPO.git" staging:refs/remotes/origin/staging
           # The skill comes from staging, so a branch cannot change the rules Claude follows.
-          git show origin/staging:.claude/skills/resolve-conflicts/SKILL.md > "$RUNNER_TEMP/resolve-conflicts.md"
+          # .claude/skills/<name> is a symlink, and `git show` does not follow one: read the real file.
+          git show origin/staging:.agents/skills/resolve-conflicts/SKILL.md > "$RUNNER_TEMP/resolve-conflicts.md"
           git merge --no-edit origin/staging > "$RUNNER_TEMP/merge.log" 2>&1 || true
           git diff --name-only --diff-filter=U | tee "$RUNNER_TEMP/conflicts.txt"
           cp "$RUNNER_TEMP/resolve-conflicts.md" ./.resolve-conflicts-rules.md
