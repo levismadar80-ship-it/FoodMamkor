@@ -2,6 +2,7 @@
 "use client";
 
 import { useKeptDraft } from "@/lib/use-kept-draft";
+import PageTitle from "@/components/ui/PageTitle";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
@@ -831,9 +832,7 @@ export default function ProducerGroupBuysPage() {
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
         <BackLink href="/producer/dashboard/tools" label={t("back")} />
-        <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-          {t("heading")}
-        </h1>
+        <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
         {/* MEH-1115: what a group buy is, under the page heading. */}
         <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
       </div>
