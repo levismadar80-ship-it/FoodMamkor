@@ -115,7 +115,8 @@ def apply_badge(
     ends += [dates[code] for code in others if code in dates]
     if current_expiry is not None and any(code not in dates for code in others):
         ends.append(current_expiry)
-    producer.kashrut_expires_at = min(ends)  # type: ignore[assignment]
+    earliest: datetime = min(ends)
+    producer.kashrut_expires_at = earliest  # type: ignore[assignment]
     producer.kashrut_verified_at = now  # type: ignore[assignment]
     # MEH-4476: a verified certificate ends «בלי תעודת כשרות», so a later
     # expiry reads as unknown, never as «she said she has none».
@@ -139,6 +140,5 @@ def remove_badge(
         producer.kashrut_expires_at = None  # type: ignore[assignment]
     elif all(code in printed for code in badges):
         # The certificate that went may have been the earliest one.
-        producer.kashrut_expires_at = min(  # type: ignore[assignment]
-            certificate_expiry(printed[code]) for code in badges
-        )
+        earliest: datetime = min(certificate_expiry(printed[code]) for code in badges)
+        producer.kashrut_expires_at = earliest  # type: ignore[assignment]
