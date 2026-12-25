@@ -200,6 +200,7 @@ jobs:
               '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
               '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
               '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',
+              '- [ ] זיכרון הפרויקט: גודל הרשימה הראשית וכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`)',
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
               '',
