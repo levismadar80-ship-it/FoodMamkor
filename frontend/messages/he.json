@@ -2105,7 +2105,9 @@
       "add_to_calendar": "הוספה ליומן",
       "calendar_title": "איסוף: {title}",
       "pickup_code_line": "קוד האיסוף שלכם: {code}. מראים אותו בבית העסק כשאוספים.",
-      "bulk_offer": "מזמינים {units} {unit} או יותר בהזמנה אחת? {price} ליחידה."
+      "bulk_offer": "מזמינים {units} {unit} או יותר בהזמנה אחת? {price} ליחידה.",
+      "missed": "הקבוצה לא הגיעה ליעד עד המועד האחרון, ולכן בוטלה.",
+      "member_off": "ההצטרפות שלכם בוטלה."
     },
     "dashboard": {
       "status": {
