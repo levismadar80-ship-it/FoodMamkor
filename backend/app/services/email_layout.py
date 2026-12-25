@@ -151,7 +151,9 @@ _FIELD = re.compile(
     r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
 )
 _ITEM = re.compile(r"^\d+\s*×\s*\S")
-_QUANTITY = re.compile(r"(\d+) × (?=\S)")
+# One digit is enough: the replacement keeps the digits before it, and `\d+` read
+# a long run of digits again from each of them (CodeQL, 25/12).
+_QUANTITY = re.compile(r"(\d) × (?=\S)")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
 
