@@ -25,6 +25,8 @@ import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import { checkPhotos } from "@/lib/photo-coach-browser";
+import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -58,6 +60,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [dragOver, setDragOver] = useState(false);
+  // MEH-4817: the picked photos, while she compares before and after.
+  const [review, setReview] = useState(/** @type {import("@/lib/photo-coach-browser").CheckedPhoto[] | null} */ (null));
   // MEH-2911: whether the last-photo removal was refused. A boolean, not
   // an index: the note renders once, immediately after the thumbnail grid,
   // so it can only ever belong to the single remaining thumbnail — an index
@@ -108,6 +112,20 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     if (!files.length) return;
     setSaved(false);
     setErrorMsg(null);
+    setUploading(true);
+    // MEH-4817: a photo with something to fix or say opens the before/after
+    // window; when no photo has, they go up as before, with no extra step.
+    const checked = await checkPhotos(files);
+    if (checked.some((p) => p.issues.length)) {
+      setUploading(false);
+      setReview(checked);
+      return;
+    }
+    await sendFiles(files);
+  };
+
+  const sendFiles = async (/** @type {File[]} */ files) => {
+    setReview(null);
     setUploading(true);
     try {
       const uploaded = [];
@@ -222,6 +240,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
   return (
     <div>
+      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public gallery section. */}

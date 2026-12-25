@@ -8251,7 +8251,21 @@
         "saved": "Saved",
         "upload_error": "Image upload failed. Please try again.",
         "save_error": "Save failed. Please try again.",
-        "guide_link": "How to shoot with your phone: the full guide →"
+        "guide_link": "How to shoot with your phone: the full guide →",
+        "coach": {
+          "title": "{count, plural, one {We checked your photo} other {We checked your photos}}",
+          "subtitle": "We only improved the photography. The food stays exactly as you shot it.",
+          "before": "Original",
+          "after": "Improved",
+          "photo_n": "Photo {number}",
+          "fixed_light": "We improved the light",
+          "fixed_bars": "We cut off the borders",
+          "fixed_both": "We cut off the borders and improved the light",
+          "tip_small": "This photo is small and may look blurry in your shop. If you have the original file, upload it instead.",
+          "tip_blurry": "This photo is blurry. A sharper one would work better.",
+          "upload": "{count, plural, one {Upload the photo} other {Upload # photos}}",
+          "cancel": "Cancel"
+        }
       },
       "logo": {
         "label": "Logo",
