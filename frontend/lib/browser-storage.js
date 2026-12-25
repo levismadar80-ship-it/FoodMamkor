@@ -28,6 +28,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_my_orders_nav",
   "mehamakor:delivery-address:v1:*",
   "meh_cart_*",
+  "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
   "group_buy_draft_qty_*",
   "review_draft_stars_*",
@@ -57,6 +58,7 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "friday_mode_override",
+  "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
   "app_open_counted", // this opening of the installed app was already counted (MEH-4467)
   "guest_favorites_signin_hint",
@@ -94,6 +96,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.presence_score",
   // Which tips and lists an owner closed or ticked; keyed by business
   "mehamakor.link-everywhere.*",
+  "mehamakor:cover-suggest-dismissed",
   "mehamakor.orders_intro_closed",
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.whats_new.seen",
@@ -118,9 +121,35 @@ function forgetIn(open) {
   }
 }
 
-/** The person signed out, or deleted her account: what was hers goes. */
-export function forgetPersonalStorage() {
-  forgetIn(() => globalThis.localStorage);
+/**
+ * The person signed out, or deleted her account: what was hers goes.
+ * `thisTabOnly`: she did it in another tab, which already emptied what the tabs
+ * share, and the next person may have signed in since.
+ * @param {{ thisTabOnly?: boolean }} [options]
+ */
+export function forgetPersonalStorage({ thisTabOnly = false } = {}) {
+  if (!thisTabOnly) forgetIn(() => globalThis.localStorage);
   forgetIn(() => globalThis.sessionStorage);
   notifyClientStore();
+}
+
+const SIGNED_OUT_AT = "mehamakor.signed_out_at";
+
+/** Called before the token goes, so another tab can tell a sign-out from a session that expired. */
+export function markSignedOut() {
+  try {
+    localStorage.setItem(SIGNED_OUT_AT, String(Date.now()));
+  } catch {
+    // Storage blocked or full: the other tabs then show «sign in again».
+  }
+}
+
+/** The last sign-out in this browser, as an opaque value to compare. */
+export function lastSignOut() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- compared in a listener, never drawn
+    return localStorage.getItem(SIGNED_OUT_AT);
+  } catch {
+    return null;
+  }
 }

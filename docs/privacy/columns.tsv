@@ -107,6 +107,17 @@ billing_notices.producer_id	business	a written billing notice sent to a business
 billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_receipt_details.consent_version	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_by_user_id	identity	the account that agreed to receipts by email
+billing_receipt_details.created_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.email	identity	where a business's receipts are emailed
+billing_receipt_details.id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.payer_name	identity	the name a business's receipts are issued to; often a person's
+billing_receipt_details.producer_id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.producer_ref	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.replaced_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.updated_at	business	a business's receipt details, and its consent to receipts by email
 billing_state_changes.created_at	business	the history of a business's billing state
 billing_state_changes.from_state	business	the history of a business's billing state
 billing_state_changes.id	business	the history of a business's billing state
@@ -258,6 +269,7 @@ events.lat	business	an event a business publishes
 events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
+events.participants_count	business	how many people signed up off the site, a number only
 events.price	business	an event a business publishes
 events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes
@@ -353,6 +365,8 @@ group_buys.joins_closed_at	business	a group buy a business publishes
 group_buys.max_participants	business	a group buy a business publishes
 group_buys.max_units	business	a group buy a business publishes
 group_buys.min_participants	business	a group buy a business publishes
+group_buys.outside_participants	business	a count the business types, no names
+group_buys.outside_units	business	a count the business types, no names
 group_buys.pickup_ends_at	business	a group buy a business publishes
 group_buys.pickup_location_id	business	a group buy a business publishes
 group_buys.pickup_note	business	a group buy a business publishes
@@ -458,6 +472,8 @@ kashrut_badge_requests.status	business	a business's kashrut badge request
 kashrut_badge_requests.updated_at	business	a business's kashrut badge request
 newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
+newsletter_subscribers.earlier_consented_at	identity	a newsletter subscriber's email
+newsletter_subscribers.earlier_consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
@@ -571,6 +587,7 @@ producer_offers.threshold_value	business	an offer a business publishes
 producer_offers.updated_at	business	an offer a business publishes
 producer_order_settings.alcohol_licensed	business	a business's order settings
 producer_order_settings.auto_confirm	business	a business's order settings
+producer_order_settings.auto_confirm_repeats	business	a business's order settings
 producer_order_settings.auto_confirm_slot_cap	business	a business's order settings
 producer_order_settings.business_id_number	business	a business's order settings
 producer_order_settings.cancel_cutoff_hours	business	a business's order settings
@@ -1188,9 +1205,12 @@ product_order_payments.created_at	orders	when the business logged the payment
 product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
+product_orders.prepay_timing	orders	an order from a business (the payment terms it had when it took the order on)
 product_orders.arrival_confirmed_at	orders	an order from a business (when the buyer confirmed she is coming to pick it up)
 product_orders.arrival_asked_at	orders	an order from a business (when the day-before WhatsApp with the answer buttons went out)
 product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)
+product_orders.buyer_answer	orders	an order from a business (what the buyer wrote about how it ended)
+product_orders.buyer_answer_at	orders	an order from a business (when the buyer wrote it)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1361,6 +1381,13 @@ cart_reminder_consents.created_at	identity	proof that a buyer asked for the cart
 cart_reminder_consents.updated_at	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
 cart_reminder_consents.last_reminded_at	identity	when the account last got a cart reminder email, for the one-a-week cap (Refs MEH-4069)
 cart_reminder_consents.withdrawn_at	identity	when the buyer withdrew her consent to the cart reminder, kept as proof (s. 30A, Refs MEH-4069)
+cart_reminder_past_consents.id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.user_id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.consent_version	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.given_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.ended_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.created_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.updated_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
 business_push_subscriptions.id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.producer_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.user_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account

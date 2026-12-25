@@ -1,0 +1,25 @@
+/** Deleting a recipe asks nothing: it can be brought back (lib/use-undo-rows.js, OwnerListsUndo.test.jsx). */
+import { it, expect, vi } from "vitest";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+const auth = { user: { id: "u1", role: "producer", email_verified: true }, loading: false };
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink, useRouter: () => ({ push: vi.fn() }) }));
+const api = vi.hoisted(() => ({ get: vi.fn(), delete: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: api }));
+
+const { default: RecipesPage } = await import("@/app/[locale]/producer/dashboard/recipes/page");
+
+it("asks nothing: the row goes, and nothing is sent while «ביטול המחיקה» is still open", async () => {
+  api.get.mockResolvedValue({ data: [{ id: "r1", title: "עוגת שמרים", status: "approved", created_at: "2026-12-01T10:00:00Z" }] });
+  render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}><RecipesPage /></NextIntlClientProvider>, { wrapper: FreshSwr });
+  await screen.findByText("עוגת שמרים");
+  const trash = screen.getAllByRole("button").find((b) => /מחיק|מחק/.test(b.textContent + b.getAttribute("aria-label")));
+  fireEvent.click(trash);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(screen.queryByText("עוגת שמרים")).toBeNull());
+  expect(api.delete).not.toHaveBeenCalled();
+});

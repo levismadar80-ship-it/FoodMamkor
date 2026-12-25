@@ -98,6 +98,23 @@ describe("auth:expired event (MEH-156)", () => {
     expect(call[2].action.href).toContain("/login");
   });
 
+  // MEH-4467: the link dropped the query (a filtered list came back unfiltered).
+  it("brings her back to the same page, with its query", async () => {
+    localStorage.setItem("token", "expired-jwt");
+    window.history.replaceState(null, "", "/en/producers?city=x");
+    render(
+      <AuthProvider>
+        <UserDisplay />
+      </AuthProvider>
+    );
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent("auth:expired"));
+    });
+    const { href } = toastSpy.mock.calls[0][2].action;
+    expect(new URL(href, "https://x.test").searchParams.get("redirect")).toBe("/en/producers?city=x");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("does not show toast when no token was present (unauthenticated 401)", async () => {
     // No token in localStorage — event should not cause toast
     render(

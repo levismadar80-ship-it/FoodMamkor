@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import PageTitle from "@/components/ui/PageTitle"; // MEH-4467
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -133,6 +134,8 @@ export default function MapPage({ initialChipGate = null }) {
   const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
+  // The city sheet opened because the browser refused the location: it says so.
+  const [geoDenied, setGeoDenied] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
   // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
@@ -461,6 +464,7 @@ export default function MapPage({ initialChipGate = null }) {
       // so a denied user isn't left staring at an empty-looking map. Technical
       // failures (position unavailable / timeout) keep the toast.
       if (fix.error === "denied") {
+        setGeoDenied(true);
         setLocationModalOpen(true);
         return;
       }
@@ -510,6 +514,7 @@ export default function MapPage({ initialChipGate = null }) {
         // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
           closeSheet?.();
+          setGeoDenied(true);
           setLocationModalOpen(true);
         }
         // sortBy is deliberately NOT set: `value={effectiveSort}` is
@@ -555,7 +560,10 @@ export default function MapPage({ initialChipGate = null }) {
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
     withMap((api) => api.goToMyLocation(
-      () => setLocationModalOpen(true),
+      () => {
+        setGeoDenied(true);
+        setLocationModalOpen(true);
+      },
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
@@ -1089,7 +1097,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
+                  <p className="text-xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none
@@ -1123,6 +1131,8 @@ export default function MapPage({ initialChipGate = null }) {
 
       {/* =================== MOBILE (below lg) — full map + sheet =================== */}
       <div ref={mobileShellRef} data-testid="map-mobile-shell" data-chat-hide="" data-map-shell="mobile" data-pick={showPickCard ? "on" : undefined} className="group/mapshell lg:hidden flex flex-col" style={{ height: `calc(100dvh - ${mobileTopOffset}px)`, position: "relative" }}>
+        {/* The desktop layout holds the visible h1; this one is display:none there. */}
+        <PageTitle kind="tool" className="sr-only">{t("map.client.title")}</PageTitle>
         {/* In-flow category/service rail and active tags. The shared Header
             owns the phone filter trigger; city search opens within its sheet.
             This cream bar is opaque and adds no extra Header offset. */}
@@ -1219,7 +1229,7 @@ export default function MapPage({ initialChipGate = null }) {
         >
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
               the list inside the sheet must not repeat them. */}
-          {cloneElement(cardList, { loadError: false, onRetry: null })}
+          {cloneElement(cardList, { onRetry: null })}
         </MapBottomSheet>
       </div>
 
@@ -1238,7 +1248,11 @@ export default function MapPage({ initialChipGate = null }) {
           location, and the delivery chip with no city yet (MEH-3080). */}
       <LocationModal
         open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
+        onClose={() => {
+          setLocationModalOpen(false);
+          setGeoDenied(false);
+        }}
+        denied={geoDenied}
         onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}

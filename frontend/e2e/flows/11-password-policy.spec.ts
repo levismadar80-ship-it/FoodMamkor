@@ -67,7 +67,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // refused and names the failure in the form-level error. Scope to that
     // element: the inline checklist carries the same sentence, so a bare
     // getByText matches two nodes (strict-mode violation).
-    const submit = page.getByRole("button", { name: /הצטרפו/ });
+    const submit = page.getByRole("button", { name: /^הרשמה/ });
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(page.getByTestId("register-error")).toHaveText(
@@ -101,7 +101,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     await tos.check();
     // MEH-2623: always enabled; the server's 422 failure is shown in the
     // form-level error (the inline preview carries the same words).
-    const submit = page.getByRole("button", { name: /הצטרפו/ });
+    const submit = page.getByRole("button", { name: /^הרשמה/ });
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(page.getByTestId("register-error")).toHaveText(
@@ -129,7 +129,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     const tos = page.getByRole("checkbox");
     await tos.scrollIntoViewIfNeeded();
     await tos.check();
-    const submit = page.getByRole("button", { name: /הצטרפו/ });
+    const submit = page.getByRole("button", { name: /^הרשמה/ });
     await expect(submit).toBeEnabled();
 
     await submit.click();
@@ -153,7 +153,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // server copy sits in a hidden `S:n` div next to the client-rendered one,
     // so a strict getByText can see two. Wait for the visible message, then
     // for exactly one: a second message that stays still fails.
-    const invalid = page.getByText(/קישור האיפוס לא תקין/);
+    const invalid = page.getByText(/^הקישור הזה כבר לא פעיל$/);
     await expect(invalid.filter({ visible: true })).toBeVisible();
     await expect(invalid).toHaveCount(1);
   });

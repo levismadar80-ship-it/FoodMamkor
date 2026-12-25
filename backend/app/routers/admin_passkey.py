@@ -97,9 +97,13 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
             if pk.spend_recovery_code(db, user, proof.recovery_code):
                 return
             pk.record_recovery_failure(user)
+            # MEH-4804: name the code, as the sign-in step does. The refusal and
+            # its budget are the same as before.
             raise HTTPException(
                 status_code=403,
-                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+                detail=api_error_detail(
+                    "admin_passkey_recovery_code_wrong", _CODE_WRONG
+                ),
             )
         if not proof.ticket or proof.credential is None:
             raise HTTPException(

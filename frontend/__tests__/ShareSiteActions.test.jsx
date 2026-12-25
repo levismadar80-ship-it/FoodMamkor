@@ -54,7 +54,6 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 import { GET as shareRedirect } from "@/app/[locale]/share/route";
 import Footer from "@/components/Footer";
 import RegistrationCta from "@/components/RegistrationCta";
-import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 
 const SHARE = "שתפו";
@@ -83,6 +82,15 @@ describe("ShareSiteActions", () => {
     expect(screen.getByTestId("share-copy")).toHaveTextContent("העתיקו קישור");
     expect(screen.getByTestId("share-email")).toHaveTextContent("שתפו במייל");
     noWhatsApp();
+  });
+
+  it("full stands under the page's own green button, so it is outlined; compact keeps its fill", () => {
+    const { unmount } = render(<ShareSiteActions layout="full" />);
+    expect(screen.getByTestId("share-native").className).not.toMatch(/(^| )bg-primary( |$)/);
+    expect(screen.getByTestId("share-native").className).toContain("border-primary");
+    unmount();
+    render(<ShareSiteActions layout="compact" />);
+    expect(screen.getByTestId("share-native").className).toMatch(/(^| )bg-primary( |$)/);
   });
 
   it("compact: the single «שתפו» button only", () => {
@@ -133,12 +141,12 @@ describe("/recommend carries «שתפו את מהמקור»", () => {
     expect(screen.getByTestId("recommend-share")).toBeInTheDocument();
   });
 
-  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «מצטרפים» to /join (MEH-2983)", () => {
+  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «פותחים חנות» to /join (MEH-2983)", () => {
     render(<RecommendClient />);
     const line = screen.getByTestId("recommend-owner-line");
     expect(line).toHaveTextContent("יש לכם עסק? בואו אלינו");
     const link = screen.getByTestId("recommend-owner-link");
-    expect(link).toHaveTextContent("מצטרפים");
+    expect(link).toHaveTextContent("פותחים חנות");
     expect(link.getAttribute("href")).toBe("/join");
   });
 
@@ -198,15 +206,10 @@ describe("event registration success", () => {
     await screen.findByTestId("registration-success");
   }
 
-  it("events: a compact «שתפו» that shares THIS event page", async () => {
+  // The card already carries the page's own «שיתוף» right under the message.
+  it("events: the confirmation adds no second share", async () => {
     await signUp("events");
-    fireEvent.click(screen.getByTestId("share-native"));
-    await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(1));
-    const payload = shareSpy.mock.calls[0][0];
-    expect(payload.url).toBe(`${window.location.origin}/events/e1`);
-    expect(payload.title).toBe("סדנת מחמצת");
-    expect(payload.text).toBeUndefined();
-    expect(api.post).toHaveBeenCalled();
+    expect(screen.queryByTestId("share-native")).toBeNull();
   });
 
   it("experiences: the plain confirmation, no share", async () => {

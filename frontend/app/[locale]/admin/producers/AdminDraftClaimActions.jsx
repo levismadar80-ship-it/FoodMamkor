@@ -42,7 +42,7 @@ export function DraftOwnerBadge({ producer }) {
     <span
       data-testid="draft-owner-badge"
       data-owner={claimed ? "claimed" : "waiting"}
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${
         claimed ? "bg-green-100 text-green-700" : "bg-gold-on-dark/30 text-gold-deep"
       }`}
     >
@@ -225,8 +225,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         type="button"
         data-testid="draft-copy-claim-message"
         onClick={onClick}
-        disabled={busy || locked}
-        aria-busy={busy}
+        busy={busy} disabled={locked}
         className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}

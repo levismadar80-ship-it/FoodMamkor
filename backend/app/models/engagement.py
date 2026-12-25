@@ -412,6 +412,10 @@ class NewsletterSubscriber(UpdatedAt, Base):
     # (NEWSLETTER_CONSENT_VERSION in app/routers/marketing.py).
     consented_at = Column(UtcDateTime, nullable=True)
     consent_version = Column(String(40), nullable=True)
+    # MEH-4467: what she agreed to before she agreed to advertising. Proof for
+    # a campaign that went out under it. DO NOT read it to pick recipients.
+    earlier_consented_at = Column(UtcDateTime, nullable=True)
+    earlier_consent_version = Column(String(40), nullable=True)
 
 
 class ContactMessage(UpdatedAt, Base):

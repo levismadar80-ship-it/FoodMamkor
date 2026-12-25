@@ -52,6 +52,7 @@ from app.schemas.rescue import (
 )
 from app.services import billing_ledger  # MEH-3179
 from app.services import own_business  # MEH-3691
+from app.services.capabilities import orders_stopped  # MEH-3180
 from app.services.rescue_emails import israel_date, israel_hhmm
 from app.services.rescue_items import check_point_day_room, item_fields  # MEH-4421
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, active_no_show_counts
@@ -396,7 +397,10 @@ def reserve(
     # as it does not order its own products or join its own group buy.
     if location is not None:
         own_business.refuse_own_business(user, location.producer_id)
-    if offer.status != "active":
+    # MEH-3180: nor one of a business that did not approve the payment terms.
+    if offer.status != "active" or (
+        location is not None and orders_stopped(db, location.producer_id)
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_bag_not_active", "הסל אינו פעיל"),
@@ -564,6 +568,8 @@ def record_no_show(
         {User.rescue_no_show_count: func.coalesce(User.rescue_no_show_count, 0) + 1},
         synchronize_session=False,
     )
+    # MEH-3180: counted while nobody had marked it.
+    billing_ledger.take_back(db, "rescue_bag", order.id)
     db.commit()
     db.refresh(order)
     return order

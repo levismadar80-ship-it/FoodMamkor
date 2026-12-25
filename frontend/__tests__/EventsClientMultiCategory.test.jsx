@@ -55,6 +55,7 @@ vi.mock("@phosphor-icons/react", () => {
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
+      "ShoppingBagOpen", "UsersThree", // the other hub tabs (MEH-4821)
       "X",
     ].map((name) => [name, Stub]),
   );

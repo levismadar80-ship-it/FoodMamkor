@@ -80,6 +80,12 @@ describe("PricingAiFill on the calculator", () => {
     expect(screen.getByLabelText(he.guides.pricing_calculator.fields_kg.units.label)).toHaveValue("2.5");
   });
 
+  it("says where a photo is sent above the button, since a picked photo is sent at once", () => {
+    renderCalc();
+    const notice = screen.getByTestId("pricing-ai-notice");
+    expect(notice.compareDocumentPosition(screen.getByTestId("pricing-ai-photo")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("under 3 characters the button says so and sends nothing", () => {
     renderCalc();
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });

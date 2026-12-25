@@ -37,6 +37,7 @@ import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
+  const tCert = useTranslations("dashboard.producer.certificates");
   const labelOf = useBadgeCodeLabel();
   // MEH-4159: kashrut codes only; the same list also carries certificates.
   const { requests, loaded: requestsLoaded, reload } = useBadgeRequests(KASHRUT_CODES);
@@ -148,7 +149,8 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       <BadgeRequestForm
         idPrefix="kashrut"
         codes={KASHRUT_CODES}
-        text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success") }}
+        text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success"), photoHint: tCert("photo_hint") }}
+        needsPhoto
         reportDirty={reportDirty}
         onSent={() => {
           reload();

@@ -23,9 +23,10 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses";
+import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -35,6 +36,7 @@ export default function AdminPackagingStamps() {
   const t = useTranslations("admin.kashrut.stamps");
   const [rows, setRows] = useState(/** @type {StampRow[] | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -51,7 +53,12 @@ export default function AdminPackagingStamps() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   /** @param {string} id */
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
@@ -60,7 +67,7 @@ export default function AdminPackagingStamps() {
     <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
       <h2 className="font-semibold text-text">{t("title")}</h2>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
-      {failed && <InlineMessage tone="error">{t("load_error")}</InlineMessage>}
+      {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       {rows && rows.length > 0 && (
         <AdminPagedList rows={rows}>
@@ -110,14 +117,14 @@ function StampItem({ row, onDone, t }) {
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
         <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
+        <ActionRow>
+          <Button size="sm" onClick={() => decide("approve")} busy={busy} disabled={!name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
-          <Button size="sm" variant="outlined" onClick={() => decide("reject")} disabled={busy} data-testid="admin-product-stamp-reject">
+          <Button size="sm" variant="outlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
-        </div>
+        </ActionRow>
       </div>
     </li>
   );

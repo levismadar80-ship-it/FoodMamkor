@@ -45,7 +45,7 @@ describe("ui/Popover", () => {
     expect(screen.getByTestId("pop-content")).toBeInTheDocument();
     fireEvent.keyDown(globalThis, { key: "Escape" });
     expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(btn);
+    expect(btn).toHaveFocus();
   });
 
   it("stops propagation: tap on the trigger inside a card Link does not navigate", () => {
@@ -159,7 +159,7 @@ describe("ui/Popover", () => {
         expect(close).toHaveAttribute("aria-label", "סגור");
         fireEvent.click(close);
         expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       } finally {
         restore();
       }
@@ -192,7 +192,7 @@ describe("ui/Popover", () => {
         fireEvent.click(btn);
         fireEvent.keyDown(globalThis, { key: "Escape" });
         expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(btn);
+        expect(btn).toHaveFocus();
       } finally {
         restore();
       }
@@ -215,7 +215,7 @@ describe("ui/Popover", () => {
         const last = screen.getByText("אחרון");
         last.focus();
         fireEvent.keyDown(globalThis, { key: "Tab" });
-        expect(document.activeElement).toBe(screen.getByText("ראשון"));
+        expect(screen.getByText("ראשון")).toHaveFocus();
       } finally {
         restore();
       }
@@ -463,11 +463,11 @@ describe("ui/Popover sheet — focus (MEH-3271)", () => {
       const trigger = screen.getByText("פתחי");
       fireEvent.click(trigger);
       // control: the sheet really took focus away from the trigger
-      expect(document.activeElement).toBe(screen.getByTestId("pop-content"));
+      expect(screen.getByTestId("pop-content")).toHaveFocus();
 
       fireEvent.click(screen.getByTestId("pop-content-backdrop"));
       expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     } finally {
       restore();
     }
@@ -496,11 +496,11 @@ describe("ui/Popover sheet — focus (MEH-3271)", () => {
       screen.getByText("בחוץ").focus();
 
       fireEvent.keyDown(window, { key: "Tab" });
-      expect(document.activeElement).toBe(screen.getByText("ראשון"));
+      expect(screen.getByText("ראשון")).toHaveFocus();
 
       screen.getByText("בחוץ").focus();
       fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-      expect(document.activeElement).toBe(screen.getByText("אחרון"));
+      expect(screen.getByText("אחרון")).toHaveFocus();
     } finally {
       restore();
     }

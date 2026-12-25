@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 // ui/Card uses next/navigation's useRouter for href-driven navigation.
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 

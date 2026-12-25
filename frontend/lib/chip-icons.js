@@ -34,7 +34,7 @@ import {
   Cube,
   Clock,
   HandHeart,
-  Basket,
+  ShoppingBagOpen,
   UsersThree,
   CalendarBlank,
   CalendarCheck,
@@ -55,8 +55,8 @@ const CHIP_ICON_COMPONENTS = {
   site_orders: BrandSeedGlyph,
   open_saturday: CalendarCheck,  // MEH-4475
   // MEH-3824: the offer switches — the glyphs the site already uses for each
-  // kind (Basket on the bag row, the rest as in the mocks Sapir picked).
-  rescue_today: Basket,
+  // kind (ShoppingBagOpen on the bag row, the rest as in the mocks Sapir picked).
+  rescue_today: ShoppingBagOpen,
   group_buy: UsersThree,
   event: CalendarBlank,
   // 15/12: a ticket, not the pot: the pot is the «מוכן» (prepared food)

@@ -39,7 +39,6 @@ from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.routers.events import _serialize_many, create_event_for, update_event_row
 from app.routers.experiences import (
-    _experience_for_edit,
     _serialize_detail,
     submit_experience_for,
     update_experience_row,
@@ -280,7 +279,7 @@ def admin_update_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     owner_shape = ExperienceUpdate.model_validate(without_consent(data))
-    ex = _experience_for_edit(db, experience_id, owner_shape)
+    ex = db.query(Experience).filter(Experience.id == experience_id).first()
     if ex is None:
         raise HTTPException(
             status_code=404,

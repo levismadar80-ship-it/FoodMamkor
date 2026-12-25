@@ -23,10 +23,11 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { invalidateApi } from "@/lib/use-api";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
 
@@ -41,6 +42,8 @@ export default function EmailChangeForm() {
   const tPw = useTranslations("settings.security.password");
   const tProfile = useTranslations("settings.profile");
   const tMissing = useTranslations("forms.missing");
+  const tCommon = useTranslations("settings.security.common");
+  const tError = useTranslations("error");
   const { updateProfile } = useAuth();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -85,7 +88,15 @@ export default function EmailChangeForm() {
   const missing = useMissingFields([
     { id: "email-change-new", problem: !validateEmail(email) && tMissing(email.trim() ? "email_invalid" : "email") },
     { id: "email-change-password", problem: !password && tMissing("password") },
-  ]);
+  ], { open });
+
+  const cancel = () => {
+    setOpen(false);
+    setEmail("");
+    setPassword("");
+    setError(null);
+    pendingFocus.current = "button";
+  };
 
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
@@ -106,8 +117,7 @@ export default function EmailChangeForm() {
       invalidateApi("/users/me/email-status");
     } catch (error_) {
       setError(
-        detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) ||
-          tProfile("save_error_fallback"),
+        formErrorMessage(error_, tError, tProfile("save_error_fallback")),
       );
     } finally {
       setSaving(false);
@@ -167,9 +177,14 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button type="submit" form={FORM_ID} size="sm" disabled={saving}>
-        {t("save")}
-      </Button>
+      <ActionRow>
+        <Button type="submit" form={FORM_ID} size="sm" busy={saving}>
+          {t("save")}
+        </Button>
+        <Button variant="outlined" size="sm" disabled={saving} onClick={cancel}>
+          {tCommon("cancel")}
+        </Button>
+      </ActionRow>
     </div>
   );
 }

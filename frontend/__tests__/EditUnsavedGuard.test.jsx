@@ -151,4 +151,17 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     fireEvent.click(screen.getByTestId("unsaved-jump-bio"));
     expect(scrollSpy).toHaveBeenCalled();
   });
+
+  it("names the owner-story card in the banner", async () => {
+    params.group = "profile";
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <EditPage />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(await screen.findByTestId("owner-established-year-input"), { target: { value: "2015" } });
+    expect(await screen.findByTestId("unsaved-jump-ownerStory")).toHaveTextContent(
+      he.dashboard.producer.owner_story.heading,
+    );
+  });
 });

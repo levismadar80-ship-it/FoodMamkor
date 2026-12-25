@@ -47,9 +47,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   const affordance = useScrollAffordance();
   const { scrollRef: rowRef, canScrollStart, canScrollEnd } = affordance;
   // .chip-scroll-fade-mask's gradient runs `to left`: its --chip-fade-start
-  // stop is the physical RIGHT edge. ChipScrollRow pins dir="rtl", so right is
-  // always its start; this row follows the page's direction instead (/en is
-  // LTR, where the start is the LEFT edge), so the two depths swap sides there.
+  // stop is the physical RIGHT edge. The row follows the page's
+  // direction (/en is LTR, where the start is the LEFT edge), so the two depths
+  // swap sides there. ChipScrollRow does the same.
   const isRtl = useLocale() !== "en";
   const startPx = canScrollStart ? START_FADE_PX : 0;
   const endPx = canScrollEnd ? END_FADE_PX : 0;
@@ -161,7 +161,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       <div
         ref={rowRef}
         data-testid="section-nav-row"
-        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity chip-scroll-fade-mask"
+        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity scroll-pe-12 [@media(hover:hover)]:scroll-ps-10 chip-scroll-fade-mask"
         style={fadeVars}
       >
         {visible.map(({ id, label }) => {

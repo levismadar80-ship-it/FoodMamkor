@@ -433,7 +433,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
     (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
-    (what existing code it checked first, MEH-3612), and a new test file `New tests:` (testing-specs.md «Two questions before a new test file», MEH-4467); `reuse-line-guard.sh` warns.
+    (what existing code it checked first, MEH-3612), and a new test file `New tests:` (testing-specs.md «Three questions before a new test file», MEH-4467); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,
     email rendering, auth glue) also names on that line the maintained
     open-source library it checked, with license, size and RTL support, or
@@ -451,13 +451,13 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo`; Small Business plugin: `small-business:seo-ai-visibility` for showing up in Google and AI answers (MEH-4735) |
     | Email flows | `email-sequence` |
-    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (MEH-3757; these win over the generic `cold-email` / `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
+    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (MEH-3757; these win over the generic `cold-email` / `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
     | Pricing, plans, upgrade prompts | `pricing-strategy`, `paywall-upgrade-cro` |
     | Personal data, consent, terms, legal | `israeli-privacy-shield`, `israeli-ecommerce-compliance`, `hebrew-legal-research` |
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
+    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `arrange` (order, grouping, which button leads: on every new or changed screen), `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
     | Speed | `optimize`, `vercel-react-best-practices`; for slow App Router requests, navigation or heavy client JavaScript, use the pinned `next-performance` / `next-bundle-optimizer` guidance under the restrictions below |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |

@@ -31,12 +31,11 @@ export default function JoinBenefits() {
   const t = useTranslations("join");
   return (
     <section className="mb-14 sm:mb-20" data-testid="join-benefits">
-      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("features.eyebrow")}</p>
-      <SectionHeading className="text-center mb-8">{t("features.heading")}</SectionHeading>
+      <SectionHeading className="sm:text-center mb-8">{t("features.heading")}</SectionHeading>
       <ul className="flex flex-col gap-6">
         {BENEFITS.map(({ key, Icon }) => (
           <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-dark">
               <Icon size={24} aria-hidden="true" />
             </span>
             <div>
@@ -51,11 +50,11 @@ export default function JoinBenefits() {
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-center">
+      <p className="mt-8 sm:text-center">
         <Link
           href={JOIN_TOOLS_PATH}
           data-testid="join-tools-link"
-          className="tap-area inline-block text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area inline-block text-primary-dark font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("tools_link")}
           {/* Inline, so it follows the last word when the English line wraps. */}

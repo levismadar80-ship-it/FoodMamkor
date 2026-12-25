@@ -54,7 +54,7 @@ describe("CertBadgesCard", () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/kashrut-requests"));
     expect(screen.getByText(C.intro)).toBeInTheDocument();
     expect(screen.queryByTestId("certificates-requests")).toBeNull();
-    const options = within(screen.getByLabelText(C.select_label)).getAllByRole("option");
+    const options = within(screen.getByRole("combobox", { name: C.select_label })).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       C.select_placeholder, LABEL, LAB, he.badges.cert_olive_oil_board.label,
     ]);
@@ -138,7 +138,7 @@ describe("CertBadgesCard", () => {
       fireEvent.change(screen.getByTestId("certificates-cert-input"), {
         target: { files: [new File(["x"], "c.jpg", { type: "image/jpeg" })] },
       });
-    fireEvent.change(screen.getByLabelText(C.select_label), { target: { value: "organic-certified" } });
+    fireEvent.change(screen.getByRole("combobox", { name: C.select_label }), { target: { value: "organic-certified" } });
     api.post.mockResolvedValueOnce({ data: { url: PHOTO } });
     pickPhoto();
     await waitFor(() => expect(send).toBeEnabled());
@@ -154,7 +154,7 @@ describe("CertBadgesCard", () => {
     const reportDirty = vi.fn();
     card([], { reportDirty });
     const send = screen.getByRole("button", { name: K.submit_cta });
-    fireEvent.change(screen.getByLabelText(C.select_label), { target: { value: "olive-oil-lab" } });
+    fireEvent.change(screen.getByRole("combobox", { name: C.select_label }), { target: { value: "olive-oil-lab" } });
     expect(screen.getByText(C.photo_hint)).toBeInTheDocument();
     fireEvent.click(send); // no photo: it says so, once, and goes to the picker
     expect(screen.getByRole("alert")).toHaveTextContent(C.photo_hint);
@@ -177,10 +177,20 @@ describe("CertBadgesCard", () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   });
 
+  it("both fields the form stops at are marked, and the photo label has no brackets (MEH-4467)", async () => {
+    card();
+    const photo = screen.getByTestId("certificates-cert-input");
+    expect(screen.getByRole("combobox", { name: C.select_label })).toBeRequired();
+    expect(photo).toBeRequired();
+    expect(screen.getAllByText("*")).toHaveLength(2);
+    // Brackets around Latin and Hebrew together read backwards.
+    expect(K.upload_label).not.toMatch(/[()/]/);
+  });
+
   it("the server's Hebrew refusal is shown and the form stays filled", async () => {
     card();
     api.post.mockResolvedValueOnce({ data: { url: PHOTO } });
-    fireEvent.change(screen.getByLabelText(C.select_label), { target: { value: "organic-certified" } });
+    fireEvent.change(screen.getByRole("combobox", { name: C.select_label }), { target: { value: "organic-certified" } });
     fireEvent.change(screen.getByTestId("certificates-cert-input"), {
       target: { files: [new File(["x"], "c.jpg", { type: "image/jpeg" })] },
     });
@@ -189,7 +199,7 @@ describe("CertBadgesCard", () => {
     api.post.mockRejectedValueOnce({ response: { data: { detail: { code: "badge_request_pending", message: "בקשה לתג הזה כבר ממתינה לאישור" } } } });
     fireEvent.click(send);
     expect(await screen.findByRole("alert")).toHaveTextContent("בקשה לתג הזה כבר ממתינה לאישור");
-    expect(screen.getByLabelText(C.select_label)).toHaveValue("organic-certified");
+    expect(screen.getByRole("combobox", { name: C.select_label })).toHaveValue("organic-certified");
   });
 });
 

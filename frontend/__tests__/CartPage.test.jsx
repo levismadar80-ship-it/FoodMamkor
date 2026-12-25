@@ -44,8 +44,9 @@ const product = (id, name, agorot) => ({
   id, name, image_url: null, price_min_agorot: agorot, price_max_agorot: agorot, price_unit: "unit",
   price_is_estimate: false, in_stock: true, contains_alcohol: false, variants: [], option_groups: [],
 });
-const menu = (producerId, products, minimum = null) =>
-  contractRow(MenuSchema, { producer_id: producerId, products, slots: [], stock: [], pickup_points: [], min_order_agorot: minimum });
+const OPEN_SLOT = { start: "2026-12-15T10:00:00+02:00", end: "2026-12-15T11:00:00+02:00", fulfilment: "pickup", alcohol_ok: false };
+const menu = (producerId, products, minimum = null, slots = [OPEN_SLOT]) =>
+  contractRow(MenuSchema, { producer_id: producerId, products, slots, stock: [], pickup_points: [], min_order_agorot: minimum });
 const business = (id, name, slug) => contractRow(BusinessSchema, { id, name, slug });
 
 const READS = {
@@ -98,6 +99,44 @@ describe("saved carts, all at once", () => {
 });
 
 describe("/cart", () => {
+  // MEH-4467: no open time: the reason, and the business's own channel as the
+  // main button. With no channel at all the page link stays, never a dead end.
+  it("every time is full: says so, with the contact button", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const open = menu(BAKERY, [product(BREAD, "חלה", 2800)], null);
+        return { data: { ...open, slots: [], full_slots: open.slots } };
+      }
+      if (path === `/producers/${BAKERY}`) return { data: contractRow(BusinessSchema, { id: BAKERY, name: "המאפייה של רותי", slug: "rutis-bakery", phone: "0521234567", primary_contact_method: "whatsapp" }) };
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    expect((await screen.findByTestId("cart-no-slots")).textContent).toBe(he.producer.detail.order_sheet.all_full);
+    expect(screen.queryByTestId("cart-continue")).toBeNull();
+  });
+
+  it.each([
+    ["on vacation, with a phone", { availability_state: "on_vacation", vacation_until: "2099-01-03", phone: "0521234567", primary_contact_method: "whatsapp" }, true, true],
+    ["not on vacation, with a phone", { phone: "0521234567", primary_contact_method: "whatsapp" }, false, true],
+    ["no contact channel", { phone: null }, false, false],
+  ])("no open time, %s", async (_case, extra, away, contact) => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) return { data: menu(BAKERY, [product(BREAD, "חלה", 2800)], null, []) };
+      if (path === `/producers/${BAKERY}`) return { data: contractRow(BusinessSchema, { id: BAKERY, name: "המאפייה של רותי", slug: "rutis-bakery", ...extra }) };
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    const line = await screen.findByTestId("cart-no-slots");
+    expect(line.textContent).toContain(he.producer.detail.order_sheet.no_slots);
+    expect(Boolean(screen.queryByTestId("no-open-times-vacation"))).toBe(away);
+    await waitFor(() => expect(Boolean(screen.queryByTestId("primary-contact-button"))).toBe(contact));
+    expect(Boolean(screen.queryByTestId("cart-continue"))).toBe(!contact);
+  });
+
   it("the stepper saves the new quantity, and − to 0 takes the cart out", async () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
@@ -266,7 +305,7 @@ describe("/cart", () => {
     expect(within(card).getByTestId("order-stepper").className).toContain("border");
     expect(within(card).getByTestId("cart-business-link").getAttribute("href")).toBe("/rutis-bakery");
     expect(within(card).queryByTestId("cart-min-short")).toBeNull(); // no minimum set
-    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery");
+    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery?order=open");
     expect(screen.queryByText(he.cart.empty_title)).toBeNull();
   });
 

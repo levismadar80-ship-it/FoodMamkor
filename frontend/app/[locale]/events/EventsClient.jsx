@@ -389,7 +389,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // With nothing picked, the last set for this tab stands in while a new city
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
-    present.tab === tab && (!categories.length || present.city === city);
+    present.tab === tab && (!categories.length || present.city === city); // guard-ok: is the answer on screen the one for the town now picked
   const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
@@ -582,7 +582,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           are plain route changes. The add link moves in as `action`. */}
       <HubShell
         active={isExp ? "experiences" : "events"}
-        eyebrow={isExp ? t("eyebrow_experiences") : t("eyebrow_events")}
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}

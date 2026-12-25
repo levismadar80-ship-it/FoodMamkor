@@ -95,6 +95,7 @@ import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 
 /**
@@ -325,7 +326,7 @@ export function OrderWindowScheduleBlock({
                         {isToday && (
                           <span
                             data-testid={tid("today-chip")}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs text-primary-dark"
+                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark"
                           >
                             {t("today")}
                           </span>
@@ -370,7 +371,7 @@ export function OrderWindowScheduleBlock({
               >
                 <span className="flex shrink-0 flex-col">
                   <span>{formatSpecialDate(d.date, locale)}</span>
-                  {d.note && <span className="text-xs">{d.note}</span>}
+                  {d.note && <span className="text-xs" lang={hebrewLang(d.note)}>{d.note}</span>}
                   {d.asUsual && <span className="text-xs">{t("special_as_usual")}</span>}
                 </span>
                 {d.closed ? (
@@ -463,6 +464,8 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
     );
   return (
     <div>
+      {/* Enlarged text: the three columns scroll in their own box, not the page. */}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm" data-testid="hours-table" aria-label={tableLabel}>
         <thead>
           <tr className="border-b border-border text-text">
@@ -506,7 +509,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     {isToday && (
                       <span
                         data-testid="hours-table-today-chip"
-                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
+                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact font-normal text-primary-dark"
                       >
                         {tWindow("today")}
                       </span>
@@ -520,6 +523,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           })}
         </tbody>
       </table>
+      </div>
       {hasMergedRows && (
         <Pressable
           type="button"

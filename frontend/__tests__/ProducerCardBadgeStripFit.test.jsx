@@ -40,8 +40,8 @@ vi.mock("next-intl", () => ({
     if (flat[key]) return flat[key];
     if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —

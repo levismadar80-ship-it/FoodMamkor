@@ -15,9 +15,8 @@ Related:  frontend/lib/next-delivery.js (the same rule, MEH-3485 / MEH-3512),
           frontend/lib/order-window-status.js getSingleOrderCutoff (ported
           below), services/product_order_menu.py closed_days,
           services/hebrew_calendar.py festival_days,
-          services/chat_business_extras.py single_order_cutoff +
-          next_delivery (an older copy of the rule; it does not skip
-          festivals yet),
+          services/chat_business_extras.py next_delivery (reads it here),
+          services/order_cutoffs.py (the same moment closes site orders),
           tests/test_next_handover.py + tests/fixtures/next_handover_cases.json
           (read by vitest too).
 History:  MEH-4166 (creation; delivery days and pickup points, stage 2a).
@@ -99,7 +98,8 @@ def window_cutoff(order_window: dict[str, Any] | None) -> Cutoff | None:
     return found
 
 
-def _open_until(day: date, cutoff: Cutoff | None) -> datetime:
+def open_until(day: date, cutoff: Cutoff | None) -> datetime:
+    """The moment orders for `day` close, in UTC."""
     if cutoff is None:
         local = datetime.combine(day, time(0, 0))
     else:
@@ -115,7 +115,7 @@ def offered_on(
     not closed, not a festival, and its orders are still open."""
     if closed.covers(day) or day in festival_days(day.year):
         return False
-    return _open_until(day, cutoff) > now.astimezone(UTC)
+    return open_until(day, cutoff) > now.astimezone(UTC)
 
 
 def upcoming_dates(
@@ -142,7 +142,7 @@ def upcoming_dates(
         found.append(
             {
                 "date": day.isoformat(),
-                "open_until": _open_until(day, cutoff).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "open_until": open_until(day, cutoff).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
         )
         if len(found) == count:

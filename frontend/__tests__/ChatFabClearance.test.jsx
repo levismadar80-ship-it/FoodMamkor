@@ -6,11 +6,10 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 /**
- * MEH-2835 PR 1 — the mobile chat launcher stays put (Sapir 31/10) but never
- * hides content: while it is on screen it publishes --chat-fab-clearance on
- * <html>, --bottom-inset adds it (so a page's last line ends above it), the
- * launcher wears a cream ring (it reads on green), and BackToTop takes the
- * launcher's slot when the launcher is away.
+ * The desktop corner button never hides content: the footer keeps a fixed 72px
+ * for it (MEH-4300), it rides above the cookie banner (MEH-4282) and wears a
+ * cream ring. On a phone there is no floating button since MEH-4821, so nothing
+ * publishes --chat-fab-clearance and BackToTop takes the corner.
  */
 
 vi.mock("@/i18n/navigation", () => ({
@@ -50,40 +49,11 @@ afterEach(() => {
   localStorage.removeItem("chatWasOpened");
 });
 
-describe("ChatWidget publishes --chat-fab-clearance", () => {
-  it("mobile, launcher shown → 64px (48px circle + 16px gap); removed on unmount", () => {
-    mockMatchMedia(false);
-    const { unmount } = render(withIntl(<ChatWidget />));
-    expect(screen.getByTestId("chat-launcher")).toBeInTheDocument();
-    expect(root()).toBe("64px");
-    unmount();
-    expect(root()).toBe("");
-  });
-
-  it("panel open → 0 (removed); closed again → back to 64px", () => {
-    mockMatchMedia(false);
+describe("the corner button and the room it takes", () => {
+  it.each([["phone", false], ["desktop", true]])("%s: publishes no clearance (the footer's 72px is static CSS)", (_l, desktop) => {
+    mockMatchMedia(desktop);
     render(withIntl(<ChatWidget />));
-    fireEvent.click(screen.getByTestId("chat-launcher"));
-    expect(root()).toBe("");
-    fireEvent.click(screen.getByTestId("chat-launcher"));
-    expect(root()).toBe("64px");
-  });
-
-  // MEH-4300: the desktop reserve is a fixed 72px in globals.css, not this
-  // widget's job: a lazy widget that remounts on a route change set it a frame
-  // late, and the page grew 72px after Back (spec 58, staging 10/12). So the
-  // widget publishes nothing from md up, launcher shown or not.
-  it("desktop, launcher shown → not published (the footer's 72px is static CSS)", () => {
-    mockMatchMedia(true);
-    render(withIntl(<ChatWidget />));
-    expect(screen.getByTestId("chat-launcher")).toBeInTheDocument();
-    expect(root()).toBe("");
-  });
-
-  it("desktop business page (businessOnly, no launcher) → not published", () => {
-    mockMatchMedia(true);
-    render(withIntl(<ChatWidget businessOnly />));
-    expect(screen.queryByTestId("chat-launcher")).toBeNull();
+    expect(screen.queryAllByTestId("chat-launcher")).toHaveLength(desktop ? 1 : 0);
     expect(root()).toBe("");
   });
 
@@ -100,15 +70,8 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(panel.style.bottom).toContain("var(--cookie-banner-h, 0px)");
   });
 
-  it("a page that keeps the launcher off phones (hideOnMobile) → not published", () => {
-    mockMatchMedia(false);
-    render(withIntl(<ChatWidget hideOnMobile />));
-    expect(screen.queryByTestId("chat-launcher")).toBeNull();
-    expect(root()).toBe("");
-  });
-
-  it("the launcher wears a 2px cream ring, so it reads on green surfaces", () => {
-    mockMatchMedia(false);
+  it("on desktop the launcher wears a 2px cream ring, so it reads on green surfaces", () => {
+    mockMatchMedia(true);
     render(withIntl(<ChatWidget />));
     const cls = screen.getByTestId("chat-launcher").className.split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["ring-2", "ring-background"]));

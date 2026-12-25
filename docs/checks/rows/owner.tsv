@@ -1,10 +1,10 @@
 kind	item	check	prio	result	date	commit	evidence	value	note
-page	/c/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/claim	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/claim/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/draft-preview/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/freshness/confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/holiday-hours/confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/c/[token]	look	1	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/claim	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/claim/[token]	look	1	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/draft-preview/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/freshness/confirm	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/holiday-hours/confirm	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 page	/join	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/check	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/check/s/[score]	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
@@ -14,9 +14,9 @@ page	/join/orders	look	2	found	2026-12-24	948f267	project-files:audits/skills-sw
 page	/join/pricing	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/rescue	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/tools	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/order-destinations/verify	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/owner-invite	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/owner-invite/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
+page	/order-destinations/verify	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/owner-invite	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/owner-invite/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 page	/producer/dashboard	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producer/dashboard/billing	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producer/dashboard/edit	look	2	unchecked					נבדק רק חלק מהעמוד
@@ -48,22 +48,22 @@ page	/producer/dashboard/tools	look	2	found	2026-12-24	948f267	project-files:aud
 page	/producer/dashboard/whats-new	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/register/organizer	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/register/producer	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/staff-invite	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/staff-invite/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/v/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
+page	/staff-invite	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/staff-invite/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/v/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 state	עסק: טיוטה, וואטסאפ לא מאומת	look	1	unchecked					
 state	עסק: טיוטה, חסרים פרטים	look	1	unchecked					
 state	עסק: טיוטה מוכנה לשליחה	look	1	unchecked					
-state	עסק: ממתין לאישור	look	1	unchecked					
-state	עסק: התבקשו שינויים	look	1	unchecked					
-state	עסק: נדחה	look	1	unchecked					
-state	עסק: אין עוד שליחות חוזרות	look	1	unchecked					
+state	עסק: ממתין לאישור	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
+state	עסק: התבקשו שינויים	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
+state	עסק: נדחה	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
+state	עסק: אין עוד שליחות חוזרות	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
 state	עסק: אושר עכשיו	look	1	unchecked					
-state	עסק: הושהה על ידי המנהלת	look	1	unchecked					
-state	עסק: בחופשה	look	1	unchecked					
+state	עסק: הושהה על ידי המנהלת	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
+state	עסק: בחופשה	look	1	found	2026-12-24	ebd906640	https://claude.ai/artifact/V8qiiZiYj3AqKBEbaYvnKC		עיצוב חדש ב-PR 7625
 state	עסק: סגור זמנית	look	1	unchecked					
-state	עסק: שינוי שם ממתין	look	1	unchecked					
-state	עסק: שינוי שם נדחה	look	1	unchecked					
+state	עסק: שינוי שם ממתין	look	1	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
+state	עסק: שינוי שם נדחה	look	1	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
 state	דשבורד: המייל לא אומת	look	1	unchecked					
 state	סדנה: ממתינה	look	2	unchecked					
 state	סדנה: אושרה	look	2	unchecked					
@@ -88,8 +88,8 @@ state	צילום פרגון: ממתין	look	2	unchecked
 state	צילום פרגון: אושר	look	2	unchecked					
 state	צילום פרגון: נדחה	look	2	unchecked					
 state	יעד הזמנות: לא אומת	look	2	unchecked					
-state	יעד הזמנות: פעיל	look	2	unchecked					
-state	יעד הזמנות: הושהה אחרי כשלים	look	2	unchecked					
+state	יעד הזמנות: פעיל	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
+state	יעד הזמנות: הושהה אחרי כשלים	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
 state	חיבור קטלוג: פעיל	look	2	unchecked				catalog_connections.status=active	
 state	חיבור קטלוג: מושהה	look	2	unchecked				catalog_connections.status=paused	
 state	חיבור קטלוג: שגיאה	look	2	unchecked				catalog_connections.status=error	
@@ -97,12 +97,12 @@ state	חיבור קטלוג: נותק	look	2	unchecked				catalog_connections.st
 state	צוות: הזמנה ממתינה	look	2	unchecked				producer_staff.status=pending	
 state	צוות: פעיל	look	2	unchecked				producer_staff.status=active	
 state	צוות: הוסר	look	2	unchecked				producer_staff.status=revoked	
-state	דשבורד כפי שאיש צוות רואה	look	2	unchecked					
-state	תשלום לאתר: תקופת השקה	look	2	unchecked				business_billing.state=launch	
-state	תשלום לאתר: הודעה מוקדמת	look	2	unchecked				business_billing.state=notice	
-state	תשלום לאתר: פעיל	look	2	unchecked				business_billing.state=active	
+state	דשבורד כפי שאיש צוות רואה	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
+state	תשלום לאתר: תקופת השקה	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=launch	אחרי סבב תיקונים, נתוני דמה
+state	תשלום לאתר: הודעה מוקדמת	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=notice	אחרי סבב תיקונים, נתוני דמה
+state	תשלום לאתר: פעיל	look	2	unchecked				business_billing.state=active	נראה 25/12 עם arrange ו-screenshot-review, Chromium, 390 ו-1280, נתוני דמה, לפני שהקוד עלה. מסמנים אחרי שהוא ב-staging: project-files:billing-stack-2026-12-25/shots/
 state	תשלום לאתר: עמוד בלבד	look	2	unchecked				business_billing.state=page_only	
-state	תשלום לאתר: לא שולם	look	2	unchecked				business_billing.state=unpaid	
+state	תשלום לאתר: לא שולם	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=unpaid	אחרי סבב תיקונים, נתוני דמה
 state	רשימות בדשבורד: 0 שורות	look	2	unchecked					
 state	רשימות בדשבורד: שורה אחת	look	2	unchecked					
 state	רשימות בדשבורד: הרבה שורות	look	2	unchecked					

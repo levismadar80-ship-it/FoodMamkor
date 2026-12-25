@@ -52,6 +52,7 @@ def build() -> dict[str, object]:
         product_order_payments,
         product_orders,
         rescue,
+        saved_carts,
     )
     from app.routers import alerts, events, google_rating
     from app.schemas import (
@@ -59,6 +60,7 @@ def build() -> dict[str, object]:
         cities_match,
         delivery_time,
         experiences,
+        group_buys_requests,
         market_stands,
         partner_stores,
         payment_link,
@@ -145,7 +147,15 @@ def build() -> dict[str, object]:
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "billing_phase": pricing.BILLING_PHASE,
-        # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
+        # The approved sentences about charging appear with these switches:
+        # business terms §4, the price page, /privacy, the no-show texts (MEH-3180).
+        "billing_notices_open": pricing.BILLING_NOTICES_OPEN,
+        "unmarked_orders_count": pricing.UNMARKED_ORDERS_COUNT,
+        # Sent back with the consent to emailed receipts, so the server knows
+        # which wording was on the screen (MEH-3180).
+        "receipt_consent_version": pricing.RECEIPT_CONSENT_VERSION,
+        "buyer_reports_open": pricing.BUYER_REPORTS_OPEN,
+        # Business terms §4 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
         # server's Hebrew sentence (he.json carries it word for word).
@@ -158,6 +168,9 @@ def build() -> dict[str, object]:
                 delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
+        # The wording of the cart-reminder opt-in this build shows (MEH-4467):
+        # the page sends the key back, the server records only a current one.
+        "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.
@@ -283,6 +296,12 @@ def build() -> dict[str, object]:
 # (a limit kept in a validator does not show there; _schema_max_length stops
 # the build on such a field instead of writing a guess).
 FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.billing": {
+        "AdminBillingAnswerIn": ("answer",),
+        "AdminBillingLowerIn": ("reason",),
+        "BillingReportIn": ("reason",),
+        "BillingReceiptDetailsIn": ("payer_name", "email"),
+    },
     "app.schemas.producer": {
         "ProducerUpdate": (
             "website",

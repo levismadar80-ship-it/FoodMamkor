@@ -44,9 +44,13 @@ function ComparisonCell({ text, wins, stronger }) {
  */
 export default function ComparisonTable({ labelledBy, columns, rows, stronger }) {
   return (
+    // At a large text size three columns do not fit a phone: the table then keeps
+    // its width and scrolls sideways (the names stop sticking there, only there).
+    <div className="[container:comparison/inline-size]">
+    <div className="[@container_comparison_(max-width:17rem)]:overflow-x-auto">
     <table
       aria-labelledby={labelledBy}
-      className="w-full table-fixed border-separate border-spacing-0 border border-border bg-surface-card text-sm leading-normal sm:text-base sm:leading-relaxed"
+      className="w-full min-w-[17rem] table-fixed border-separate border-spacing-0 border border-border bg-surface-card text-sm leading-normal sm:text-base sm:leading-relaxed"
       data-testid="comparison-table"
     >
       {/* The names stay in view under the site header while the topics scroll past. */}
@@ -67,5 +71,7 @@ export default function ComparisonTable({ labelledBy, columns, rows, stronger })
         ))}
       </tbody>
     </table>
+    </div>
+    </div>
   );
 }

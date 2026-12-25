@@ -38,20 +38,20 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
-import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
+import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import CollectionNotice from "@/components/CollectionNotice";
-import ShareSiteActions from "@/components/ShareSiteActions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { RegistrationSheet, StickyRegistrationBar, isDesktop, useInView } from "@/components/RegistrationOverlays";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
+import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
@@ -80,11 +80,12 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const [listFull, setListFull] = useState("");
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
@@ -155,6 +156,9 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       const fields = err.response?.status === 422 ? fieldsFrom(detail) : [];
       const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
       if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
+      // A full waiting list takes nobody: the form has nothing left to do.
+      // With dates, only the chosen date's list is full: keep the form.
+      else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
       else setBanner(robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
@@ -167,6 +171,14 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     }
   };
 
+  if (listFull) {
+    return (
+      <InlineMessage variant="box" className="rounded-md p-3">
+        {listFull}
+      </InlineMessage>
+    );
+  }
+
   return (
     <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
       {banner && (
@@ -177,7 +189,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {canWait && (
         <Pressable
           type="button"
-          disabled={sending}
+          busy={sending}
           onClick={(e) => submit(e, true)}
           className="block w-full text-center text-sm text-primary underline underline-offset-2 min-h-touch"
           data-testid="registration-join-waitlist"
@@ -224,6 +236,16 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           </option>
         ))}
       </Select>
+      {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
+      {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
+        <p className="text-sm font-semibold text-text" data-testid="registration-total">
+          {t("total_line", {
+            qty: form.party,
+            price: formatPrice(pricePerPerson),
+            total: formatPrice(Number(form.party) * Number(pricePerPerson)),
+          })}
+        </p>
+      )}
       {/* MEH-2777: the SAME approved sentence, now through the
           notice-at-collection component (MEH-1981) so it carries the
           /privacy link the other eight collection points already have.
@@ -240,6 +262,11 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         linkLabel={tPrivacyLink("privacy_link")}
         testId="registration-collection-notice"
       />
+      {/* MEH-4467: a distance sale says before the sign-up how it is cancelled
+          and who gives the money back. A waitlist or an arranged date is no sale. */}
+      {paid && !waitlist && !interest && (
+        <p className="text-xs text-fg-muted leading-relaxed text-start" data-testid="registration-cancel-terms">{t("cancel_terms")}</p>
+      )}
       <Pressable type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
         {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
       </Pressable>
@@ -308,6 +335,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string} props.title
  * @param {string} props.method        registration_method
  * @param {number|null} [props.maxParty]  the workshop's own cap; the list never offers more
+ * @param {number|string|null} [props.pricePerPerson]  shows the total for several people
  * @param {string|null} props.phone    the business phone (raw)
  * @param {string|null} props.url      registration_url (external_url only)
  * @param {boolean} props.isFull       no spots left
@@ -318,6 +346,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string} [props.waitlistLabel]
  * @param {string} [props.barNote]     the date line beside the button on the phone bar
  * @param {Array<{date: string, time: string, spots_left?: number | null}>} [props.sessions] MEH-3447: a recurring workshop's upcoming dates
+ * @param {boolean} [props.paid] the item has a price (or «on request»): the form says how a paid sign-up is cancelled (MEH-4467)
  * @param {boolean} [props.interest] MEH-4020: a by-arrangement workshop with no date yet — «אני רוצה להשתתף»
  *
  * MEH-3043 (Sapir 13/11, option ב): the form opened and could never close.
@@ -348,26 +377,35 @@ export default function RegistrationCta(props) {
       : kind === "events"
         ? t("signup_event")
         : t("signup_experience");
-  const successText =
+  // Events only: a workshop may have several dates to choose from.
+  const whenText = kind === "events" ? (barNote ?? "") : "";
+  const success =
     done === "waitlisted"
-      ? tSignup("waitlist_success")
+      ? { title: tSignup("waitlist_success_title"), body: tSignup("waitlist_success") }
       : done === "interested"
-        ? props.producerName
-          ? tSignup("interest_success", { name: props.producerName })
-          : tSignup("interest_success_bare")
-        : tSignup("success");
+        ? {
+            title: tSignup("interest_success_title"),
+            body: props.producerName
+              ? tSignup("interest_success", { name: props.producerName })
+              : tSignup("interest_success_bare"),
+          }
+        : { title: tSignup("success_title"), body: tSignup("success") };
 
+  // The phone sheet closes once the sign-up went through: the answer stands in
+  // the event's own card, with the date, the calendar and the share beside it,
+  // and not alone on an empty screen (Sapir 24/12, MEH-4467).
+  const onDone = (/** @type {string} */ result) => {
+    setDone(result);
+    setOpen(null);
+  };
   const openForm = () => setOpen(isDesktop() ? "inline" : "sheet");
   const closeForm = useCallback(() => {
     setOpen(null);
     // Focus goes back to the button that opened it (WAI-ARIA dialog pattern),
     // without scrolling: a sheet opened from the sticky bar must close onto
-    // the same reading position. After a sign-up the button is gone and focus
-    // goes to the confirmation that replaced it.
-    requestAnimationFrame(() => {
-      const target = openBtnRef.current ?? document.querySelector('[data-testid="registration-success"]');
-      target?.focus({ preventScroll: true });
-    });
+    // the same reading position. After a sign-up the button is gone and the
+    // confirmation that replaced it takes focus by itself (DoneMessage).
+    requestAnimationFrame(() => openBtnRef.current?.focus({ preventScroll: true }));
   }, []);
 
   if (!action) return null;
@@ -409,7 +447,7 @@ export default function RegistrationCta(props) {
         : undefined;
   const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} onDone={setDone} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
   const question = formAction && action.questionHref && (
     <ExternalLink
       href={action.questionHref}
@@ -433,8 +471,6 @@ export default function RegistrationCta(props) {
           label={label}
           done={done}
           open={open}
-          kind={kind}
-          title={title}
           form={form}
           question={question}
           signupLabel={signupLabel}
@@ -445,7 +481,8 @@ export default function RegistrationCta(props) {
           onActionClick={onActionClick}
           fullText={t("full")}
           noneText={t("none")}
-          successText={successText}
+          success={success}
+          whenText={whenText}
           interestNote={interest ? t("interest_note") : null}
         />
       </div>
@@ -462,21 +499,15 @@ export default function RegistrationCta(props) {
       )}
       {open === "sheet" && (
         <RegistrationSheet title={`${signupLabel} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
-          {done ? (
-            <DoneBlock kind={kind} title={title} successText={successText} />
-          ) : (
-            <>
-              <div id="registration-form-panel">{form}</div>
-              {question}
-            </>
-          )}
+          <div id="registration-form-panel">{form}</div>
+          {question}
         </RegistrationSheet>
       )}
     </>
   );
 }
 
-function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, interestNote = null }) {
+function InlineBlock({ action, label, done, open, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, whenText = "", interestNote = null }) {
   if (action.kind === "none") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-none">
@@ -502,9 +533,14 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
     </p>
   );
 
-  // While the phone sheet is open it carries the confirmation itself; the
-  // card shows it once the sheet closes (one copy on screen at a time).
-  if (done && open !== "sheet") return <DoneBlock kind={kind} title={title} successText={successText} />;
+  if (done) {
+    return (
+      <DoneMessage heading="panel" testId="registration-success" title={success.title} body={success.body}>
+        {/* GOV.UK: a confirmation repeats what was booked. */}
+        {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
+      </DoneMessage>
+    );
+  }
 
   return (
     <div className="space-y-3" data-testid="registration-site-form">
@@ -547,25 +583,6 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
       {open !== "inline" && note}
       {/* While the phone sheet is open it carries the question link. */}
       {open !== "sheet" && question}
-    </div>
-  );
-}
-
-function DoneBlock({ kind, title, successText }) {
-  // MEH-2827 PR 5: just signed up is when a friend gets invited — one «שתפו»
-  // that shares THIS event page (title + its own URL, no site message).
-  // Events only; experiences keep the plain confirmation.
-  const eventUrl = kind === "events" && typeof window !== "undefined"
-    ? `${window.location.origin}${window.location.pathname}`
-    : "";
-  return (
-    <div className="space-y-3">
-      <p role="status" tabIndex={-1} className="text-sm bg-green-50 border border-primary/30 text-text rounded-md p-3 focus:outline-none" data-testid="registration-success">
-        {successText}
-      </p>
-      {eventUrl && (
-        <ShareSiteActions layout="compact" url={eventUrl} title={title} message="" />
-      )}
     </div>
   );
 }

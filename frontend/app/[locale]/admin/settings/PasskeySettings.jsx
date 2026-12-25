@@ -12,18 +12,25 @@
  * Proof before a change (the server decides, this card only collects it):
  * with a passkey → the device is asked; with no passkey but a password → the
  * password field; neither (a Google account) → nothing.
+ * MEH-4804: every way the device can say no has its own line (`notice`): no
+ * passkey of this account here → a recovery code, in the field above the add
+ * button; the new passkey's prompt stopped → tap again, with the approval
+ * kept; this device already has one. Opened from the OAuth consent page
+ * (`?return=/oauth/authorize…`), the card offers the way back once a key is here.
  * Does NOT manage another admin's passkeys — the routes act on the session.
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { detailToMessage } from "@/lib/errors";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
 import { copyText } from "@/lib/clipboard";
 import { createPasskey, getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -40,9 +47,48 @@ async function stepUp(state, password, recovery) {
   if (state.passkeys.length > 0 && recovery.trim()) return { recovery_code: recovery.trim() };
   if (state.passkeys.length > 0) {
     const { data } = await api.post("/auth/passkey/step-up/options");
-    return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
+    try {
+      return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
+    } catch (err) {
+      // The browser gives one answer for "no such passkey here" and for
+      // "she closed the prompt", on purpose (privacy). Both lead to the code.
+      if (/** @type {any} */ (err)?.name === "NotAllowedError") throw new DeviceSaidNo("elsewhere");
+      throw err;
+    }
   }
   return state.has_password ? { password } : {};
+}
+
+/** The device refused; `notice` is the message key that says what to do. */
+class DeviceSaidNo extends Error {
+  /** @param {"elsewhere" | "tap_again" | "already_here"} notice */
+  constructor(notice) {
+    super(notice);
+    this.notice = notice;
+  }
+}
+
+/** @param {any} options */
+async function createHere(options) {
+  try {
+    return await createPasskey(options);
+  } catch (err) {
+    const name = /** @type {any} */ (err)?.name;
+    if (name === "NotAllowedError") throw new DeviceSaidNo("tap_again");
+    if (name === "InvalidStateError") throw new DeviceSaidNo("already_here");
+    throw err;
+  }
+}
+
+const RECOVERY_ID = "passkey-recovery-step-up";
+// Under the server's TICKET_MINUTES (5), so a kept approval is never expired.
+const APPROVAL_KEPT_MS = 4 * 60 * 1000;
+const CARD_ID = "passkeys";
+
+/** The consent page that sent her here, or null. Never any other address. */
+function consentPage() {
+  const back = safeInternalRedirect(new URLSearchParams(window.location.search).get("return"), "");
+  return /^(?:\/(?:he|en))?\/oauth\/authorize\?/.test(back) ? back : null;
 }
 
 /** @param {{ codes: string[], onDone: () => void }} props */
@@ -57,12 +103,12 @@ function CodesOnce({ codes, onDone }) {
           <li key={c}>{c}</li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
+        <Button onClick={onDone}>{t("codes_done")}</Button>
         <Button variant="outlined" onClick={() => copyText(codes.join("\n"))}>
           {t("codes_copy")}
         </Button>
-        <Button onClick={onDone}>{t("codes_done")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -86,7 +132,7 @@ function PasskeyRow({ row, onRemove, busy }) {
             : t("never_used")}
         </span>
       </div>
-      <Button variant="text" className="shrink-0" disabled={busy} onClick={() => onRemove(row.id)}>
+      <Button variant="text" className="shrink-0" busy={busy} onClick={() => onRemove(row.id)}>
         {t("remove")}
       </Button>
     </li>
@@ -133,6 +179,7 @@ function PasskeyCardLoading() {
  */
 export default function PasskeySettings({ preload } = {}) {
   const t = useTranslations("admin.passkeys");
+  const tLogin = useTranslations("auth.passkey");
   const [state, setState] = useState(/** @type {any} */ (null));
   const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
@@ -140,6 +187,14 @@ export default function PasskeySettings({ preload } = {}) {
   const [recovery, setRecovery] = useState("");
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState(/** @type {string[] | null} */ (null));
+  const [notice, setNotice] = useState(/** @type {string | null} */ (null));
+  const [added, setAdded] = useState(false);
+  // Read only after a press, so never on the server.
+  const backTo = added || notice === "already_here" ? consentPage() : null;
+  // MEH-4804: an approval the server already gave, for a second tap. The code
+  // that bought it is spent, and Safari may refuse a second passkey prompt in
+  // one tap (the approval, then the creation).
+  const approval = useRef(/** @type {{ data: any, until: number } | null} */ (null));
 
   const load = () =>
     api
@@ -155,6 +210,14 @@ export default function PasskeySettings({ preload } = {}) {
     if (selfLoad) load();
   }, [selfLoad]);
 
+  // The card arrives after the page, so the browser's own jump to #passkeys
+  // has already missed it.
+  const loaded = state !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    if (window.location.hash === `#${CARD_ID}`) document.getElementById(CARD_ID)?.scrollIntoView();
+  }, [loaded]);
+
   // The page's answer, adopted once during render (see ChecklistSettings).
   const [adopted, setAdopted] = useState(false);
   if (preload && !adopted) {
@@ -166,14 +229,20 @@ export default function PasskeySettings({ preload } = {}) {
   /** @param {() => Promise<void>} work */
   const run = async (work) => {
     setBusy(true);
+    setNotice(null);
     try {
       await work();
       setRecovery("");
       await load();
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
-      // The device prompt was cancelled: not an error worth a toast.
-      if (anyErr?.name === "NotAllowedError") return;
+      if (anyErr instanceof DeviceSaidNo) {
+        setNotice(anyErr.notice);
+        // Kept only for a second tap: its list of known keys goes stale.
+        if (anyErr.notice !== "tap_again") approval.current = null;
+        if (anyErr.notice === "elsewhere") document.getElementById(RECOVERY_ID)?.focus();
+        return;
+      }
       showToast.error(detailToMessage(anyErr?.response?.data?.detail) || t("error"));
     } finally {
       setBusy(false);
@@ -182,9 +251,15 @@ export default function PasskeySettings({ preload } = {}) {
 
   const add = () =>
     run(async () => {
-      const proof = await stepUp(state, password, recovery);
-      const { data } = await api.post("/auth/passkey/register/options", proof);
-      const credential = await createPasskey(data.options);
+      if (!approval.current || approval.current.until < Date.now()) {
+        const proof = await stepUp(state, password, recovery);
+        const res = await api.post("/auth/passkey/register/options", proof);
+        approval.current = { data: res.data, until: Date.now() + APPROVAL_KEPT_MS };
+        setRecovery(""); // the server spent the code as it answered
+      }
+      const { data } = approval.current;
+      const credential = await createHere(data.options);
+      approval.current = null; // the ticket is single-use
       const res = await api.post("/auth/passkey/register/verify", {
         ticket: data.ticket,
         credential,
@@ -196,12 +271,14 @@ export default function PasskeySettings({ preload } = {}) {
       setName("");
       setPassword("");
       if (res.data.recovery_codes) setCodes(res.data.recovery_codes);
+      setAdded(true);
       showToast.success(t("added_toast"));
     });
 
   /** @param {string} id */
   const remove = (id) =>
     run(async () => {
+      approval.current = null;
       await api.post(`/auth/passkey/${id}/delete`, await stepUp(state, password, recovery));
       showToast.success(t("removed_toast"));
     });
@@ -225,7 +302,8 @@ export default function PasskeySettings({ preload } = {}) {
   const none = state.passkeys.length === 0;
   return (
     <section
-      className="bg-surface border border-border rounded-md p-5 space-y-4"
+      id={CARD_ID}
+      className="bg-surface border border-border rounded-md p-5 space-y-4 scroll-mt-36"
       data-testid="passkey-settings"
     >
       <h2 className="font-semibold">{t("title")}</h2>
@@ -246,6 +324,27 @@ export default function PasskeySettings({ preload } = {}) {
             <PasskeyRow key={row.id} row={row} onRemove={remove} busy={busy} />
           ))}
         </ul>
+      )}
+
+      {/* Also for removing a key or renewing the codes, so it stays where the
+          browser itself has no passkeys. */}
+      {!none && (
+        <div className="grid gap-3 sm:max-w-md" data-testid="passkey-recovery">
+          {notice === "elsewhere" && (
+            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+              {t("elsewhere")}
+            </InlineMessage>
+          )}
+          <Input
+            id={RECOVERY_ID}
+            label={tLogin("code_label")}
+            helperText={t("recovery_hint")}
+            dir="ltr"
+            autoComplete="one-time-code"
+            value={recovery}
+            onChange={(e) => setRecovery(e.target.value)}
+          />
+        </div>
       )}
 
       {state.enabled && passkeysSupported() && (
@@ -270,9 +369,20 @@ export default function PasskeySettings({ preload } = {}) {
               onChange={(e) => setPassword(e.target.value)}
             />
           )}
-          <Button onClick={add} loading={busy} data-testid="passkey-add">
+          <Button onClick={add} busy={busy} data-testid="passkey-add">
             {t("add")}
           </Button>
+          {(notice === "tap_again" || notice === "already_here") && (
+            <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+              {t(notice)}
+            </InlineMessage>
+          )}
+          {/* Not over unsaved codes: leaving the page would lose them for good. */}
+          {backTo && !codes && (
+            <Button variant="outlined" onClick={() => window.location.assign(backTo)}>
+              {t("back_to_connect")}
+            </Button>
+          )}
         </div>
       )}
 
@@ -281,20 +391,9 @@ export default function PasskeySettings({ preload } = {}) {
           <span className="text-sm">
             {t("codes_left", { count: state.recovery_codes_left })}
           </span>
-          <Button variant="outlined" onClick={renew} disabled={busy}>
+          <Button variant="outlined" onClick={renew} busy={busy}>
             {t("codes_new")}
           </Button>
-          <div className="w-full sm:max-w-md">
-            <Input
-              id="passkey-recovery-step-up"
-              label={t("recovery_label")}
-              helperText={t("recovery_hint")}
-              dir="ltr"
-              autoComplete="one-time-code"
-              value={recovery}
-              onChange={(e) => setRecovery(e.target.value)}
-            />
-          </div>
         </div>
       )}
     </section>

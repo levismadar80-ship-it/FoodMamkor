@@ -13,11 +13,11 @@
  *           column of its own. In a flex or grid parent the row would be
  *           stretched; `sm:self-start sm:justify-self-start` keep it as wide
  *           as its widest label there too.
- * Why:      grid + `auto-cols-fr` on an inline grid sizes every column to the
- *           widest item's content, with no fixed width to fall out of date
- *           when the copy changes.
- * Not for:  the event, experience and recipe forms, whose submit + cancel stay
- *           side by side on a phone too (components/SubmitCancelRow.jsx).
+ *           It starts at the reading side; under centered text pass `sm:mx-auto`.
+ * Why:      grid + `auto-cols-fr` + `w-fit` sizes every column to the widest
+ *           item's content, with no fixed width to fall out of date when the
+ *           copy changes. Not `inline-grid`: that put the row on the same line
+ *           as a text button before it, with no gap (special hours, MEH-4467).
  * Related:  components/dashboard/options/OptionGroupsPanel.jsx,
  *           components/ProductOrganizer.jsx
  * History:  MEH-4606 (creation, from Sapir's 11/12 screenshot of the add-ons
@@ -37,7 +37,7 @@ export default function ActionRow({ children, className = "", ...rest }) {
   return (
     <div
       data-action-row=""
-      className={`grid grid-cols-1 gap-2 sm:inline-grid sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3 sm:self-start sm:justify-self-start ${className}`}
+      className={`grid grid-cols-1 gap-2 sm:w-fit sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3 sm:self-start sm:justify-self-start ${className}`}
       {...rest}
     >
       {children}

@@ -73,6 +73,7 @@ def put_customer_note(
         db.query(ProductOrder.id)
         .filter(
             ProductOrder.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProductOrder.customer_phone == body.phone,
             # A deleted account leaves orders with an empty phone: no one.
             ProductOrder.customer_phone != "",
@@ -87,6 +88,7 @@ def put_customer_note(
         db.query(ProducerCustomerNote)
         .filter(
             ProducerCustomerNote.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProducerCustomerNote.phone == body.phone,
         )
         .with_for_update()
@@ -129,6 +131,7 @@ def _overwrite_customer_note(
         db.query(ProducerCustomerNote)
         .filter(
             ProducerCustomerNote.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProducerCustomerNote.phone == body.phone,
         )
         .with_for_update()

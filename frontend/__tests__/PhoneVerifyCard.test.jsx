@@ -80,7 +80,14 @@ const deferred = () => {
 
 const sendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("send_cta")}$`) });
 const resendBtn = () => screen.getByRole("button", { name: new RegExp(`^${T("resend_cta")}$`) });
-const sendBtnAny = () => screen.getAllByRole("button")[0];
+const sendBtnAny = () => screen.getByTestId("phone-verify-send");
+/** While the resend waits, the slot holds a plain line: nothing to press, and nothing read out every second. */
+const expectWaiting = (seconds) => {
+  const line = sendBtnAny();
+  expect(line.tagName).toBe("P");
+  expect(line.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
+  expect(line).toHaveTextContent(`${T("resend_in")}|seconds=${seconds}`);
+};
 const codeInput = () => screen.getByLabelText(T("code_label"));
 const confirmBtn = () => screen.getByRole("button", { name: T("confirm_cta") });
 
@@ -117,11 +124,12 @@ afterEach(() => {
 });
 
 const SENT_AT_KEY = "mehamakor.otp_sent_at";
+const storedSend = () => window.sessionStorage.getItem(SENT_AT_KEY);
 
 describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
   it("a successful send records the moment in sessionStorage", async () => {
     await sendOk();
-    const ts = Number(window.sessionStorage.getItem(SENT_AT_KEY));
+    const ts = Number(storedSend());
     expect(Number.isFinite(ts) && ts > 0).toBe(true);
   });
 
@@ -131,9 +139,7 @@ describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
     render(<PhoneVerifyCard />);
     expect(codeInput()).toBeInTheDocument();
     expect(apiMock.post).not.toHaveBeenCalled();
-    const btn = sendBtnAny();
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=15`);
+    expectWaiting(15);
   });
 
   it("a fresh mount after 10 min ignores the stale record (the server code is dead too)", () => {
@@ -147,7 +153,7 @@ describe("PhoneVerifyCard — a sent code survives a reload (MEH-2481)", () => {
     await sendOk();
     await typeCode("123456");
     expect(apiMock.post).toHaveBeenLastCalledWith(CONFIRM_URL, { code: "123456" });
-    expect(window.sessionStorage.getItem(SENT_AT_KEY)).toBeNull();
+    expect(storedSend()).toBeNull();
   });
 });
 
@@ -182,9 +188,7 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
     expect(apiMock.post).toHaveBeenCalledWith(SEND_URL);
     expect(codeInput()).toBeInTheDocument();
     expect(confirmBtn()).toBeEnabled();
-    const btn = sendBtnAny();
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=60`);
+    expectWaiting(60);
   });
 
   it("while sending: button disabled and labelled `sending`; released on completion", async () => {
@@ -203,20 +207,18 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
       await d.promise;
     });
     expect(codeInput()).toBeInTheDocument();
-    expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=60`);
+    expectWaiting(60);
   });
 
   it("the cooldown ticks down once per second and releases the button at zero", async () => {
     vi.useFakeTimers();
     await sendOk();
-    const btn = sendBtnAny();
-    expect(btn).toHaveTextContent("seconds=60");
+    expectWaiting(60);
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
-    expect(btn).toHaveTextContent("seconds=59");
-    expect(btn).toBeDisabled();
+    expectWaiting(59);
 
     // One setTimeout per tick (the effect re-arms on every decrement), so the
     // clock has to be advanced tick by tick — a single 59 s jump fires only one.
@@ -225,12 +227,15 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
         vi.advanceTimersByTime(1000);
       });
     }
-    expect(btn).toHaveTextContent("seconds=1");
-    expect(btn).toBeDisabled();
+    expectWaiting(1);
+    expect(codeInput()).toHaveFocus();
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
+    // The line became a button; her place in the code box is kept.
+    expect(codeInput()).toHaveFocus();
+    const btn = sendBtnAny();
     // MEH-3567: after a code went out, the idle label says «send again», not
     // the first-send «שלחו קוד אימות».
     expect(btn).toHaveTextContent(T("resend_cta"));
@@ -276,10 +281,10 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
 
   it("500 → error_generic alert; a network error (no response) too", async () => {
     apiMock.post.mockImplementationOnce(reject(500, "boom"));
-    const first = render(<PhoneVerifyCard />);
+    const view = render(<PhoneVerifyCard />);
     await click(sendBtn());
     expect(screen.getByRole("alert")).toHaveTextContent(T("error_generic"));
-    first.unmount();
+    view.unmount();
 
     apiMock.post.mockImplementationOnce(() => Promise.reject(new Error("Network Error")));
     render(<PhoneVerifyCard />);
@@ -507,7 +512,7 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
   it("a business card with a phone shows that number and a link to change it", () => {
     render(<PhoneVerifyCard phone="055-9937900" />);
     expect(screen.getByTestId("phone-verify-number").textContent).toContain(T("sends_to"));
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
     const change = screen.getByTestId("phone-verify-change");
     expect(change.getAttribute("href")).toBe("/producer/dashboard/edit#contact-channels");
     expect(change.textContent).toBe(T("change_number"));
@@ -516,12 +521,46 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
   it("the number stays on the card after the code is sent", async () => {
     render(<PhoneVerifyCard phone="055-9937900" />);
     await click(sendBtn());
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
+    // One announced line says that a code went out and to which number.
+    const line = screen.getByRole("status");
+    expect(line).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
+    expect(screen.queryByText(T("code_sent"))).toBeNull();
+    expect(screen.queryByText(T("sends_to"), { exact: false })).toBeNull();
+  });
+
+  it("after a reload the line still names the number the code went to", async () => {
+    const view = render(<PhoneVerifyCard phone="055-9937900" />);
+    await click(sendBtn());
+    view.unmount();
+    render(<PhoneVerifyCard phone="0559937900" />);
+    expect(screen.getByRole("status")).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
+    // Only the end of the number is kept in the browser.
+    expect(storedSend()).not.toContain("993");
+  });
+
+  it("a number changed since the send starts over, with no claim about the new number", async () => {
+    const view = render(<PhoneVerifyCard phone="055-9937900" />);
+    await click(sendBtn());
+    view.unmount();
+    render(<PhoneVerifyCard phone="052-1234567" />);
+    expect(screen.queryByTestId("phone-verify-code-sent")).toBeNull();
+    expect(screen.queryByLabelText(T("code_label"))).toBeNull();
+    expect(screen.getByTestId("phone-verify-number")).toHaveTextContent(`${T("sends_to")} 052-123-4567`);
+    expect(sendBtn()).not.toBeDisabled();
+  });
+
+  it("a code sent from a card that did not know the number opens the box and names no number", () => {
+    window.sessionStorage.setItem(SENT_AT_KEY, String(Date.now() - 45_000));
+    render(<PhoneVerifyCard phone="055-9937900" />);
+    expect(codeInput()).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(T("code_sent"));
+    expect(screen.getByTestId("phone-verify-number")).not.toHaveTextContent("7900");
   });
 
   it.each(["reverify", "inline"])("the %s variant shows the number too", (variant) => {
     render(<PhoneVerifyCard variant={variant} phone="055-9937900" />);
-    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-9937900");
+    expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
   });
 
   it("no phone → no number line", () => {
@@ -532,5 +571,13 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
   it("the shopper's own-phone flow never shows the business number line", () => {
     render(<PhoneVerifyCard variant="user" phone="055-9937900" title="t" description="d" />);
     expect(screen.queryByTestId("phone-verify-number")).toBeNull();
+  });
+});
+
+describe("PhoneVerifyCard — after a send (MEH-4467)", () => {
+  it("the focus moves to the code box", async () => {
+    render(<PhoneVerifyCard />);
+    await click(sendBtn());
+    expect(codeInput()).toHaveFocus();
   });
 });

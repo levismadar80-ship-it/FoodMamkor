@@ -245,7 +245,12 @@ describe("who is looking", () => {
   ])("already has a business (%s): no form, a way to the dashboard", async (_label, extra) => {
     asUser({ ...OWNER, ...extra });
     wrap(<ClaimClient />);
-    expect(await screen.findByTestId("claim-has-business")).toHaveTextContent(C.has_business.body);
+    expect(await screen.findByTestId("claim-has-business")).toHaveTextContent(
+      C.has_business.body.replace(/<\/?contact>/g, ""),
+    );
+    // «כתבו לנו» is the way to write, and what happens after taking the shop is not said.
+    expect(screen.getByTestId("claim-has-business-contact")).toHaveAttribute("href");
+    expect(screen.queryByTestId("claim-explainer")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: C.has_business.dashboard })).toHaveAttribute(
       "href",
       "/producer/dashboard",

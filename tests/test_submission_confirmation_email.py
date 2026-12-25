@@ -13,7 +13,6 @@ so that is the layer these tests exercise: a raising Resend must not escape
 send_submission_confirmation.
 """
 
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,10 +42,8 @@ def test_body_carries_every_approved_line_and_both_interpolations():
     _, body = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
-    assert "החנות של מאפיית שקד נשלחה לבדיקה ב-18/08/2026." in body
-    assert (
-        "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים." in body
-    )
+    assert "החנות של מאפיית שקד נשלחה לבדיקה ב-18.08.2026." in body
+    assert "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים." in body
     assert "כשהחנות תאושר היא תעלה לאוויר, ונעדכן אתכם במייל." in body
     assert "בינתיים אפשר להמשיך לעדכן את החנות בלוח הבקרה. כל שינוי נשמר." in body
     # 20/11: the dashboard the line names is linked.
@@ -63,14 +60,14 @@ def test_date_is_israel_local_not_utc():
     _, body = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 23, 30, tzinfo=timezone.utc)
     )
-    assert "19/08/2026" in body, body
+    assert "19.08.2026" in body, body
 
 
 def test_naive_timestamp_is_treated_as_utc_not_a_crash():
     """SQLite hands tz-naive values back even for DateTime(timezone=True).
     A raise here would break a fail-open promise over a formatting detail."""
     _, body = build_submission_confirmation("מאפיית שקד", datetime(2026, 8, 18, 9, 0))
-    assert "18/08/2026" in body
+    assert "18.08.2026" in body
 
 
 # --- the reply-to, which the copy depends on ---------------------------------

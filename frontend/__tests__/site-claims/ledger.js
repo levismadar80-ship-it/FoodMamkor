@@ -31,6 +31,7 @@ import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { ORDER_STYLES } from "@/lib/order-style";
+import { submissionMissingItems } from "@/lib/submission-gate";
 import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
 import { sortValuesFor } from "@/lib/producers-sort";
 import { numberFormat } from "@/lib/intl-cache";
@@ -43,6 +44,7 @@ import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { GUIDE_CLAIMS } from "./ledger-guides";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
+import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 
 export const SITE_CLAIMS = {
   ...COMPARE_CLAIMS,
@@ -140,6 +142,7 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.location.choose_locality_short": { sha: "db8e3d1d897e", noClaim: "a button, the short form for narrow phones; Header.test.jsx reads it" },
   "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
@@ -216,6 +219,14 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
+  "join.how.step2_text": {
+    sha: "a681c738f1a5",
+    claims: [
+      { says: "a photo, an offering, the phone and the email are asked for before review", check: () => ["image", "product", "phone_verified", "email_verified"].every((item) => submissionMissingItems({}).includes(item)) },
+      { says: "a workshop counts where a product is asked for", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
+      { says: "the button is called «שליחה לבדיקה»", check: () => he.dashboard.producer.draft.submit_cta === "שליחה לבדיקה" },
+    ],
+  },
   "join.how.step3_title": {
     sha: "4d6bfcc44450",
     claims: [
@@ -317,27 +328,34 @@ export const SITE_CLAIMS = {
   },
   // the price list
   "join.faq.a_cost": {
-    sha: "52b6aeb485a1",
+    sha: "763e935ca224",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
     ],
   },
+  "pricing.page.early_title": { sha: "fcf38f8ca2db", noClaim: "a heading over what applies to a business that joins now" },
   "pricing.page.early_body": {
-    sha: "d53358748a91",
+    sha: "47ef5bc6a254",
     claims: [
+      { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+      { says: "a month with a commission under {minCharge} is not one of the {earlyMonths}", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month" },
+      { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
   "pricing.page.early_body_no_rescue": {
-    sha: "e36991966b3b",
+    sha: "11d57569664e",
     claims: [
+      { says: "only the payment terms are approved, no track is picked", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms" },
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
+      { says: "a month with a commission under {minCharge} is not one of the {earlyMonths}", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month" },
+      { says: "the reduced rate does not end without a notice", check: "pytest:tests/test_meh3180_monthly_summary.py::test_the_reduced_rate_does_not_end_without_a_notice" },
     ],
   },
   "pricing.page.fee_price": {
@@ -347,24 +365,24 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.results_lead": {
-    sha: "c3a3cb2afee3",
+    sha: "a93047182f8a",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
   "pricing.page.step3_body": {
-    sha: "23e51245ed34",
+    sha: "fb9d258a0f11",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{subPercent}, {percent} and {monthly} are the price list's numbers", check: () => { const v = pricingCopyValues(); const l = currentPriceList(); return v.subPercent === String(l.subscriberCommission.paidBookingPercent) && v.percent === String(l.commission.paidBookingPercent) && v.monthly === String(l.subscription.monthly); } },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
     ],
   },
   "pricing.page.sub_example": {
     sha: "1c5de7c07936",
     claims: [
-      { says: "from {breakEven} on, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const plain = (m) => (m * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + (m * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
+      { says: "from {breakEven} on, and in the example month, the subscription costs less", check: () => { const n = (x) => Number(x.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; const plain = (m) => ((m - free) * l.commission.paidBookingPercent) / 100; const sub = (m) => l.subscription.monthly + ((m - free) * l.subscriberCommission.paidBookingPercent) / 100; const from = n(v.breakEven); const big = n(v.bigMonth); return sub(from) <= plain(from) && n(v.bigMonthSub) === sub(big) && n(v.bigMonthPlain) === plain(big) && sub(big) < plain(big); } },
     ],
   },
   "pricing.page.sub_note": {
@@ -374,31 +392,11 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.fee_note": {
-    sha: "4a04bd479e27",
+    sha: "9b4def93a028",
     claims: [
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-      { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "the example: a month under the threshold, and one over it with its whole commission", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); return n(v.monthBelow) < l.thresholdPaidBookingsPerMonth && n(v.monthAbove) >= l.thresholdPaidBookingsPerMonth && n(v.monthAboveFee) === (n(v.monthAbove) * l.commission.paidBookingPercent) / 100; } },
-    ],
-  },
-  "pricing.page.stay_body": {
-    sha: "547ef8bd3782",
-    claims: [
-      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
-      { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
-      { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
-      { says: "customers keep reaching the business directly", check: () => Boolean(contactHref("whatsapp", SAMPLE)) },
-    ],
-  },
-  "pricing.page.stay_note": {
-    sha: "bd85e1505c6c",
-    claims: [
-      { says: "product orders go on, with the commission of a business without a subscription", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
-      { says: "only a month that reaches the threshold is billed", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "the example: a month over the free amount pays only on the part above it, and enough to be collected", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; return n(v.monthAboveFee) >= l.minCharge && n(v.monthAboveFee) === ((n(v.monthAbove) - free) * l.commission.paidBookingPercent) / 100; } },
     ],
   },
 
@@ -513,10 +511,10 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "e7162a2d9fcc",
+    sha: "ead183c0b458",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
@@ -657,6 +655,7 @@ export const SITE_CLAIMS = {
   "presence_check.result.gap.hours.no": { sha: "56b988ccc051", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.gap.faq.partly": { sha: "1ef150e9b9cc", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.gap.faq.no": { sha: "8af13ec5659d", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
+  "join.prepare.item_photos": { sha: "9a187152452d", noClaim: "what she gathers before she signs up; it says nothing about what the site does" },
   "presence_check.result.gap.photos.few": { sha: "96cb861d50b1", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.gap.photos.none": { sha: "388e04f61aeb", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.gap.reviews.few": { sha: "03def8f83dca", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
@@ -721,7 +720,7 @@ export const SITE_CLAIMS = {
   },
   // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
   // in presence_check.lead: neither page asks for an account.
-  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.video.real_pages_link": {
     sha: "2428fa6b9bbc",
     claims: [
@@ -729,7 +728,7 @@ export const SITE_CLAIMS = {
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
     ],
   },
-  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
     sha: "98c285696fbd",
@@ -816,22 +815,40 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "a644c4b63423",
+    sha: "720573730fd1",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
-      { says: "a business that picks no plan keeps its page, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
-      { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
-      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
+      { says: "nobody is charged without an approval; the shop stays and new paid orders stop", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
+      { says: "an approval opens paid orders again", check: "pytest:tests/test_meh3180_billing_notice.py::test_a_late_approval_starts_the_same_day_and_opens_orders" },
+    ],
+  },
+  // Billing cannot open before the approval of a rise and the yearly price are
+  // built: both are switch blockers, and this test fails once one is dropped.
+  "pricing.page.change_body": {
+    sha: "0087365817cb",
+    claims: [
+      { says: "{priceChangeDays} is the price list's number", check: () => Number(pricingCopyValues().priceChangeDays) === currentPriceList().priceChangeNoticeDays },
+      { says: "a rise needs an approval, a yearly plan keeps its price", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_every_unbuilt_promise_is_a_switch_blocker" },
+      { says: "without an approval: no charge, the shop stays, new paid orders stop", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
     ],
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.
   "pricing.page.unpaid_body": {
+    sha: "e3f50d25e1c8",
+    claims: [
+      { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
+      { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_business_with_closed_paid_tools_still_pays_the_commission_on_a_product_order" },
+      { says: "{unpaidDays} is a real number of days", check: () => Number(pricingCopyValues().unpaidDays) > 0 },
+      { says: "a new surprise bag cannot be published", check: "pytest:tests/test_meh3180_billing_state.py::TestRescueBags::test_closed_state_cannot_publish_a_bag" },
+    ],
+  },
+  "pricing.page.unpaid_body_no_rescue": {
     sha: "fdc9ac3ba830",
     claims: [
       { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_business_with_closed_paid_tools_still_pays_the_commission_on_a_product_order" },
       { says: "{unpaidDays} is a real number of days", check: () => Number(pricingCopyValues().unpaidDays) > 0 },
     ],
   },
@@ -857,7 +874,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.verification.body_1": {
-    sha: "b6453430ec69",
+    sha: "6a33b50a8bfd",
     claims: [
       { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
@@ -1024,15 +1041,6 @@ export const SITE_CLAIMS = {
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
-  "process.badge.absence_body": {
-    sha: "17fbb8fb2661",
-    claims: [
-      { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
-      { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "nor does a checked licence that is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
-      { says: "each owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
-    ],
-  },
   "kashrut.cert.verified_by": {
     sha: "30ba76631486",
     claims: [
@@ -1050,7 +1058,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.hero.sub": {
-    sha: "528ebc30dd57",
+    sha: "9227a692aa9d",
     claims: [
       { says: "we go over a business before it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "we can write back before approving", check: "pytest:tests/test_register_personas.py::TestPersona5ResubmitLoop::test_request_changes_then_owner_resubmit_closes_loop" },
@@ -1065,15 +1073,9 @@ export const SITE_CLAIMS = {
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
-  "process.steps.badge_aside_body": {
-    sha: "ed505c0869e5",
-    claims: [
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
-      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
-    ],
-  },
+  "join.how.heading": { sha: "e7c657e9352f", noClaim: "a heading; the four steps under it carry the claims" },
   ...GUIDE_CLAIMS,
+  ...VERIFIED_BADGE_CLAIMS,
   "business_features.groups.page.card_title": {
     sha: "578ca3b78b29",
     claims: [
@@ -1181,8 +1183,24 @@ export const SITE_CLAIMS = {
     ],
   },
   // /about for businesses, the questions
-  "join.features.media_alt.page": { sha: "1875bc0633b4", noClaim: "names what a picture shows" },
+  "join.features.media_alt.bakery": { sha: "46a7fe4668fd", noClaim: "names what a picture shows" },
+  "join.features.media_alt.page": { sha: "be845b0aafc0", noClaim: "names what a picture shows" },
+  "join.features.media_alt.found": { sha: "f4fa0a7a3261", noClaim: "names what a picture shows" },
+  "about_business.showcase.shop_alt": { sha: "058e4e4c0f78", noClaim: "names what a picture shows" },
+  "about_business.showcase.products_alt": { sha: "5a5d71fc42b5", noClaim: "names what a picture shows" },
+  "about_business.showcase.example_name": { sha: "3e0bf2d597d8", noClaim: "the example page's name" },
+  "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_2_alt": { sha: "7c17454d99ef", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_3_alt": { sha: "263c5659b404", noClaim: "names what a picture shows" },
+  "group_buys_guide.owner_alt": { sha: "1673a97ab0f8", noClaim: "names what a picture shows" },
+  "rescue_guide.hero_alt": { sha: "5ada21b923f0", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_3_alt": { sha: "b96b80ed6901", noClaim: "names what a picture shows" },
+  "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
+  "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {
     sha: "2a66e6d191ec",
     claims: [
@@ -1194,10 +1212,6 @@ export const SITE_CLAIMS = {
   "pricing.page.closing_heading": {
     sha: "e22605871ddc",
     noClaim: "a question over the signup button",
-  },
-  "pricing.page.stay_title": {
-    sha: "321178bfe97e",
-    noClaim: "the title of a choice; its text carries the claims",
   },
   "pricing.page.closing_line": {
     sha: "25263740d484",
@@ -1375,6 +1389,12 @@ export const SITE_CLAIMS = {
       { says: "the short link redirects to the business page", check: "vitest:__tests__/VanityRedirectKeepsQuery.test.js::control: a bare vanity URL redirects to /<slug>" },
     ],
   },
+  "business_features.items.similar_businesses.label": {
+    sha: "44db730677ba",
+    claims: [
+      { says: "a business page shows businesses of the same category, wherever they are", check: "vitest:__tests__/OtherBusinesses.test.jsx::similar only: the line names the category and claims no area" },
+    ],
+  },
   "business_features.items.structured_data.label": {
     sha: "65c8b42ef24a",
     claims: [
@@ -1456,20 +1476,6 @@ export const SITE_CLAIMS = {
       { says: "YouTube, Instagram and Facebook links are accepted", check: "pytest:tests/test_meh339_producer_video.py::test_parse_accepts" },
       { says: "the video is public after approval", check: "pytest:tests/test_meh339_producer_video.py::test_admin_approve_makes_it_public" },
       { says: "and plays on the page", check: "vitest:__tests__/VideoChipMeh339.test.jsx::YouTube: no iframe before the tap; the tap opens a youtube-nocookie player" },
-    ],
-  },
-  "presence_check.result.fill.reviews": {
-    sha: "1c005427ea77",
-    claims: [
-      { says: "reviews are a section of the business page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
-      { says: "the owner copies a review-request link", check: "vitest:__tests__/RequestReviewCard.test.jsx::copies exactly the URL the server minted, then confirms" },
-      { says: "the link lets the customer write", check: "vitest:__tests__/ReviewsSection.test.jsx::?rt= on the page unlocks the form with no WhatsApp click, and the submit forwards it" },
-    ],
-  },
-  "business_features.items.map_precision.tip": {
-    sha: "42fc2ab762d0",
-    claims: [
-      { says: "an approximate location shows the area, not the address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
     ],
   },
 };

@@ -36,6 +36,7 @@ import logging
 import math
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -149,3 +150,21 @@ def city_centroid(db: Session, name: str | None) -> Centroid | None:
                 return found
     # MEH-2669: no row carries coordinates for this town — the bundled file.
     return _bundled_centroid(clean)
+
+
+def follow_town(
+    db: Session, place: Any, town_before: str | None, point_before: tuple[Any, Any]
+) -> None:
+    """Move a point that stood at the old town's centre to the new town's.
+
+    `place` is a Producer or a ProducerLocation after its fields were written.
+    An address (any other point) and a point given with this very save stay, and
+    so does the point when the new town is unknown to the table.
+    """
+    if place.city == town_before or (place.lat, place.lng) != point_before:  # guard-ok: asks if the saved text changed
+        return
+    if point_before != city_centroid(db, town_before):
+        return
+    there = city_centroid(db, place.city)
+    if there is not None:
+        place.lat, place.lng = there

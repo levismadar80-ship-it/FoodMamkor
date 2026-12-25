@@ -19,7 +19,10 @@
  *           MEH-4467 (the menu and allergens rows carry the ⋮ «לא רלוונטי
  *           לעסק שלנו», saved with the other dismissed hints; orders,
  *           reviews and the rest are someone waiting and never hide);
- *           MEH-3180 (the billing notice, while it runs).
+ *           MEH-3180 (the billing notice, while it runs); MEH-4467 (rows
+ *           where the page contradicts itself, with «אין כאן טעות» under the ⋮,
+ *           and a kashrut certificate about to end); MEH-4823 (products
+ *           with no photo, last row, hidden and returning like allergens).
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -30,19 +33,75 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
+import { formatPrice } from "@/lib/utils";
 
 const ALLERGENS_HINT = "attention:allergens:";
+const PHOTOS_HINT = "attention:photos:";
+// Rows hidden with the count they had; each comes back when the count grows.
+const COUNTED_HINTS = [ALLERGENS_HINT, PHOTOS_HINT];
+// backend/app/services/page_contradictions.py: one key per kind and values,
+// so «אין כאן טעות» holds until the words or the numbers change.
+const CHECK_HINT = "attention:check:";
+/**
+ * The owner's own words, quoted. A starting price saved as «90» gets its
+ * currency sign, and a sign stays on the line of its number (no-break space).
+ * @param {string} quote
+ */
+const quoted = (quote) =>
+  /^\d[\d.,]*$/.test(quote) ? formatPrice(quote.replaceAll(",", "")) : quote.replaceAll(/ (?=\p{Sc})/gu, "\u00A0");
+/** The field that fixes each kind of contradiction. @type {Record<string, string>} */
+const CHECK_HREF = {
+  price: "/producer/dashboard/edit#pricing",
+  delivery_on: "/producer/dashboard/edit#delivery",
+  delivery_off: "/producer/dashboard/edit#delivery",
+  pickup: "/producer/dashboard/edit#locations",
+};
 
 /**
  * MEH-4467: is a suggestion row hidden? The menu row by its key; the
- * allergens row while no more products are unmarked than when it was hidden.
+ * allergens and photos rows while their count is no higher than when hidden.
  * @param {string[]} hints @param {string | undefined} key
  */
 function isHidden(hints, key) {
   if (!key) return false;
-  if (!key.startsWith(ALLERGENS_HINT)) return hints.includes(key);
-  const now = Number(key.slice(ALLERGENS_HINT.length));
-  return hints.some((hint) => hint.startsWith(ALLERGENS_HINT) && Number(hint.slice(ALLERGENS_HINT.length)) >= now);
+  const prefix = COUNTED_HINTS.find((p) => key.startsWith(p));
+  if (!prefix) return hints.includes(key);
+  const now = Number(key.slice(prefix.length));
+  return hints.some((hint) => hint.startsWith(prefix) && Number(hint.slice(prefix.length)) >= now);
+}
+
+/** The line after a hide. @param {string} key */
+function hiddenText(key) {
+  if (key.startsWith(ALLERGENS_HINT)) return "allergens_hidden";
+  if (key.startsWith(PHOTOS_HINT)) return "photos_hidden";
+  return key.startsWith(CHECK_HINT) ? "check_hidden" : "menu_hidden";
+}
+
+/**
+ * MEH-4467: the page says two things that do not fit, at most one row of a
+ * kind. A kind this screen does not know (a newer backend) shows nothing.
+ * @param {any} attention @param {string} locale
+ */
+function pageCheckRows(attention, locale) {
+  const checks = Array.isArray(attention.page_checks) ? attention.page_checks : [];
+  /** @type {AttentionRowData[]} */
+  const rows = checks.filter((/** @type {any} */ c) => CHECK_HREF[c.kind]).map((/** @type {any} */ c) => ({
+    key: `check-${c.kind}`,
+    text: [`check_${c.kind}`, { quote: quoted(c.quote), product: c.product ?? "", price: c.price == null ? "" : formatPrice(c.price) }],
+    cta: "check_cta",
+    href: CHECK_HREF[c.kind],
+    hideKey: c.key,
+    hideLabel: "check_ok",
+  }));
+  if (attention.kashrut_ends_on) {
+    rows.push({
+      key: "kashrut",
+      text: ["kashrut", { date: formatDate(attention.kashrut_ends_on, locale) }],
+      cta: "kashrut_cta",
+      href: "/producer/dashboard/edit#kashrut",
+    });
+  }
+  return rows;
 }
 
 const SIGNUP_HREF = {
@@ -51,17 +110,41 @@ const SIGNUP_HREF = {
 };
 
 /**
+ * `hideKey`: only on a suggestion row (MEH-4467), the dismissed-hint key it is hidden under.
+ * `hideLabel`: the ⋮ item's words when «לא רלוונטי» is not the reason.
+ * @typedef {{ key: string, text: [string, Record<string, any>], cta: string, href: string, hideKey?: string, hideLabel?: string }} AttentionRowData
+ */
+
+/**
+ * MEH-3180: the written notice runs. It has a last day, so it comes before the
+ * rows that can wait; it stays after an approval, which can still change. Once
+ * the day passed with none, paid orders are stopped until there is one.
+ * @param {any} notice @param {string} locale
+ * @returns {{ key: string, text: [string, Record<string, any>], cta: string, href: string }[]}
+ */
+function billingRows(notice, locale) {
+  const row = { key: "billing", href: "/producer/dashboard/billing" };
+  if (notice?.stopped) return [{ ...row, text: ["billing_stopped", {}], cta: "billing_cta" }];
+  if (!notice?.choose_until) return [];
+  const dates = {
+    until: formatDate(notice.choose_until, locale),
+    start: formatDate(addDays(notice.choose_until, 1), locale),
+  };
+  return [{ ...row, text: [notice.waiting ? "billing" : "billing_info", dates], cta: notice.waiting ? "billing_cta" : "group_buys_cta" }];
+}
+
+/**
  * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), a billing notice under way (MEH-3180), reviews, the item with the most new
- * sign-ups, funded group buys, no products yet (MEH-3430), products with no allergens
- * marked (MEH-3445). At most 7: «menu» needs 0 products and «allergens» needs some.
+ * sign-ups, funded group buys, what the page contradicts and a kashrut certificate about to end (MEH-4467),
+ * no products yet (MEH-3430), products with no allergens
+ * marked (MEH-3445), products with no photo (MEH-4823). «menu» needs 0 products; «allergens», «photos» and a price check need some.
  * @param {any} attention
  * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean, locale?: string }} [who]
- * `hideKey`: only on a suggestion row (MEH-4467), the dismissed-hint key it is hidden under.
- * @returns {{ key: string, text: [string, Record<string, any>], cta: string, href: string, hideKey?: string }[]}
+ * @returns {AttentionRowData[]}
  */
 function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, locale = "he" } = {}) {
   if (!attention) return [];
-  /** @type {{ key: string, text: [string, Record<string, any>], cta: string, href: string, hideKey?: string }[]} */
+  /** @type {AttentionRowData[]} */
   const rows = [];
   // MEH-3316: orders waiting for an answer come first — they expire.
   const orders = Number(attention.pending_orders) || 0;
@@ -75,20 +158,7 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
   if (bags > 0) {
     rows.push({ key: "rescue", text: ["rescue", { count: bags }], cta: "rescue_cta", href: "/producer/dashboard/rescue" });
   }
-  // MEH-3180: the written notice runs. It has a last day, so it comes before
-  // the rows that can wait; it stays after a choice, which can still change.
-  const notice = attention.billing_notice;
-  if (notice?.choose_until) {
-    rows.push({
-      key: "billing",
-      text: [notice.waiting ? "billing" : "billing_info", {
-        until: formatDate(notice.choose_until, locale),
-        start: formatDate(addDays(notice.choose_until, 1), locale),
-      }],
-      cta: notice.waiting ? "billing_cta" : "group_buys_cta",
-      href: "/producer/dashboard/billing",
-    });
-  }
+  rows.push(...billingRows(attention.billing_notice, locale));
   const reviews = Number(attention.unreplied_reviews) || 0;
   if (reviews > 0) {
     rows.push({ key: "reviews", text: ["reviews", { count: reviews }], cta: "reviews_cta", href: "/producer/dashboard/reviews" });
@@ -106,6 +176,7 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
   if (funded > 0) {
     rows.push({ key: "group_buys", text: ["group_buys", { count: funded }], cta: "group_buys_cta", href: "/producer/dashboard/group-buys" });
   }
+  rows.push(...pageCheckRows(attention, locale));
   // MEH-3430: exactly 0 — the backend sends -1 when the count failed, and an
   // old backend sends nothing; neither must tell her she has no products.
   // MEH-4467: a workshop is the offering (as in the checklist and the submit
@@ -122,6 +193,17 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
       cta: "allergens_cta",
       href: "/producer/dashboard/edit?group=products#products",
       hideKey: `${ALLERGENS_HINT}${unmarked}`,
+    });
+  }
+  // MEH-4823: products the public sees with no photo (page_payoffs.py).
+  const noPhoto = Number(attention.products_no_photo) || 0;
+  if (!isOrganizer && noPhoto > 0) {
+    rows.push({
+      key: "photos",
+      text: ["photos", { count: noPhoto }],
+      cta: "photos_cta",
+      href: "/producer/dashboard/edit?group=products#products",
+      hideKey: `${PHOTOS_HINT}${noPhoto}`,
     });
   }
   return rows;
@@ -143,15 +225,15 @@ export function hasAttention(attention, producer, who) {
  * One row: what waits, the link to the tool, and on a suggestion row the ⋮.
  * `slot`: some row in the list has a ⋮, so a row without one keeps its
  * 44px empty and every link stays in one column.
- * @param {{ row: ReturnType<typeof attentionRows>[number], onHide: (key: string) => void, slot: boolean }} props
+ * @param {{ row: AttentionRowData, onHide: (key: string) => void, slot: boolean }} props
  */
 function AttentionRow({ row, onHide, slot }) {
   const tA = useTranslations("dashboard.producer.attention");
   const text = tA(row.text[0], row.text[1]);
   return (
-    <li data-testid={`owner-attention-${row.key}`} className="flex items-center gap-3 py-2">
+    <li data-testid={`owner-attention-${row.key}`} className="flex flex-wrap items-center gap-x-3 py-2">
       <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
-      <span className="flex-1 min-w-0 text-sm text-text">{text}</span>
+      <span className="flex-1 min-w-24 text-sm text-text">{text}</span>
       <Link
         href={row.href}
         className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
@@ -159,7 +241,7 @@ function AttentionRow({ row, onHide, slot }) {
         {tA(row.cta)}
       </Link>
       {row.hideKey ? (
-        <DismissHintMenu item={text} onDismiss={() => onHide(/** @type {string} */ (row.hideKey))} testId={`attention-hide-${row.key}`} />
+        <DismissHintMenu item={text} onDismiss={() => onHide(/** @type {string} */ (row.hideKey))} testId={`attention-hide-${row.key}`} label={row.hideLabel && tA(row.hideLabel)} />
       ) : (
         slot && <span className="w-11 shrink-0" aria-hidden="true" />
       )}
@@ -198,7 +280,7 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
       )}
       {justHid && (
         <DismissHintNotice
-          text={t(justHid.startsWith(ALLERGENS_HINT) ? "allergens_hidden" : "menu_hidden")}
+          text={t(hiddenText(justHid))}
           onUndo={dh.undo}
           testId="attention-hidden"
         />

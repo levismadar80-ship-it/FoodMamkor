@@ -222,6 +222,6 @@ describe("attaching photos", () => {
   it("the notice under the assistant names attached photos too", () => {
     open();
     expect(screen.getByTestId("owner-assistant-collection-notice").textContent)
-      .toContain("מה שנכתב או צורף כאן נשלח ל-Anthropic כדי לנסח את התשובה.");
+      .toContain("מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי לנסח את התשובה.");
   });
 });

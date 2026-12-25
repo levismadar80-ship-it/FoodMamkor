@@ -26,9 +26,10 @@ import { useUserApi } from "@/lib/use-api";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { showToast } from "@/lib/toast";
+import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -68,9 +69,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3">
-          {tOwner("load_error")}
-        </InlineMessage>
+        <ListLoadError inline message={tOwner("load_error")} onRetry={() => mutate()} testId="admin-business-posts-load-error" />
       )}
       {!isLoading && !error && posts.length === 0 && (
         <p className="text-sm" data-testid="admin-business-posts-empty">
@@ -95,9 +94,9 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                   })}
                 </p>
               </div>
-              <span className="flex gap-2 ms-auto">
+              <div className="flex gap-2 ms-auto">
                 {confirmId === p.id ? (
-                  <>
+                  <ActionRow>
                     <Button
                       type="button"
                       variant="danger"
@@ -111,7 +110,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                     <Button type="button" variant="outlined" size="sm" onClick={() => setConfirmId(null)}>
                       {tCommon("cancel")}
                     </Button>
-                  </>
+                  </ActionRow>
                 ) : (
                   <Button
                     type="button"
@@ -123,7 +122,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                     {tCommon("delete")}
                   </Button>
                 )}
-              </span>
+              </div>
             </li>
           ))}
         </ul>

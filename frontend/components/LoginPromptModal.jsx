@@ -9,6 +9,7 @@ import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { trackEvent } from "@/lib/analytics";
+import { landingPath } from "@/lib/safe-redirect";
 import LoginPromptGoogle from "@/components/LoginPromptGoogle";
 import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
@@ -158,11 +159,12 @@ export default function LoginPromptModal({
 
   if (!open) return null;
 
-  const loginHref = `/login?redirect=${encodeURIComponent(nextPath)}`;
+  // The link below is a plain <a>, so it carries the language itself.
+  const loginHref = `${landingPath("/login")}?redirect=${encodeURIComponent(nextPath)}`;
 
   const overlay = (
     <div
-      className="fixed inset-0 z-modal-interrupt flex items-center justify-center p-4 bg-black/40 enter-scrim"
+      className="fixed inset-0 z-modal-interrupt flex items-center justify-center p-[min(1rem,5vw)] bg-black/40 enter-scrim"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
     >
@@ -171,7 +173,7 @@ export default function LoginPromptModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-prompt-title"
-        className="enter-dialog relative bg-surface rounded-lg max-w-sm w-full p-6 shadow-xl text-center"
+        className="enter-dialog relative bg-surface rounded-lg max-w-sm w-full max-h-[90dvh] overflow-y-auto py-6 px-[min(1.5rem,7.5vw)] shadow-xl text-center"
       >
         <IconButton
           type="button"

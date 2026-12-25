@@ -34,6 +34,7 @@ import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
 // share (it replaced MEH-1934's visibleGatedDietKeys + MEH-2131's open-now
 // call here). CHIPS_CONFIG is shared with /producers, so a chip added there
@@ -72,17 +73,13 @@ const FIRST_ROW = 4;
  * An empty array means the opposite: rows exist, but every `delivery_day` is
  * null, which is a real "by arrangement" answer.
  *
- * # REUSES: backend `_delivery_city_condition` (producer_listing.py:274)
- * compares `func.lower(DeliveryArea.city) == city.lower()`, so both sides are
- * lowercased here and NOT trimmed — matching the backend exactly rather than
- * being incidentally more permissive than the filter that produced this list.
+ * The town is compared as the server's filter compares it (cityMatchKey): a
+ * row saved as «בנימינה» is the town of «בנימינה-גבעת עדה».
  */
 function deliveryDaysForCity(producer, city) {
   if (!city) return null;
-  const target = city.toLowerCase();
-  const rows = (producer?.delivery_areas || []).filter(
-    (row) => typeof row?.city === "string" && row.city.toLowerCase() === target,
-  );
+  const target = cityMatchKey(city);
+  const rows = (producer?.delivery_areas || []).filter((row) => cityMatchKey(row?.city) === target);
   if (rows.length === 0) return null;
   // MEH-3484: a city delivered on several days carries them all.
   const days = [
@@ -433,7 +430,7 @@ export function HomeProducersGrid({
     // spacing desktop had below this grid before).
     <section id="producers-grid" data-home-discovery=""
       style={/** @type {import("react").CSSProperties} */ ({"--home-controls-height": controlsHeight + "px"})}
-      className="max-w-7xl mx-auto px-4 pb-8">
+      className="max-w-7xl mx-auto px-4 pb-8 scroll-mt-[var(--chrome-top,64px)]">
       {/* MEH-2394: the first-visit coach-mark tour (step 0 here, step 1 by the
           chips, steps 2–3 on the bottom nav) is gone. On a first visit it was
           the THIRD thing asking for attention above the content, after the

@@ -23,7 +23,7 @@ import Pressable from "@/components/ui/Pressable";
  *           and live elsewhere) or share a single business page (ShareButton.jsx).
  * Related:  app/[locale]/share/ShareClient.jsx (the «ספרו עלינו» section on
  *           /recommend) · components/Footer.jsx (after the newsletter) ·
- *           components/RegistrationCta.jsx (after an event sign-up).
+ *           (not after an event sign-up: that is ui/DoneMessage).
  * History:  MEH-1160 (actions created in ShareClient) · MEH-1220/1223 (silent
  *           mailto + honest copy toasts) · MEH-2827 PR 5 (extracted, one
  *           «שתפו» replaces the WhatsApp button and «עוד דרכים לשתף»).
@@ -42,6 +42,10 @@ const SHARE_TONE = {
   light: "bg-primary text-background hover:bg-primary-dark",
   dark: "bg-background text-primary hover:bg-surface-card",
 };
+
+// `full` stands under a form with its own green button: outlined, so the page
+// has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
+const SHARE_OUTLINE = "border border-primary bg-surface-card text-primary hover:bg-primary/5 active:bg-primary/10";
 
 // MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them.
 const CARD_CLASSES =
@@ -119,7 +123,7 @@ export default function ShareSiteActions({
       type="button"
       onClick={share}
       data-testid="share-native"
-      className={`flex w-full items-center justify-center gap-2 rounded-full ${SHARE_TONE[tone] ?? SHARE_TONE.light} ${layout === "full" ? "min-h-[52px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`flex w-full items-center justify-center gap-2 rounded-full ${layout === "full" ? SHARE_OUTLINE : (SHARE_TONE[tone] ?? SHARE_TONE.light)} ${layout === "full" ? "min-h-[48px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       <ShareNetwork size={18} aria-hidden="true" />
       {tShare("trigger")}

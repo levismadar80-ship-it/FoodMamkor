@@ -27,12 +27,14 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -158,9 +160,17 @@ export default function ChecklistSettings({ preload } = {}) {
     });
   };
 
+  // Rows read as text until she asks to edit one. A new row, or one whose
+  // label would not save, is always open.
+  const [editing, setEditing] = useState(() => new Set());
+  const fields = useRef(/** @type {Record<string, HTMLInputElement | null>} */ ({}));
+  const newField = useRef(/** @type {HTMLInputElement | null} */ (null));
+
   const addItem = () => {
     dirty();
-    setItems((prev) => [...prev, blankItem()]);
+    // The new row opens below the button that was pressed: put the cursor in it.
+    flushSync(() => setItems((prev) => [...prev, blankItem()]));
+    newField.current?.focus();
   };
 
   const save = async () => {
@@ -197,7 +207,7 @@ export default function ChecklistSettings({ preload } = {}) {
     return (
       <div className="bg-surface border border-border rounded-lg p-4">
         <h2 className="font-semibold mb-2">{t("title")}</h2>
-        <p className="text-sm text-muted mb-3">{t("load_error")}</p>
+        <InlineMessage className="mb-3">{t("load_error")}</InlineMessage>
         <Pressable
           type="button"
           onClick={() => {
@@ -220,10 +230,10 @@ export default function ChecklistSettings({ preload } = {}) {
         <p className="sr-only">{t("loading")}</p>
         {/* The key keeps React from turning this box into the button row below
             the list, which the browser reports as a layout shift. Row heights
-            are the real rows' (226 px on a phone, 214 px from md). */}
+            are the closed rows' (114 px on a phone, 90 px from md). */}
         <div key="loading" className="space-y-3" data-testid="checklist-settings-loading">
           {Array.from({ length: LOADING_ROWS }, (_, i) => (
-            <SkeletonBlock key={i} className="block h-[226px] md:h-[214px] rounded-lg" />
+            <SkeletonBlock key={i} className="block h-[114px] md:h-[90px] rounded-lg" />
           ))}
           <SkeletonBlock className="!mt-4 block h-11 rounded-md" />
         </div>
@@ -272,8 +282,33 @@ export default function ChecklistSettings({ preload } = {}) {
                 </Pressable>
               </div>
 
+              {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
+                <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+                  <div className="min-w-0 break-words">
+                    <p className="text-sm font-medium">{item.label}</p>
+                    {item.hint && <p className="text-xs text-muted mt-1">{item.hint}</p>}
+                    {!item.active && <p className="text-xs text-muted mt-1">{t("inactive")}</p>}
+                  </div>
+                  <Pressable
+                    type="button"
+                    onClick={() => {
+                      // «עריכה» replaces itself with the field: put the cursor in it.
+                      flushSync(() => setEditing((prev) => new Set(prev).add(item.id)));
+                      fields.current[item.id]?.focus();
+                    }}
+                    aria-label={t("edit_item", { label: item.label })}
+                    className="tap-area shrink-0 text-sm text-primary underline"
+                  >
+                    {t("edit")}
+                  </Pressable>
+                </div>
+              ) : (
               <div className="flex-1 space-y-2">
                 <Input
+                  ref={(el) => {
+                    if (item.id) fields.current[item.id] = el;
+                    else if (el && index === items.length - 1) newField.current = el;
+                  }}
                   label={t("item_label")}
                   value={item.label}
                   onChange={(e) => update(index, { label: e.target.value })}
@@ -299,6 +334,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   <span>{item.active ? t("active") : t("inactive")}</span>
                 </Checkbox>
               </div>
+              )}
             </div>
           </li>
         ))}
@@ -324,9 +360,9 @@ export default function ChecklistSettings({ preload } = {}) {
         </Button>
       </div>
 
-      {saveError && <p className="text-xs text-error mt-2">{saveError}</p>}
+      {saveError && <InlineMessage size="xs" className="mt-2">{saveError}</InlineMessage>}
       {saved && !saveError && (
-        <p className="text-xs text-primary mt-2">{t("saved")}</p>
+        <InlineMessage tone="success" size="xs" className="mt-2">{t("saved")}</InlineMessage>
       )}
     </div>
   );

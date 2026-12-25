@@ -52,7 +52,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
   const labels = { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price };
-  const blocked = busy || !ready || itemIncomplete(item);
+  const blocked = !ready || itemIncomplete(item);
   return (
     <section id="rescue-publish-form" className={`${RESCUE_CARD} space-y-3`} data-notice-scope="publish" data-testid="rescue-publish-form" aria-label={t("publish_title")}>
       {/* Opened from the button, which already says it. */}
@@ -111,10 +111,10 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           </div>
         </RescueDisclosure>
       </div>
-      <Button onClick={() => onPublish(0)} disabled={blocked} data-testid="rescue-publish-today" className="w-full">
+      <Button onClick={() => onPublish(0)} busy={busy} disabled={blocked} data-testid="rescue-publish-today" className="w-full">
         {(isItem ? tItem : t)("publish_today", labels)}
       </Button>
-      <Button variant="outlined" onClick={() => onPublish(1)} disabled={blocked} data-testid="rescue-publish-tomorrow" className="w-full">
+      <Button variant="outlined" onClick={() => onPublish(1)} busy={busy} disabled={blocked} data-testid="rescue-publish-tomorrow" className="w-full">
         {(isItem ? tItem : t)("publish_tomorrow", labels)}
       </Button>
       <RescueNotice notice={notice} at="publish" />

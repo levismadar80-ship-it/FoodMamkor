@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
+import { useState } from "react";
+import HoursText from "@/components/HoursText";
+import { Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
@@ -16,8 +17,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/contact-topics";
-import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -27,7 +28,6 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -80,15 +80,6 @@ export default function ContactClient() {
     /** @type {{ name?: string, email?: string, message?: string }} */ ({})
   );
 
-  // The send button is far down the form, and the form is replaced by a short
-  // thank-you: without this a phone is left looking at the footer.
-  const successRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useEffect(() => {
-    if (status !== "success") return;
-    successRef.current?.scrollIntoView?.({ block: "center" });
-    successRef.current?.focus({ preventScroll: true });
-  }, [status]);
-
   // MEH-3191: editing a field clears its own error, so a fixed field stops
   // announcing aria-invalid before the next submit.
   const set = (field) => (e) => {
@@ -137,6 +128,23 @@ export default function ContactClient() {
     `${t("mailto_body_prefix")} ${form.name}\n${t("mailto_body_email")} ${form.email}\n\n${form.message}`
   )}`;
 
+  // The answer is the page: under the old title it read as one more block of it.
+  if (status === "success") {
+    return (
+      <section>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <DoneMessage
+            heading="page"
+            testId="contact-success"
+            title={t("success_title")}
+            body={t("success_message")}
+            secondary={{ label: t("success_send_another"), onClick: () => setStatus("idle") }}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
@@ -166,18 +174,20 @@ export default function ContactClient() {
                 href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
                 newTab
                 data-testid="contact-whatsapp"
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                // MEH-4821: 44px to a finger with nothing moved. The two lines are
+                // 28px apart, so this one grows up and the email line grows down.
+                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
               >
                 {t("whatsapp_label")}
               </ExternalLink>
-              <span className="text-fg-muted">{t("whatsapp_hours")}</span>
+              <span className="text-fg-muted"><HoursText text={t("whatsapp_hours")} /></span>
             </p>
             <p className="flex items-center gap-2 flex-wrap">
               <Envelope size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />
@@ -189,135 +199,108 @@ export default function ContactClient() {
             </p>
           </div>
 
-          {status === "success" ? (
-            <div
-              ref={successRef}
-              tabIndex={-1}
-              data-testid="contact-success"
-              className="text-center py-8 focus:outline-none"
-            >
-              <div className="mb-4 flex justify-center">
-                <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
-              </div>
-              <SectionHeading size="content" className="mb-2">
-                {t("success_title")}
-              </SectionHeading>
-              <p className="text-fg-muted inline-flex items-center gap-1.5">
-                {t("success_message")}
-                <Leaf size={14} className="text-primary" aria-hidden="true" />
-              </p>
-              <Pressable
-                type="button"
-                onClick={() => setStatus("idle")}
-                className="mt-6 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm"
+          <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
+            {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
+                boxed recipe; value/onChange/required pass through unchanged). */}
+            <Input
+              id="contact-name"
+              type="text"
+              autoComplete="name"
+              label={t("field_name_label")}
+              value={form.name}
+              onChange={set("name")}
+              required
+              error={fieldErrors.name}
+            />
+            <Input
+              id="contact-email"
+              type="email"
+              autoComplete="email"
+              label={t("field_email_label")}
+              value={form.email}
+              onChange={set("email")}
+              required
+              dir="ltr"
+              error={fieldErrors.email}
+            />
+            <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
+            {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
+                Sent in the POST body; the backend prepends «נושא: <label>». */}
+            <div>
+              <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
+                {t("topic_label")}
+              </label>
+              <Select inline size="md"
+                id="contact-topic"
+                data-testid="contact-topic"
+                value={form.topic}
+                onChange={set("topic")}
+                className="w-full min-h-touch"
               >
-                {t("success_send_another")}
-              </Pressable>
+                {CONTACT_TOPICS.map((key) => (
+                  <option key={key} value={key}>
+                    {t(`topic_options.${key}`)}
+                  </option>
+                ))}
+              </Select>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
-              {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
-                  boxed recipe; value/onChange/required pass through unchanged). */}
-              <Input
-                id="contact-name"
-                type="text"
-                autoComplete="name"
-                label={t("field_name_label")}
-                value={form.name}
-                onChange={set("name")}
+            <div>
+              <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
+                {t("field_message_label")}{" "}
+                <span className="text-error" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <Textarea inline size="md"
+                id="contact-message"
+                value={form.message}
+                onChange={set("message")}
                 required
-                error={fieldErrors.name}
+                rows={5}
+                aria-invalid={fieldErrors.message ? true : undefined}
+                aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+                className="w-full resize-none py-2"
               />
-              <Input
-                id="contact-email"
-                type="email"
-                autoComplete="email"
-                label={t("field_email_label")}
-                value={form.email}
-                onChange={set("email")}
-                required
-                dir="ltr"
-                error={fieldErrors.email}
-              />
-              <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-              {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
-                  Sent in the POST body; the backend prepends «נושא: <label>». */}
-              <div>
-                <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
-                  {t("topic_label")}
-                </label>
-                <Select inline size="md"
-                  id="contact-topic"
-                  data-testid="contact-topic"
-                  value={form.topic}
-                  onChange={set("topic")}
-                  className="w-full min-h-touch"
-                >
-                  {CONTACT_TOPICS.map((key) => (
-                    <option key={key} value={key}>
-                      {t(`topic_options.${key}`)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
-                  {t("field_message_label")}{" "}
-                  <span className="text-error" aria-hidden="true">
-                    *
-                  </span>
-                </label>
-                <Textarea inline size="md"
-                  id="contact-message"
-                  value={form.message}
-                  onChange={set("message")}
-                  required
-                  rows={5}
-                  aria-invalid={fieldErrors.message ? true : undefined}
-                  aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                  className="w-full resize-none py-2"
-                />
-                {fieldErrors.message && (
-                  <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">
-                    {fieldErrors.message}
-                  </InlineMessage>
-                )}
-              </div>
-
-              {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11)
-                  — purpose + recipient of what is typed above, at the point of
-                  collection. The `privacy_notice` line under the submit button
-                  stays: it carries the consent wording, this carries the
-                  purpose. Copy derived from the five lines approved 02/09. */}
-              <CollectionNotice
-                message={tNotice("contact")}
-                linkLabel={tPrivacyLink("privacy_link")}
-                testId="contact-collection-notice"
-              />
-
-              {status === "error" && (
-                <InlineMessage as="div" variant="box" className="rounded-md p-3">
-                  <p>{errorMsg}</p>
-                  <ExternalLink
-                    href={mailtoHref}
-                    className="tap-area text-primary underline inline-block mt-2"
-                  >
-                    {t("open_mail_fallback")}
-                  </ExternalLink>
+              {fieldErrors.message && (
+                <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">
+                  {fieldErrors.message}
                 </InlineMessage>
               )}
+            </div>
 
-              <Button
-                type="submit"
-                disabled={status === "loading"}
-                variant="primary" size="lg" className="w-full"
-              >
-                {status === "loading" ? t("submit_loading") : t("submit")}
-              </Button>
+            {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11)
+                — purpose + recipient of what is typed above, at the point of
+                collection. The `privacy_notice` line under the submit button
+                stays: it carries the consent wording, this carries the
+                purpose. Copy derived from the five lines approved 02/09. */}
+            <CollectionNotice
+              message={tNotice("contact")}
+              linkLabel={tPrivacyLink("privacy_link")}
+              testId="contact-collection-notice"
+            />
 
-              <PrivacyNotice className="text-xs text-fg-muted text-center" />
-            </form>
-          )}
+            {status === "error" && (
+              <InlineMessage as="div" variant="box" className="rounded-md p-3">
+                <p>{errorMsg}</p>
+                <ExternalLink
+                  href={mailtoHref}
+                  className="tap-area text-primary underline inline-block mt-2"
+                >
+                  {t("open_mail_fallback")}
+                </ExternalLink>
+              </InlineMessage>
+            )}
+
+            <Button
+              type="submit"
+              disabled={status === "loading"}
+              variant="primary" size="lg" className="w-full"
+            >
+              {status === "loading" ? t("submit_loading") : t("submit")}
+            </Button>
+
+            <PrivacyNotice className="text-xs text-fg-muted text-center" />
+          </form>
         </div>
       </div>
     </section>

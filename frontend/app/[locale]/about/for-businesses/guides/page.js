@@ -19,6 +19,7 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { indexGuideCards } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
+import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -53,6 +54,20 @@ export async function generateMetadata({ params }) {
 // 22/12/2026 (Sapir, «כל דף קל למצוא»): the /join explainers (orders, group
 // buys, rescue bags) are listed too, as on the dashboard card.
 
+const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
+
+// MEH-4467: each topic opens with one whole piece of the screen its guides are
+// about. On a phone only the first one shows: four pictures would push the
+// guides themselves down.
+// Decorative: the rows beside it say what each guide holds.
+const GROUP_SCREENS = {
+  your_page: { src: "/join/shop/bakery-products.webp", width: 800, height: 556 },
+  new_customers: { src: "/join/shop/visits.webp", width: 728, height: 872 },
+  orders_payment: { src: "/join/for/delivery-yes.webp", width: 653, height: 464 },
+  more_ways: { src: "/join/group-buys/price-group.webp", width: 648, height: 754 },
+};
+const PHONE_GROUP = "your_page";
+
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
   const { locale } = await params;
@@ -65,28 +80,30 @@ export default async function GuidesIndexPage({ params }) {
   // MEH-4039: the reading-time label lives once, under the dashboard's guides
   // card (client components can't read the server-only `guides` namespace).
   const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
+  const tJoin = await getTranslations({ locale, namespace: "join.features" });
   return (
-    // MEH-2827 (FinalGuides): no min-h-svh and a short bottom pad, so no
-    // empty band is left between the last card and the site footer.
     <section className="bg-background text-text">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">
-        <header className="mb-10 sm:mb-14">
-          {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
-          <PageTitle kind="page" tone="primary" className="mb-4">
-            {ti("heading")}
-          </PageTitle>
-          <p className="text-lg sm:text-lg leading-relaxed text-text/90">
-            {ti("intro")}
-          </p>
-        </header>
+      <header className={`${WRAP} pb-10 pt-10 md:pb-16 md:pt-16`}>
+        {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
+        <PageTitle kind="hero" className="text-balance">{ti("heading")}</PageTitle>
+        <p className="mt-4 max-w-[31em] text-lg leading-relaxed text-text/90">{ti("intro")}</p>
+      </header>
 
+      <div className={`${WRAP} flex flex-col gap-14 pb-14 md:gap-20 md:pb-20`}>
         {groups.map((group) => (
-          <section key={group.key} data-testid={`guides-group-${group.key}`} className="mb-10">
-            {/* The group is the h2; each card's title moves to h3 under it. */}
-            <Heading level={2} className="text-primary-dark mb-4">
-              {tm(`groups.${group.key}`)}
-            </Heading>
-            <ul className="flex flex-col gap-5">
+          <section
+            key={group.key}
+            data-testid={`guides-group-${group.key}`}
+            className="grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
+          >
+            <div>
+              {/* The group is the h2; each guide's title is an h3 under it. */}
+              <Heading level={2}>{tm(`groups.${group.key}`)}</Heading>
+              {GROUP_SCREENS[group.key] ? (
+                <SampleScreen screen={GROUP_SCREENS[group.key]} alt="" label={tJoin("sample_label")} className={`mt-7 ${group.key === PHONE_GROUP ? "" : "hidden md:block"}`} />
+              ) : null}
+            </div>
+            <ul className="divide-y divide-border border-y border-border">
               {group.cards.map((g) => (
                 <li key={g.slug}>
                   <GuideCard
@@ -95,7 +112,6 @@ export default async function GuidesIndexPage({ params }) {
                     minutes={tm("minutes", { minutes: g.readMinutes })}
                     title={tRoot(g.title)}
                     preview={tRoot(g.preview)}
-                    cta={ti("cta")}
                     headingLevel="h3"
                   />
                 </li>
@@ -103,21 +119,21 @@ export default async function GuidesIndexPage({ params }) {
             </ul>
           </section>
         ))}
-
-        <footer className="mt-8 rounded-lg bg-background-alt p-5">
-          {/* MEH-2832: questions go to the one contact form, not Instagram
-              (Instagram stays in the site footer as social). */}
-          <p className="text-base text-text/90" data-testid="guides-footer-question">
-            {ti.rich("footer_prefix", {
-              link: (chunks) => (
-                <Link href="/contact?topic=business" className="underline text-primary">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
-        </footer>
       </div>
+
+      <footer className="bg-background-alt">
+        {/* MEH-2832: questions go to the one contact form, not Instagram
+            (Instagram stays in the site footer as social). */}
+        <p className={`${WRAP} py-8 text-base text-text/90`} data-testid="guides-footer-question">
+          {ti.rich("footer_prefix", {
+            link: (chunks) => (
+              <Link href="/contact?topic=business" className="underline text-primary">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </footer>
     </section>
   );
 }

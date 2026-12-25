@@ -307,10 +307,10 @@ def request_kashrut_badge(
                 "params": {"allowed": sorted(REQUESTABLE_BADGE_CODES)},
             },
         )
-    # MEH-4159: a certificate badge says a document was checked, so there is no
-    # request without one. (A kashrut request may still arrive without a photo.)
+    # MEH-4159: a badge says a document was checked, so there is no request
+    # without one. MEH-4467: a kashrut badge too, it could never be approved.
     is_cert = body.badge_code in CERT_BADGE_CODES
-    if is_cert and not body.cert_url:
+    if not body.cert_url:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(

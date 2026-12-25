@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 
@@ -50,7 +51,7 @@ export default function DeleteProducerDialog({ confirmDelete, deleting, onConfir
           disabled={deleting}
           autoComplete="off"
         />
-        <div className="flex gap-3 justify-start">
+        <ActionRow>
           <Button
             disabled={deleting || !matches}
             onClick={onConfirm}
@@ -61,11 +62,11 @@ export default function DeleteProducerDialog({ confirmDelete, deleting, onConfir
           <Button
             disabled={deleting}
             onClick={onCancel}
-            variant="secondary" size="sm"
+            variant="outlined" size="sm"
           >
             {t("common.cancel")}
           </Button>
-        </div>
+        </ActionRow>
     </Dialog>
   );
 }

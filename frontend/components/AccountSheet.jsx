@@ -6,13 +6,14 @@
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
+import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import { openSiteChat } from "@/lib/business-chat";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 import { InstallMenuAction } from "@/components/InstallPrompt";
@@ -30,7 +31,8 @@ import { tabStops } from "@/lib/tab-stops";
  * Touches:  next-intl (labels), LanguageToggle (locale flip, reused 1:1).
  * Does NOT: own primary navigation (that's the pill in BottomNav.jsx); render
  *           on desktop (md:hidden); persist anything; route the account tab.
- * Related:  frontend/components/BottomNav.jsx (sole caller + the trigger),
+ * Related:  frontend/components/BottomNav.jsx (caller + the trigger),
+ *           frontend/components/HeaderAccountButton.jsx (the dashboard's and admin's, MEH-4821),
  *           frontend/components/LanguageToggle.jsx (embedded language row),
  *           frontend/components/Header.jsx (legacy drawer it supersedes —
  *           removed in the Header minimal-top PR, MEH-789 PR-B).
@@ -50,6 +52,7 @@ import { tabStops } from "@/lib/tab-stops";
  *           green-900 one, the site's light chrome like the desktop UserMenu;
  *           z tokens raised above the phone chat launcher, which covered the
  *           last row).
+ *           MEH-4821 (follows the page's direction; sits on the flat bar).
  *           MEH-4315 (row icons come from components/account-menu-icons.js,
  *           shared with the desktop UserMenu).
  */
@@ -59,7 +62,8 @@ function Icon({ id, ...props }) {
   return <C weight="regular" {...props} />;
 }
 
-export default function AccountSheet({ open, onClose, user, logout }) {
+/** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void, workArea?: boolean }} props */
+export default function AccountSheet({ open, onClose, user, logout, workArea = false }) {
   const t = useTranslations();
   const panelRef = useRef(null);
   const isIn = !!user;
@@ -173,11 +177,10 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("nav.account")}
-        dir="rtl"
-        // MEH-868: clear the floating pill AND the safe-area inset (the pill
-        // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
-        // so a flat 88px overlapped it on notched devices).
-        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet max-h-[calc(100dvh-104px-env(safe-area-inset-bottom))] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
+        // MEH-4821: 8px above the flat bar, by the height the bar itself
+        // publishes (safe area included), as the alerts sheet does; 16px stay
+        // free at the top. No `dir` here: the page's own direction holds.
+        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-account-sheet max-h-[calc(100dvh-var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))-24px)] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
@@ -270,13 +273,26 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
                 <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
-                    onward diagonal; ms-auto pins it to the row end).
-                    MEH-877: KEPT (not bidi-flipped) — design intent is a diagonal
-                    outbound/external-link arrow, direction-neutral by convention
-                    (not an rtl.md-listed exception). */}
-                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep" aria-hidden="true" />}
+                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
+                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
+                    the row ends on the right, so it points up-right there. */}
+                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
               </JoinLink>
+            </li>
+          )}
+          {/* MEH-4821: the assistant, with words. The sheet closes first, so
+              its focus trap has let go when the chat takes the focus. The
+              dashboard and the admin have no site chat to open. */}
+          {!workArea && (
+            <li className={liCls}>
+              <Pressable type="button" aria-haspopup="dialog" data-testid="account-ask-assistant" className={rowCls}
+                onClick={() => {
+                  onClose();
+                  requestAnimationFrame(() => openSiteChat("account_menu"));
+                }}>
+                <Sparkle size={20} className={iconCls} aria-hidden="true" />
+                {t("chat.launcher_open_label")}
+              </Pressable>
             </li>
           )}
           {row("settings") && (

@@ -75,13 +75,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
-    page: /^\/map$/,
-    side: "desktop",
-    key: /^h1 /,
-    reason: "On the phone the map fills the screen and the heading is the sheet's own title.",
-    card: "MEH-4547",
-  },
-  {
     page: /^\/\[slug\]$/,
     side: "desktop",
     key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,
@@ -98,7 +91,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/\[slug\]$/,
     side: "phone",
-    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים)$/,
+    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים: .+)$/,
     reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
     card: "MEH-4547",
   },
@@ -344,7 +337,12 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
           } else {
             const named = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
               .map((ref) => (ref && document.getElementById(ref)?.innerText) || "").join(" ").trim();
-            key = `button ${norm(named || el.getAttribute("aria-label") || el.innerText)}`;
+            const name = named || el.getAttribute("aria-label") || el.innerText;
+            // A card's heart names its own business. The card's heading and link
+            // already tell the cards apart, and a card another test added
+            // meanwhile is forgiven by those two keys alone (withoutTransientMapPair).
+            const isListHeart = el.matches('[data-testid="card-heart"], [data-testid^="save-"]');
+            key = `button ${norm(isListHeart ? name.split(":")[0] : name)}`;
           }
           keys.add(key);
           emitted.set(el, key);

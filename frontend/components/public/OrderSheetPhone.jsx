@@ -73,31 +73,33 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
 
   return (
     <div ref={box} className="space-y-3">
-      <div className="flex items-end gap-2">
-        <Input
-          label={t("phone")}
-          required
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-          value={phone}
-          onChange={(e) => {
-            // MEH-4015: a pasted number's hidden direction marks never reach the server.
-            onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
-            setSentTo(null);
-          }}
-          onBlur={() => setLeft(true)}
-          error={badNumber ? apiError("order_destination_bad_phone") : undefined}
-          className="flex-1"
-          // With an error, Input ties the field to it; a prop here, even
-          // undefined, would override that.
-          {...(badNumber || sentTo || verified ? {} : { "aria-describedby": "order-sheet-phone-help" })}
-          data-testid="order-sheet-phone"
-        />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-32">
+          <Input
+            label={t("phone")}
+            required
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            value={phone}
+            onChange={(e) => {
+              // MEH-4015: a pasted number's hidden direction marks never reach the server.
+              onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
+              setSentTo(null);
+            }}
+            onBlur={() => setLeft(true)}
+            error={badNumber ? apiError("order_destination_bad_phone") : undefined}
+            className="flex-1"
+            // With an error, Input ties the field to it; a prop here, even
+            // undefined, would override that.
+            {...(badNumber || sentTo || verified ? {} : { "aria-describedby": "order-sheet-phone-help" })}
+            data-testid="order-sheet-phone"
+          />
+        </div>
         {/* MEH-3680: one tree either way, so the field keeps focus when
             `verified` flips while she types. */}
-        {!verified && <Button type="button" variant="outlined" disabled={preview || !valid || busy} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
+        {!verified && <Button type="button" variant="outlined" busy={busy} disabled={preview || !valid} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
           {t(sentTo ? "send_code_again" : "send_code")}
         </Button>}
       </div>

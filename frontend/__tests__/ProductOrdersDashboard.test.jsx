@@ -119,7 +119,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("0 orders: the approved empty state, no tabs", () => {
     renderBoard([]);
-    expect(screen.getByText("עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "עוד אין הזמנות" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
@@ -218,6 +218,7 @@ describe("settings body", () => {
       enabled: true,
       auto_confirm: false,
       auto_confirm_slot_cap: null,
+      auto_confirm_repeats: false,
       cancel_cutoff_hours: 2,
       shabbat_observant: false,
       min_order_agorot: null,
@@ -336,7 +337,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading"));
+      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
       expect(card).toHaveAttribute("open");
     }
   });

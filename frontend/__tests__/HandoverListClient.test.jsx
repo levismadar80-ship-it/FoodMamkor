@@ -91,7 +91,9 @@ describe("HandoverListClient", () => {
   it("a dead link says to ask for a new one", async () => {
     vi.mocked(api.post).mockRejectedValue({ response: { status: 404 } });
     show();
-    expect(await screen.findByTestId("handover-dead")).toHaveTextContent("בקשו מבית העסק שישלח לכם חדש");
+    expect(await screen.findByTestId("handover-dead")).toHaveTextContent("בקשו מבית העסק לשלוח לכם קישור חדש לרשימה");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "חזרה לדף הבית" })).toBeInTheDocument();
   });
 
   it("an address with no token says the same and asks the server nothing", async () => {

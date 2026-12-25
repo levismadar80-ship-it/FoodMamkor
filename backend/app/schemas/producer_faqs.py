@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.limits import MAX_FAQS
 from app.models.producer_faqs import FAQ_ANSWER_MAX, FAQ_QUESTION_MAX
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.services.unanswered_topics import Topic
 
@@ -46,6 +47,10 @@ class ProducerFaqIn(BaseModel):
     @classmethod
     def _clean_answer(cls, value: str) -> str:
         return _faq_text(value, FAQ_ANSWER_MAX, "צריך לכתוב תשובה")
+
+
+class ProducerFaqEditIn(SeenMixin, ProducerFaqIn):
+    """An edit also says what the form was opened with (MEH-3625)."""
 
 
 class ProducerFaqNewIn(ProducerFaqIn):

@@ -154,7 +154,7 @@ describe("CertModal initial focus is mount-only (MEH-2129)", () => {
   it("moves initial focus to the close button when the modal opens", () => {
     render(<KashrutBadgeStrip {...props} />);
     fireEvent.click(screen.getByTestId("kashrut-cert-trigger-badatz"));
-    expect(document.activeElement).toBe(screen.getByTestId("kashrut-cert-close"));
+    expect(screen.getByTestId("kashrut-cert-close")).toHaveFocus();
   });
 
   it("a parent re-render while the modal is open does NOT steal focus back", () => {
@@ -166,13 +166,13 @@ describe("CertModal initial focus is mount-only (MEH-2129)", () => {
     const elsewhere = document.createElement("button");
     document.body.appendChild(elsewhere);
     elsewhere.focus();
-    expect(document.activeElement).toBe(elsewhere);
+    expect(elsewhere).toHaveFocus();
 
     // Any parent render at all — the modal stays open across it.
     rerender(<KashrutBadgeStrip {...props} />);
 
     expect(screen.getByTestId("kashrut-cert-modal")).toBeTruthy();
-    expect(document.activeElement).toBe(elsewhere);
+    expect(elsewhere).toHaveFocus();
     elsewhere.remove();
   });
 
@@ -181,7 +181,7 @@ describe("CertModal initial focus is mount-only (MEH-2129)", () => {
     fireEvent.click(screen.getByTestId("kashrut-cert-trigger-badatz"));
     fireEvent.click(screen.getByTestId("kashrut-cert-close"));
     fireEvent.click(screen.getByTestId("kashrut-cert-trigger-badatz"));
-    expect(document.activeElement).toBe(screen.getByTestId("kashrut-cert-close"));
+    expect(screen.getByTestId("kashrut-cert-close")).toHaveFocus();
   });
 });
 
@@ -212,7 +212,7 @@ describe("CertModal dialog contract (MEH-2039)", () => {
     last.focus();
     const forwardNotPrevented = fireEvent.keyDown(document, { key: "Tab" });
     expect(forwardNotPrevented).toBe(false);
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     first.focus();
     const backNotPrevented = fireEvent.keyDown(document, {
@@ -220,7 +220,7 @@ describe("CertModal dialog contract (MEH-2039)", () => {
       shiftKey: true,
     });
     expect(backNotPrevented).toBe(false);
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("locks body scroll while open and restores it on close", () => {

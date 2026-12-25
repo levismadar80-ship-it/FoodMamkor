@@ -17,7 +17,7 @@ import Heading from "@/components/ui/Heading";
 export default function FormSection({ title, children, ...rest }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="rounded-lg bg-surface-card p-4 md:p-6 space-y-5" {...rest}>
+    <section aria-labelledby={headingId} className="rounded-lg bg-surface-card py-4 px-[min(1rem,5vw)] md:p-6 space-y-5" {...rest}>
       <Heading level={2} size={3} variant="sans" id={headingId}>
         {title}
       </Heading>

@@ -30,6 +30,12 @@
   display: none !important;
 }
 
+/* The policy line shows for about a month after a material change
+ * (lib/policy-notice.js). Presence varies by date → HIDE. */
+[data-policy-notice] {
+  display: none !important;
+}
+
 /* Cookie-consent banner overlays the bottom of the viewport until it gets a
  * localStorage flag; the spec pre-seeds consent, this is belt-and-braces. */
 .cookie-banner {

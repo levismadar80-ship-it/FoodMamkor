@@ -61,7 +61,8 @@ describe("OrderPreviewClient missing-step line", () => {
     const line = await screen.findByTestId("order-preview-missing");
     expect(line.getAttribute("data-step")).toBe("no_slots");
     expect(line.textContent).toContain(t.preview_no_slots);
-    expect(line.getAttribute("role")).toBe("status");
+    // MEH-4467: a line of the preview band, not a second box under it.
+    expect(line.closest('[role="status"]')).toBe(screen.getByTestId("order-preview-banner"));
     expect(screen.getByRole("link", { name: t.preview_fix_link }).getAttribute("href")).toBe("/producer/dashboard/orders");
   });
 

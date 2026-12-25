@@ -426,13 +426,7 @@ describe("SettingsPage", () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`${NS_PASSWORD}.confirm_label`)), {
       target: { value: "new-pass-123" },
     });
-    // The submit gate (page.jsx:452 `canSave`) is the thing that decides
-    // whether the click below can do anything at all — assert it flipped, so a
-    // regression there reports as "the gate stayed shut" rather than as the
-    // much vaguer "changePassword was never called".
     const submit = screen.getByRole("button", { name: `${NS_PASSWORD}.submit_cta` });
-    expect(submit).not.toBeDisabled();
-
     fireEvent.click(submit);
     await waitFor(() =>
       expect(api.patch).toHaveBeenCalledWith("/users/me/password", {

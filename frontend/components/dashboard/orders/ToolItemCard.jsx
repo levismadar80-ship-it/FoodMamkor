@@ -31,7 +31,7 @@ function GroupBuyBody({ gb, ended, at }) {
   const tStatus = useTranslations("group_buys.dashboard.status");
   return (
     <>
-      <p className="text-text">{t("line", { count: gb.units_total ?? 0, name: isolate(gb.product_name) })}</p>
+      <p className="text-text">{t("line", { count: (gb.units_total ?? 0) + (gb.outside_units ?? 0), name: isolate(gb.product_name) })}</p>
       <p className="text-sm text-fg-muted">
         {tStatus(gb.status)}
         {!ended && at && <> · {t("pickup_at", { time: hhmm(at) })}</>}

@@ -118,14 +118,15 @@ describe("HeroSearch state resets (MEH-4467)", () => {
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[3].id);
 
     // Even a key press during debounce must not select the previous query's rows.
+    // Only the row that searches the typed words is there to land on.
     await change(input, "לבן");
-    await down();
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
     expect(input.getAttribute("aria-activedescendant")).toBeNull();
+    await down();
+    expect(options()).toHaveLength(1);
+    expect(options()[0]).toContainElement(screen.getByTestId("hero-search-query"));
+    expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
     await settle();
-    expect(options()).toHaveLength(2);
-    expect(input.getAttribute("aria-activedescendant")).toBeNull();
-    await down();
+    expect(options()).toHaveLength(3);
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
   });
 });

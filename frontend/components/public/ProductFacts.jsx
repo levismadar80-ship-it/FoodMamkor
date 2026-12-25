@@ -19,6 +19,7 @@
 import { CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 const FACTS = "producer.detail.sections.products.facts";
 
@@ -139,6 +140,7 @@ export default function ProductFacts({ product }) {
               <p
                 className="whitespace-pre-line text-sm leading-relaxed text-text"
                 data-testid="product-sheet-ingredients"
+                lang={hebrewLang(String(product.ingredients))}
               >
                 {/* MEH-3443: only codes in «מכיל» — «עלול להכיל» is a trace, not an ingredient. */}
                 {highlightAllergens(String(product.ingredients), allergenCodes, detailByCode).map((seg, i) =>
@@ -156,7 +158,7 @@ export default function ProductFacts({ product }) {
           {hasStorage && (
             <div>
               <h3 className="text-xs font-medium text-fg-muted">{t(`${FACTS}.storage_heading`)}</h3>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-text" data-testid="product-sheet-storage">
+              <p className="whitespace-pre-line text-sm leading-relaxed text-text" data-testid="product-sheet-storage" lang={hebrewLang(product.storage_info)}>
                 {product.storage_info}
               </p>
             </div>

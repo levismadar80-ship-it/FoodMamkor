@@ -179,9 +179,10 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
         bulk = pricing.reachable_bulk(gb)
         if bulk is None:
             continue
-        if gb.max_participants is not None and len(gb.commits) >= gb.max_participants:
+        joined_units = sum(c.quantity or 0 for c in gb.commits)
+        if capacity.is_full(gb, len(gb.commits), joined_units):
             continue
-        left = capacity.units_left(gb, sum(c.quantity or 0 for c in gb.commits))
+        left = capacity.units_left(gb, joined_units)
         if left is not None and left < bulk[0]:
             continue
         now = pricing.group_buy_unit_price(gb, pricing.committed_units(gb.commits))

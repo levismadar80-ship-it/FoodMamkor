@@ -186,7 +186,7 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `e2e/flows/82-random-taps.spec.ts`, `playwright.config.ts`, `scripts/icon-weights-build-check.mjs` +2 |
+| `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/96-every-page-press-twice.spec.ts`, `playwright.config.ts` +3 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
@@ -195,7 +195,7 @@
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
-| `GITHUB_EVENT_NAME` | `e2e/flows/82-random-taps.spec.ts` |
+| `GITHUB_EVENT_NAME` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/96-every-page-press-twice.spec.ts` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_RUN_ID` | `e2e/flows/82-random-taps.spec.ts` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
@@ -243,6 +243,7 @@
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
+| `HTTPS_PROXY` | `scripts/ops/passive_scan.py` |
 | `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
 | `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |

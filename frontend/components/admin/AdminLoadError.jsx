@@ -2,7 +2,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Pressable from "@/components/ui/Pressable";
+import { useBusyRetry } from "@/lib/use-busy-retry";
+import Button from "@/components/ui/Button";
 
 /**
  * AdminLoadError — a failed admin fetch, rendered as a failure.
@@ -29,10 +30,11 @@ import Pressable from "@/components/ui/Pressable";
  * `error.retry` are both existing approved strings, so this ships no new Hebrew
  * copy and needs no copy ruling.
  *
- * @param {{ onRetry?: () => void, testId?: string, message?: import("react").ReactNode }} props
+ * @param {{ onRetry?: () => unknown, testId?: string, message?: import("react").ReactNode }} props
  */
 export default function AdminLoadError({ onRetry, testId = "admin-load-error", message }) {
   const t = useTranslations();
+  const { busy, retry } = useBusyRetry(onRetry);
   return (
     <div
       role="alert"
@@ -41,14 +43,9 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
     >
       <p className="text-sm text-text mb-2">{message ?? t("admin.common.error_loading")}</p>
       {onRetry && (
-        <Pressable
-          type="button"
-          onClick={onRetry}
-          data-testid={`${testId}-retry`}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-        >
+        <Button type="button" variant="outlined" size="sm" onClick={retry} loading={busy} data-testid={`${testId}-retry`}>
           {t("error.retry")}
-        </Pressable>
+        </Button>
       )}
     </div>
   );

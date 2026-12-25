@@ -49,7 +49,7 @@ READ_PAGES = (
     "about.", "about_badges.", "about_business.", "about_why_local.", "accessibility.", "business_features.",
     "chat.", "directory.disclaimer.", "group_buys_guide.", "guides.", "join.", "join_types.", "mcp_docs.",
     "oauth_authorize.", "orders_guide.", "owner_assistant.", "presence_check.", "pricing.", "privacy.",
-    "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.",
+    "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.", "terms_business.",
 )
 # For a search engine or a screen reader, an example inside a field, a FAQ
 # answer someone opened, the consent line of a sign-in button, or the note a

@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
-// ChatWidget renders on every viewport (MEH-2499; it was desktop-only under
-// MEH-1410, 21/07–28/10). The mobile block below pins the launcher, which stays
-// put through scrolling (4/11; MEH-2499 hid it on scroll-down); desktop pins the pill/aria states.
+// MEH-4821 (Sapir 25/12): no floating button on a phone; the assistant button in
+// the header, the search rows and the account row open the panel there
+// (AssistantEntries.test.jsx). From 768px up the corner button stays.
 // The widget imports `@/lib/api`; stub it so these render-only tests stay
 // offline and deterministic.
 //
@@ -60,98 +60,22 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// MEH-2499 — reverses MEH-1410: the launcher is back on mobile (< 768px) as an
-// icon-only circle above the BottomNav pill. It hid on scroll-down until 4/11;
-// it now stays put (see "stays visible" below).
-// DISCRIMINATION: on the MEH-1410 code the first case reds (empty DOM), and
-// the scroll cases red because there is no launcher to query at all.
-function setScrollY(y) {
-  Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
-  window.dispatchEvent(new Event("scroll"));
-}
-
-describe("ChatWidget on mobile (MEH-2499, was desktop-only MEH-1410)", () => {
-  // rAF runs synchronously so each scroll event settles before the assertion.
-  const realRaf = window.requestAnimationFrame;
-  beforeEach(() => {
-    window.requestAnimationFrame = (cb) => { cb(0); return 0; };
-    Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
-    localStorage.setItem("chatWasOpened", "true");
-  });
-  afterEach(() => {
-    window.requestAnimationFrame = realRaf;
-    localStorage.removeItem("chatWasOpened");
-  });
-
-  it("renders the icon-only launcher on mobile (< 768px), even on a first visit", () => {
+describe("ChatWidget launcher by width (MEH-4821)", () => {
+  it("draws nothing on a phone until something opens it", () => {
     mockMatchMedia(false);
-    renderWidget();
-    const btn = screen.getByRole("button", { name: he.chat.launcher_open_label });
-    expect(btn).toBeInTheDocument();
-    expect(btn).toHaveTextContent(/^$/);
-  });
-
-  // MEH-2512: form pages pass hideOnMobile — nothing on a phone, desktop keeps it.
-  it("renders nothing on mobile when hideOnMobile is set (form pages)", () => {
-    mockMatchMedia(false);
-    const { container } = render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <ChatWidget hideOnMobile />
-      </NextIntlClientProvider>,
-    );
+    const { container } = renderWidget();
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("still renders on desktop when hideOnMobile is set", () => {
-    mockMatchMedia(true);
-    render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <ChatWidget hideOnMobile />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByTestId("chat-launcher")).toBeInTheDocument();
-  });
-
-  // Sapir 4/11: the launcher stays put on phones. The MEH-2499 hide-on-scroll
-  // read as a button that "does not stay in place" — it is now always shown.
-  const expectShown = (btn) => {
-    expect(btn).not.toHaveAttribute("aria-hidden");
-    expect(btn).not.toHaveAttribute("tabindex");
-    expect(btn.style.opacity).not.toBe("0");
-    expect(btn.style.pointerEvents).not.toBe("none");
-  };
-
-  it.each([
-    ["mobile", false],
-    ["desktop", true],
-  ])("%s: stays visible through a scroll down and back up", (_label, desktop) => {
-    mockMatchMedia(desktop);
-    renderWidget();
-    const btn = () => screen.getByTestId("chat-launcher");
-    expectShown(btn());
-    act(() => setScrollY(400));
-    expectShown(btn());
-    act(() => setScrollY(900));
-    expectShown(btn());
-    act(() => setScrollY(250));
-    expectShown(btn());
-  });
-
-  it("stays visible while the panel is open and after it closes", () => {
-    mockMatchMedia(false);
-    renderWidget();
-    const btn = () => screen.getByTestId("chat-launcher");
-    fireEvent.click(btn());
-    act(() => setScrollY(400));
-    expectShown(btn());
-    fireEvent.click(btn());
-    expectShown(btn());
-  });
-
-  it("renders the launcher FAB on desktop (>= 768px)", () => {
+  it("desktop: the corner button is there, and stays through a scroll and an open panel", () => {
     mockMatchMedia(true);
     renderWidget();
-    expect(screen.getByRole("button", { name: launcherName(he) })).toBeInTheDocument();
+    const btn = () => screen.getByRole("button", { name: launcherName(he) });
+    act(() => { window.dispatchEvent(new Event("scroll")); });
+    expect(btn()).toBeVisible();
+    fireEvent.click(btn());
+    expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
+    expect(screen.getByTestId("chat-launcher")).toBeVisible();
   });
 });
 
@@ -163,7 +87,8 @@ describe("ChatWidget copy lock (MEH-1617)", () => {
   // were hardcoded in ChatWidget.jsx before it. Changing the Hebrew copy is a
   // product decision and should red this test, not slip through an i18n edit.
   it("keeps the pre-move Hebrew copy byte-for-byte", () => {
-    expect(he.chat.launcher_open_label).toBe("שאלו אותנו");
+    // MEH-4821: one name for the assistant everywhere (was «שאלו אותנו»).
+    expect(he.chat.launcher_open_label).toBe("שאלו את העוזרת");
     expect(he.chat.input_placeholder).toBe("הקלידו שאלה…");
     expect(he.chat.prompts.register).toBe("איך נרשמים כבית עסק?");
     // MEH-2100: the answer is ONE line now (the register flow gained a step,

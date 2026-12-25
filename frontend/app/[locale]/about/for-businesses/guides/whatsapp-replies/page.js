@@ -33,9 +33,9 @@ const BLOCKS_STRUCTURE = [
   // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
   { type: "ol", key: "s0", count: 5 },
   { type: "h3", key: "s1" },
-  { type: "blockquote", key: "s2" },
+  { type: "message", key: "s2" },
   { type: "h3", key: "s3" },
-  { type: "blockquote", key: "s4" },
+  { type: "message", key: "s4" },
   { type: "h3", key: "s5" },
   { type: "ul", key: "s6", count: 7 },
   { type: "details", key: "s7", list: { type: "p", key: "s8" } },

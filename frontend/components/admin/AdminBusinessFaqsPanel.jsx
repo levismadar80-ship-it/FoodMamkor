@@ -24,10 +24,10 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
  * @param {{ faq: { id: string, question: string, answer: string }, producerId: string, onDeleted: () => void }} props
@@ -105,7 +105,7 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3">{t("load_error")}</InlineMessage>
+        <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="admin-business-faqs-load-error" />
       )}
       {!isLoading && !error && faqs.length === 0 && (
         <p className="text-sm" data-testid="admin-business-faqs-empty">{t("empty")}</p>

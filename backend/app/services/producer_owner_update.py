@@ -30,6 +30,7 @@ from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
+from app.services import product_order_shipping  # Refs MEH-4467
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.cuisine_filter import clear_styles_off_category  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
@@ -258,7 +259,7 @@ def _maybe_fire_review_ready(
     BackgroundTask mirroring the resubmit ping's contract; the transition
     check (not a sent-flag) is the idempotency guard — no schema change."""
     # MEH-3026 (F7): after the admin asked for changes, the owner's own
-    # «השלמנו, שלחו לבדיקה» (POST /producers/me/request-review) is the
+    # «שליחה לבדיקה» (POST /producers/me/request-review) is the
     # signal, and it pings the admin itself. Firing review-ready on the save
     # just before it sent the admin two emails 7 s apart for one action.
     if producer.requested_changes:
@@ -635,6 +636,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         if field in _PRODUCER_WRITABLE_FIELDS:
             setattr(producer, field, value)
     product_lead_days.order_settings_follow_page(db, producer)  # MEH-4145
+    product_order_shipping.price_follows_page(db, producer)  # Refs MEH-4467
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 

@@ -40,7 +40,8 @@ describe("guide section break = seed dinkus", () => {
       const svg = m.querySelector("svg[data-seed-mark]");
       expect(svg.getAttribute("width")).toBe("28");
       expect([...svg.querySelectorAll("[data-seed]")].map((p) => p.getAttribute("fill"))).toEqual(SEED_FILLS);
-      // the next titled part follows the mark
+      // the next titled part follows the mark: an h2, since no h2 came before
+      // it in this guide and a level is never skipped (MEH-4467)
       expect(m.nextElementSibling.tagName).toBe("H2");
     }
     expect(container.querySelector("article hr, section hr")).toBeNull();

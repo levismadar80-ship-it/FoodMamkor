@@ -23,6 +23,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import DataTable from "@/components/ui/DataTable";
 
 const PAGE_SIZE = 50;
 
@@ -52,7 +53,7 @@ function AuditRow({ row, t, locale }) {
   const [method, path] = splitAction(row.action);
   const methodKey = ["POST", "PUT", "PATCH", "DELETE"].includes(method) ? method : "OTHER";
   return (
-    <tr className="border-t border-border hover:bg-background-alt/50">
+    <tr>
       {/* MEH-3060: Israel time for every admin, whatever her browser's zone. */}
       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("audit_log.columns.when")}>
         {formatDate(row.created_at, locale, "dateTime")}
@@ -62,7 +63,7 @@ function AuditRow({ row, t, locale }) {
       </td>
       <td className="px-5 py-3" data-label={t("audit_log.columns.action")}>
         <span className="text-xs font-medium">{t(`audit_log.method.${methodKey}`)}</span>
-        <span className="block font-mono text-xs text-fg-muted" dir="ltr">{path}</span>
+        <span className="block font-mono text-xs text-fg-muted [overflow-wrap:anywhere]" dir="ltr">{path}</span>
       </td>
       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("audit_log.columns.target")}>
         {/* MEH-3816: a business by its name; the raw id stays under it. */}
@@ -146,24 +147,21 @@ export default function AdminAuditLogPage() {
         </div>
       ) : (
         // MEH-2426: one card per row below md (.table-stack).
-        <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-background-alt text-fg-muted text-xs">
-                <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.when")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.actor")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.action")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.target")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.change")}</th>
-              </tr>
-            </thead>
+        <DataTable
+          columns={[
+            t("audit_log.columns.when"),
+            t("audit_log.columns.actor"),
+            t("audit_log.columns.action"),
+            t("audit_log.columns.target"),
+            t("audit_log.columns.change"),
+          ]}
+        >
             <tbody>
               {rows.map((row) => (
                 <AuditRow key={row.id} row={row} t={t} locale={locale} />
               ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       )}
 
       {hasMore && (

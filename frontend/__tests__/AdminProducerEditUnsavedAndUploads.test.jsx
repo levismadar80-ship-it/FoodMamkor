@@ -19,8 +19,9 @@ import ProducerForm from "@/components/admin/ProducerForm";
 import AdminDeliveryPaymentPanel, { useUnsavedSections } from "@/components/admin/AdminDeliveryPaymentPanel";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), useParams: () => ({}) }));
+vi.mock("next/navigation", () => ({ useParams: () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push }),
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { role: "admin" }, loading: false }) }));

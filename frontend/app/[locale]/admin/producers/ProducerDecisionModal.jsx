@@ -27,10 +27,11 @@
  */
 
 import { useEffect, useRef } from "react";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 
@@ -123,15 +124,7 @@ function ConfirmStep({ onCancelConfirm, onSubmit, submitting }) {
       <p className="text-text text-sm mb-4" data-testid="decision-confirm-message">
         {t("producers.reject.confirm")}
       </p>
-      <div className="flex gap-2 justify-end">
-        <Pressable
-          type="button"
-          onClick={onCancelConfirm}
-          disabled={submitting}
-          className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50 disabled:opacity-50"
-        >
-          {t("common.cancel")}
-        </Pressable>
+      <ActionRow>
         <Button
           type="button"
           onClick={onSubmit}
@@ -141,12 +134,21 @@ function ConfirmStep({ onCancelConfirm, onSubmit, submitting }) {
         >
           {submitting ? t("common.sending") : t("producers.decision.submit_reject")}
         </Button>
-      </div>
+        <Button
+          type="button"
+          data-autofocus
+          onClick={onCancelConfirm}
+          disabled={submitting}
+          variant="outlined"
+        >
+          {t("common.cancel")}
+        </Button>
+      </ActionRow>
     </>
   );
 }
 
-function DecisionForm({ presets, presetsError, value, setValue, freeText, setFreeText, focusGroup, onClose, onSubmit }) {
+function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, freeText, setFreeText, focusGroup, onClose, onSubmit }) {
   const t = useTranslations("admin");
   const firstChangesRadio = useRef(null);
   const groups = partitionPresets(presets, t("producers.decision.other"));
@@ -176,9 +178,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
   if (presetsError) {
     return (
       <>
-        <InlineMessage className="mb-4" data-testid="decision-presets-error">
-          {t("producers.reject.presets_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={t("producers.reject.presets_error")} onRetry={onRetryPresets} testId="decision-presets-error" />
         <div className="flex gap-2 justify-end">
           <Pressable type="button" onClick={onClose} className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
             {t("common.cancel")}
@@ -229,10 +229,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
         placeholder={t("producers.decision.free_text_placeholder")}
       />
 
-      <div className="flex gap-2 justify-end mt-4">
-        <Pressable type="button" onClick={onClose} className="min-h-touch px-4 rounded-full border border-border text-text text-sm hover:bg-green-50">
-          {t("common.cancel")}
-        </Pressable>
+      <ActionRow className="mt-4">
         {/* Label AND tone are derived from the chosen group, so the button can
             never advertise an outcome different from the one it performs. */}
         <Button
@@ -246,13 +243,16 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
             ? t("producers.decision.submit_reject")
             : t("producers.decision.submit_changes")}
         </Button>
-      </div>
+        <Button type="button" onClick={onClose} variant="outlined" size="sm">
+          {t("common.cancel")}
+        </Button>
+      </ActionRow>
     </>
   );
 }
 
 export default function ProducerDecisionModal({
-  producer, presets, presetsError,
+  producer, presets, presetsError, onRetryPresets,
   value, setValue, freeText, setFreeText, focusGroup,
   confirming, onRequestConfirm, onCancelConfirm,
   onClose, onSubmit, submitting,
@@ -285,6 +285,7 @@ export default function ProducerDecisionModal({
           <DecisionForm
             presets={presets}
             presetsError={presetsError}
+            onRetryPresets={onRetryPresets}
             value={value}
             setValue={setValue}
             freeText={freeText}

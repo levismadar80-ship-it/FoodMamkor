@@ -93,6 +93,17 @@ export const GUIDE_CLAIMS = {
       { says: "the chat hands out the business's own cart link", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_hands_out_the_cart_link_of_the_business_page" },
     ],
   },
+  "about_business.faq.similar.q": { sha: "69009793316b", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.similar.a": {
+    sha: "b11df2cb4d82",
+    claims: [
+      { says: "the row is by category, then same town, for every business alike", check: "vitest:__tests__/OtherBusinesses.test.jsx::similar and nearby: ONE row, similar cards first, filled from the area up to 6" },
+      {
+        says: "nobody pays to appear: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
+    ],
+  },
   "about_business.faq.visibility.a": {
     sha: "72e9a79c2d52",
     claims: [
@@ -106,14 +117,13 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "8fe7245a313a",
+    sha: "60721bb59e92",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
-      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "the threshold and the notice are the price list's numbers", check: () => currentPriceList().thresholdPaidBookingsPerMonth > 0 && currentPriceList().noticeDays > 0 },
       { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
-      { says: "«page only» is a billing state of its own, and it keeps the page", check: "pytest:tests/test_meh3180_billing_state.py::test_every_state_has_an_answer_and_closed_states_are_real_states" },
       { says: "the amounts are on the price list page", check: () => PRICING_PATH === "/join/pricing" && existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
     ],
   },
@@ -200,6 +210,19 @@ export const GUIDE_CLAIMS = {
       { says: "a mark by the staff closes the order and is not counted", check: "pytest:tests/test_undo_no_show.py::test_staff_marks_close_the_order_but_never_block_the_phone" },
     ],
   },
+  "orders_guide.owner_wa": {
+    sha: "5323489b2248",
+    claims: [
+      { says: "a waiting order is sent to the owner in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.") },
+    ],
+  },
+  "orders_guide.after_wa": {
+    sha: "0ac3c0cf2197",
+    claims: [
+      { says: "the approved order is sent in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, ההזמנה שלכם מבית העסק {{1}} אושרה.") },
+    ],
+  },
+  "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
   "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "7d485718519f",
@@ -550,6 +573,15 @@ export const GUIDE_CLAIMS = {
       { says: "reviews show on the page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
     ],
   },
+  "guides.events_workshops.body.s0.i4": {
+    sha: "316e8679856e",
+    claims: [
+      { says: "an experience the check approved goes live at once", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_real_approved_publishes_with_no_admin_line" },
+      { says: "anything short of a real approval waits for the team", check: "pytest:tests/test_meh4150_auto_publish.py::TestExperienceCreate::test_short_of_real_approved_waits_for_admin" },
+      { says: "an experience of a business not approved yet is not on the site", check: "pytest:tests/_test_experiences__p01.py::TestPublicVisibilityRequiresApprovedBusiness::test_pending_business_experience_absent_from_listing" },
+      { says: "nor is its event", check: "pytest:tests/test_meh1161_event_producer_gate.py::TestListEventsProducerGate::test_pending_producer_event_hidden_from_anon" },
+    ],
+  },
   "guides.events_workshops.subtitle": {
     sha: "cf4d1766a6ee",
     claims: [
@@ -648,6 +680,13 @@ export const GUIDE_CLAIMS = {
       { says: "only served cities can order delivery", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_delivery_the_business_does_not_make_is_refused" },
       { says: "the business's delivery fee is charged", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_delivery_fee" },
       { says: "and its minimum holds", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_order_below_the_business_minimum_is_refused" },
+    ],
+  },
+  "rescue_guide.setup_3_body": {
+    sha: "1999532a598f",
+    claims: [
+      { says: "up to 20 bags: the number is the backend's", check: () => he.rescue_guide.setup_3_body.includes(`עד ${SHARED.rescue_max_qty_per_offer})`) },
+      { says: "customers see the worth beside the price, in words", check: "vitest:__tests__/RescueWorthNotStruck.test.jsx::a bag: the worth in words, nothing struck, the sentence read once" },
     ],
   },
   "rescue_guide.fit": {
@@ -776,7 +815,7 @@ export const GUIDE_CLAIMS = {
   "about.consumer.contact.success_toast": {
     sha: "06aabbc14f70",
     claims: [
-      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים" && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message) },
+      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים." && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message.slice(0, -1)) },
     ],
   },
   "guides.article.eyebrow": {
@@ -805,14 +844,14 @@ export const GUIDE_CLAIMS = {
   },
   "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
   "process.matrix.intro": {
-    sha: "c48c94f799f5",
+    sha: "c2588e350425",
     claims: [
       { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
   "process.matrix.groupA_desc": {
-    sha: "52257295e792",
+    sha: "2b81d4d2e8d4",
     claims: [
       { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
@@ -821,7 +860,7 @@ export const GUIDE_CLAIMS = {
   },
   "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
   "process.matrix.groupB_desc": {
-    sha: "0d3e3ae375f2",
+    sha: "baddce3fef39",
     claims: [
       { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
@@ -850,6 +889,20 @@ export const GUIDE_CLAIMS = {
     sha: "924eb636efde",
     claims: [
       { says: "the date is the day our team checked the certificate", check: "vitest:__tests__/TransparencySources.test.jsx::shows the check date when the admin stamped one" },
+    ],
+  },
+  "presence_check.result.fill.reviews": {
+    sha: "1c005427ea77",
+    claims: [
+      { says: "reviews are a section of the business page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
+      { says: "the owner copies a review-request link", check: "vitest:__tests__/RequestReviewCard.test.jsx::copies exactly the URL the server minted, then confirms" },
+      { says: "the link lets the customer write", check: "vitest:__tests__/ReviewsSection.test.jsx::?rt= on the page unlocks the form with no WhatsApp click, and the submit forwards it" },
+    ],
+  },
+  "business_features.items.map_precision.tip": {
+    sha: "42fc2ab762d0",
+    claims: [
+      { says: "an approximate location shows the area, not the address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
     ],
   },
 };

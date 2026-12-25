@@ -99,7 +99,9 @@ describe("FaqCard (MEH-3506)", () => {
     write("שאלה 1?", "חדשה");
     fireEvent.click(screen.getByTestId("faq-save"));
     await screen.findByTestId("faq-saved");
-    expect(api.put).toHaveBeenCalledWith("/producers/me/faqs/f1", { question: "שאלה 1?", answer: "חדשה" });
+    expect(api.put).toHaveBeenCalledWith("/producers/me/faqs/f1", {
+      question: "שאלה 1?", answer: "חדשה", seen: { question: "שאלה 1?", answer: "תשובה 1" },
+    });
     expect(screen.getAllByTestId("faq-item").map((li) => li.textContent.includes("חדשה"))).toEqual([false, true, false]);
   });
 

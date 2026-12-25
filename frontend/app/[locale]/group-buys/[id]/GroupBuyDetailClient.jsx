@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import { MagnifyingGlass, MapPin, Clock, Storefront, ShoppingCart, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Clock, Storefront, UsersThree, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -15,16 +15,18 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
-import { groupBuyDiscountPct, groupBuyGoalReached, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
+import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
@@ -46,7 +48,8 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
-import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
+import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
@@ -65,7 +68,6 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 const QTY_MAX = 100;
-const HTTP_NOT_FOUND = 404;
 
 function clampQuantity(value) {
   const n = Math.floor(Number(value));
@@ -123,6 +125,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const { user, loading: authLoading } = useAuth();
   const [gb, setGb] = useState(initialGroupBuy);
   const [loading, setLoading] = useState(!initialGroupBuy);
+  const [failed, setFailed] = useState(false);
   // True once the browser's own read, with the visitor's sign-in, has ended.
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
@@ -154,6 +157,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // onSignedIn runs (auth-context replays a pending action in between), and
   // the effect below must see both, in either order. The ref guards one send.
   const [joinPending, setJoinPending] = useState(false);
+  const [justJoined, setJustJoined] = useState(false);
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
@@ -169,12 +173,17 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
   // MEH-4467: a promise chain, so every setState runs in a callback after the
   // answer, never synchronously in the effect that starts the read.
+  // Once the server said «gone», a later 30-second read that merely fails does
+  // not turn it back into «did not load».
+  const goneRef = useRef(false);
   const load = () =>
     api
       .get(`/group-buys/${id}`)
       .then(
         (r) => {
+          goneRef.current = false;
           setGb(r.data);
+          setFailed(false);
           setReadAsVisitor(true);
         },
         // A failed refresh never blanks a page the server already drew, unless
@@ -182,10 +191,22 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         // also says nothing about whether she joined, so the buttons keep
         // waiting for the next refresh.
         (error_) => {
-          if (!initialGroupBuy || error_.response?.status === HTTP_NOT_FOUND) setGb(null);
+          settleFailedLoad(error_, {
+            onGone: () => {
+              goneRef.current = true;
+              setGb(null);
+              setFailed(false);
+            },
+            onFailed: () => setFailed(!goneRef.current),
+          });
         },
       )
       .finally(() => setLoading(false));
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    load();
+  };
 
   useEffect(() => {
     load();
@@ -259,6 +280,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         quantity: clampQuantity(quantity),
       });
       clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
+      setJustJoined(true);
       await load();
     } catch (err) {
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
@@ -311,13 +333,17 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     );
   }
 
+  // Only while there is nothing to show: a 30-second refresh that failed keeps
+  // the group on screen, and the next one that answers clears this by itself.
   if (!gb) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
-        <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
-        <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
-      </div>
+      <FailedOrGone failed={failed} onRetry={retry} testid="group-buy-load-failed">
+        <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+          <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
+          <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
+          <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
+        </div>
+      </FailedOrGone>
     );
   }
 
@@ -362,12 +388,18 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
   const joinable = (open || funded) && !expired;
+  // MEH-4802: with the people the business added from off the site.
+  const joined = groupBuyJoined(gb);
   // MEH-3592: full = no room for one more person with one unit (either cap).
-  const full = (typeof gb.max_participants === "number" && gb.commits_count >= gb.max_participants) || gb.units_left === 0;
+  const full = (typeof gb.max_participants === "number" && joined >= gb.max_participants) || gb.units_left === 0;
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
   const isOwner = ownsBusiness(user, gb.producer_id);
+  const canJoin = joinable && !full && !joinsClosed && !gb.user_committed && !isOwner;
+  // MEH-4821: something to press in the card, so the chat button steps aside.
+  const hasControls = joinable && !isOwner && (gb.user_committed || !joinsClosed);
+  const line = groupBuyLine(gb, quantity);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url
@@ -394,12 +426,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3289: past the minimum the group keeps filling, so «7 מתוך 5» would read
   // as an error — the count alone is shown instead.
   // MEH-3588: «2 מתוך 2» read as «full»; from the goal on, the count alone.
-  const goalReached = groupBuyGoalReached(gb.commits_count, gb.min_participants);
-  const spotsLeft = groupBuySpotsLeft(gb.commits_count, gb.max_participants);
+  const goalReached = groupBuyGoalReached(joined, gb.min_participants);
+  const spotsLeft = groupBuySpotsLeft(joined, gb.max_participants);
   const progressLabel = goalReached
-    ? t("progress_joined", { commits: gb.commits_count })
-    : t("progress_label", { commits: gb.commits_count, min: gb.min_participants });
-  const remaining = Math.max(0, gb.min_participants - gb.commits_count);
+    ? t("progress_joined", { commits: joined })
+    : t("progress_label", { commits: joined, min: gb.min_participants });
+  const remaining = Math.max(0, gb.min_participants - joined);
   // Stacked (count above, mark full width) for the bar and for 6–10 seeds;
   // side by side only while the seeds fit beside the count at 375.
   const stacked = gb.min_participants > SEEDS_BESIDE_TEXT;
@@ -415,8 +447,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const statusLines = (
     <>
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
-      {showGoalReached && <p className="text-sm font-bold text-primary" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
+      {showGoalReached && <p className="text-sm font-bold text-primary-dark" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
       <p className="text-xs text-fg-muted">{progressLabel}</p>
+      {gb.outside_participants > 0 && (
+        <p className="text-xs text-fg-muted" data-testid="group-buy-outside-note">{t("outside_note", { n: gb.outside_participants })}</p>
+      )}
       {showSpots && <p className="text-xs font-semibold text-text" data-testid="group-buy-spots-left">{t("spots_left", { n: spotsLeft })}</p>}
     </>
   );
@@ -428,16 +463,19 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
-          <p className="mt-0.5 flex items-baseline gap-1">
-            <span dir="ltr" className="font-headline-md text-4xl font-bold text-primary leading-none">
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
+            <span className="font-headline-md text-4xl font-bold text-text leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
-            {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
+            {gb.unit && <span className="whitespace-nowrap text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
-        <div className="rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-price-regular">
+        {/* 1px more top padding: the paid tile's border is 2px. */}
+        <div className="rounded-lg border border-border px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
           <p className="text-xs font-medium text-fg-muted">{tForm("price_regular_label")}</p>
-          <p className="mt-0.5">
+          {/* The paid price's font and size set this line too, so the two
+              numbers stand on one baseline (skills sweep finding 17). */}
+          <p className="mt-0.5 font-headline-md text-4xl leading-none">
             {/* Not decorative: the box's own label («מחיר רגיל») names it. */}
             <StruckPrice decorative={false} className="text-2xl leading-none">
               {formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}
@@ -457,12 +495,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <div className="text-end mb-2">
               {statusLines}
             </div>
-            <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+            <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
           </>
         ) : (
           <div className="flex items-end justify-between gap-3">
             <span className="min-w-0 flex-1">
-              <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+              <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
             </span>
             <div className="text-end shrink-0">
               {statusLines}
@@ -475,9 +513,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         </p>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
-        {joinable && !full && !joinsClosed && !gb.user_committed && !isOwner && (
+        {canJoin && (
           <form onSubmit={handleCommit} className="space-y-4">
             {/* MEH-1145 Wave E2: number field → ui/Input; the clamp-on-blur and
                 the ltr end-anchored digits (a text-align via className, not a
@@ -497,19 +535,19 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               // documented exception as the licence number in
               // RegisterProducerClient.jsx:815. MEH-1721 P7 filed this under
               // F-1 (locale-breaking); it belongs in F-5 (correct use, marker
-              // missing) — swapping to text-start would misalign it.
-              className="text-right"
+              // missing) — swapping to text-start would misalign it. Only in
+              // the Hebrew form: on /en the fields start on the left.
+              className="rtl:text-right"
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {error && <InlineMessage>{error}</InlineMessage>}
-            <Button
-              type="submit"
+            <GroupBuyJoinAction
+              label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
+              barLabel={t("submit_join")}
               disabled={submitting || settling}
-              variant="primary" size="lg" className="w-full"
-            >
-              {submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
-            </Button>
+              note={`${line.qty} ${gb.unit || t("unit_fallback")} · ${formatPrice(line.total)}`}
+            />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}
@@ -524,7 +562,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
-            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} onChanged={load}
+            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} onChanged={load} justJoined={justJoined}
             // MEH-3895: the business's own prepay link, once the group is
             // funded — never while it can still fail.
             prepay={groupBuyPrepay(gb, producer?.payment_info)}
@@ -603,7 +641,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             that missed its minimum (MEH-3287), and that one says why. */}
         {cancelled && (
           <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
-            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
+            {t(gb.missed_deadline && !groupBuyGoalReached(joined, gb.min_participants) ? "missed" : "cancelled")}
           </div>
         )}
         {fulfilled && (
@@ -625,7 +663,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                 />
               ) : (
                 <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-                  <ShoppingCart size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
+                  <UsersThree size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
                 </div>
               )}
               {/* MEH-2827 PR 7: no -% pill on the photo — the price tiles say it. */}
@@ -713,7 +751,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               )}
 
               {/* MEH-3949: the rest of the questions live on the hub page. */}
-              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
+              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
             </div>
 
             {/* MEH-4182: last, small and grey. */}
@@ -750,11 +788,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             >
               {t("cancel_confirm")}
             </h2>
-            <div className="flex gap-3">
+            <ActionRow>
               <Button
                 onClick={doCancel}
                 disabled={cancelling}
-                variant="primary" size="sm" className="flex-1"
+                variant="danger" size="sm"
               >
                 {cancelling ? t("cancelling") : t("cancel_cta")}
               </Button>
@@ -762,13 +800,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   hand-written pill). Outlined = the house «keep» action in a
                   confirm dialog. */}
               <Button
+                data-autofocus
                 disabled={cancelling}
                 onClick={() => setConfirmCancelOpen(false)}
-                variant="outlined" size="sm" className="flex-1"
+                variant="outlined" size="sm"
               >
                 {t("cancel_dismiss")}
               </Button>
-            </div>
+            </ActionRow>
         </Dialog>
       )}
     </>

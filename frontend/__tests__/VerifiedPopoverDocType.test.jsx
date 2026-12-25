@@ -5,7 +5,7 @@
  * The retired copy ("כל עסק במהמקור עובר אישור ידני ופועל ברישיון") was FALSE for
  * two of the three doc types: an `exemption` business operates lawfully with no
  * licence at all, and `cosmetics` fell through to the same claim. It also
- * contradicted /terms §5, which disclaims any guarantee about licences.
+ * contradicted /terms §4, which disclaims any guarantee about licences.
  *
  * WHY THIS FILE EXISTS RATHER THAN AN EXTENSION OF BadgeRow.test.jsx:
  * that file mocks next-intl with a naive `{param}` string replace, which does

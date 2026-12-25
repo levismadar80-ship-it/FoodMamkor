@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -91,10 +92,10 @@ export default function OwnerDetachControl({ producerId, business, owner, onDeta
           {error}
         </InlineMessage>
       )}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button
           type="button"
-          variant="primary"
+          variant="danger"
           size="sm"
           data-testid="owner-detach-confirm"
           disabled={!matches || busy}
@@ -104,7 +105,7 @@ export default function OwnerDetachControl({ producerId, business, owner, onDeta
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="outlined"
           size="sm"
           data-testid="owner-detach-cancel"
           disabled={busy}
@@ -116,7 +117,7 @@ export default function OwnerDetachControl({ producerId, business, owner, onDeta
         >
           {t("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

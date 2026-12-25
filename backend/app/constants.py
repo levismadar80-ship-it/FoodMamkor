@@ -44,10 +44,12 @@ LICENSE_REQUIRED_CATEGORIES: tuple[str, ...] = (
     # MEH-529 additions — confirmed in seed_data.py at MEH-530 Phase 0:
     "שוקולד וממתקים בוטיק",
     "יין, בירה ומשקאות",
-    # MEH-743: honey split off from "שמנים ודבש". Dedicated regulatory
-    # regime — צו הפיקוח על מצרכים ושירותים (ייצור דבש ומכירתו), תשל"ז-1977
-    # (keeper license + marketing license + business license). Olive-oil
-    # under 5t/yr stays license-optional via the standalone "שמנים" row.
+    # MEH-743: honey split off from "שמנים ודבש": it has its own law. The
+    # 1977 order was replaced by the beekeeping and honey law (published
+    # 23/02/2025) and an order under it (08/06/2026); which licences it asks
+    # of a seller was not confirmed, so the site names none (MEH-4467).
+    # Oil stays license-optional via the standalone "שמנים" row, a product
+    # choice; the 5 tonnes in the business-licence rules are per day.
     "דבש",
 )
 
@@ -87,7 +89,11 @@ PRODUCER_LICENSE_MAX_LENGTH: int = 20
 #   v4 ("2026-11-v4") — MEH-3721 (Sapir 22/11, shorter signup step): the same
 #     three elements in fewer words ("…בודקת רישיונות רק לבתי עסק עם תג
 #     «מאומת»…"). Rows signed on v3 keep v3.
-DECLARATION_VERSION: str = "2026-11-v4"
+#   v5 ("2026-12-v5") — MEH-4843: the licence sentence says what is checked (a
+#     document the business presented, when it presented it) and that the badge
+#     is given only after that; v4 named the badge before saying what it is. Same three elements. Rows
+#     signed on v4 keep v4.
+DECLARATION_VERSION: str = "2026-12-v5"
 
 # MEH-1995: the version string stamped into users.terms_version when a user
 # ticks the terms checkbox at registration. Same reasoning as
@@ -130,13 +136,49 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      automatic approval happens on sending. Not a v7: v6 was never released.
 #   v7 ("2026-12-v7") — MEH-4159: §5 says what the organic and olive-oil badges
 #      mean (a document was checked, not the produce) and when they come down.
-#      Also in v7 — MEH-3180: §11 «nochoice» says that «page only» still
-#      carries the commission on paid bookings, product orders included. The
-#      code already counted them; the terms said only «free». No re-consent:
+#      Also in v7 — MEH-3180: §11 «nochoice» has three tracks. «Page only» is
+#      gone (Sapir 24/12: same cost, fewer tools). Nobody is charged before
+#      approving the payment terms with a tick in the account; without it the
+#      page stays free and new paid orders stop (Sapir 24/12, evening). «change»:
+#      a price increase needs a new approval. §11 «threshold», «small»,
+#      «refunded», «several_pages» and «early»: the commission is only on what
+#      is above the free amount, and the rest of Sapir's rules of 25/12. Not a v8: v7 was never
+#      released. No re-consent: like v3–v6, stamped on the next acceptance only.
+#      Also in v7 — MEH-4467 (Sapir 25/12): §12.2 says a business may let its
+#      weekly orders be approved automatically after it approved one, and when
+#      such an order waits all the same (product_order_repeat). No re-consent:
 #      like v3–v6, stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12-v7"
+#   v8 ("2026-12-v8") — MEH-4815 (Sapir 25/12): the terms became two pages.
+#      /terms keeps what applies to everyone; /terms/business («תנאים לבתי
+#      עסק», part of /terms) holds what was §2 licensing, the §5 indemnity,
+#      the §4 sentences on a business's duty over customer details and §11
+#      pricing, word for word except cross-references and numbering. The
+#      business sign-up and owner-invite consent now link both pages. No
+#      re-consent: no obligation changed; stamped on the next acceptance only.
+#   v9 ("2026-12-v9") — MEH-4843: business terms §3 and §4 in clearer words, same
+#      numbers and deadlines. New in §4: a page-only or unpaid business cannot
+#      publish a new surprise bag either (capabilities.PAID_TOOL_ROUTES already
+#      closed it; see SWITCH_ON_BLOCKERS "terms-bag-closing-not-accepted"). Terms
+#      §4 «declared» describes the declaration signed since v3 of
+#      DECLARATION_VERSION, not the older «operates lawfully» one. No re-consent; stamped on the next
+#      acceptance only. Its «threshold» and «nochoice» sentences were replaced
+#      by v10 before any release.
+#   v10 ("2026-12v10", no second hyphen: users.terms_version is VARCHAR(10)) — MEH-3180: business terms §4 is v7's text of the payment
+#      clauses (Sapir 24–25/12: an approval before any charge, commission only
+#      above the free amount) in v8's place, with v9's clearer «cancel»,
+#      «unpaid» and «vat» and its surprise bag. A string of its own because v7
+#      and v9 each named a different text. No re-consent; stamped on the next
+#      acceptance only.
+#   v11 ("2026-12v11") — MEH-4467 (legal questions answered from the sources,
+#      docs/legal/README.md; wording shown to Sapir): §4 what the kashrut badge
+#      means; §6.5 the photographer and the people in a photo; §8 the place of
+#      jurisdiction is set by law (an exclusive court is presumed unfair,
+#      Standard Contracts Law s.4(9)); §10.6 cancelling a paid sign-up; §10.8
+#      returning food; §10.9 surprise bags. No re-consent: they explain, or give
+#      the user more.
+TERMS_VERSION: str = "2026-12v11"
 
-# Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
+# Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
 # also the days to answer a good-faith dispute, and to settle after the answer.
 # Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a
