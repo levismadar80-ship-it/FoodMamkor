@@ -195,7 +195,7 @@ describe("OrderSettingsCard cost line", () => {
     SHARED.billing_phase = "billing";
     const el = line();
     expect(el.textContent).toBe("עמלה על הזמנות דרך האתר חלה רק אחרי שאישרתם את תנאי התשלום, ולפי המסלול שלכם. הפרטים בתנאי השימוש.");
-    expect(within(el).getByRole("link")).toHaveAttribute("href", "/terms#pricing");
+    expect(within(el).getByRole("link")).toHaveAttribute("href", "/terms/business#pricing");
   });
 
   it.each([["he", he], ["en", en]])("%s: the same sentence as /join/orders", (_l, m) => {

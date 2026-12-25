@@ -1,4 +1,4 @@
-"""MEH-3180 stage 1 — the monthly statement keeps terms §11 to the agora.
+"""MEH-3180 stage 1 — the monthly statement keeps business terms §4 to the agora.
 
 A pure calculation, no database. Nothing is charged; BILLING_PHASE stays
 "launch". The list in force by date and fractional percents are tested in
@@ -274,7 +274,7 @@ def test_a_month_with_no_charge_does_not_use_a_joiner_month():
 
 @pytest.mark.parametrize(("shekels", "uses"), [(1999, False), (2000, True)])
 def test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month(shekels, uses):
-    """2% of the 999 above 1,000 is 19.98 ₪: too small to be collected (§11)."""
+    """2% of the 999 above 1,000 is 19.98 ₪: too small to be collected (§4)."""
     account = plain_account(joiner_months_used=0)
     s = monthly_statement(MAR, [paid(il(2027, 3, 5), shekels)], account)
     assert s.commission_agorot > 0

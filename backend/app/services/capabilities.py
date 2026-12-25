@@ -55,7 +55,7 @@ STOPPED_STATES: Final = frozenset({"page_only"})
 # The states where a notice that ran out with no approval stops orders too.
 NOTICE_CAN_STOP: Final = ("notice", "active", "unpaid")
 
-# The notices that end in a track (terms §11).
+# The notices that end in a track (business terms §4).
 TRACK_NOTICES: Final = ("start", "joiner_end")
 
 # The tools docs/PRICING.md names as paid. A sign-up is paid only when it has

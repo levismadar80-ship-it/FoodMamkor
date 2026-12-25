@@ -6,7 +6,7 @@
  * Purpose:  The billing work of the month on /admin/billing: reports that a
  *           booking did not take place, each answered in writing, and every
  *           business's summary, which can be lowered with a written reason
- *           (terms §11 «dispute»). MEH-3180 stage 4.
+ *           (business terms §4 «dispute»). MEH-3180 stage 4.
  * Touches:  GET /admin/billing/statements; POST /admin/billing/reports/{id}/
  *           answer (emails the owner) and /admin/billing/statements/{id}/lower.
  * Does NOT: raise a charge, take payment, or mount while

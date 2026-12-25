@@ -1,6 +1,6 @@
 """MEH-3180 stage 5: a price change, told in writing before it applies.
 
-Terms §11 «change»: a new price list applies only price_change_notice_days
+Business terms §4 «change»: a new price list applies only price_change_notice_days
 after written notice, and a yearly plan keeps the price it was bought at.
 Each test is that promise, or a way to charge a business a price it was never
 told about.
@@ -195,7 +195,7 @@ def test_no_email_leaves_before_both_approvals(  # noqa: PLR0913 — fixtures
 def test_a_list_that_raises_a_price_is_never_sent(  # noqa: PLR0913 — fixtures
     db, owner, announced, mail, clock, monkeypatch, dearer
 ):
-    """Terms §11: a rise applies only to a business that approved it. Not
+    """Business terms §4: a rise applies only to a business that approved it. Not
     told, the business goes on paying what it knows, whatever else got cheaper."""
     monkeypatch.setitem(pricing.PRICE_LISTS, 3, replace(NEW, **dearer))
     assert tell(db) == 0

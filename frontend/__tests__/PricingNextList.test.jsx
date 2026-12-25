@@ -1,5 +1,5 @@
 /**
- * MEH-3180: terms §11 «change» promise that a new price list is on the price
+ * MEH-3180: business terms §4 «change» promise that a new price list is on the price
  * page before it applies. Three states: no coming list (nothing is shown), one
  * change, and every value changed.
  */

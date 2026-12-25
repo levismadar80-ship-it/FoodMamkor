@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_track
-Purpose:  Which track a business is on after its notice (terms §11): what it
+Purpose:  Which track a business is on after its notice (business terms §4): what it
           may choose, the choice it made, and what happens when the notice
           runs out without one. The only writer of `business_billing.state`.
 Touches:  billing_tracks, billing_notices (read, locked), business_billing,
@@ -69,7 +69,7 @@ class PriceListChanged(Exception):
 
 
 def is_launch_joiner(producer: Producer) -> bool:
-    """§11 «early»: joined before the launch period ended (Israel date)."""
+    """business terms §4 «early»: joined before the launch period ended (Israel date)."""
     if pricing.LAUNCH_OVER_FROM is None:
         return True
     created: Any = producer.created_at
@@ -78,7 +78,7 @@ def is_launch_joiner(producer: Producer) -> bool:
 
 def joiner_notice(kind: str, producer: Producer) -> bool:
     """A launch joiner's first notice: the reduced rate, with no track to pick
-    (§11 «early»). It still has to approve the terms."""
+    (§4 «early»). It still has to approve the terms."""
     return kind == "start" and is_launch_joiner(producer)
 
 

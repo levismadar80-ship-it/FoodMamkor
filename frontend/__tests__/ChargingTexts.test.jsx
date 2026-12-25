@@ -54,17 +54,17 @@ afterEach(() => vi.doUnmock("@/lib/server-constants.json"));
 
 /** page, message key, the switch that shows it */
 const PLACES = /** @type {const} */ ([
-  ["terms", "terms.sections.pricing.extra", "billing_notices_open"],
-  ["terms", "terms.sections.pricing.receipts", "billing_notices_open"],
+  ["terms/business", "terms_business.sections.pricing.extra", "billing_notices_open"],
+  ["terms/business", "terms_business.sections.pricing.receipts", "billing_notices_open"],
   ["privacy", "privacy.sections.data.items.business.receipts", "billing_notices_open"],
   ["privacy", "privacy.sections.retention.billing_receipts", "billing_notices_open"],
-  ["terms", "terms.sections.pricing.unmarked", "unmarked_orders_count"],
+  ["terms/business", "terms_business.sections.pricing.unmarked", "unmarked_orders_count"],
   ["pricing", "pricing.page.counted_unmarked_no_rescue", "unmarked_orders_count"],
   ["privacy", "privacy.sections.data.items.orders.answer", "buyer_reports_open"],
   ["guide", "dashboard.producer.orders.actions.no_show_contest", "buyer_reports_open"],
 ]);
 const PAGES = {
-  terms: () => import("@/app/[locale]/terms/page"),
+  "terms/business": () => import("@/app/[locale]/terms/business/page"),
   pricing: () => import("@/app/[locale]/join/pricing/page"),
   privacy: () => import("@/app/[locale]/privacy/page"),
   guide: () => import("@/app/[locale]/join/orders/page"),

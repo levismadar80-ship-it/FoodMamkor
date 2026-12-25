@@ -5,8 +5,8 @@
  * Module:   BillingTrackChoice
  * Purpose:  How the business approves the payment terms: the tracks it can
  *           pick, the empty tick on the updated terms, and saving both (terms
- *           §11 «nochoice»). Without the tick nothing is saved or charged.
- *           A launch joiner has one track and only ticks (§11 «early»).
+ *           §4 «nochoice»). Without the tick nothing is saved or charged.
+ *           A launch joiner has one track and only ticks (§4 «early»).
  *           MEH-3180 stage 3.
  * Touches:  POST /producers/me/billing/track.
  * Does NOT: read the account or say what happens without an approval
@@ -26,6 +26,7 @@ import api from "@/lib/api";
 import { ChooseBillingTrackProducersMeBillingTrackPostResponse as AccountOut } from "@/lib/generated/api.zod";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import { formatAgorot } from "@/lib/money";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
@@ -211,7 +212,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
         <span>
           {t.rich("approve", {
             terms: (chunks) => (
-              <Link href="/terms#pricing" target="_blank" className="text-primary underline">{chunks}</Link>
+              <Link href={`${BUSINESS_TERMS_PATH}#pricing`} target="_blank" className="text-primary underline">{chunks}</Link>
             ),
           })}
         </span>

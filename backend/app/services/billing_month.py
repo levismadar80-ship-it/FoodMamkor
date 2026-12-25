@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_month
-Purpose:  The monthly summary terms §11 «dispute» promises before a charge:
+Purpose:  The monthly summary business terms §4 «dispute» promises before a charge:
           computes what each billed business owes for the month that ended,
           emails it, and closes it when its days to report have passed.
 Touches:  billing_statements, billing_adjustments; reads billing_tracks,
@@ -10,7 +10,7 @@ Touches:  billing_statements, billing_adjustments; reads billing_tracks,
 Does NOT: charge (stage 5), or run while pricing.BILLING_NOTICES_OPEN is
           False. Does NOT take or answer a report (services/billing_report.py).
 Related:  app/services/billing_statement.py (the arithmetic) ·
-          app/models/billing_accounts.py · docs/PRICING.md · terms §11.
+          app/models/billing_accounts.py · docs/PRICING.md · business terms §4.
 History:  MEH-3180 (stage 4, 2026-12-24).
 
 A statement goes draft → sent → due, or nothing_due. `sent_at` is written only
@@ -97,7 +97,7 @@ def billed_from(db: Session, producer_id: Any) -> date | None:
 
 def _joiner_months_used(db: Session, producer: Any, month: Month) -> int:
     """Reduced months charged before `month`. The rate goes on until the notice
-    that ends it has run out (§11 «early»), so without one the last month is
+    that ends it has run out (§4 «early»), so without one the last month is
     never counted as used."""
     used = int(
         db.query(func.count(BillingStatement.id))

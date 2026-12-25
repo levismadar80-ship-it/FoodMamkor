@@ -993,7 +993,6 @@ pricing.link_full 66ab8451a7be
 pricing.link_short 8d07b1d1be62
 pricing.page.as_of dfb8fd753fdb
 pricing.page.back_link 43389b0ddb00
-pricing.page.cancel_body 4ee92f0b4e30
 pricing.page.cancel_title 7083d437f717
 pricing.page.change_title 93ab55648783
 pricing.page.counted_title 7ac48d145567
@@ -1026,7 +1025,6 @@ pricing.page.tools_link 098efc4a9f79
 pricing.page.trial_body 031d2a0d1dbd
 pricing.page.trial_title 1eaa4141dd01
 pricing.page.unpaid_title 56f5b65c5997
-pricing.page.vat 0867c70ad0ad
 process.badge.absence_kicker 6df0a0b9f81d
 process.closing.em_mark cce7b46bbb07
 process.crosslink_from_about f4875fb2b985

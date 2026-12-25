@@ -113,7 +113,7 @@ export function currentPriceList() {
 }
 
 /**
- * The list that will replace today's, or null. Terms §11 «change» promise it on
+ * The list that will replace today's, or null. Business terms §4 «change» promise it on
  * the price page before it applies.
  * @param {string} day `YYYY-MM-DD`, Israel
  */
@@ -246,7 +246,7 @@ export function pricingCopyValues(list = currentPriceList()) {
     earlyMonths: String(list.launchJoinerMonths),
     disputeDays: String(list.disputeDays),
     priceChangeDays: String(list.priceChangeNoticeDays),
-    // MEH-4467: terms §11 «unpaid», days to settle after the reminder.
+    // MEH-4467: business terms §4 «unpaid», days to settle after the reminder.
     // Not on a price list (list 1 is frozen): a deadline, not a price.
     unpaidDays: String(SHARED.unpaid_settle_days),
   };
@@ -260,7 +260,7 @@ export const PRICING_PATH = "/join/pricing";
  * without them, used while the rescue-bag pilot is off. PricingCopyGuard
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
-export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "counted_unmarked", "early_body"]);
+export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "counted_unmarked", "early_body", "unpaid_body"]);
 
 /** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
 export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;

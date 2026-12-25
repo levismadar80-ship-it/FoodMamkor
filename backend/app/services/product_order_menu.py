@@ -148,7 +148,7 @@ def takes_orders(
     buyer: User | None = None,
 ) -> bool:
     """_set_up_for_orders, and billing did not stop new paid orders: a business
-    that did not approve the payment terms takes none (MEH-3180, terms §11)."""
+    that did not approve the payment terms takes none (MEH-3180, business terms §4)."""
     if producer is None or not _set_up_for_orders(producer, row, buyer):
         return False
     db = object_session(producer) if billing_is_on() else None

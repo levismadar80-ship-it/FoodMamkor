@@ -28,6 +28,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 
@@ -204,7 +205,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <p className="text-sm text-fg-muted" data-testid="orders-commission">
         {SHARED.billing_phase === "launch"
           ? t.rich("commission_launch", { noticeDays: currentPriceList().noticeDays, link: costLink(PRICING_PATH) })
-          : t.rich("commission", { link: costLink("/terms#pricing") })}
+          : t.rich("commission", { link: costLink(`${BUSINESS_TERMS_PATH}#pricing`) })}
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />

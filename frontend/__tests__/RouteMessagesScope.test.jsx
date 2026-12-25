@@ -229,8 +229,8 @@ describe("route message namespaces (MEH-4088)", () => {
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.passwordRecovery")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.register")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'const k = "auth." + name')).toBe(true);
-    expect(readsBeyondSubtrees("terms", 't("terms.sections.pricing.title")')).toBe(false);
-    expect(readsBeyondSubtrees("terms", 't("terms.sections.privacy.title")')).toBe(true);
+    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.pricing.title")')).toBe(false);
+    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.licensing.title")')).toBe(true);
     const banner = src.get(path.join(ROOT, "components/VerifyBanner.jsx"));
     expect(readRe.get("auth").test(banner)).toBe(true);
     expect(readsBeyondSubtrees("auth", banner)).toBe(false);

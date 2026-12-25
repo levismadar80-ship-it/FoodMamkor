@@ -9,7 +9,7 @@ Does NOT: issue or send a receipt (no provider is chosen yet), or ask before
           charging is announced: closed while `pricing.BILLING_NOTICES_OPEN`
           is off, and for a business with no notice.
 Related:  app/models/billing_accounts.py · app/routers/billing.py ·
-          app/services/user_deletion.py · terms §11 · /privacy.
+          app/services/user_deletion.py · business terms §4 · /privacy.
 History:  MEH-3180 (creation, 2026-12-24).
 """
 

@@ -29,7 +29,7 @@ export async function pricingCopyValuesToday() {
 }
 
 /**
- * What the next price list changes, or null when none is set (terms §11).
+ * What the next price list changes, or null when none is set (business terms §4).
  * @param {boolean} bagsOn `rescueBagsEnabled()`
  */
 export async function comingPricesToday(bagsOn) {

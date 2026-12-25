@@ -196,4 +196,11 @@ export const ORDER_AND_PRICE_CLAIMS = {
       { says: "an order in a group buy is charged once the group is completed, at the list's percent", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
     ],
   },
+  "pricing.page.cancel_body": {
+    sha: "b689370e8fc4",
+    claims: [
+      { says: "a yearly plan refunds the part of its fee for the full months left", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_cancelled_yearly_plan_refunds_the_full_months_left" },
+    ],
+  },
+  "pricing.page.vat": { sha: "0f6b66d9fff2", noClaim: "how a price is quoted; the operator is VAT-exempt today and no code adds VAT" },
 };

@@ -7,7 +7,7 @@
  *           written notice runs it approves the payment terms; before one it
  *           reads that everything is free; after one it reads the track that
  *           runs, or that paid orders stopped until it approves (MEH-3180
- *           stage 3, terms §11).
+ *           stage 3, business terms §4).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
  *           BillingTrackChoice.jsx), charge, or hold the receipt details

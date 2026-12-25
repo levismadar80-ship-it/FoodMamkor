@@ -2,7 +2,7 @@
 """
 Module:   billing_report
 Purpose:  A business reads its monthly summaries and reports a booking that did
-          not take place; the admin answers, or lowers a charge (terms §11
+          not take place; the admin answers, or lowers a charge (business terms §4
           «dispute»).
 Touches:  billing_adjustments, billing_statements, billable_events (void, via
           billing_ledger); reads the bookings' items for their names. Queues

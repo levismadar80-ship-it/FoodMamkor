@@ -1,6 +1,6 @@
 """MEH-3180 stage 3: the written notice, the choice, and the day it ends.
 
-Each test is a promise of terms §11 («launch», «early», «nochoice») or a way
+Each test is a promise of business terms §4 («launch», «early», «nochoice») or a way
 to tell a business the wrong thing about money.
 """
 
@@ -886,7 +886,7 @@ def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open)
     }
 
 
-# ---------- the end of the launch joiner's reduced months (§11 «early») ----------
+# ---------- the end of the launch joiner's reduced months (§4 «early») ----------
 
 JOINER_ENDS = date(2028, 5, 31)  # 60 days after 15/3 is 14/5; the month is finished
 

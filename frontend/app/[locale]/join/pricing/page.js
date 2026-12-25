@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import FaqRow, { FaqList } from "@/components/FaqRow";
@@ -98,6 +99,7 @@ export default async function PricingPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "pricing.page" });
   const tJoin = await getTranslations({ locale, namespace: "join" });
+  const tFooter = await getTranslations({ locale, namespace: "nav.footer" });
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
   const coming = await comingPricesToday(bags);
@@ -195,7 +197,7 @@ export default async function PricingPage({ params }) {
               </div>
             </OptionCard>
           </div>
-          {/* Terms §11 «change»: a new list is on this page before it applies. */}
+          {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
               <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("coming_title", { from: coming.from })}</h3>
@@ -249,6 +251,14 @@ export default async function PricingPage({ params }) {
           <span className="block" data-testid="pricing-vat">
             {t("vat")}
           </span>
+          {/* MEH-4815: the binding text of these prices, one tap from them (Etsy and Wolt link seller terms beside the fees). */}
+          <Link
+            href={BUSINESS_TERMS_PATH}
+            className="tap-area mt-1 inline-block underline underline-offset-4 hover:no-underline"
+            data-testid="pricing-business-terms"
+          >
+            {tFooter("business_terms")}
+          </Link>
         </p>
 
         <p className="pb-14 text-center sm:pb-20">

@@ -1,6 +1,6 @@
 """MEH-3180 stage 4: the monthly summary, a reported booking, and the close.
 
-Terms §11 «dispute»: a summary before every charge, dispute_days to report a
+Business terms §4 «dispute»: a summary before every charge, dispute_days to report a
 booking that did not take place, and no charge for it until it is checked.
 Each test is that promise, or a way to charge a business wrongly.
 """
@@ -262,7 +262,7 @@ def test_a_business_that_is_not_billed_gets_no_summary(db, switched_on, mail, st
 
 
 def test_days_with_no_approved_track_are_in_no_sum(client, db, owner, switched_on):
-    """§11 «nochoice»: approved until 10/3 and again from 20/3. What was counted
+    """§4 «nochoice»: approved until 10/3 and again from 20/3. What was counted
     in between carries no commission, and does not help reach the threshold."""
     approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 3, 10))
     approve(db, owner.producer_id, "commission", date(2027, 3, 20))

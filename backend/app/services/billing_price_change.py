@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_price_change
-Purpose:  Terms §11 «change»: a new price list applies to a business only
+Purpose:  Business terms §4 «change»: a new price list applies to a business only
           price_change_notice_days after it was told in writing. Sends that
           email once per business and list, and records the first day the new
           prices apply to it.
@@ -218,7 +218,7 @@ def _tell(db: Session, producer: Any) -> bool:
         starts = first_day_of(new, today)
         old = pricing.price_list_told(told, starts)
         if pricing.raises_a_price(old, new):
-            # Only with a new approval, which is not built (§11 «change»).
+            # Only with a new approval, which is not built (§4 «change»).
             # Unsent, so the business stays on the prices it knows.
             logger.error("[BILLING-NOTICE] a list that raises a price was not sent")
             return False

@@ -102,7 +102,7 @@ class BillingOverviewOut(BaseModel):
     phase: Literal["launch", "billing"]  # "launch" = nothing is charged
     # MEH-3180: False = the notice button is not offered.
     notices_open: bool = False
-    # How long after the email the commission starts (terms §11).
+    # How long after the email the commission starts (business terms §4).
     notice_days: int
     year: BillingYearOut
     # The month and the five before it, newest first.
@@ -182,12 +182,12 @@ class BillingAccountOut(BaseModel):
     # The last day of a notice that runs; None otherwise.
     choose_until: date | None
     # The first day without paid orders: a notice ended and nothing was
-    # approved (terms §11 «nochoice»). None otherwise.
+    # approved (business terms §4 «nochoice»). None otherwise.
     stopped_since: date | None
     # That notice was the end of the launch joiner's reduced months.
     reduced_ended: bool
     # What can be approved now, during a notice or after it. One entry for a
-    # launch joiner, who picks no track (§11 «early»). Empty = nothing to do.
+    # launch joiner, who picks no track (§4 «early»). Empty = nothing to do.
     offered: list[BillingTrackName]
     # The track for the day after the notice is approved already.
     approved: bool

@@ -834,6 +834,16 @@ export const SITE_CLAIMS = {
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.
   "pricing.page.unpaid_body": {
+    sha: "e3f50d25e1c8",
+    claims: [
+      { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
+      { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_business_with_closed_paid_tools_still_pays_the_commission_on_a_product_order" },
+      { says: "{unpaidDays} is a real number of days", check: () => Number(pricingCopyValues().unpaidDays) > 0 },
+      { says: "a new surprise bag cannot be published", check: "pytest:tests/test_meh3180_billing_state.py::TestRescueBags::test_closed_state_cannot_publish_a_bag" },
+    ],
+  },
+  "pricing.page.unpaid_body_no_rescue": {
     sha: "fdc9ac3ba830",
     claims: [
       { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },

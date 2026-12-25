@@ -138,15 +138,15 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const written = (text) => text.replace(/=\d+ (?=\{)/g, "");
     const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
     for (const key of keys("he")) {
-      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]).replace(/(בסעיף|section) 11(?=\.)/, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]).replace(/(בסעיף 4 של|section 4 of the)(?= <terms>)/, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
       expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
     }
   });
 
   it("the approval names the section the payment terms are in", () => {
-    for (const [locale, words] of [["he", "בסעיף"], ["en", "section"]]) {
-      const number = MESSAGES[locale]["terms.sections.pricing.title"].match(/^\d+/)[0];
-      expect(MESSAGES[locale]["dashboard.producer.billing.approve"]).toContain(`${words} ${number}.`);
+    for (const [locale, words, of] of [["he", "בסעיף", "של"], ["en", "section", "of the"]]) {
+      const number = MESSAGES[locale]["terms_business.sections.pricing.title"].match(/^\d+/)[0];
+      expect(MESSAGES[locale]["dashboard.producer.billing.approve"]).toContain(`${words} ${number} ${of} <terms>`);
     }
   });
 
@@ -166,16 +166,16 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   // MEH-3197: the he/en comparison above passes when BOTH locales use the same
   // wrong number, so each promise names the number it must carry.
   it.each([
-    ["terms.sections.pricing.launch", ["noticeDays"]],
-    ["terms.sections.pricing.dispute", ["disputeDays"]],
+    ["terms_business.sections.pricing.launch", ["noticeDays"]],
+    ["terms_business.sections.pricing.dispute", ["disputeDays"]],
     // MEH-4467: the notice period is defined with its length; the unpaid
     // deadline names its own number, not the dispute window's.
-    ["terms.sections.pricing.nochoice", ["noticeDays"]],
+    ["terms_business.sections.pricing.nochoice", ["noticeDays"]],
     // Four uses: the reminder window, the dispute deadline, our answer and
     // the settling after the answer.
-    ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
-    ["terms.sections.pricing.early", ["earlyMonths", "earlyMonths", "earlyMonths", "minCharge", "noticeDays", "priceChangeDays", "subPercent"]],
-    ["terms.sections.pricing.change", ["priceChangeDays"]],
+    ["terms_business.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
+    ["terms_business.sections.pricing.early", ["earlyMonths", "earlyMonths", "earlyMonths", "minCharge", "noticeDays", "priceChangeDays", "subPercent"]],
+    ["terms_business.sections.pricing.change", ["priceChangeDays"]],
     ["pricing.page.launch_title", ["nowFee"]],
     ["pricing.page.launch_body", ["noticeDays"]],
     ["pricing.page.step2_title", ["earlyMonths", "subPercent"]],
@@ -186,11 +186,11 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.dispute_body", ["disputeDays"]],
     ["pricing.page.change_body", ["priceChangeDays"]],
     ["pricing.page.trial_body", ["trialDays"]],
-    ["terms.sections.pricing.trial", ["trialDays"]],
-    ["terms.sections.pricing.threshold", ["threshold", "threshold", "threshold"]],
-    ["terms.sections.pricing.several_pages", ["threshold"]],
-    ["terms.sections.pricing.small", ["minCharge", "minCharge", "minCharge"]],
-    ["terms.sections.pricing.refunded", ["disputeDays"]],
+    ["terms_business.sections.pricing.trial", ["trialDays"]],
+    ["terms_business.sections.pricing.threshold", ["threshold", "threshold", "threshold"]],
+    ["terms_business.sections.pricing.several_pages", ["threshold"]],
+    ["terms_business.sections.pricing.small", ["minCharge", "minCharge", "minCharge"]],
+    ["terms_business.sections.pricing.refunded", ["disputeDays"]],
     ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "threshold"]],
     ["pricing.page.notice_body", ["noticeDays"]],
   ])("%s carries its own number", (key, expected) => {

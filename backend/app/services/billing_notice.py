@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_notice
-Purpose:  The written notices terms §11 requires before a business is charged,
+Purpose:  The written notices business terms §4 requires before a business is charged,
           and before a launch joiner's reduced rate ends: sends each one once
           and records the day it left. Two reminders before a notice ends, a
           confirmation of what the owner approved, and an email when it ended
@@ -13,7 +13,7 @@ Touches:  billing_notices; reads billing_statements (the reduced months that
 Does NOT: send the first notice (`start`) without an admin's click, or any
           notice while pricing.BILLING_NOTICES_OPEN is False. Does NOT charge.
 Related:  app/services/billing_track.py (what may be chosen, and the end) ·
-          app/routers/billing.py · docs/PRICING.md · terms §11.
+          app/routers/billing.py · docs/PRICING.md · business terms §4.
 History:  MEH-3180 (stage 3, 2026-12-23; the end of the reduced months, stage
           4, 2026-12-24).
 
@@ -126,7 +126,7 @@ def _choose_link() -> str:
 
 
 def _terms_link() -> str:
-    return f"{settings.frontend_url}/he/terms#pricing"
+    return f"{settings.frontend_url}/he/terms/business#pricing"
 
 
 def _bags_on() -> bool:
@@ -246,7 +246,7 @@ def build_notice_email(
         f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שמגיעות "
         f"דרך מהמקור. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
         f"{_counted_words()}\n\n"
-        "תנאי השימוש התעדכנו. כל מה שקשור לתשלום נמצא בסעיף 11: "
+        "תנאי השימוש התעדכנו. כל מה שקשור לתשלום נמצא בסעיף 4 של התנאים לבתי עסק: "
         f"{_terms_link()}\n\n"
     )
     limits = (
@@ -295,7 +295,7 @@ def build_joiner_end_email(
         f"עמלה. {months} החודשים הסתיימו. כדי שיהיה לכם זמן לבחור, העמלה המופחתת "
         f"נמשכת עד {ends}, כולל.\n\n"
         f"עד אז צריך לבחור איך להמשיך מ-{starts} ולאשר את תנאי התשלום:\n{tracks}\n\n"
-        "כל מה שקשור לתשלום נמצא בסעיף 11 של תנאי השימוש: "
+        "כל מה שקשור לתשלום נמצא בסעיף 4 של התנאים לבתי עסק: "
         f"{_terms_link()}\n\n"
         f"{_threshold_words(pl, reduced=False)} "
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
@@ -557,7 +557,7 @@ def _send_joiner_end(db: Session, producer: Any) -> bool:
         return False
     now = utc_now()
     today = as_utc(now).astimezone(ISRAEL_TZ).date()
-    # At least the days §11 promises, and then to the end of that month: a
+    # At least the days §4 promises, and then to the end of that month: a
     # commission is one rate for a whole month.
     ends_on = _month_end(
         today + timedelta(days=pricing.price_list_on(today).notice_days)

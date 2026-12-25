@@ -61,26 +61,28 @@ pair	terms.sections.ai_orders.p1
 pair	terms.sections.ip.p1
 pair	terms.sections.ip.p4
 pair	terms.sections.law.body
-pair	terms.sections.licensing.outro
 pair	terms.sections.orders.p1
 pair	terms.sections.orders.p2
 pair	terms.sections.orders.p4
-pair	terms.sections.pricing.change
-pair	terms.sections.pricing.dispute
-pair	terms.sections.pricing.early
-pair	terms.sections.pricing.extra
-pair	terms.sections.pricing.launch
-pair	terms.sections.pricing.nochoice
-pair	terms.sections.pricing.receipts
-pair	terms.sections.pricing.scope
-pair	terms.sections.pricing.small
-pair	terms.sections.pricing.threshold
-pair	terms.sections.pricing.unmarked
 pair	terms.sections.responsibility.body
 pair	terms.sections.service.body
 pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro
 pair	terms.sections.verified.verified_badge_body
+pair	terms_business.intro
+pair	terms_business.sections.customers.body
+pair	terms_business.sections.licensing.outro
+pair	terms_business.sections.pricing.change
+pair	terms_business.sections.pricing.dispute
+pair	terms_business.sections.pricing.early
+pair	terms_business.sections.pricing.extra
+pair	terms_business.sections.pricing.launch
+pair	terms_business.sections.pricing.nochoice
+pair	terms_business.sections.pricing.receipts
+pair	terms_business.sections.pricing.scope
+pair	terms_business.sections.pricing.small
+pair	terms_business.sections.pricing.threshold
+pair	terms_business.sections.pricing.unmarked
 pair	whats_this.order_window
 sibling	about_badges.meta_title	about_badges.intro
 sibling	about_badges.meta_title	about_badges.meta_description
@@ -189,11 +191,14 @@ sibling	recommend.field_name_label	recommend.subtitle
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint
 sibling	settings.profile.cart_reminder.heading	settings.profile.cart_reminder.body
+sibling	terms.sections.business.title	terms.sections.business.body
 sibling	terms.sections.verified.certificates_title	terms.sections.verified.certificates_body
-sibling	terms.sections.verified.declared_title	terms.sections.verified.certificates_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.declared_body
-sibling	terms.sections.verified.declared_title	terms.sections.verified.indemnity_body
-sibling	terms.sections.verified.declared_title	terms.sections.verified.intro
-sibling	terms.sections.verified.declared_title	terms.sections.verified.verified_badge_body
+sibling	terms_business.heading	terms_business.intro
+sibling	terms_business.heading	terms_business.meta_description
+sibling	terms_business.meta_title	terms_business.intro
+sibling	terms_business.meta_title	terms_business.meta_description
+sibling	terms_business.sections.customers.title	terms_business.sections.customers.body
+sibling	terms_business.sections.licensing.title	terms_business.sections.licensing.intro
 sibling	weekly_summary_unsubscribe.meta_title	weekly_summary_unsubscribe.success_body
 sibling	weekly_summary_unsubscribe.success_title	weekly_summary_unsubscribe.success_body

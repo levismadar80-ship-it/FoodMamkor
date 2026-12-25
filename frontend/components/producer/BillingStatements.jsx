@@ -5,7 +5,7 @@
  * Module:   BillingStatements
  * Purpose:  The business's monthly billing summaries: what was counted, what
  *           it comes to, and reporting a booking that did not take place
- *           (terms §11 «dispute»). MEH-3180 stage 4.
+ *           (business terms §4 «dispute»). MEH-3180 stage 4.
  * Touches:  GET /producers/me/billing/statements and /{id};
  *           POST …/{id}/reports.
  * Does NOT: show before the first summary was sent, take payment, or say who

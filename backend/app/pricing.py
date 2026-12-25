@@ -59,7 +59,7 @@ class PriceList:
 
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
-# `effective_from`, at least price_change_notice_days ahead (terms §11
+# `effective_from`, at least price_change_notice_days ahead (business terms §4
 # «change»). From that day price_list_on() and the site (lib/pricing.js) use it.
 # A business that already pays moves to it only after its own email
 # (PRICE_CHANGES_TO_ANNOUNCE), and a booking counted before keeps its old rate.
@@ -82,8 +82,8 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
     # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
-    # §11 «change» asks for price_change_notice_days of written notice. Nobody
-    # is charged yet, and the notice before billing starts (notice_days, §11
+    # business terms §4 «change» asks for price_change_notice_days of written notice. Nobody
+    # is charged yet, and the notice before billing starts (notice_days, §4
     # «launch») names the prices of the list charged, so 3% is told in writing
     # before anyone pays it. It needs no line in PRICE_CHANGES_TO_ANNOUNCE.
     # Sapir 25/12/2026, before this list was released: the first 500 shekels of a
@@ -112,12 +112,12 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
     ),
 }
 
-# The versions whose written notice of a change (terms §11 «change») may go out.
+# The versions whose written notice of a change (business terms §4 «change») may go out.
 # The daily run emails every business that pays, or is about to, so a version
 # is added here only after Sapir approved the numbers and read the email. Until
 # a business was told, it stays on the prices it was told (price_list_told).
 # A list that raises a price is never sent, so nobody ever pays it: before the
-# first rise, build the approval that §11 «change» asks for.
+# first rise, build the approval that §4 «change» asks for.
 PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
@@ -130,7 +130,7 @@ PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
-# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# MEH-3180 stage 3: may the written notice of business terms §4 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
 # change. False = the admin's button answers 409 and no email leaves. It stays
@@ -149,7 +149,7 @@ RECEIPT_CONSENT_VERSION: Final = "2026-12-24"
 
 # A confirmed order the business never marked is counted two days after a
 # reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). The price
-# page and terms §11 say so only while this is True. False while
+# page and business terms §4 say so only while this is True. False while
 # SWITCH_ON_BLOCKERS lists the reminder text.
 UNMARKED_ORDERS_COUNT: bool = False
 
@@ -159,7 +159,7 @@ UNMARKED_ORDERS_COUNT: bool = False
 BUYER_REPORTS_OPEN: bool = False
 
 # The first day after the launch period (Israel date). None = it still runs, so
-# every business is a launch joiner (§11 «early»). Set once, with the date the
+# every business is a launch joiner (business terms §4 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
 LAUNCH_OVER_FROM: date | None = None
 
@@ -187,24 +187,24 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # voids sign-ups that did take place. The ledger row does not hold the
     # item's date at sign-up, so the fix needs a column (billing stage).
     "void-after-redate",
-    # MEH-3413: promises in terms §11 (frontend/messages/he.json
-    # «terms.sections.pricing») that no code keeps yet. Each one is a promise
+    # MEH-3413: promises in business terms §4 (frontend/messages/he.json
+    # «terms_business.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
     # A booking cancelled after its month was closed (services/billing_month.py)
     # leaves the ledger and not the charge: the money has to go back, and there
     # is no refund yet. Example: a sign-up in March for a workshop in May.
     "refund-of-a-booking-cancelled-after-the-close",
-    # §11 «small»: a charge under min_charge_agorot waits for the next month's.
+    # §4 «small»: a charge under min_charge_agorot waits for the next month's.
     # billing_statement.charge_due() computes it; no charge exists to use it.
     "terms11-small-charge-joins-the-next",
-    # §11 «refunded»: a refund the business reported within dispute_days comes
+    # §4 «refunded»: a refund the business reported within dispute_days comes
     # off the booking's amount. No way to report one exists yet.
     "terms11-refund-lowers-the-commission",
-    # §11 «trial»: trial_days without commission for a later joiner. Computed
+    # §4 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
-    # §11 «cancel»: cancel any time; a yearly plan refunds the remaining full
+    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
@@ -212,24 +212,24 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # the month after it would be charged at the rate without a subscription,
     # which the business never approved (services/billing_statement.py).
     "yearly-plan-ends-or-renews",
-    # §11 «launch»: nobody is charged without the notice. /admin/billing lists
+    # §4 «launch»: nobody is charged without the notice. /admin/billing lists
     # only the businesses with bookings this month, so the others have no
     # button for it.
     "terms11-notice-reaches-every-business",
-    # §11 «receipts»: a receipt after every payment, by email with consent and
+    # §4 «receipts»: a receipt after every payment, by email with consent and
     # by post without it. The details and the consent are kept
     # (services/billing_receipt_details.py); nothing issues a receipt yet. A
     # receipt that leaves by email is signed electronically, so it comes from
     # the receipts provider once one is chosen.
     "terms11-receipt-after-every-payment",
-    # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
+    # §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # A business that did not approve takes no new paid order: every place that
     # receives one refuses (capabilities.orders_stopped), and the shop list and
     # the order menu hide the button. The pages of its paid events, workshops,
     # group buys and surprise bags still show the form until it is pressed.
     "customer-pages-hide-stopped-orders",
-    # §11 «early»: the end of the launch period is published on the price page
+    # §4 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
     # Who is a launch joiner is read from producers.created_at, and merging an
@@ -242,6 +242,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # row after that; the only delete is of a business never asked to pay
     # (services/billing_receipt_details.py forget_unused).
     "receipt-details-deleted-after-seven-years",
+    # MEH-4843: business terms §4 «unpaid» names the surprise bag among what
+    # closes only since TERMS_VERSION 2026-12v10. A business that
+    # accepted an earlier version was never told: the written notice before
+    # billing has to say it, or the business accepts the current terms first.
+    "terms-bag-closing-not-accepted",
 )
 
 # What the first written notice still lacks. It leaves notice_days BEFORE the
@@ -303,14 +308,14 @@ def price_list_on(day: date) -> PriceList:
 def price_list_told(told: Sequence[tuple[int, date]], day: date) -> PriceList:
     """The list one business pays by on `day`. `told` holds a (version, first
     day it applies) pair for every written notice the business got: a list it
-    was not told about does not apply to it (§11 «change»). Before the first of
+    was not told about does not apply to it (§4 «change»). Before the first of
     those days nothing is charged, and the published list is shown."""
     versions = [version for version, first in told if first <= day]
     return PRICE_LISTS[max(versions)] if versions else price_list_on(day)
 
 
 def raises_a_price(old: PriceList, new: PriceList) -> bool:
-    """Would any business pay more on `new`? §11 «change»: a rise applies only
+    """Would any business pay more on `new`? §4 «change»: a rise applies only
     to a business that approved it, and nothing asks for that approval yet."""
     return (
         new.threshold_paid_bookings_agorot < old.threshold_paid_bookings_agorot

@@ -80,6 +80,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/join/check",
       "/accessibility",
       "/terms",
+      "/terms/business",
       "/privacy",
       "/mcp",
       "/forgot-password",

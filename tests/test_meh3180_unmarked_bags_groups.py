@@ -208,7 +208,7 @@ def test_a_group_with_no_pickup_time_is_asked_two_weeks_after_joining(
 
 
 def test_booked_before_the_approval_is_not_asked_about(db, shop, run):
-    """No commission on it (terms §11, «nochoice»), so nothing to remind."""
+    """No commission on it (business terms §4, «nochoice»), so nothing to remind."""
     before = datetime(2027, 2, 27, 10, tzinfo=UTC)
     bag(db, shop, created=before)
     row = group(db, shop)

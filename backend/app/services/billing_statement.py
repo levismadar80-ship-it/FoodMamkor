@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statement
-Purpose:  What one business owes for one calendar month, by terms §11: the
+Purpose:  What one business owes for one calendar month, by business terms §4: the
           commission, the subscription fee, and the free months. A pure
           calculation: the same input always gives the same statement.
 Touches:  nothing — no database, no clock, no network.
@@ -9,8 +9,8 @@ Does NOT: charge, store or send anything (services/billing_month.py does).
           It is not told about disputes: the caller passes only the rows that
           stay.
 Related:  app/pricing.py (every number) · app/services/billing_summary.py
-          (Month) · docs/PRICING.md (the rules in words) · terms §11
-          (frontend/messages/he.json «terms.sections.pricing»).
+          (Month) · docs/PRICING.md (the rules in words) · business terms §4
+          (frontend/messages/he.json «terms_business.sections.pricing»).
 History:  MEH-3180 (creation, 2026-12-23).
 
 The rules, each held by tests/test_meh3180_monthly_statement.py:
@@ -24,7 +24,7 @@ The rules, each held by tests/test_meh3180_monthly_statement.py:
   - No monthly cap.
   - Nothing is due for a day before `billed_from` (the end of the notice).
   - A booking counted on a day with no approved track is in no sum: not in the
-    commission, not toward the threshold (§11 «nochoice»).
+    commission, not toward the threshold (§4 «nochoice»).
   - A launch joiner pays the subscriber's rates with no subscription fee for
     the first `launch_joiner_months` months in which it was charged.
   - A later joiner pays no commission in its first `trial_days` days.
@@ -288,7 +288,7 @@ def monthly_statement(
         commission_agorot=commission,
         subscription_fee_agorot=subscription_fee,
         total_agorot=commission + subscription_fee,
-        # §11 «early»: a month too small to be collected uses none of them up.
+        # §4 «early»: a month too small to be collected uses none of them up.
         uses_joiner_month=commission >= pl.min_charge_agorot
         and account.has_joiner_rates(),
     )
@@ -297,7 +297,7 @@ def monthly_statement(
 def charge_due(months: Sequence[tuple[int, int]]) -> tuple[int, int]:
     """(to collect now, carried on) after the last of `months`, each one
     (total, the list's min_charge_agorot), oldest first. A month's charge under
-    the minimum joins the next one until together they reach it (§11 «small»).
+    the minimum joins the next one until together they reach it (§4 «small»).
     What is carried when a business leaves is never collected.
 
     Pass the totals of the statements as they were sent, never recalculated ones:

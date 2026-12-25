@@ -161,7 +161,7 @@ describe("a notice with several tracks", () => {
 
   it("the tick links to the payment section, and what the commission is on stands right above it, at the rate of the track picked", async () => {
     await show(NOTICE);
-    expect(screen.getByRole("link", { name: "תנאי השימוש המעודכנים" })).toHaveAttribute("href", "/terms#pricing");
+    expect(screen.getByRole("link", { name: "התנאים לבתי עסק" })).toHaveAttribute("href", "/terms/business#pricing");
     const note = screen.getByRole("checkbox").closest("label").previousElementSibling;
     expect(note).toHaveTextContent(/על 1,?200\s?₪ הראשונים בכל חודש אין עמלה/);
     // 4.5% of the 2,400 above 1,200; then 1.5% of the same.

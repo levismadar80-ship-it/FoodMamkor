@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statements (router)
-Purpose:  The monthly billing summary (terms §11 «dispute»): a business reads
+Purpose:  The monthly billing summary (business terms §4 «dispute»): a business reads
           its summaries and reports a booking that did not take place; the
           admin answers and may lower a charge.
 Touches:  billing_statements, billing_adjustments, billable_events (via

@@ -87,9 +87,13 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
-> **MEH-3180 (2026-12-23, rewritten 2026-12-24) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» has three tracks (monthly, yearly, «without a subscription»): the page-only track is gone. A business is charged only after it approves the payment terms with a tick; without it the page stays free and new paid orders stop. A price increase needs a new approval. It also says what «paid bookings» are: product orders, group-buy orders and paid sign-ups recorded in the site's tools. Same unreleased v7, so no v8. No re-consent screen, as with v3–v6.
+> **MEH-4815 (2026-12-25) — `TERMS_VERSION` → `2026-12-v8`.** The business-only clauses (licensing, indemnity, customer details, pricing) moved from /terms to /terms/business (`terms_business` in the messages), which /terms §13 makes part of the terms of use. Same obligations, so no re-consent screen, as with v3–v7. Old «business terms §4» references now read «business terms §4»; /terms is renumbered 1–14.
+
+> **MEH-4843 (2026-12-25) — `TERMS_VERSION` → `2026-12-v9`, `DECLARATION_VERSION` → `2026-12-v5`.** Clearer wording in the sign-up licensing declaration and in business terms §3 and §4, and terms §4 «declared» now describes the declaration businesses sign today. One addition: §4 names the surprise bag among what a page-only or unpaid business cannot open. No re-consent screen while nothing is billed; `SWITCH_ON_BLOCKERS` holds the notice about the bag.
+
+> **MEH-3180 (2026-12-23, rewritten 2026-12-24) — `TERMS_VERSION` → `2026-12-v7`, and `2026-12v10` (the column holds ten characters) once joined with the two rows above (the same clauses in their new place, with v9's clearer «cancel», «unpaid» and «vat»).** Business terms §4 «nochoice» has three tracks (monthly, yearly, «without a subscription»): the page-only track is gone. A business is charged only after it approves the payment terms with a tick; without it the page stays free and new paid orders stop. A price increase needs a new approval. It also says what «paid bookings» are: product orders, group-buy orders and paid sign-ups recorded in the site's tools. Same unreleased v7, so no v8. No re-consent screen, as with v3–v6.
 >
-> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
+> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Business terms §4 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §4 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
 > **MEH-2080 chunk 2 (2026-10-29) — OAuth signup from /register records the consent.** `GoogleAuthRequest` / `AppleAuthRequest` gained an **optional** `terms_accepted: bool = False`. `/register` forwards its checkbox to both buttons (read when the provider answers, not at mount); `/auth/google` and `/auth/apple` stamp `terms_accepted_at` + `TERMS_VERSION` only when it is `True` — new or existing user, same as `register_producer`. An absent/`False` flag writes nothing and erases nothing, so `/login` (no checkbox) is unchanged and its new accounts stay NULL (the honest state; a sign-in-time consent banner would need new copy). Owners are covered elsewhere: Step 2 of `/register/producer` and `/producer-claim` both stamp it, so `/auth/register/producer/oauth` step-0 is deliberately left alone.
 
@@ -775,7 +779,7 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
 
 **Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
-`services/billing_track.py`).** Terms §11: nobody is charged before a written
+`services/billing_track.py`).** Business terms §4: nobody is charged before a written
 notice, `notice_days` ahead.
 - 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
   ends_on }`. Emails the notice to the owner's verified address, once per
@@ -814,14 +818,14 @@ notice, `notice_days` ahead.
   3 days before the end. It also emails every charged business, once per list,
   about the price lists in `pricing.PRICE_CHANGES_TO_ANNOUNCE` (kind
   `price_change`, `about` = the version, `services/billing_price_change.py`).
-  A list that raises a price is never sent: the approval §11 asks for is not built.
+  A list that raises a price is never sent: the approval business terms §4 ask for is not built.
 - Which list a business pays by comes from its sent notices, not from today's
   date alone (`billing_track.price_list_for`): the ledger, the statement and
   `prices` above all read it, so a list the business was not told about never
   applies to it.
 
 **Monthly summary and reports (MEH-3180 stage 4, `services/billing_month.py`,
-`services/billing_report.py`).** Terms §11 «dispute»: a summary before every
+`services/billing_report.py`).** Business terms §4 «dispute»: a summary before every
 charge, and `dispute_days` to report a booking that did not take place.
 - The daily job (`billing-month-daily`, 09:20 Israel, not on Shabbat or a
   festival, nothing while `BILLING_NOTICES_OPEN` is False) writes a statement for
@@ -876,14 +880,14 @@ sent. Repeats each month the rule holds. Writes nothing; the same numbers are
 on `/admin/billing`.
 
 **Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
-business would owe for one month by terms §11: commission, subscription fee,
+business would owe for one month by business terms §4: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
 pure calculation; `services/billing_month.py` stores its result and nothing
 charges by it yet. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
 the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
-**Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
+**Business terms §4 → code (MEH-3413).** Every paragraph of «terms_business.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
 it is built. Price list 1 is frozen by the same file. One more line,
@@ -921,7 +925,7 @@ bank account or provider id; the only name and email address are the receipt
 details.
 
 ```sql
-billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
+billing_notices (       -- a written notice business terms §4 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
   sent_at NULL, ends_on date NULL,   -- both or neither
