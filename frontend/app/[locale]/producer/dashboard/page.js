@@ -1119,14 +1119,15 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
           7-day label sits over the three counters only, and the rating (every
           review ever) is its own cell, past a divider, with its review count. */}
       <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg">
-        <div className="flex">
-          <div className="flex-[3] min-w-0 p-3">
+        <div className="flex flex-wrap">
+          <div className="flex-[3] min-w-[min(100%,12rem)] p-3">
             <p data-testid="overview-kpi-window" className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.window_7d")}</p>
             {/* Number first, its label under it: all the numbers share a line
-                and all the labels start on one, however long each label is. */}
-            <div className="grid grid-cols-[3fr_4fr_3fr] gap-2">
+                and all the labels start on one, however long each label is.
+                The middle one is wider; enlarged text takes a second line. */}
+            <div className="flex flex-wrap gap-2">
               {kpis.map((kpi) => (
-                <div key={kpi.key} className="text-center">
+                <div key={kpi.key} className="flex-[3] text-center even:flex-[4]">
                   <p className="font-headline-lg text-2xl font-bold text-primary">{numberFormat(locale).format(kpi.value)}</p>
                   <p className="text-xs md:text-sm text-fg-muted mt-1">{t(`kpi.${kpi.key}`)}</p>
                 </div>
@@ -1135,7 +1136,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
           </div>
           <div
             data-testid="overview-kpi-rating"
-            className="flex-1 min-w-0 border-s border-border p-3 text-center"
+            className="flex-1 min-w-[4.25rem] border-s border-border p-3 text-center"
           >
             {/* Same three rows as the counters: heading, number, label. */}
             <p className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.rating")}</p>

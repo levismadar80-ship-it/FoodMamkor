@@ -259,7 +259,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
-      <div className={METRIC_GROUP + " grid-cols-2 lg:grid-cols-4"} data-testid="insights-metrics">
+      <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">
         <WindowedMetricCard
           label={t("windowed.profile_views")}
           corner={METRIC_CORNERS[0]}
@@ -499,7 +499,8 @@ function CoverageRequestsCard({ data }) {
   );
 }
 
-// Outer corners per cell: 2×2 on a phone, one row from lg.
+// Outer corners per cell: 2×2 on a phone, one row from lg. The grid itself drops
+// to one column when a cell is narrower than 8.5rem (text at 200%, MEH-4467).
 const METRIC_CORNERS = [
   "rounded-ss-lg lg:rounded-es-lg",
   "rounded-se-lg lg:rounded-se-none",

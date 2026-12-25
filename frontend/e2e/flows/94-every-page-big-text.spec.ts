@@ -51,6 +51,12 @@ async function expectAsked(page: Page, target: string): Promise<void> {
   const asked = business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname;
   expect(decodeURI(new URL(page.url()).pathname), `${target} stays on its own address`).toBe(decodeURI(asked));
   await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
+  expect(rawKeys(await page.locator("body").innerText()), `${target} shows words, not the name of a missing message`).toEqual([]);
+}
+
+/** Two PRs can each be right and leave a page asking for a message the other one moved (/join/compare, 25/12). */
+function rawKeys(text: string): string[] {
+  return (text.match(/(?<![\w./@-])[a-z]\w*(?:\.\w+)+/g) ?? []).filter((word) => Object.hasOwn(he, word.split(".")[0]));
 }
 
 async function open(page: Page, entry: ScanEntry): Promise<void> {

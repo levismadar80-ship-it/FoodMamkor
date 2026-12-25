@@ -102,7 +102,7 @@ function Gains({ t, tag, children }) {
       <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t(`gains.${key}.text`)}</p>
     </div>
   );
-  const pair = "grid items-center gap-6 lg:grid-cols-2 lg:gap-14";
+  const pair = "grid grid-cols-1 items-center gap-6 lg:grid-cols-2 lg:gap-14";
   return (
     <div className="space-y-12 pt-10 sm:space-y-20 sm:pt-16" data-testid="join-compare-page-gains">
       <section className="space-y-6">
@@ -185,7 +185,7 @@ function Comparison({ comparison, column, t, sampleLabel }) {
  */
 function Cost({ title, now, later, linkLabel, children }) {
   return (
-    <section className={`${WRAP} grid gap-6 pb-2 pt-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
+    <section className={`${WRAP} grid grid-cols-1 gap-6 pb-2 pt-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
       <div>
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
