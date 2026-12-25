@@ -60,7 +60,7 @@ export default function BottomNavCart({ current, labelClassName }) {
           current ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
         }`}
       >
-        <ShoppingBag size={22} aria-hidden="true" />
+        <ShoppingBag size={20} aria-hidden="true" />
         {count > 0 && (
           <span
             aria-hidden="true"

@@ -30,6 +30,7 @@ import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
+import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 
 /**
@@ -92,6 +93,12 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // show. When both groups have supply the phone's bottom bar has one tab for
   // the two of them, so this row is the way between them.
   const group = hubGroupOf(active);
+  const serverNav = {
+    events: useServerNavSupply("events"),
+    experiences: useServerNavSupply("experiences"),
+    groupBuys: useServerNavSupply("groupBuys"),
+    rescue: useServerNavSupply("rescue"),
+  };
   const serverHas = (gate) => typeof serverSupply?.[gate] === "number" && serverSupply[gate] > 0;
   const tabs = HUB_TABS.filter(
     (tab) =>
@@ -107,8 +114,10 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // other gated tab of this group, the row is decided before the first paint,
   // so a lone tab is not drawn at all. The tab marks nothing a reader can
   // switch to; the page's own H1 already says where she is.
-  const serverDecided = HUB_TABS.every(
-    (tab) => tab.group !== group || !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
+  // MEH-4821: a tab of the other group counts too. Unknown there, it could
+  // land after paint and bring the whole row with it.
+  const serverDecided = HUB_TABS.every((tab) =>
+    tab.group !== group ? serverNav[tab.value] !== null : !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
   );
   const loneTabDecided = tabs.length === 1 && serverDecided && !action && !toolbar;
 

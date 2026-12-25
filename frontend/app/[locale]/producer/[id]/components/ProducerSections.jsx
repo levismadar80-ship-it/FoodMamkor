@@ -154,6 +154,7 @@ export default function ProducerSections({
   onReviewsTotalChange,
   initialReviewsPage = null,
   orderCart = null,
+  onOpenOrder,
   ownerTakesOrders = false,
 }) {
   // The products section, so «הצגת פחות» can scroll back to its top. The
@@ -720,6 +721,13 @@ export default function ProducerSections({
                 orderable: orderCart.byId.get(String(openProduct.id)) ?? null,
                 picks: orderCart.picks,
                 onChange: orderCart.change,
+                count: orderCart.count,
+                totalAgorot: orderCart.totalAgorot,
+                // One sheet at a time: the product closes, the order opens.
+                onOpenOrder: () => {
+                  closeSheet();
+                  onOpenOrder?.();
+                },
               } : null}
               menuPending={Boolean(orderCart?.pending)}
             />

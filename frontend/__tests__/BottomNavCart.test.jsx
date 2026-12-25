@@ -3,7 +3,7 @@
  * States: 0 items / 1 / many (several businesses), on /cart or not; and one
  * cart control per phone screen: the header leaves it to the bar where there is one.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -32,7 +32,11 @@ const link = () => screen.getByTestId("bottom-nav-cart");
 beforeEach(() => {
   localStorage.clear();
   html.removeAttribute("data-has-cart");
+  // Only the clock: waitFor still needs real timers.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-25T09:00:00Z"));
 });
+afterEach(() => vi.useRealTimers());
 
 describe("BottomNavCart", () => {
   it("0 items: the word «עגלה», no number, not filled", () => {
@@ -73,11 +77,11 @@ describe("BottomNavCart", () => {
 describe("the fill before the first paint (data-has-cart)", () => {
   const run = () => new Function(PREHYDRATION_FLAGS_SCRIPT)();
   it.each([
-    ["a cart saved now", { at: Date.now(), picks: { x: 1 } }, true],
-    ["a cart past its age", { at: Date.now() - SAVED_CART_MAX_AGE_MS - 1000, picks: { x: 1 } }, false],
-    ["a cart with nothing in it", { at: Date.now(), picks: {} }, false],
-  ])("%s", (_name, saved, flagged) => {
-    localStorage.setItem("meh_cart_a", JSON.stringify(saved));
+    ["a cart saved now", { age: 0, picks: { x: 1 } }, true],
+    ["a cart past its age", { age: SAVED_CART_MAX_AGE_MS + 1000, picks: { x: 1 } }, false],
+    ["a cart with nothing in it", { age: 0, picks: {} }, false],
+  ])("%s", (_name, { age, picks }, flagged) => {
+    localStorage.setItem("meh_cart_a", JSON.stringify({ at: Date.now() - age, picks }));
     run();
     expect(html.hasAttribute("data-has-cart")).toBe(flagged);
   });

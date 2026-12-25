@@ -1,6 +1,6 @@
 /**
  * MEH-2859 — the shared hub tab row. MEH-3125 — split into two groups: the
- * row shows only the active tab's group.
+ * row shows the active tab's group, and (MEH-4821) what the other one has.
  *
  * What a green here is supposed to mean: the row shows «אירועים» ·
  * «חוויות» · «קבוצות רכישה» · «סלי הפתעה» in that order, the last two appear
@@ -31,6 +31,7 @@ vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.even
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
 
 const labels = () => screen.getAllByRole("tab").map((el) => el.textContent);
@@ -109,10 +110,20 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     });
     // MEH-3076 (Sapir 21/11, «להחליט בשרת»): with the sibling's supply read
     // on the server, the row is decided before paint.
-    it(`/${active}, server read ${other} = 0: no row at all (a lone tab is not drawn)`, () => {
-      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+    it(`/${active}, server read ${other} = 0 and no events: no row at all (a lone tab is not drawn)`, () => {
+      render(
+        <NavSupplyProvider supply={{ events: false, experiences: false, groupBuys: true, rescue: true }}>
+          <ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />
+        </NavSupplyProvider>,
+      );
       expect(screen.queryByTestId("listing-hub-tabs")).toBeNull();
       expect(screen.queryByRole("tablist")).toBeNull();
+    });
+
+    // MEH-4821: an events tab may still land after paint, and must not bring the row with it.
+    it(`/${active}, server read ${other} = 0 but events unknown: the row stays`, () => {
+      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+      expect(values()).toEqual([active]);
     });
 
     it(`/${active}, server read ${other} = 2: both tabs on the first render, before the client gate`, () => {

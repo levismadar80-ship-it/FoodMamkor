@@ -25,8 +25,10 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
+import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
 import { pickedOf } from "@/lib/product-variants";
+import { hasOptions } from "@/lib/dish-choice";
 import { tabStops } from "@/lib/tab-stops";
 import {
   formatPriceRange,
@@ -410,10 +412,46 @@ export default function ProductSheet({
   // Marked out by the owner: the body's wide «לעדכן אותי» stands in — unless
   // she already has it in the cart, when the stepper stays for «−», as on the row.
   const inCart = canOrder && pickedOf(order.picks ?? {}, String(order.orderable.id)) > 0;
+  // MEH-4821: this sheet covers the page's order bar, so once the product is in
+  // the cart the footer carries the bar's own button and contact circle. The
+  // sheet stays open after «הוספה» on purpose: that is where she sets the
+  // quantity, adds a second size, or the same dish with other add-ons
+  // (DishChoiceBlock). The stepper does not move under a second tap: this row
+  // takes the place of the contact link (both 48px), and with no contact to
+  // replace it goes above the stepper, since the sheet grows upwards.
+  const goToOrder = inCart && Boolean(order.onOpenOrder);
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
+
+  const orderRow = goToOrder && (
+    <div className={`${footerOrder ? (primaryHref ? "mt-3 " : "mb-3 ") : ""}flex gap-3`}>
+      {primaryHref && (
+        <ContactCircle
+          producer={producer}
+          testId="product-sheet-contact-circle"
+          contact={{
+            method: primaryMethod,
+            href: primaryHref,
+            label: waIsPrimary
+              ? t("producer.detail.sections.products.sheet_cta")
+              : getPrimaryContactLabel(producer, t),
+            external: waIsPrimary || primaryExternal,
+          }}
+        />
+      )}
+      <OpenOrderButton
+        count={order.count}
+        totalAgorot={order.totalAgorot}
+        onOpen={order.onOpenOrder}
+        testId="product-sheet-open-order"
+        // A dish keeps its own filled «הוספה להזמנה» right above.
+        variant={hasOptions(order.orderable) ? "outlined" : "primary"}
+        className="min-w-0 flex-1"
+      />
+    </div>
+  );
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
   // GLYPHS do not — a caret is a picture, so it has to be chosen per direction
@@ -704,8 +742,9 @@ export default function ProductSheet({
 
         {/* No footer at all only when BOTH the chosen channel's field and the
             phone are missing — the one state with genuinely nothing to offer. */}
-        {orderHere && (footerOrder || primaryHref) && (
+        {orderHere && (footerOrder || primaryHref || goToOrder) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+            {!primaryHref && orderRow}
             {footerOrder && (
               <div className="flex justify-center" data-testid="product-sheet-order">
                 <RowOrderControl
@@ -717,7 +756,8 @@ export default function ProductSheet({
                 />
               </div>
             )}
-            {primaryHref && (
+            {primaryHref && orderRow}
+            {primaryHref && !goToOrder && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(waIsPrimary || primaryExternal
@@ -726,7 +766,7 @@ export default function ProductSheet({
                 data-testid="product-sheet-contact-secondary"
                 data-method={primaryMethod}
                 onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className={`${footerOrder ? "mt-3 " : ""}flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
                 {/* «או …» only beside the add control it is the other option to. */}
