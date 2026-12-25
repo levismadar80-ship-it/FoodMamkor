@@ -12686,7 +12686,9 @@
     "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
     "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business."
+    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business.",
+    "cancel_until": "You can cancel until {cutoff}.",
+    "cancel_until_after_confirm": "You can still cancel after the order is confirmed, until {cutoff}."
   },
   "order_again": {
     "button": "Order again",

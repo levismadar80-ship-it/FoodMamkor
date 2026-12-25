@@ -34,7 +34,7 @@ from app.models.product_orders import (
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
-from app.services.product_order_actions import buyer_can_cancel
+from app.services.product_order_actions import buyer_can_cancel, cancel_until
 from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
@@ -347,6 +347,7 @@ class _BuyerFacts:
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
+        now = utc_now()  # one reading: the button and its deadline agree
         return {
             **_common(order),
             "producer_name": name or "",
@@ -359,7 +360,8 @@ class _BuyerFacts:
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
-            "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
+            "can_cancel": buyer_can_cancel(order, cutoff, now),
+            "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.

@@ -12676,7 +12676,9 @@
     "proposal_pending": "ההצעה של בית העסק עדיין לא אושרה. אם היא מתאימה לכם, לחצו «מתאים לי».",
     "proposed_pickup": "איסוף מוצע: {day}, {from}–{until}",
     "proposed_delivery": "משלוח מוצע: {day}, {from}–{until}",
-    "confirmed_pickup_guidance": "אפשר להגיע במועד הזה, גם בלי הודעה נוספת מבית העסק."
+    "confirmed_pickup_guidance": "אפשר להגיע במועד הזה, גם בלי הודעה נוספת מבית העסק.",
+    "cancel_until": "אפשר לבטל עד {cutoff}.",
+    "cancel_until_after_confirm": "אפשר לבטל גם אחרי שההזמנה תאושר, עד {cutoff}."
   },
   "order_again": {
     "button": "להזמין שוב",

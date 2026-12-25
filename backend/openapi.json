@@ -4339,6 +4339,18 @@
             "title": "Can Cancel",
             "type": "boolean"
           },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -14067,6 +14079,18 @@
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
+          },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
           },
           "created_at": {
             "format": "date-time",
