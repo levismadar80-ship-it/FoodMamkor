@@ -1,7 +1,7 @@
 """
 Module:   pricing
-Purpose:  The server's copy of the price list (ADR-042) and the two fee
-          calculations the billing ledger needs. Money is in agorot, as ints.
+Purpose:  The server's copy of the price list (ADR-042) and the fee
+          calculations billing needs. Money is in agorot, as ints.
 Touches:  nothing — pure data and pure functions; reads the Israel clock to
           pick the list in force today.
 Does NOT: charge anyone (nothing is billed in the launch phase), own the
@@ -17,6 +17,7 @@ History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -39,8 +40,10 @@ class PriceList:
     # A subscriber pays the subscription and these reduced rates (no monthly cap).
     subscriber_booking_percent: float
     subscriber_bag_fee_agorot: int
-    # A month is billed only when its PAID bookings reached this amount.
+    # The first PAID bookings of a month, up to this amount, carry no commission.
     threshold_paid_bookings_agorot: int
+    # A month's charge below this is not collected; it joins the next month's.
+    min_charge_agorot: int
     notice_days: int
     # MEH-3197: months a launch-period joiner pays the subscriber's rates
     # without a subscription; days to report a wrong count; notice of a change.
@@ -67,6 +70,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         subscriber_booking_percent=2,
         subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
         threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        min_charge_agorot=20 * AGOROT_PER_SHEKEL,
         notice_days=60,
         launch_joiner_months=12,
         dispute_days=14,
@@ -78,6 +82,8 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
     # is charged yet, and the notice before billing starts (notice_days, §11
     # «launch») names the prices of the list charged, so 3% is told in writing
     # before anyone pays it. A change after billing starts has no such notice.
+    # Sapir 25/12/2026, before this list was in force: the first 500 shekels of a
+    # month carry no commission, not 1,000.
     2: PriceList(
         version=2,
         effective_from="2027-01-01",
@@ -87,7 +93,8 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         rescue_bag_fee_agorot=2 * AGOROT_PER_SHEKEL,
         subscriber_booking_percent=3,
         subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
-        threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        threshold_paid_bookings_agorot=500 * AGOROT_PER_SHEKEL,
+        min_charge_agorot=20 * AGOROT_PER_SHEKEL,
         notice_days=60,
         launch_joiner_months=12,
         dispute_days=14,
@@ -150,6 +157,12 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # notice before those months end. The last month is known only once it was
     # charged, so the reduced rate has to go on until that notice has run out.
     "terms11-launch-joiner-reduced-rate",
+    # §11 «small»: a charge under min_charge_agorot waits for the next month's.
+    # billing_statement.charge_due() computes it; no charge exists to use it.
+    "terms11-small-charge-joins-the-next",
+    # §11 «refunded»: a refund the business reported within dispute_days comes
+    # off the booking's amount. No way to report one exists yet.
+    "terms11-refund-lowers-the-commission",
     # §11 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
@@ -247,7 +260,7 @@ def current_price_list() -> PriceList:
     return price_list_on(israel_today())
 
 
-def _percent_of(base_agorot: int, percent: float) -> int:
+def percent_of(base_agorot: int, percent: float) -> int:
     """`percent` of an amount, rounded half up to a whole agora. Decimal, so
     a fractional percent (4.5) never picks up a binary rounding error."""
     exact = Decimal(base_agorot) * Decimal(str(percent)) / 100
@@ -259,7 +272,7 @@ def booking_fee_agorot(base_agorot: int, price_list: PriceList | None = None) ->
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return _percent_of(base_agorot, pl.paid_booking_percent)
+    return percent_of(base_agorot, pl.paid_booking_percent)
 
 
 def rescue_bag_fee_agorot(quantity: int, price_list: PriceList | None = None) -> int:
@@ -275,7 +288,7 @@ def subscriber_booking_fee_agorot(
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return _percent_of(base_agorot, pl.subscriber_booking_percent)
+    return percent_of(base_agorot, pl.subscriber_booking_percent)
 
 
 def subscriber_bag_fee_agorot(
@@ -294,3 +307,30 @@ def subscriber_fee_agorot(
     if kind == "rescue_bag":
         return subscriber_bag_fee_agorot(quantity, price_list)
     return subscriber_booking_fee_agorot(base_agorot, price_list)
+
+
+def fees_above_threshold(
+    rows: Sequence[tuple[str, int, int, int]], threshold_agorot: int
+) -> list[int]:
+    """What each booking of a month pays, given (kind, quantity, amount, fee) in
+    the order they were counted: the first `threshold_agorot` of the month carry
+    no commission and only what is above them does (Sapir, 25/12/2026).
+
+    The booking that crosses the line pays on its part above it, half up to an
+    agora. A bag's fee is fixed, so it is never split: a bag pays only if what
+    was counted before it had already reached the threshold."""
+    due, running = [], 0
+    for kind, quantity, amount, fee in rows:
+        if kind == "rescue_bag":
+            bags = max(quantity, 1)
+            paying = sum(
+                running + amount * n // bags >= threshold_agorot for n in range(bags)
+            )
+            due.append(fee * paying // bags)
+        elif amount > 0:
+            above = min(max(running + amount - threshold_agorot, 0), amount)
+            due.append((fee * above * 2 + amount) // (amount * 2))
+        else:
+            due.append(0)
+        running += amount
+    return due

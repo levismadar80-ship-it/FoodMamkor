@@ -14,7 +14,9 @@ Related:  app/pricing.py (every number) · app/services/billing_summary.py
 History:  MEH-3180 (creation, 2026-12-23).
 
 The rules, each held by tests/test_meh3180_monthly_statement.py:
-  - A month under the threshold carries no commission. The threshold is judged
+  - The commission is only on the part of the month above the threshold: the
+    first bookings of the month, up to that amount, carry none, and each one
+    after them pays its own fee (Sapir, 25/12/2026). The threshold is judged
     by the whole Israel calendar month and by the list in force on the 1st.
   - A booking keeps the rates of the list it was recorded under.
   - No monthly cap.
@@ -133,7 +135,8 @@ class Statement:
     subscription_fee_agorot: int
     total_agorot: int
     # True = this month is one of the launch joiner's charged months; the
-    # caller adds one to joiner_months_used.
+    # caller adds one to joiner_months_used. A month whose commission is under
+    # min_charge_agorot is not one.
     uses_joiner_month: bool
 
 
@@ -196,18 +199,29 @@ def monthly_statement(
     month: Month, bookings: Sequence[Booking], account: Account
 ) -> Statement:
     """What `account` owes for `month`. Rows of other months and voided rows
-    are ignored, so a caller may pass more than the month."""
+    are ignored, so a caller may pass more than the month. Two bookings of the
+    same moment keep the order the caller gave them."""
     _refuse_double_payment(account, month)
-    rows = [
-        b
-        for b in bookings
-        if b.status == "counted"
-        and month.start() <= b.occurred_at < month.next().start()
-    ]
+    rows = sorted(
+        (
+            b
+            for b in bookings
+            if b.status == "counted"
+            and month.start() <= b.occurred_at < month.next().start()
+        ),
+        key=lambda b: b.occurred_at,
+    )
     pl = month.price_list()
     value = sum(b.base_amount_agorot for b in rows)
-    over = value >= pl.threshold_paid_bookings_agorot
-    commission = sum(_commission(account, b) for b in rows) if over else 0
+    commission = sum(
+        pricing.fees_above_threshold(
+            [
+                (b.kind, b.quantity, b.base_amount_agorot, _commission(account, b))
+                for b in rows
+            ],
+            pl.threshold_paid_bookings_agorot,
+        )
+    )
     subscription_fee = sum(s.fee_agorot(month) for s in account.subscriptions)
     return Statement(
         month=month.label(),
@@ -215,12 +229,27 @@ def monthly_statement(
         bookings=sum(b.quantity if b.kind == "rescue_bag" else 1 for b in rows),
         value_agorot=value,
         threshold_agorot=pl.threshold_paid_bookings_agorot,
-        over_threshold=over,
+        over_threshold=value >= pl.threshold_paid_bookings_agorot,
         commission_agorot=commission,
         subscription_fee_agorot=subscription_fee,
         total_agorot=commission + subscription_fee,
-        uses_joiner_month=commission > 0 and account.has_joiner_rates(),
+        # §11 «early»: a month too small to be collected uses none of them up.
+        uses_joiner_month=commission >= pl.min_charge_agorot
+        and account.has_joiner_rates(),
     )
+
+
+def charge_due(months: Sequence[tuple[int, int]]) -> tuple[int, int]:
+    """(to collect now, carried on) after the last of `months`, each one
+    (total, the list's min_charge_agorot), oldest first. A month's charge under
+    the minimum joins the next one until together they reach it (§11 «small»).
+    What is carried when a business leaves is never collected."""
+    due = carried = 0
+    for total, minimum in months:
+        carried += total
+        due = carried if carried >= minimum else 0
+        carried -= due
+    return due, carried
 
 
 def monthly_end_after_cancel(starts_on: date, cancelled_on: date) -> date:

@@ -67,9 +67,11 @@ function fromServer(pl) {
       paidBookingPercent: pl.subscriber_booking_percent,
       rescueBagFee: shekels(pl.subscriber_bag_fee_agorot),
     }),
-    // A business pays only for a month in which its PAID bookings through the
-    // site reached this many ₪ (Sapir 14/11).
+    // The first ₪ of a month's PAID bookings that carry no commission; it is
+    // only on what is above them (Sapir 25/12).
     thresholdPaidBookingsPerMonth: shekels(pl.threshold_paid_bookings_agorot),
+    // A month's charge under this many shekels joins the next month's (Sapir 25/12).
+    minCharge: shekels(pl.min_charge_agorot),
     noticeDays: pl.notice_days,
     // MEH-3197: months a launch-period joiner pays the subscriber's rates.
     launchJoinerMonths: pl.launch_joiner_months,
@@ -79,6 +81,9 @@ function fromServer(pl) {
     // The price of the paid sign-up used in the worked example on the price
     // list. The fee shown next to it is computed, never typed.
     exampleBookingPrice: 100,
+    // A busy month (shekels) where the subscription is the cheaper track; fixed, so a
+    // lower threshold does not move it. PricingCopyGuard checks it is cheaper.
+    exampleBusyMonth: 5000,
   });
 }
 
@@ -107,13 +112,14 @@ export function currentPriceList() {
 const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 
 /**
- * Paid bookings a month (₪) from which subscribing is the cheaper choice:
- * monthly / (percent − subscriber percent), rounded up to the next 50.
+ * Paid bookings a month (₪) from which subscribing is the cheaper choice: the
+ * amount with no commission + monthly / (percent − subscriber percent), rounded
+ * up to the next 50.
  */
 function subscriptionBreakEven(list) {
   const saved =
     hundredths(list.commission.paidBookingPercent) - hundredths(list.subscriberCommission.paidBookingPercent);
-  const exact = (hundredths(list.subscription.monthly) * 100) / saved;
+  const exact = list.thresholdPaidBookingsPerMonth + (hundredths(list.subscription.monthly) * 100) / saved;
   return Math.ceil(exact / 50) * 50;
 }
 
@@ -139,11 +145,13 @@ function subscriptionBreakEvenFees(list) {
  * Pass the whole object to `t()` — a message uses the ones it names.
  */
 export function pricingCopyValues(list = currentPriceList()) {
-  // The two months of the «when do I pay» example: one just under the
-  // threshold, one over it. Computed, so they stay true when a price changes.
+  // The month of the «when do I pay» example, a little over the threshold.
+  // Computed, so it stays true when a price changes.
   const monthAbove = list.thresholdPaidBookingsPerMonth * 1.2;
-  // A busy month, where the subscription is the cheaper track.
-  const bigMonth = list.thresholdPaidBookingsPerMonth * 3;
+  const bigMonth = list.exampleBusyMonth;
+  // The commission is only on the part above the threshold.
+  const commissionOn = (/** @type {number} */ month, /** @type {number} */ percent) =>
+    ((month - list.thresholdPaidBookingsPerMonth) * percent) / 100;
   const [year, month, day] = list.effectiveFrom.split("-");
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
@@ -167,14 +175,14 @@ export function pricingCopyValues(list = currentPriceList()) {
     ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
-    monthBelow: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth * 0.9),
     monthAbove: numberFormat("en-US").format(monthAbove),
-    monthAboveFee: numberFormat("en-US").format((monthAbove * list.commission.paidBookingPercent) / 100),
+    monthAboveFee: numberFormat("en-US").format(commissionOn(monthAbove, list.commission.paidBookingPercent)),
     bigMonth: numberFormat("en-US").format(bigMonth),
-    bigMonthPlain: numberFormat("en-US").format((bigMonth * list.commission.paidBookingPercent) / 100),
+    bigMonthPlain: numberFormat("en-US").format(commissionOn(bigMonth, list.commission.paidBookingPercent)),
     bigMonthSub: numberFormat("en-US").format(
-      list.subscription.monthly + (bigMonth * list.subscriberCommission.paidBookingPercent) / 100
+      list.subscription.monthly + commissionOn(bigMonth, list.subscriberCommission.paidBookingPercent)
     ),
+    minCharge: String(list.minCharge),
     trialDays: String(list.trialDays),
     noticeDays: String(list.noticeDays),
     earlyMonths: String(list.launchJoinerMonths),
@@ -212,6 +220,9 @@ export const PRICING_COPY_KEYS = Object.freeze([
   "terms.sections.pricing.early",
   "terms.sections.pricing.change",
   "terms.sections.pricing.threshold",
+  "terms.sections.pricing.several_pages",
+  "terms.sections.pricing.small",
+  "terms.sections.pricing.refunded",
   "terms.sections.pricing.nochoice",
   "terms.sections.pricing.trial",
   "terms.sections.pricing.cancel",

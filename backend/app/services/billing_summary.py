@@ -15,12 +15,13 @@ History:  MEH-3181 (creation, 2026-11-14); MEH-3189 (year-to-date income
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, case, func
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from app.models.billing import BILLABLE_KINDS, BillableEvent, BusinessBilling
@@ -39,10 +40,6 @@ HISTORY_MONTHS = STREAK_LOOKBACK_MONTHS
 # two months in a row (her standing ask, 14/11/2026). A signal, not a switch.
 START_BILLING_BUSINESSES = 10
 START_BILLING_MONTHS = 2
-# One rescue ORDER can hold several bags, and each collected bag is a booking;
-# every other row is one booking whatever its quantity.
-_BOOKINGS = case((BillableEvent.kind == "rescue_bag", BillableEvent.quantity), else_=1)
-
 
 # The ledger starts in 2026; the upper bound only keeps datetime() in range.
 MIN_YEAR = 2020
@@ -102,6 +99,12 @@ class Month:
         return f"{self.year:04d}-{self.month:02d}"
 
 
+def _bookings(kind: str, quantity: int) -> int:
+    """One rescue ORDER can hold several bags, and each collected bag is a
+    booking; every other row is one booking whatever its quantity."""
+    return quantity if kind == "rescue_bag" else 1
+
+
 def _in_month(month: Month) -> tuple[Any, Any, Any]:
     return (
         BillableEvent.status == "counted",
@@ -121,32 +124,37 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
             BillableEvent.price_list_version,
         )
         .filter(BillableEvent.producer_id == producer_id, *_in_month(month))
+        .order_by(BillableEvent.occurred_at, BillableEvent.id)
         .all()
     )
     pl = month.price_list()
     per_kind = {kind: {"bookings": 0, "value_agorot": 0} for kind in BILLABLE_KINDS}
-    plain_fee = 0
-    reduced_fee = 0
+    plain: list[tuple[str, int, int, int]] = []
+    reduced: list[tuple[str, int, int, int]] = []
     for kind, quantity, base, fee, version in rows:
         # A booking keeps the rates of the list it was recorded under.
         row_list = pricing.PRICE_LISTS[version]
-        bookings = quantity if kind == "rescue_bag" else 1
+        bookings = _bookings(kind, quantity)
         per_kind[kind]["bookings"] += bookings
         per_kind[kind]["value_agorot"] += base
-        plain_fee += fee
-        reduced_fee += subscriber_fee_agorot(kind, quantity, base, row_list)
+        less = subscriber_fee_agorot(kind, quantity, base, row_list)
+        plain.append((kind, quantity, base, fee))
+        reduced.append((kind, quantity, base, less))
     total = sum(v["bookings"] for v in per_kind.values())
     # The threshold is the month's PAID value, not a count: a free sign-up
     # has no amount and never moves a business over it.
     value = sum(v["value_agorot"] for v in per_kind.values())
+    threshold = pl.threshold_paid_bookings_agorot
+    plain_fee = sum(pricing.fees_above_threshold(plain, threshold))
+    reduced_fee = sum(pricing.fees_above_threshold(reduced, threshold))
     return {
         "month": month.label(),
         "phase": pricing.BILLING_PHASE,
         "bookings": total,
         "value_agorot": value,
         "by_kind": [{"kind": kind, **per_kind[kind]} for kind in BILLABLE_KINDS],
-        "threshold_agorot": pl.threshold_paid_bookings_agorot,
-        "over_threshold": value >= pl.threshold_paid_bookings_agorot,
+        "threshold_agorot": threshold,
+        "over_threshold": value >= threshold,
         "fee_without_subscription_agorot": plain_fee,
         "fee_with_subscription_agorot": pl.subscription_monthly_agorot + reduced_fee,
         "charged_agorot": 0,
@@ -157,25 +165,36 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
 def _bookings_by_business(
     db: Session, month: Month
 ) -> dict[UUID, tuple[int, int, int]]:
-    """producer_id → (bookings, value_agorot, fee_agorot) for one month, real
-    businesses only. The fee is the plain commission stored on each row."""
+    """producer_id → (bookings, value_agorot, commission_agorot) for one month,
+    real businesses only. The commission is the plain one, on the part of the
+    month above the threshold."""
     rows = (
         db.query(
             BillableEvent.producer_id,
-            func.coalesce(func.sum(_BOOKINGS), 0),
-            func.coalesce(func.sum(BillableEvent.base_amount_agorot), 0),
-            func.coalesce(func.sum(BillableEvent.fee_agorot), 0),
+            BillableEvent.kind,
+            BillableEvent.quantity,
+            BillableEvent.base_amount_agorot,
+            BillableEvent.fee_agorot,
         )
         .join(Producer, Producer.id == BillableEvent.producer_id)
         # REUSES: services/producer_listing.py:95 (not_test_producer) — written out
         # here because importing that module drags half the app into this
         # file's strict type check.
         .filter(Producer.is_test.is_(False), *_in_month(month))
-        .group_by(BillableEvent.producer_id)
-        .all()
+        # Counted order: it decides which bookings are under the threshold.
+        .order_by(BillableEvent.occurred_at, BillableEvent.id)
     )
+    found: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
+    for pid, kind, quantity, value, fee in rows:
+        found[pid].append((kind, quantity, value, fee))
+    threshold = month.price_list().threshold_paid_bookings_agorot
     return {
-        pid: (int(bookings), int(value), int(fee)) for pid, bookings, value, fee in rows
+        pid: (
+            sum(_bookings(kind, quantity) for kind, quantity, _, _ in paid),
+            sum(value for _, _, value, _ in paid),
+            sum(pricing.fees_above_threshold(paid, threshold)),
+        )
+        for pid, paid in found.items()
     }
 
 
@@ -220,11 +239,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             ),
             "value_agorot": sum(value for _, value, _ in by_month[m.label()].values()),
             # The same rule as a row's would_pay_agorot, summed over the month.
-            "would_pay_total_agorot": sum(
-                fee
-                for _, value, fee in by_month[m.label()].values()
-                if value >= thresholds[m.label()]
-            ),
+            "would_pay_total_agorot": _would_pay(by_month[m.label()]),
         }
         for m in months
     ]
@@ -244,9 +259,9 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             "value_agorot": value,
             "over_threshold": value >= threshold,
             "months_over_in_a_row": streak[pid],
-            # What the month WOULD cost without a subscription. A month under
-            # the threshold is not billed, so it would cost nothing.
-            "would_pay_agorot": fee if value >= threshold else 0,
+            # What the month WOULD cost without a subscription: the commission
+            # on the part above the threshold.
+            "would_pay_agorot": fee,
             **_notice_facts(notices.get(pid)),
         }
         for pid, (bookings, value, fee) in this_month.items()
@@ -299,9 +314,9 @@ def _notice_facts(found: tuple[str, date | None] | None) -> dict[str, Any]:
     return {"billing_state": state, "notice_ends_on": ends_on}
 
 
-def _would_pay(counts: dict[UUID, tuple[int, int, int]], threshold: int) -> int:
-    """A month's commission: only businesses at or over the threshold pay."""
-    return sum(fee for _, value, fee in counts.values() if value >= threshold)
+def _would_pay(counts: dict[UUID, tuple[int, int, int]]) -> int:
+    """A month's commission, all businesses together."""
+    return sum(fee for _, _, fee in counts.values())
 
 
 def year_to_date(
@@ -326,7 +341,7 @@ def year_to_date(
         counts = known.get(cursor.label())
         if counts is None:
             counts = _bookings_by_business(db, cursor)
-        income += _would_pay(counts, cursor.price_list().threshold_paid_bookings_agorot)
+        income += _would_pay(counts)
     ceiling_year, ceiling = pricing.exempt_dealer_ceiling(month.year)
     percent = income * 100 // ceiling
     passed = [p for p in pricing.EXEMPT_DEALER_ALERT_PERCENTS if percent >= p]
