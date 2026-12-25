@@ -29,7 +29,9 @@ def test_list_2_changes_the_subscriber_percent_and_the_free_amount_only():
         effective_from="2026-12-01",
         subscriber_booking_percent=3,
         threshold_paid_bookings_agorot=50_000,
+        published_on=V2.published_on,  # shown from the release, not from 1/12
     )
+    assert V2.published_on > V2.effective_from
     assert asdict(V2) == asdict(expected)
 
 
