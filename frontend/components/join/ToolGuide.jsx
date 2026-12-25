@@ -29,7 +29,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-export const GUIDE_LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
+export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
 const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";

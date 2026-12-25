@@ -14,7 +14,10 @@ const { push, auth } = vi.hoisted(() => ({
   push: vi.fn(),
   auth: { user: { id: "u1", name: "דנה לוי", phone: "+972501234567", phone_verified: true } },
 }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
+  useRouter: () => ({ push }),
+}));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
 

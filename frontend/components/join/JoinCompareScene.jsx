@@ -28,7 +28,7 @@ function Side({ title, tag, children }) {
     <div className="flex flex-col">
       <p className="mb-2 flex items-center justify-between gap-2 font-semibold text-text">
         {title}
-        {tag && <span data-testid="join-sample-label" className="shrink-0 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium">{tag}</span>}
+        {tag && <span data-testid="join-sample-label" className="shrink-0 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>}
       </p>
       <div className={`${BOX} grow`}>{children}</div>
     </div>
@@ -130,7 +130,7 @@ export function SearchScene({ name, t, tag }) {
       </p>
       <p className="mb-2 mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-text">
         {t("hero.result_label")}
-        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-xs font-medium">{tag}</span>
+        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>
       </p>
       {/* A row on a phone, so the shop's name and price stand on the first screen. */}
       <div className="flex overflow-hidden rounded-lg border border-border bg-surface-card sm:block">

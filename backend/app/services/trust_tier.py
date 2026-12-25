@@ -11,7 +11,7 @@ RABBINATE_CODE = "rabanut"
 
 VALID_BADGE_CODES = frozenset(
     {
-        RABBINATE_CODE,
+        "rabanut",  # RABBINATE_CODE; a literal, the site's test reads this list
         "badatz",
         "chalak",
         "mehadrin",

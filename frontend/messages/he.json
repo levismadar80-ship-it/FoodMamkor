@@ -1035,7 +1035,7 @@
     },
     "location": {
       "title": "למחוק את «{name}»?",
-      "body": "הכתובת, השעות והסלים שפרסמתם במיקום הזה יימחקו. אי אפשר לשחזר את המידע.",
+      "body": "הכתובת, השעות וסלי ההפתעה שפרסמתם במיקום הזה יימחקו. אי אפשר לשחזר את המידע.",
       "confirm": "מחיקת המיקום"
     },
     "staff": {
@@ -4848,7 +4848,7 @@
         "order_destination_verify": "אימות יעד להזמנות",
         "newsletter_confirm": "אישור הניוזלטר",
         "order_copies_unsubscribe": "הסרה מעותקי הזמנות",
-        "cart_reminder_unsubscribe": "הסרה מתזכורות סל",
+        "cart_reminder_unsubscribe": "הסרה מתזכורות עגלה",
         "weekly_summary_unsubscribe": "הסרה מהסיכום השבועי",
         "owner_email_unsubscribe": "הסרה ממיילים לבעלי עסקים",
         "delivery_waitlist_host_confirm": "אישור נקודת משלוח",
@@ -4939,7 +4939,7 @@
         "option_groups": "תוספות למוצר",
         "dish_choice": "בחירת מנה",
         "place_features": "מאפייני המקום",
-        "cart": "סל",
+        "cart": "עגלה",
         "shopper_faq": "שאלות לקוחות",
         "join_types": "סוגי עסקים להצטרפות",
         "order_handover": "מסירת הזמנה",
@@ -12983,7 +12983,7 @@
     "cancel_until": "אפשר לבטל עד {cutoff}.",
     "cancel_until_after_confirm": "אפשר לבטל גם אחרי שההזמנה תאושר, עד {cutoff}.",
     "was_for": "ההזמנה הייתה ל{day}.",
-    "total_sum": "סה״כ: {total} ₪"
+    "total_sum": "סה״כ: {total} ₪"
   },
   "order_again": {
     "button": "להזמין שוב",

@@ -24,7 +24,7 @@ const PHRASES = [
 const WORDS = new Set((
   "Mehamakor Google Apple Facebook Instagram WhatsApp Wolt Waze Claude Haiku Cloudinary Excel Cursor "
   + "Hebrew English Israel Israeli Sephardic Rabbinate Sapir Schnapp Ruth Levi Ruach Meshek Dvir Moshav Ometz Barnea Badatz Chabad Ale Habayta "
-  + "Haifa Jerusalem Pardes Hanna Zichron Ya'akov Be'er Sheva Bat Hefer Galilee Krayot Carmel Sharon Gush Dan Shfela "
+  + "Haifa Jerusalem Pardes Hanna Zichron Ya'akov Be'er Sheva Bat Hefer Galilee Krayot Hadera Carmel Sharon Gush Dan Shfela "
   + "Shabbat Sun Thu Friday Fridays Fri Saturday June Tu BiShvat Rosh Hashana Hashanah Yom Kippur Sukkot Passover Hanukkah Purim"
 ).split(" "));
 const ACRONYMS = new Set(["HACCP", "JSON", "HTML", "HTTPS", "WEBP"]);

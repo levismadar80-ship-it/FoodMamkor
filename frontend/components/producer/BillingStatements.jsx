@@ -22,6 +22,7 @@
 import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import api from "@/lib/api";
 import {
   MyBillingStatementProducersMeBillingStatementsStatementIdGetResponse as DetailOut,
@@ -68,7 +69,7 @@ function Amounts({ summary }) {
       <Amount name={t("counted", { count: summary.bookings })}>{formatAgorot(summary.value_agorot)}</Amount>
       {summary.commission_agorot > 0 && <Amount name={t("commission")}>{formatAgorot(summary.commission_agorot)}</Amount>}
       {summary.subscription_fee_agorot > 0 && <Amount name={t("fee")}>{formatAgorot(summary.subscription_fee_agorot)}</Amount>}
-      {summary.adjustment_agorot < 0 && <Amount name={t("lowered")}><bdi dir="ltr">−{formatAgorot(-summary.adjustment_agorot)}</bdi></Amount>}
+      {summary.adjustment_agorot < 0 && <Amount name={t("lowered")}>{formatAgorot(-summary.adjustment_agorot)}</Amount>}
       <Amount name={t("total")} strong>{formatAgorot(summary.total_agorot)}</Amount>
     </dl>
   );
@@ -84,7 +85,7 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   const tReport = useTranslations("report");
   const locale = useLocale();
   const titleId = useId();
-  const [reason, setReason] = useState("");
+  const [reason, setReason, forgetReason] = useKeptDraft(`billing-report:${row.id}`, "");
   const [sending, setSending] = useState(false);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -100,6 +101,7 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
     setError(null);
     try {
       const answer = await api.post(`/producers/me/billing/statements/${summaryId}/reports`, { event_id: row.id, reason });
+      forgetReason();
       onSent(DetailOut.parse(answer.data)); // rule 19
     } catch (/** @type {any} */ err) {
       setError(detailToMessage(err?.response?.data?.detail) ?? t("report_error"));
@@ -131,7 +133,7 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <div className="mt-5 flex flex-wrap gap-3">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>
-          <Button variant="ghost" onClick={close} disabled={sending}>{tReport("cancel")}</Button>
+          <Button variant="ghost" onClick={() => { forgetReason(); close(); }} disabled={sending}>{tReport("cancel")}</Button>
         </div>
       </form>
     </Dialog>

@@ -21,7 +21,7 @@ export const SHOP_SCREENS = {
 /** «עסק לדוגמה», on the 20px the figure keeps free above its frame, so it hides nothing inside. @param {{ text: string }} props */
 function SampleTag({ text }) {
   return (
-    <figcaption className="absolute top-0 start-3 rounded-full border border-border bg-background px-3 py-0.5 text-xs font-medium text-text">
+    <figcaption className="absolute top-0 start-3 rounded-full border border-border bg-background px-3 py-0.5 text-compact font-medium text-text">
       {text}
     </figcaption>
   );

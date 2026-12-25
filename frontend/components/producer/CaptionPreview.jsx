@@ -2,7 +2,7 @@
 /**
  * Module:   CaptionPreview
  * Purpose:  The green box that shows a ready caption before it is copied.
- *           «@mehamakor» closes a Hebrew line, and there the browser moves its
+ *           The site's handle closes a Hebrew line, and there the browser moves its
  *           sign to the far side («mehamakor@»), so the handle is isolated here.
  * Does NOT: change what is copied: an isolation mark inside the copied text
  *           could keep Instagram from reading the handle as a tag.

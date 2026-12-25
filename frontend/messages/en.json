@@ -2262,7 +2262,7 @@
         "pickup_label": "Pickup",
         "pickup_placeholder": "e.g. From the farm on Friday between 8 and 12",
         "delivery_label": "Delivery",
-        "delivery_placeholder": "e.g. To Zichron Yaakov and Binyamina on Sunday, ₪20",
+        "delivery_placeholder": "e.g. To Zichron Ya'akov and Binyamina on Sunday, ₪20",
         "fulfillment_helper": "Participants see this before they join. Fill in at least one. No delivery? Leave it blank.",
         "fulfillment_required": "Fill in pickup or delivery",
         "submitting": "Creating…",
@@ -5903,7 +5903,7 @@
     "meta_title": "Confirm order emails",
     "title": "Get orders at this email?",
     "body": "The business named in the email asked for its new orders to reach this address too. Orders start arriving only after you tap «Confirm».",
-    "privacy": "Mehamakor keeps this address, a name if the business added one, and a record of the orders sent to it. <link>Privacy policy</link>",
+    "privacy": "Mehamakor keeps this address, a name if the business added one, and a record of the orders sent to it. <link>Privacy Policy</link>",
     "button": "Confirm",
     "success_title": "Confirmed",
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."
@@ -6609,11 +6609,11 @@
         }
       },
       "site": {
-        "scene_title": "Someone is looking for challah in Zichron Yaakov",
+        "scene_title": "Someone is looking for challah in Zichron Ya'akov",
         "scene_other": "And go on to your site",
         "scene_ours": "People can find you on Mehamakor",
         "product": "Braided challah for Shabbat",
-        "place": "Zichron Yaakov",
+        "place": "Zichron Ya'akov",
         "external_order": "Order on the business's site",
         "address": "Your site",
         "cart": "Your cart",
@@ -6689,7 +6689,7 @@
         "search_label": "A customer searches for",
         "query": "challah",
         "result_label": "and finds you",
-        "place": "Bread and baking, Zichron Yaakov",
+        "place": "Bread and baking, Zichron Ya'akov",
         "hint": "Free. Your dashboard shows how many people viewed your shop and how many tapped to get in touch."
       },
       "gains": {
@@ -8952,7 +8952,7 @@
         "zone_empty": "No zones yet. You can leave it like this and set each city on its own.",
         "zone_empty_nationwide": "None yet. If delivery is the same everywhere, leave it like this.",
         "fill_title": "Tell us where you deliver",
-        "fill_intro": "For example: “Nationwide ₪29, free over ₪500, and free over ₪250 from Pardes Hanna to Zichron Yaakov.” We'll make a draft, and nothing is saved without your OK.",
+        "fill_intro": "For example: “Nationwide ₪29, free over ₪500, and free over ₪250 from Pardes Hanna to Zichron Ya'akov.” We'll make a draft, and nothing is saved without your OK.",
         "zone_name_placeholder_nationwide": "Pardes Hanna to Zichron",
         "zone_name_suggest_two": "{a} and {b}",
         "zone_name_suggest_more": "{a} and {n} more",
@@ -8974,7 +8974,7 @@
         "time_to": "Up to",
         "zone_cutoff_hint": "Optional. Without a day and time, the business's order hours apply.",
         "zones_label_nationwide": "Is delivery different in some area?",
-        "zones_hint_nationwide": "For example, free delivery over ₪250 from Pardes Hanna to Zichron Yaakov. In the cities you pick here, the area's terms replace the nationwide ones.",
+        "zones_hint_nationwide": "For example, free delivery over ₪250 from Pardes Hanna to Zichron Ya'akov. In the cities you pick here, the area's terms replace the nationwide ones.",
         "catalog_title": "What we found in your catalog",
         "catalog_intro": "The delivery details from your screenshots. Press \"Add the delivery areas\", check the cities and prices below, then save.",
         "catalog_unknown": "We couldn't recognise the city. Add it yourself below.",
@@ -9862,7 +9862,7 @@
             "submit": "Add to the list"
           },
           "wa_after": "One more step: send this message to the number you added. Orders arrive there once they tap the link in it and send the message that opens, from that same number.",
-          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}\n\nMehamakor keeps your number, a name if we added one, and a record of the orders sent to you. Privacy policy: {privacy}",
+          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}\n\nMehamakor keeps your number, a name if we added one, and a record of the orders sent to you. Privacy Policy: {privacy}",
           "email_after": "We sent a confirm email to {address}. Orders start arriving there after the link in it is clicked.",
           "email_not_sent": "We didn't send a new email just now. If a confirmation email went out in the last ten minutes, look for it in spam too. Otherwise try again in a few minutes.",
           "opted_out_hint": "They asked to stop getting orders at this address, so it can't be added again.",
@@ -10208,8 +10208,8 @@
         "load_error": "We couldn't load your plan.",
         "no_choice_joiner": "There is no need to choose a plan, only to approve the payment terms.",
         "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}",
-        "approve": "We approve the <terms>updated terms of use</terms>, including the payment terms in section 11.",
-        "approve_first": "To continue, tick that you approve the updated terms of use.",
+        "approve": "We approve the <terms>updated Terms of Use</terms>, including the payment terms in section 11.",
+        "approve_first": "To continue, tick that you approve the updated Terms of Use.",
         "saved_joiner": "Your approval is saved. The plan starts on {start}. We've emailed you a confirmation.",
         "saved_late": "Your approval is saved, and paid orders are open again. We've emailed you a confirmation.",
         "stopped": "Paid orders stopped on {since}, because you haven't approved the payment terms yet. We haven't charged you, and your shop is live and free. Orders you already received go on as usual, with no commission.",
@@ -11345,7 +11345,7 @@
   "qr_card": {
     "cta": "Scan to see our shop on Mehamakor",
     "cta_orders": "Scan to order",
-    "back": "Back to Share",
+    "back": "Back to share",
     "formats": {
       "label": "What to print",
       "a6": "A6 card",
