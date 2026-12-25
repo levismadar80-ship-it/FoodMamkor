@@ -57,6 +57,7 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "friday_mode_override",
+  "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
   "guest_favorites_signin_hint",
   "user_city", // a settlement, chosen signed in or not (MEH-1485: a sign-out leaves it)
@@ -117,9 +118,35 @@ function forgetIn(open) {
   }
 }
 
-/** The person signed out, or deleted her account: what was hers goes. */
-export function forgetPersonalStorage() {
-  forgetIn(() => globalThis.localStorage);
+/**
+ * The person signed out, or deleted her account: what was hers goes.
+ * `thisTabOnly`: she did it in another tab, which already emptied what the tabs
+ * share, and the next person may have signed in since.
+ * @param {{ thisTabOnly?: boolean }} [options]
+ */
+export function forgetPersonalStorage({ thisTabOnly = false } = {}) {
+  if (!thisTabOnly) forgetIn(() => globalThis.localStorage);
   forgetIn(() => globalThis.sessionStorage);
   notifyClientStore();
+}
+
+const SIGNED_OUT_AT = "mehamakor.signed_out_at";
+
+/** Called before the token goes, so another tab can tell a sign-out from a session that expired. */
+export function markSignedOut() {
+  try {
+    localStorage.setItem(SIGNED_OUT_AT, String(Date.now()));
+  } catch {
+    // Storage blocked or full: the other tabs then show «sign in again».
+  }
+}
+
+/** The last sign-out in this browser, as an opaque value to compare. */
+export function lastSignOut() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- compared in a listener, never drawn
+    return localStorage.getItem(SIGNED_OUT_AT);
+  } catch {
+    return null;
+  }
 }

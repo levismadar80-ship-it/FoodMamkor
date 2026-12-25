@@ -293,6 +293,7 @@ component under `app/[locale]/**/page` must be right on that second run:
   /login still held the last person's password). A component in the layout that
   holds something personal goes inside it too, as the chat does; a module that
   keeps it in a variable registers `onSignOut` (`lib/sign-out-cleanup.js`).
+  The same runs in every other open tab (`lib/auth-context.js`, MEH-4467).
 - **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
   with the page, and must not read the next page's scroll or DOM as its own.
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame

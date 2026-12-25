@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
@@ -169,6 +170,7 @@ export default async function RegionLandingPage({ params }) {
         {t("count_line", { count: total })}
       </p>
 
+      <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((producer, i) => (
           <ProducerCard

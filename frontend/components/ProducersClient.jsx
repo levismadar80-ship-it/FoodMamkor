@@ -10,6 +10,7 @@ import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFu
 import { useTranslations } from "next-intl";
 import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
@@ -1400,6 +1401,7 @@ export default function ProducersClient({
         // down by every page, and an empty block that moves counts as a shift.
         // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
         <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+          <BusinessListHeading />
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>

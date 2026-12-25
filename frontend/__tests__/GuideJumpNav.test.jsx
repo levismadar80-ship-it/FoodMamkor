@@ -59,7 +59,7 @@ describe("long guides: jump row to the numbered sections", () => {
         expect(tabs).toHaveLength(count);
         tabs.forEach((a, i) => {
           expect(a.getAttribute("href")).toBe(`#section-${i + 1}`);
-          const heading = container.querySelector(`section#section-${i + 1} > h3:first-child`);
+          const heading = container.querySelector(`section#section-${i + 1} > h2:first-child`);
           expect(heading).not.toBeNull();
           expect(heading.textContent).toBe(a.textContent);
           expect(heading.textContent.startsWith(`${i + 1}.`)).toBe(true);
@@ -139,7 +139,7 @@ describe("stories share GuideBlocks and are unchanged", () => {
     const root = container.firstElementChild;
     expect(root.querySelector("section")).toBeNull();
     expect(root.querySelector("a")).toBeNull();
-    expect([...root.children].map((n) => n.tagName)).toEqual(["H3", "P", "DIV", "P"]);
+    expect([...root.children].map((n) => n.tagName)).toEqual(["H2", "P", "DIV", "P"]);
   });
 });
 

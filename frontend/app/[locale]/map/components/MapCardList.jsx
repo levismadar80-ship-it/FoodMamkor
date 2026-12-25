@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Leaf } from "@phosphor-icons/react";
 
+import BusinessListHeading from "@/components/BusinessListHeading";
 import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
@@ -10,6 +11,7 @@ import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonBlock } from "@/components/Skeleton";
 import { VisitRouteRow } from "./VisitRoute"; // MEH-4784
 import ListLoadError from "@/components/ui/ListLoadError";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -85,6 +87,9 @@ export default function MapCardList({
     );
   }
   return (
+    <>
+    {/* Outside the spaced list: inside it, the first card would get a gap. */}
+    {visibleProducers.length > 0 && <BusinessListHeading />}
     <div className="space-y-3">
       {visibleProducers.map((p, i) => (
         <Fragment key={p.id}>
@@ -121,7 +126,7 @@ export default function MapCardList({
       {visibleProducers.length === 0 && (
         <div className="text-center py-12">
           <Leaf size={48} className="text-primary mx-auto mb-3" aria-hidden="true" />
-          <h3 className="font-headline-md text-lg font-bold text-text mb-2">{t("map.card_list.empty.heading")}</h3>
+          <SectionHeading size="tool" className="mb-2">{t("map.card_list.empty.heading")}</SectionHeading>
           <p className="text-fg-muted text-sm mb-3">{t("map.card_list.empty.body")}</p>
           {filtered && (
             <Pressable
@@ -136,5 +141,6 @@ export default function MapCardList({
         </div>
       )}
     </div>
+    </>
   );
 }

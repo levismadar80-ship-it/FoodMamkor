@@ -129,7 +129,10 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   );
 }
 
-function renderBlock(block, i) {
+// `Sub` is the tag of an "h3" block: h2 while no h2 block came before it, so a
+// guide without h2 parts does not jump from the title to a third level.
+/** @param {any} block @param {number | string} i @param {"h2" | "h3"} [Sub] */
+function renderBlock(block, i, Sub = "h3") {
   const key = `b-${i}`;
   switch (block.type) {
     case "dashboard":
@@ -154,13 +157,13 @@ function renderBlock(block, i) {
       );
     case "h3":
       return (
-        <h3
+        <Sub
           key={key}
           className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
-        </h3>
+        </Sub>
       );
     case "p":
       return (
@@ -266,12 +269,15 @@ export function GuideBlocks({ blocks }) {
   // (SectionAnchorNav watches its targets), not only the heading line.
   const out = [];
   let open = null;
+  /** @type {"h2" | "h3"} */
+  let sub = "h2";
   blocks.forEach((block, i) => {
     if (block.type === "h3" && block.id) {
       open = { id: block.id, children: [] };
       out.push({ section: open });
     }
-    const node = renderBlock(block, i);
+    if (block.type === "h2") sub = "h3";
+    const node = renderBlock(block, i, sub);
     if (open) open.children.push(node);
     else out.push({ node });
   });

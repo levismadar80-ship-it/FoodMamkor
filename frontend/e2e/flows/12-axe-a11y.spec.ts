@@ -23,10 +23,18 @@ const GATE_IMPACTS = ["critical", "serious"] as const;
 // Keep the set, so a future exception has one place and one review.
 const GATE_IGNORE_RULES = new Set<string>();
 
+// MEH-4467: gated whatever axe calls their impact («moderate»). They are best
+// practice, not a WCAG failure, and they decide whether someone who moves by
+// heading can find the list and the title. On 24/12 19 pages failed the first
+// one and nothing said so, because only the impact was read.
+const GATE_ALWAYS = ["heading-order", "page-has-heading-one"];
+
 type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
 
 async function analyze(page: Page): Promise<AxeResults> {
   return new AxeBuilder({ page })
+    // Before withTags, which keeps `rules` and adds the tag list to it.
+    .options({ rules: Object.fromEntries(GATE_ALWAYS.map((id) => [id, { enabled: true }])) })
     // MEH-2517: `wcag22aa` adds exactly one rule in axe 4.13, `target-size`
     // (WCAG 2.5.8, 24px, serious). axe applies the spacing exception, so a
     // 16px link with nothing within its 24px circle passes, and two tiny
@@ -42,7 +50,7 @@ async function analyze(page: Page): Promise<AxeResults> {
 function gateViolations(results: AxeResults) {
   return results.violations.filter(
     (v) =>
-      (GATE_IMPACTS as readonly string[]).includes(v.impact ?? "") &&
+      (GATE_ALWAYS.includes(v.id) || (GATE_IMPACTS as readonly string[]).includes(v.impact ?? "")) &&
       !GATE_IGNORE_RULES.has(v.id),
   );
 }
@@ -223,7 +231,11 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   const res = await page.goto(target);
   // A page that moved or 404s would scan clean and prove nothing.
   expect(res?.status(), `${target} answers 200`).toBe(200);
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // The page's own title, not any heading: the footer's h2 is there while
+  // /oauth/authorize still shows its loader, and that scan found no h1 (24/12).
+  // By role, not by tag: a status page with one sentence and no title marks that
+  // sentence as the level 1 heading (StatusPage, /owner-invite with no link).
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
   // The title is up before the rows: scan the loaded page, not its skeleton.
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
   expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
