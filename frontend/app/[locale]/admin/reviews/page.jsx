@@ -22,6 +22,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -299,19 +300,18 @@ export default function AdminReviewsPage() {
         showRange={false}
         className="bg-surface border border-border rounded-md overflow-hidden"
       >
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack--compact w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.producer")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.user")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.rating")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.content")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.date")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.actions")}</th>
-              </tr>
-            </thead>
+        <DataTable
+          compact
+          framed={false}
+          columns={[
+            t("reviews.columns.producer"),
+            t("reviews.columns.user"),
+            t("reviews.columns.rating"),
+            t("reviews.columns.content"),
+            t("reviews.columns.date"),
+            t("reviews.columns.actions"),
+          ]}
+        >
             <tbody>
               {loading && (
                 <tr>
@@ -336,7 +336,7 @@ export default function AdminReviewsPage() {
               )}
               {!loading &&
                 paging.rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top">
+                  <tr key={r.id} className="align-top">
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
                       {/* A phone: name and email on one line, a long address whole on its own. */}
@@ -465,8 +465,7 @@ export default function AdminReviewsPage() {
                   </tr>
                 ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       </AdminPaged>
 
       {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}

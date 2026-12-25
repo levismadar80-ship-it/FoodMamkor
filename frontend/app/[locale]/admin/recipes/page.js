@@ -15,6 +15,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -157,17 +158,15 @@ export default function AdminRecipesPage() {
         // globals.css .table-stack), so nothing scrolls sideways on a phone.
         <AdminPagedList rows={rows} resetKey={tab}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
-                  <tr>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.published")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.actions")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("recipes.columns.title"),
+                t("recipes.columns.created"),
+                t("recipes.columns.published"),
+                t("recipes.columns.status"),
+                t("recipes.columns.actions"),
+              ]}
+            >
                 <tbody>
                   {shown.map((recipe) => (
                     <RecipeRow
@@ -182,8 +181,7 @@ export default function AdminRecipesPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}
@@ -223,10 +221,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
 
   return (
     <>
-      <tr
-        data-testid="admin-recipes-row"
-        className="border-t border-border hover:bg-green-50/30"
-      >
+      <tr data-testid="admin-recipes-row">
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
@@ -275,7 +270,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-green-50/20 border-t border-border">
+        <tr className="bg-green-50/20">
           <td colSpan={5} className="p-4">
             <div className="text-sm space-y-2 text-text">
               {recipe.description && (
