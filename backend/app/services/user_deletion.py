@@ -13,6 +13,7 @@ The caller owns everything around the deletion: auth checks, rate limits and
 whether a confirmation email is sent. This function commits.
 """
 
+import logging
 from typing import Any
 from uuid import UUID
 from fastapi import BackgroundTasks
@@ -37,6 +38,7 @@ from app.models.models import (
     RescueOrder,
     ReviewPhoto,
 )
+from app.sentry import capture_background_exception
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import email_log, retired_slugs  # MEH-3404, MEH-2528
@@ -45,10 +47,16 @@ from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
+from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
+from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 
+logger = logging.getLogger(__name__)
 
-def _release_reserved_bags(db: Session, user: User) -> None:
+
+def _release_reserved_bags(
+    db: Session, user: User, background_tasks: BackgroundTasks
+) -> None:
     """Return the bags of ``user``'s still-reserved orders to their offers.
 
     rescue_orders.user_id is ON DELETE CASCADE, so without this the order
@@ -56,6 +64,10 @@ def _release_reserved_bags(db: Session, user: User) -> None:
     the business has no order for. Same lock order and same arithmetic as the
     buyer's own cancel (routers/rescue.py cancel_order) — offer first, then
     the order re-read under the lock.
+
+    MEH-4467: a bag she may have paid for ahead gets the business the same
+    refund note as that cancel. A task queued here runs only once the
+    deletion has answered, so a failed commit sends nothing.
     """
     order_ids = [
         (order_id, offer_id)
@@ -85,7 +97,31 @@ def _release_reserved_bags(db: Session, user: User) -> None:
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+        _tell_bag_business(db, offer, order, background_tasks)
     db.flush()
+
+
+def _tell_bag_business(
+    db: Session,
+    offer: RescueOffer,
+    order: RescueOrder,
+    background_tasks: BackgroundTasks,
+) -> None:
+    """Fail-open, in a savepoint: a note never stops an account's deletion.
+
+    Once the pickup is over the bag was collected or not come for: nothing to
+    return, so nothing is sent. After `cancel_until` the note says so."""
+    now = utc_now()
+    if offer.pickup_end <= now:
+        return
+    try:
+        with db.begin_nested():
+            queue_business_refund_email(
+                background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
+            )
+    except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
+        capture_background_exception(exc, task="prepay_refund_email")
+        logger.exception("[user-deletion] refund note not queued")
 
 
 def delete_user_and_data(
@@ -169,10 +205,12 @@ def delete_user_and_data(
     #    constraint), then delete the producer — children cascade.
     # MEH-2503: a participant leaving the site leaves her live group buys the
     # way /group-buys/{id}/commit DELETE does (funded → open below minimum).
+    # MEH-4467: what she may have paid ahead is told to each business first.
+    queue_mails(background_tasks, user_leaving_mails(db, user.id))
     withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
-    _release_reserved_bags(db, user)
+    _release_reserved_bags(db, user, background_tasks)
 
     _delete_own_producer(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
 

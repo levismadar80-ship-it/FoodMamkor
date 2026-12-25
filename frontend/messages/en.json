@@ -4056,7 +4056,7 @@
         "order_repeat_stopped_buyer": "Repeat order stopped, to the customer",
         "owner_orders_tomorrow": "Tomorrow's orders",
         "page_hidden": "Business page hidden or removed, to the business",
-        "prepay_refund": "A customer cancelled and is owed a refund, to the business",
+        "prepay_refund": "A cancellation or a lower quantity, and the customer may be owed a refund, to the business",
         "cart_reminder": "Unsent cart reminder",
         "slot_freed": "A time slot opened up",
         "back_in_stock": "Product back in stock",
