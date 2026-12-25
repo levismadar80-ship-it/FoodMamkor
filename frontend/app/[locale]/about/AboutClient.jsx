@@ -50,11 +50,11 @@ const STORY_IMAGE =
 // two listed businesses' own photos instead of stock, and the caption names
 // and links them (lib/about-duo.js).
 
-// Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
-// below its source width — feature-produce 3732px · business-meshek-24 1200x781
-// (its 4:3 crop is ~1041 wide) · business-meshek-dvir 1200x1600 (all measured
-// via the Admin API). The bread entry went
-// with the band it fed (MEH-2211).
+// Delivered widths. On the c_fill path w_ CAN upscale, so the story photo stays
+// below its source width (feature-produce, 3732px, measured via the Admin API).
+// The duo has no crop, so it is never upscaled: 900 gets our stored 1200 copy,
+// the full width of both photos. The bread entry went with the band it fed
+// (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
 const DUO_WIDTH = 900;
 
