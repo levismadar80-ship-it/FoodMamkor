@@ -22,6 +22,28 @@ testing.md keeps each heading with a pointer here, and
 
 ---
 
+## Two questions before a new test file (MEH-4467)
+
+In the 30 days to 24/12/2026 the suite grew from 1,768 to 3,012 test files, as
+fast as the product code, and 46 were deleted. Each one costs CI time on every
+full run and a read whenever the code it covers changes. Before creating one, answer both in the PR body
+(`New tests:`; `reuse-line-guard.sh` warns when the line is missing):
+
+1. **Which existing test file covers this code?** Search for the function,
+   route or component under `tests/` or `frontend/__tests__/`. If one does, the
+   case goes there. A new file is for code no file covers.
+2. **What real failure does it catch?** Name how a user, a caller or a later
+   edit gets into that state. If nothing can, there is no test to write. A test
+   that would only fail when someone rewords or reorders the code on purpose
+   is not one either («A test runs the code; it does not read it as text»).
+
+A case that repeats an existing one with another value is a parameter of it
+(`pytest.mark.parametrize`, `it.each`). A test whose code was deleted is deleted
+in the same PR. This never justifies dropping a test that still catches
+something (workflow rule 32).
+
+---
+
 ## Clock-dependent tests seed from the Israel clock (MEH-2290 · MEH-2380)
 
 The code measures days in Asia/Jerusalem (`israel_today()`,
