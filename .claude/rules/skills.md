@@ -401,10 +401,6 @@ commit adding `tools/clis/` would activate them silently.
 - `check_shabbat.py` (shabbat-aware-scheduler) — HebCal API for Shabbat
   zmanim
 
-Plus 1 documentation case: `hebrew-nlp-toolkit` describes
-`transformers.from_pretrained()` (HuggingFace CDN) — no active script,
-but the pattern is documented for users.
-
 ### Defense layers (MEH-422)
 
 **Layer 1 — `.claude/hooks/check-skill-bypass.sh`** (PreToolUse: Bash):
