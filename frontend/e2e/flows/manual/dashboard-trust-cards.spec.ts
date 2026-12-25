@@ -247,6 +247,14 @@ test.describe("kashrut card", () => {
   const select = (page: Page) => page.getByTestId("kashrut-badge-select");
   const submit = (page: Page) => body(page, "kashrut").getByRole("button", { name: "שליחת בקשה לאישור" });
   const SUCCESS = "הבקשה נשלחה. נעדכן אחרי הבדיקה";
+  // MEH-4467: a request goes out only with a photo of the certificate.
+  async function addCertPhoto(page: Page): Promise<void> {
+    const uploaded = page.waitForResponse("**/upload/kashrut-cert");
+    await page.getByTestId("kashrut-cert-input").setInputFiles({ name: "cert.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+    await uploaded;
+    await expect(submit(page)).toBeEnabled();
+  }
+
   async function firstCode(page: Page): Promise<string> {
     const codes = await select(page).locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
     expect(codes.length, "control: the select must carry at least one badge code").toBeGreaterThan(0);
@@ -276,10 +284,11 @@ test.describe("kashrut card", () => {
     await openAt(page, "kashrut");
     const code = await firstCode(page);
     await select(page).selectOption(code);
+    await addCertPhoto(page);
     await expect(submit(page)).toBeEnabled();
     await submit(page).click();
     await expect.poll(() => writes.filter((w) => w.url.endsWith("/kashrut-request")).length, { message: "the POST never left the browser" }).toBe(1);
-    expect(writes[0].body).toEqual({ badge_code: code, cert_url: null });
+    expect(writes.at(-1)?.body).toEqual({ badge_code: code, cert_url: IMG });
     const success = page.getByTestId("kashrut-submit-success");
     await expect(success).toHaveText(SUCCESS);
     await expect(success).toHaveAttribute("role", "status");
@@ -295,6 +304,7 @@ test.describe("kashrut card", () => {
     await stubEdit(page, { kashrutPostAnswer: { status: 409, body: { detail: DETAIL } } });
     await openAt(page, "kashrut");
     await select(page).selectOption(await firstCode(page));
+    await addCertPhoto(page);
     await submit(page).click();
     await expect(body(page, "kashrut").getByRole("alert")).toHaveText(DETAIL);
     await expect(page.getByTestId("kashrut-submit-success")).toHaveCount(0);

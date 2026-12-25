@@ -71,7 +71,10 @@ def test_price_to_without_from_is_a_coded_422(client, db):
 
 def test_duplicate_badge_request_speaks_hebrew_only(client, db):
     user = _owner(db, email="owner-1943badge@example.com")
-    payload = {"badge_code": "rabanut"}
+    payload = {
+        "badge_code": "rabanut",
+        "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+    }
     client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     r = client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     assert r.status_code == 409, r.text
