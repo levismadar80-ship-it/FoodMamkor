@@ -31,13 +31,19 @@ PINNED = {
 
 
 def _email_source(sender) -> str:
-    """The sender's source without `kind=`, the sent-emails log's name for the
-    mail (MEH-3404). No subscriber reads it, so it is not part of the wording."""
-    return re.sub(
-        r'send_email\(\s*([^\n]*?), kind="[a-z_]+"\s*\)',
-        r"send_email(\1)",
-        inspect.getsource(sender),
-    )
+    """The sender's source without what no subscriber reads, so it is not part
+    of the wording: `kind=`, the sent-emails log's name for the mail (MEH-3404),
+    `headers=`, the mail client's own unsubscribe button (MEH-4467), and how
+    the call is broken into lines."""
+
+    def words_only(found: re.Match) -> str:
+        args = " ".join(found[1].split()).rstrip(",")
+        args = re.sub(r', headers=[a-z_]+\(token\)|, kind="[a-z_]+"', "", args)
+        return f"send_email({args})"
+
+    source = inspect.getsource(sender)
+    call = r"send_email\((\n.*?\n    |[^\n]*)\)"
+    return re.sub(call, words_only, source, flags=re.S)
 
 
 def _wording() -> str:
