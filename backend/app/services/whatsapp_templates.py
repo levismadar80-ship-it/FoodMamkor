@@ -218,9 +218,7 @@ class ProducerWelcomeV3(WhatsAppTemplate):
     """
 
     name: ClassVar[str] = "producer_welcome_v3"
-    meta_category: ClassVar[str] = (
-        "UTILITY"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
 
 
@@ -228,9 +226,7 @@ class ProducerApprovedV2(WhatsAppTemplate):
     """Sent once an admin approves the producer. One param: business name."""
 
     name: ClassVar[str] = "producer_approved_v2"
-    meta_category: ClassVar[str] = (
-        "UTILITY"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
 
 
@@ -243,9 +239,7 @@ class ProducerChangesRequestedV2(WhatsAppTemplate):
     """
 
     name: ClassVar[str] = "producer_changes_requested_v2"
-    meta_category: ClassVar[str] = (
-        "UTILITY"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
     missing_details: str
 
@@ -254,9 +248,7 @@ class AfterHoursResponseHeV2(WhatsAppTemplate):
     """Auto-reply outside business hours. No params."""
 
     name: ClassVar[str] = "after_hours_response_he_v2"
-    meta_category: ClassVar[str] = (
-        "UTILITY"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
 
 
 class VacationResponseHeV3(WhatsAppTemplate):
@@ -268,9 +260,7 @@ class VacationResponseHeV3(WhatsAppTemplate):
     """
 
     name: ClassVar[str] = "vacation_response_he_v3"
-    meta_category: ClassVar[str] = (
-        "MARKETING"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     recipient: str
 
 
@@ -365,9 +355,7 @@ class KashrutExpiryReminderV2(WhatsAppTemplate):
     """
 
     name: ClassVar[str] = "kashrut_expiry_reminder_v2"
-    meta_category: ClassVar[str] = (
-        "UTILITY"  # as the version before; confirm at approval
-    )
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     owner_name: str
     expires_at: str
 
