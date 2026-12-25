@@ -79,6 +79,8 @@ describe("/about — business photos and symmetry (22/12)", () => {
     expect(srcs).toHaveLength(2);
     // Site-owned copies of the businesses' uploads, not the stock assets.
     for (const src of srcs) expect(src).toMatch(/\/about\/business-/);
+    // Our R2 copies, so a view of the page spends no Cloudinary quota.
+    for (const src of srcs) expect(decodeURIComponent(src ?? "")).toContain("https://img.mehamakor.co.il/o/w1200/");
     const hrefs = within(duo)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
