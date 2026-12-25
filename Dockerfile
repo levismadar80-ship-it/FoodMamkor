@@ -65,6 +65,14 @@ EXPOSE 8000
 # can be invisible in Railway's log panel for the first few minutes.
 ENV PYTHONUNBUFFERED=1
 
+# MEH-4819: cap glibc malloc arenas. ~1,000 sync route handlers run on
+# uvicorn's thread pool; glibc gives threads up to 8 arenas per core and keeps
+# their freed memory, so production RSS climbed ~420 MB -> 1.2 GB in two days
+# (memory is most of the Railway bill). Standard fix, see Heroku "Tuning glibc
+# memory behavior". Applies to the outbox worker too (same image).
+# tests/test_dockerfile_malloc_arena.py pins it.
+ENV MALLOC_ARENA_MAX=2
+
 # CMD notes:
 #   - `sh -c` is required so ${PORT:-8000} is expanded at runtime
 #   - `exec` makes python replace sh as PID 1, so SIGTERM from Railway
