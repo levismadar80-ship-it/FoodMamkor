@@ -211,8 +211,10 @@ export default async function PrivacyPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "privacy" });
+  const common = await getTranslations({ locale, namespace: "common" });
   return (
     <LegalPage
+      contentsLabel={common("contents")}
       testId="privacy-page"
       heading={t("heading")}
       dateLines={[t("date_label", { date: pageUpdated("privacy", locale) })]}
