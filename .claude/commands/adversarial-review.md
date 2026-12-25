@@ -18,6 +18,10 @@ For a diff that adds a screen state only the browser knows (an empty list, an
 error, a closed sheet), ask if it has a row in `docs/checks/rows/`: no guard
 can see it (`docs/checks/README.md`).
 
+For a bug fix, repeat the search its `Siblings:` line names (rule 50) and add
+one of your own, by the cause and not by the words of the report. Check two of
+the places it left. A place it missed is a finding.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---
