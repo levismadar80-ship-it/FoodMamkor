@@ -83,6 +83,18 @@ describe("/contact — topic select", () => {
     expect(body.topic).toBe("business");
   });
 
+  it("after sending, the thank-you is scrolled to and takes focus", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    at("");
+    renderContact();
+    await submit();
+    const done = await screen.findByTestId("contact-success");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(done).toHaveFocus();
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("?topic=bogus → general, silently (no error on the page)", async () => {
     at("?topic=bogus");
     renderContact();
