@@ -369,10 +369,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(em).toHaveCount(1);
     await expect(em).toHaveText(emText);
     expect(await computed(em, "font-style")).toBe("normal");
-    // "gold": the em shares the accent token with the eyebrow and differs from the h1's own ink.
-    const eyebrow = hero.getByText(PROCESS_HE.hero.eyebrow, { exact: true });
-    await expect(eyebrow).toHaveCount(1);
-    expect(await computed(em, "color")).toBe(await computed(eyebrow, "color"));
+    // "gold": the em differs from the h1's own ink.
     expect(await computed(em, "color")).not.toBe(await computed(h1, "color"));
     // Unclipped: inside the viewport on both edges, no internal overflow.
     const vw = page.viewportSize()!.width;

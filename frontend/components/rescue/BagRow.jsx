@@ -92,14 +92,11 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative grid grid-cols-[72px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
-      <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
-
       {/* Pickup rail — the events row's date rail, with the time as the numeral. */}
       <div
-        className="py-3 sm:py-4 grid justify-items-center content-start gap-0.5"
+        className="py-3 sm:py-4 grid justify-items-start content-start gap-0.5"
         data-testid="rescue-row-pickup"
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
@@ -109,10 +106,10 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           </span>
         )}
         {until && (
-          <span className="text-2xs text-fg-muted mt-0.5">{t("row.until", { time: until })}</span>
+          <span className="text-xs text-fg-muted mt-0.5">{t("row.until", { time: until })}</span>
         )}
         {soon && (
-          <span className="text-2xs font-bold text-primary" data-testid="rescue-row-soon">
+          <span className="text-xs font-bold text-primary" data-testid="rescue-row-soon">
             {t("row.soon")}
           </span>
         )}

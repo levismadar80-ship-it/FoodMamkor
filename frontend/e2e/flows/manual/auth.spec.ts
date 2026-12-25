@@ -515,7 +515,7 @@ test.describe("manual › /register split-editorial layout (MEH-788)", () => {
 
     await page.goto(REGISTER);
     const heading = page.getByTestId("register-heading");
-    await expect(heading).toHaveText("הצטרפו לקהילה");
+    await expect(heading).toHaveText("הרשמה למהמקור");
     expect(
       await heading.evaluate((el) => getComputedStyle(el).fontSize),
       "the register headline is on the same utility-page scale as /login's",
@@ -542,7 +542,7 @@ test.describe("manual › /register split-editorial layout (MEH-788)", () => {
       await expect(overlay).toBeVisible();
     }
     await expect(page.getByText("טרי · מקומי · מהמקור", { exact: true })).toHaveCount(0);
-    await expect(page.getByTestId("register-heading")).toHaveText("Join the community");
+    await expect(page.getByTestId("register-heading")).toHaveText("Sign up for Mehamakor");
   });
 });
 

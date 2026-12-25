@@ -46,6 +46,7 @@ import {
   Plus,
   Star,
   Trash,
+  WarningCircle,
   X,
 } from "@phosphor-icons/react";
 
@@ -996,9 +997,10 @@ function LocationForm({
             ref={errorRef}
             role="alert"
             data-testid="location-form-error"
-            className="rounded-md border border-error/30 border-s-4 border-s-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
+            className="flex items-start gap-2 rounded-md border border-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
           >
-            {error}
+            <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{error}</span>
           </div>
         ) : null}
         {/* MEH-1936: the two location fields are the canonical components the

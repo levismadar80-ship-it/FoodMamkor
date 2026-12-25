@@ -86,31 +86,28 @@ function StepNumeral({ children }) {
   );
 }
 
-/** A click-to-play portrait video (4:5) with the «עסק לדוגמה» corner label. */
+/** A click-to-play portrait video (4:5). «עסק לדוגמה» stands above it, not on
+ * the picture, where it covered the filmed phone's logo at 390 (MEH-4467). */
 function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
   return (
-    <div
-      className="relative mx-auto aspect-[4/5] w-full max-w-[240px] sm:max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
-      data-testid={testId}
-    >
-      <video
-        className="h-full w-full object-cover"
-        src={`${MEDIA_DIR}/${name}.mp4`}
-        poster={`${MEDIA_DIR}/${name}-poster.jpg`}
-        width={VIDEO_WIDTH}
-        height={VIDEO_HEIGHT}
-        aria-label={ariaLabel}
-        controls
-        playsInline
-        preload="none"
-      />
-      <span
-        data-testid="join-sample-label"
-        className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-2xs font-medium text-fg-muted"
-      >
+    <figure className="mx-auto w-full max-w-[240px] sm:max-w-[360px]" data-testid={testId}>
+      <figcaption data-testid="join-sample-label" className="mb-2 text-sm text-fg-muted">
         {sampleLabel}
-      </span>
-    </div>
+      </figcaption>
+      <div className="aspect-[4/5] overflow-hidden rounded-md border border-border bg-border">
+        <video
+          className="h-full w-full object-cover"
+          src={`${MEDIA_DIR}/${name}.mp4`}
+          poster={`${MEDIA_DIR}/${name}-poster.jpg`}
+          width={VIDEO_WIDTH}
+          height={VIDEO_HEIGHT}
+          aria-label={ariaLabel}
+          controls
+          playsInline
+          preload="none"
+        />
+      </div>
+    </figure>
   );
 }
 
@@ -236,7 +233,6 @@ export default async function JoinPage({ params }) {
 
         {/* ── One page video, click-to-play (MEH-2310's /join half) ── */}
         <section className="mb-14 sm:mb-20 text-center" data-testid="join-video">
-          <p className="text-sm font-medium text-fg-muted mb-2">{t("video.eyebrow")}</p>
           <SectionHeading className="mb-6">
             {t("video.heading")}
           </SectionHeading>
@@ -252,7 +248,6 @@ export default async function JoinPage({ params }) {
         </section>
         {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("how.eyebrow")}</p>
           <SectionHeading className="text-center mb-10">
             {t("how.heading")}
           </SectionHeading>
@@ -289,7 +284,6 @@ export default async function JoinPage({ params }) {
         {/* ── FAQ — the price answer lives here (Etsy pattern), not in the
                hero. Since MEH-3166 a_cost follows ADR-042 and links to /join/pricing. ── */}
         <section className="pb-14 sm:pb-20" data-testid="join-faq">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("faq.eyebrow")}</p>
           <SectionHeading className="text-center mb-8">
             {t("faq.heading")}
           </SectionHeading>

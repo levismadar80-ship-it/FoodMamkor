@@ -134,7 +134,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           id="producer-account-password"
           type="password"
           data-testid="register-account-password"
-          placeholder={t("auth.register.producer.fields.password")}
+          placeholder={t("forms.password.placeholder_default")}
           value={form.password}
           onChange={set("password")}
           error={passwordError}

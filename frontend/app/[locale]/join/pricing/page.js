@@ -67,19 +67,6 @@ const BAG_ONLY_ITEMS = ["fee_item_bag"];
 // Same order as NOTES in lib/pricing-md.js, which opens with "early".
 const NOTES = ["counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
-/** @param {{ children: import("react").ReactNode, onDark?: boolean }} props */
-function StepBadge({ children, onDark = false }) {
-  const tone = onDark ? "bg-background/15 text-background" : "bg-primary/10 text-primary";
-  return (
-    <span
-      aria-hidden="true"
-      className={`numeric inline-flex shrink-0 h-9 w-9 items-center justify-center rounded-full text-base font-bold leading-none ${tone}`}
-    >
-      {children}
-    </span>
-  );
-}
-
 /** @param {{ items: string[] }} props */
 function CheckList({ items }) {
   return (
@@ -97,7 +84,7 @@ function CheckList({ items }) {
 /** @param {{ label: string, price: string, children: import("react").ReactNode, testId: string }} props */
 function OptionCard({ label, price, children, testId }) {
   return (
-    <div className={`${CARD} flex flex-col gap-3 border-t-4 border-t-primary`} data-testid={testId}>
+    <div className={`${CARD} flex flex-col gap-3`} data-testid={testId}>
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <p className="font-headline-lg text-3xl font-bold leading-tight text-primary-dark">{price}</p>
       {children}
@@ -142,12 +129,9 @@ export default async function PricingPage({ params }) {
           <h2 id="pricing-steps-heading" className="sr-only">
             {t("steps_label")}
           </h2>
-          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
-              <div className="flex items-center gap-3">
-                <StepBadge onDark>1</StepBadge>
-                <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
-              </div>
+              <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
               <p className="mt-1 leading-relaxed text-background">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
@@ -159,16 +143,13 @@ export default async function PricingPage({ params }) {
                 </Link>
               </p>
             </li>
-            {["step2", "step3"].map((key, index) => (
+            {["step2", "step3"].map((key) => (
               <li key={key} className={CARD}>
-                <div className="flex items-center gap-3">
-                  <StepBadge>{index + 2}</StepBadge>
-                  <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
-                </div>
+                <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
 
         {/* ── Free ── */}

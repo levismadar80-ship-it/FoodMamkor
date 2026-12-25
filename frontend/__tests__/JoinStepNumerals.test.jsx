@@ -178,6 +178,9 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(video.getAttribute("src")).toBe("/images/join/video-page.mp4");
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
+    // MEH-4467: the label stands above the picture, not on it.
+    expect(screen.getByTestId("join-sample-label").parentElement.querySelector("video")).toBeTruthy();
+    expect(videos[0].parentElement.contains(screen.getByTestId("join-sample-label"))).toBe(false);
   });
 
   // MEH-4619: the video shows a sample business, so the link under it opens
