@@ -166,6 +166,10 @@ describe("RescueOfferPage — an available bag", () => {
     expect(fetchOffer).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
     expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
+    // The price follows the page's direction, so it starts where the worth does.
+    const price = screen.getByTestId("rescue-offer-price");
+    expect(price.getAttribute("dir")).toBeNull();
+    expect(price.querySelector('[dir="ltr"]')).toBeNull();
     expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50\u00A0₪");
     expect(screen.getByTestId("rescue-offer-stock").textContent).toBe("נשארו 3 סלים");
     expect(screen.getByTestId("rescue-offer-address").textContent).toBe("הנביאים 10, חיפה");
@@ -327,6 +331,8 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["ended", "rescue.offer_page.state_ended"],
   ])("%s says why, offers other bags, and has no reserve button", async (state, key) => {
     await renderWith(offer({ state, qty_left: state === "sold_out" ? 0 : 2 }));
+    // Nothing to reserve, so no rule about cancelling a reservation.
+    expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
     const box = screen.getByTestId("rescue-offer-unavailable");
     expect(box.textContent).toContain(lookup(key));
     expect(box.querySelector("a").getAttribute("href")).toBe("/rescue");
