@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { expectStatus, goldenSession, runTag, sweepLeftovers } from "./session";
-import { expectOnPublicPage } from "./public-page";
 
 /**
  * Spec:     golden/01-g1-products — persona G1, a business with products only.
@@ -54,10 +53,8 @@ test.describe("G1 — business with products", () => {
   });
 
   test("catalogue: create, edit and delete one product", async ({
-    browser,
     baseURL,
   }) => {
-    test.setTimeout(240_000); // + PUBLIC_PAGE_FRESHNESS_MS
     const g1 = await goldenSession("g1", baseURL!);
     const { api } = g1;
     await sweepLeftovers(g1); // an earlier run's product or group buy, if one survived
@@ -84,19 +81,20 @@ test.describe("G1 — business with products", () => {
       ).map((p) => p.id);
       expect(names).toContain(productId);
 
-      // The public page lists the catalogue: the new product is a product row.
-      const context = await g1.newContext(browser);
-      try {
-        const page = await context.newPage();
-        // The run's own row (matched by its unique tag), not just any product.
-        // The public page is cached for 60 s, so the row arrives within that
-        // window, not on the first load (golden/public-page.ts).
-        await expectOnPublicPage(page, `/producer/${g1.me.producer_id}`, (p) =>
-          p.getByTestId("product-row").filter({ hasText: tag }),
-        );
-      } finally {
-        await context.close();
-      }
+      // What the public page is built from carries the new product. The page
+      // itself is not awaited: on staging the host's login wall refuses the
+      // backend's refresh call (page_revalidate.py `_refusal_level`), so its
+      // cache holds the old list for up to an hour (lib/producer-cache.js).
+      // By slug, because that route gives the owner no special view: an
+      // unapproved business is a 404 there, as it is for a stranger.
+      const publicData = await api.get(`/producers/by-slug/${g1.persona.slug}`);
+      await expectStatus(publicData, 200, "GET /producers/by-slug/{slug}");
+      const products = (
+        (await publicData.json()) as { products: { id: string; name: string }[] }
+      ).products;
+      expect(products.find((p) => p.id === productId)?.name).toBe(
+        `מוצר ${tag} (עודכן)`,
+      );
     } finally {
       if (productId) {
         const removed = await api.delete(`/producers/me/products/${productId}`);
