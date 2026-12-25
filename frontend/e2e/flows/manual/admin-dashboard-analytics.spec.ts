@@ -515,7 +515,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("when /admin/dashboard fails the approvals entries show «!» and every queue is listed without a count", async ({ page }) => {
     await stubAdmin(page, { dashboardStatus: 500 });
     await page.goto("/he/admin");
-    const unknown = page.locator('[aria-label="שגיאה בטעינת המידע"]:visible');
+    const unknown = page.locator('[aria-label="לא הצלחנו לטעון את המידע."]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
     for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
