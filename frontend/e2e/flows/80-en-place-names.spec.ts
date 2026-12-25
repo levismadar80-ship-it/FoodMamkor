@@ -92,6 +92,9 @@ async function rowsDrawn(page: Page, card: string | null) {
 }
 for (const { path, card } of PAGES) {
   test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
+    // /map asks OpenStreetMap where the city is: an outside service that
+    // refuses a busy address (24/12). «Not found» draws the same page.
+    await page.route("**/nominatim.openstreetmap.org/**", (route) => route.fulfill({ json: [] }));
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
