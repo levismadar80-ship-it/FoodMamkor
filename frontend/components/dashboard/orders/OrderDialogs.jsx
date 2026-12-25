@@ -25,6 +25,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText, soldOutChoices } from "@/lib/product-orders";
 import SHARED from "@/lib/server-constants.json";
@@ -264,11 +265,14 @@ export function CancelDialog({ order, onClose, onDone }) {
 
 /**
  * MEH-3976: «הלקוח לא הגיע» closes the order for good, and two in 90 days
- * stop that phone from ordering on the site, so it asks first.
+ * stop that phone from ordering on the site, so it asks first. A mark by the
+ * order staff only closes the order (MEH-4467), so they read just that.
  * @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props
  */
 export function NoShowDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const user = useOptionalAuth()?.user;
+  const byStaff = !!user?.staff_of && user.role !== "producer";
   const [busy, error, run] = useAction({ order, onDone });
   return (
     <FormDialog
@@ -281,7 +285,7 @@ export function NoShowDialog({ order, onClose, onDone }) {
       onSubmit={() => run({ action: "no-show" })}
     >
       {/* MEH-4200: an added order never counts against the phone. */}
-      <p className="text-sm text-fg-muted">{t(order.source === "owner" ? "no_show_lead_manual" : "no_show_lead")}</p>
+      <p className="text-sm text-fg-muted">{t(order.source === "owner" || byStaff ? "no_show_lead_manual" : "no_show_lead")}</p>
     </FormDialog>
   );
 }
