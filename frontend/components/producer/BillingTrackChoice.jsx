@@ -142,6 +142,11 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
             : t("no_choice_joiner")}
         </p>
       )}
+      {chosen !== null && picked === chosen && !saved && !error && (
+        <p className="mt-4 text-sm text-text" data-testid="billing-choice-kept">
+          {t("choice_kept", { until })}
+        </p>
+      )}
       <div className="mt-5">
         <Button type="submit" loading={saving}>
           {t("save")}

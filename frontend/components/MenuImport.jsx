@@ -52,7 +52,7 @@ import {
 // The ways to import are equal choices: one look, and on a phone each row of
 // them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
 // the next button of the group is CatalogSync's.
-const ENTRY_ROW = "flex flex-wrap items-center gap-2 [&>button]:flex-auto sm:[&>button]:flex-none";
+const ENTRY_ROW = "grid gap-2 sm:grid-cols-[repeat(3,minmax(0,13rem))]";
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
@@ -267,7 +267,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-      {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
+      {error && <InlineMessage size="sm" className="col-span-full">{error}</InlineMessage>}
     </>
   );
   return (

@@ -346,7 +346,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="text-primary underline underline-offset-2"
+                    className="tap-area text-primary underline underline-offset-2"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>

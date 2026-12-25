@@ -7955,7 +7955,7 @@
             "i3": "Surprise bags and group buys can carry your own payment link, and you tap «Mark as paid» once the payment comes in."
           },
           "v1_5_15": {
-            "i0": "Order staff: add up to 5 people to handle your orders. They see only the orders tab. Add them from the «Tools» tab."
+            "i0": "Order staff: add up to 5 people to handle your orders. They see only the orders. Add them from the «Tools» tab."
           },
           "v1_5_14": {
             "i0": "Before you open orders, you can see how the order form looks to customers. If something is missing, it says what to add.",
@@ -8092,7 +8092,6 @@
         "cta": "Complete the details",
         "asked_on": "Asked on <date></date>",
         "aria": "Completion request from the Mehamakor team",
-        "resubmit_cta": "I'm done, send for review",
         "resubmit_cta": "Send for review",
         "resubmit_error": "Couldn't send. Please try again.",
         "sent_title": "Sent for review",
@@ -9244,6 +9243,8 @@
         "sent_toast": "Request sent",
         "pending_heading": "A name-change request is awaiting approval",
         "pending_detail": "You asked to change the name to «{name}». The current name stays visible on the site until approval.",
+        "refused_heading": "The name change was not approved",
+        "refused_detail": "You asked to change the name to “{name}”. You can send a new request below.",
         "loading": "Loading…",
         "load_error": "Couldn't check whether a name change request is waiting for approval.",
         "submit_error": "Sending the request failed. Please try again."
@@ -9955,7 +9956,7 @@
       },
       "staff": {
         "heading": "Order team",
-        "intro": "You can add up to {max} people to handle orders. They see only the orders tab, including the phone and address of whoever ordered. At pickup of a surprise bag or a group-buy order they check the pickup code and mark it “Handed over”.",
+        "intro": "You can add up to {max} people to handle orders. They see only the orders, including the phone and address of whoever ordered. At pickup of a surprise bag or a group-buy order they check the pickup code and mark it “Handed over”.",
         "email_label": "Email address of the person joining",
         "invite": "Send a join link",
         "sent": "We sent a join link to {email}. It is valid for 7 days.",
@@ -10101,6 +10102,7 @@
           "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
           "page_only": "The shop itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
         },
+        "choice_kept": "Your choice is saved. You can change it until {until}, inclusive.",
         "no_choice": "If you don't choose by {until}, you'll move to the “Just the shop” plan, with a {percent}% commission on paid bookings.",
         "pick_first": "Choose one of the options.",
         "save": "Save my choice",
@@ -13045,7 +13047,7 @@
   "staff_invite": {
     "title": "Join a business's team",
     "title_named": "Join the team of {business}",
-    "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
+    "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders, and only them.",
     "intro_named": "You are invited to help handle orders. You will see only the business's orders tab.",
     "sent_to": "The invite to join was sent to <email></email>.",
     "guest": "To join, sign in with the account of the email address that got the link.",

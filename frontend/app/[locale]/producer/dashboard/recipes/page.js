@@ -80,7 +80,7 @@ export default function ProducerRecipesPage() {
            once recipes exist, or while the create form is open (rendering
            as "close"). MEH-1655: also hidden while loading. */
         items !== null && !(items.length === 0 && !showForm) ? (
-          <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+          <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? "secondary" : "primary"} size="sm">
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>
         ) : null
@@ -172,10 +172,14 @@ export default function ProducerRecipesPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-                <span>
-                  {r.published ? t("published") : t("not_published")}
-                </span>
-                <span>·</span>
+                {/* MEH-4467: only an approved recipe can be on the site; beside
+                    «נדחה» or «ממתין לאישור» the badge has said it all. */}
+                {r.moderation_status === "approved" && (
+                  <>
+                    <span>{r.published ? t("published") : t("not_published")}</span>
+                    <span>·</span>
+                  </>
+                )}
                 <Link
                   href={`/producer/dashboard/recipes/${r.id}/edit`}
                   className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"

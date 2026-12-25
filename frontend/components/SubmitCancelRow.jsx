@@ -4,8 +4,8 @@
 /**
  * Module:   SubmitCancelRow
  * Purpose:  The submit + cancel pair at the end of the event, experience and
- *           recipe forms: side by side, wrapping only when they do not fit
- *           (large text), so the three cannot drift apart again (MEH-4467).
+ *           recipe forms: side by side and one width, the whole row on a
+ *           phone, so the three cannot drift apart again (MEH-4467).
  * Does NOT: submit or navigate by itself — the form and the caller do.
  * Related:  components/EventForm.jsx, components/ExperienceForm.jsx,
  *           components/RecipeForm.jsx.
@@ -28,7 +28,7 @@ export default function SubmitCancelRow({
   beforeCancel,
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-4">
+    <div className="grid grid-flow-col auto-cols-fr gap-3 pt-4 sm:inline-grid">
       <Button type="submit" disabled={disabled} variant="primary" size="lg">
         {submitLabel}
       </Button>

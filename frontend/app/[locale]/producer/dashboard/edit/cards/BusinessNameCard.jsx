@@ -51,6 +51,8 @@ export function BusinessNameCard({ profile }) {
   const [requestedName, setRequestedName] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(null);
+  // The last request, when the answer to it was no.
+  const [refused, setRefused] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [justSent, setJustSent] = useState(false);
@@ -68,6 +70,8 @@ export function BusinessNameCard({ profile }) {
         // A request she sent while this was read stays.
         setPending((sent) => sent || list.find((x) => x.status === "pending") || null);
         setLoadFailed(false);
+        // Newest first from the server: an older «no» before a later answer is history.
+        setRefused(list[0]?.status === "rejected" ? list[0] : null);
       })
       .catch(() => {
         // A failed history read must not present as "no pending request" —
@@ -100,6 +104,7 @@ export function BusinessNameCard({ profile }) {
         reason: reason.trim() || null,
       });
       setPending(r.data);
+      setRefused(null);
       setJustSent(true);
       setRequestedName("");
       setReason("");
@@ -152,6 +157,12 @@ export function BusinessNameCard({ profile }) {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3" data-testid="name-change-form">
+          {refused && (
+            <div className="bg-warning-50 border border-warning-300 rounded-md p-4 space-y-1" data-testid="name-change-refused">
+              <p className="text-sm font-semibold text-text">{t("refused_heading")}</p>
+              <p className="text-sm text-fg-muted">{t("refused_detail", { name: refused.requested_name })}</p>
+            </div>
+          )}
           <Input
             id="name-change-input"
             error={missing.of("name-change-input")}

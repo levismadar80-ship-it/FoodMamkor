@@ -333,13 +333,16 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
 const CHECK_QUESTION = { products: "products", product: "products", hours: "hours" };
 
 /** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
+const canDismiss = (row, onDismiss) => Boolean(onDismiss && row.dismissKey && !row.done);
+
 function DismissRow({ row, onDismiss, text }) {
-  if (!onDismiss || !row.dismissKey || row.done) return null;
+  if (!canDismiss(row, onDismiss)) return null;
   return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
 }
 
 function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined, checkGaps = [], quiet = false }) {
   const openKey = rows.find((r) => !r.done)?.key;
+  const anyMenu = rows.some((r) => canDismiss(r, onDismiss));
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
       {rows.map((r) => {
@@ -407,6 +410,8 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               </Link>
             )}
             <DismissRow row={r} onDismiss={onDismiss} text={text} />
+            {/* MEH-4467: the ⋮'s width is kept on a row without one, so the arrows stand in one line. */}
+            {anyMenu && !canDismiss(r, onDismiss) && <span aria-hidden="true" className="w-11 shrink-0" />}
           </li>
         );
       })}

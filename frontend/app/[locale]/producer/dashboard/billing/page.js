@@ -136,7 +136,7 @@ export default function ProducerDashboardBillingPage() {
       title={t("billing.title")}
     >
       {read.error ? (
-        <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="py-5" />
+        <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="pb-5" align="start" />
       ) : null}
       {read.loading && <SkeletonRows lines={2} label={t("loading_data")} testId="billing-loading" />}
       {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}

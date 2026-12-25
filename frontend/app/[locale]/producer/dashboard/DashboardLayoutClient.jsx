@@ -282,6 +282,8 @@ export default function ProducerDashboardLayout({ children }) {
     // loader-instant: on the page she entered by, the page's own placeholder
     // takes over from DashboardChromeSkeleton, if she saw it.
     <div className={takesOver ? "loader-instant" : undefined}>
+      {/* MEH-4467: one tab is no choice (order staff), so there is no row. */}
+      {tabs.length > 1 && (
       <nav
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header
@@ -376,6 +378,7 @@ export default function ProducerDashboardLayout({ children }) {
           )}
         </div>
       </nav>
+      )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar
           menu is md+ only (Header.jsx UserMenu `hidden md:block`), and the

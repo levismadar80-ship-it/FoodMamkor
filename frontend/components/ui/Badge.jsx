@@ -38,6 +38,7 @@ const VARIANT_CLASSES = {
   accent: "bg-accent text-white",
   secondary: "bg-primary text-background", // KNOWN DEBT #1 — collapses to primary.
   muted: "bg-surface-card text-green-700 border border-border",
+  danger: "bg-danger-100 text-danger-800 border border-danger-200", // MEH-4467: something stopped working.
 };
 
 const SIZE_CLASSES = {
