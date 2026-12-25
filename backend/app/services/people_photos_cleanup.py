@@ -34,7 +34,7 @@ MIN_AGE = timedelta(days=2)
 SUSPICIOUS = 20
 
 
-def _stored(client: Any) -> dict[str, datetime]:
+def _photos_in_bucket(client: Any) -> dict[str, datetime]:
     """Every photo of a person in the bucket, with its newest write."""
     out: dict[str, datetime] = {}
     kwargs = {"Bucket": settings.r2_images_bucket, "Prefix": people_photos.PREFIX}
@@ -58,7 +58,7 @@ def _used() -> set[str | None]:
     return {people_photos.photo_id(u) for u in urls}
 
 
-def _delete(pid: str) -> bool:
+def _delete_unused(pid: str) -> bool:
     from app.database import SessionLocal
 
     # With a session, destroy_image first asks whether any row uses the photo.
@@ -72,7 +72,7 @@ def delete_unused_people_photos() -> int:
     if not image_mirror.r2_configured():
         return 0
     try:
-        stored = _stored(image_mirror._client())
+        stored = _photos_in_bucket(image_mirror._client())
         limit = datetime.now(UTC) - MIN_AGE
         old = {pid for pid, written in stored.items() if written < limit}
         unused = sorted(old - _used())
@@ -84,7 +84,7 @@ def delete_unused_people_photos() -> int:
             f"{len(unused)} of {len(stored)} photos of people look unused, kept all"
         )
         return 0
-    deleted = sum(_delete(pid) for pid in unused)
+    deleted = sum(_delete_unused(pid) for pid in unused)
     if unused:
         log.info("[PEOPLE-PHOTOS] deleted %d of %d unused", deleted, len(unused))
     if deleted < len(unused):
