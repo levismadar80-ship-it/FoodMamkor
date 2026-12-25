@@ -326,7 +326,7 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
                       {lead.phone ? (
-                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
                         </ExternalLink>
                       ) : (
@@ -703,13 +703,19 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
     }
   };
 
+  // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll. The
+  // preview uses it too, before the link exists: the token is minted on send.
+  const fillTemplate = (tpl, target) =>
+    t.raw(`outreach.wa_templates.${tpl.key}_body`)
+      .replaceAll("{name}", target.name)
+      .replaceAll(
+        "{prefillUrl}",
+        `${publicOrigin()}/register/producer?prefill=${target.prefill_token || "…"}`
+      );
+
   const openTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
-    // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
-    const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
-      .replaceAll("{name}", fresh.name)
-      .replaceAll("{prefillUrl}", url);
+    const body = fillTemplate(tpl, fresh);
     const phone = normalizePhone(fresh.phone);
     window.open(getWhatsAppHref(phone, body), "_blank", "noopener,noreferrer");
     onClose();
@@ -717,11 +723,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const copyTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
-    // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
-    const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
-      .replaceAll("{name}", fresh.name)
-      .replaceAll("{prefillUrl}", url);
+    const body = fillTemplate(tpl, fresh);
     if (await copyText(body)) showToast.success(t("outreach.toasts.copied"));
     else showToast.error(t("outreach.toasts.copy_failed"));
   };
@@ -758,8 +760,8 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 </Pressable>
               </div>
             </div>
-            <p className="text-sm text-text whitespace-pre-wrap leading-relaxed">
-              {t.raw(`outreach.wa_templates.${tpl.key}_body`)}
+            <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
+              {fillTemplate(tpl, lead)}
             </p>
           </div>
         ))}

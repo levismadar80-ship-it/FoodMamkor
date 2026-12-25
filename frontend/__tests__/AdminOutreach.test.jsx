@@ -247,6 +247,10 @@ describe("AdminOutreachPage", () => {
     fireEvent.click(screen.getByText("וואטסאפ"));
     expect(await screen.findByText("הרשמה")).toBeInTheDocument();
     expect(screen.getAllByText("העתק")).toHaveLength(1);
+    // The preview reads like the message that goes out, never with raw {name}.
+    const preview = screen.getByText(/register\/producer\?prefill=/);
+    expect(preview).toHaveTextContent(`היי ${sampleLead.name},`);
+    expect(preview.textContent).not.toMatch(/[{}]/);
   });
 
   it("both template buttons send the public site's link (MEH-4467)", async () => {
