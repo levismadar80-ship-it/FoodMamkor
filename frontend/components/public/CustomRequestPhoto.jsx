@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -77,7 +78,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
           {/* REUSES: components/ProductsSection.jsx:1124 — sr-only input, ring on focus-within (MEH-2033); the pill look of ui/Button. */}
           {busy ? <ButtonSpinner /> : icon}
           {t("photo_add")}
-          <input type="file" accept="image/*" className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />
+          <input type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />
         </label>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}

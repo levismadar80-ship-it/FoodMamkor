@@ -18,6 +18,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
@@ -86,7 +87,7 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
             <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
               <input
                 type="file"
-                accept="image/*"
+                accept={PERSON_PHOTO_ACCEPT}
                 className="sr-only"
                 onChange={handleFile}
                 disabled={uploading}

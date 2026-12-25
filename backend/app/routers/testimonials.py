@@ -4,12 +4,12 @@ Module:   testimonials
 Purpose:  Customer-praise screenshots (MEH-4271): the owner uploads, lists and
           deletes her own; an admin approves or rejects; only approved ones
           reach the public page.
-Touches:  Cloudinary (one asset per upload, the uploader's own folder),
+Touches:  Cloudflare R2 (one file per upload, people/praise/, MEH-4839),
           DB producers.testimonial_images through services/testimonials.py.
 Does NOT: serve the public list (ProducerDetailOut.testimonial_images), or
           touch reviews or the rating.
 Related:  app/routers/upload.py read_validated_image (size + magic bytes) and
-          _upload_to_own_folder (Cloudinary, width ≤ 1200). Every public view
+          _store_person_photo (R2, height ≤ 4000). Every public view
           is a transformed delivery (next/image, Lightbox optimizeCloudinary).
           A removed screenshot's asset is destroyed after the commit.
 History:  MEH-4271 (creation, chunk 2)

@@ -16,6 +16,7 @@ import { useState, useEffect, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
@@ -193,7 +194,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
             <input
               type="file"
-              accept="image/*"
+              accept={PERSON_PHOTO_ACCEPT}
               className="sr-only"
               onChange={uploadPhoto}
               disabled={uploading}

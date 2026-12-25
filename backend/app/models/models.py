@@ -266,8 +266,8 @@ class Producer(ProducerNotificationColumns, Base):
     # the card stays in its compact variant. owner_bio caps at 300 chars at
     # the app layer (schemas.ProducerUpdate sanitize validator), mirroring
     # short_description (Text column + app cap, no DB CHECK). owner_photo_url
-    # is written by POST /upload/owner-photo (Cloudinary, mehamakor/owner,
-    # fixed public_id + overwrite — MEH-375 zero-orphan pattern). Paired
+    # is written by POST /upload/owner-photo (R2, people/owners/, MEH-4839;
+    # the one before is deleted). Paired
     # migration: f7d2a9c4b1e8.
     owner_bio = Column(Text, nullable=True)
     owner_photo_url = Column(String(500), nullable=True)
@@ -753,7 +753,7 @@ class Producer(ProducerNotificationColumns, Base):
     # column plus `owner_invite_created_by` IS the audit trail.
     owner_invite_consent_note = Column(Text, nullable=True)
     # MEH-3377: an optional screenshot of that written consent (the WhatsApp
-    # «כן»), attached on «פרסום בהסכמה». A Cloudinary URL. Admin-only: it shows
+    # «כן»), attached on «פרסום בהסכמה». An R2 URL (MEH-4839). Admin-only: it shows
     # a private person's chat, so it is on ProducerAdminOut and no other shape.
     consent_screenshot_url = Column(String(500), nullable=True)
     # `use_alter` + an explicit name, exactly as `top_product_id` above does,

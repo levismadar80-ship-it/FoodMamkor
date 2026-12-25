@@ -4,8 +4,11 @@ Module:   people_photos_cleanup
 Purpose:  Delete the photos of people that no row uses: one picked and never
           sent with a review, one whose deletion failed, a copy that a stopped
           move left. Without it such a photo would stay public for good, also
-          after the account was deleted. Nightly, production only.
-Touches:  Cloudflare R2 (ListObjectsV2, DeleteObjects); Cloudinary, only the
+          after the account was deleted. A photo waits GRACE from the first
+          night it was seen unused, so a business deleted by mistake can still
+          come back from a backup with its photos. Nightly, production only.
+Touches:  Cloudflare R2 (ListObjectsV2, DeleteObjects, and one small object of
+          its own that holds those first nights); Cloudinary, only the
           original of a moved photo that no row uses (people_photos.destroy);
           Sentry (a report when something was not deleted).
 Does NOT: touch any key that is not exactly a photo of a person in this
@@ -13,9 +16,11 @@ Does NOT: touch any key that is not exactly a photo of a person in this
           business photos (image_mirror.sweep_missing).
 Related:  backend/app/services/image_mirror.py (run_image_mirror_sweep),
           backend/app/services/people_photos.py.
-History:  MEH-4837 (creation).
+History:  MEH-4837 (creation); MEH-4839 (the wait counts from the first night
+          a photo was unused, not from its upload).
 """
 
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -34,26 +39,52 @@ from app.services.image_refs import (
 
 log = logging.getLogger("app.people_photos")
 
-# Time to finish writing the review the photo was picked for.
-MIN_AGE = timedelta(days=2)
+# As long as a database backup is kept (docs/BACKUPS.md): a row that comes back
+# from one finds its photo. Also the time to send a form its photo is picked for.
+GRACE = timedelta(days=7)
 # More unused photos than this, and more than half of all there are, reads as
 # a database that lost rows and not as photos people removed.
 SUSPICIOUS = 20
 
 
-def _photos_in_bucket(client: Any) -> dict[str, datetime]:
-    """Every photo of a person in the bucket, with its newest write."""
-    out: dict[str, datetime] = {}
+def _notes_key() -> str:
+    """Not a photo's key, so nothing serves it and nothing cleans it."""
+    return f"{people_photos.PREFIX}unused.json"
+
+
+def _keys_in_bucket(client: Any) -> set[str]:
+    out: set[str] = set()
     kwargs = {"Bucket": settings.r2_images_bucket, "Prefix": people_photos.PREFIX}
     while True:
         page = client.list_objects_v2(**kwargs)
-        for item in page.get("Contents", []):
-            pid = people_photos.id_of_key(item["Key"])
-            if pid:
-                out[pid] = max(out.get(pid, item["LastModified"]), item["LastModified"])
+        out |= {item["Key"] for item in page.get("Contents", [])}
         if not page.get("IsTruncated"):
             return out
         kwargs["ContinuationToken"] = page["NextContinuationToken"]
+
+
+def _first_nights(client: Any, keys: set[str]) -> dict[str, str]:
+    """Photo -> the first night in a row that no row used it."""
+    if _notes_key() not in keys:
+        return {}
+    got = client.get_object(Bucket=settings.r2_images_bucket, Key=_notes_key())
+    return dict(json.loads(got["Body"].read()))
+
+
+def _due(client: Any, keys: set[str], unused: set[str]) -> list[str]:
+    """The unused photos whose wait is over. Writes tonight's notes first: a
+    photo that is in use again drops out and starts over next time."""
+    now = datetime.now(UTC)
+    before = _first_nights(client, keys)
+    notes = {pid: before.get(pid, now.isoformat()) for pid in sorted(unused)}
+    if notes != before:
+        client.put_object(
+            Bucket=settings.r2_images_bucket,
+            Key=_notes_key(),
+            Body=json.dumps(notes).encode(),
+            ContentType="application/json",
+        )
+    return [p for p, at in notes.items() if datetime.fromisoformat(at) <= now - GRACE]
 
 
 def _used() -> set[str | None]:
@@ -85,10 +116,10 @@ def delete_unused_people_photos() -> int:
     if not image_mirror.r2_configured():
         return 0
     try:
-        stored = _photos_in_bucket(image_mirror._client())
-        limit = datetime.now(UTC) - MIN_AGE
-        old = {pid for pid, written in stored.items() if written < limit}
-        unused = sorted(old - _used())
+        client = image_mirror._client()
+        keys = _keys_in_bucket(client)
+        stored = {pid for key in keys if (pid := people_photos.id_of_key(key))}
+        unused = _due(client, keys, stored - _used())
     except Exception as exc:
         image_mirror._report_sweep(f"people photos cleanup: {type(exc).__name__}")
         return 0

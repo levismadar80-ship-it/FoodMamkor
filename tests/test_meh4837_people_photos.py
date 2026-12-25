@@ -9,7 +9,8 @@ and test_meh3034_review_photos.py.
 """
 
 import io
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
 
 import pytest
 from PIL import Image
@@ -180,10 +181,10 @@ def web(monkeypatch, people_r2):
         return _Answer(held["Body"] if held and state["worker"] else None)
 
     monkeypatch.setattr(people_photos_move.httpx, "get", get)
+    monkeypatch.setattr(cloudinary_utils.settings, "cloudinary_cloud_name", "dfzpscjks")
     monkeypatch.setattr(
-        cloudinary_utils.settings, "cloudinary_cloud_name", "dfzpscjks"
+        people_photos_move.image_mirror, "_report_sweep", lambda m: None
     )
-    monkeypatch.setattr(people_photos_move.image_mirror, "_report_sweep", lambda m: None)
     return state
 
 
@@ -210,7 +211,9 @@ def test_the_move_changes_both_addresses_and_deletes_nothing(db, web, people_r2)
     photo = db.query(ReviewPhoto).one()
     for url, kind in ((user.avatar_url, "avatars"), (photo.url, "reviews")):
         pid = people_photos.photo_id(url)
-        assert pid.startswith(f"people/test/{kind}/{image_ownership.owner_key(user.id)}/")
+        assert pid.startswith(
+            f"people/test/{kind}/{image_ownership.owner_key(user.id)}/"
+        )
     assert photo.is_hidden is True
     avatar = people_r2.objects[f"{people_photos.photo_id(user.avatar_url)}.jpg"]
     assert avatar["Metadata"] == {"original": old}
@@ -242,9 +245,9 @@ def test_the_move_stops_when_the_copy_reads_back_different(db, web, monkeypatch)
     monkeypatch.setattr(
         people_photos_move.httpx,
         "get",
-        lambda url, timeout: _Answer(b"other")
-        if "/people/" in url
-        else answer(url, timeout),
+        lambda url, timeout: (
+            _Answer(b"other") if "/people/" in url else answer(url, timeout)
+        ),
     )
     assert people_photos_move.move_people_photos() == (0, 2)
     db.expire_all()
@@ -302,29 +305,60 @@ def test_the_nightly_job_moves_first_and_then_cleans_up(monkeypatch):
 # --- the nightly cleanup ----------------------------------------------------
 
 
-def _stored(bucket, owner=OWNER, *, days=3, kind="reviews", original=None):
+NOTES = f"{people_photos.PREFIX}unused.json"
+
+
+def _stored(owner=OWNER, *, kind="reviews", original=None):
     pid = people_photos.new_id(kind, owner)
-    url = people_photos.store(pid, _jpeg(), original=original)
-    for key in people_photos.keys_of(pid):
-        bucket.written[key] -= timedelta(days=days)
-    return url
+    return people_photos.store(pid, _jpeg(), original=original)
 
 
-def test_cleanup_deletes_only_old_photos_no_row_uses(db, people_r2):
+def _clean_after(bucket, days=8):
+    """Tonight's cleanup, and the one `days` later: how many the second one took."""
+    assert people_photos_cleanup.delete_unused_people_photos() == 0
+    if NOTES in bucket.objects:
+        notes = json.loads(bucket.objects[NOTES]["Body"])
+        then = {
+            pid: (datetime.fromisoformat(at) - timedelta(days=days)).isoformat()
+            for pid, at in notes.items()
+        }
+        bucket.objects[NOTES]["Body"] = json.dumps(then).encode()
+    return people_photos_cleanup.delete_unused_people_photos()
+
+
+def _photos(bucket):
+    return {k for k in bucket.objects if k != NOTES}
+
+
+def test_cleanup_deletes_only_photos_no_row_uses(db, people_r2):
     user = make_user(db)
-    used = _stored(people_r2, kind="avatars")
-    fresh = _stored(people_r2, days=1)
-    _stored(people_r2)
+    used = _stored(kind="avatars")
+    _stored()
     user.avatar_url = used
     db.commit()
-    for other in ("tiles/v1/a.pmtiles", f"people/reviews/{OWNER}/{'a' * 32}.jpg"):
+    others = {"tiles/v1/a.pmtiles", f"people/reviews/{OWNER}/{'a' * 32}.jpg"}
+    for other in others:  # the map file and production's photo
         people_r2.put_object(Key=other, Body=b"", Metadata={})
-        people_r2.written[other] -= timedelta(days=9)
-    assert people_photos_cleanup.delete_unused_people_photos() == 1
-    kept = {people_photos.photo_id(u) for u in (used, fresh)}
-    left = {people_photos.id_of_key(k) for k in people_r2.objects}
-    assert left == kept | {None}  # None: the map file and production's photo
-    assert len(people_r2.objects) == 5
+    assert _clean_after(people_r2) == 1
+    kept = set(people_photos.keys_of(people_photos.photo_id(used)))
+    assert _photos(people_r2) == kept | others
+
+
+def test_a_deleted_page_that_comes_back_in_a_week_finds_its_photos(db, people_r2):
+    """The wait counts from the first night with no row, not from the upload,
+    and starts over once a row uses the photo again."""
+    user = make_user(db)
+    url = _stored(kind="avatars")
+    for key in people_r2.written:
+        people_r2.written[key] -= timedelta(days=400)
+    assert _clean_after(people_r2, days=6) == 0
+    user.avatar_url = url  # restored from a backup
+    db.commit()
+    assert people_photos_cleanup.delete_unused_people_photos() == 0
+    user.avatar_url = None
+    db.commit()
+    assert _clean_after(people_r2, days=6) == 0
+    assert set(people_photos.keys_of(people_photos.photo_id(url))) == _photos(people_r2)
 
 
 def test_cleanup_keeps_the_original_a_row_still_shows(db, people_r2, monkeypatch):
@@ -338,9 +372,9 @@ def test_cleanup_keeps_the_original_a_row_still_shows(db, people_r2, monkeypatch
     user = make_user(db)
     user.avatar_url = f"{OLD}/avatars/user_1.jpg"
     db.commit()
-    _stored(people_r2, original=user.avatar_url)
-    assert people_photos_cleanup.delete_unused_people_photos() == 1
-    assert people_r2.objects == {}
+    _stored(original=user.avatar_url)
+    assert _clean_after(people_r2) == 1
+    assert _photos(people_r2) == set()
     assert sent == []
 
 
@@ -348,20 +382,25 @@ def test_cleanup_refuses_when_most_photos_look_unused(db, people_r2, monkeypatch
     said = []
     monkeypatch.setattr(image_mirror, "_report_sweep", said.append)
     for _ in range(people_photos_cleanup.SUSPICIOUS + 1):
-        _stored(people_r2, kind="avatars")
-    assert people_photos_cleanup.delete_unused_people_photos() == 0
+        _stored(kind="avatars")
+    assert _clean_after(people_r2) == 0
     assert people_r2.deleted == []
     assert len(said) == 1
 
 
-@pytest.mark.parametrize("broken", ["list_objects_v2", "delete_objects"])
+@pytest.mark.parametrize("broken", ["list_objects_v2", "get_object", "delete_objects"])
 def test_cleanup_reports_a_failure_and_never_raises(db, people_r2, monkeypatch, broken):
     said = []
     monkeypatch.setattr(image_mirror, "_report_sweep", said.append)
-    _stored(people_r2)
+    _stored()
+    monkeypatch.setattr(people_photos_cleanup, "GRACE", timedelta(0))
+    delete, people_r2.delete_objects = people_r2.delete_objects, lambda **k: {}
+    people_photos_cleanup.delete_unused_people_photos()  # writes the notes
+    people_r2.delete_objects = delete
     answers = {"Errors": [{"Key": "k"}]} if broken == "delete_objects" else None
     monkeypatch.setattr(people_r2, broken, lambda **k: answers)
     assert people_photos_cleanup.delete_unused_people_photos() == 0
+    assert people_r2.deleted == []
     assert len(said) == 1
 
 
@@ -371,9 +410,13 @@ def test_one_photo_that_fails_does_not_stop_the_other(db, web):
     assert people_photos_move.move_people_photos() == (1, 1)
 
 
-def test_a_photo_replaced_during_the_copy_is_left_alone(db, web, people_r2, monkeypatch):
+def test_a_photo_replaced_during_the_copy_is_left_alone(
+    db, web, people_r2, monkeypatch
+):
     user = _before(db)
-    monkeypatch.setattr("cloudinary.uploader.destroy", lambda pid, **k: {"result": "ok"})
+    monkeypatch.setattr(
+        "cloudinary.uploader.destroy", lambda pid, **k: {"result": "ok"}
+    )
     rows = people_photos_move._to_move()
     user.avatar_url = "https://example.com/new.jpg"
     db.query(ReviewPhoto).delete()
@@ -437,16 +480,17 @@ def test_the_move_takes_every_photo_of_a_person_and_leaves_the_gallery(
     assert shop.updated_at == before  # nobody edited the page
     assert people_r2.deleted == []
     # All of them count as used, whatever column they are in.
-    for key in people_r2.objects:
-        people_r2.written[key] -= timedelta(days=9)
-    assert people_photos_cleanup.delete_unused_people_photos() == 0
+    assert _clean_after(people_r2) == 0
+    assert NOTES not in people_r2.objects
     assert people_photos_move.move_people_photos() == (0, 0)
 
 
 def test_a_screenshot_deleted_during_the_copy_does_not_come_back(
     db, web, people_r2, monkeypatch
 ):
-    monkeypatch.setattr("cloudinary.uploader.destroy", lambda pid, **k: {"result": "ok"})
+    monkeypatch.setattr(
+        "cloudinary.uploader.destroy", lambda pid, **k: {"result": "ok"}
+    )
     shop = _business(db)
     rows = [m for m in people_photos_move._to_move() if m.source.kind == "praise"]
     shop.testimonial_images = [e for e in shop.testimonial_images if e["id"] == "2"]
@@ -461,7 +505,7 @@ def test_a_screenshot_deleted_during_the_copy_does_not_come_back(
 def test_a_tall_screenshot_stays_wide_enough_to_read(people_r2):
     out = io.BytesIO()
     Image.new("RGB", (1080, 2400), "white").save(out, format="PNG")
-    jpeg = people_photos.clean(out.getvalue(), "png", people_photos.PRAISE)
+    jpeg = people_photos.clean_photo(out.getvalue(), "png", people_photos.PRAISE)
     people_photos.store(people_photos.new_id("praise", OWNER), jpeg)
     sizes = sorted(
         Image.open(io.BytesIO(o["Body"])).size for o in people_r2.objects.values()
@@ -471,7 +515,9 @@ def test_a_tall_screenshot_stays_wide_enough_to_read(people_r2):
 
 def _send(client, path, user, size=(900, 600)):
     return client.post(
-        path, files={"file": ("a.jpg", _jpeg(size), "image/jpeg")}, headers=auth_header(user)
+        path,
+        files={"file": ("a.jpg", _jpeg(size), "image/jpeg")},
+        headers=auth_header(user),
     )
 
 
@@ -503,7 +549,7 @@ def test_an_order_photo_is_stored_under_the_buyer(client, db, people_r2):
     [
         ("consent", "consumer", 403),
         ("consent", "admin", 200),
-        ("reviews", "admin", 422),  # has a route of its own, with the AI check
+        ("reviews", "admin", 404),  # has a route of its own, with the AI check
     ],
 )
 def test_who_may_upload_which_kind(client, db, people_r2, kind, role, status):

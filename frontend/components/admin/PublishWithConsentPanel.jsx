@@ -5,6 +5,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -152,7 +153,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
               id="consent-publish-screenshot"
               data-testid="consent-publish-screenshot"
               type="file"
-              accept="image/*"
+              accept={PERSON_PHOTO_ACCEPT}
               disabled={shotBusy || busy}
               onChange={pickShot}
               className="block w-full text-sm min-h-touch"
