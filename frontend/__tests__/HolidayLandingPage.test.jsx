@@ -47,6 +47,8 @@ vi.mock("@/components/ProducerCard", () => ({
   default: ({ producer }) => <div data-testid="card">{producer.name}</div>,
 }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
+// Reads its text from the page's i18n provider, which this test does not mount.
+vi.mock("@/components/BusinessListHeading", () => ({ default: () => <h2>בתי עסק</h2> }));
 vi.mock("@/components/ui/BackLink", () => ({ default: ({ label }) => <span>{label}</span> }));
 
 vi.mock("next-intl/server", () => ({
@@ -224,7 +226,7 @@ describe("count gate — generateMetadata + page", () => {
     backend(HOLIDAY_PAGE_MIN);
     const html = await render("purim");
     expect(html).toContain('data-testid="holiday-date-line"');
-    expect(html).toContain(`&quot;date&quot;:&quot;${formatDate("2027-03-23", "he", "long")}&quot;`);
+    expect(html).toContain(`&quot;date&quot;:&quot;${formatDate("2027-03-23", "he", "longYear")}&quot;`);
   });
 
   it("unknown slug: 404 without a request, and the page reads no clock before it", async () => {

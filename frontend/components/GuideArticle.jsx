@@ -131,6 +131,7 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
 
 // `Sub` is the tag of an "h3" block: h2 while no h2 block came before it, so a
 // guide without h2 parts does not jump from the title to a third level.
+/** @param {any} block @param {number | string} i @param {"h2" | "h3"} [Sub] */
 function renderBlock(block, i, Sub = "h3") {
   const key = `b-${i}`;
   switch (block.type) {

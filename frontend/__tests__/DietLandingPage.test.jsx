@@ -63,6 +63,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => null }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
+// Reads its text from the page's i18n provider, which this test does not mount.
+vi.mock("@/components/BusinessListHeading", () => ({ default: () => <h2>בתי עסק</h2> }));
 
 // Lets a single spec make t.raw(".faq") return something other than an array,
 // to reproduce next-intl's missing-message behaviour. Default (undefined) keeps
