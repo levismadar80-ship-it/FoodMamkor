@@ -2,17 +2,22 @@
 #
 # Module:   fix-proof-guard.sh
 # Purpose:  A bug-fix PR (title starts with "fix" or "hotfix") that changes
-#           product code says two things in its body: that its test fails
-#           without the fix, and what stops the same bug from coming back.
+#           product code says three things in its body: that its test fails
+#           without the fix, what stops the same bug from coming back, and
+#           where else the same bug was looked for (`Siblings:`, 24/12/2026).
 #           Sapir 23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר»,
 #           then «תאמץ את מה שגוגל עושה» (Google's post-mortem practice: a
 #           mitigation alone is not enough, name the preventive action).
 # Touches:  nothing; reads the PR event and the changed-file list, writes stdout.
 # Does NOT: run the tests (scripts/pr/fix-proof.py does, and prints the line) or
-#           judge whether the named cause is the real one (rule-5a reviewer).
-# Related:  .claude/rules/code-change.md rule 50, docs/INCIDENTS/TEMPLATE.md,
+#           judge whether the named cause is the real one, or whether the
+#           sibling search was wide enough (rule-5a reviewer).
+# Related:  scripts/pr/variant-hunt.py, .claude/rules/code-change.md rule 50, docs/INCIDENTS/TEMPLATE.md,
 #           business-types-guard.sh (same reader).
 # History:  23/12/2026 (creation). Warns until BLOCK_FROM, then blocks.
+#           24/12/2026 `Siblings:`, warns until SIBLINGS_FROM, then blocks;
+#           the same day a second form of it, for a fault no regex finds
+#           (Sapir's card: design and wording too, from 30/12).
 #
 # Overrides for local runs and the self-test:
 #   FIX_PROOF_PR_TITLE, FIX_PROOF_PR_BODY, FIX_PROOF_CHANGED, FIX_PROOF_TODAY
@@ -21,10 +26,15 @@
 #   Fix proof: UNMEASURED ... ; by hand: e2e 46 red with the fix reverted
 #   Prevents: the size list is now closed, an unknown size does not compile
 #   Prevents: mitigation only, the real fix is MEH-1234
+#   Siblings: `behavior: "smooth"` hit the old bug in a.js; found 18, fixed 16, left 2: #7540 fixes them
+#   Siblings: looked at 40 of 52 screens (states after an action included), found 6, fixed 4, left 2: #7540, not seen: 12 admin screens
+#   Siblings: looked at 9100 of 9100 strings, found 27, fixed 27, left 0, not seen: none
+#   Siblings: one of a kind, the only place that reads this webhook
 
 set -uo pipefail
 
 BLOCK_FROM="2026-12-30"
+SIBLINGS_FROM="2026-12-30"
 here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib/exact-pr-diff.sh"
 . "$here/lib/merge-queue-batch.sh"
@@ -61,7 +71,7 @@ changed_files() {
 is_product() {
   case "$1" in *.test.*|*.spec.*|frontend/lib/generated/*) return 1 ;; esac
   case "$1" in
-    frontend/app/*|frontend/components/*|frontend/lib/*|frontend/hooks/*|frontend/messages/*|frontend/middleware.js|backend/app/*) return 0 ;;
+    frontend/app/*|frontend/components/*|frontend/lib/*|frontend/hooks/*|frontend/messages/*|frontend/i18n/*|frontend/middleware.js|frontend/tailwind.*|frontend/theme-*|backend/app/*) return 0 ;;
   esac
   return 1
 }
@@ -74,9 +84,53 @@ line_value() {
 }
 no_comments() { python3 -c 'import re, sys; sys.stdout.write(re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S))'; }
 
-# check: 0 clean, 1 finding, 2 no PR context.
+# siblings_problem <value>: what is wrong with the `Siblings:` line, or nothing.
+siblings_problem() {
+  local counts found fixed left value="$1" seen total unseen
+  if printf '%s' "$1" | grep -qiE '^one of a kind.{10,}'; then return 0; fi
+  if printf '%s' "$1" | grep -qiE '^NOT A CONTROL'; then
+    echo " 'Siblings: NOT A CONTROL': the search does not see the bug you fixed, so it cannot see the same bug elsewhere. Widen it."; return 0
+  fi
+  if ! printf '%s' "$1" | grep -qiE 'found [0-9]+, fixed [0-9]+, left [0-9]+'; then
+    echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints. No regex finds it (design, wording)? 'looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>'. Cannot repeat? 'one of a kind, <why>'."; return 0
+  fi
+  # The second form: a person or a script looked at screens or strings.
+  if printf '%s' "$1" | grep -qiE '^looked at '; then
+    read -r seen total <<< "$(printf '%s' "$1" | grep -oiE '^looked at [0-9]+ of [0-9]+ (screens?|strings?)' | grep -oE '[0-9]+' | tr '\n' ' ')"
+    if [ -z "$total" ] || [ $(( 10#$seen )) -eq 0 ] || [ $(( 10#$seen )) -gt $(( 10#$total )) ]; then
+      echo " 'Siblings: looked at' needs 'N of M screens' (or strings), N at least 1 and no larger than M."; return 0
+    fi
+    unseen="$(printf '%s' "$1" | grep -oiE ', not seen:.*$' | sed -E 's/^, not seen:[[:space:]]*//I')"
+    if [ -z "$unseen" ] || [[ "$unseen" == "<"* ]] || ! printf '%s' "$unseen" | grep -q '[^[:punct:][:space:]]'; then
+      echo " 'Siblings:' does not say what was not seen: 'not seen: <which, or none>'."; return 0
+    fi
+    if [ $(( 10#$seen )) -lt $(( 10#$total )) ] && printf '%s' "$unseen" | grep -qiE '^(none( left)?|nothing|n/a|0)[[:punct:][:space:]]*$'; then
+      echo " 'Siblings:' looked at $seen of $total and says 'not seen: $unseen'. Name the rest."; return 0
+    fi
+    # The reason for the places left must stand before «not seen».
+    value="$(printf '%s' "$1" | sed -E 's/, not seen:.*$//I')"
+  fi
+  counts="$(printf '%s' "$value" | grep -oiE 'found [0-9]+, fixed [0-9]+, left [0-9]+' | tail -n 1 | grep -oE '[0-9]+' | tr '\n' ' ')"
+  read -r found fixed left <<< "$counts"
+  if [ $(( 10#$found )) -eq 0 ]; then
+    echo " 'Siblings:' found 0, so it did not find even the fault this PR fixes."; return 0
+  fi
+  if [ $(( 10#$fixed + 10#$left )) -ne $(( 10#$found )) ]; then
+    echo " 'Siblings:' found $found, but fixed $fixed and left $left do not add up to it."; return 0
+  fi
+  if [ "$left" -gt 0 ] && ! printf '%s' "$value" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
+    echo " 'Siblings:' leaves $left place(s) and does not say why each is right as it is, or which card or PR fixes it."
+  fi
+}
+
+# blocks_from <check rc>: the first day that finding fails a PR; empty = never.
+blocks_from() { case "$1" in 1) echo "$BLOCK_FROM" ;; 3) echo "$SIBLINGS_FROM" ;; esac; }
+# blocks <check rc> <YYYY-MM-DD>: true when that finding fails the PR that day.
+blocks() { ! [[ "$2" < "$(blocks_from "$1")" ]]; }
+
+# check: 0 clean, 1 finding, 2 no PR context, 3 only `Siblings:` is missing.
 check() {
-  local title body files f product="" proof prevents problems=""
+  local title body files f product="" proof prevents problems="" siblings
   title="$(pr_title)" || { echo "fix-proof-guard: not a pull-request context, nothing to check."; return 2; }
   if ! printf '%s' "$title" | grep -qiE '^(\[[^]]*\] *)*(hot)?fix([(:! ]|$)'; then
     echo "fix-proof-guard: OK, the title does not say this is a bug fix."; return 0
@@ -99,13 +153,15 @@ check() {
   elif printf '%s' "$prevents" | grep -qiE '^(mitigation|פלסטר)' && ! printf '%s' "$prevents" | grep -qE 'MEH-[0-9]+|#[0-9]+'; then
     problems+=" 'Prevents: mitigation only' names no card or PR for the real fix."
   fi
-  [ -z "$problems" ] && { echo "fix-proof-guard: OK, the fix is proven and says what prevents a repeat."; return 0; }
-  echo "$problems (.claude/rules/code-change.md rule 50)"
-  return 1
+  siblings="$(siblings_problem "$(printf '%s\n' "$body" | line_value 'siblings')")"
+  [ -z "$problems$siblings" ] && { echo "fix-proof-guard: OK, the fix is proven, says what prevents a repeat and where else it looked."; return 0; }
+  echo "$problems$siblings (.claude/rules/code-change.md rule 50)"
+  [ -n "$problems" ] && return 1
+  return 3
 }
 
 self_test() {
-  local status=0 cases=0 good=$'Fix proof: PROVEN at 1a2b3c4d5 - 1 test(s) fail without the fix: x\nPrevents: tests/test_x.py\n'
+  local status=0 cases=0 good=$'Fix proof: PROVEN at 1a2b3c4d5 - 1 test(s) fail without the fix: x\nPrevents: tests/test_x.py\nSiblings: one of a kind, the only reader of it\n'
   run_case() { # name, expected rc, title, changed, body
     local rc
     cases=$(( cases + 1 ))
@@ -115,25 +171,69 @@ self_test() {
   local code="backend/app/services/listing_cache.py"
   echo "fix-proof-guard --self-test"
   run_case "both lines"                      0 "fix(api): x" "$code" "$good"
-  run_case "bold bullets"                    0 "fix: x" "$code" $'- **Fix proof:** PROVEN at 1\n- **Prevents:** a closed list\n'
+  run_case "bold bullets"                    0 "fix: x" "$code" $'- **Fix proof:** PROVEN at 1\n- **Prevents:** a closed list\nSiblings: one of a kind, the only reader of it\n'
   run_case "no lines"                        1 "fix: x" "$code" $'Skills: none\n'
   run_case "no Prevents"                     1 "fix: x" "$code" $'Fix proof: PROVEN at 1\n'
   run_case "no Fix proof"                    1 "fix: x" "$code" $'Prevents: a test\n'
   run_case "NOT PROVEN"                      1 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1 - passes\nPrevents: a test\n'
   run_case "UNMEASURED alone"                1 "fix: x" "$code" $'Fix proof: UNMEASURED at 1 - no unit test\nPrevents: a test\n'
-  run_case "UNMEASURED, checked by hand"     0 "fix: x" "$code" $'Fix proof: UNMEASURED; by hand: e2e 46 red with the fix reverted\nPrevents: a test\n'
+  run_case "UNMEASURED, checked by hand"     0 "fix: x" "$code" $'Fix proof: UNMEASURED; by hand: e2e 46 red with the fix reverted\nPrevents: a test\nSiblings: one of a kind, the only reader of it\n'
   run_case "mitigation without a card"       1 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only\n'
-  run_case "mitigation with a card"          0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only, MEH-1234\n'
+  run_case "mitigation with a card"          0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: mitigation only, MEH-1234\nSiblings: one of a kind, the only reader of it\n'
   run_case "empty values"                    1 "fix: x" "$code" $'Fix proof:\nPrevents:\n'
   run_case "words inside a sentence"         1 "fix: x" "$code" $'This fix proof: PROVEN and prevents: all\n'
-  run_case "bold name, bold value"           0 "fix: x" "$code" $'**Fix proof**: **PROVEN** at 1\n**Prevents**: `a closed list`\n'
-  run_case "NOT PROVEN, e2e by hand"         0 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1; by hand: e2e 46 red with the fix reverted\nPrevents: spec 46\n'
-  run_case "a test named after mitigation"   0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: tests/test_mitigation.py covers it\n'
+  run_case "bold name, bold value"           0 "fix: x" "$code" $'**Fix proof**: **PROVEN** at 1\n**Prevents**: `a closed list`\nSiblings: one of a kind, the only reader of it\n'
+  run_case "NOT PROVEN, e2e by hand"         0 "fix: x" "$code" $'Fix proof: NOT PROVEN at 1; by hand: e2e 46 red with the fix reverted\nPrevents: spec 46\nSiblings: one of a kind, the only reader of it\n'
+  run_case "a test named after mitigation"   0 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: tests/test_mitigation.py covers it\nSiblings: one of a kind, the only reader of it\n'
   run_case "Prevents: none"                  1 "fix: x" "$code" $'Fix proof: PROVEN at 1\nPrevents: none\n'
   run_case "lines inside a comment"          1 "fix: x" "$code" $'<!--\nFix proof: PROVEN at 1\nPrevents: a test\n-->\n'
   run_case "a [preview] prefix"              1 "[preview] fix: x" "$code" ''
   run_case "messages only"                   1 "fix: x" "frontend/messages/he.json" ''
   run_case "hotfix"                          1 "hotfix: x" "frontend/lib/a.js" ''
+  local two=$'Fix proof: PROVEN at 1\nPrevents: a test\n'
+  run_case "no Siblings"                     3 "fix: x" "$code" "$two"
+  run_case "Siblings empty"                  3 "fix: x" "$code" "$two"$'Siblings:\n'
+  run_case "Siblings: none"                  3 "fix: x" "$code" "$two"$'Siblings: none\n'
+  run_case "Siblings NOT A CONTROL"          3 "fix: x" "$code" "$two"$'Siblings: NOT A CONTROL - the search hits nothing\n'
+  run_case "left 2, no reason"               3 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 3, fixed 1, left 2\n'
+  run_case "left 2, the script's own words"  3 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 3, fixed 1, left 2: <why each one left is right, or its card>\n'
+  run_case "left 2, with a reason"           0 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 3, fixed 1, left 2: #7540 changes both\n'
+  run_case "left 0"                          0 "fix: x" "$code" "$two"$'Siblings: `a: b` hit the old bug in a.js; found 3, fixed 3, left 0\n'
+  run_case "one of a kind, with a reason"    0 "fix: x" "$code" "$two"$'Siblings: one of a kind, the only webhook reader\n'
+  run_case "one of a kind, no reason"        3 "fix: x" "$code" "$two"$'Siblings: one of a kind\n'
+  run_case "numbers that do not add up"      3 "fix: x" "$code" "$two"$'Siblings: `a` hit the old bug in a.js; found 9, fixed 1, left 0\n'
+  run_case "a count inside the search text"  0 "fix: x" "$code" "$two"$'Siblings: `found 7, fixed 1, left 1` hit the old bug in a.js; found 1, fixed 1, left 0\n'
+  day_case() { # name, expected (warn|block), check rc, day
+    local got=warn
+    cases=$(( cases + 1 ))
+    blocks "$3" "$4" && got=block
+    if [ "$got" = "$2" ]; then echo "  [ok] $1 -> $got"; else echo "  [XX] $1 -> $got, expected $2"; status=1; fi
+  }
+  day_case "no proof, the day before"        warn  1 2026-12-29
+  day_case "no proof, the day itself"        block 1 "$BLOCK_FROM"
+  # A fault no regex finds (design, wording): the screens or strings looked at.
+  local eye="looked at 40 of 52 screens (states after an action included), found 6"
+  run_case "screens, left 2 with a reason"   0 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2: #7540 changes both, not seen: 12 admin screens\n'
+  run_case "screens, left 0"                 0 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: 12 admin screens\n'
+  run_case "all strings, not seen: none"     0 "fix: x" "frontend/messages/he.json" "$two"$'Siblings: looked at 9100 of 9100 strings, found 27, fixed 27, left 0, not seen: none\n'
+  run_case "screens, no not seen"            3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0\n'
+  run_case "screens, empty not seen"         3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen:\n'
+  run_case "screens, the template's words"   3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: <which, or none>\n'
+  run_case "12 not looked at, says none"     3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none\n'
+  run_case "12 not looked at, none left"     3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none left\n'
+  run_case "12 not looked at, says nothing"  3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: nothing\n'
+  run_case "looked at 0 screens"             3 "fix: x" "$code" "$two"$'Siblings: looked at 0 of 52 screens, found 1, fixed 1, left 0, not seen: all of them\n'
+  run_case "names the rest with «none of»"   0 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: none of the 12 admin screens\n'
+  run_case "one screen, singular"            0 "fix: x" "$code" "$two"$'Siblings: looked at 1 of 1 screen, found 1, fixed 1, left 0, not seen: none\n'
+  run_case "not seen: a dash"                3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 6, left 0, not seen: --\n'
+  run_case "more looked at than there are"   3 "fix: x" "$code" "$two"$'Siblings: looked at 60 of 52 screens, found 6, fixed 6, left 0, not seen: none\n'
+  run_case "screens, do not add up"          3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 1, left 0, not seen: 12 admin screens\n'
+  run_case "left 2, only not seen after it"  3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2, not seen: 12 admin screens\n'
+  run_case "left 2, empty reason"            3 "fix: x" "$code" "$two"$'Siblings: '"$eye"$', fixed 4, left 2: , not seen: 12 admin screens, #7540\n'
+  run_case "found 0: not even this one"      3 "fix: x" "$code" "$two"$'Siblings: looked at 52 of 52 screens, found 0, fixed 0, left 0, not seen: none\n'
+  run_case "a design fix in Tailwind only"   3 "fix(design): x" "frontend/tailwind.config.js" "$two"
+  day_case "no Siblings, the day before"     warn  3 2026-12-29
+  day_case "no Siblings, the day itself"     block 3 "$SIBLINGS_FROM"
   run_case "a feature"                       0 "feat: x" "$code" ''
   run_case "a title that only starts alike"  0 "fixtures: x" "$code" ''
   run_case "a fix in tests and docs only"    0 "fix: x" $'tests/test_api.py\nfrontend/__tests__/a.test.js\ndocs/DATA.md' ''
@@ -148,13 +248,14 @@ self_test() {
 }
 
 main() {
-  local log out rc
+  local log out rc from
   log="$(self_test)" || { echo "$log"; echo "fix-proof-guard: SELF-TEST FAILED, the guard itself is broken."; exit 1; }
   if [ "${1:-}" = "--self-test" ]; then echo "$log"; exit 0; fi
   out="$(check)"; rc=$?
-  if [ "$rc" -ne 1 ]; then echo "$out"; exit 0; fi
-  if [[ "${FIX_PROOF_TODAY:-$(date -u +%F)}" < "$BLOCK_FROM" ]]; then
-    echo "::warning::fix-proof-guard: WARNING (blocks from $BLOCK_FROM):$out"; exit 0
+  from="$(blocks_from "$rc")"
+  [ -n "$from" ] || { echo "$out"; exit 0; }
+  if ! blocks "$rc" "${FIX_PROOF_TODAY:-$(date -u +%F)}"; then
+    echo "::warning::fix-proof-guard: WARNING (blocks from $from):$out"; exit 0
   fi
   echo "::error::fix-proof-guard:$out"; exit 1
 }
