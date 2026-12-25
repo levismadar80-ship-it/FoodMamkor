@@ -560,7 +560,7 @@
       "unauthorized": "Your session expired. Sign in again to continue.",
       "forbidden": "You don't have permission for this action.",
       "not_found": "Item not found.",
-      "rate_limited": "Too many attempts. Try again later.",
+      "rate_limited": "Too many attempts. Try again in a few minutes.",
       "server": "The server is unavailable right now. Try again in a moment.",
       "server_ref": "The server is unavailable right now. Try again in a moment. If it keeps happening, send us the incident code: {ref}",
       "guide": {
