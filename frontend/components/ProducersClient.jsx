@@ -121,6 +121,10 @@ const askCatalogEarly = () => {
   fetchCatalogSnapshot().catch(() => {});
 };
 
+// MEH-4467: the list's title, so the cards' h3 have an h2 above them. A role,
+// not a tag: with no count the line is empty and is no heading.
+const countHeadingProps = (text) => (text ? { role: "heading", "aria-level": 2 } : {});
+
 export default function ProducersClient({
   initialItems,
   initialTotal,
@@ -1363,7 +1367,8 @@ export default function ProducersClient({
         <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
-            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"
+              {...countHeadingProps(counterText)}>
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>

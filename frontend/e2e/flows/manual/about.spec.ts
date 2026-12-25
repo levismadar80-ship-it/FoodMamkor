@@ -402,7 +402,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     for (let i = 0; i < STEP_TITLES_HE.length; i += 1) {
       const item = items.nth(i);
       await expect(item.getByTestId("process-step-seed")).toHaveText(`${i + 1}`);
-      await expect(item.getByRole("heading", { level: 3 })).toHaveText(STEP_TITLES_HE[i]);
+      await expect(item.getByRole("heading", { level: 2 })).toHaveText(STEP_TITLES_HE[i]);
       await expect(item.locator("svg:not([data-seed-color])")).toHaveCount(1);
       boxes.push(await box(item));
     }
