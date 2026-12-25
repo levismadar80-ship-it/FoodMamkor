@@ -46,7 +46,7 @@ Search with python3 scripts/code_index.py <words> and the catalog in frontend/co
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
 scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
 Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
-(.claude/rules/testing-specs.md «Two questions before a new test file»). -->
+(.claude/rules/testing-specs.md «Three questions before a new test file»). -->
 
 Reuse:
 New tests:

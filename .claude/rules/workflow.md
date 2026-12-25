@@ -433,7 +433,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
     (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
-    (what existing code it checked first, MEH-3612), and a new test file `New tests:` (testing-specs.md «Two questions before a new test file», MEH-4467); `reuse-line-guard.sh` warns.
+    (what existing code it checked first, MEH-3612), and a new test file `New tests:` (testing-specs.md «Three questions before a new test file», MEH-4467); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,
     email rendering, auth glue) also names on that line the maintained
     open-source library it checked, with license, size and RTL support, or

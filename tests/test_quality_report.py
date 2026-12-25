@@ -75,6 +75,31 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
     assert "עליות לאוויר ב-30 הימים האחרונים: 1, מתוכן 1" in report
 
 
+def test_the_clean_up_lists_test_files_that_repeat_each_other(tmp_path, monkeypatch, capsys):
+    def body(first: int, last: int) -> str:
+        return "import something_long_enough\n" + "".join(f"assert the_answer_of({i}) == {i}\n" for i in range(first, last))
+
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    _commit(tmp_path, "2026-11-01T12:00:00Z", {"tests/test_old.py": body(100, 130), "tests/test_moved.py": body(200, 230), **SKELETON})
+    (tmp_path / "tests/test_old.py").unlink()
+    (tmp_path / "tests/test_moved.py").rename(tmp_path / "tests/test_new_name.py")
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {
+        "tests/test_long.py": body(0, 40),
+        "tests/test_short.py": body(30, 46),  # 10 of its 16 lines are in the long one
+        "tests/test_other.py": body(36, 60),  # 10 of 24 with the short one, 4 with the long
+        "tests/conftest.py": body(0, 40),  # not a test file
+    })
+
+    code, report = _run(tmp_path, monkeypatch, capsys)
+
+    assert code == 0
+    assert "נוספו 3 קבצי בדיקה ונמחקו 1." in report
+    assert [ln for ln in report.splitlines() if "%" in ln and ln.startswith("|")] == [
+        "| 62% | `tests/test_long.py` | `tests/test_short.py` |",
+        "| 62% | `tests/test_other.py` | `tests/test_short.py` |",
+    ]
+
+
 def test_a_source_folder_that_moved_stops_the_report(tmp_path, monkeypatch, capsys):
     subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
     _commit(tmp_path, "2026-11-01T12:00:00Z", SKELETON)
