@@ -16,11 +16,12 @@ on:
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
     - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
+    - cron: "37 1 * * 6"       # functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | checks_tracker | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued | similar_code"
         required: true
         default: weekly
 
@@ -164,6 +165,47 @@ jobs:
             const title = 'מה עוד לא נבדק באתר';
             const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/tracker.md', 'utf8').slice(0, 60000),
               'איך מסמנים שבדקנו: `docs/checks/README.md`. הטקסט כאן מתחלף לבד פעם בשבוע.'].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4467 (Sapir 25/12): functions that do the same job written differently.
+  # jscpd compares them with a small model that runs on this runner; no code
+  # leaves it and no AI service is called. One issue whose text is replaced.
+  # The cache holds the model and what was already read, so only the first run
+  # is long.
+  similar_code:
+    permissions:
+      contents: read
+      issues: write
+    name: Same job, written twice
+    if: github.event.schedule == '37 1 * * 6' || inputs.job == 'similar_code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep the model and what was read
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/jscpd-cache
+          key: jscpd-semantic-${{ github.run_id }}
+          restore-keys: jscpd-semantic-
+      - name: Compare the functions
+        env:
+          JSCPD_CACHE_DIR: ${{ runner.temp }}/jscpd-cache
+        run: python3 scripts/ci/similar_code.py weekly "$RUNNER_TEMP/similar.md"
+      - name: Update the issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const title = 'קוד שאולי עושה אותו דבר פעמיים';
+            const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/similar.md', 'utf8').slice(0, 60000),
+              'הטקסט כאן מתחלף לבד פעם בשבוע (`scripts/ci/similar_code.py`).'].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
