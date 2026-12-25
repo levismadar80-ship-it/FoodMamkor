@@ -55,7 +55,7 @@ ALLOWED_HINTS: frozenset[str] = frozenset(
 
 def is_allowed_hint(key: str) -> bool:
     """A key from the closed list, or a counted row with its count."""
-    return key in ALLOWED_HINTS or bool(_COUNTED_RE.match(key))
+    return key in ALLOWED_HINTS or bool(_COUNTED_RE.fullmatch(key))
 
 
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).
@@ -70,7 +70,7 @@ def set_dismissed(producer: Any, key: str, dismissed: bool) -> list[str]:
     # Drop any stored key that is no longer allowed (a retired tip).
     current = {k for k in current if is_allowed_hint(k)}
     if dismissed:
-        if counted := _COUNTED_RE.match(key):
+        if counted := _COUNTED_RE.fullmatch(key):
             # One count at a time: the newest hide replaces the older one.
             current = {k for k in current if not k.startswith(counted[1])}
         current.add(key)

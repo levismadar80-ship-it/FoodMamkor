@@ -372,6 +372,18 @@ class TestProductsWithoutPhoto:
         assert "אין תמונה" not in mail["body"]
         assert "profile-products" not in mail["html"]
 
+    def test_a_failed_count_still_sends_the_email_without_the_line(self, db, sent, monkeypatch):
+        producer, _ = _business(db)
+        _views(db, producer.id, 7)
+
+        def boom(*_):
+            raise RuntimeError("statement timeout")
+
+        monkeypatch.setattr(wos, "product_photo_counts", boom)
+        assert wos.send_weekly_summaries(db)["sent"] == 1
+        (mail,) = sent
+        assert "אין תמונה" not in mail["body"]
+
     def test_the_line_alone_never_sends_an_email(self, db, sent):
         producer, _ = _business(db)
         db.add(Product(producer_id=producer.id, name="עוגה"))

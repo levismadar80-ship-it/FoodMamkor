@@ -216,7 +216,7 @@ class SummaryEmail:
 def photo_line(missing: int, total: int) -> str | None:
     """One sentence on products without a photo, or None when none is missing.
     Hebrew counts: one / two / other, and «none of N» when all are missing
-    (wording chosen 25/12/2026, the dashboard's he.json says the same)."""
+    (wording chosen 25/12/2026; the insights card has a shorter one)."""
     if missing <= 0 or total <= 0:
         return None
     if missing >= total:
@@ -229,6 +229,18 @@ def photo_line(missing: int, total: int) -> str | None:
         }
         who = words.get(missing, f"ל-{missing} מתוך {total} המוצרים בחנות")
     return f"{who} שלכם עוד אין תמונה."
+
+
+def _photos_missing(db: Session, producer_id: UUID) -> tuple[int, int]:
+    """(public products, how many have no photo). A failed count costs the
+    email its photo line, never the email."""
+    try:
+        total, with_photo = product_photo_counts(db, producer_id)
+    except Exception:  # noqa: BLE001 — logged; the numbers still go out
+        db.rollback()
+        logger.warning("[WEEKLY-SUMMARY] producer_id=%s photo count failed", producer_id, exc_info=True)
+        return 0, 0
+    return total, total - with_photo
 
 
 PHOTO_LINK_TEXT = "להוספת תמונות למוצרים"
@@ -488,9 +500,8 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
             if not worth_sending(numbers):
                 counters["below_threshold"] += 1
                 continue
-            # Read before the claim, like the numbers: an error here undoes
-            # nothing and the business is looked at again next run.
-            products_total, with_photo = product_photo_counts(db, pid)
+            # Before the claim: a failed count rolls back, and must not undo it.
+            products_total, photos_missing = _photos_missing(db, pid)
             # Pause BEFORE claiming: a kill during the sleep leaves no claim.
             if not first_send:
                 _sleep(SEND_INTERVAL_SECONDS)
@@ -507,7 +518,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
                     insights_url=f"{base}{INSIGHTS_PATH}",
                     unsubscribe_url=f"{base}{UNSUBSCRIBE_PATH}?token={token}",
                     products_total=products_total,
-                    photos_missing=products_total - with_photo,
+                    photos_missing=photos_missing,
                     products_url=f"{base}{PRODUCTS_PATH}",
                 )
             )
