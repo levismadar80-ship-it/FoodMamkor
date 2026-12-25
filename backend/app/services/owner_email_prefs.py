@@ -72,7 +72,9 @@ STOP_LINE: dict[str, str] = {
     CUSTOMER_ACTIVITY: "להפסקת ההתראות על ביקורות חדשות",
 }
 # A market organizer or a workshop host has a page here, not a shop (MEH-4467).
-HOST_PAGE_TIPS_LINE = "להפסקת הטיפים והתזכורות להשלמת העמוד שלכם"  # retired-ok: not a shop
+HOST_PAGE_TIPS_LINE = (
+    "להפסקת הטיפים והתזכורות להשלמת העמוד שלכם"  # retired-ok: not a shop
+)
 
 UNSUBSCRIBE_PATH = "/unsubscribe/owner"
 ONE_CLICK_PATH = "/owner-emails/unsubscribe/one-click"
