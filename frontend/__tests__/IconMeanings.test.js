@@ -24,6 +24,8 @@ const ALLOWED = {
   ],
   // Reads as a second cart: a group buy is UsersThree, a delivery is Truck.
   ShoppingCart: [],
+  // The square bag reads as a box at 20px: a business's orders are Basket.
+  ShoppingBag: [],
   // Surprise bags.
   ShoppingBagOpen: [
     "app/[locale]/map/components/MapRescueRow.jsx",

@@ -1500,8 +1500,9 @@ icons doing the same job look the same anywhere on the site.
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; the
   word under it says «עגלה», so it is a cart.
-  `frontend/__tests__/IconMeanings.test.js` holds the shopping symbols to this
-  list, as `SparkleOnlyForAi` does for AI; a new use adds its file there.
+  `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
+  this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
+  does for AI; a new use adds its file there. The other rows are read by the reviewer.
 - **The build keeps only these weights (MEH-4277).** A loader in
   `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
   others from every icon module, about half of each icon's bytes. A weight
