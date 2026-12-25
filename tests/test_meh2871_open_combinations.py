@@ -297,13 +297,13 @@ class TestEmailWithoutADate:
         line = self._lines(
             monkeypatch, registration_emails.send_registrant_cancelled, "יום שישי 20/11"
         )
-        assert 'ביטל את "סדנת לחם" שתוכנן ל-יום שישי 20/11, ולכן' in line
+        assert 'ביטלו את "סדנת לחם" שתוכנן ל-יום שישי 20/11, ולכן' in line
 
     def test_cancelled_drops_the_clause_without_one(self, monkeypatch):
         line = self._lines(
             monkeypatch, registration_emails.send_registrant_cancelled, ""
         )
-        assert 'ביטל את "סדנת לחם", ולכן ההרשמה שלכם בוטלה.' in line
+        assert 'ביטלו את "סדנת לחם", ולכן ההרשמה שלכם בוטלה.' in line
         assert "שתוכנן" not in line
 
     def test_delisted_drops_the_clause_without_one(self, monkeypatch):
