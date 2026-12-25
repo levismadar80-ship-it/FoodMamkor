@@ -20,7 +20,7 @@
 | — negative cell of gated routes (401/403) | 420 | 275 | 0 | 145 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 66 | 63 | 2 | 1 | 0 |
-| Pages — public | 101 | 85 | 0 | 16 | 0 |
+| Pages — public | 101 | 84 | 0 | 17 | 0 |
 | Pages — dashboard | 29 | 26 | 0 | 3 | 0 |
 | Pages — admin | 27 | 26 | 0 | 1 | 0 |
 | State-machine rows (audit, every non-exempt section) | 45 | 36 | 3 | 6 | 0 |
@@ -28,7 +28,7 @@
 
 Pages opened by a CI-run Playwright spec: **58 / 157** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
-**GAP cells in total: 192** (route positive 19 · route negative 145 · tools 1 · pages 20 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
+**GAP cells in total: 193** (route positive 19 · route negative 145 · tools 1 · pages 21 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
 ## Top gaps by risk
 
@@ -775,7 +775,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/favorites` | `frontend/e2e/flows/31-favorites-journey-d.spec.ts:328` | `frontend/__tests__/NoindexPageMetadata.test.js:41` | covered |
 | `/favorites/shared/[token]` | GAP | `frontend/__tests__/SharedFavoritesPage.test.jsx:25` | covered |
 | `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:595` | `frontend/__tests__/NoindexPageMetadata.test.js:42` | covered |
-| `/freshness/confirm` | GAP | `frontend/__tests__/FreshnessConfirmPage.test.js:13` | covered |
+| `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
 | `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:191` | `frontend/__tests__/HubMetadataNoindex.test.js:32` | covered |
 | `/help` | GAP | `frontend/__tests__/HelpPage.test.jsx:25` | covered |

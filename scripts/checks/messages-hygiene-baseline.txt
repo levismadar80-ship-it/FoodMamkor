@@ -297,7 +297,6 @@ duplicate	2	עדכנו סיסמה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
 duplicate	2	עסק של מילואימניקים
-duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
 duplicate	2	פורים
