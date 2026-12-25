@@ -490,7 +490,7 @@ export default function ProducerSections({
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{keepNumbersWhole(signatureProduct.description)}</bdi></p>
+                  <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{keepNumbersWhole(signatureProduct.description)}</bdi></p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -617,7 +617,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
+                        <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
@@ -710,12 +710,12 @@ export default function ProducerSections({
               string and plain-text styling (MEH-1508 ch2: no badge/icon). The
               header keeps it only when there are no products to sit under. */}
           {producer.products?.length > 0 && producer.gluten_free_facility === "shared" && (
-            <p className="text-xs text-fg-muted leading-relaxed max-w-prose mt-3" data-testid="gluten-facility-shared">
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="gluten-facility-shared">
               {t("producer.detail.header.gluten_facility.shared")}
             </p>
           )}
           {producer.products?.length > 0 && producer.gluten_free_facility === "dedicated" && (
-            <p className="text-xs text-fg-muted leading-relaxed max-w-prose mt-3" data-testid="gluten-facility-dedicated">
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="gluten-facility-dedicated">
               {t("producer.detail.header.gluten_facility.dedicated")}
             </p>
           )}

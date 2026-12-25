@@ -1634,6 +1634,23 @@ body:has([aria-modal="true"]:not(
     }
   }
 }
+/* Running text under 75 characters a line (docs/DESIGN.md «Line length»). Put
+   on the column of a page or a part made of text: every paragraph and bulleted
+   line inside takes `max-w-read`, and headings, cards, tables and pictures keep
+   the column's width. In @layer components, so a block's own max-w-* wins. */
+@layer components {
+  .read-lines :where(p, dd, blockquote, ul.list-disc > li, ol.list-decimal > li) {
+    max-width: theme("maxWidth.read");
+    text-wrap: pretty;
+  }
+  /* No last line of a single word, where the browser can help it. */
+  .max-w-read {
+    text-wrap: pretty;
+  }
+  .read-lines :where(p.text-center, .text-center > p) {
+    margin-inline: auto;
+  }
+}
 /* The same rhythm, faster, for a button that works (ButtonSpinner). */
 @layer components {
   .button-spinner path {

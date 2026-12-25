@@ -50,7 +50,7 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
         <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="text-base font-bold leading-snug text-text">{title}</h3>
-          {summary && <p id={summaryId} className="mt-0.5 text-sm leading-snug text-fg-muted">{summary}</p>}
+          {summary && <p id={summaryId} className="mt-0.5 max-w-read text-sm leading-snug text-fg-muted">{summary}</p>}
         </div>
         {expandable && (
           <>

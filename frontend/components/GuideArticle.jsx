@@ -338,7 +338,7 @@ export default async function GuideArticle({
     .filter(Boolean);
   return (
     <section className="min-h-svh bg-background text-text">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
