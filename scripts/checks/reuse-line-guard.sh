@@ -4,7 +4,9 @@
 # Purpose:  WARN when a pull request ADDS a component, hook or helper module
 #           and its body has no `Reuse:` line saying what existing code was
 #           checked first (MEH-3612, Sapir 21/11: «תמיד עדיף לבדוק לפני אם
-#           משהו קיים לפני שעושים חדש»).
+#           משהו קיים לפני שעושים חדש»). The same for a new TEST file and a
+#           `New tests:` line: tests grew by 1,244 files in the 30 days to
+#           24/12/2026 and 46 were deleted (MEH-4467).
 # Touches:  nothing — reads the PR body and the added-file list, writes stdout.
 # Does NOT: judge whether the search was good, or find re-implementations in
 #           different words (no tool can). Near-verbatim copies are
@@ -13,12 +15,13 @@
 #           Never exits non-zero for a finding; only a failing self-test does.
 # Related:  skills-line-guard.sh (same body reader), big-sites-guard.sh (same
 #           diff reader), docs/CODE_INDEX.md, frontend/components/CLAUDE.md.
-# History:  MEH-3612 (creation).
+# History:  MEH-3612 (creation); MEH-4467 (test files).
 #
 # Overrides for local runs and the self-test: REUSE_LINE_PR_BODY, REUSE_LINE_ADDED.
 # Accepted forms (case-insensitive, optional markdown bold/bullet):
 #   Reuse: components/ui/OfferCard.jsx extended with a `variant` prop
 #   **Reuse:** none fit — searched CODE_INDEX for "allergen", "pickup"
+#   New tests: tests/test_refunds.py — no file covers refunds; a double refund can happen
 
 set -uo pipefail
 
@@ -70,6 +73,15 @@ is_reusable_module() {
   return 0
 }
 
+# is_test_file — a file a test runner collects.
+is_test_file() {
+  case "$1" in
+    tests/test_*.py|tests/*/test_*.py|tests/_*__p[0-9]*.py) return 0 ;;
+    frontend/*.test.js|frontend/*.test.jsx|frontend/*.test.ts|frontend/*.test.tsx|frontend/*.spec.ts) return 0 ;;
+  esac
+  return 1
+}
+
 release_or_bot() {
   case "${GITHUB_HEAD_REF:-}" in
     dependabot/*) return 0 ;;
@@ -78,13 +90,14 @@ release_or_bot() {
   return 1
 }
 
-has_reuse_line() {
-  grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?reuse:(\*\*)?[[:space:]]*(\*\*)?[[:space:]]*[^[:space:]*]'
+# has_line LABEL — the body on stdin answers `LABEL:` with something.
+has_line() {
+  grep -qiE "^[[:space:]]*([-*][[:space:]]+)?(\\*\\*)?$1:(\\*\\*)?[[:space:]]*(\\*\\*)?[[:space:]]*[^[:space:]*]"
 }
 
 # check — 0 clean, 1 warned, 2 no PR context.
 check() {
-  local files new="" f body rc
+  local files modules="" tests="" f body rc status=0
   if ! files="$(added_files)"; then
     if [ -n "${GITHUB_BASE_REF:-}" ]; then
       echo "::warning::reuse-line-guard: could not diff against origin/$GITHUB_BASE_REF — added files unknown, nothing checked."
@@ -94,10 +107,12 @@ check() {
     return 2
   fi
   while IFS= read -r f; do
-    [ -n "$f" ] && is_reusable_module "$f" && new+="$f "
+    [ -n "$f" ] || continue
+    is_reusable_module "$f" && modules+="$f "
+    is_test_file "$f" && tests+="$f "
   done <<< "$files"
-  if [ -z "$new" ]; then
-    echo "reuse-line-guard: OK — no new component, hook or helper module."
+  if [ -z "$modules$tests" ]; then
+    echo "reuse-line-guard: OK — no new component, hook, helper module or test file."
     return 0
   fi
   body="$(pr_body)"; rc=$?
@@ -105,12 +120,16 @@ check() {
     echo "reuse-line-guard: no PR body to read — nothing to check."
     return 2
   fi
-  if printf '%s\n' "$body" | has_reuse_line; then
-    echo "reuse-line-guard: OK — new module(s) ${new}and the PR body has a Reuse: line."
-    return 0
+  if [ -n "$modules" ] && ! has_line reuse <<<"$body"; then
+    echo "::warning::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
+    status=1
   fi
-  echo "::warning::reuse-line-guard: this PR adds ${new}but its body has no 'Reuse:' line. Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
-  return 1
+  if [ -n "$tests" ] && ! has_line "new tests" <<<"$body"; then
+    echo "::warning::reuse-line-guard: this PR adds ${tests}but its body has no 'New tests:' line. First look for a test file that already covers this code and add the case there; then write 'New tests: <why no existing file fits> — <the real failure it catches>' (testing-specs.md «Two questions before a new test file», MEH-4467)."
+    status=1
+  fi
+  [ "$status" -eq 0 ] && echo "reuse-line-guard: OK — the PR body answers for ${modules}${tests}"
+  return "$status"
 }
 
 self_test() {
@@ -129,7 +148,13 @@ self_test() {
   run_case "new service, no line"          WARN  "backend/app/services/digest.py" $'Skills: none fit\n'
   run_case "new hook, empty answer"        WARN  "frontend/hooks/useThing.js" $'Reuse:\n'
   run_case "word inside a sentence"        WARN  "frontend/lib/a.js" $'We did not reuse: anything.\n'
-  run_case "only a test added"             CLEAN "frontend/__tests__/a.test.js" ''
+  run_case "new vitest file, no line"      WARN  "frontend/__tests__/a.test.js" ''
+  run_case "new pytest file, no line"      WARN  "tests/test_refunds.py" $'Skills: none fit\n'
+  run_case "new pytest file, answered"     CLEAN "tests/test_refunds.py" $'New tests: no file covers refunds — a double refund\n'
+  run_case "new split part, no line"       WARN  "tests/_test_api__p99.py" ''
+  run_case "new e2e spec, Reuse: only"     WARN  "frontend/e2e/flows/x.spec.ts" $'Reuse: none fit\n'
+  run_case "helper and test, one line"     WARN  $'frontend/lib/a.js\nfrontend/__tests__/a.test.js' $'Reuse: none fit\n'
+  run_case "test helper, not collected"    CLEAN "tests/_db_loop_guard.py" ''
   run_case "only a page added"             CLEAN "frontend/app/[locale]/x/page.jsx" ''
   run_case "generated lib file"            CLEAN "frontend/lib/generated/routes.js" ''
   run_case "package __init__"              CLEAN "backend/app/services/__init__.py" ''

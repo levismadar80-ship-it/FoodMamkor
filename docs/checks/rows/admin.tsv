@@ -1,0 +1,48 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/admin	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/ai-visibility	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/analytics	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/audit-log	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/billing	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/category-requests	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/content	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/copy	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/emails	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/experiences	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/group-buys	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/help	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/kashrut	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/name-change-requests	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/outreach	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/producers	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/producers/[id]/edit	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/producers/new	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/recipes	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/reports	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/reviews	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/settings	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/social-posts	look	2	unchecked					נבדק רק חלק מהעמוד
+page	/admin/testimonials	look	2	unchecked					נבדק רק חלק מהעמוד
+page	/admin/users	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/admin/videos	look	2	unchecked					נבדק רק חלק מהעמוד
+page	/admin/whatsapp-failures	look	2	unchecked					נבדק רק חלק מהעמוד
+state	יומן פעולות: עם שורות	look	2	unchecked					
+state	מיילים: עם שורות וכשל	look	2	unchecked					
+state	המלצות לקוחות: עם שורות	look	2	unchecked					
+state	סרטונים: עם שורות	look	2	unchecked					
+state	כשלי וואטסאפ: עם שורות	look	2	unchecked					
+state	פוסט לרשתות: בתור	look	2	unchecked				social_posts.status=queued	
+state	פוסט לרשתות: פורסם	look	2	unchecked				social_posts.status=published	
+state	פוסט לרשתות: בוטל	look	2	unchecked				social_posts.status=cancelled	
+state	פוסט לרשתות: נכשל	look	2	unchecked				social_posts.status=failed	
+state	פוסט לרשתות: דולג	look	2	unchecked				social_posts.status=skipped	
+state	קמפיין חג: טיוטה	look	2	unchecked				holiday_campaigns.status=draft	
+state	קמפיין חג: אושר	look	2	unchecked				holiday_campaigns.status=approved	
+state	קמפיין חג: נשלח עכשיו	look	2	unchecked				holiday_campaigns.status=sending	
+state	קמפיין חג: נשלח	look	2	unchecked				holiday_campaigns.status=sent	
+state	קמפיין חג: בוטל	look	2	unchecked				holiday_campaigns.status=cancelled	
+state	חלון מיזוג עסקים	look	2	unchecked					
+state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	look	2	unchecked					
+state	נראות ב-AI: רצה עכשיו	look	2	unchecked					
+state	נראות ב-AI: הסתיימה	look	2	unchecked					
+state	נראות ב-AI: נכשלה	look	2	unchecked					

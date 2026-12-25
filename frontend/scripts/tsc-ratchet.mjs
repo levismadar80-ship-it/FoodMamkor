@@ -13,6 +13,9 @@
 //                                             unless --allow-raise is also given)
 //   node scripts/tsc-ratchet.mjs --self-test  prove the comparator discriminates
 //
+// The compare run also type-checks the `// @ts-check` files (ts-check-files.mjs,
+// MEH-4467): same job, same compiler, and no unit-test shard carries it.
+//
 // Run from frontend/, after `npm ci` (its postinstall generates
 // lib/generated/api.zod.js; without it five manual specs report TS2307
 // instead of TS7016 and the counts differ from CI's). A renamed or moved file
@@ -21,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { checkTsCheckFiles } from "./ts-check-files.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(here, "tsc-ratchet-baseline.tsv");
@@ -154,7 +158,9 @@ else {
     if (rose.length) {
       for (const r of rose) console.log(`::error::new tsc error ${r}`);
       console.log("Fix the new errors, or type them; the baseline only goes down.");
-      process.exit(1);
     }
+    // Both checks always run, so one red does not hide the other.
+    const typed = checkTsCheckFiles();
+    if (rose.length || !typed) process.exit(1);
   }
 }

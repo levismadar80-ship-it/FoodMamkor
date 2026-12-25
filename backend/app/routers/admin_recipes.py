@@ -40,7 +40,7 @@ from app.services.content_notifications import (
     notify_recipe_changes_requested,
     notify_recipe_rejected,
 )
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 
 router = APIRouter(prefix="/admin/recipes", tags=["admin-recipes"])
 
@@ -115,6 +115,8 @@ def _load_or_404(db: Session, recipe_id: UUID) -> ProducerRecipe:
 def approve_recipe(
     recipe_id: UUID,
     background_tasks: BackgroundTasks,
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerRecipeOut | dict[str, Any]:
@@ -130,6 +132,7 @@ def approve_recipe(
     (the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).
     """
     recipe = _load_or_404(db, recipe_id)
+    refuse_if_decided_since(recipe.moderation_status, expected_status)
     # MEH-4150: shared with the auto-publish of an AI-approved recipe.
     publish_recipe(db, recipe, background_tasks, notify_owner=True)
 
@@ -160,6 +163,7 @@ def request_recipe_changes(
         )
 
     recipe = _load_or_404(db, recipe_id)
+    refuse_if_decided_since(recipe.moderation_status, action.expected_status)
     was_published = bool(recipe.published)  # MEH-2852
     recipe.moderation_status = "needs_revision"  # type: ignore[assignment]
     recipe.moderation_notes = action.feedback  # type: ignore[assignment]
@@ -199,6 +203,7 @@ def reject_recipe(
     but this one is closed. `feedback` becomes moderation_notes (may be
     empty if the admin doesn't want to give a reason)."""
     recipe = _load_or_404(db, recipe_id)
+    refuse_if_decided_since(recipe.moderation_status, action.expected_status)
     was_published = bool(recipe.published)  # MEH-2852
     recipe.moderation_status = "rejected"  # type: ignore[assignment]
     recipe.moderation_notes = action.feedback or ""  # type: ignore[assignment]

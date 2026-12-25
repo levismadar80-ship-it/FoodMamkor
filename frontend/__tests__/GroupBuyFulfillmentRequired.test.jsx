@@ -26,7 +26,10 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: stableUser, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const post = vi.fn();

@@ -13,6 +13,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import { detailToMessage, errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDecisionFlow } from "./use-reject-flow";
+import { alreadyDecided } from "@/lib/already-decided";
 import { CHANGES, decisionValue } from "./ProducerDecisionModal";
 
 // Default rows-per-page on the admin producers table (MEH-23 pagination).
@@ -165,11 +166,11 @@ function useProducerActions(loadAllProducers, deps) {
     run(
       `approve:${producer.id}`,
       async () => {
-        // A one-argument call without a slug, as before (AdminApproveWithoutLicense).
-        // The path is written out in both calls so unwired-route-guard sees the caller.
-        await (slug
-          ? api.post(`/admin/producers/${producer.id}/approve`, undefined, { params: { slug } })
-          : api.post(`/admin/producers/${producer.id}/approve`));
+        // `expected_status` (MEH-4467): the server refuses a business another
+        // admin already decided on while this list was open.
+        await api.post(`/admin/producers/${producer.id}/approve`, undefined, {
+          params: { ...(slug ? { slug } : {}), expected_status: producer.status },
+        });
         setSlugPrompt(null);
         loadAllProducers();
         showToast.success(t("producers.toast_approved")); // MEH-1446
@@ -179,6 +180,7 @@ function useProducerActions(loadAllProducers, deps) {
       // the gate-matched chip prefilled so the admin can send it in one click.
       (err) => {
         const detail = err?.response?.data?.detail;
+        if (alreadyDecided(err)) loadAllProducers();
         if (detail?.code === "slug_required" || detail?.code === "slug_taken") {
           // slug_taken (409): the typed address belongs to another business;
           // the dialog reopens on the free variant the server proposes.
@@ -221,11 +223,11 @@ function useProducerActions(loadAllProducers, deps) {
         }
       },
     );
-  const toggleStatus = (id) =>
+  const toggleStatus = ({ id, status }) =>
     run(
       `status:${id}`,
       async () => {
-        await api.post(`/admin/producers/${id}/toggle-status`);
+        await api.post(`/admin/producers/${id}/toggle-status`, undefined, { params: { expected_status: status } });
         loadAllProducers();
         showToast.success(t("producers.toast_status_updated")); // MEH-1446
       },
@@ -233,12 +235,15 @@ function useProducerActions(loadAllProducers, deps) {
       // (pending / rejected) — surface the message-key copy that steers the
       // admin to the approve/reject flow. Any other error falls back to the
       // central errorMessage toast (MEH-251).
-      (err) =>
+      (err) => {
+        const decided = alreadyDecided(err);
+        if (decided) loadAllProducers();
         showToast.error(
-          err?.response?.status === 409
+          err?.response?.status === 409 && !decided
             ? t("producers.toggle.invalid_transition")
             : errorMessage(err, tError),
-        ),
+        );
+      },
     );
   // MEH-1027 Chunk B: the native browser confirm was replaced by a modal dialog
   // (page.js renders it — mirrors the content/page.js category-delete dialog,

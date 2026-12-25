@@ -225,6 +225,43 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
     )
 
 
+def _per_url_daily_caps(routes) -> list[str]:
+    """Daily caps with their own key, on a path with a parameter, that slowapi
+    counts per URL: each review, form or address gets the whole cap again."""
+    return sorted(
+        f"{','.join(sorted(r.methods))} {r.path}"
+        for r in routes
+        if "{" in r.path
+        and any(
+            lim.key_func is not get_real_client_ip
+            and "day" in str(lim.limit)
+            and not lim.scope
+            for lim in limiter._route_limits.get(f"app.routers.{r.module}.{r.func}", [])
+        )
+    )
+
+
+def test_a_per_business_daily_cap_is_not_counted_per_url():
+    """MEH-4467: 30 suggested replies a day per business was 30 per review."""
+    routes = am.collect_routes(am.load_app())
+    # CONTROL: the check sees a cap of this kind on a path with a parameter.
+    seen = [
+        r.path
+        for r in routes
+        if "{" in r.path
+        and any(
+            lim.scope and "day" in str(lim.limit)
+            for lim in limiter._route_limits.get(f"app.routers.{r.module}.{r.func}", [])
+        )
+    ]
+    assert "/reviews/{review_id}/reply/suggest" in seen, seen
+    wrong = _per_url_daily_caps(routes)
+    assert not wrong, (
+        f"Daily cap(s) counted per URL, not per business: {wrong}. "
+        "Use limiter.shared_limit(<cap>, scope=..., key_func=...)."
+    )
+
+
 # ---------------------------------------------------------------------------
 # MEH-3498 — the site-wide daily ceiling (services/ai_budget.py).
 # ---------------------------------------------------------------------------

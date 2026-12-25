@@ -22,7 +22,7 @@
  */
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Lightbox from "@/components/Lightbox";
+import Lightbox from "@/components/LazyLightbox";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import IconButton from "@/components/ui/IconButton";
 import SectionHeading from "@/components/ui/SectionHeading";

@@ -20,7 +20,9 @@ const FEATURED_CATEGORY_LIMIT = 6;
 // goes on (at a fixed 76px exactly four fitted a 375px screen). The 2rem is
 // the four 8px gaps before the cut tile. The floor is in rem, so a name keeps
 // its room when the reader's text is larger. From 480px the tile is 76px again.
-const PHONE_TILE_WIDTH = "w-[max(4.375rem,calc((100%-2rem)/4.5))] min-[480px]:w-[max(76px,4.75rem)] md:w-auto";
+// English names are longer, so an English tile keeps its 88px on every phone;
+// three and a half fit there, and the cut one says the same.
+const PHONE_TILE_WIDTH = "w-[max(4.375rem,calc((100%-2rem)/4.5))] min-[480px]:max-md:rtl:w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] md:w-auto";
 
 /**
  * The home page's ONE category row (Sapir 11/12, «כמו wolt»: one row of photo

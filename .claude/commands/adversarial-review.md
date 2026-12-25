@@ -14,6 +14,27 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+For a diff that adds a screen state only the browser knows (an empty list, an
+error, a closed sheet), ask if it has a row in `docs/checks/rows/`: no guard
+can see it (`docs/checks/README.md`).
+Three questions for every diff. Each is a kind of bug a review here ran on and
+let through (measured 24/12/2026, `docs/evals/reviewer.md`):
+- **What cannot be undone, and what comes after it?** For a cancel, delete,
+  payment or send followed by another step (storage, navigation, a second
+  request): what is left when that later step throws, or returns false without
+  throwing? The step that can fail goes first, or its failure is handled.
+- **Where else can the same failure happen?** List the other routes, sign-in
+  ways, roles or screens that do the same thing. One the diff left with the
+  failure it fixes elsewhere is a finding with its own number, also when the
+  code is older than the diff or the author calls it out of scope.
+- **Does the longest value fit?** For a control or cell with a fixed width
+  (`w-*`, `max-w-*`, `truncate`): take the longest text it can hold from
+  `messages/he.json`, with its padding and arrow, at 390 px.
+
+For a bug fix, repeat the search its `Siblings:` line names (rule 50) and add
+one of your own, by the cause and not by the words of the report. Check two of
+the places it left. A place it missed is a finding.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---

@@ -177,12 +177,14 @@ class SeasonalRecipeOut(BaseModel):
 class ProducerRecipeModerationAction(BaseModel):
     """Admin action payload for /admin/recipes/{id}/{action}.
 
-    REUSES: schemas.py:925-928 ExperienceModerationAction shape — single
-    optional `feedback` field. The action verb (approve / request-changes
+    REUSES: schemas.py:925-928 ExperienceModerationAction shape — optional
+    `feedback` and `expected_status`. The action verb (approve / request-changes
     / reject) lives in the URL path, not the body.
     """
 
     feedback: str | None = Field(None, max_length=2000)
+    # MEH-4467: the status the admin's screen showed (app/api_errors.py).
+    expected_status: str | None = Field(None, max_length=20)
 
 
 # --- MEH-22 Outreach leads ---

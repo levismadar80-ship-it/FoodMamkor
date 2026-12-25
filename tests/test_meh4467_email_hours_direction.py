@@ -2,7 +2,7 @@
 
 In a right-to-left line a mail app draws the two ends of a range in the other
 order, so «08:00–09:00» looked like «09:00–08:00». The HTML part isolates the
-range left to right; the plain text is left as written.
+range left to right (html_ranges_ltr, run once by frame() on every email).
 """
 
 from app.services import email_layout, rescue_emails
@@ -19,7 +19,7 @@ _RESERVATION = {
     "cancel_until": None,
 }
 
-_LTR = '<span dir="ltr" style="unicode-bidi:isolate;">'
+_LTR = '<span dir="ltr" style="white-space:nowrap;">'
 
 
 def test_hour_range_in_the_details_card_is_isolated():
@@ -29,9 +29,16 @@ def test_hour_range_in_the_details_card_is_isolated():
 
 
 def test_hour_range_inside_a_sentence_is_isolated():
+    body = "שלום,\n\nאפשר לבוא בין 08:00–09:00 בלי לתאם."
+    html = email_layout.text_to_html("ההזמנה מוכנה", body)
+    assert f"{_LTR}08:00–09:00</span>" in html
+
+
+def test_a_plain_hyphen_needs_no_span():
+    """A hyphen between two numbers already reads left to right (bidi ES)."""
     body = "שלום,\n\nאפשר לבוא בין 08:00-09:00 בלי לתאם."
     html = email_layout.text_to_html("ההזמנה מוכנה", body)
-    assert f"{_LTR}08:00-09:00</span>" in html
+    assert "08:00-09:00" in html and _LTR not in html
 
 
 def test_a_single_hour_is_left_as_it_is():
@@ -40,7 +47,9 @@ def test_a_single_hour_is_left_as_it_is():
 
 
 def test_hour_range_in_the_freed_slot_email_is_isolated():
-    html = slot_alerts._alert_html("26.12, 11:00–12:00", "מאפייה", "https://x.example/p")
+    html = slot_alerts._alert_html(
+        "26.12, 11:00–12:00", "מאפייה", "https://x.example/p"
+    )
     assert f"{_LTR}11:00–12:00</span>" in html
 
 

@@ -46,6 +46,7 @@ const ALLOWED = {
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/events/EventsClient.jsx": { count: 2, why: "phone toolbar grid: the list/calendar switch sits on the hub tab row, the city field on the row under it; controls inside one toolbar, not a section (15/12)" },
+  "components/ExperienceSessionsField.jsx": { count: 2, why: "one session row: on a phone the date sits above the capacity and remove button; controls inside one row, not a section (MEH-4467)" },
 };
 
 function walk(dir) {

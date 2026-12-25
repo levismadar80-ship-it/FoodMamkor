@@ -1,4 +1,4 @@
-"""Email notifications for recipe and kashrut moderation, and for reviews.
+"""Email notifications for recipe, kashrut and name moderation, and for reviews.
 
 MEH-2602: the staging sweep (29/10) found that an owner hears nothing when
 the team approves her recipe or her kashrut certificate, when a buyer leaves
@@ -151,6 +151,55 @@ def notify_video_rejected(
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="video_rejected")
+
+
+# --- Business name (producer_name_requests.py, MEH-4467) ---
+
+
+def notify_name_approved(
+    to_email: str,
+    name: str,
+    path: str | None,
+    *,
+    host_page: bool = False,
+    test_cause: bool = False,
+) -> None:
+    """`path` is the public page, or None while customers cannot see it: then
+    the email must not say that the name is showing."""
+    page = "העמוד" if host_page else "החנות"
+    if path:
+        line = f"השם «{_one_line(name)}» מופיע עכשיו ב{page[1:]} שלכם: {_link(path)}"
+    else:
+        line = (
+            f"השם «{_one_line(name)}» הוא עכשיו השם של {page} שלכם. "
+            f"ללוח הבקרה: {_link('/producer/dashboard')}"
+        )
+    send_email(
+        to_email,
+        f"השם החדש של {page} אושר",
+        f"שלום,\n\n{line}\n\nבברכה,\nצוות מהמקור",
+        test_cause=test_cause,
+        kind="name_change_approved",
+    )
+
+
+def notify_name_rejected(
+    to_email: str, name: str, reason: str | None, test_cause: bool = False
+) -> None:
+    why = _one_line(reason)
+    reason_line = f"הסיבה: {why}\n" if why else ""
+    send_email(
+        to_email,
+        "השם החדש לא אושר",
+        f"שלום,\n\n"
+        f"לא אישרנו את השם «{_one_line(name)}», והשם הנוכחי נשאר.\n"
+        f"{reason_line}"
+        f"אפשר לשלוח שם אחר מלוח הבקרה: "
+        f"{_link('/producer/dashboard/edit#business-name')}\n\n"
+        f"בברכה,\nצוות מהמקור",
+        test_cause=test_cause,
+        kind="name_change_rejected",
+    )
 
 
 # --- Reviews (reviews.py) ---

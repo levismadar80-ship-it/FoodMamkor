@@ -11,6 +11,7 @@ import { RESCUE_SECTION_ID, rescueOfferPath } from "@/lib/producer-path";
 import SectionHeading from "@/components/ui/SectionHeading";
 import OfferCard from "@/components/ui/OfferCard";
 import { GroupBuyProgressMark } from "@/components/ui/SeedProgressMark";
+import { scrollBehavior } from "@/lib/reduced-motion";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 
 /**
@@ -58,7 +59,7 @@ export default function RescueSection({ producer }) {
     landedOnHash.current = true;
     if (window.location.hash !== `#${RESCUE_SECTION_ID}`) return;
     requestAnimationFrame(() => {
-      document.getElementById(RESCUE_SECTION_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(RESCUE_SECTION_ID)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }, [offer]);
 

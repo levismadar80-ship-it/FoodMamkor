@@ -115,7 +115,7 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     | The PR… | Update | Checked by |
     |---|---|---|
     | adds/changes an endpoint, model or `auth.py` | `docs/DATA.md` + `.ai/diagrams/` (rule 12) | `api-docs-route-guard.sh` (DATA.md paths only) |
-    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan) | `features-route-guard.sh`, `AxeRouteCoverage.test.js` |
+    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan); a row in `docs/checks/rows/` | `features-route-guard.sh`, `AxeRouteCoverage.test.js`, `checks-tracker-guard.sh` |
     | changes a feature's routes, key files, flags or guard test | `docs/features/<slug>.md` ([feature-docs.md](./feature-docs.md)) | `feature-docs-guard.sh` (paths only) |
     | adds a status, transition, service, store or load limit | STATE_MACHINES / SYSTEM_MAP ([system-map.md](./system-map.md)) | `test_state_machines_doc_sync.py` (status columns only) |
     | adds or removes an external service, account, token, app or other asset someone must own (Meta, Cloudflare, Railway, a SaaS) | `docs/ACCESS.md`: the row (owner, access, secret **name**, expiry), and its date in §9 | `expiry-register-check.sh` (dates only); the rule-5a reviewer |
@@ -191,7 +191,7 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 ## Bug Protocol (unified)
 
 1. **Identify the root cause** — document *why*, not just the symptom; prove the fix and name what prevents a repeat ([code-change.md](./code-change.md) rule 50).
-2. **Grep for siblings (MANDATORY before closing task)** and report them.
+2. **Grep for siblings (MANDATORY before closing task)** with `scripts/pr/variant-hunt.py`; fix them in the same class, `Siblings:` line (rule 50).
    - **2a — i18n copy siblings (MEH-1308):** a changed user-visible string →
      grep the rendered VALUE in `messages/he.json` + `en.json`.
    - **2b — VRT baselines (MEH-1328):** a changed `he.json` value on a VRT route
@@ -433,7 +433,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
     (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
-    (what existing code it checked first, MEH-3612); `reuse-line-guard.sh` warns.
+    (what existing code it checked first, MEH-3612), and a new test file `New tests:` (testing-specs.md «Two questions before a new test file», MEH-4467); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,
     email rendering, auth glue) also names on that line the maintained
     open-source library it checked, with license, size and RTL support, or

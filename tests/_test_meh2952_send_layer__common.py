@@ -28,7 +28,7 @@ from app.models.models import (
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
 from app.services import whatsapp as whatsapp_module
-from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV1
+from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
     SUBMIT_READY_IMAGE,
     auth_header,
@@ -1088,6 +1088,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test",
     ),
+    ("services/content_notifications.py", "notify_name_approved", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_name_rejected", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
     ("services/content_notifications.py", "notify_owner_new_review", "send_email"): (
         1,
         OWN,
@@ -1155,6 +1165,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_producer_funded",
         "_send_email",
     ): (1, OWN, "wrapper param ← gb.producer.is_test"),
+    (
+        "services/group_buy_notifications.py",
+        "send_business_news",
+        "_send_email",
+    ): (1, OWN, "wrapper param ← gb.producer.is_test (MEH-4467)"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_funded",
