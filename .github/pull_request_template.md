@@ -21,10 +21,14 @@ Example:
 
 <!-- Title starts with fix or hotfix and product code changed? (.claude/rules/code-change.md rule 50)
 "Fix proof: <what python scripts/pr/fix-proof.py prints>"; an e2e-only fix adds "by hand: <what went red with the fix reverted>".
-"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>". -->
+"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
+"Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
+no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
+or "Siblings: one of a kind, <why>". -->
 
 Fix proof:
 Prevents:
+Siblings:
 
 ## Reuse
 
