@@ -62,7 +62,7 @@ function readsWrongWithOne(value) {
     !WORDS.has(m[1]) && !NEVER_ONE.has(m[1]) && PLURAL_AFTER_ONE.some((re) => re.test(`1${text.slice(m.index + m[0].length)}`)));
 }
 
-// These four plain placeholders are emitted by Python or the lightweight MCP
+// These three plain placeholders are emitted by Python or the lightweight MCP
 // HTML client; they cannot be replaced with ICU. Every exception is bound to
 // a known caller, exact existing copy, and locale.
 const PLAIN_CONTRACTS = {
@@ -73,10 +73,6 @@ const PLAIN_CONTRACTS = {
   "error.api.custom_request_too_far": [
     "אפשר לבקש עד {days} ימים קדימה",
     "You can ask up to {days} days ahead"
-  ],
-  "error.api.custom_request_too_soon": [
-    "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
-    "This business takes custom requests at least {days} days ahead. Please pick a later day"
   ],
   "experiences.detail.duration_minutes_mcp": [
     "{count} דקות",
@@ -130,7 +126,7 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     expect(readsWrongWithOne(unrelated)).toBe(true);
     const synthetic = { home: { producers: { counter: unrelated } } };
     expect(offenders(synthetic)).toEqual(["home.producers.counter"]);
-    expect(plainContract("error.api.custom_request_too_soon", unrelated)).toBe(false);
+    expect(plainContract("error.api.custom_request_too_far", unrelated)).toBe(false);
   });
 
   it("no website string reads wrong with 1", () => {

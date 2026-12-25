@@ -198,7 +198,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
     const status = new URL(r.request().url()).searchParams.get("moderation_status");
     return json(r, !status || status === "all" ? recipes : recipes.filter((x) => x.moderation_status === status));
   });
-  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/, (r) => {
+  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)(\?.*)?$/, (r) => {
     rec(r, writes);
     const [, id, action] = new URL(r.request().url()).pathname.match(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/)!;
     const body = (() => { try { return r.request().postDataJSON() as { feedback?: string }; } catch { return {}; } })();
@@ -214,7 +214,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   // The queue's reads (the 12a/12b inventory) and the actions this chunk exercises.
   await page.route("**/admin/checklist-items", (r) => json(r, []));
   await page.route("**/admin/producers/*/review-checks", (r) => json(r, { checks: [] }));
-  await page.route("**/admin/producers/*/approve", (r) => {
+  await page.route("**/admin/producers/*/approve*", (r) => {
     rec(r, writes);
     const id = Number(new URL(r.request().url()).pathname.match(/producers\/(\d+)\/approve/)![1]);
     rows = rows.map((x) => (x.id === id ? { ...x, requested_changes: null, changes_requested_at: null } : x));
@@ -229,7 +229,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   });
   // MEH-2509: the ambassador toggle is gone; suspend (toggle-status) is the
   // in-flight write the busy-item case below exercises.
-  await page.route("**/admin/producers/*/toggle-status", async (r) => {
+  await page.route("**/admin/producers/*/toggle-status*", async (r) => {
     rec(r, writes);
     const id = Number(new URL(r.request().url()).pathname.match(/producers\/(\d+)\/toggle-status/)![1]);
     await sleep(delayMs);

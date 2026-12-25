@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, selectinload
 
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -94,7 +94,7 @@ def pending_producers(
 
 
 @router.post("/producers/{producer_id}/approve", response_model=None)
-def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus two query flags
+def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus three query flags
     producer_id: UUID,
     background_tasks: BackgroundTasks,
     # MEH-2121: the same shape, for the WhatsApp-verification gate. Default
@@ -103,10 +103,13 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-3914: the English address the admin confirmed after a 422
     # `slug_required` (assert_slug_decided).
     slug: str | None = Query(default=None, max_length=60),
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -278,6 +281,7 @@ def reject_producer(
         )
 
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, body.expected_status, business=True)
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request

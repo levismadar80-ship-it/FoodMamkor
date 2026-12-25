@@ -8526,6 +8526,18 @@
       "ExperienceModerationAction": {
         "description": "Admin action payload for reject / request-changes.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -27456,8 +27468,20 @@
         "type": "object"
       },
       "ProducerRecipeModerationAction": {
-        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — single\noptional `feedback` field. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
+        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — optional\n`feedback` and `expected_status`. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -28084,6 +28108,18 @@
       "ProducerRejectIn": {
         "description": "MEH-226: admin \"reject\" payload — preset key + optional free text.\n\nREUSES: schemas.py:2473 RequestChangesIn — same shape (optional free text\nemailed to the producer verbatim, handler owns the emptiness rule). The\nadded `preset_key` selects one of the five canonical rejection reasons;\nthe label itself lives in the BACKEND\n(`admin.py::PRODUCER_REJECTION_PRESETS`), not here and not in the\nfrontend, so the persisted text, the email and the admin UI cannot drift\napart (workflow.md Smell #1). Key validity is checked in the handler\nalongside the \"other requires free text\" rule, mirroring\nrequest_producer_changes' handler-side 400.\n\nBack-compatible with the pre-MEH-226 body `{\"reason\": \"...\"}` — the\nendpoint took `reason: str = Body(\"\", embed=True)`, which parses into\nthis model unchanged.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "preset_key": {
             "anyOf": [
               {
@@ -38751,6 +38787,23 @@
               "title": "Experience Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -40883,6 +40936,23 @@
                 }
               ],
               "title": "Slug"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],
@@ -44405,6 +44475,23 @@
               "title": "Producer Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -44898,6 +44985,23 @@
               "format": "uuid",
               "title": "Recipe Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],
@@ -45516,7 +45620,7 @@
     },
     "/admin/reviews/{review_id}/unhide": {
       "put": {
-        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.",
+        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.\n\nMEH-4467: `seen` as in hide_review: a text its author edited after the\nadmin's page loaded is not published unread. Empty = the page showed no\nedit; left out = not checked.",
         "operationId": "unhide_review_admin_reviews__review_id__unhide_put",
         "parameters": [
           {
@@ -45527,6 +45631,23 @@
               "format": "uuid",
               "title": "Review Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen"
             }
           }
         ],

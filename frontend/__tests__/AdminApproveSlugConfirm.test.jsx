@@ -78,7 +78,7 @@ describe("approve asks for the English address (MEH-3914)", () => {
     fireEvent.change(input, { target: { value: "Sandra Perot" } });
     fireEvent.click(screen.getByText("admin.producers.slug_confirm.confirm"));
     await waitFor(() => expect(approveCalls()).toHaveLength(2));
-    expect(approveCalls()[1]).toEqual([URL, undefined, { params: { slug: "sandra-perot" } }]);
+    expect(approveCalls()[1]).toEqual([URL, undefined, { params: { slug: "sandra-perot", expected_status: ROW.status } }]);
     await waitFor(() => expect(screen.queryByTestId("slug-confirm-dialog")).not.toBeInTheDocument());
     expect(toastMock.success).toHaveBeenCalled();
   });

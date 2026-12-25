@@ -262,11 +262,13 @@ describe("AdminExperiencesPage — row reveal (closed / open × 1 / many)", () =
 describe("AdminExperiencesPage — decision wiring", () => {
   beforeEach(resetMocks);
 
-  it("approve → POST /admin/experiences/{id}/approve with no body, success toast, reload", async () => {
+  it("approve → POST /admin/experiences/{id}/approve with the status the row showed, success toast, reload", async () => {
     await renderWith([PENDING]);
     fireEvent.click(screen.getByRole("button", { name: X.actions.approve }));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
-    expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/approve");
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/approve", undefined, {
+      params: { expected_status: "pending" },
+    });
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(1));
     expect(toastMock.success.mock.calls[0][0]).toBe(X.approve_toast);
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
@@ -297,6 +299,7 @@ describe("AdminExperiencesPage — decision wiring", () => {
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/request-changes", {
       feedback: "חסרה כתובת מדויקת",
+      expected_status: "pending",
     });
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: X.modal.changes_title })).not.toBeInTheDocument(),
@@ -319,6 +322,7 @@ describe("AdminExperiencesPage — decision wiring", () => {
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/experiences/e1/reject", {
       feedback: "תוכן לא רלוונטי",
+      expected_status: "pending",
     });
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: X.modal.reject_title })).not.toBeInTheDocument(),
