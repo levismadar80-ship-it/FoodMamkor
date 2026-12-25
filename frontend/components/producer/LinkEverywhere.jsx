@@ -22,7 +22,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
@@ -61,14 +61,12 @@ function writeDone(id, done) {
 function PlaceRow({ place, slug, done, onToggle }) {
   const t = useTranslations("story.canvas.owner.links");
   const tError = useTranslations("error");
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const isSite = place === "website";
   const text = isSite ? badgeSnippet(slug, t("website.badge_alt")) : trackedLink(slug, place);
   const copy = () =>
-    copyText(text).then((ok) => {
-      if (!ok) return showToast.error(tError("generic"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_MS);
+    copyIt(text).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
     });
 
   return (

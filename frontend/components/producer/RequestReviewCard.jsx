@@ -1,14 +1,14 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatCircleText } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { ReviewInviteLinkSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { Link } from "@/i18n/navigation";
 import { REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
 import CopyLabel from "@/components/ui/CopyLabel";
@@ -41,8 +41,7 @@ export default function RequestReviewCard() {
   const tError = useTranslations("error");
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = useRef(null);
+  const { copy, copied } = useCopied();
 
   useEffect(() => {
     let alive = true;
@@ -58,7 +57,6 @@ export default function RequestReviewCard() {
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
-      clearTimeout(copiedTimer.current);
     };
   }, []);
 
@@ -66,13 +64,9 @@ export default function RequestReviewCard() {
     if (!url) return;
     // No clipboard API at all (insecure context, some in-app WebViews) is the
     // same outcome as a rejected write: say so, don't throw from the handler.
-    copyOrThrow(url)
-      .then(() => {
-        setCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => showToast.error(tError("generic")));
+    copy(url).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
+    });
   };
 
   return (

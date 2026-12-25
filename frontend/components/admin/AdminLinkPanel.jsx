@@ -1,14 +1,14 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useLocale } from "next-intl";
 import { detailToMessage } from "@/lib/errors";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import Input from "@/components/ui/Input";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -37,11 +37,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
   const [link, setLink] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copyFailed, setCopyFailed] = useState(false);
-  const copiedTimer = useRef(null);
-
-  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+  const { copy, copied, failed: copyFailed, reset: resetCopy } = useCopied();
 
   const create = async () => {
     setBusy(true);
@@ -50,8 +46,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
     // error: after a 409 the draft is published or has an owner, so that link
     // is dead.
     setLink(null);
-    setCopied(false);
-    setCopyFailed(false);
+    resetCopy();
     try {
       const r = await mint();
       // Rule 19: a malformed payload is an error, never a link to paste.
@@ -63,18 +58,6 @@ export default function AdminLinkPanel({ mint, t, testid }) {
     } finally {
       setBusy(false);
     }
-  };
-
-  const copy = () => {
-    if (!link) return;
-    copyOrThrow(link.url)
-      .then(() => {
-        setCopyFailed(false);
-        setCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => setCopyFailed(true));
   };
 
   const expires = link
@@ -108,7 +91,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
             <Button
               type="button"
               data-testid={`${testid}-copy`}
-              onClick={copy}
+              onClick={() => copy(link.url)}
               variant="primary" size="sm"
             >
               <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />

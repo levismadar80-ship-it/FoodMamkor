@@ -18,13 +18,12 @@
  *           OrderDestinationForm.jsx).
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Copy, WhatsappLogo } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { getWhatsAppHref } from "@/lib/utils";
 
 /** @param {{ text: string, testIdPrefix: string, phone?: string, copyOnly?: boolean }} props
@@ -32,11 +31,9 @@ import { getWhatsAppHref } from "@/lib/utils";
  *  not one she sends to anybody. */
 export default function ShareMessageActions({ text, testIdPrefix, phone = "", copyOnly = false }) {
   const t = useTranslations("dashboard.producer.share_message");
-  const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
-  const copy = () =>
-    copyOrThrow(text)
-      .then(() => setNote("copied"))
-      .catch(() => setNote("copy_failed"));
+  // The line is about this text: a message that changed was not copied yet.
+  const { copy, copiedKey, failedKey } = useCopied({ ms: null });
+  const note = copiedKey === text ? "copied" : failedKey === text ? "copy_failed" : null;
   // A plain wa.me link with no number: WhatsApp asks her who to send it to.
   // MEH-4200: with `phone` (972…), straight to that customer's chat.
   const send = () => window.open(getWhatsAppHref(phone, text), "_blank", "noopener,noreferrer");
@@ -48,7 +45,7 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "", co
             {t("send")}
           </Button>
         )}
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
+        <Button variant="outlined" size="sm" onClick={() => copy(text, text)} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
           {t("copy")}
         </Button>
       </div>

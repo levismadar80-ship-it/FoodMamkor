@@ -6,12 +6,11 @@
  *           price, the share that is really profit, and a button that copies
  *           a ready quote for a customer (WhatsApp, text message).
  * Does NOT: compute anything (lib/pricing-calculator.js).
- * Related:  lib/clipboard.js copyText — the site's one copy helper.
+ * Related:  lib/use-copied.js — the site's one «copied» state.
  */
-import { useState } from "react";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { formatPrice } from "@/lib/utils";
 import { roundUpPrice } from "@/lib/pricing-calculator";
 
@@ -42,15 +41,10 @@ export function quoteText(r, vat, t) {
 export default function PricingSummary({ result, vat, onReset, t }) {
   // What was copied, and whether it worked. «הועתק» shows only while the
   // quote on screen is still the one that was copied.
-  const [copy, setCopy] = useState(/** @type {{ text: string, ok: boolean } | null} */ (null));
+  const { copy, copiedKey, failedKey } = useCopied({ ms: null });
   const quote = quoteText(result, vat, t);
   // Rounded up so the margin never shrinks (lib/pricing-calculator.js).
   const rounded = roundUpPrice(result.price);
-  const copied = copy && copy.text === quote ? copy.ok : null;
-  const onCopy = () => {
-    // No await before copyText: Safari counts the write as part of the tap only in this tick.
-    copyText(quote).then((ok) => setCopy({ text: quote, ok }));
-  };
   const rows = PART_KEYS.filter((k) => k === "profit" || result.parts[k] > 0);
   return (
     <div className="mt-4 rounded-lg border border-border bg-surface p-3" data-testid="pricing-summary">
@@ -68,12 +62,12 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {rounded > result.price && ` ${t("round_hint", { price: formatPrice(rounded) })}`}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy" aria-live="polite">
-          {copied === true ? t("copied") : t("copy")}
+        <Button type="button" size="sm" onClick={() => copy(quote, quote)} data-testid="pricing-copy" aria-live="polite">
+          {copiedKey === quote ? t("copied") : t("copy")}
         </Button>
         <Button type="button" size="sm" variant="secondary" onClick={onReset}>{t("reset")}</Button>
       </div>
-      {copied === false && <InlineMessage className="mt-2">{t("copy_failed")}</InlineMessage>}
+      {failedKey === quote && <InlineMessage className="mt-2">{t("copy_failed")}</InlineMessage>}
     </div>
   );
 }
