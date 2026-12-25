@@ -21,6 +21,7 @@ import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import { formatEventDate } from "@/lib/format-date";
 import { useApi } from "@/lib/use-api";
 import { useCityLabel } from "@/lib/place-names-context";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /** @typedef {{ kind: "event" | "experience" | "group_buy" | "rescue", id: string, title?: string | null, producer_name?: string | null, city?: string | null, date?: string | null }} OfferHit */
 
@@ -66,7 +67,7 @@ export function OfferLine({ offer }) {
       </span>
       <span className="flex min-w-0 flex-col">
         <bdi className="truncate font-medium">{offer.title || kinds(offer.kind)}</bdi>
-        <span className="truncate text-xs text-fg-muted">{details.join(" · ")}</span>
+        <span className="truncate text-xs text-fg-muted">{keepNumbersWhole(details.join(" · "))}</span>
       </span>
     </span>
   );
