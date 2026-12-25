@@ -7,6 +7,7 @@ import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/r
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -50,10 +51,13 @@ export default function AdminExperiencesPage() {
   const approve = async (ex) => {
     setBusy(true);
     try {
-      await api.post(`/admin/experiences/${ex.id}/approve`);
+      await api.post(`/admin/experiences/${ex.id}/approve`, undefined, {
+        params: { expected_status: ex.status },
+      });
       showToast.success(t("experiences.approve_toast"), { icon: <Leaf size={18} /> });
       load();
     } catch (e) {
+      if (alreadyDecided(e)) load();
       showToast.error(detailToMessage(e.response?.data?.detail) || t("experiences.approve_error"));
     } finally {
       setBusy(false);
@@ -84,6 +88,7 @@ export default function AdminExperiencesPage() {
         modalAction === "changes" ? "request-changes" : "reject";
       await api.post(`/admin/experiences/${modalEx.id}/${endpoint}`, {
         feedback: feedback.trim(),
+        expected_status: modalEx.status,
       });
       showToast.success(
         modalAction === "changes" ? t("experiences.changes_toast") : t("experiences.reject_toast"),
@@ -91,6 +96,10 @@ export default function AdminExperiencesPage() {
       closeModal();
       load();
     } catch (e) {
+      if (alreadyDecided(e)) {
+        closeModal();
+        load();
+      }
       showToast.error(detailToMessage(e.response?.data?.detail) || t("experiences.submit_error"));
     } finally {
       setBusy(false);

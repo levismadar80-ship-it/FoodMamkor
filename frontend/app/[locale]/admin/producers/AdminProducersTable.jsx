@@ -388,7 +388,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
                 key: "status",
                 label: p.status === "approved" ? t("producers.table.actions.suspend") : t("producers.table.actions.activate"),
                 disabled: busy(`status:${p.id}`),
-                onSelect: () => onToggleStatus(p.id),
+                onSelect: () => onToggleStatus(p),
               }]
             : []),
           ...(p.status === "approved" && p.slug
