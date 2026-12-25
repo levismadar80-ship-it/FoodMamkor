@@ -517,7 +517,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await stubAdmin(page, { dashboardStatus: 500 });
     await page.goto("/he/admin");
     const nav = await openAdminNav(page);
-    const unknown = nav.locator('[aria-label="שגיאה בטעינת המידע"]:visible');
+    const unknown = nav.locator('[aria-label="לא הצלחנו לטעון את המידע."]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
     for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
