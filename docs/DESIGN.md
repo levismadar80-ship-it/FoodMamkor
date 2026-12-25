@@ -1206,6 +1206,34 @@ The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
 part in the wrong place, or two parts that do one job.
 
+### A public page shows the real thing: which skills run, and when
+
+Applies to a new page a visitor browses, and to a changed one whose layout or
+first screen moves. Why: on 24/12/2026 six live pages read as machine-made, and
+none had a wrong colour or font. They explained in words and equal boxes.
+
+1. **Before code**, write in the PR body what is true only of this page. If its
+   title and nouns could be swapped and another feature could use it, the idea
+   is not ready.
+2. **On the first phone screenshots**, run `critique`. Then one of: `arrange`
+   (equal boxes, no clear first element), `distill` (too much text), `bolder`
+   (the real thing is there but small).
+3. **`polish` last.** It refines; it does not rescue a weak idea. If the page is
+   generic, go back to step 1.
+
+`bolder` here means giving more room to what we already own (a real photo, a
+real screen, the headline font). Its gradients, textures, decorative frames and
+parallax are off-brand, whatever the skill's text suggests.
+
+How it is checked: item 16 of the CI `Visual review` asks five questions about
+each public page in the shots and writes a note on the PR when the page looks
+generic. The note never blocks (Sapir, 24/12/2026).
+
+Item 17 asks, on every screen PR and for states after a press too, whether the
+title, text, details and buttons look like one screen. Also a note. Before
+showing a screen for approval, ask it yourself with the old version out of
+sight: next to a worse one, a half-fitting screen looks finished.
+
 **Contact CTA colour per channel (MEH-2813).** One map,
 `components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
 sticky bar, so the two cannot drift. WhatsApp = its own darkened green fill
