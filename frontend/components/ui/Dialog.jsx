@@ -5,6 +5,7 @@ import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef } from "react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
 
 /**
  * Dialog — the one centred modal of the site (MEH-3096).
@@ -66,6 +67,7 @@ export default function Dialog({
 }) {
   const ref = useRef(null);
   useDialogFocus(ref, open, fallbackFocus);
+  const dragHandle = useDragToClose({ panelRef: ref, onClose });
   useDialogEscape(open && dismissible, onClose);
   // Sapir 22/12: the phone's own Back closes the dialog, not the page.
   useBackCloses(open && dismissible, onClose);
@@ -106,6 +108,19 @@ export default function Dialog({
         onSubmit={onSubmit}
         className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
       >
+        {mobileSheet && dismissible && (
+          // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
+          // The negative margin with the same padding gives the finger the top
+          // strip; touch-none keeps the browser from scrolling instead.
+          <div
+            className="flex justify-center -mx-6 -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
+            data-testid="dialog-sheet-handle"
+            {...dragHandle}
+            aria-hidden="true"
+          >
+            <div className="w-11 h-[5px] rounded-full bg-border" />
+          </div>
+        )}
         {children}
       </Panel>
     </div>
