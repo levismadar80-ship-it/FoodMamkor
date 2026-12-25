@@ -45,6 +45,10 @@ from app.schemas.product_orders import (
 )
 from app.services import product_order_slot_alerts as slot_alerts
 from app.services import product_lead_days  # MEH-4145
+from app.services.edit_conflict import (  # MEH-3625
+    ORDER_SETTINGS_LINKED,
+    merge_row_edit,
+)
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 me_router = APIRouter(tags=["product-orders"])
@@ -180,6 +184,9 @@ def put_my_order_settings(
     is never touched here — only the admin route writes it."""
     producer_id = _own_producer_id(user)
     row = _settings_row_for_write(db, producer_id)
+    body = merge_row_edit(
+        db, row, body, ProducerOrderSettingsOut, linked=ORDER_SETTINGS_LINKED
+    )  # MEH-3625
     # MEH-4012: exclude_unset, so a form from before time_mode/horizon_days
     # leaves them as saved (every other field is required in the body).
     for field, value in body.model_dump(exclude_unset=True).items():

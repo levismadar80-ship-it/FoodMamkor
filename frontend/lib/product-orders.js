@@ -34,6 +34,7 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
+import { withSeen } from "@/lib/use-seen";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -353,9 +354,9 @@ export async function loadWindows() {
   };
 }
 
-/** @param {any[]} windows the whole week */
-export async function saveWindows(windows) {
-  const { data } = await api.put("/producers/me/order-windows", { windows });
+/** @param {any[]} windows the whole week @param {any[]} [opened] the week the form was opened with (MEH-3625) */
+export async function saveWindows(windows, opened) {
+  const { data } = await api.put("/producers/me/order-windows", withSeen({ windows }, { windows: opened }));
   return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
 }
 

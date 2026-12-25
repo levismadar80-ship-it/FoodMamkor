@@ -76,6 +76,24 @@ PRODUCT_LINKED = (
     ("packaging_supervisor", "packaging_stamp_url"),
     ("allergens", "may_contain", "no_allergens", "gluten_detail", "nuts_detail"),
 )
+# Each group is also checked as a whole by its input model: half from each
+# editor could be a record the model refuses.
+ORDER_SETTINGS_LINKED = (
+    ("auto_confirm", "auto_confirm_slot_cap"),
+    ("enabled", "business_id_number"),
+    (
+        "shipping_enabled",
+        "shipping_fee_agorot",
+        "shipping_free_above_agorot",
+        "shipping_transit_days",
+    ),
+)
+OPTION_GROUP_LINKED = (("min_select", "max_select", "max_per_option", "options"),)
+FAQ_LINKED = (("question", "answer"),)
+RESCUE_ROUTINE_LINKED = (
+    ("weekdays", "pickup_start", "pickup_end", "qty", "day_hours"),
+    ("price_agorot", "value_min_agorot", "value_max_agorot"),
+)
 LOCATION_LINKED = (
     ("city", "address", "lat", "lng", "location_precision"),
     ("order_cutoff_day", "order_cutoff_time"),
@@ -250,7 +268,7 @@ def _who_changed(
     return theirs, mine, settled
 
 
-def _edit_conflict() -> HTTPException:
+def edit_conflict_error() -> HTTPException:
     return HTTPException(
         status_code=409,
         detail=api_error_detail(
@@ -281,7 +299,7 @@ def merge_with_newer(
         if (theirs - settled) & members and (mine - settled) & members:
             clash |= (theirs | mine) & members
     if clash:
-        raise _edit_conflict()
+        raise edit_conflict_error()
     if not theirs_only:
         return data
     keep = data.model_fields_set - theirs_only
@@ -291,10 +309,15 @@ def merge_with_newer(
     return kept
 
 
-def merge_whole(data: T, current: Mapping[str, Any]) -> T:
+def merge_whole(
+    data: T,
+    current: Mapping[str, Any],
+    *,
+    linked: Iterable[Collection[str]] = (),
+) -> T:
     """`merge_with_newer` for a writer that stores every field it is given
     (no «left out» in its payload): what somebody else changed is filled in."""
-    kept = merge_with_newer(data, current)
+    kept = merge_with_newer(data, current, linked=linked)
     dropped = data.model_fields_set - kept.model_fields_set
     return kept.model_copy(update={f: current[f] for f in dropped})
 
@@ -311,7 +334,7 @@ def refuse_stale(
         if not _same(now, seen[key], unordered=False) and not _same(
             now, sent[key], unordered=False
         ):
-            raise _edit_conflict()
+            raise edit_conflict_error()
 
 
 def merge_row_edit(  # noqa: PLR0913 — the row, its two shapes and how to read it

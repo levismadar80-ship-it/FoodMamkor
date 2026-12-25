@@ -74,7 +74,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState(/** @type {Group[] | null} */ (null));
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState(/** @type {{ id: string | null, draft: Draft } | null} */ (null));
+  const [editing, setEditing] = useState(/** @type {{ id: string | null, draft: Draft, opened?: Group } | null} */ (null));
   // The link that opened the panel is gone once it opens: keyboard focus
   // moves to the panel's heading instead of falling to the page (rule-5a).
   const focusHeading = useCallback((/** @type {HTMLElement | null} */ el) => el?.focus(), []);
@@ -125,7 +125,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
       {groups && groups.length > 0 && (
         <ul className="divide-y divide-border border-y border-border" data-testid="option-groups-list">
           {groups.map((g) => (
-            <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g) })}
+            <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g), opened: g })}
               onChange={(next) => {
                 store(next);
                 onProductsChange(relinked(products, next.id, next));
@@ -148,7 +148,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
         </Button>
       </ActionRow>
       {editing && (
-        <OptionGroupEditor groupId={editing.id} initial={editing.draft} products={products} onClose={() => setEditing(null)}
+        <OptionGroupEditor groupId={editing.id} opened={editing.opened} initial={editing.draft} products={products} onClose={() => setEditing(null)}
           onStored={store} onSaved={keep} onDeleted={(id) => {
             setGroups((gs) => (gs ?? []).filter((g) => g.id !== id));
             onProductsChange(relinked(products, id, null));

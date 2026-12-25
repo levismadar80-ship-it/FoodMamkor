@@ -32,6 +32,7 @@ import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import { numberFormat } from "@/lib/intl-cache";
 import { detailToMessage } from "@/lib/errors";
+import { useSeen } from "@/lib/use-seen";
 import {
   MAX_OPTIONS, MAX_PER_OPTION, MAX_SELECT, NAME_MAX, PRICE_MAX,
   blankRow, groupBodyFrom, deleteGroup, linkGroup, problemOf, saveGroup, sizesOf,
@@ -50,18 +51,20 @@ const RULES = /** @type {const} */ (["one_required", "one_optional", "any", "cus
 /**
  * @param {{
  *   groupId: string | null,
+ *   opened?: Group | null,
  *   initial: Draft,
  *   products: { id: string, name: string, variants?: { name: string }[] }[],
  *   onClose: () => void,
  *   onStored: (group: Group) => void,
  *   onSaved: (group: Group) => void,
  *   onDeleted: (id: string) => void,
- * }} props
+ * }} props opened: the group as it was when the form opened (MEH-3625)
  */
-export default function OptionGroupEditor({ groupId, initial, products, onClose, onStored, onSaved, onDeleted }) {
+export default function OptionGroupEditor({ groupId, opened = null, initial, products, onClose, onStored, onSaved, onDeleted }) {
   const t = useTranslations("option_groups");
   const tp = useTranslations("settings.products");
   const titleId = useId();
+  const seen = useSeen(opened);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -96,17 +99,24 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     }
     setBusy(true);
     setError("");
+    let linking = false;
     try {
-      const stored = await saveGroup(storedId, groupBodyFrom(draft, sizes));
+      const body = groupBodyFrom(draft, sizes);
+      const stored = await saveGroup(storedId, opened ? seen.add(body) : body);
+      if (opened) seen.saved(body, { data: stored });
       if (!storedId) forgetDraft(); // from here on it is that group's text, not a new one's
       setStoredId(stored.id);
       onStored(stored);
-      const linked = await linkGroup(stored.id, draft.productIds);
+      linking = true;
+      const linked = await linkGroup(stored.id, draft.productIds, opened?.product_ids);
       forgetDraft();
       onSaved(linked);
       showToast.success(t("saved"));
     } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));
+      const { status, data } = /** @type {any} */ (err)?.response ?? {};
+      // The group is saved by now; only its dishes were changed elsewhere (MEH-3625).
+      const half = linking && status === 409 && data?.detail?.code === "edit_conflict";
+      setError(half ? t("links_conflict") : detailToMessage(data?.detail) || t("save_failed"));
     } finally {
       setBusy(false);
     }

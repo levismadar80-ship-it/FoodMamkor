@@ -31,10 +31,16 @@ from sqlalchemy.orm import Session
 
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder, User
 from app.schemas.rescue_schedule import (  # MEH-3703
+    RescueScheduleEditIn,
     RescueScheduleIn,
     RescueScheduleRow,
     RescueSkipRangeIn,
     weekday_bit,
+)
+from app.services.edit_conflict import (  # MEH-3625
+    RESCUE_ROUTINE_LINKED,
+    edit_conflict_error,
+    merge_whole,
 )
 from app.services.rescue_schedule import (  # MEH-3703
     can_host,
@@ -108,10 +114,33 @@ def schedule_rows(
     return [schedule_row(db, p, call) for p in points]
 
 
+def _keep_newer(
+    db: Session, location: ProducerLocation, body: RescueScheduleEditIn
+) -> RescueScheduleIn:
+    """MEH-3625: `body` with what another window changed since this form was
+    opened, or 409 when both changed the same thing. A point with no routine
+    reads as blank fields, so «no routine» is compared too."""
+    if not body.seen:
+        return body
+    db.refresh(location, with_for_update={"of": ProducerLocation})
+    held = stored_routine(location)
+    if held is None:
+        if any(value is not None for value in body.seen.values()):
+            raise edit_conflict_error()  # stopped in another window
+        return body
+    merged = merge_whole(
+        body, held.model_dump(mode="json"), linked=RESCUE_ROUTINE_LINKED
+    )
+    # Read again as a whole: the filled-in values are plain JSON.
+    return RescueScheduleIn.model_validate(
+        merged.model_dump(mode="json", warnings=False)
+    )
+
+
 def save_schedule(
     db: Session,
     location: ProducerLocation,
-    body: RescueScheduleIn,
+    body: RescueScheduleEditIn,
     call: RoutineCall,
 ) -> RescueScheduleRow:
     """Set or change the routine, then publish any day already in reach."""
@@ -130,7 +159,7 @@ def save_schedule(
                 "rescue_city_not_open", "סלי הפתעה עדיין לא פתוחים ביישוב הזה"
             ),
         )
-    save_routine(location, body, call.today)
+    save_routine(location, _keep_newer(db, location, body), call.today)
     db.commit()
     publish_due(
         db,

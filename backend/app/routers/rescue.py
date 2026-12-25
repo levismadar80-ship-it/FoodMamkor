@@ -104,7 +104,7 @@ from app.schemas.rescue import (
     RescueTypicalItemsOut,
 )
 from app.schemas.rescue_schedule import (  # MEH-3703
-    RescueScheduleIn,
+    RescueScheduleEditIn,
     RescueScheduleRow,
     RescueSkipRangeIn,
 )
@@ -949,7 +949,7 @@ def list_my_schedules(
 def save_my_schedule(
     request: Request,
     location_id: UUID,
-    body: RescueScheduleIn,
+    body: RescueScheduleEditIn,
     current_user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> RescueScheduleRow:
