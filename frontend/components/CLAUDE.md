@@ -213,9 +213,9 @@ when the line is missing.
   Opens another page → a row of links with an underline and `aria-current`
   (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
   `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
-  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders, the admin business edit page, the long business guides). Shows one panel of
+  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders, the long business guides). Shows one panel of
   the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
-  page), WAI-ARIA tablist. Never a fourth kind, and never one component that
+  page, the admin business edit page), WAI-ARIA tablist. Never a fourth kind, and never one component that
   does all three: their behaviour and their ARIA differ. A tab row under
   another tab row is the pill kind, so the two levels look different.
 - **Icons**: `@phosphor-icons/react` exclusively — never Heroicons or

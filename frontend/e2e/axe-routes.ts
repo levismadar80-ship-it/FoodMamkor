@@ -25,6 +25,8 @@ export type ScanEntry = {
   /** A feed whose first stable row gives the id, and the address built from it. */
   api?: string;
   href?: (row: { id: string }) => string;
+  /** Tab ids to open and scan too: a hidden panel is left out of the first scan. */
+  tabs?: string[];
   /**
    * The page draws a small map of one business's points. Two points close
    * together overlap, and WCAG 2.5.8 excepts map pins, whose place is the
@@ -176,7 +178,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/admin/videos",
       "/admin/whatsapp-failures",
     ].map(at),
-    { route: "/admin/producers/[id]/edit", api: "/api/producers", href: (r) => `/admin/producers/${r.id}/edit` },
+    { route: "/admin/producers/[id]/edit", api: "/api/producers", href: (r) => `/admin/producers/${r.id}/edit`, tabs: ["products", "delivery", "events", "owner", "badges", "orders", "tools"].map((t) => `admin-edit-tab-${t}`) },
   ],
 };
 

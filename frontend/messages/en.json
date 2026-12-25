@@ -2572,7 +2572,8 @@
       "no_results": "No data yet",
       "items_pending_label": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
       "items_pending_title": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
-      "brand_admin": "Mehamakor Admin"
+      "brand_admin": "Mehamakor Admin",
+      "close": "Close"
     },
     "layout": {
       "nav": {
@@ -2605,7 +2606,8 @@
         "approvals": "Approvals",
         "queues": "Queues",
         "more": "More"
-      }
+      },
+      "menu": "Menu"
     },
     "dashboard": {
       "title": "Needs attention",
@@ -2826,7 +2828,8 @@
         "nav_details": "Business details",
         "nav_delivery": "Delivery & payment",
         "nav_events": "Events & experiences",
-        "nav_orders": "Orders"
+        "nav_orders": "Orders",
+        "nav_tools": "Tools"
       },
       "form": {
         "errors": {
@@ -2930,6 +2933,7 @@
           "delivery_excluded_label": "Except:",
           "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
+          "add_images": "Add photos",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
           "delivery_area_cities_placeholder": "Tel Aviv, Haifa, Jerusalem",
@@ -3271,7 +3275,7 @@
         "order_days": "Order days: the description says which days orders are taken, and «When are orders taken» is empty.",
         "year": "Founded: the description names a year, and «Year founded» is empty.",
         "vegan": "Vegan: the description mentions vegan, and «Is everything the business sells vegan?» is «Unknown».",
-        "experience": "Experiences: the description mentions a workshop, picking or a tour. If they are not yet listed as an experience or event in the sections below, add them."
+        "experience": "Experiences: the description mentions a workshop, picking or a tour. If they are not yet listed as an experience or event in the «Events & experiences» tab, add them."
       },
       "orders_on_behalf": {
         "title": "Site orders on the business's behalf",

@@ -179,6 +179,7 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
+duplicate	2	כלים
 duplicate	2	כמה זה עולה?
 duplicate	2	כשרות
 duplicate	2	כתובת
@@ -561,13 +562,13 @@ duplicate	7	שם מלא
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
-duplicate	8	סגירה
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
 duplicate	9	סגור
+duplicate	9	סגירה
 duplicate	9	פעולות
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
