@@ -55,6 +55,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // Server Component can import (constants of this "use client" file reach the
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -656,7 +657,7 @@ export function useHomePage({
   // (brand LOCK), and nothing on the page called it.
 
   const scrollToProducers = () => {
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-1774: an attribute chip is a DEEP-LINK, not an in-place filter. One
@@ -810,7 +811,7 @@ export function useHomePage({
     setGeoFilter({ lat, lng });
     rememberNearMe(true);
     updateURL(newFilters);
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // A fresh, explicit near-me choice is not a saved delivery destination.
@@ -890,7 +891,7 @@ export function useHomePage({
       ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-2036: drop the WHOLE day set at once (days reach home only from an

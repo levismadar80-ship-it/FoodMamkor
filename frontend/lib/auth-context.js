@@ -36,6 +36,7 @@ import {
 import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
+import { setViewer } from "./viewer"; // MEH-4467
 
 const AuthContext = createContext(null);
 
@@ -125,6 +126,9 @@ export function AuthProvider({ children }) {
 
   // Mount only, as before: a re-run on every render would refetch /auth/me.
   useEffect(() => loadSession(), []);
+
+  // MEH-4467: the counting code leaves out an owner's or an admin's own visits.
+  useEffect(() => setViewer(loading || authUnreachable ? undefined : user), [user, loading, authUnreachable]);
 
   // MEH-3172: the retry button of that state. Back to loading, ask again.
   const retrySession = () => {
@@ -356,8 +360,9 @@ export function AuthProvider({ children }) {
   const logoutAllDevices = async () => {
     const res = await api.post("/auth/logout-all-devices");
     localStorage.setItem("token", res.data.access_token);
-    const me = await api.get("/auth/me");
-    setUser(me.data);
+    // MEH-4467: the other devices are out already. A failed re-read of the
+    // profile must not come back to the card as «it did not work».
+    await refreshUser();
   };
 
   return (

@@ -99,7 +99,7 @@ export default async function StoryPage({ params }) {
 
   return (
     <section className="min-h-svh bg-background text-text">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <ReadingProgress />
         <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-xl mb-8">
           <Image
@@ -112,10 +112,7 @@ export default async function StoryPage({ params }) {
           />
         </div>
         <header className="mb-8 sm:mb-10">
-          <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-2">
-            {t("eyebrow")}
-            <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
-          </span>
+          <span className="block font-medium text-sm text-accent mb-2">{t("eyebrow")}</span>
           <PageTitle kind="page" tone="primary" className="mb-3">
             {t("title")}
           </PageTitle>

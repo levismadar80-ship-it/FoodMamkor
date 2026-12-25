@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useMediaQuery } from "@/lib/use-client-store";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Module:   useScrollAffordance
@@ -144,7 +145,7 @@ export default function useScrollAffordance({ trailingFillerPx = 0 } = {}) {
     const left = (towardEnd ? towardEndSign : -towardEndSign) * delta;
     // MEH-3780: an engine without Element.scrollBy (Sentry
     // JAVASCRIPT-NEXTJS-14) moves by scrollLeft instead of throwing.
-    if (typeof el.scrollBy === "function") el.scrollBy({ left, behavior: "smooth" });
+    if (typeof el.scrollBy === "function") el.scrollBy({ left, behavior: scrollBehavior() });
     else el.scrollLeft += left;
   }
 

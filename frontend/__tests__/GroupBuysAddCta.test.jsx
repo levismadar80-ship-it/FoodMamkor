@@ -30,9 +30,10 @@ vi.mock("@/components/CitySearch", () => ({ default: () => <div /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 
 const authState = { user: null, loading: false };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: authState.user, loading: authState.loading }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: authState.user, loading: authState.loading });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const GB = {
   id: "gb-1",

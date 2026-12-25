@@ -38,10 +38,15 @@ describe("AboutSection", () => {
   });
 
   it("long only on a phone's narrow lines: cut and has a button only there", () => {
-    show({ description: "אנחנו מגדלים ירקות בעמק כבר שלושה דורות. ".repeat(6) });
+    show({ description: "אנחנו מגדלים ירקות בעמק כבר שלושה דורות. ".repeat(5) });
     expect(screen.getByTestId("about-text").className).toMatch(/(^| )max-sm:line-clamp-3( |$)/);
     expect(clamped()).toBe(false);
     expect(screen.getByRole("button", { name: "קראו עוד" })).toHaveClass("sm:hidden");
+  });
+
+  it("over three lines of 75 characters on a desktop: cut there too", () => {
+    show({ description: "אנחנו מגדלים ירקות בעמק כבר שלושה דורות. ".repeat(6) });
+    expect(clamped()).toBe(true);
   });
 
   it("many short lines count as long, not only many letters", () => {

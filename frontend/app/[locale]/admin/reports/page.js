@@ -54,7 +54,9 @@ export default function AdminReportsPage() {
   const suspendProducer = (group) =>
     run(`suspend:${group.producer_id}`, async () => {
       try {
-        const res = await api.post(`/admin/producers/${group.producer_id}/toggle-status`);
+        const res = await api.post(`/admin/producers/${group.producer_id}/toggle-status`, undefined, {
+          params: { expected_status: "approved" },
+        });
         if (res?.data?.status === "inactive") {
           const results = await Promise.allSettled(
             group.reports.map((rep) => api.post(`/admin/reports/${rep.id}/resolve`)),

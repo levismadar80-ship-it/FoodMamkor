@@ -22,7 +22,7 @@ const he = {
   "reviews.report.reason_other": "סיבה אחרת",
   "reviews.report.details_label": "פרטים נוספים (לא חובה)",
   "reviews.report.details_required": "ספרו לנו בכמה מילים מה הבעיה",
-  "reviews.report.success_toast": "תודה, הדיווח הגיע אלינו. נבדוק אותו בהקדם.",
+  "reviews.report.success_toast": "תודה, הדיווח הגיע אלינו. נבדוק אותו תוך 3 ימי עסקים.",
   "forms.missing.reason": "בחרו סיבה",
   "forms.missing.details": "כתבו בכמה מילים מה הבעיה",
   "modals.report_info.email_label": "מייל לעדכון חוזר (לא חובה)",
@@ -153,7 +153,7 @@ describe("MEH-3260 review report menu", () => {
       reporter_email: null,
     });
     expect(toast.success).toHaveBeenCalledWith(
-      "תודה, הדיווח הגיע אלינו. נבדוק אותו בהקדם.",
+      "תודה, הדיווח הגיע אלינו. נבדוק אותו תוך 3 ימי עסקים.",
       { duration: 4000 },
     );
   });
