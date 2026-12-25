@@ -52,6 +52,9 @@ class PriceList:
     price_change_notice_days: int
     # Days without commission for a business that joins after charging started.
     trial_days: int
+    # The day the site first showed this list, when it is not `effective_from`.
+    # The price page prints it («המחירון נכון ל-…»); no sum is computed from it.
+    published_on: str | None = None
 
 
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
@@ -85,8 +88,10 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
     # before anyone pays it. It needs no line in PRICE_CHANGES_TO_ANNOUNCE.
     # Sapir 25/12/2026, before this list was released: the first 500 shekels of a
     # month carry no commission, not 1,000, and the site shows this list from the
-    # release on, not from 1/1/2027. A list starts on the 1st of a month, so it is
-    # dated 1/12; nothing was charged in December.
+    # release on, not from 1/1/2027. A list starts on the 1st of a month, so it
+    # counts from 1/12 (nothing was charged in December), and `published_on` is the
+    # day of the release that shows it. Release on another day: change it here and
+    # run scripts/shared_constants.py (docs/RELEASE_CHECKLIST.md).
     2: PriceList(
         version=2,
         effective_from="2026-12-01",
@@ -103,6 +108,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         dispute_days=14,
         price_change_notice_days=60,
         trial_days=90,
+        published_on="2026-12-28",
     ),
 }
 

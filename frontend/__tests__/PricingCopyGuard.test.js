@@ -261,7 +261,8 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     // The same cost at 490, so cheaper from 500; 163.33 → 170.
     expect(rates(2, 1.8).breakEvenFees).toBe("500");
     expect(rates(3, 2.1).breakEvenFees).toBe("170");
-    const [year, month, day] = list.effectiveFrom.split("-");
+    const [year, month, day] = list.publishedOn.split("-");
+    expect(pricingCopyValues(list).asOf, "the page prints the day it was shown").toBe(`${Number(day)}.${Number(month)}.${year}`);
     expect(doc, "docs/PRICING.md as-of date").toContain(`נכון ל-${Number(day)}/${Number(month)}/${year}`);
     expect(pick(/\*\*הודעה מראש:\*\* (\d+) יום/, "notice days")).toBe(list.noticeDays);
     expect(pick(/ב-(\d+) החודשים הראשונים של החיוב/, "launch joiner months")).toBe(list.launchJoinerMonths);

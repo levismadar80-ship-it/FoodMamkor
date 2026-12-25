@@ -47,6 +47,8 @@ function fromServer(pl) {
   return Object.freeze({
     version: pl.version,
     effectiveFrom: pl.effective_from,
+    // The day the site first showed the list; the page prints this one.
+    publishedOn: pl.published_on ?? pl.effective_from,
     currency: MARKET.currency,  // MEH-4444
     // "launch" = everything is free for every business and nothing is billed
     // (pricing.py BILLING_PHASE).
@@ -205,8 +207,8 @@ export function pricingCopyValues(list = currentPriceList()) {
   const commissionOn = (/** @type {number} */ month, /** @type {number} */ percent) =>
     ((month - list.thresholdPaidBookingsPerMonth) * percent) / 100;
   return {
-    // «14.11.2026» — the day this list took effect, shown on the price list.
-    asOf: listDay(list.effectiveFrom),
+    // «14.11.2026» — the day the site first showed this list.
+    asOf: listDay(list.publishedOn),
     // «עכשיו: 0»: nothing is charged during the launch. That is launch copy, so
     // the backend's BILLING_PHASE cannot move while it stands (MEH-4459).
     nowFee: "0",
