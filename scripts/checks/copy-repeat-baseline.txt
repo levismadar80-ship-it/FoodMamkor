@@ -42,6 +42,7 @@ pair	orders_guide.after_wa
 pair	orders_guide.faq_shabbat_a
 pair	phone_verify.error_no_phone
 pair	privacy.sections.cookies.body
+pair	privacy.sections.cookies.storage_outro
 pair	privacy.sections.data.items.messages.value
 pair	privacy.sections.data.items.orders.value
 pair	privacy.sections.retention.body
@@ -121,6 +122,8 @@ sibling	auth.register.producer.fields.license_optional_label	auth.register.produ
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.heading	auth.register.producer.default_description
 sibling	business_features.groups.page.card_title	business_features.groups.page.lead
+sibling	cart_reminder_unsubscribe.meta_title	cart_reminder_unsubscribe.success_body
+sibling	cart_reminder_unsubscribe.success_title	cart_reminder_unsubscribe.success_body
 sibling	category_pages.h1	category_pages.meta_description
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
@@ -178,6 +181,7 @@ sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint
+sibling	settings.profile.cart_reminder.heading	settings.profile.cart_reminder.body
 sibling	terms.sections.verified.certificates_title	terms.sections.verified.certificates_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.certificates_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.declared_body

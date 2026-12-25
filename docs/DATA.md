@@ -48,14 +48,14 @@
 | 24 | `outbound_messages` | Outbound WhatsApp sends — one row per real send written by the send layer (MEH-771 Chunk A); `status` lifecycle `accepted`→`delivered`/`failed` reconciled via the Chunk B delivery webhook; outside production also `blocked_nonprod` rows with the would-be content in `error_message` (MEH-3402, OTP codes masked, 7-day window, deduped 24 h); `meta_message_id` (wamid) UNIQUE for idempotency. Mirrors `inbound_messages` phone-key pattern (no FK) | `OutboundMessage` |
 | 25 | `producer_locations` | Physical presence points of a producer — branch / pickup / market_stand (a business can have many; e.g. 10 pickup points). Multi-location model (epic MEH-1388) | `ProducerLocation` |
 | 26 | `producer_offers` | ONE owner-declared, typed, expiring offer per business — free delivery / gift / first-order / pickup discount, with an optional non-monetary threshold. At most one row ACTIVE at a time (unique partial index); superseded rows persist as history (MEH-1823) | `ProducerOffer` |
-| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows with a proven `consent_version`, prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
+| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
 | 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`); since 12/12 also `kind='connect'` (each `initialize`, by family) and `kind='call'` (each `tools/call`, as `family:tool`). Counts only; bounded by fixed names; the admin analytics card «סוכני AI באתר» reads only `call` and `connect` | `AgentUsageDaily` |
 | 29 | `holiday_hours_reminders` | MEH-4568: the pre-holiday hours reminder. One row per business (the business id is the key); `season` is the holiday season last asked about, written when the email is claimed and sent, and when the owner answers on the signed link; `opted_out_at` stops future reminders | `HolidayHoursReminder` |
 | 30 | `producer_agent_daily` | MEH-4610: how often AI assistants showed a business in the MCP search results (`kind='shown'`) or opened its card with `get_business` (`kind='opened'`). One count per business × Israel day × kind × assistant family; scripts, inspectors and readiness scanners not counted. Counts only; standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «עוזרי AI הציגו אתכם» | `ProducerAgentDaily` |
 | 31 | `producer_search_terms_monthly` | MEH-4613: the site searches whose results showed a business (`shown`, reported by the browser), and how many visitors then opened it from that list (`clicked`) or contacted it (`contacted`). One row per business × Israel month × term; a term with a digit, «@» or «/» is never stored, a click never creates a term, bots and the owner's own visits are not counted. Standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «מה חיפשו כשמצאו אתכם», a term searched fewer than 5 times shown without numbers | `ProducerSearchTermMonthly` |
 | 32 | `ai_visibility_runs` | AI-visibility test (13/12/2026): one row per test run of one business — the customer questions asked, what Gemini (Google Search grounding) and Claude (web search) answered about it (`results`), the card's `summary`, and the real API call counts (`gemini_calls`, `claude_calls`) that the hard day/month limits sum. `status` running → done / failed. Written only by `services/ai_visibility_runner.py` (admin trigger `POST /admin/ai-visibility/runs`); read by the owner's insights card (`ai_visibility` in `GET /producers/me/analytics`). Rows go with the business (CASCADE) | `AiVisibilityRun` |
 | 33 | `saved_carts` | Refs MEH-4069: a signed-in buyer's cart at one business, mirrored from the browser (`picks` = the browser's line key → qty). One row per buyer × business (UNIQUE), at most 30 per buyer (409). An empty cart deletes it; so does an order sent since. `reminded_at` = the one reminder email went. Kept only while she has a live consent; purged 14 days after `updated_at` (`retention_purge.py`). CASCADE with the account and the business | `SavedCart` |
-| 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. CASCADE with the account | `CartReminderConsent` |
+| 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings), and only a current wording counts, because the earlier ones did not say «פרסומת» (MEH-4467); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. Agreeing again writes over the row; if a reminder went out under the old consent, that one is first copied to `cart_reminder_past_consents` (revision `d7a3e9c1f5b8`). CASCADE with the account | `CartReminderConsent`, `CartReminderPastConsent` |
 | 35 | `producer_item_clicks_daily` | MEH-4623: how often visitors opened each product (its sheet) and each gallery photo on one business's page. One row per business × Israel day × kind (product / photo) × item; `item` is the product id or a 16-hex hash of the photo URL, never the URL. Bots, the owner and admins are not counted, and only the business's own items. Rows go with the business (CASCADE); read by the owner's insights card «מה מעניין אצלכם» | `ProducerItemClickDaily` |
 | 36 | `producer_unanswered_topics_monthly` | MEH-3506: how many times customers asked the site chat about a topic one business's page does not answer. One row per business × Israel month × topic of a closed list. Counts only: no question, visitor or time of day. Cleared for a topic when the business answers it; rows go with the business (CASCADE) | `ProducerUnansweredTopicMonthly` |
 
@@ -1183,7 +1183,7 @@ ai_visibility_runs (
 ### Marketing + admin + content
 
 ```sql
-newsletter_subscribers (id, email unique, created_at, consented_at, consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign
+newsletter_subscribers (id, email unique, created_at, consented_at, consent_version, earlier_consented_at, earlier_consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
 holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
                         status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
                         sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
@@ -1363,6 +1363,8 @@ saved_carts (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
 cart_reminder_consents (user_id uuid PK FK→users CASCADE, consent_version
                         varchar(40), created_at, updated_at,
                         last_reminded_at nullable, withdrawn_at nullable) -- Refs MEH-4069
+cart_reminder_past_consents (id uuid PK, user_id FK→users CASCADE, consent_version
+                        varchar(40), given_at, ended_at)          -- MEH-4467
 email_outbox (id uuid PK, kind varchar(40), to_email, subject text, body, html,
                         reply_to (all nullable: cleared when finished),
                         outcome default 'pending', send_after, attempts int
@@ -3288,12 +3290,13 @@ POST /reports/review           🌐 public (optional auth), rate-limited 5/day/I
 GET  /stats                      public — { producers_count, categories_count, cities_count }
 POST /newsletter                 public — { email } → MEH-3300 double opt-in: writes NOTHING; a new
                                  address gets a confirmation email (signed token, scope
-                                 `newsletter_confirm`, exp 48 h); an address already on the list gets
-                                 no email (grandfathered) and the same 201 answer (no enumeration)
+                                 `newsletter_confirm`, exp 48 h); an address that already agreed to
+                                 advertising gets no email, one with an older wording gets the
+                                 confirmation (MEH-4467); same 201 answer (no enumeration)
                                  rate-limited 5/hour per IP + 3/hour per email
                                  + existing rows only: background mirror to Resend Contacts
                                    (MEH-2611 back-fill; never clears an opt-out)
-POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first),
+POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first; a row with a wording older than «פרסומת» takes the new one and keeps the older in `earlier_*`, MEH-4467),
                                  Resend sync, welcome email on the first confirm only; 400 on a
                                  bad/expired/wrong-scope token; 20/hour. The page
                                  /newsletter/confirm POSTs only from a button click
@@ -3324,8 +3327,9 @@ PUT    /users/me/saved-carts/{producer_id}  auth — Refs MEH-4069: { picks: {li
                                  409 `saved_carts_cap` at 30 carts; 240/hour
 DELETE /users/me/saved-carts/{producer_id}  auth — 204, her cart there is gone (sent or emptied); 240/hour
 GET    /users/me/cart-reminder   auth — { on }: did she ask for the cart reminder email; 120/min
-PUT    /users/me/cart-reminder?source=order_sheet|settings   auth, verified email (403) — { on: true }, records the
-                                 consent row with that source's wording version (re-consent clears withdrawn_at); 30/hour
+PUT    /users/me/cart-reminder?wording=<key>   auth, verified email (403) — { on: true }, records the consent row with
+                                 the wording the page showed; a key that is not current: 409 `consent_wording_changed`
+                                 (re-consent clears withdrawn_at and drops carts kept under an old wording); 30/hour
 DELETE /users/me/cart-reminder   auth — { on: false }, sets withdrawn_at and deletes her saved carts; 30/hour
 POST /cart-reminders/unsubscribe public — { token } → consent withdrawn (withdrawn_at), saved carts deleted; token scope
                                  `cart_reminder_unsubscribe`, sub = user id; 400 `unsubscribe_link_invalid`;

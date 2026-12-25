@@ -64,7 +64,7 @@ auth.register.producer.submit_next_hint	18
 auth.register.producer.success.inbox_body	17
 badges.recommended.tooltip	17
 badges.vegan.tooltip	16
-cart_reminder_unsubscribe.success_body	15
+cart_reminder_unsubscribe.success_body	16
 claim.admin.body	17
 claim.claimed.body	15
 claim.has_business.body	25
@@ -181,6 +181,7 @@ map.route.check_hours	15
 map.route.intro_one	15
 my_orders.guest_link.add_phone_description	22
 my_orders.guest_link.verify_description	27
+newsletter_confirm.body	27
 option_groups.upsell_tip	15
 order_destination_verify.body	19
 order_handover.code_hint	19
@@ -236,7 +237,7 @@ settings.products.form.stamp_help	20
 settings.products.menu_import.match_update_hint	17
 settings.products.organize.group_hours_help	17
 settings.products.top_product_hint	18
-settings.profile.cart_reminder.body	29
+settings.profile.cart_reminder.body	44
 settings.security.connected_apps.body	17
 share_page.intro	15
 staff_invite.intro	17

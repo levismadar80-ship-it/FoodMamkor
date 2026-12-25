@@ -27,34 +27,39 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { errorMessage } from "@/lib/errors";
 import { mirrorCart } from "@/lib/saved-cart-server";
+import SHARED from "@/lib/server-constants.json";
 import { useApi } from "@/lib/use-api";
 
 const CART_REMINDER_PATH = "/users/me/cart-reminder";
+// The key of the wording below: the server records only what this page showed.
+const WORDING = SHARED.cart_reminder_consent_versions.order_sheet;
 
 /** @param {{ producerId: string, picks: Record<string, number> }} props */
 export default function OrderSheetCartReminder({ producerId, picks }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tError = useTranslations("error");
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const verified = Boolean(user) && user.email_verified !== false;
   // useApi, not useUserApi: the order sheet also renders without the
   // AuthProvider (useOptionalAuth); a guest never sends the read.
   const { data } = useApi(verified ? CART_REMINDER_PATH : null, { dedupingInterval: 0 });
   const [checked, setChecked] = useState(/** @type {boolean | null} */ (null));
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   // Shown only while the server says off; a tick here keeps it on screen.
   if (!verified || !data || (data.on && checked === null)) return null;
 
   /** @param {boolean} on */
   const change = (on) => {
     setChecked(on);
-    setFailed(false);
+    setFailed("");
     const call = on
-      ? api.put(`${CART_REMINDER_PATH}?source=order_sheet`).then(() => mirrorCart(producerId, picks))
+      ? api.put(`${CART_REMINDER_PATH}?wording=${WORDING}`).then(() => mirrorCart(producerId, picks))
       : api.delete(CART_REMINDER_PATH);
-    call.catch(() => {
+    call.catch((err) => {
       setChecked(!on);
-      setFailed(true);
+      setFailed(err?.response?.status === 409 ? errorMessage(err, tError) : t("cart_reminder_error"));
     });
   };
 
@@ -69,7 +74,7 @@ export default function OrderSheetCartReminder({ producerId, picks }) {
         {t("cart_reminder_label")}
       </Checkbox>
       <p className="text-xs text-fg-muted ps-7">{t("cart_reminder_hint")}</p>
-      {failed && <InlineMessage tone="error">{t("cart_reminder_error")}</InlineMessage>}
+      {failed && <InlineMessage tone="error">{failed}</InlineMessage>}
     </div>
   );
 }
