@@ -44,7 +44,7 @@ import Pressable from "@/components/ui/Pressable";
 const PHOTO = { button: OVERLAY_ICON_BUTTON, face: OVERLAY_ICON_FACE, size: OVERLAY_ICON_SIZE };
 const VARIANT = { overlay: PHOTO, row: PHOTO };
 
-export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
+export default function SaveButton({ itemType, itemId, itemName = "", variant = "overlay" }) {
   const t = useTranslations("favorites.button");
   const tError = useTranslations("error");
   const { user } = useAuth();
@@ -157,7 +157,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
         onClick={toggle}
         disabled={loading}
         title={label}
-        aria-label={label}
+        aria-label={itemName ? `${label}: ${itemName}` : label}
         aria-pressed={saved}
         data-testid={`save-${itemType}`}
         data-variant={variant}
