@@ -1506,6 +1506,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **MEH-4008 (29/11/2026):** the buyer view (`POST /product-orders/status` and its siblings) gains `seller_id_number`: the business number from `producer_order_settings`, or null. Read by `/order/[id]` behind «פרטי המוכר». Confirming an order owes an account buyer a `confirmed` email too (seller name and number in the body); a guest is owed the WhatsApp only.
 
 > **MEH-3976 (27/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `business_note`: for a `declined` or `cancelled` order, the note on the event that made that move when the actor was the business or an admin acting for it (the decline reason, the cancel note); null for a buyer or system close, a blank note and any other status. Read by `/order/[id]` under the headline.
+>
+> **MEH-4467 (24/12/2026):** the buyer view also gains `lapsed_proposal`: true when an `expired` order lapsed while waiting for the buyer to answer a change the business proposed (the closing event moved it from `change_proposed`). `/order/[id]` then does not say the business failed to answer.
 
 > **MEH-3620 (21/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `review_url`: null unless the order is `handed` and the business is `approved`, then the same verified-review URL as `GET /producers/me/review-link` (one builder, `services/review_invite.py`). Read by `/order/[id]` for «כתבו ביקורת».
 
