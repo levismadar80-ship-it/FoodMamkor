@@ -19,6 +19,7 @@ import ApiErrorCopyBridge from "@/components/ApiErrorCopyBridge";
 import CookieBanner from "@/components/CookieBanner";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import IosViewportPin from "@/components/IosViewportPin";
+import FocusedFieldInView from "@/components/FocusedFieldInView";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import NavigationProgress from "@/components/NavigationProgress";
 import CustomCursor from "@/components/CustomCursor";
@@ -394,6 +395,7 @@ export default async function LocaleLayout({ children, params }) {
                 <InstallPrompt />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
+                <FocusedFieldInView />
                 {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
                 <RevealReady />
                 {/* MEH-4167: «Back to first frame» field metric (PostHog back_first_frame). */}

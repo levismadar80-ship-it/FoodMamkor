@@ -1438,7 +1438,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking)
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/2
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1446,8 +1446,19 @@ jobs:
     # fit in 30, MEH-2895), so it now runs nightly only, with room to finish.
     timeout-minutes: 60
     needs: filter
+    # MEH-4467: two halves since the night of 25/12, when the suite (1,807
+    # tests, 313 more than the night before) met a runner 1.5 times slower and
+    # was cancelled at 60 minutes, with no error text and no report. The time
+    # limit on the test step below ends a half that is still too slow with its
+    # results written.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     concurrency:
-      group: e2e-staging-backend-webkit
+      # Per half: one group would run them one after the other. Half 1 keeps
+      # the group it shares with the WebKit core job below.
+      group: e2e-staging-backend-webkit${{ matrix.shard == 2 && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -1576,7 +1587,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/2 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -1605,7 +1616,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/2"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -1627,6 +1638,8 @@ jobs:
         working-directory: frontend
         env:
           GH_TOKEN: ${{ github.token }}
+          # One issue per half, or a green half would close the red one's issue.
+          HALF: ${{ matrix.shard }}/2
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           REPORT=playwright-report/results.json
@@ -1637,7 +1650,7 @@ jobs:
             FAILED=0; EXECUTED=0
           fi
           gh label create webkit-nightly --color d73a4a --description "MEH-3153 nightly WebKit/iPhone run" 2>/dev/null || true
-          title="webkit-nightly: iPhone (WebKit) run is red"
+          title="webkit-nightly: iPhone (WebKit) run, half $HALF, is red"
           if ! open=$(gh issue list --state open --label webkit-nightly --search "\"$title\" in:title" --json number --jq '.[0].number // empty'); then
             echo "::error::gh issue list failed; issue state left untouched."
             exit 1
@@ -1647,7 +1660,7 @@ jobs:
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${HALF%/2} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
@@ -1659,7 +1672,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e-webkit-run.outcome == 'failure'
         with:
-          name: playwright-report-webkit
+          name: playwright-report-webkit-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/**/trace.zip
