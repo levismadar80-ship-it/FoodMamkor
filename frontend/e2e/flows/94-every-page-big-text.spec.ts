@@ -111,14 +111,15 @@ test.describe("control: the reader sees what does not fit", () => {
   const html = (row: string) =>
     `<html dir="rtl"><meta name="viewport" content="width=device-width"><body style="margin:0"><main>${row}</main></body></html>`;
   const buttons = (style: string) =>
-    `<div style="display:flex;gap:8px;${style}">${["שמירה", "ביטול", "תצוגה מקדימה", "שכפול"].map((w) => `<button style="flex-shrink:0;font-size:1rem;padding:0 1.5rem">${w}</button>`).join("")}</div>`;
+    `<div style="display:flex;gap:8px;${style}">${["שמירה", "ביטול", "תצוגה מקדימה", "שכפול"].map((w, i) => `<button data-testid="tool-${i}" style="flex-shrink:0;font-size:1rem;padding:0 1.5rem">${w}</button>`).join("")}</div>`;
 
   test("a row that cannot wrap is found, in the page's width and by name", async ({ page }) => {
     await page.setContent(html(buttons("")));
     await scaleText(page, "200%");
     const r = await readTextScale(page);
     expect(r.overflowX).toBeGreaterThan(50);
-    expect(r.offscreen.join()).toContain("שכפול");
+    expect(r.offscreen.join()).toContain("@tool-3");
+    expect(JSON.stringify(r), "a name says where, never the words of the page").not.toContain("שכפול");
     expect(r.wide.length).toBeGreaterThan(0);
   });
 
@@ -137,10 +138,10 @@ test.describe("control: the reader sees what does not fit", () => {
   });
 
   test("text squeezed to a letter a line is found; a long word in a narrow card is not", async ({ page }) => {
-    const row = (width: string) => `<div style="display:flex"><p style="width:${width};overflow-wrap:anywhere;margin:0">מאפיית המחמצת</p></div>`;
+    const row = (width: string) => `<div style="display:flex"><p data-testid="name" style="width:${width};overflow-wrap:anywhere;margin:0">מאפיית המחמצת</p></div>`;
     await page.setContent(html(row("1px")));
     await scaleText(page, "200%");
-    expect((await readTextScale(page)).squeezed.join()).toContain("מאפיית");
+    expect((await readTextScale(page)).squeezed.join()).toContain("@name");
     await page.setContent(html(row("3em")));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).squeezed).toEqual([]);

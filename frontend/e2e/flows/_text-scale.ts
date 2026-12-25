@@ -65,10 +65,13 @@ export function readTextScale(page: Page): Promise<TextScaleReading> {
         return (r.width <= 1 || r.height <= 1) && getComputedStyle(a).overflowX === "hidden";
       });
     const past = (r: DOMRect) => r.left < left - 0.5 || r.right > right + 0.5;
+    // Never the words themselves: the nightly run reads staging, admin pages
+    // too, and its log is public. The words are in the failure's screenshot.
     const name = (el: Element, r: DOMRect) => {
-      const text = (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40);
+      const letters = (el.getAttribute("aria-label") || el.textContent || "").trim().length;
+      const cls = String(el.getAttribute("class") ?? "").slice(0, 70);
       const where = el.closest("[data-testid]")?.getAttribute("data-testid") ?? "";
-      return `${el.tagName.toLowerCase()} "${text}" @${where} [${Math.round(r.left - left)}, ${Math.round(r.right - left)}] of ${width}`;
+      return `${el.tagName.toLowerCase()} (${letters} letters) @${where} [${Math.round(r.left - left)}, ${Math.round(r.right - left)}] of ${width} class="${cls}"`;
     };
 
     const out = { rootPx: parseFloat(getComputedStyle(root).fontSize), controls: 0, overflowX: root.scrollWidth - width, offscreen: [] as string[], wide: [] as string[], squeezed: [] as string[], overlapping: [] as string[] };
@@ -145,7 +148,7 @@ export function readTextScale(page: Page): Promise<TextScaleReading> {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height || !past(r) || el.closest(".sr-only, .leaflet-container")) continue;
         if (ancestors(el).some((a) => getComputedStyle(a).overflowX !== "visible")) continue;
-        out.wide.push(`${name(el, r)} class="${String(el.getAttribute("class") ?? "").slice(0, 70)}"`);
+        out.wide.push(name(el, r));
         if (out.wide.length === 8) break;
       }
     }
