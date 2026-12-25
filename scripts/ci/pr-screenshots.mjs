@@ -111,7 +111,10 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   24/12: the billing choice), which nobody can
 //                                   reach there. The reader is told the answer was
 //                                   written in the PR, so it proves how the screen
-//                                   looks and nothing about the server. Not for
+//                                   looks and nothing about the server. The
+//                                   buyer's order page too, though it reads by
+//                                   POST (#7574, 25/12): the bare /order/<id> is
+//                                   a 404 without her token. Not for
 //                                   /auth/me: who is signed in is `as`, below.
 //   built with NEXT_PUBLIC_X=value  as if the site was built with that public
 //                                   setting. For a part drawn only when it is set
@@ -417,11 +420,15 @@ async function holdRequests(page, path) {
 
 // Answers GETs to one path from the PR's line; returns the way to stop. JSON that
 // cannot be parsed fails the state here, not inside the page.
+// The one read the site sends as a POST: the buyer's order page keeps its token out
+// of the address (lib/buyer-order.js readStatus). A path here must only read.
+const READS_BY_POST = new Set(["/api/product-orders/status"]);
 async function answerRequests(page, { answer, json, always }) {
   JSON.parse(json);
   const asked = (url) => url.pathname === answer;
   await page.route(asked, async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
+    const read = always && READS_BY_POST.has(answer) ? ["GET", "POST"] : ["GET"];
+    if (!read.includes(route.request().method())) return route.fallback();
     if (!always) {
       const response = await route.fetch();
       if (response.status() !== 404) return route.fulfill({ response });
