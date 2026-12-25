@@ -109,6 +109,8 @@ describe("business page (MEH-3511)", () => {
     // The top fee line stays the country-wide fee, not «מ-30₪».
     expect(screen.getByTestId("delivery-fee-line").textContent).toBe("משלוח: 30\u00A0₪");
     const zone = screen.getByTestId("nationwide-zone");
+    // MEH-4467: the zones carry no frame, so the line between them is the list's.
+    expect(zone.parentElement?.className).toContain("divide-y");
     expect(zone.textContent).toContain("גוש דן, אקספרס");
     expect(zone.textContent).toContain("רמת גן");
     // Same row as every area (Sapir 20/11): towns titled, the zone a tag.

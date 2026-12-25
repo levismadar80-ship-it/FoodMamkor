@@ -767,7 +767,7 @@ export default function ProducerSections({
       <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* The practical facts, before the business's own story (Sapir 23/12):
-          delivery, pickup, hours and getting there as one card of rows. Until
+          delivery, pickup, hours and getting there as one list of rows. Until
           then they closed the page, five to six phone screens down (MEH-2592
           had put the reviews ahead of them). */}
       <BusinessInfo producer={producer} />

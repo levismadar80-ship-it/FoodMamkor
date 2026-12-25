@@ -112,10 +112,7 @@ export default async function StoryPage({ params }) {
           />
         </div>
         <header className="mb-8 sm:mb-10">
-          <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-2">
-            {t("eyebrow")}
-            <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
-          </span>
+          <span className="block font-medium text-sm text-accent mb-2">{t("eyebrow")}</span>
           <PageTitle kind="page" tone="primary" className="mb-3">
             {t("title")}
           </PageTitle>
