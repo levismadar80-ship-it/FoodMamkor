@@ -35,6 +35,7 @@ _FILE = "test_meh3413_terms11_enforcement.py"
 _SUMMARY = "test_meh3181_billing_summary.py"
 _LEDGER = "test_meh3179_billing_ledger.py"
 _NOTICE = "test_meh3180_billing_notice.py"
+_STATEMENT = "test_meh3180_monthly_statement.py"
 _STOPPED = "test_meh3180_orders_stopped.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
@@ -55,6 +56,7 @@ TERMS11 = {
     "dispute": [("blocker", "terms11-monthly-summary-and-dispute")],
     "early": [
         ("blocker", "terms11-launch-joiner-reduced-rate"),
+        ("test", f"{_STATEMENT}::test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month"),
         ("blocker", "terms11-launch-end-published"),
         ("test", f"{_NOTICE}::test_a_launch_joiner_is_charged_only_after_it_approved_the_terms"),
         ("test", f"{_NOTICE}::test_a_launch_joiner_who_approves_late_still_gets_the_reduced_rate"),
@@ -66,7 +68,16 @@ TERMS11 = {
         ("blocker", "terms11-yearly-price-kept"),
         ("blocker", "terms11-price-rise-needs-approval"),
     ],
+    "several_pages": [("copy", "may, not must: an admin adds the pages up by hand")],
+    "small": [
+        ("test", f"{_STATEMENT}::test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum"),
+        ("blocker", "terms11-small-charge-joins-the-next"),
+    ],
+    "refunded": [("blocker", "terms11-refund-lowers-the-commission")],
     "threshold": [
+        ("test", f"{_STATEMENT}::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap"),
+        ("test", f"{_STATEMENT}::test_a_bag_is_never_split_and_the_one_that_crosses_pays_nothing"),
+        ("test", f"{_STATEMENT}::test_the_order_they_were_counted_in_decides_not_the_order_given"),
         (
             "test",
             f"{_SUMMARY}::test_the_threshold_is_an_amount_reached_at_exactly_its_value",
@@ -135,6 +146,9 @@ PRICE_LIST_1 = {
     "subscriber_booking_percent": 2,
     "subscriber_bag_fee_agorot": 100,
     "threshold_paid_bookings_agorot": 100000,
+    # Added to every list on 25/12/2026, before any business had agreed to one:
+    # it only puts off a small charge.
+    "min_charge_agorot": 2000,
     "notice_days": 60,
     "launch_joiner_months": 12,
     "dispute_days": 14,

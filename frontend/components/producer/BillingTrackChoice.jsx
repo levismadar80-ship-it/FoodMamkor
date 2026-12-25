@@ -50,11 +50,39 @@ export function TrackLabel({ account, track }) {
   return t(`track.${trackKey(track, account.reduced_rate)}`);
 }
 
+/** Does the track pay the lower rates? @param {BillingAccount} account @param {Track | null} track */
+const paysLess = (account, track) => track === "monthly" || track === "yearly" || account.reduced_rate;
+
+/**
+ * What the commission is on, with an example at the rate of the track (the
+ * plain one until a track is picked). Same words as the emails
+ * (billing_notice.py `_threshold_words`).
+ * @param {{ account: BillingAccount, track: Track | null }} props
+ */
+export function ThresholdNote({ account, track }) {
+  const t = useTranslations("dashboard.producer.billing");
+  const { prices } = account;
+  const percent = paysLess(account, track) ? prices.subscriber_booking_percent : prices.paid_booking_percent;
+  const amount = prices.threshold_paid_bookings_agorot;
+  // A little over the amount, like the price page's example (lib/pricing.js).
+  const above = Math.round(amount * 1.2);
+  return (
+    <p className="my-4 text-text" data-testid="billing-threshold">
+      {t("threshold", {
+        amount: formatAgorot(amount),
+        percent,
+        above: formatAgorot(above),
+        fee: formatAgorot(Math.round(((above - amount) * percent) / 100)),
+      })}
+    </p>
+  );
+}
+
 /** What the track costs and allows. @param {{ account: BillingAccount, track: Track }} props */
 export function TrackHint({ account, track }) {
   const t = useTranslations("dashboard.producer.billing");
   const { prices, reduced_rate: reduced } = account;
-  const lower = track === "monthly" || track === "yearly" || reduced;
+  const lower = paysLess(account, track);
   const bags = rescueBagsEnabled() ? "on" : "off";
   return t(`hint.${trackKey(track, reduced)}`, {
     bags,
@@ -158,9 +186,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
           {t("no_choice", { until, start: formatDate(startsOn, locale) })}
         </p>
       )}
-      <p className="mt-4 text-text" data-testid="billing-threshold">
-        {t("threshold_first", { amount: formatAgorot(account.prices.threshold_paid_bookings_agorot) })}
-      </p>
+      <ThresholdNote account={account} track={picked} />
       <Checkbox
         id="billing-approve"
         data-testid="billing-approve"

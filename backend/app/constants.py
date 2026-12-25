@@ -134,7 +134,9 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      gone (Sapir 24/12: same cost, fewer tools). Nobody is charged before
 #      approving the payment terms with a tick in the account; without it the
 #      page stays free and new paid orders stop (Sapir 24/12, evening). «change»:
-#      a price increase needs a new approval. Not a v8: v7 was never
+#      a price increase needs a new approval. §11 «threshold», «small»,
+#      «refunded», «several_pages» and «early»: the commission is only on what
+#      is above the free amount, and the rest of Sapir's rules of 25/12. Not a v8: v7 was never
 #      released. No re-consent: like v3–v6, stamped on the next acceptance only.
 TERMS_VERSION: str = "2026-12-v7"
 
