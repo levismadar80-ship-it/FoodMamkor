@@ -121,7 +121,7 @@ check() {
     return 2
   fi
   if [ -n "$modules" ] && ! has_line reuse <<<"$body"; then
-    echo "::warning::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
+    echo "::warning::reuse-line-guard: this PR adds ${modules}but its body has no 'Reuse:' line. Search with python3 scripts/code_index.py <words> and the catalog in frontend/components/CLAUDE.md first, then write 'Reuse: <what you reused or extended>' or 'Reuse: none fit — <what you searched>' (MEH-3612)."
     status=1
   fi
   if [ -n "$tests" ] && ! has_line "new tests" <<<"$body"; then

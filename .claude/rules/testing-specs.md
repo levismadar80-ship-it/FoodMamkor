@@ -30,7 +30,8 @@ full run and a read whenever the code it covers changes. Before creating one, an
 (`New tests:`; `reuse-line-guard.sh` warns when the line is missing):
 
 1. **Which existing test file covers this code?** Search for the function,
-   route or component under `tests/` or `frontend/__tests__/`. If one does, the
+   route or component with `python3 scripts/code_index.py <words>` (code, browser
+   checks, scripts and tests; try a synonym too). If one does, the
    case goes there. A new file is for code no file covers.
 2. **What real failure does it catch?** Name how a user, a caller or a later
    edit gets into that state. If nothing can, there is no test to write. A test
