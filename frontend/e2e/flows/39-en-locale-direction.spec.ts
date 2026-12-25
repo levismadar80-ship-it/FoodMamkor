@@ -37,14 +37,13 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
 
   // The root was right and the map's filter row still ran backwards: it pinned
   // rtl on itself. The first chip sits at the page's own start in each language.
-  for (const { path, side } of [{ path: "/en/map", side: "left" }, { path: "/map", side: "right" }] as const) {
+  for (const { path, side, reads } of [{ path: "/en/map", side: "left", reads: 1 }, { path: "/map", side: "right", reads: -1 }]) {
     test(`${path}: the first filter chip is on the ${side}`, async ({ page }) => {
       await page.goto(path);
       const chips = page.locator("[data-roving-chip]:visible");
       await expect(chips.nth(1)).toBeVisible();
       const [first, second] = await Promise.all([chips.nth(0).boundingBox(), chips.nth(1).boundingBox()]);
-      if (side === "left") expect(first!.x).toBeLessThan(second!.x);
-      else expect(first!.x).toBeGreaterThan(second!.x);
+      expect((second!.x - first!.x) * reads, "the second chip comes after the first, the way the page reads").toBeGreaterThan(0);
     });
   }
 
