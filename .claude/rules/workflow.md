@@ -191,7 +191,7 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 ## Bug Protocol (unified)
 
 1. **Identify the root cause** — document *why*, not just the symptom; prove the fix and name what prevents a repeat ([code-change.md](./code-change.md) rule 50).
-2. **Grep for siblings (MANDATORY before closing task)** and report them.
+2. **Grep for siblings (MANDATORY before closing task)** with `scripts/pr/variant-hunt.py`; fix them in the same class, `Siblings:` line (rule 50).
    - **2a — i18n copy siblings (MEH-1308):** a changed user-visible string →
      grep the rendered VALUE in `messages/he.json` + `en.json`.
    - **2b — VRT baselines (MEH-1328):** a changed `he.json` value on a VRT route
