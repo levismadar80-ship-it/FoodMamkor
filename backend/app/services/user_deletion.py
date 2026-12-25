@@ -207,7 +207,7 @@ def delete_user_and_data(
     # way /group-buys/{id}/commit DELETE does (funded → open below minimum).
     # MEH-4467: what she may have paid ahead is told to each business first.
     queue_mails(background_tasks, user_leaving_mails(db, user.id))
-    withdraw_user_commits(db, user)
+    withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
     _release_reserved_bags(db, user, background_tasks)

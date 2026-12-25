@@ -112,6 +112,7 @@ def report_producer_info(
         subject,
         text_body,
         html=html_body,
+        reply_to=data.reporter_email,
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )
@@ -178,6 +179,7 @@ def report_review(
         subject,
         text_body,
         html=html_body,
+        reply_to=data.reporter_email,
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )

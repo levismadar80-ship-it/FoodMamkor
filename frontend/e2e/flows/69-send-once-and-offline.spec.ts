@@ -51,9 +51,9 @@ const HOLD_MS = 1_500;
 
 test.use({ loadGuard: "errors" }); // a refused request logs a network error by design (part D)
 
-async function openNewsletter(page: Page) {
+async function openNewsletter(page: Page, path = "/") {
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  await page.goto("/");
+  await page.goto(path);
   const field = page.locator("#footer-newsletter-email");
   await field.scrollIntoViewIfNeeded({ timeout: 20_000 });
   await field.fill(EMAIL);
@@ -244,7 +244,12 @@ test.describe("network drop mid-send (MEH-4300 D)", () => {
   });
 
   test("newsletter offline: Hebrew error, the email stays, the retry works", async ({ page, context }) => {
-    const { field, send, note } = await openNewsletter(page);
+    // The same form is in every footer. Not on home: its shelves were still
+    // fetching their code when the network went, and the load guard then failed
+    // on a chunk no visitor missed (24/12, PR 7613). A text page asks for one
+    // late piece of code, the chat, so the network goes once that is in.
+    const { field, send, note } = await openNewsletter(page, "/terms");
+    await expect(page.getByTestId("chat-launcher"), "the page's last lazy code").toBeAttached({ timeout: 15_000 });
     await context.setOffline(true);
     await send.click();
     await expect(note, "no message after a send with no network").toContainText(HEBREW, { timeout: 15_000 });
