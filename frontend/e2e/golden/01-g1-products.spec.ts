@@ -85,8 +85,10 @@ test.describe("G1 — business with products", () => {
       // itself is not awaited: on staging the host's login wall refuses the
       // backend's refresh call (page_revalidate.py `_refusal_level`), so its
       // cache holds the old list for up to an hour (lib/producer-cache.js).
-      const publicData = await api.get(`/producers/${g1.me.producer_id}`);
-      await expectStatus(publicData, 200, "GET /producers/{id}");
+      // By slug, because that route gives the owner no special view: an
+      // unapproved business is a 404 there, as it is for a stranger.
+      const publicData = await api.get(`/producers/by-slug/${g1.persona.slug}`);
+      await expectStatus(publicData, 200, "GET /producers/by-slug/{slug}");
       const products = (
         (await publicData.json()) as { products: { id: string; name: string }[] }
       ).products;
