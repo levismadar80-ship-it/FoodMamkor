@@ -216,7 +216,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 40. **A PR that touches `frontend/` or `backend/app` gets the full E2E
     before it reaches staging, once per merge-queue batch (Sapir 13/12,
     MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
-    `merge-queue` label; Mergify tests up to 5 queued PRs together on a
+    `merge-queue` label; Mergify tests up to 10 queued PRs together on a
     `mergify/merge-queue/*` draft PR, and `E2E gate` is a merge condition there
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an
