@@ -106,7 +106,7 @@ function ConnectionRow({ row, onGone }) {
             <Button variant="danger" size="sm" onClick={disconnect} loading={loading}>
               {t("confirm_submit")}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
+            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
               {tCommon("cancel")}
             </Button>
           </ActionRow>

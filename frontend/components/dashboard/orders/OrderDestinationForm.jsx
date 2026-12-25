@@ -117,7 +117,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
       {error && <InlineMessage>{error}</InlineMessage>}
       <ActionRow>
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
+        <Button type="button" variant="outlined" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
       </ActionRow>
     </form>
   );

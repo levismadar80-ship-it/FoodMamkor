@@ -14,6 +14,7 @@ import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
 import DateField from "@/components/ui/DateField";
+import InlineMessage from "@/components/ui/InlineMessage";
 import ChecklistSettings from "./ChecklistSettings";
 import PasskeySettings from "./PasskeySettings";
 import { SkeletonForm } from "@/components/Skeleton";
@@ -347,7 +348,7 @@ export default function AdminSettingsPage() {
             <span className="text-sm text-primary">{vacationToast}</span>
           )}
           {vacationError && (
-            <span className="text-sm text-danger-600">{vacationError}</span>
+            <InlineMessage as="span">{vacationError}</InlineMessage>
           )}
         </div>
         </>)}

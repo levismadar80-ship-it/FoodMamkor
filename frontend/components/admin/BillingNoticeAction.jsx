@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { AdminSendBillingNoticeAdminProducersProducerIdBillingNoticePostResponse as NoticeOut } from "@/lib/generated/api.zod";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -88,14 +89,14 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
         </p>
         <p className="mt-2 text-sm text-text">{t("confirm_body", { days })}</p>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <ActionRow className="mt-5">
           <Button onClick={send} loading={sending} data-testid="billing-notice-send">
             {t("confirm")}
           </Button>
-          <Button variant="ghost" onClick={close} disabled={sending} data-autofocus>
+          <Button variant="outlined" onClick={close} disabled={sending} data-autofocus>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </Dialog>
     </div>
   );

@@ -26,7 +26,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 
 const ROW =
-  "flex items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
+  "flex min-h-16 items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
 
 /** @param {{ onClose: () => void }} props */
 export default function SupportContactSheet({ onClose }) {

@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarPlus, Copy } from "@phosphor-icons/react";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -39,7 +40,7 @@ function FreshLink({ url }) {
       <p className="text-sm font-semibold text-text">{t("link_label")}</p>
       {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
       <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
           {t("copy")}
         </Button>
@@ -49,7 +50,7 @@ function FreshLink({ url }) {
         <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
           {t("iphone")}
         </Button>
-      </div>
+      </ActionRow>
       <p className="text-xs text-fg-muted">{t("private_note")}</p>
     </div>
   );
@@ -67,10 +68,10 @@ function FeedBody({ active, url, busy, make, remake, stop }) {
   return (
     <div className="space-y-2" data-testid="orders-feed-active">
       <p className="text-sm text-text">{t("active")}</p>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button variant="outlined" size="sm" onClick={remake} disabled={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
         <Button variant="outlined" size="sm" onClick={stop} disabled={busy} data-testid="orders-feed-stop">{t("stop")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

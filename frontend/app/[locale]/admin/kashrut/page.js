@@ -307,21 +307,21 @@ export default function AdminKashrutPage() {
             {approveRow?.badge_code === "olive-oil-lab" && (
               <p className="text-xs text-fg-muted mt-2" data-testid="lab-expiry-hint">{t("kashrut.approve_modal.lab_hint")}</p>
             )}
-            <div className="flex gap-3 mt-4">
-              <Pressable
-                onClick={() => setApproveModal(null)}
-                className="flex-1 border border-border rounded-full py-2 text-sm"
-              >
-                {t("common.cancel")}
-              </Pressable>
+            <ActionRow className="mt-4">
               <Button
                 onClick={() => approve(approveModal)}
                 disabled={busy || !approveDate}
-                variant="primary" size="sm" className="flex-1"
+                variant="primary" size="sm"
               >
                 {busy ? t("kashrut.approve_modal.submitting") : t("kashrut.approve_modal.submit")}
               </Button>
-            </div>
+              <Button
+                onClick={() => setApproveModal(null)}
+                variant="outlined" size="sm"
+              >
+                {t("common.cancel")}
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
 
@@ -341,21 +341,20 @@ export default function AdminKashrutPage() {
               aria-labelledby="kashrut-revoke-title"
               className="w-full resize-none h-24"
             />
-            <div className="flex gap-3 mt-4">
-              <Pressable
-                onClick={() => setRevokeModal(null)}
-                className="flex-1 border border-border rounded-full py-2 text-sm"
-              >
-                {t("common.cancel")}
-              </Pressable>
+            <ActionRow className="mt-4">
               <Button variant="danger" size="sm"
                 onClick={() => revoke(revokeModal)}
                 disabled={busy}
-                className="flex-1"
               >
                 {busy ? t("kashrut.revoke_modal.submitting") : t("kashrut.revoke_modal.submit")}
               </Button>
-            </div>
+              <Button
+                onClick={() => setRevokeModal(null)}
+                variant="outlined" size="sm"
+              >
+                {t("common.cancel")}
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
 
@@ -374,21 +373,20 @@ export default function AdminKashrutPage() {
               aria-labelledby="kashrut-reject-title"
               className="w-full resize-none h-24"
             />
-            <div className="flex gap-3 mt-4">
-              <Pressable
-                onClick={() => setRejectModal(null)}
-                className="flex-1 border border-border rounded-full py-2 text-sm"
-              >
-                {t("common.cancel")}
-              </Pressable>
+            <ActionRow className="mt-4">
               <Button variant="danger" size="sm"
                 onClick={() => reject(rejectModal)}
                 disabled={busy}
-                className="flex-1"
               >
                 {busy ? t("kashrut.reject_modal.submitting") : t("kashrut.reject_modal.submit")}
               </Button>
-            </div>
+              <Button
+                onClick={() => setRejectModal(null)}
+                variant="outlined" size="sm"
+              >
+                {t("common.cancel")}
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
       <div className="mt-8">

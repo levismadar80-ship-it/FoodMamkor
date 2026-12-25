@@ -43,6 +43,8 @@ import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import { Link } from "@/i18n/navigation";
+import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import MenuImport from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
@@ -53,6 +55,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { hasNumericPrice } from "@/lib/product-price";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -185,6 +188,7 @@ export default function ProductsSection({
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
+  const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -390,6 +394,7 @@ export default function ProductsSection({
       if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body);
       setProducts((p) => [...(p || []), r.data]);
+      setJustAddedId(r.data.id);
       setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
       setAdding(false);
       showToast.success(t("toast_added")); // MEH-1446
@@ -665,7 +670,7 @@ export default function ProductsSection({
         </p>
       )}
 
-      {error && <p className="text-sm text-error mb-3">{error}</p>}
+      {error && <InlineMessage ref={revealOnMount} className="mb-3">{error}</InlineMessage>}
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
@@ -817,26 +822,28 @@ export default function ProductsSection({
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
-              <div className="flex gap-2">
+              <ActionRow>
                 <Button
                   type="submit"
                   disabled={savingEdit || editUploading}
-                  variant="primary" size="sm" className="flex-1"
+                  variant="primary" size="sm"
                 >
                   {savingEdit ? t("save_edit_saving") : t("save_edit_cta")}
                 </Button>
-                <Pressable
+                <Button
                   type="button"
                   onClick={cancelEdit}
-                  className="min-h-touch md:min-h-0 px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
+                  variant="outlined" size="sm"
                 >
                   {t("cancel_edit_cta")}
-                </Pressable>
-              </div>
+                </Button>
+              </ActionRow>
             </form>
           ) : (
             <div
               key={product.id}
+              // The long form closes above the new row, so the page would stay far below it.
+              ref={product.id === justAddedId ? revealOnMount : undefined}
               data-testid={isTopProduct(product) ? "product-row-top" : "product-row"}
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
@@ -1065,7 +1072,7 @@ export default function ProductsSection({
               {t("delete_confirm.title", { name: confirmDelete.name })}
             </p>
             <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 onClick={() => handleDelete(confirmDelete.id)}
@@ -1073,15 +1080,15 @@ export default function ProductsSection({
               >
                 {t("delete_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-autofocus
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("delete_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}
@@ -1102,7 +1109,7 @@ export default function ProductsSection({
             <p id="product-duplicate-title" className="font-medium text-base text-text">
               {t("duplicate_name_confirm.title")}
             </p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 data-testid="duplicate-confirm"
@@ -1115,17 +1122,17 @@ export default function ProductsSection({
               >
                 {t("duplicate_name_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-testid="duplicate-cancel"
                 data-autofocus
                 disabled={saving}
                 onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("duplicate_name_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}

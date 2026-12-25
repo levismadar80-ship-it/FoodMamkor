@@ -69,6 +69,7 @@ import { CoordSchema, LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/l
 import EmptyState from "@/components/ui/EmptyState";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
@@ -1283,7 +1284,7 @@ function LocationForm({
         </div>
       </details>
 
-      <div className="flex items-center gap-2">
+      <ActionRow>
         <Button
           type="submit"
           disabled={saving || !hoursValid}
@@ -1292,14 +1293,14 @@ function LocationForm({
         >
           {saving ? t("saving") : t("save_cta")}
         </Button>
-        <Pressable
+        <Button
           type="button"
           onClick={onCancel}
-          className="min-h-touch md:min-h-0 rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
+          variant="outlined" size="sm"
         >
           {t("cancel_cta")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </form>
   );
 }

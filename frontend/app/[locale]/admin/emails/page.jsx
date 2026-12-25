@@ -24,6 +24,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
@@ -118,14 +119,14 @@ function ResendConfirm({ row, busy, onClose, onConfirm, fallbackFocus }) {
         </p>
         {row.status === "bounced" && <p className="text-sm">{t("emails.confirm.body_bounced")}</p>}
       </div>
-      <div className="flex gap-3 justify-start">
+      <ActionRow>
         <Button variant="primary" loading={busy} onClick={onConfirm} data-testid="email-resend-submit">
           {t("emails.confirm.submit")}
         </Button>
-        <Button variant="ghost" data-autofocus disabled={busy} onClick={onClose}>
+        <Button variant="outlined" data-autofocus disabled={busy} onClick={onClose}>
           {t("common.cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </Dialog>
   );
 }

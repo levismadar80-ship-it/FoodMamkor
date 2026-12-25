@@ -25,6 +25,7 @@ import { showToast } from "@/lib/toast";
 import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
@@ -52,14 +53,14 @@ function ShotTile({ shot, busy, live, onDecide }) {
           {t("take_down")}
         </Button>
       ) : (
-        <div className="flex gap-2">
+        <ActionRow>
           <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
             {tName("approve")}
           </Button>
           <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
             {tName("reject")}
           </Button>
-        </div>
+        </ActionRow>
       )}
     </li>
   );

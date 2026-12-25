@@ -160,7 +160,7 @@ export function VideoCard() {
               <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
                 {t("remove_yes")}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
+              <Button variant="outlined" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
                 {t("remove_cancel")}
               </Button>
             </ActionRow>

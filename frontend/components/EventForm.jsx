@@ -46,6 +46,7 @@ import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
 import SubmitCancelRow from "@/components/SubmitCancelRow";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/EventPlaceField";
@@ -327,7 +328,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
     <>
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} className="mb-4" />}
       {error && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-sm p-3 mb-4">
           {error}
         </InlineMessage>
       )}

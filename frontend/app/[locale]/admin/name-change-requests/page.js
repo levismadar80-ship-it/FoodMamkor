@@ -29,11 +29,11 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
@@ -199,7 +199,7 @@ export default function AdminNameChangeRequestsPage() {
                 </div>
 
                 {r.status === "pending" && (
-                  <div className="flex gap-3 flex-wrap">
+                  <ActionRow>
                     <Button
                       type="button"
                       onClick={() => review(r.id, "approved")}
@@ -209,16 +209,16 @@ export default function AdminNameChangeRequestsPage() {
                     >
                       {t("approve")}
                     </Button>
-                    <Pressable
+                    <Button
                       type="button"
                       onClick={() => (setReason(""), setRejecting(r))}
                       disabled={actionLoading === r.id}
-                      className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
+                      variant="outlined" size="sm"
                       data-testid="name-change-reject"
                     >
                       {t("reject")}
-                    </Pressable>
-                  </div>
+                    </Button>
+                  </ActionRow>
                 )}
               </div>
             ))
@@ -240,10 +240,7 @@ export default function AdminNameChangeRequestsPage() {
             onChange={(e) => setReason(e.target.value)}
             data-testid="name-change-reject-reason"
           />
-          <div className="flex gap-3 justify-end mt-4">
-            <Button type="button" variant="outlined" size="sm" className="min-h-touch md:min-h-8" onClick={closeReject}>
-              {tc("common.cancel")}
-            </Button>
+          <ActionRow className="mt-4">
             <Button
               type="button"
               variant="primary"
@@ -255,7 +252,10 @@ export default function AdminNameChangeRequestsPage() {
             >
               {t("reject_confirm")}
             </Button>
-          </div>
+            <Button type="button" variant="outlined" size="sm" className="min-h-touch md:min-h-8" onClick={closeReject}>
+              {tc("common.cancel")}
+            </Button>
+          </ActionRow>
         </Dialog>
       )}
     </>

@@ -30,6 +30,7 @@ import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
@@ -276,16 +277,16 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
             {confirmingId === c.id ? (
               <div className="space-y-2" data-testid="catalog-disconnect-confirm">
                 <p className="text-sm text-text">{t("disconnect_question")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                <ActionRow>
+                  <Button type="button" size="sm" variant="danger" loading={busy} disabled={busy}
                     onClick={() => disconnect(c.id)}>{t("disconnect")}</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmingId(null)}>
+                  <Button type="button" size="sm" variant="outlined" onClick={() => setConfirmingId(null)}>
                     {tp("cancel_edit_cta")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <ActionRow className="[&>:only-child]:justify-self-start">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
                   <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")} disabled={busy}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>
@@ -302,7 +303,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
                   data-testid="catalog-disconnect" onClick={() => setConfirmingId(c.id)}>
                   {t("disconnect")}
                 </Button>
-              </div>
+              </ActionRow>
             )}
           </div>
         ))}
@@ -382,15 +383,15 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
 
       {resultBlock}
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="button" onClick={submit} loading={busy} loadingText={t("reading")} disabled={busy} data-testid="catalog-submit">
           {source === "sheet" ? t("submit_sheet") : t("submit_csv")}
         </Button>
-        <Button type="button" variant="ghost" disabled={busy}
+        <Button type="button" variant="outlined" disabled={busy}
           onClick={() => { setOpen(false); setError(""); setFieldError(""); setResult(null); setRetry(null); }}>
           {tp("cancel_edit_cta")}
         </Button>
-      </div>
+      </ActionRow>
     </section>
   );
 }

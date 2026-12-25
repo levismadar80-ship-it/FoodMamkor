@@ -34,6 +34,7 @@ import { Camera, CaretDown, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -196,18 +197,18 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               onChange={(e) => onPhoto(e.target.files?.[0])} />
             <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("photo_reading")} disabled={photoReading || reading}
               leadingIcon={<Camera size={16} aria-hidden="true" />}
-              onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`}>
+              onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`} className="w-full sm:w-auto">
               {t("photo")}
             </Button>
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>
             {t("read")}
           </Button>
-          <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={() => setOpen(false)}>{t("cancel")}</Button>
+        </ActionRow>
       </div>
     </section>
   );

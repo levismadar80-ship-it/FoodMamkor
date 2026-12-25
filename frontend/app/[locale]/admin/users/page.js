@@ -14,6 +14,7 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import BlockUserConfirm from "@/components/admin/BlockUserConfirm";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonTable } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
@@ -460,7 +461,7 @@ export default function AdminUsersPage() {
                   ? t("users.confirm.promote", { name: confirm.userName })
                   : t("users.confirm.demote", { name: confirm.userName })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 variant={confirm.action === "promote" ? "primary" : "danger"}
                 size="sm"
@@ -475,18 +476,20 @@ export default function AdminUsersPage() {
                   ? t("users.confirm.submitting")
                   : confirm.action === "delete"
                     ? t("users.actions.delete")
-                    : t("users.confirm.confirm")}
+                    : confirm.action === "promote"
+                      ? t("users.actions.promote")
+                      : t("users.actions.demote")}
               </Button>
               {/* Deliberately NOT guarded by isBusy: an explicit cancel stays
                   available while the PUT is open. The guard belongs on the
                   ambiguous dismissal (Escape), not on the deliberate one. */}
-              <Pressable data-autofocus
+              <Button data-autofocus
                 onClick={() => setConfirm(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

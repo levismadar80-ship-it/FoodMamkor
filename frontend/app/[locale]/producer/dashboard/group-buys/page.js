@@ -110,6 +110,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   // The error sits under the pair, not at the end of the form.
   const [noteError, setNoteError] = useState(null);
   const pickupRef = useRef(null);
+  const groupPriceRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [windowError, setWindowError] = useState(/** @type {string | null} */ (null));
   const deliveryRef = useRef(null);
   // MEH-3610: the pickup branch and the allergens, as a rescue bag carries.
@@ -148,6 +149,10 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     e.preventDefault();
     setError("");
     setUnverifiedHits(0);
+    if (priceInvalid) {
+      groupPriceRef.current?.focus();
+      return;
+    }
     const pickupNote = form.pickup_note.trim();
     const deliveryNote = form.delivery_note.trim();
     const tooShort = (text) => text !== "" && countLetters(text) < NOTE_MIN_LETTERS;
@@ -281,6 +286,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         />
         <div>
           <Input
+            ref={groupPriceRef}
             type="number"
             min={1}
             step={0.01}
@@ -430,7 +436,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {error && <InlineMessage>{error}</InlineMessage>}
       <Button
         type="submit"
-        disabled={submitting || priceInvalid}
+        disabled={submitting}
         variant="primary" size="lg"
       >
         {submitting ? t("submitting") : t("submit")}
@@ -491,7 +497,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           </p>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-3 justify-start pt-1">
+        <ActionRow>
           <Button
             variant={destructive ? "danger" : "primary"}
             size="sm"
@@ -509,16 +515,16 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           {/* Focus lands on the safe choice, so a keyboard user starts inside
               the dialog and Enter never confirms by accident. data-autofocus,
               not autoFocus: see useDialogFocus on why the two don't mix. */}
-          <Pressable
+          <Button
             type="button"
             data-autofocus
             disabled={busy}
             onClick={onClose}
-            className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("back")}
-          </Pressable>
-        </div>
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }
@@ -871,7 +877,7 @@ export default function ProducerGroupBuysPage() {
         {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
           <Button
             onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm"
+            variant="primary" size="sm" className="w-full sm:w-auto"
           >
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>

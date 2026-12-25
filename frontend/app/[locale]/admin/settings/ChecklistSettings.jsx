@@ -35,6 +35,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
@@ -355,7 +356,7 @@ export default function ChecklistSettings({ preload } = {}) {
         </Button>
       </div>
 
-      {saveError && <p className="text-xs text-error mt-2">{saveError}</p>}
+      {saveError && <InlineMessage size="xs" className="mt-2">{saveError}</InlineMessage>}
       {saved && !saveError && (
         <p className="text-xs text-primary mt-2">{t("saved")}</p>
       )}

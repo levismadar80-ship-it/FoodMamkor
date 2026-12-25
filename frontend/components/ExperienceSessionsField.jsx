@@ -31,6 +31,7 @@ import { useTranslations } from "next-intl";
 import { X, Plus } from "@phosphor-icons/react";
 import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -168,10 +169,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
           <p id="session-remove-title" className="text-base" data-testid="experience-session-remove-confirm">
             {t("sessions_remove_confirm", { count: sessions[asking]?.registered ?? 0 })}
           </p>
-          <div className="flex flex-wrap gap-2 justify-end">
-            <Button variant="outlined" onClick={() => setAsking(null)} data-autofocus>
-              {t("cancel")}
-            </Button>
+          <ActionRow>
             <Button
               variant="danger"
               onClick={() => {
@@ -182,7 +180,10 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
             >
               {t("sessions_remove")}
             </Button>
-          </div>
+            <Button variant="outlined" onClick={() => setAsking(null)} data-autofocus>
+              {t("cancel")}
+            </Button>
+          </ActionRow>
         </Dialog>
       )}
     </div>

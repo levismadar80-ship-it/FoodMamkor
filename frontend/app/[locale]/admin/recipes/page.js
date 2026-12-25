@@ -253,16 +253,15 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
               </Button>
             )}
             {status !== "needs_revision" && (
-              <Pressable
+              <Button variant="outlined" size="sm"
                 onClick={() => onChanges(recipe)}
                 disabled={busy}
-                className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("recipes.actions.changes")}
-              </Pressable>
+              </Button>
             )}
             {status !== "rejected" && (
-              <Button variant="danger" size="sm"
+              <Button variant="outlined" size="sm"
                 onClick={() => onReject(recipe)}
                 disabled={busy}
               >

@@ -25,6 +25,7 @@ import { ShoppingBag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
@@ -201,14 +202,14 @@ function OrdersForm({ producerId, state, onSaved }) {
       <ProductsLine state={state} openPriced={openPriced} onOpenPriced={setOpenPriced} />
       {!state.has_business_id_number && <BusinessNumberField value={number} onChange={setNumber} />}
       <ConsentBox checked={consent} missing={missing} onChange={onConsent} />
-      <div className="flex flex-wrap gap-3">
+      <ActionRow>
         <Button onClick={() => save(true)} loading={busy} disabled={range.days.length === 0} data-testid="orders-on-behalf-on">
           {state.enabled ? t("save_changes") : t("turn_on")}
         </Button>
         {state.enabled && (
           <Button variant="outlined" onClick={() => save(false)} loading={busy} data-testid="orders-on-behalf-off">{t("turn_off")}</Button>
         )}
-      </div>
+      </ActionRow>
       {msg && <InlineMessage tone={msg.tone === "success" ? "success" : undefined} data-testid="orders-on-behalf-message">{msg.text}</InlineMessage>}
     </div>
   );

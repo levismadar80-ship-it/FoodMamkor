@@ -51,6 +51,7 @@ duplicate	2	אירוע חדש
 duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
+duplicate	2	אישור
 duplicate	2	אישור הרשמה
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
@@ -574,7 +575,6 @@ duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סגור
 duplicate	6	שומרים…
 duplicate	6	תאריך
-duplicate	7	אישור
 duplicate	7	אשרי
 duplicate	7	מאומת
 duplicate	7	סיסמה

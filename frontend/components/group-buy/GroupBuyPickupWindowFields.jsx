@@ -12,6 +12,7 @@ import DateTimeField from "@/components/ui/DateTimeField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso } from "@/lib/dates";
+import revealOnMount from "@/lib/reveal-on-mount";
 
 /**
  * The two ISO instants, or an error key. Both empty → nulls.
@@ -41,7 +42,7 @@ export default function GroupBuyPickupWindowFields({ start, endTime, onStart, on
       <TimeOfDaySelect label={t("pickup_window_end")} ariaLabel={t("pickup_window_end")} optional value={endTime} onChange={(v) => onEnd({ target: { value: v } })} />
       <p className="col-span-2 text-xs text-fg-muted">{t("pickup_window_helper")}</p>
       {error && (
-        <InlineMessage size="xs" className="col-span-2" data-testid="gb-pickup-window-error">
+        <InlineMessage ref={revealOnMount} size="xs" className="col-span-2" data-testid="gb-pickup-window-error">
           {t(error)}
         </InlineMessage>
       )}

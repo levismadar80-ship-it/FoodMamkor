@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { showToast } from "@/lib/toast";
 import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -93,9 +94,9 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                   })}
                 </p>
               </div>
-              <span className="flex gap-2 ms-auto">
+              <div className="flex gap-2 ms-auto">
                 {confirmId === p.id ? (
-                  <>
+                  <ActionRow>
                     <Button
                       type="button"
                       variant="danger"
@@ -109,7 +110,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                     <Button type="button" variant="outlined" size="sm" onClick={() => setConfirmId(null)}>
                       {tCommon("cancel")}
                     </Button>
-                  </>
+                  </ActionRow>
                 ) : (
                   <Button
                     type="button"
@@ -121,7 +122,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                     {tCommon("delete")}
                   </Button>
                 )}
-              </span>
+              </div>
             </li>
           ))}
         </ul>

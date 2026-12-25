@@ -49,6 +49,7 @@ import { failureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
+import { fieldClasses } from "@/components/ui/field";
 
 const HIBP_DEBOUNCE_MS = 500;
 
@@ -183,21 +184,22 @@ export default function PasswordInput({
           aria-invalid={invalid || undefined}
           aria-describedby={errorIdOf(inputId, error)}
           dir="ltr"
-          className={`w-full min-h-touch border ${borderOf(invalid)} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-left rtl:text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
+          // The same look as ui/PasswordField, which stands under it on the reset page.
+          className={`${fieldClasses({ size: "md", invalid: Boolean(invalid) })} pr-12 text-left rtl:text-right`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
         <Pressable
           type="button"
           data-testid={testId ? `${testId}-toggle` : undefined}
           onClick={() => setShow((v) => !v)}
-          className="absolute right-0.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-text transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full p-3" // rtl-ok: eye toggle inside the dir="ltr" input
+          className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-text focus-ring" // rtl-ok: eye toggle inside the dir="ltr" input
           aria-label={show ? tForm("toggle_hide") : tForm("toggle_show")}
           aria-pressed={show}
           tabIndex={0}
         >
           {show ? (
-            <EyeSlash size={20} weight="regular" aria-hidden="true" />
+            <EyeSlash size={18} aria-hidden="true" />
           ) : (
-            <Eye size={20} weight="regular" aria-hidden="true" />
+            <Eye size={18} aria-hidden="true" />
           )}
         </Pressable>
       </div>

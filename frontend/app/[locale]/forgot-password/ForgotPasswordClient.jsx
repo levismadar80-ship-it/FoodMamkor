@@ -103,7 +103,7 @@ export default function ForgotPasswordClient() {
     <AuthSplitLayout
       testId="forgot-password-page"
       title={t("auth.passwordRecovery.forgot.title")}
-      subtitle={t("auth.passwordRecovery.forgot.subtitle")}
+      subtitle={submitted ? undefined : t("auth.passwordRecovery.forgot.subtitle")}
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
         {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,

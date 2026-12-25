@@ -78,7 +78,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         <Button size="sm" loading={busy} onClick={save} data-testid="order-payment-save">
           {t("save")}
         </Button>
-        <Button variant="text" size="sm" onClick={onCancel} disabled={busy}>
+        <Button variant="outlined" size="sm" onClick={onCancel} disabled={busy}>
           {tOrders("staff_leave_cancel")}
         </Button>
       </ActionRow>

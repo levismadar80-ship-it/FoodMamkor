@@ -27,6 +27,7 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -195,14 +196,16 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
         <AiNotice kind="pricing_fill" testId="pricing-ai-notice" />
         <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
           data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
-        <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}
-          leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
-          {t("ai_fill.photo")}
-        </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
-          {t(`ai_fill.${mode}_send`)}
-        </Button>
+        <ActionRow>
+          <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}
+            leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
+            {t("ai_fill.photo")}
+          </Button>
+          <Button size="sm" onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
+            {t(`ai_fill.${mode}_send`)}
+          </Button>
+        </ActionRow>
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>
       </div>

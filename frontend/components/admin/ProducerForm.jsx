@@ -41,6 +41,7 @@ import {
   requiresProducerLicense,
 } from "@/lib/license-required-categories";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -1406,7 +1407,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       {saveError && (
         <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
-      <div className="flex flex-wrap gap-3">
+      <ActionRow>
         <Button
           type="submit"
           disabled={
@@ -1422,14 +1423,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         >
           {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
         </Button>
-        <Pressable
+        <Button
           type="button"
           onClick={() => router.push("/admin?tab=producers")}
-          className="bg-surface border border-border px-8 py-3 rounded-md hover:bg-background transition"
+          variant="outlined" size="lg"
         >
           {t("common.cancel")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its
         own <form> per location, and nested inside this one its submit bubbled

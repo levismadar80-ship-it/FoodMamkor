@@ -4,6 +4,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
@@ -104,7 +105,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
-                {error && <p className="text-error text-sm mb-3">{error}</p>}
+                {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
                 <div className="flex gap-3">
                   <Button variant="danger" size="md" type="submit" loading={sending}>
                     {t("submit")}

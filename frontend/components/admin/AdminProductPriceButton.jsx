@@ -22,6 +22,7 @@ import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import { DraftProductSchema } from "@/lib/api-responses";
 import { priceErrors, pricePayload } from "@/lib/admin-product-price";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -111,7 +112,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
         />
       </span>
       {error && <InlineMessage data-testid="admin-product-price-error">{error}</InlineMessage>}
-      <span className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="admin-product-price-save">
           {tCommon("save")}
         </Button>
@@ -125,10 +126,10 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
         >
           {t("no_price")}
         </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setOpen(false)}>
+        <Button type="button" variant="outlined" size="sm" disabled={saving} onClick={() => setOpen(false)}>
           {tCommon("cancel")}
         </Button>
-      </span>
+      </ActionRow>
     </form>
   );
 }

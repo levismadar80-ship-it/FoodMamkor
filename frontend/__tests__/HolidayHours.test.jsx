@@ -77,7 +77,7 @@ describe("dashboard row", () => {
 });
 
 describe("email landing page", () => {
-  it("posts nothing on open; «אישור» sends the choice once", async () => {
+  it("posts nothing on open; the button repeats the choice and sends it once", async () => {
     post.mockResolvedValue({ data: {} });
     wrap(<ConfirmClient token="tok" choice="as_usual" />);
     expect(screen.getByRole("heading", { name: t.ask_as_usual })).toBeTruthy();
@@ -103,7 +103,7 @@ describe("email landing page", () => {
     post.mockRejectedValue({ response: { status: 404 } });
     wrap(<ConfirmClient token="old" choice="stop" />);
     expect(screen.getByRole("heading", { name: t.ask_stop })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    fireEvent.click(screen.getByRole("button", { name: t.stop_cta }));
     // Design sweep 21/12: a short title, the explanation as body text, and a
     // button that says where it goes.
     expect(await screen.findByRole("heading", { name: he.page_freshness.dead_title })).toBeTruthy();
@@ -114,7 +114,7 @@ describe("email landing page", () => {
   it("nothing written says the days were already set, never «עודכן»", async () => {
     post.mockResolvedValue({ data: { written: 0 } });
     wrap(<ConfirmClient token="tok" choice="as_usual" />);
-    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    fireEvent.click(screen.getByRole("button", { name: t.as_usual_cta }));
     expect(await screen.findByRole("heading", { name: t.already_set })).toBeTruthy();
     expect(screen.getByText(t.already_set_body)).toBeTruthy();
     expect(screen.queryByText(t.done_as_usual)).toBeNull();

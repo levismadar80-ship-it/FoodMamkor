@@ -32,6 +32,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import ImageWithFallback from "@/components/ImageWithFallback";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import RefundNote from "@/components/ui/RefundNote";
@@ -214,10 +215,10 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {p.note && <p className="text-fg-muted" lang={hebrewLang(p.note)}>{p.note}</p>}
       {/* Directly above this card's cancel button. */}
       <CancelUntil order={order} show={order.can_cancel} />
-      <div className="flex flex-wrap gap-2 pt-1">
+      <ActionRow className="pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -252,14 +253,14 @@ function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   const id = "order-change-dialog";
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
         <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        <ActionRow>
           <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
-        </div>
+          <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        </ActionRow>
       </div>
     </Dialog>
   );
@@ -271,13 +272,13 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
   const id = "order-cancel-dialog";
   return (
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        <ActionRow>
           <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+        </ActionRow>
       </div>
     </Dialog>
   );
@@ -461,15 +462,16 @@ export function OrderStatusView({ order, onChange, refOf }) {
       />
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
+      {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
-        <div className="flex flex-wrap gap-3" data-testid="order-actions">
+        <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
           {canChangeOrder(order) && (
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           )}
           {view.cancel === "cancel" && (
             <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
           )}
-        </div>
+        </ActionRow>
       )}
       {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}

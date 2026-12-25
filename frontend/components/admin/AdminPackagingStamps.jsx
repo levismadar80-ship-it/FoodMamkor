@@ -24,6 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses";
 import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
@@ -116,14 +117,14 @@ function StampItem({ row, onDone, t }) {
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
         <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
-        <div className="flex gap-2">
+        <ActionRow>
           <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
           <Button size="sm" variant="outlined" onClick={() => decide("reject")} disabled={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
-        </div>
+        </ActionRow>
       </div>
     </li>
   );

@@ -364,7 +364,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         <div data-testid="claim-logged-out" className="space-y-4">
           <p className="text-text">{t("logged_out.body")}</p>
           <GoogleAuthButton onError={(msg) => setAuthError(msg)} />
-          <PrimaryLink href={registerHref} testid="claim-email-signup">
+          <PrimaryLink href={registerHref} testid="claim-email-signup" className="w-full">
             {t("logged_out.email_signup")}
           </PrimaryLink>
           <p className="text-sm text-fg-muted">{t("logged_out.email_note")}</p>
@@ -519,13 +519,13 @@ function Preview({ preview, kicker }) {
   );
 }
 
-/** @param {{ href: string, children: import("react").ReactNode, testid?: string }} props */
-function PrimaryLink({ href, children, testid }) {
+/** @param {{ href: string, children: import("react").ReactNode, testid?: string, className?: string }} props */
+function PrimaryLink({ href, children, testid, className = "w-full sm:w-auto" }) {
   return (
     <Link
       href={href}
       data-testid={testid}
-      className={`${buttonLook()} w-full sm:w-auto`}
+      className={`${buttonLook()} ${className}`}
     >
       {children}
     </Link>

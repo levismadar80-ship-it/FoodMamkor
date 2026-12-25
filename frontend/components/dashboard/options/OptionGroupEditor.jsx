@@ -232,8 +232,10 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
         )}
       </div>
       <DialogFooter>
-        <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
-        <Button type="submit" disabled={busy} data-testid="option-group-save">{t("save")}</Button>
+        <ActionRow>
+          <Button type="submit" disabled={busy} data-testid="option-group-save">{t("save")}</Button>
+          <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
+        </ActionRow>
       </DialogFooter>
     </Dialog>
   );

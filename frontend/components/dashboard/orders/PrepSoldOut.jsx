@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
@@ -129,10 +130,10 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
     <div ref={here} className="w-full space-y-2 rounded-md border border-border p-3 text-sm" data-testid="sold-out-ask">
       <p>{t("confirm", { name, day: dayName })}{owner && ` ${t("confirm_menu")}`}</p>
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={run} disabled={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
+      <ActionRow>
+        <Button type="button" variant="danger" size="sm" onClick={run} disabled={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
         <Button type="button" variant="outlined" size="sm" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="sold-out-no">{tOrders("staff_leave_cancel")}</Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

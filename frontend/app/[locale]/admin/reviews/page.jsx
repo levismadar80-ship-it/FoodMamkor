@@ -14,6 +14,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
@@ -485,7 +486,7 @@ export default function AdminReviewsPage() {
                 producer: confirmDelete.producer_name || t("reviews.default_producer"),
               })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
@@ -493,14 +494,14 @@ export default function AdminReviewsPage() {
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
-              <Pressable data-autofocus
+              <Button data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

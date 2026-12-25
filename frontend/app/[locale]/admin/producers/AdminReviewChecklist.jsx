@@ -26,6 +26,7 @@ import ReviewEvidence from "./ReviewEvidence";
 import GooglePlaceLink from "./GooglePlaceLink";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Checkbox from "@/components/ui/Checkbox";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -90,7 +91,7 @@ export default function AdminReviewChecklist({
           {loading && <SkeletonRows rowClassName="py-1" className="mt-2" label={t("loading")} />}
 
           {itemsError && (
-            <p className="mt-2 text-xs text-error">
+            <InlineMessage size="xs" className="mt-2">
               {t("load_error")}{" "}
               <Pressable
                 type="button"
@@ -99,7 +100,7 @@ export default function AdminReviewChecklist({
               >
                 {t("retry")}
               </Pressable>
-            </p>
+            </InlineMessage>
           )}
 
           {/* Distinct from the loading state above: this is a real, loaded,

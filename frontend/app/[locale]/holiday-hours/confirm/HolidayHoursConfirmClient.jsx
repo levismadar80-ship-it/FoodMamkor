@@ -21,7 +21,7 @@ const EDIT_HREF = "/producer/dashboard/edit?group=location";
  * MEH-4568: the owner answers the pre-holiday hours email.
  *
  * REUSES: hooks/useEmailLinkAction.js, with freshness/confirm — nothing is
- * posted on mount; she presses «אישור».
+ * posted on mount; she presses the button, which repeats her choice.
  *
  * @param {{ token: string, choice: "as_usual" | "closed" | "stop" }} props
  */
@@ -37,9 +37,9 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   const other = { href: EDIT_HREF, label: t("other_hours"), testid: "holiday-hours-other" };
   const home = { href: "/", label: t("home"), testid: "holiday-hours-home" };
   const texts = {
-    as_usual: { ask: t("ask_as_usual"), done: t("done_as_usual") },
-    closed: { ask: t("ask_closed"), done: t("done_closed") },
-    stop: { ask: t("ask_stop"), done: t("done_stop") },
+    as_usual: { ask: t("ask_as_usual"), cta: t("as_usual_cta"), done: t("done_as_usual") },
+    closed: { ask: t("ask_closed"), cta: t("closed_cta"), done: t("done_closed") },
+    stop: { ask: t("ask_stop"), cta: t("stop_cta"), done: t("done_stop") },
   }[choice];
 
   if (status === "done") {
@@ -100,7 +100,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
       icon="seed"
       title={texts.ask}
       primary={{
-        label: status === "sending" ? tFresh("sending") : t("confirm"),
+        label: status === "sending" ? tFresh("sending") : texts.cta,
         onClick: status === "sending" ? undefined : send,
         testid: "holiday-hours-yes",
       }}

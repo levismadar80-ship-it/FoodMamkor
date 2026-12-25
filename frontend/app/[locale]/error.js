@@ -7,7 +7,8 @@ import { WarningCircle } from "@phosphor-icons/react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
-import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
+import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
@@ -41,7 +42,7 @@ export default function GlobalError({ error, reset }) {
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <ActionRow>
           <Button
             type="button"
             onClick={() => reset()}
@@ -51,11 +52,11 @@ export default function GlobalError({ error, reset }) {
           </Button>
           <Link
             href="/"
-            className="border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:ring-2 focus-visible:ring-primary"
+            className={buttonLook("outlined", "lg")}
           >
             {tHome("home")}
           </Link>
-        </div>
+        </ActionRow>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
           <Link href="/contact" className="text-primary underline underline-offset-2 hover:text-primary-dark transition">

@@ -19,6 +19,7 @@ import { instagramHandle, instagramUrl } from "@/lib/social-links";
 import Input from "@/components/ui/Input";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Pagination from "@/components/Pagination";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -648,22 +649,22 @@ function AddLeadModal({ onClose, onCreated }) {
           className="w-full"
         />
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-2">
-          <Pressable
-            type="button"
-            onClick={() => { forgetForm(); onClose(); }}
-            className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
-          >
-            {t("common.cancel")}
-          </Pressable>
+        <ActionRow>
           <Button
             type="submit"
             disabled={saving}
-            variant="primary" size="sm" className="flex-1"
+            variant="primary" size="sm"
           >
             {saving ? t("outreach.modal_add.submit_saving") : t("outreach.modal_add.submit")}
           </Button>
-        </div>
+          <Button
+            type="button"
+            onClick={() => { forgetForm(); onClose(); }}
+            variant="outlined" size="sm"
+          >
+            {t("common.cancel")}
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }

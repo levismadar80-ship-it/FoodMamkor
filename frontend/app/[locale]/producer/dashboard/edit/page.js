@@ -669,10 +669,12 @@ function EditPageInner() {
     organizerCity: t("organizer_city.heading"),
     // MEH-2729: dietary scope + grass-fed are one «תגים» card now.
     tags: t("tags.heading"),
+    ownerStory: t("owner_story.heading"),
+    locations: tLoc("section_heading"),
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "kashrut", "certificates", "bio", "ownerStory", "products", "contact", "pricing", "tags", "locations", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 

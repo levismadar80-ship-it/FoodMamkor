@@ -49,6 +49,7 @@ import frankRuhlLibreHebrewUrl from "@/app/fonts/frank-ruhl-libre-hebrew.woff2";
 import frankRuhlLibreLatinUrl from "@/app/fonts/frank-ruhl-libre-latin.woff2";
 import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { copyOrThrow } from "@/lib/clipboard";
 import { COLOR } from "@/lib/color-tokens";
@@ -483,16 +484,16 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       </div>
 
       {/* Actions */}
-      <div className="flex flex-wrap gap-2">
-        <Pressable
+      <ActionRow>
+        <Button
           onClick={download}
           disabled={!rendered}
           data-testid="story-card-download"
-          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
+          variant="outlined" size="sm"
         >
-          <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
+          <DownloadSimple size={16} aria-hidden="true" />
           {downloadLabel}
-        </Pressable>
+        </Button>
         {/* MEH-1428: the Cloudinary upload is admin-only — POST
             /admin/producers/{id}/story-card sits behind require_admin, so in
             owner mode the button is not rendered at all (a disabled button
@@ -507,14 +508,14 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
-        <Pressable
+        <Button
           onClick={copyCaption}
           data-testid="story-card-copy-caption"
-          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
+          variant="outlined" size="sm"
         >
           {captionCopied ? copiedLabel : copyLabel}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
 
       {/* The uploaded Cloudinary URL is an admin artifact — never surfaced to
           the owner, who has no upload path to produce it. */}

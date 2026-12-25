@@ -161,7 +161,7 @@ function VacationForm({
         </Button>
         {/* Only before the first save: once the POST lands there is nothing to cancel. */}
         {selected && saved !== "on_vacation" && (
-          <Button type="button" onClick={onCancel} variant="ghost" size="sm" data-testid="availability-pause-cancel">
+          <Button type="button" onClick={onCancel} variant="outlined" size="sm" data-testid="availability-pause-cancel">
             {t("video.remove_cancel")}
           </Button>
         )}

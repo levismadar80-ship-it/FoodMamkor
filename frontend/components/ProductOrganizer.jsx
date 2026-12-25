@@ -877,11 +877,11 @@ function GroupHours({ group, onSave, t }) {
               {t("group_hours_save")}
             </Button>
             {group.hours && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => save(null)} data-testid="product-group-hours-clear">
+              <Button type="button" size="sm" variant="outlined" onClick={() => save(null)} data-testid="product-group-hours-clear">
                 {t("group_hours_clear")}
               </Button>
             )}
-            <Button type="button" size="sm" variant="ghost" onClick={close}>
+            <Button type="button" size="sm" variant="outlined" onClick={close}>
               {t("group_hours_cancel")}
             </Button>
           </ActionRow>

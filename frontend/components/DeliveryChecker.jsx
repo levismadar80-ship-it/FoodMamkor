@@ -360,7 +360,9 @@ export default function DeliveryChecker({
                 checker itself renders at most once per page (single mount in
                 DeliveryBlock.jsx:256) there is exactly one CTA block on the
                 page in every state. */}
-            {/* MEH-2709: the two follow-ups sit as one row of chips under
+            {/* MEH-4467: on a phone the two chips don't fit one row, so each
+                takes the full width there (one size, not 152 above 147).
+                MEH-2709: the two follow-ups sit as one row of chips under
                 the verdict (it already names the city, so they don't repeat
                 it). DOM order = visual order (waitlist first), so keyboard
                 and screen-reader order match what is seen. Once the waitlist
@@ -368,7 +370,7 @@ export default function DeliveryChecker({
                 wraps below it. `empty:hidden`: both children return null
                 (no element at all) when they have nothing to offer. */}
             {result.status === "no" && (
-              <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden" data-testid="delivery-checker-no-actions">
+              <div className="mt-2.5 grid gap-2 empty:hidden sm:flex sm:flex-wrap" data-testid="delivery-checker-no-actions">
                 {/* MEH-2618: the no-account waitlist, same single mount rule.
                     Keyed by city so a new verdict starts a fresh form instead
                     of showing "נודיע לך כשיגיעו לחיפה" under a נתניה verdict. */}

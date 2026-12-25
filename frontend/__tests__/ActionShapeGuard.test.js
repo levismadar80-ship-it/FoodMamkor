@@ -123,6 +123,7 @@ describe("MEH-3058 — actions are pills on every element", () => {
     // 12 on 23/12: links that take buttonLook() carry no static recipe to count.
     // 11 on 24/12: the «sent» screens moved to ui/DoneMessage, which uses it.
     // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
+    // Then the admin «שינויים» buttons became <Button>.
     expect(seen.actions, "corpus control").toBeGreaterThan(9);
   }, 60_000);
 });

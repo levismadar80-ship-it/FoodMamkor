@@ -1072,6 +1072,10 @@
       "body": "The draft cannot be restored after it is deleted.",
       "confirm": "Delete draft"
     },
+    "recipe": {
+      "title": "Delete the recipe “{title}”?",
+      "confirm": "Delete recipe"
+    },
     "event": {
       "title": "Delete the event “{title}”?",
       "body": "It cannot be restored. If people signed up for an event that has not happened yet, we will email them that it was cancelled.",
@@ -1959,7 +1963,7 @@
       "ask_as_usual": "Open as usual on the holiday days?",
       "ask_closed": "Closed on the holiday days?",
       "ask_stop": "Stop the reminders before holidays?",
-      "confirm": "Confirm",
+      "stop_cta": "Stop the reminders",
       "done_as_usual": "Your shop will show «Regular hours on the holiday» on these days.",
       "done_closed": "Your shop will show «Not accepting orders» on these days.",
       "done_stop": "We won't send you reminders before holidays anymore.",
@@ -2689,8 +2693,8 @@
       "view": "View",
       "approve": "Approve",
       "reject": "Reject",
+      "send_notes": "Send notes",
       "search": "Search",
-      "submit": "Confirm",
       "back": "Back to admin panel",
       "back_to_dashboard": "Admin dashboard",
       "back_home": "Back to site",
@@ -3476,7 +3480,6 @@
         "promote": "Are you sure you want to grant admin permissions to {name}?",
         "demote": "Are you sure you want to remove admin permissions from {name}?",
         "submitting": "…",
-        "confirm": "Confirm",
         "delete": "Delete \"{name}\" ({email})? Their business, favourites and reviews will be deleted too. This cannot be undone.",
         "block": "Block {name}? They won't be able to sign in until the block is lifted.",
         "block_business": "Block {name}? The business “{business}” will be hidden from the site.",
@@ -3547,7 +3550,7 @@
         "reject_label": "Reason for rejection",
         "changes_placeholder": "e.g.: Exact quantities missing from the ingredients…",
         "reject_placeholder": "e.g.: Content not relevant to the platform",
-        "submit": "Confirm"
+        "reject_submit": "Reject recipe"
       },
       "ingredients_label": "Ingredients:",
       "instructions_label": "Instructions:",
@@ -3601,7 +3604,7 @@
         "reject_label": "Reason for rejection",
         "changes_placeholder": "e.g.: Description is too short, exact address missing…",
         "reject_placeholder": "e.g.: Content not relevant to the platform",
-        "submit": "Confirm"
+        "reject_submit": "Reject experience"
       },
       "free": "Free",
       "price_per_person": "₪{price} / person",
@@ -10980,7 +10983,7 @@
         "body": "This action is irreversible. All data, reviews, and favorites will be permanently deleted.",
         "delete_cta": "Delete account",
         "confirm_email_label": "Type your email to confirm",
-        "submit_cta": "Confirm deletion",
+        "submit_cta": "Delete the account",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the shop, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The shop address will not be reused. This cannot be undone.",
         "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your shop stays up, marked as on break, but is hidden from search until you return.",

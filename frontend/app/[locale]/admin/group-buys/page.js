@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { groupBuyJoined } from "@/lib/group-buy-progress"; // MEH-4802
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
+import InlineMessage from "@/components/ui/InlineMessage";
 import StruckPrice from "@/components/ui/StruckPrice";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -102,9 +103,9 @@ export default function AdminGroupBuysPage() {
       </div>
 
       {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md px-4 py-3 mb-4 text-sm">
+        <InlineMessage as="div" variant="box" className="rounded-md px-4 py-3 mb-4">
           {error}
-        </div>
+        </InlineMessage>
       )}
 
       {/* Status filter */}

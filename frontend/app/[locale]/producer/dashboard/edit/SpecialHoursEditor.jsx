@@ -41,6 +41,7 @@ import {
   specialHoursIssues,
   canAddSpecialRange,
 } from "@/lib/special-hours";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -363,7 +364,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         </InlineMessage>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <ActionRow className="mt-4">
         <Button
           onClick={handleSave}
           disabled={!canSave}
@@ -373,17 +374,17 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           {saving ? tRange("saving") : tRange("save_cta")}
         </Button>
         {dirty && (
-          <Pressable
+          <Button
             type="button"
             onClick={revertChanges}
             disabled={saving}
             data-testid="special-hours-revert"
-            className="min-h-touch md:min-h-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {tRange("revert_cta")}
-          </Pressable>
+          </Button>
         )}
-      </div>
+      </ActionRow>
 
       {saved && !errorMsg && (
         <p

@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { BlockImpactAdminUsersUserIdBlockImpactGetResponse as BlockImpactOut } from "@/lib/generated/api.zod";
@@ -91,7 +92,7 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
           </p>
         )}
       </div>
-      <div className="flex gap-3 justify-start">
+      <ActionRow>
         <Button
           variant="danger"
           data-testid="block-confirm-submit"
@@ -101,10 +102,10 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
         >
           {t("users.confirm.block_submit")}
         </Button>
-        <Button variant="ghost" data-autofocus onClick={onClose}>
+        <Button variant="outlined" data-autofocus onClick={onClose}>
           {t("common.cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </Dialog>
   );
 }

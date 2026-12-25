@@ -611,7 +611,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
           >
             {saving ? t("submit_saving") : t("submit_cta")}
           </Button>
-          <Button variant="ghost" size="lg" disabled={saving} onClick={() => toggle(false)}>
+          <Button variant="outlined" size="lg" disabled={saving} onClick={() => toggle(false)}>
             {tCommon("cancel")}
           </Button>
         </ActionRow>
