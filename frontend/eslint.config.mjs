@@ -335,6 +335,7 @@ export default [
       "structural/map-attribution": "warn",
       "structural/chip-row-gate": "warn",
       "structural/saved-city-render": "warn",
+      "structural/reduced-motion-scroll": "warn",
     },
   },
 
