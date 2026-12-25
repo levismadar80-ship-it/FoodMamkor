@@ -854,6 +854,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `AccountDeleteCard.jsx` | The «מחיקת חשבון» card on /settings → security. It proves the person asking owns the account before calling POST /auth/me/delete, and tells a business owner … |
 | `AccountSheet.jsx` | MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with localeDetection off an /en reader landed on the Hebrew page. |
 | `AddressSearch.jsx` | — אין כותרת — |
+| `AiNotice.jsx` | The one line under a box whose text or file is sent to Anthropic's model: what is sent and what for, with the /privacy link. … |
 | `AiTextSuggest.jsx` | One button that asks the server for a short AI text, shows it as an editable preview, and on «שימוש ב…» hands it to the caller's field. … |
 | `AlertPrefsPanel.jsx` | MEH-54: Alert preference panel shown after a producer is favorited. Allows users to choose which notifications to receive and opt in to push. |
 | `AllergenPicker.jsx` | The allergen chips a business ticks for what it sells: one toggle per code, in the canonical order. One picker for the rescue bag and the group buy (MEH-3610). |

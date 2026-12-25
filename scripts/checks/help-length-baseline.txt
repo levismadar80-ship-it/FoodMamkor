@@ -218,6 +218,7 @@ rescue.schedule.holiday_help_many	17
 reviews.contact_first_toast	18
 reviews.login_prompt_message	18
 reviews.owner_empty_description	19
+reviews.reply_suggest.hint	15
 screenshot_import.whatsapp_how	24
 screenshot_import.wolt_how	22
 search.address_search.provider_down_hint	19
@@ -230,6 +231,7 @@ settings.locations.form.pickup_note_hint	19
 settings.locations.intro	18
 settings.products.catalog_sync.intro	18
 settings.products.delete_confirm.body	15
+settings.products.describe.hint	19
 settings.products.empty.description	17
 settings.products.form.cost_help	19
 settings.products.form.stamp_help	20

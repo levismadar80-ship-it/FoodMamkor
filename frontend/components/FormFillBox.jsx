@@ -33,6 +33,7 @@ import { useTranslations } from "next-intl";
 import { Camera, CaretDown, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -185,6 +186,8 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
           disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
+        {/* Above the photo button: a picked photo is sent at once. */}
+        <AiNotice kind={photo ? "ai_fill_both" : "ai_fill_text"} testId={`form-fill-${form}-notice`} />
         {photo && (
           <div>
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}

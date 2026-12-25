@@ -14,6 +14,7 @@ import {
   pingWhatsAppBeacon,
   resendContactClick,
 } from "@/lib/contact-tracking";
+import AiNotice from "@/components/AiNotice";
 import ReviewInviteCard, { clearDraftStars, peekDraftStars } from "@/components/ReviewInviteCard";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { captureReviewInvite, peekReviewInvite } from "@/lib/review-invite";
@@ -279,6 +280,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           placeholder={t("reply_placeholder")}
           className="w-full resize-none"
         />
+        <AiNotice kind="reply" testId="reply-ai-notice" />
         {error && (
           <InlineMessage className="mt-1">{error}</InlineMessage>
         )}
@@ -958,6 +960,8 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
+            {/* Above the photos: a picked photo is checked at once. */}
+            <AiNotice kind="review" testId="reviews-form-notice" />
             {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>

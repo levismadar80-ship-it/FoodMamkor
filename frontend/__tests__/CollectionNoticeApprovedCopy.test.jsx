@@ -83,6 +83,7 @@ import ExperienceForm from "@/components/ExperienceForm";
 import EventForm from "@/components/EventForm";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import Footer from "@/components/Footer";
+import FormFillBox from "@/components/FormFillBox";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
 
 // The five lines, byte-for-byte as approved on the MEH-1981 card (02/09) —
@@ -99,10 +100,10 @@ import ContactClient from "@/app/[locale]/contact/ContactClient";
 // `collection_notice.category_request` was deliberately NOT reused because it
 // never mentions an email at all, which would have under-disclosed.
 const APPROVED = {
-  chat: "מה שנכתב כאן נשלח ל-Anthropic כדי לנסח את התשובה.",
+  chat: "מה שנכתב כאן נשלח לבינה מלאכותית של Anthropic כדי לנסח את התשובה.",
   password_reset: "המייל משמש לשליחת קישור האיפוס בלבד.",
-  experience: "מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.",
-  event: "מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.",
+  experience: "מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה, גם של בינה מלאכותית (Anthropic).",
+  event: "מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה, גם של בינה מלאכותית (Anthropic).",
   category_request: "הבקשה נשלחת אלינו לעיון ואינה מתפרסמת באתר.",
   newsletter: "המייל משמש לשליחת העדכונים בלבד.",
   contact: "ההודעה נשלחת אלינו כדי שנוכל לחזור עם תשובה, ואינה מתפרסמת באתר.",
@@ -111,7 +112,19 @@ const APPROVED = {
   // MEH-4013: the owner's dashboard assistant also takes attached photos, so
   // its line names them («או צורף»). Sapir delegated the copy on 03/12
   // («מאשרת כל מה שתחליט», in the MEH-4013 thread). The site chat keeps `chat`.
-  owner_chat: "מה שנכתב או צורף כאן נשלח ל-Anthropic כדי לנסח את התשובה.",
+  // MEH-4467 (24/12): both chats now say it is an AI, and the assistant's line
+  // says what it reads. The nine below are for the tools that had no line.
+  // Texts: Fable against the code, with Sapir's go-ahead of 24/12.
+  owner_chat: "מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי לנסח את התשובה. כדי לענות היא קוראת גם את פרטי החנות, הביקורות וההזמנות, בלי שמות הלקוחות.",
+  ai_fill_text: "מה שנכתב כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את הפרטים.",
+  ai_fill_both: "מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את הפרטים.",
+  ai_fill_file: "מה שצורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את הפרטים.",
+  ai_suggest: "מה שנכתב כאן נשלח לבינה מלאכותית של Anthropic כדי להציע ניסוח.",
+  pricing_fill: "מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את המחשבון. אם מצרפים הודעה של לקוח, מוחקים ממנה קודם את השם, הטלפון והכתובת.",
+  review: "הביקורת, עם תמונות אם תצרפו, מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
+  reply: "התשובה מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
+  certificate: "את צילום התעודה קוראת גם בינה מלאכותית (Anthropic), ואדם מהצוות בודק אותו.",
+  stamp: "צילום החותמת נשלח לבינה מלאכותית של Anthropic כדי לקרוא אותה.",
 };
 // The link label is a REUSE of the registration pages' string, per the card —
 // one privacy-link label site-wide, not a sixth approved string.
@@ -190,6 +203,13 @@ describe("MEH-1981 — each of the five surfaces renders its line verbatim", () 
     renderHe(<ChatWidget />);
     fireEvent.click(screen.getByRole("button", { name: he.chat.launcher_open_label }));
     expectNotice("chat-collection-notice", APPROVED.chat);
+  });
+
+  it("the shared fill box says text, or text and file, by what it takes (MEH-4467)", () => {
+    renderHe(<><FormFillBox form="recipe" title="א" intro="ב" onDraft={() => {}} />
+      <FormFillBox form="event" title="א" intro="ב" photo onDraft={() => {}} /></>);
+    expectNotice("form-fill-recipe-notice", APPROVED.ai_fill_text);
+    expectNotice("form-fill-event-notice", APPROVED.ai_fill_both);
   });
 
   it("ForgotPasswordClient states the one purpose of the email field", () => {

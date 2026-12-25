@@ -22,6 +22,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
@@ -112,6 +113,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
         onChange={(e) => set({ packaging_supervisor: e.target.value, packaging_stamp_status: null })}
       />
       <p id={helpId} className="mt-1 text-xs text-fg-muted">{tForm("stamp_help")}</p>
+      <AiNotice kind="stamp" testId="stamp-ai-notice" />
       <div className="mt-2 flex items-center gap-3">
         {form.packaging_stamp_url && (
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
