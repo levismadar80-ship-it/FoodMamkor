@@ -177,7 +177,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {canWait && (
         <Pressable
           type="button"
-          disabled={sending}
+          busy={sending}
           onClick={(e) => submit(e, true)}
           className="block w-full text-center text-sm text-primary underline underline-offset-2 min-h-touch"
           data-testid="registration-join-waitlist"

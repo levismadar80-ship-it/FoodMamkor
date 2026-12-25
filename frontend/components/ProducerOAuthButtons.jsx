@@ -32,10 +32,10 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
   const appleId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
   const appleRedirect = env.NEXT_PUBLIC_APPLE_REDIRECT_URI;
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(/** @type {"google" | "apple" | null} */ (null));
 
   const finish = async (provider, id_token, name) => {
-    setLoading(true);
+    setLoading(provider);
     try {
       const res = await api.post("/auth/register/producer/oauth", {
         provider,
@@ -63,7 +63,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
         onError?.(detailToMessage(detail) || t("generic_error"));
       }
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   };
 
@@ -126,7 +126,8 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
       {googleId && (
         <GoogleButton
           onClick={google.start}
-          busy={loading || google.busy}
+          loading={loading === "google" || google.busy}
+          busy={loading !== null}
           label={t("google_continue")}
           testId="producer-google-button"
           size="lg"
@@ -136,7 +137,9 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
         <Pressable
           type="button"
           onClick={() => window.AppleID?.auth.signIn()}
-          disabled={loading}
+          loading={loading === "apple"}
+          disabled={loading !== null || google.busy}
+          spinnerSize={22}
           className="w-full bg-black text-white py-3 rounded-sm hover:bg-gray-900 transition font-medium flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-black/40 min-h-[48px] disabled:opacity-50"
           aria-label={t("apple_continue_f")}
         >

@@ -886,6 +886,14 @@ width; a long job that has something to tell («קוראים את התפריט�
 `loadingText`, seen beside the seeds. After a save, `saved` + `savedText`
 shows a check and «נשמר» in a width held from the start. A working or
 just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
+When one state holds several buttons (a row, a list), each takes `busy={busy}`,
+not `disabled={busy}`: they all stop taking presses and only the pressed one
+shows the seeds. A press that opens a question shows none: the question's own
+button does. `Pressable`, `IconButton` and `ShowMore` do the same, over their
+own look; on `GoogleButton` the seeds come with `loading`, and `busy` only greys
+it while another sign-in runs. A switch that flips under the finger (the heart,
+the star) shows the press by itself. `ButtonRowGuard` fails any button,
+a raw `<button>` too, that only greys while it works.
 Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
 a card that still writes its own save button moves to it when it is next edited.
 
@@ -907,11 +915,33 @@ button is as wide as the widest label. A list of on/off items with a switch
 (the add-ons «במלאי» switches) is an even grid of tiles (`grid-cols-2`, three
 from `sm`), each tile `rounded-md` with its switch at the inline end, not a wrap
 of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות ושינויים
-במנות» showed both problems on one screen. Every save/cancel and confirm pair in
-the owner dashboard uses it (`__tests__/ActionRow.test.jsx` lists them). Not in
-it on purpose: Dialog footers (`ui/DialogFooter`, end-aligned), back/next
-navigation around a label, and the small tools on one row of a list (a staff
-member, an order destination), which stay beside their row's text.
+במנות» showed both problems on one screen. Since 24/12/2026 (Sapir) it is the default for the whole site, dialogs included, and
+`__tests__/ButtonRowGuard.test.js` reads every row of two or more buttons (its
+header lists what it cannot see):
+- **Width shows no preference, style does.** Equal width; the wanted action is
+  filled (green, or red when it deletes, cancels or stops something), the rest
+  are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
+- **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
+  last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
+  reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
+- **The label says what happens** («מחיקת המתכון»), not «כן» or «אישור».
+Rows that keep their own layout are in the guard's `OWN_LAYOUT` list with the
+reason: the small tools beside one row of a list, back/next around a label, a
+sheet's stuck footer, a wrapping row that also holds fields or links.
+
+**Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
+that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
+holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
+question, with the name of the thing; the body says what happens to whom; the
+button names the action («מחיקת המתכון»), never «כן» or «אישור» (the guard fails a label that is only «אישור»). A
+dangerous button may sit next to a daily one only because it asks first. While
+the action runs its button is loading; if it fails, the error is a toast,
+because a line on the page behind can be off a phone's screen. The action comes
+first and «חזרה» after it, both one width; red only when something is deleted,
+removed or stopped (a new link in place of the old one is not red), and the focus starts on «חזרה». A delete that can be taken
+back uses `lib/use-undo-delete.js` instead. The browser's own grey box
+(`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
+is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
 
 _As-of 03/11: the front-matter `button-primary` binding still reads
 `{rounded.sm}`, because the token scale has no `full` step. Adding one changes
@@ -1619,7 +1649,7 @@ hover-only underline (or none):
 - whole-card links (the card is the link);
 - nav items (header, footer columns, bottom nav, tab bars, breadcrumbs);
 - buttons and pills (a filled or bordered shape). A text-only button — no fill,
-  no border, e.g. «נסו שוב», «שלחו שוב» — is a link for this rule and gets the
+  no border, e.g. «נסו שוב», «לשלוח שוב את מייל האימות» — is a link for this rule and gets the
   underline;
 - icon buttons;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,

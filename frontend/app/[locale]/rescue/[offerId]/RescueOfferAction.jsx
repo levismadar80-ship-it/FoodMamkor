@@ -108,7 +108,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
   const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
-    <Button type="button" onClick={() => reserve(offer.id)} disabled={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
+    <Button type="button" onClick={() => reserve(offer.id)} busy={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}
     </Button>
   );

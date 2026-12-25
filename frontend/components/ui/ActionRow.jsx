@@ -16,8 +16,6 @@
  * Why:      grid + `auto-cols-fr` on an inline grid sizes every column to the
  *           widest item's content, with no fixed width to fall out of date
  *           when the copy changes.
- * Not for:  the event, experience and recipe forms, whose submit + cancel stay
- *           side by side on a phone too (components/SubmitCancelRow.jsx).
  * Related:  components/dashboard/options/OptionGroupsPanel.jsx,
  *           components/ProductOrganizer.jsx
  * History:  MEH-4606 (creation, from Sapir's 11/12 screenshot of the add-ons

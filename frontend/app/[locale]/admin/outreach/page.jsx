@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { useAdminList } from "@/lib/use-admin-list";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -16,6 +17,7 @@ import { instagramHandle, instagramUrl } from "@/lib/social-links";
 import Input from "@/components/ui/Input";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Pagination from "@/components/Pagination";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -66,6 +68,8 @@ const PAGE_SIZE = 25;
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -149,7 +153,6 @@ export default function AdminOutreachPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm(t("outreach.confirm_delete"))) return;
     try {
       await api.delete(`/admin/outreach/${id}`);
       showToast.success(t("outreach.toasts.lead_deleted"));
@@ -166,6 +169,7 @@ export default function AdminOutreachPage() {
 
   return (
     <div className="space-y-6">
+      {question}
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
@@ -390,7 +394,7 @@ export default function AdminOutreachPage() {
                         )}
                         <Pressable
                           type="button"
-                          onClick={() => handleDelete(lead.id)}
+                          onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}
@@ -642,22 +646,22 @@ function AddLeadModal({ onClose, onCreated }) {
           className="w-full"
         />
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-2">
-          <Pressable
-            type="button"
-            onClick={onClose}
-            className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
-          >
-            {t("common.cancel")}
-          </Pressable>
+        <ActionRow>
           <Button
             type="submit"
             disabled={saving}
-            variant="primary" size="sm" className="flex-1"
+            variant="primary" size="sm"
           >
             {saving ? t("outreach.modal_add.submit_saving") : t("outreach.modal_add.submit")}
           </Button>
-        </div>
+          <Button
+            type="button"
+            onClick={onClose}
+            variant="outlined" size="sm"
+          >
+            {t("common.cancel")}
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }

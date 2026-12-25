@@ -27,10 +27,10 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import Pressable from "@/components/ui/Pressable";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -157,26 +157,26 @@ export default function AdminNameChangeRequestsPage() {
               </div>
 
               {r.status === "pending" && (
-                <div className="flex gap-3 flex-wrap">
+                <ActionRow>
                   <Button
                     type="button"
                     onClick={() => review(r.id, "approved")}
-                    disabled={actionLoading === r.id}
+                    busy={actionLoading === r.id}
                     variant="primary" size="sm"
                     data-testid="name-change-approve"
                   >
                     {t("approve")}
                   </Button>
-                  <Pressable
+                  <Button
                     type="button"
                     onClick={() => review(r.id, "rejected")}
-                    disabled={actionLoading === r.id}
-                    className="border border-border text-text rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 focus-ring"
+                    busy={actionLoading === r.id}
+                    variant="outlined" size="sm"
                     data-testid="name-change-reject"
                   >
                     {t("reject")}
-                  </Pressable>
-                </div>
+                  </Button>
+                </ActionRow>
               )}
             </div>
           ))

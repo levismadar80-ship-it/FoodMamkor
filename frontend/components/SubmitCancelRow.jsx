@@ -4,14 +4,16 @@
 /**
  * Module:   SubmitCancelRow
  * Purpose:  The submit + cancel pair at the end of the event, experience and
- *           recipe forms: side by side, wrapping only when they do not fit
- *           (large text), so the three cannot drift apart again (MEH-4467).
+ *           recipe forms, in ui/ActionRow like every other pair of actions
+ *           (Sapir's button rules of 24/12/2026), so the three cannot drift
+ *           apart again (MEH-4467).
  * Does NOT: submit or navigate by itself — the form and the caller do.
  * Related:  components/EventForm.jsx, components/ExperienceForm.jsx,
  *           components/RecipeForm.jsx.
  */
 
 import { Link } from "@/i18n/navigation";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 
 /**
@@ -26,7 +28,7 @@ export default function SubmitCancelRow({
   cancelHref,
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-4">
+    <ActionRow className="pt-4">
       <Button type="submit" disabled={disabled} variant="primary" size="lg">
         {submitLabel}
       </Button>
@@ -39,6 +41,6 @@ export default function SubmitCancelRow({
           {cancelLabel}
         </Link>
       ) : null}
-    </div>
+    </ActionRow>
   );
 }

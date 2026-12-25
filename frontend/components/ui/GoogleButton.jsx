@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import Pressable from "./Pressable";
+
 /**
  * Module:   GoogleButton
  * Purpose:  Our own «להמשיך עם Google» button (MEH-3690). Drawn by us, so it
@@ -20,21 +22,24 @@
  * `size="lg"` (48px) matches the Apple button beside it on /register/producer;
  * the default (44px) is a full tap target (MEH-3690 review).
  *
- * @param {{ onClick: () => void, busy?: boolean, label: string, testId?: string, size?: "md" | "lg" }} props
+ * `loading` spins (its own sign-in runs); `busy` only greys it, for a sign-in
+ * that another button started.
+ *
+ * @param {{ onClick: () => void, busy?: boolean, loading?: boolean, label: string, testId?: string, size?: "md" | "lg" }} props
  */
-export default function GoogleButton({ onClick, busy = false, label, testId = "google-auth-button", size = "md" }) {
+export default function GoogleButton({ onClick, busy = false, loading = false, label, testId = "google-auth-button", size = "md" }) {
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onClick}
+      loading={loading}
       disabled={busy}
-      aria-busy={busy || undefined}
+      spinnerSize={22}
       data-testid={testId}
       className={`w-full ${size === "lg" ? "h-12" : "h-11"} px-3 bg-surface text-text border border-border rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary`}
     >
       <GoogleG />
       <span>{label}</span>
-    </button>
+    </Pressable>
   );
 }
 

@@ -8,6 +8,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
+import { confirmAsked } from "./helpers/ask-first";
 
 const loadSettings = vi.fn();
 vi.mock("@/lib/product-orders", () => ({ loadSettings: (...a) => loadSettings(...a) }));
@@ -90,6 +91,8 @@ describe("MEH-3526 StaffCard", () => {
     expect(await screen.findByText("p1@example.com")).toBeInTheDocument();
     expect(screen.getByTestId("staff-row-status")).toHaveTextContent("בצוות");
     fireEvent.click(screen.getByTestId("staff-remove"));
+    expect(screen.getByTestId("ask-first")).toHaveTextContent("p1@example.com");
+    confirmAsked(removeStaff);
     await waitFor(() => expect(removeStaff).toHaveBeenCalledWith("id-1"));
     expect(await screen.findByTestId("staff-empty")).toBeInTheDocument();
   });

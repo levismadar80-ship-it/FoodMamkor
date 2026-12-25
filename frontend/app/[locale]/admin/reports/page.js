@@ -8,6 +8,7 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
@@ -122,7 +123,7 @@ export default function AdminReportsPage() {
                       ) : (
                       <Pressable
                         onClick={() => suspendProducer(r)}
-                        disabled={isBusy(`suspend:${r.producer_id}`)}
+                        busy={isBusy(`suspend:${r.producer_id}`)}
                         className="bg-warning-200 text-warning-900 min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
@@ -182,7 +183,7 @@ export default function AdminReportsPage() {
             <p id="dismiss-title" className="font-medium text-base">
               {t("reports.actions.dismiss_confirm", { name: dismissTarget.producer_name })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={confirmDismiss}
@@ -192,14 +193,14 @@ export default function AdminReportsPage() {
                   ? t("reports.actions.dismissing")
                   : t("reports.actions.ignore")}
               </Button>
-              <Pressable data-autofocus
+              <Button data-autofocus
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={() => setDismissTarget(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

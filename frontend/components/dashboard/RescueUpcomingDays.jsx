@@ -65,7 +65,7 @@ function PointDays({ row, name, today, busy, onToggle }) {
           return (
             <li key={day}>
               <Pressable
-                disabled={busy}
+                busy={busy}
                 aria-pressed={skipped}
                 onClick={() => onToggle(row, day, skipped)}
                 data-testid="rescue-schedule-upcoming-day"

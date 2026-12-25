@@ -113,7 +113,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
               dir="ltr"
             />
           </div>
-          <Button variant="outlined" size="md" disabled={!changed || saving} onClick={save} data-testid="group-buy-qty-save">
+          <Button variant="outlined" size="md" busy={saving} disabled={!changed} onClick={save} data-testid="group-buy-qty-save">
             {t("quantity_update")}
           </Button>
         </div>

@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
@@ -81,14 +82,14 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
         error={invalid ? tf("slug_invalid") : undefined}
         data-testid="slug-confirm-input"
       />
-      <div className="flex gap-3 justify-start">
-        <Button type="submit" disabled={busy} variant="primary" size="sm">
+      <ActionRow>
+        <Button type="submit" busy={busy} variant="primary" size="sm">
           {t("confirm")}
         </Button>
-        <Button type="button" data-autofocus disabled={busy} onClick={onCancel} variant="secondary" size="sm">
+        <Button type="button" data-autofocus disabled={busy} onClick={onCancel} variant="outlined" size="sm">
           {tc("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </Dialog>
   );
 }
