@@ -42,6 +42,7 @@ from app.models import (
     RescueOrder,
     User,
 )
+from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.rescue_emails import israel_hhmm
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import RescueCodesDigestV1
@@ -89,14 +90,17 @@ def build_codes_param(orders: list[RescueOrder]) -> str:
 
 
 def build_window_param(offer: RescueOffer) -> str:
-    """The {{2}} parameter: "18:00–20:00" on the Israel clock.
+    """The {{2}} parameter: "18:00-20:00" on the Israel clock.
 
     `pickup_start`/`pickup_end` are naive-UTC columns; `israel_hhmm` is the
-    repo's one owner of that conversion. An en dash, matching the buyer-facing
-    copy.
+    repo's one owner of that conversion. A hyphen, because an en dash reads
+    reversed in a Hebrew message (services/hour_ranges.py).
     """
     return _clean_param(
-        f"{israel_hhmm(offer.pickup_start)}–{israel_hhmm(offer.pickup_end)}"  # type: ignore[arg-type]
+        plain_range(
+            israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
+            israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+        )
     )
 
 

@@ -134,6 +134,15 @@ _SUBJECT_DAY_7 = "המקום שלכם שמור. נשארו [מספר] צעדים
 
 _COUNT_TOKEN = "[מספר]"
 
+
+def _with_count(subject: str, count: int) -> str:
+    """The count in words where Hebrew wants them: «צעד אחד», «שני צעדים»."""
+    if count == 1:
+        subject = subject.replace(f"נשארו {_COUNT_TOKEN} צעדים", "נשאר צעד אחד")
+        return subject.replace(f"{_COUNT_TOKEN} צעדים", "צעד אחד")
+    return subject.replace(_COUNT_TOKEN, "שני" if count == 2 else str(count))
+
+
 _SUBJECT_BY_MARK: dict[int, str] = {
     1: _SUBJECT,
     3: _SUBJECT_DAY_3,
@@ -147,7 +156,9 @@ _BODY = """\
 
 {missing_items}
 
-הכל בלוח הבקרה, לוקח פחות מ-5 דקות:
+הכל בלוח הבקרה, לוקח פחות מ-5 דקות.
+
+ללוח הבקרה:
 {frontend_url}/producer/dashboard
 
 צריך עזרה או משהו לא ברור? אפשר פשוט לענות למייל הזה, וכל מייל נקרא.
@@ -388,7 +399,7 @@ def _build_email(
     """
     subjects = _SUBJECT_BY_MARK_ORGANIZER if organizer else _SUBJECT_BY_MARK
     body = _BODY_ORGANIZER if organizer else _BODY
-    return subjects[mark].replace(_COUNT_TOKEN, str(len(items))), body.format(
+    return _with_count(subjects[mark], len(items)), body.format(
         greeting=_greeting(first_name),
         missing_items="\n".join(items),
         frontend_url=settings.frontend_url,

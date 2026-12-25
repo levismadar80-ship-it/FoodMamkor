@@ -99,13 +99,14 @@ BODY = (
     "שלום {business},\n\n"
     "לפי מה שרשום אצלנו, {doc} בתוקף עד {date}.\n"
     "אחרי התאריך הזה, {badge} יורד מהחנות שלכם מעצמו. "
-    "כדי שיישאר, העלו כאן את {new}:\n{link}\n\n"
+    "כדי שיישאר, צריך להעלות את {new}.\n\n"
+    "להעלאת {new}:\n{link}\n\n"
     "צוות מהמקור"
 )
 
 
 def _expiry_date_text(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+    return f"{day:%d.%m.%Y}"
 
 
 def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, str]:

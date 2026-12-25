@@ -71,11 +71,16 @@ GREETING = "שלום {business},"
 INTRO = "אלה ההזמנות שאישרתם ל{day}:"
 LINE = "{hours} · {name} · {items}"
 TOTAL = "סכום ההזמנות: {total} " + MARKET.currency_symbol
-OWED = "מתוכם עוד לא שולמו: {owed} " + MARKET.currency_symbol
+OWED = "עוד לא שולם: {owed} " + MARKET.currency_symbol
 WAITING_ONE = "הזמנה אחת למחר עוד מחכה לאישור שלכם."
 WAITING_MANY = "{count} הזמנות למחר עוד מחכות לאישור שלכם."
-LINK = "כל ההזמנות של מחר ורשימת ההכנה: {link}"
+LINK = "להזמנות ולרשימת ההכנה: {link}"
 SIGN = "צוות מהמקור"
+
+
+def _many(count: int) -> str:
+    """«שתי הזמנות», from three on the digits."""
+    return "שתי" if count == 2 else str(count)
 
 
 def _israel_midnight_utc(day: date) -> datetime:
@@ -104,12 +109,12 @@ def build_tomorrow_email(
     """(subject, body) for one business's tomorrow."""
     if listed:
         count = len(listed)
-        subject = SUBJECT_ONE if count == 1 else SUBJECT_MANY.format(count=count)
+        subject = SUBJECT_ONE if count == 1 else SUBJECT_MANY.format(count=_many(count))
     else:
         subject = (
             SUBJECT_WAITING_ONE
             if waiting == 1
-            else SUBJECT_WAITING.format(count=waiting)
+            else SUBJECT_WAITING.format(count=_many(waiting))
         )
     lines = [GREETING.format(business=_no_links(business))]
     if listed:
@@ -130,7 +135,7 @@ def build_tomorrow_email(
     if waiting:
         lines += [
             "",
-            WAITING_ONE if waiting == 1 else WAITING_MANY.format(count=waiting),
+            WAITING_ONE if waiting == 1 else WAITING_MANY.format(count=_many(waiting)),
         ]
     link = (
         f"{settings.frontend_url}/he/producer/dashboard/orders/day?d={day.isoformat()}"

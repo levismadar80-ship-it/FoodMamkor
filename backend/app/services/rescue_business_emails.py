@@ -51,12 +51,16 @@ def _qty_line(qty: int) -> str:
     return "נשמר סל אחד" if qty == 1 else f"נשמרו {'שני' if qty == 2 else qty} סלים"
 
 
+def _subject_words(qty: int) -> str:
+    return f"{'נשמר' if qty == 1 else 'נשמרו'} {_surprise_bags(qty)}"
+
+
 def send_business_reservation_email(
     to: str, m: BusinessReservation, test_cause: bool = False
 ) -> None:
     """MEH-3313 — one email per owner login (text body; send_email adds the branded HTML part, MEH-3587)."""
     name = " ".join(m.producer_name.split())
-    subject = f"נשמר סל הפתעה ב{name}"
+    subject = f"{_subject_words(m.qty)} ב{name}"
     day = "מחר" if m.tomorrow else "היום"
     which = "של היום ושל מחר" if m.tomorrow else "של היום"
     body = (
@@ -65,12 +69,12 @@ def send_business_reservation_email(
         + (
             business_pay_line(m.prepay, m.pickup_code, shekels_text(m.total_agorot))
             if m.prepay
-            else f"קוד האיסוף: {m.pickup_code}. בקופה אומרים את הקוד ומשלמים "
+            else f"קוד האיסוף: {m.pickup_code}. הלקוחות יגידו אותו בקופה וישלמו "
             f"{shekels_text(m.total_agorot)} {MARKET.currency_symbol}."
         )
         + "\n"
         f"איסוף {day} {m.pickup_from}–{m.pickup_until}.\n\n"
-        f"את כל השריונים {which} אפשר לראות בלוח הבקרה:\n"
+        f"לשריונים {which}:\n"
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
@@ -115,6 +119,12 @@ def _bags(qty: int) -> str:
     return "סל אחד" if qty == 1 else f"{'שני' if qty == 2 else qty} סלים"
 
 
+def _surprise_bags(qty: int) -> str:
+    if qty == 1:
+        return "סל הפתעה"
+    return f"{'שני' if qty == 2 else qty} סלי הפתעה"
+
+
 def send_business_refund_email(
     to: str,
     m: BusinessReservation,
@@ -145,13 +155,13 @@ def send_business_refund_email(
             else f"אם התשלום מראש כבר התקבל, צריך להחזיר {shekels_text(m.total_agorot)} {MARKET.currency_symbol} "
             "באותה דרך שבה שולם.\n\n"
         )
-        + "את כל השריונים אפשר לראות בלוח הבקרה:\n"
+        + "לכל השריונים:\n"
         f"{settings.frontend_url}/producer/dashboard/rescue\n\n"
         "צוות מהמקור"
     )
     send_email(
         to,
-        f"בוטל שריון של סל הפתעה ב{name}",
+        f"בוטל שריון של {_surprise_bags(m.qty)} ב{name}",
         body,
         test_cause=test_cause,
         kind="prepay_refund",

@@ -157,8 +157,8 @@ def test_the_notice_records_sixty_whole_days_after_the_day_it_left(
     assert (change.from_state, change.to_state) == ("launch", "notice")
     [(to, subject, body)] = mail["sent"]
     assert to == "owner@farm.co.il"
-    assert "02/05/2027" in subject
-    assert "עד 01/05/2027, כולל, הכול בחינם" in body
+    assert "02.05.2027" in subject
+    assert "עד 01.05.2027, כולל, הכול בחינם" in body
 
 
 def test_the_day_is_counted_on_the_israel_clock(

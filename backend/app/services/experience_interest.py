@@ -36,7 +36,7 @@ from app.services import indexnow
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import Mail, _button
+from app.services.registration_emails import OWNER_LIST_LABEL, Mail, _button
 from app.utils.clock import utc_now
 
 # MEH-3022: nothing grows without bound — the same ceiling as a waitlist
@@ -107,11 +107,13 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
-        + f"\n\n{m.manage_url}\n\nצוות מהמקור"
+        + f"\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
-    return Mail(subject, body, frame(e(subject), rows, _button(m.manage_url, title)))
+    return Mail(
+        subject, body, frame(e(subject), rows, _button(m.manage_url, OWNER_LIST_LABEL))
+    )
 
 
 def sign_up(
@@ -184,7 +186,7 @@ def compose_date_opened(m: DateOpenedEmail) -> Mail:
     typed goes in it (registrations.py, MEH-3373)."""
     title = " ".join((m.title or "").split())
     subject = f"נפתח מועד ל{title}"
-    line = f"{m.host_name} פתחו מועד ל{title}: {m.date_text}."
+    line = f"בית העסק {m.host_name} פתח מועד ל{title}: {m.date_text}."
     footer = "לא רוצים עוד עדכונים על החוויה הזו?"
     body = (
         f"{line}\n\nלהרשמה: {m.item_url}\n\n"

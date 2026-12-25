@@ -138,7 +138,7 @@ _HE: dict[str, str] = {
         "תודה, צוות מהמקור"
     ),
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
-    # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
+    # name). {{1}} business, {{2}} "HH:MM-HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (
         # 9/12/2026 (MEH-4443): the text Meta holds (last edited there 21/11);
         # the repo had drifted to «קודי האיסוף», which Meta never received.

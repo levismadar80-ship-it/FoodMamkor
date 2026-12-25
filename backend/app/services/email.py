@@ -43,6 +43,7 @@ from app.services.outbound_guard import (
     route_email,
     scheduled_send_blocked,
 )
+from app.services.hour_ranges import text_ranges_ltr  # MEH-4467
 from app.services.resend_client import configure_resend
 
 logger = logging.getLogger(__name__)
@@ -380,9 +381,10 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
 
     # MEH-3587: every email goes out in the one branded frame. A caller that
     # wrote only text gets it built from the text (links become buttons);
-    # the text part itself is sent unchanged. DO NOT make this opt-in per
+    # the text part keeps its words. DO NOT make this opt-in per
     # caller — 49 of 73 call sites were text-only when this landed.
     html = html or _branded_html(to, subject, body)
+    body = text_ranges_ltr(body)  # MEH-4467: «10:00–11:00» in reading order
 
     # MEH-3402: outside production a real person never receives mail.
     # DO NOT move this below the Resend call or make it opt-in per caller.

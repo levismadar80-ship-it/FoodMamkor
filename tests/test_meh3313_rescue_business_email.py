@@ -45,7 +45,7 @@ def test_a_reservation_emails_the_owner_once(client, db, shop, rescue_on, monkey
     code = r.json()["pickup_code"]
     assert [m["to"] for m in sent] == ["owner@example.com"]
     m = sent[0]
-    assert m["subject"] == "נשמר סל הפתעה במאפיית ההצלה"
+    assert m["subject"] == "נשמרו שני סלי הפתעה במאפיית ההצלה"
     assert "נשמרו שני סלים עכשיו מסלי ההפתעה של היום." in m["body"]
     assert f"קוד האיסוף: {code}." in m["body"]
     assert "משלמים 30 ₪" in m["body"]  # 2 × 15 ₪

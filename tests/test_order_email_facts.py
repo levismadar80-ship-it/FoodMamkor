@@ -41,7 +41,7 @@ def _send(db, monkeypatch, kind, *, items=True, **over):
 
 def _facts(body):
     """The lines between the opening sentence and the order link."""
-    return body.split("\nפרטי ההזמנה: ")[0].split("\n")[1:]
+    return body.split("\nלפרטי ההזמנה: ")[0].split("\n")[1:]
 
 
 def _labels(body):
