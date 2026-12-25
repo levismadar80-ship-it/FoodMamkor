@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("client_id=c&response_type=code"),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch, ...rest }) => <a href={typeof href === "string" ? href : href?.pathname} {...rest}>{children}</a>,
+  Link: ({ href: _href, children, prefetch: _prefetch, ...rest }) => <span {...rest}>{children}</span>,
   useRouter: () => router,
   usePathname: () => "/",
   getPathname: ({ href }) => href,

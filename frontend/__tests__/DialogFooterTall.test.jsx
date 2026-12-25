@@ -22,7 +22,7 @@ function draw(rowHeight, panelHeight) {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(panelHeight);
   render(
     <DialogFooter testId="row">
-      <button type="button">ok</button>
+      <span>ok</span>
     </DialogFooter>,
   );
   act(() => fire());

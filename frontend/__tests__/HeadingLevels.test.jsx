@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
 
 import { GuideBlocks } from "@/components/GuideArticle";
 

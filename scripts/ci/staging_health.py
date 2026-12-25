@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import http.client
 import json
 import os
 import re
@@ -205,7 +206,9 @@ def _req(method: str, path: str, body: dict | None = None):
         except urllib.error.HTTPError as exc:
             if exc.code < 500 or attempt == attempts:
                 raise
-        except urllib.error.URLError:
+        except (OSError, http.client.HTTPException):
+            # OSError covers URLError; a connection GitHub drops before it answers
+            # is raised bare (25/12: RemoteDisconnected, 92 PRs red at once).
             if attempt == attempts:
                 raise
         _sleep(2 ** attempt)
@@ -424,12 +427,16 @@ def _retry_self_test() -> int:
         def read(self):
             return b'{"ok": true}'
 
+    DROPPED = -1
+
     def opener(codes):
         calls = []
 
         def _open(req, timeout=None):
             calls.append(req.get_method())
             code = codes[len(calls) - 1] if len(calls) <= len(codes) else None
+            if code == DROPPED:
+                raise http.client.RemoteDisconnected("closed without a response")
             if code:
                 raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
             return _Resp()
@@ -440,6 +447,7 @@ def _retry_self_test() -> int:
         _sleep = lambda s: None
         for name, method, codes, want_ok, want_calls in [
             ("GET 502 then 200 → read succeeds", "GET", [502], True, 2),
+            ("GET dropped then 200 → read succeeds", "GET", [DROPPED], True, 2),
             ("GET 502 ×4 → raises after 4 tries", "GET", [502] * 4, False, 4),
             ("GET 404 → raises at once", "GET", [404], False, 1),
             ("POST 502 → sent once", "POST", [502], False, 1),
@@ -448,7 +456,7 @@ def _retry_self_test() -> int:
             try:
                 _req(method, "/x", {} if method == "POST" else None)
                 got_ok = True
-            except urllib.error.HTTPError:
+            except (OSError, http.client.HTTPException):
                 got_ok = False
             ok = got_ok == want_ok and len(calls) == want_calls
             status |= not ok

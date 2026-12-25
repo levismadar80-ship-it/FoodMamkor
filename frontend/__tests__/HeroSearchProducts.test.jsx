@@ -22,7 +22,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, prefetch: vi.fn() }) }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push, prefetch: vi.fn() }),
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href: _href, children, ...rest }) => <span {...rest}>{children}</span>,
 }));
 
 const products = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `שמן זית ${n}`, producer_id: "farm", producer_name: "בית הבד", producer_slug: "beit-habad" }));
