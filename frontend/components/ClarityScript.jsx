@@ -5,20 +5,10 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { usePathname } from "next/navigation";
+import { isSecretLink } from "@/lib/secret-link";
 
-// MEH-2324: /claim/<token> carries a bearer credential in its path, and a
-// session recorder keeps the page URL. The claim page swaps the address to
-// /claim on mount; Clarity waits for that. MEH-2974: /owner-invite/<token>
-// is the same shape and the same risk, so it waits the same way.
-// MEH-3896: /c/<code>, the short claim link, is the same credential.
-// MEH-4783: /favorites/shared/<token>, the link to someone's saved businesses,
-// also encoded in /login?redirect=… when a guest there taps a heart.
-// MEH-3975: /verify-email holds the verify token and ?claim=<code> in its
-// query; the path is all this sees, so the whole page is off.
-// MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
-// recorder keeps the whole address, the hash included.
-const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|(?:\/|%2F)favorites(?:\/|%2F)shared(?:\/|%2F)|\/verify-email(?:$|[/?])/i;
-
+// Clarity keeps the page address, so it never loads on a secret link
+// (lib/secret-link.js holds the one list, shared with Sentry replay).
 export default function ClarityScript({ projectId }) {
   const [consented, setConsented] = useState(false);
   const pathname = usePathname();
@@ -37,7 +27,7 @@ export default function ClarityScript({ projectId }) {
   // returns to it, so a tab that opened one stays without Clarity (MEH-4783).
   if (!sawSharedList && (pathname || "").includes("/favorites/shared/")) setSawSharedList(true);
   // `consented` turns true only in the browser, so `window` exists here.
-  if (!consented || sawSharedList || CLAIM_TOKEN_PATH.test((pathname || "") + window.location.search)) return null;
+  if (!consented || sawSharedList || isSecretLink((pathname || "") + window.location.search + window.location.hash)) return null;
 
   return (
     <Script id="ms-clarity" strategy="afterInteractive">
