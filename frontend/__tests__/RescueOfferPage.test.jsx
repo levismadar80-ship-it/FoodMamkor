@@ -194,10 +194,11 @@ describe("RescueOfferPage — an available bag", () => {
     );
   });
 
+  // The isolate keeps 50 before 70: without it the Hebrew line showed «70–50» (24/12/2026).
   it("a range of worth reads as a line, not a struck figure", async () => {
     await renderWith(offer({ value_max_agorot: 7000 }));
     expect(screen.queryByTestId("rescue-offer-worth")).toBeNull();
-    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50–70\u00A0₪");
+    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער \u206650–70\u2069\u00A0₪");
   });
 
   it("no worth above the price → no worth at all (never a made-up discount)", async () => {
@@ -309,7 +310,8 @@ describe("RescueOfferPage — what is inside and allergens", () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-offer-pickup").textContent;
     expect(line.startsWith(`${lookup("rescue.offer_page.pickup_title")} `)).toBe(true);
-    expect(line).toMatch(/\d{2}:\d{2}–\d{2}:\d{2}$/);
+    // One left-to-right run: without it the Hebrew line shows the end hour first.
+    expect(line).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
   // MEH-3610: the bag draws the group buy's AllergenSection, which reads only
   // known codes; the bag's own copy printed whatever key the list held.

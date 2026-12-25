@@ -98,6 +98,11 @@ describe("delivery and pickup", () => {
       "- משלוחים לכל הארץ (למעט אילת)\n",
     );
   });
+  it("a delivery-time range is plain text, with no invisible direction marks", () => {
+    const body = md({ offers_delivery: true, delivery_areas: [area("חיפה")], delivery_days_min: 3, delivery_days_max: 5 });
+    expect(body).toContain("3–5");
+    expect(body).not.toMatch(/[\u2066\u2069]/);
+  });
   it("delivery with no towns is by arrangement", () => {
     expect(md({ offers_delivery: true })).toContain("- משלוחים בתיאום מראש");
   });

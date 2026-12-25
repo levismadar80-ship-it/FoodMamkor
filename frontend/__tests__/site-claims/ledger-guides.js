@@ -191,6 +191,19 @@ export const GUIDE_CLAIMS = {
       { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
     ],
   },
+  "orders_guide.owner_wa": {
+    sha: "5323489b2248",
+    claims: [
+      { says: "a waiting order is sent to the owner in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.") },
+    ],
+  },
+  "orders_guide.after_wa": {
+    sha: "0ac3c0cf2197",
+    claims: [
+      { says: "the approved order is sent in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, ההזמנה שלכם מבית העסק {{1}} אושרה.") },
+    ],
+  },
+  "orders_guide.customer_3_alt": { sha: "65777876548b", noClaim: "describes the picture beside it" },
   "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
   "orders_guide.faq_mcp_a": {
     sha: "7d485718519f",

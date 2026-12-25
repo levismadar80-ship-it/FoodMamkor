@@ -4,18 +4,20 @@
  * Purpose:  /about/why-local — static editorial page making the reader-facing
  *           case for choosing local food (5 reasons + "where to start" → CTA).
  *           Copy locked by Sapir (MEH-1289); body namespace `about_why_local`.
- * Touches:  none (server-rendered presentation only).
+ * Touches:  none.
  * Does NOT: own the footer nav-link (that lives in components/Footer.jsx) nor
  *           the /about cross-link (app/[locale]/about/AboutClient.jsx).
  * Related:  frontend/app/[locale]/about/for-businesses/page.js (same page
- *           pattern — metadata + OG + max-w-3xl container),
+ *           pattern — metadata + OG),
  *           frontend/components/GuideArticle.jsx (same prose typography).
  * History:  MEH-1289 (creation, 2026-07-17); MEH-1810 (adds the "מה שמשתנה
- *           בדרך" three-line block between the sections and the CTA).
+ *           בדרך" three-line block between the sections and the CTA); MEH-4467
+ *           (photos and a wide layout instead of a numbered column, 24/12/2026).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import StockFoodPhoto, { STOCK_FOOD_PHOTOS } from "@/components/StockFoodPhoto";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import ReadingProgress from "@/components/ReadingProgress";
 import { brandNameFor } from "@/lib/constants";
@@ -24,9 +26,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
-
-// MEH-2597: the mid-article photo sits under this (0-based) section.
-const PHOTO_AFTER_SECTION = 1;
 
 // MEH-1289: external evidence link (body) + the two bottom "sources" links.
 const NEF_URL = "https://www.sustainweb.org/blogs/jul25-what-is-local-food/";
@@ -61,138 +60,139 @@ export async function generateMetadata({ params }) {
   };
 }
 
-// The five reasons, in locked order. `rich` marks the one section whose body
-// carries the inline evidence link (<nef> → New Economics Foundation study).
-const SECTIONS = [
-  { heading: "taste_h", body: "taste_body" },
-  { heading: "money_h", body: "money_body", rich: true },
-  { heading: "fairness_h", body: "fairness_body" },
-  { heading: "provenance_h", body: "provenance_body" },
-  { heading: "env_h", body: "env_body" },
-  { heading: "start_h", body: "start_body" },
-];
-
-// MEH-1810: closing block — one h2 (sibling of the SECTIONS h2s, so the h1→h2
-// hierarchy is unbroken) over three short lines. Copy locked by Sapir.
+// MEH-1810: closing block — one h2 over three short lines. Copy locked by Sapir.
 const CHANGES_LINES = ["changes_1", "changes_2", "changes_3"];
 
-// MEH-2827 (FinalWhyLocal, Sapir 08/11): the five REASONS get a numeral mark
-// in the /about Chapter style; «איפה מתחילים» (the last SECTIONS entry) is
-// the turn to the answer, not a sixth reason, so it gets none. Derived, so a
-// reason added above it is numbered without touching this line.
-const NUMBERED_REASONS = SECTIONS.length - 1;
+const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
+const BODY = "max-w-[31em] text-base leading-[1.8] text-text/90 sm:text-lg";
+const SOURCE_LINK = "underline hover:text-primary focus-ring rounded-sm";
+
+/** One reason: its place in the five, its title and its text; `wide` puts the title beside the text on a wide screen. */
+function Reason({ n = 0, title, wide = false, children }) {
+  return (
+    <div className={wide ? "md:grid md:grid-cols-2 md:gap-x-14" : ""}>
+      <div className="mb-4 flex items-baseline gap-3">
+        {n ? <ReasonNumber n={n} /> : null}
+        <SectionHeading className="text-balance">{title}</SectionHeading>
+      </div>
+      <p className={BODY}>{children}</p>
+    </div>
+  );
+}
+
+/** Decorative: the headings carry the order. @param {{ n: number }} props */
+function ReasonNumber({ n }) {
+  return <span aria-hidden="true" data-testid="why-local-numeral" className="numeric text-2xl font-bold leading-none text-primary">{n}</span>;
+}
+
+function WhyHeader({ t }) {
+  return (
+    <header className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] md:pb-24 md:pt-16`}>
+      <div>
+        <PageTitle kind="hero">{t("h1")}</PageTitle>
+        <p className="mt-5 max-w-[31em] text-lg leading-[1.8] text-text/90 sm:text-xl">{t("intro")}</p>
+      </div>
+      <StockFoodPhoto src={STOCK_FOOD_PHOTOS.produceCrates} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-hero-photo" />
+    </header>
+  );
+}
+
+/** «מה שמשתנה בדרך»: three short lines as a list in one card (MEH-2827). */
+function Changes({ t }) {
+  return (
+    <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 sm:p-7">
+      <SectionHeading size="content" className="mb-3 text-primary">{t("changes_h")}</SectionHeading>
+      {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver
+          drop the list semantics; this restores "list, 3 items". */}
+      <ul role="list" className="grid gap-2.5">
+        {CHANGES_LINES.map((line) => (
+          <li key={line} className="flex gap-2.5 text-base leading-[1.8] text-text/90 sm:text-lg">
+            <span aria-hidden="true" className="mt-[0.75em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span>{t(line)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Sources({ t }) {
+  return (
+    <footer data-testid="why-local-sources" className={`${WRAP} pb-12`}>
+      <div className="border-t border-border pt-6">
+        <p className="max-w-[31em] text-sm leading-relaxed text-fg-muted">
+          {t("sources_prefix")}{" "}
+          <ExternalLink href={NEF_URL} newTab className={SOURCE_LINK}>{t("source_sustain")}</ExternalLink>{" "}
+          (2025) <span aria-hidden="true">·</span>{" "}
+          <ExternalLink href={COLLECTIVECROP_URL} newTab className={SOURCE_LINK}>{t("source_collectivecrop")}</ExternalLink>{" "}
+          (2026)
+        </p>
+      </div>
+    </footer>
+  );
+}
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function WhyLocalPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "about_why_local" });
+  const studyLink = (/** @type {import("react").ReactNode} */ chunks) => (
+    <ExternalLink href={NEF_URL} newTab className="underline text-primary hover:opacity-90 focus-ring rounded-sm">
+      {chunks}
+    </ExternalLink>
+  );
 
   return (
     <>
-    <section className="min-h-svh bg-background text-text">
-      <article data-testid="why-local-article" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <div className="min-h-svh bg-background text-text">
+      <article data-testid="why-local-article">
         <ReadingProgress />
-        <header className="mb-8 sm:mb-10">
-          <PageTitle kind="page" tone="primary" className="mb-5">
-            {t("h1")}
-          </PageTitle>
-          <p className="text-lg sm:text-xl leading-[1.8] text-text/90">
-            {t("intro")}
-          </p>
-        </header>
+        <WhyHeader t={t} />
 
-        <div>
-          {SECTIONS.map((s, i) => (
-            <section key={s.heading}>
-              {i < NUMBERED_REASONS ? (
-                <div
-                  data-testid="why-local-numeral"
-                  aria-hidden="true"
-                  className="flex items-center gap-3 mt-10 sm:mt-12 mb-2"
-                >
-                  <span className="font-body-md text-sm font-semibold text-gold-deep shrink-0">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="h-px flex-1 bg-accent/35" />
-                </div>
-              ) : null}
-              <SectionHeading
-                size="content"
-                className={`mb-3 text-primary ${i < NUMBERED_REASONS ? "" : "mt-10 sm:mt-12"}`}
-              >
-                {t(s.heading)}
-              </SectionHeading>
-              <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">
-                {s.rich
-                  ? t.rich(s.body, {
-                      nef: (chunks) => (
-                        <ExternalLink
-                          href={NEF_URL}
-                          newTab
-                          className="underline text-primary hover:opacity-90 focus-ring rounded-sm"
-                        >
-                          {chunks}
-                        </ExternalLink>
-                      ),
-                    })
-                  : t(s.body)}
-              </p>
-              {/* MEH-2597: one photo mid-article, after the second reason. */}
-              {i === PHOTO_AFTER_SECTION && (
-                <EditorialPhoto
-                  src="https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg"
-                  testId="why-local-photo"
-                  className="mt-8"
-                />
-              )}
-            </section>
-          ))}
+        <section className={`${WRAP} pb-14 md:pb-24`}>
+          <Reason n={1} title={t("taste_h")} wide>{t("taste_body")}</Reason>
+        </section>
 
-          {/* MEH-2827: the three short lines read as a list in one card, not
-              three one-line paragraphs. Same keys, same words. */}
-          <section>
-            <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 mt-10 sm:mt-12">
-              <SectionHeading size="content" className="mb-3 text-primary">
-                {t("changes_h")}
-              </SectionHeading>
-              {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver
-                  drop the list semantics; this restores "list, 3 items". */}
-              <ul role="list" className="grid gap-2.5">
-                {CHANGES_LINES.map((line) => (
-                  <li key={line} className="flex gap-2.5 text-base sm:text-lg leading-[1.8] text-text/90">
-                    <span aria-hidden="true" className="mt-[0.75em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                    <span>{t(line)}</span>
-                  </li>
-                ))}
-              </ul>
+        {/* MEH-2597: the vegetable stall photo stays inside the second reason. */}
+        <section className={`${WRAP} grid items-center gap-x-14 gap-y-8 pb-14 md:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] md:pb-24`}>
+          <EditorialPhoto
+            src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781214925/home/feature-produce.jpg"
+            testId="why-local-photo"
+          />
+          <Reason n={2} title={t("money_h")}>{t.rich("money_body", { nef: studyLink })}</Reason>
+        </section>
+
+        {/* One sentence, so it is set as the page's own large line. */}
+        <section className="bg-background-alt" data-testid="why-local-fairness">
+          <div className={`${WRAP} py-14 md:py-24`}>
+            <div className="flex items-baseline gap-3">
+              <ReasonNumber n={3} />
+              <SectionHeading size="content" className="text-primary">{t("fairness_h")}</SectionHeading>
             </div>
-          </section>
-        </div>
+            <p className="mt-4 max-w-[20ch] font-headline-lg text-headline-lg font-bold leading-tight text-balance md:text-headline-display">
+              {t("fairness_body")}
+            </p>
+          </div>
+        </section>
 
-        <footer data-testid="why-local-sources" className="mt-10 border-t border-border pt-6">
-          <p className="text-sm leading-relaxed text-fg-muted">
-            {t("sources_prefix")}{" "}
-            <ExternalLink
-              href={NEF_URL}
-              newTab
-              className="underline hover:text-primary focus-ring rounded-sm"
-            >
-              {t("source_sustain")}
-            </ExternalLink>{" "}
-            (2025) <span aria-hidden="true">·</span>{" "}
-            <ExternalLink
-              href={COLLECTIVECROP_URL}
-              newTab
-              className="underline hover:text-primary focus-ring rounded-sm"
-            >
-              {t("source_collectivecrop")}
-            </ExternalLink>{" "}
-            (2026)
-          </p>
-        </footer>
+        <section className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]`}>
+          <Reason n={4} title={t("provenance_h")}>{t("provenance_body")}</Reason>
+          <StockFoodPhoto src={STOCK_FOOD_PHOTOS.oliveOil} imgClassName="aspect-[4/3] md:aspect-[4/5]" testId="why-local-provenance-photo" />
+        </section>
+
+        <section className={`${WRAP} pb-14 md:pb-24`}>
+          <Reason n={5} title={t("env_h")} wide>{t("env_body")}</Reason>
+        </section>
+
+        <section className={`${WRAP} grid items-start gap-x-16 gap-y-10 pb-14 md:grid-cols-2 md:pb-20`}>
+          <Reason title={t("start_h")}>{t("start_body")}</Reason>
+          <Changes t={t} />
+        </section>
+
+        <Sources t={t} />
       </article>
-    </section>
+    </div>
     {/* MEH-2827: the ending is a full-green band with the page's one CTA,
         running straight into the footer (data-meets-footer, MEH-2487) — the
         same cream-on-green button as the /about close. Not ClosingCtaBand:

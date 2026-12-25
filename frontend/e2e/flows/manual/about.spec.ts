@@ -653,9 +653,9 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     const text = (await article.textContent()) ?? "";
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(await computed(article, "direction")).toBe("rtl");
-    // The reason headings are brand green — the same token the closing band
-    // fills with (MEH-2827: the CTA moved onto that band, cream on green).
-    expect(await computed(h2s.first(), "color")).toBe(
+    // The numbers beside the reasons are brand green — the same token the closing
+    // band fills with (MEH-4467: the headings themselves are the text colour).
+    expect(await computed(article.getByTestId("why-local-numeral").first(), "color")).toBe(
       await computed(page.locator("[data-meets-footer]"), "background-color"),
     );
   });
@@ -679,7 +679,7 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     expect(await computed(link, "text-decoration-line")).toContain("underline");
-    expect(await computed(link, "color")).toBe(await computed(money.getByRole("heading", { level: 2 }), "color"));
+    expect(await computed(link, "color")).toBe(await computed(money.getByTestId("why-local-numeral"), "color"));
   });
 
   // MT:MEH-1289:3 — CTA «גלו בתי עסק באזור שלכם» → /map (he); /en → /en/map is asserted in the /en test.

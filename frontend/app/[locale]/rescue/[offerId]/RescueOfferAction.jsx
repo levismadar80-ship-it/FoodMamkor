@@ -17,6 +17,7 @@ import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
+import { rangePair } from "@/lib/bidi";
 import { addressLine } from "@/lib/address-line";
 import revealOnMount from "@/lib/reveal-on-mount";
 import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
@@ -169,6 +170,7 @@ function Notice({ testId, children, innerRef = undefined }) {
 function PriceRow({ offer, price, t }) {
   const low = worthAgorot(offer);
   const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
+  const [min, max] = rangePair(shekels(low), shekels(high));
   return (
     <div className="flex items-start gap-3">
       <div className="leading-tight">
@@ -184,7 +186,7 @@ function PriceRow({ offer, price, t }) {
           <span className={high === null ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
             {high === null
               ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
-              : t("offer_page.worth_range", { min: shekels(low), max: shekels(high) })}
+              : t("offer_page.worth_range", { min, max })}
           </span>
         )}
       </div>

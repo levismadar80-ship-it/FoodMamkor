@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeButton";
 import PrepayButton from "@/components/ui/PrepayButton";
 
+import { rangePair } from "@/lib/bidi";
 import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
@@ -74,8 +75,9 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const deposit = prepay?.timing === "deposit";
   const payDeposit = (hasPrepay || paidConfirmed) && deposit;
   const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && prepay?.timing === "advance"));
+  const pickup = rangePair(from, until);
   const when = from && until
-    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
+    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from: pickup[0], until: pickup[1] })
     : null;
 
   return (

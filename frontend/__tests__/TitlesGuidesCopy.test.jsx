@@ -70,16 +70,17 @@ describe("standard page title (FinalRecommend / FinalContact)", () => {
 });
 
 describe("/about/for-businesses/guides (FinalGuides)", () => {
-  it("cards on bg-surface-card (no pure white), the Instagram line in a card, no full-screen min height", async () => {
+  it("guides are plain rows, the question line closes the page in a band, no full-screen min height", async () => {
     const { container } = render(await GuidesIndex({ params: Promise.resolve({ locale: "he" }) }));
     const cards = container.querySelectorAll("ul a");
     expect(cards.length).toBeGreaterThan(0);
     for (const a of cards) {
-      expect(classes(a)).toContain("bg-surface-card");
-      expect(classes(a)).not.toContain("bg-surface");
+      // MEH-4467: rows, not a stack of boxes.
+      expect(classes(a)).not.toContain("border");
+      expect(classes(a)).not.toContain("bg-surface-card");
     }
     const end = container.querySelector("footer");
-    expect(classes(end)).toEqual(expect.arrayContaining(["rounded-lg", "bg-background-alt", "p-5"]));
+    expect(classes(end)).toEqual(expect.arrayContaining(["bg-background-alt"]));
     expect(classes(container.querySelector("section"))).not.toContain("min-h-svh");
     expect(classes(container.querySelector("section"))).not.toContain("min-h-screen");
   });

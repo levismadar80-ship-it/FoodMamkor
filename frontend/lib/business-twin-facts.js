@@ -136,7 +136,8 @@ function timeTerms(row, t) {
   const time = deliveryTimeMessage(row.delivery_days_min, row.delivery_days_max);
   const cutoff = cutoffOfRow(row);
   return [
-    time && t(`${DELIVERY}.${time.key}`, time.values),
+    // Plain Markdown for a reader that is not a screen: no direction marks.
+    time && t(`${DELIVERY}.${time.key}`, time.values).replace(/[\u2066\u2069]/g, ""),
     cutoff && t(`${DELIVERY}.order_cutoff`, { day: t(`opening_hours.weekdays.${DAY_KEYS[cutoff.dayIndex]}`), time: cutoff.close }),
   ];
 }

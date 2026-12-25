@@ -14,41 +14,40 @@
  *           edit page used below).
  * History:  1/12/2026 (creation, follow-up to the three new guides; Sapir's
  *           plan: screenshots, exact links, related guides). Refs MEH-4121.
+ *           24/12/2026: all 17 pictures retaken on the current screens (the old
+ *           ones had the serif headings, past dates and old words). Refs MEH-4467.
  */
 
 const SHOTS = "/images/guides/dashboard";
 
 /**
  * Places in the dashboard a guide can point to. `labelKey` is a full message
- * key; `image` is a 390px-wide phone screenshot of the demo business on
- * staging (2x), cropped to the card. width/height are the file's pixels.
- *
- * Retaken 24/12/2026 (MEH-4467), except the four order pictures
- * (order_windows, order_points, order_preview, orders_prep), which keep their
- * staged shots of 3/12.
+ * key; `image` is a phone screenshot (374px wide, 2x) of the demo business,
+ * cropped to the card. width/height are the file's pixels. A retaken picture
+ * gets a new file name (the optimizer keeps the old one), shows the shop as
+ * «מאפייה לדוגמה», and carries a weekday, never a calendar date.
  */
 export const DASHBOARD_PLACES = Object.freeze({
-  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 477 },
-  qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 940 },
-  google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 564 },
-  insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 840 },
-  request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review.webp`, width: 748, height: 620 },
-  products: { href: "/producer/dashboard/edit#products", labelKey: "settings.products.section_heading", image: `${SHOTS}/edit-products.webp`, width: 748, height: 1272 },
-  description: { href: "/producer/dashboard/edit#bio", labelKey: "dashboard.producer.description_card.heading", image: `${SHOTS}/edit-bio.webp`, width: 748, height: 1272 },
-  images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },
-  contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact.webp`, width: 748, height: 1272 },
-  events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 792 },
-  // MEH-4203: the delivery days guide. The order pictures were shot 3/12/2026 as the demo
-  // owner; the order form with two staged pickup points (a route stub of the
-  // preview menu) and «מה להכין» from the MEH-4201 preview with staged orders.
-  locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations.webp`, width: 748, height: 1120 },
-  order_windows: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.title", image: `${SHOTS}/order-windows.webp`, width: 716, height: 1120 },
-  order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 840 },
-  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 660 },
-  orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
-  // MEH-4423: the getting-paid guide, shot as the demo owner with «מראש» picked (not saved) so the pay-ahead link field shows.
-  payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-info.webp`, width: 748, height: 1626 },
-  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 324 },
+  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link-shop.webp`, width: 748, height: 510 },
+  qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card-shop.webp`, width: 748, height: 972 },
+  google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile-open.webp`, width: 748, height: 836 },
+  insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights-month.webp`, width: 748, height: 744 },
+  request_review: { href: "/producer/dashboard/reviews", labelKey: "dashboard.producer.request_review.title", image: `${SHOTS}/request-review-link.webp`, width: 748, height: 652 },
+  products: { href: "/producer/dashboard/edit#products", labelKey: "settings.products.section_heading", image: `${SHOTS}/edit-products-list.webp`, width: 748, height: 1323 },
+  description: { href: "/producer/dashboard/edit#bio", labelKey: "dashboard.producer.description_card.heading", image: `${SHOTS}/edit-bio-text.webp`, width: 748, height: 1572 },
+  images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images-gallery.webp`, width: 748, height: 1434 },
+  contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact-buttons.webp`, width: 748, height: 1207 },
+  events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events-list.webp`, width: 748, height: 470 },
+  // MEH-4203: the delivery days guide. «מה להכין» is shot with
+  // sample orders (a stub of the prep read).
+  locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations-list.webp`, width: 748, height: 966 },
+  order_windows: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.title", image: `${SHOTS}/order-windows-week.webp`, width: 748, height: 1448 },
+  order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points-hours.webp`, width: 748, height: 754 },
+  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-shop.webp`, width: 748, height: 1108 },
+  orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep-day.webp`, width: 748, height: 772 },
+  // MEH-4423: the getting-paid guide. Shot with «מראש» picked (not saved) so the pay-ahead link field shows.
+  payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-ways.webp`, width: 748, height: 1690 },
+  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones-add.webp`, width: 748, height: 375 },
 });
 
 /**

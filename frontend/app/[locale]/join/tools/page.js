@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import BusinessCtaLink from "@/components/BusinessCtaLink";
+import ClosingCtaBand from "@/components/ClosingCtaBand";
 import JoinFeatures from "@/components/join/JoinFeatures";
 import JoinFreeTools from "@/components/join/JoinFreeTools";
 import JoinCompare from "@/components/join/JoinCompare";
@@ -23,7 +23,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           Instagram/WhatsApp comparison and the sample product card moved
  *           here from /join, which keeps 3 comparison rows (Sapir «לקצר ולאחד»).
  *           Same day: the two no-signup tools (presence check, price
- *           calculator) as a block at the top, under the h1 (JoinFreeTools).
+ *           calculator) as a block (JoinFreeTools), under the tools since 24/12 (MEH-4467).
  */
 
 export async function generateMetadata({ params }) {
@@ -37,26 +37,25 @@ export default async function JoinToolsPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
-    <div className="min-h-svh bg-background text-text pt-8 sm:pt-12">
-      <JoinFeatures headingAs="h1" lead={<JoinFreeTools />} />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12">
-        <JoinCompare />
+    <div className="min-h-svh bg-background text-text">
+      <JoinFeatures headingAs="h1" after={<JoinFreeTools />} />
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:px-6 md:gap-24 md:py-24">
         <JoinLiveDemo />
-      </div>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
-        <BusinessCtaLink
-          href="/register/producer"
-          trackPlacement="join-tools"
-          data-testid="join-tools-cta"
-          className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
-        >
-          {t("cta")}
-        </BusinessCtaLink>
-        <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
-        <p className="mt-8">
+        <JoinCompare />
+        <p>
           <BackLink href="/join" label={tPricing("back_link")} data-testid="join-tools-back" />
         </p>
       </div>
+      <ClosingCtaBand
+        data-testid="join-tools-closing"
+        title={t("closing.heading")}
+        body={t("closing.line")}
+        ctaHref="/register/producer"
+        ctaLabel={t("cta")}
+        ctaPlacement="join-tools"
+        ctaTestId="join-tools-cta"
+        meta={t("trust_hint")}
+      />
     </div>
   );
 }

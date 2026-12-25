@@ -526,7 +526,7 @@ describe("the business-page section — the bag card", () => {
   it("puts the pickup window in the status band with the stock, and the address under the title", async () => {
     render(<RescueSection producer={PRODUCER} />);
     const pickup = await screen.findByTestId("rescue-section-pickup");
-    expect(pickup.textContent).toMatch(/^איסוף היום \d{2}:\d{2}–\d{2}:\d{2}$/);
+    expect(pickup.textContent).toMatch(/^איסוף היום \u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
     expect(pickup.querySelector("svg")).not.toBeNull();
     // Same band: stock on its start side, pickup on its end side.
     const band = screen.getByTestId("rescue-section-stock").parentElement.parentElement;
