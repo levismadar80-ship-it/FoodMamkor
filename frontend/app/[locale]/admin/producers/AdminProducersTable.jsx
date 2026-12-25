@@ -174,26 +174,22 @@ export function WaitingBadge({ producer }) {
 }
 
 // MEH-509 PR3: Anthropic-Haiku-backed risk score badge.
-// score=null → grey "אין מידע" (NULL = "not scored yet OR Anthropic call failed").
+// score=null → nothing: a pill on every unscored row said nothing (24/12).
 // score ≤ 30 → green "סיכון נמוך", 31-70 → yellow "סיכון בינוני", >70 → red "סיכון גבוה".
 // Tooltip surfaces the full reasoning when present.
 function RiskBadge({ score, reasoning }) {
   const t = useTranslations("admin");
-  let cls = "bg-background-alt text-fg-muted";
-  let label = t("producers.table.risk.unknown");
-  if (typeof score === "number") {
-    if (score <= RISK_LOW_MAX) {
-      cls = "bg-primary/20 text-primary";
-      label = t("producers.table.risk.low");
-    } else if (score <= RISK_MED_MAX) {
-      cls = "bg-warning-100 text-warning-800";
-      label = t("producers.table.risk.medium");
-    } else {
-      cls = "bg-danger-100 text-danger-700";
-      label = t("producers.table.risk.high");
-    }
+  if (typeof score !== "number") return null;
+  let cls = "bg-danger-100 text-danger-700";
+  let label = t("producers.table.risk.high");
+  if (score <= RISK_LOW_MAX) {
+    cls = "bg-primary/20 text-primary";
+    label = t("producers.table.risk.low");
+  } else if (score <= RISK_MED_MAX) {
+    cls = "bg-warning-100 text-warning-800";
+    label = t("producers.table.risk.medium");
   }
-  const display = typeof score === "number" ? `${label} (${score})` : label;
+  const display = `${label} (${score})`;
   return (
     <span
       // MEH-3816: one line — a wrapped «אין מידע» split the pill into two clipped blobs.
