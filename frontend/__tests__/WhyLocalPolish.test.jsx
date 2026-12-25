@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
@@ -38,10 +38,11 @@ const REASONS = ["taste_h", "money_h", "fairness_h", "provenance_h", "env_h"];
 describe("/about/why-local — FinalWhyLocal", () => {
   // MEH-4467: small green 1–5 beside the titles, instead of 01–05 above them.
   it("the five reasons carry 1–5 beside their h2, hidden from assistive tech", async () => {
-    const { container } = render(await WhyLocalPage(params));
-    const titles = [...container.querySelectorAll("article h2")].map((h) => h.textContent);
+    render(await WhyLocalPage(params));
+    const article = within(screen.getByTestId("why-local-article"));
+    const titles = article.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([...REASONS, "start_h", "changes_h"].map((k) => W[k]));
-    const marks = [...container.querySelectorAll('[data-testid="why-local-numeral"]')];
+    const marks = screen.getAllByTestId("why-local-numeral");
     expect(marks.map((m) => m.textContent)).toEqual(["1", "2", "3", "4", "5"]);
     for (const [i, mark] of marks.entries()) {
       expect(mark.getAttribute("aria-hidden")).toBe("true");
@@ -51,12 +52,15 @@ describe("/about/why-local — FinalWhyLocal", () => {
 
   // A listed business's photo goes here only after its written yes (24/12/2026).
   it("shows no listed business: no name, no link to a shop", async () => {
-    const { container } = render(await WhyLocalPage(params));
-    const links = [...container.querySelectorAll("article a")].map((a) => a.getAttribute("href"));
+    render(await WhyLocalPage(params));
+    const article = screen.getByTestId("why-local-article");
+    const links = within(article).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links.every((href) => href.startsWith("http"))).toBe(true);
-    expect(container.querySelectorAll("article figure figcaption")).toHaveLength(0);
+    expect(article.innerHTML).not.toContain("<figcaption");
     // Every photo is one of the site's own: a business's upload lives in another folder.
-    const photos = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    // They are decorative (alt=""), so a photo with a name of its own is a new one.
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    const photos = screen.getAllByRole("presentation").map((i) => i.getAttribute("src"));
     expect(photos).toHaveLength(3);
     for (const src of photos) expect(src).toMatch(/\/(home|about)\/[a-z-]+\.jpg$/);
   });

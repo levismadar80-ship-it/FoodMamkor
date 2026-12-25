@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-2597 — /join and /about/why-local each carry one
@@ -70,11 +70,10 @@ describe.each([
 describe("MEH-4467 · /about/for-businesses picture", () => {
   it("shows the demo shop itself, described and marked as a sample", async () => {
     render(await ForBusinessesPage(params));
-    const figure = screen.getByTestId("for-businesses-photo");
-    const img = figure.querySelector("img");
+    const figure = within(screen.getByTestId("for-businesses-photo"));
+    const img = figure.getByRole("img", { name: "showcase.shop_alt" });
     expect(img.getAttribute("src")).toBe("/join/shop/spices-front.webp");
-    expect(img.getAttribute("alt")).toBe("showcase.shop_alt");
-    expect(figure.querySelector("figcaption").textContent).toBe("features.sample_label");
+    expect(figure.getByText("features.sample_label").tagName).toBe("FIGCAPTION");
   });
 });
 
