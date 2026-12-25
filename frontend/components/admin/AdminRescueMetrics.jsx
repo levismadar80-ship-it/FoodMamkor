@@ -76,10 +76,10 @@ export default function AdminRescueMetrics() {
   }
 
   return (
-    <section data-testid="admin-rescue-metrics" className="bg-surface border border-border rounded-md p-5">
+    <section data-testid="admin-rescue-metrics" className="[container:rescue-metrics/inline-size] bg-surface border border-border rounded-md p-5">
       <h2 className="font-semibold">{t("heading")}</h2>
       <p className="text-xs text-muted mt-0.5 mb-4">{t("subtitle", { days: WINDOW_DAYS })}</p>
-      <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <dl className="grid grid-cols-2 md:grid-cols-4 [@container_rescue-metrics_(max-width:12rem)]:grid-cols-1 gap-3">
         {tiles(state.data).map(([key, value]) => (
           <div key={key} className="bg-bg-subtle border border-border rounded-md p-3">
             <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>

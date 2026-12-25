@@ -2,9 +2,8 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
-import fs from "node:fs";
-import path from "node:path";
 import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
+import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 
 /**
  * MEH-230 (4/7) — axe regression net: ZERO critical/serious on every page
@@ -195,16 +194,6 @@ if (untested.length > 0) throw new Error(`axe-routes OWN_TEST names pages with n
 // whose new page is not in it. The measurements behind each earlier addition
 // (MEH-921, 1957, 3351, 3539) are in docs/ACCESSIBILITY.md and git history.
 
-/** The address to open: fixed, or built from the first stable row of a feed. */
-async function resolvePath(page: Page, entry: ScanEntry): Promise<string> {
-  if (!entry.api || !entry.href) return entry.path ?? entry.route;
-  const res = await page.request.get(entry.api);
-  expect(res.ok(), `GET ${entry.api} must respond 2xx`).toBeTruthy();
-  const rows = stableCatalog((await res.json()) as Array<{ id: string }>);
-  expect(rows.length, `${entry.api} has a row to open`).toBeGreaterThan(0);
-  return entry.href([...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]);
-}
-
 /** Map pins of one business may overlap (WCAG 2.5.8 «Essential»); nothing else may. */
 function withoutPins(results: AxeResults): AxeResults {
   const violations = results.violations
@@ -241,53 +230,12 @@ test.describe("axe a11y net — public pages", () => {
   }
 });
 
-/**
- * A run longer than the 15-minute access token (the burn-in opens every page
- * three times on two sizes) used to refresh the session in every test, passed
- * the 30-a-minute limit of /auth/refresh, and two admin pages never drew their
- * title (23/12/2026, run 51414047865). So a refreshed session is kept for the
- * next tests of this worker: the token and the cookies only, nothing else a
- * page stored.
- */
-type SessionState = Awaited<ReturnType<ReturnType<Page["context"]>["storageState"]>>;
-const refreshed: Partial<Record<string, SessionState>> = {};
-
-const tokenOf = (state: SessionState) =>
-  state.origins.flatMap((o) => o.localStorage).find((item) => item.name === "token")?.value;
-
-async function keepRefreshedSession(page: Page, role: string, fixture: string) {
-  const before = refreshed[role] ?? (JSON.parse(fs.readFileSync(fixture, "utf8")) as SessionState);
-  const now = await page.context().storageState();
-  const token = tokenOf(now);
-  if (!token || token === tokenOf(before)) return;
-  refreshed[role] = {
-    cookies: now.cookies,
-    origins: before.origins.map((o) => ({
-      ...o,
-      localStorage: o.localStorage.map((item) => (item.name === "token" ? { ...item, value: token } : item)),
-    })),
-  };
-}
-
-const AUTHED_PASSWORD_ENV = {
-  producer: "DEMO_OWNER_PASSWORD",
-  admin: "DEMO_ADMIN_PASSWORD",
-  consumer: "DEMO_CONSUMER_PASSWORD",
-} as const;
-
-for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASSWORD_ENV)[]) {
+for (const role of SIGNED_IN_ROLES) {
   test.describe(`axe a11y net — signed in as ${role} (MEH-3539)`, () => {
-    // REUSES: flows/25-role-reachability.spec.ts skipUnlessProvisioned — skip
-    // only when the fixture is missing AND the password is unset, so a set
-    // password with a missing fixture still fails loud.
-    const fixture = `e2e/.auth/${role}.json`;
-    test.skip(
-      !fs.existsSync(path.join(__dirname, "..", ".auth", `${role}.json`)) &&
-        !process.env[AUTHED_PASSWORD_ENV[role]],
-      `no ${fixture} and ${AUTHED_PASSWORD_ENV[role]} is unset — global-setup provisions no ${role} login here`,
-    );
+    const reason = notProvisioned(role);
+    test.skip(reason !== null, reason ?? "");
     // Read for every test, so a session refreshed by an earlier one is used.
-    test.use({ storageState: async ({}, use) => use(refreshed[role] ?? fixture) });
+    test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
     for (const entry of SCANNED[role]) {
       test(entry.route, async ({ page }) => {
@@ -297,7 +245,7 @@ for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASS
         await expectCleanScan(page, entry, `${role} ${entry.route}`);
         const token = await page.evaluate(() => localStorage.getItem("token"));
         expect(token, `${role} storageState must carry a JWT`).toBeTruthy();
-        await keepRefreshedSession(page, role, fixture);
+        await keepRefreshedSession(page, role);
       });
     }
   });

@@ -43,6 +43,7 @@ import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -323,7 +324,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // first paint instead of being inserted into it a moment later and pushing
   // every field below it down (CLS 0.12–0.20, MEH-3809 guard; field p75
   // 0.28 on edit and 1.0 on new, Sentry 25/11).
-  const { data: categoriesData } = useApi("/categories");
+  const categoriesRead = useApi("/categories");
+  const categoriesData = categoriesRead.data;
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
   // MEH-1242 PR2: free-text address backing the AddressSearch combobox.
   const [addressText, setAddressText] = useState("");
@@ -839,7 +841,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <p className="text-2xs text-fg-muted mb-2">
           {t("producers.form.category_cap_hint")}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+        {categoriesData === undefined && categoriesRead.error && !categoriesRead.isValidating && (
+          // Not the owner's «רעננו את הדף»: a refresh here loses what was typed.
+          <div className="mb-4">
+            <AdminLoadError onRetry={() => categoriesRead.mutate()} testId="admin-categories-error" />
+          </div>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {
             // MEH-1297: first-selected = primary; cap blocks new picks at 3.
             const checked = form.category_ids.includes(c.id);
@@ -854,15 +862,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 disabled={capDisabled}
                 onChange={() => toggleCategory(c.id)}
               >
-                <span>{c.name}</span>
-                {isPrimary && (
-                  <span
-                    data-testid="admin-primary-badge"
-                    className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
-                  >
-                    {t("producers.form.primary_badge")}
-                  </span>
-                )}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <span className="min-w-0">{c.name}</span>
+                  {isPrimary && (
+                    <span
+                      data-testid="admin-primary-badge"
+                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                    >
+                      {t("producers.form.primary_badge")}
+                    </span>
+                  )}
+                </span>
               </Checkbox>
             );
           })}
@@ -1093,7 +1103,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {t("producers.form.fields.offers_delivery")}
           </Checkbox>
           {form.offers_delivery && (
-            <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+            <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
               <Checkbox
                 className="flex items-center gap-2 text-sm"
                 checked={form.delivery_nationwide}
@@ -1380,7 +1390,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       {saveError && (
         <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button
           type="submit"
           disabled={

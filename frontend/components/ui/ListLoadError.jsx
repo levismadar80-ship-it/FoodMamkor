@@ -12,7 +12,8 @@
  *           owner lists: events, experiences, a recipe's products, product
  *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx);
  *           a customer's alert choices (AlertPrefsPanel.jsx) and cart
- *           reminder (CartReminderSetting.jsx); a business's reviews.
+ *           reminder (CartReminderSetting.jsx); a business's reviews;
+ *           ui/ListFirstLoad.jsx and a group buy's categories.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  * @example

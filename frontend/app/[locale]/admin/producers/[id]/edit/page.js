@@ -152,7 +152,7 @@ export default function EditProducerPage() {
   // MEH-4141: the «הוסף למהמקור» extension's details for THIS draft — only its
   // empty fields, plus its photos for the gallery; saved with «שמרו שינויים».
   const draftImport = useDraftImport({ producer, ready: !loading && user?.role === "admin", categories: categories.data, t, formKey: fillKey });
-  if (loading || !user || fetching || categories.isLoading) {
+  if (loading || !user || fetching || (categories.isLoading && !categories.error)) {
     return (
       <SkeletonForm fields={6} label={t("common.loading")} className="max-w-4xl mx-auto px-4 py-12" />
     );
@@ -189,7 +189,7 @@ export default function EditProducerPage() {
   const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>

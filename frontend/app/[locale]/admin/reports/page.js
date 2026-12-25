@@ -13,6 +13,7 @@ import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
+import { SkeletonList } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
@@ -86,6 +87,8 @@ export default function AdminReportsPage() {
         <h2 className="font-semibold text-lg mb-3">{t("reports.section_open")}</h2>
         {loadError ? (
           <AdminLoadError onRetry={loadReports} testId="admin-reports-load-error" />
+        ) : list.loading ? (
+          <SkeletonList count={3} label={t("common.loading")} />
         ) : reports.length === 0 ? (
           <p className="text-sm text-fg-muted bg-surface border border-border rounded-md p-5">
             {t("reports.no_reports")}
@@ -100,8 +103,8 @@ export default function AdminReportsPage() {
                     r.auto_flagged ? "border-danger-200" : "border-border"
                   }`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-24 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{r.producer_name}</h3>
                         {r.auto_flagged && (
@@ -114,7 +117,7 @@ export default function AdminReportsPage() {
                         {t("reports.report_count", { count: r.report_count })}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {r.producer_status && r.producer_status !== "approved" ? (
                         <span className="text-xs text-fg-muted self-center" data-testid="report-page-hidden">
                           {t("reports.page_hidden")}

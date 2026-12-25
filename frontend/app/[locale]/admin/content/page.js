@@ -9,6 +9,7 @@ import { useSeen } from "@/lib/use-seen";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
+import { SkeletonList } from "@/components/Skeleton";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
 // in-flight lock (and create/update/page-save swallowed errors silently).
@@ -64,7 +65,7 @@ const isEnglishSlug = (s) =>
 function CategoriesEditor() {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(/** @type {any[] | null} null = no answer yet */ (null));
   const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
   // MEH-3911: the public slug (/producers/<slug>/<region>), typed in English.
@@ -212,8 +213,9 @@ function CategoriesEditor() {
       </form>
 
       {loadError && <AdminLoadError onRetry={load} testId="admin-categories-load-error" />}
+      {items === null && !loadError && <SkeletonList count={4} label={t("common.loading")} />}
       <ul className="space-y-2">
-        {items.length === 0 ? !loadError && (
+        {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
           items.map((c) => (
@@ -296,7 +298,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         aria-label={t("content.categories.name_placeholder")}
         title={locked ? t("content.categories.system_hint") : undefined}
         data-testid={`category-name-${cat.id}`}
-        className={`flex-1 min-w-[10rem] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
+        className={`flex-1 min-w-[min(10rem,100%)] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
       />
       {cat.requires_license === true && (
         <span

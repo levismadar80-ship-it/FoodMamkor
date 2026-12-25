@@ -43,7 +43,7 @@ export default function DeliveryDefaultTerms({ minOrder, dmin, dmax, onChange })
           value={minOrder}
           onChange={(e) => onChange({ minOrder: e.target.value })}
           data-testid="delivery-min-order"
-          className="w-32"
+          className="w-32 max-w-full"
         />
       </div>
       <DeliveryTimeFields min={dmin} max={dmax} testid="delivery-time" onChange={onChange} />

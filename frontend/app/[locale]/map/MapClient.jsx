@@ -1218,7 +1218,7 @@ export default function MapPage({ initialChipGate = null }) {
         >
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
               the list inside the sheet must not repeat them. */}
-          {cloneElement(cardList, { loadError: false, onRetry: null })}
+          {cloneElement(cardList, { onRetry: null })}
         </MapBottomSheet>
       </div>
 

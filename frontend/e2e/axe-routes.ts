@@ -7,7 +7,8 @@
  *           inside the spec and held about 30 of 153 pages, and the first scan
  *           of the rest found six real faults (MEH-4467, Sapir 23/12
  *           «שלא נפספס דברים»).
- * Does NOT: scan anything (e2e/flows/12-axe-a11y.spec.ts does), or check that
+ * Does NOT: open anything (e2e/flows/12-axe-a11y.spec.ts scans the pages,
+ *           94-every-page-big-text.spec.ts enlarges their text), or check that
  *           a page is reachable from a menu (DashboardPlacementGuard).
  * Related:  __tests__/AxeRouteCoverage.test.js fails a PR that adds a page
  *           and names it here nowhere · docs/ACCESSIBILITY.md.
