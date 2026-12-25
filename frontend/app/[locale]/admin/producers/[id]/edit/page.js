@@ -47,10 +47,10 @@ import PageTitle from "@/components/ui/PageTitle";
 /** @type {{ key: string|null, producer: any, loadError: boolean }} */
 const NO_READ = { key: null, producer: null, loadError: false };
 
-// Where a section link lands: below the site header, the admin phone strip
-// and the jump row itself (each publishes its live height).
+// Where a section link lands: below the site header and the jump row itself
+// (each publishes its live height).
 const JUMP_TARGET =
-  "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px)_+_var(--section-nav-h,68px)_+_8px)]";
+  "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px)_+_8px)]";
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -210,7 +210,7 @@ export default function EditProducerPage() {
       <SectionAnchorNav
         ariaLabel={t("producers.edit.nav_label")}
         className="md:hidden -mx-4 px-4 mb-4"
-        stickyTop="calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))"
+        stickyTop="var(--chrome-top, 82px)"
         items={[
           { id: "edit-products", label: t("producers.edit.nav_products") },
           { id: "edit-owner", label: t("producers.edit.nav_owner") },

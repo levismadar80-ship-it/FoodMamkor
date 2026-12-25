@@ -2572,7 +2572,8 @@
       "no_results": "אין נתונים עדיין",
       "items_pending_label": "{count, plural, one {פריט אחד לאישור} two {שני פריטים לאישור} other {{count} פריטים לאישור}}",
       "items_pending_title": "{count, plural, one {פריט אחד ממתין לאישור} two {שני פריטים ממתינים לאישור} other {{count} פריטים ממתינים לאישור}}",
-      "brand_admin": "מהמקור Admin"
+      "brand_admin": "מהמקור Admin",
+      "close": "סגירה"
     },
     "layout": {
       "nav": {
@@ -2605,7 +2606,8 @@
         "approvals": "אישורים",
         "queues": "תורים",
         "more": "עוד"
-      }
+      },
+      "menu": "תפריט"
     },
     "dashboard": {
       "title": "מה מחכה לטיפול",
