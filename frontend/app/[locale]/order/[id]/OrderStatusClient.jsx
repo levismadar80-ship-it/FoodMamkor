@@ -565,7 +565,7 @@ export default function OrderStatusClient({ orderId }) {
     if (fresh.status !== order.status) {
       const said = t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) });
       // MEH-4467: these two headlines no longer carry the whole message.
-      setNews(["expired", "no_show"].includes(fresh.status) ? `${said}. ${t(`${fresh.status}_body`)}` : said);
+      setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
     }
     setOrder(fresh);
   });

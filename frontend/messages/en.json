@@ -12803,7 +12803,6 @@
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
     "cancelled": "Your order from {business_name} was cancelled.",
-    "expired": "The business didn't answer in time, so the request was cancelled. You were not charged.",
     "expired_proposal": "The proposed change wasn't answered in time, so the order was cancelled. You weren't charged.",
     "expired": "The request was not approved in time",
     "expired_body": "The request was cancelled. You were not charged.",
