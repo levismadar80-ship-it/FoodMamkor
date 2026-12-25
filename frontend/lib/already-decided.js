@@ -1,4 +1,9 @@
 // @ts-check
+/**
+ * Module:   already-decided
+ * Purpose:  Recognises the 409 of an admin decision that was made on an old
+ *           list: another admin decided first (MEH-4467).
+ */
 
 const CODES = new Set(["admin_business_status_changed", "admin_item_status_changed"]);
 
