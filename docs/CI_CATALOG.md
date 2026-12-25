@@ -123,15 +123,15 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1854 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1864 (58%) · L1 1088 (34%) · L2 252 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
 | L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1734 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1082 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1744 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1088 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 181 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
@@ -260,7 +260,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`server-constants-guard.sh`](../scripts/checks/server-constants-guard.sh) | Fail when frontend/lib/server-constants.json was edited by hand instead of generated from the backend (MEH-2109). | Repo guards |
 | [`shown-failing-guard.sh`](../scripts/checks/shown-failing-guard.sh) | Warn, never block, when a commit which adds a test file does not say in its message how the test was shown failing (MEH-1930). | Repo guards |
 | [`skill-links-guard.sh`](../scripts/checks/skill-links-guard.sh) | Prove scripts/check-skill-links.mjs tells a broken checkout from a good one, and that this repo's own links are good. | Repo guards |
-| [`skills-layout-guard.sh`](../scripts/checks/skills-layout-guard.sh) | Fail when a skill is not hash-locked in skills-lock.json, or not mounted at its one canonical path (MEH-1055). | Repo guards |
+| [`skills-layout-guard.sh`](../scripts/checks/skills-layout-guard.sh) | Fail when a skill is not hash-locked in skills-lock.json, not mounted at its one canonical path (MEH-1055), or its description is too long for the skill listing (24/12/2026). | Repo guards |
 | [`skills-line-guard.sh`](../scripts/checks/skills-line-guard.sh) | A pull-request body with no `Skills:` line — workflow rule 43 (match the task to skills before starting, MEH-3176). | Repo guards |
 | [`smoke_production.py`](../scripts/checks/smoke_production.py) | Post-release read-only smoke of the live public surface. Answers "is production actually serving" rather than "does production say it is fine" — every check prints what it measured, not just a verdict. | `post-deploy-checks.yml`, `uptime.yml` |
 | [`staging-health-selftest.sh`](../scripts/checks/staging-health-selftest.sh) | Run the self-test of scripts/ci/staging_health.py, which decides the required Staging health status, and check that Mergify uses the same fix label (MEH-4440). | Repo guards |

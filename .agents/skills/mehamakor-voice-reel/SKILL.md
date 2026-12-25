@@ -1,6 +1,6 @@
 ---
 name: "mehamakor-voice-reel"
-description: "בניית רילס גמור של מהמקור מהקלטה או מתסריט: חיתוך, כתוביות עבריות מסונכרנות, כרטיס סיום. להשתמש כשספיר שולחת הקלטה (שלה או של טופז), קובץ וידאו או אודיו, או אומרת «תעשה סרטון», «רילס», «תערוך את ההקלטה», «תוסיף כתוביות». Use whenever a Mehamakor recording should become a finished vertical video. לא בשביל: כתיבת התסריט לפני ההקלטה (hebrew-spoken-script), כיתוב לפוסט (mehamakor-instagram-posts)."
+description: "רילס גמור של מהמקור מהקלטה או מתסריט: חיתוך, כתוביות עבריות מסונכרנות, כרטיס סיום. להשתמש כשספיר שולחת הקלטה, וידאו או אודיו, או אומרת «תעשה סרטון», «רילס», «תערוך את ההקלטה», «תוסיף כתוביות». Use when it should become a finished vertical video. לכתיבת התסריט עצמו: hebrew-spoken-script."
 ---
 
 # סרטון מהמקור מהקלטה
