@@ -30,3 +30,4 @@ state	כל המסכים: לחיצה כפולה על כל כפתור	walk	2	passe
 state	חלונות ושורות סגורות: טקסט ב-200%	look	2	unchecked					
 state	חלונות ושורות סגורות: הטעינה נכשלה או מתעכבת	look	2	unchecked					
 state	טפסים שדורשים בחירות (אירוע, סדנה, הזמנה ידנית): לחיצה כפולה על השליחה	walk	2	unchecked					
+site	הגדרות של בתי עסק: שתי הגדרות שנשמעות דומה או סותרות	text	2	found	2026-12-25	82df179178	project-files:audits/owner-settings-overlap-2026-12-25/README.md		9 נמצאו ותוקנו; לא נבדקו מסכי הניהול
