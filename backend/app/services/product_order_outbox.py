@@ -636,7 +636,7 @@ def refund_line(db: Session, order: ProductOrder, producer: Producer) -> str:
         return ""
     if logged or order.paid_at is not None:
         return f"\n{CUSTOMER_CANCEL_MARKED}"
-    timing = refund_timing(order.prepay_timing, producer.payment_info)  # type: ignore[arg-type]
+    timing = refund_timing(order.prepay_timing, producer.payment_info)
     deposit = timing == "deposit"
     return f"\n{CUSTOMER_CANCEL_DEPOSIT if deposit else CUSTOMER_CANCEL_MAYBE}"
 

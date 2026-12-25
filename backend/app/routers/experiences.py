@@ -932,14 +932,15 @@ def update_experience_row(
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
-    at, old_at = payload.get("event_time", ex.event_time), ex.event_time
+    at: Any = payload.get("event_time", ex.event_time)
+    old_at: Any = ex.event_time
     if payload.get("is_recurring", ex.is_recurring):
         at = old_at = None
     refuse_past_date(
         payload.get("event_date", ex.event_date),
         ex.event_date,  # type: ignore[arg-type]
         at=at,
-        old_at=old_at,  # type: ignore[arg-type]
+        old_at=old_at,
     )
     assert_own_new_images(actor, payload.get("image_url"), ex.image_url)  # MEH-3247
     _refuse_inverted_range(ex, payload)

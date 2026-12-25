@@ -118,4 +118,4 @@ def cancelled_after_paying(order: ProductOrder, info: Any, logged: bool) -> bool
         return False
     if order.paid_at is not None or logged:
         return True
-    return refund_timing(order.prepay_timing, info) is not None  # type: ignore[arg-type]
+    return refund_timing(order.prepay_timing, info) is not None

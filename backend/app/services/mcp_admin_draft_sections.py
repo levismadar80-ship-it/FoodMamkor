@@ -682,9 +682,9 @@ def admin_update_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         db.refresh(event, with_for_update=True)
     past = past_date_problem(
         changes.get("event_date", event.event_date),
-        event.event_date,  # type: ignore[arg-type]
+        event.event_date,
         at=changes.get("event_time", event.event_time),
-        old_at=event.event_time,  # type: ignore[arg-type]
+        old_at=event.event_time,
     )
     if past:
         raise ToolInputError(past)
