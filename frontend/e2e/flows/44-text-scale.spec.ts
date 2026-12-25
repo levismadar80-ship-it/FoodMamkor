@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { forwardReal } from "./_forward-real";
 // @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
 import { hydrated } from "./_hydrated";
@@ -225,9 +224,14 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           url.searchParams.delete("q");
           url.searchParams.delete("category");
           url.searchParams.set("limit", "3");
-          // Body read at once (flows/_forward-real.ts); unreadable → the real route.
-          if (await forwardReal(route, await route.fetch({ url: url.toString() }))) return;
-          return route.fallback();
+          // Every shelf card gets a favorites count: from 5 up the card carries
+          // a hidden line for screen readers, which used to widen the page when
+          // the card sat off-screen in the shelf (24/12: red only on the runs
+          // whose first three businesses included a popular one).
+          const real = await route.fetch({ url: url.toString() });
+          const rows = await real.json().catch(() => null);
+          if (!Array.isArray(rows)) return route.fallback();
+          return route.fulfill({ json: rows.map((row) => ({ ...row, favorites_count: 9 })) });
         });
       }
       await page.goto(path);
