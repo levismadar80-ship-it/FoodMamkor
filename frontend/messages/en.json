@@ -8565,7 +8565,7 @@
         "saving": "Saving…",
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
-        "fetch_error": "Couldn't load categories. Refresh the page and try again.",
+        "fetch_error": "Couldn't load the categories.",
         "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
         "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
@@ -9099,7 +9099,7 @@
         "pending_heading": "A name-change request is awaiting approval",
         "pending_detail": "You asked to change the name to «{name}». The current name stays visible on the site until approval.",
         "loading": "Loading…",
-        "load_error": "Couldn't load your request status. Please refresh.",
+        "load_error": "Couldn't check whether a name change request is waiting for approval.",
         "submit_error": "Sending the request failed. Please try again."
       },
       "draft": {
@@ -9282,7 +9282,7 @@
           "placeholder": "Name or phone",
           "loading": "Searching…",
           "empty": "No order found. You can also search by part of the name or the end of the number.",
-          "failed": "The search didn't work. Try again in a moment.",
+          "failed": "The search didn't work.",
           "count": "{count, plural, =0 {No orders found} one {One order found} other {# orders found}}",
           "more": "Showing {shown} of {total}. Type more to narrow it down."
         },
@@ -9564,7 +9564,7 @@
         "preview_no_products": "No product is open for ordering yet, so customers won't see a way to order here.",
         "preview_no_slots": "There are no hand-over hours yet, so customers can't pick a time.",
         "preview_no_place": "There are pickup hours but no address or pickup point yet, so customers won't see pickup times.",
-        "preview_load_failed": "We couldn't load the order form. Try refreshing the page.",
+        "preview_load_failed": "We couldn't load the order form.",
         "preview_fix_link": "Go to the orders tab",
         "preview_place_link": "Add an address or pickup point",
         "staff_note": "Handling the orders of {name}.",
@@ -9596,7 +9596,7 @@
           "who_admin": "Mehamakor team",
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
-          "failed": "We couldn't load the history. Try again."
+          "failed": "We couldn't load the history."
         },
         "destinations": {
           "title": "Send orders to someone else too",
@@ -9604,7 +9604,6 @@
           "guide_link": "In the guide: three ways to share your orders",
           "open": "Add someone",
           "empty": "You haven't added anyone yet. Orders reach only you.",
-          "failed": "We couldn't load the list. Try refreshing the page.",
           "status": {
             "live": "Orders go there",
             "waiting": "Not confirmed yet",
@@ -9680,7 +9679,7 @@
             "email": "Email"
           },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
-          "failed": "We couldn't load the messages. Please try again."
+          "failed": "We couldn't load the messages."
         },
         "quick_replies": {
           "title": "Ready-made replies",
@@ -9929,7 +9928,7 @@
         "sent": "The link was sent for approval.",
         "removed": "The video was removed from your shop.",
         "save_error": "Saving failed. Try again.",
-        "load_error": "We couldn't load your video details. Try refreshing.",
+        "load_error": "We couldn't load your video details.",
         "remove_confirm_live": "The video will come off the shop, and a new one will need approval again.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
@@ -10416,7 +10415,7 @@
         "hint_csv": "When the list changes, upload a new file.",
         "not_primary": "This list doesn't update your shop, because another list is already connected.",
         "paused_csv": "Updating stopped because the file had far fewer products than last time. Check the file and upload it again.",
-        "load_error": "We couldn't load your connected lists. Refresh the page.",
+        "load_error": "We couldn't load your connected lists.",
         "read_unclear": "The list was sent, but we couldn't show the result. Refresh the page and check your products."
       },
       "describe": {
@@ -11088,7 +11087,7 @@
       "city_label": "City",
       "city_placeholder": "e.g. Haifa",
       "loading": "Loading today's bags…",
-      "failed": "We couldn't load the bags right now. Try refreshing.",
+      "failed": "We couldn't load the bags right now.",
       "empty_title": "No rescue bags yet today",
       "empty_title_city": "No rescue bags in {city} yet today",
       "empty_subtitle": "Worth checking again this afternoon",
@@ -13577,7 +13576,7 @@
     "dish_count": "{count, plural, =0 {Not linked to any dish} one {Linked to one dish} other {Linked to # dishes}}",
     "stock_aria": "{name} in stock",
     "done": "Close add-ons",
-    "load_failed": "Add-ons did not load. Try refreshing the page.",
+    "load_failed": "Add-ons did not load.",
     "stock_failed": "Stock was not updated. Try again.",
     "rule_one_required": "One, required",
     "rule_one_optional": "One, optional",

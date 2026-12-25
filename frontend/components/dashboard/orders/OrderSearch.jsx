@@ -20,6 +20,7 @@ import { SEARCH_MAX } from "@/lib/order-search";
 import { withAnswers } from "@/lib/product-orders";
 import OrderCard from "./OrderCard";
 import { SkeletonRows } from "@/components/Skeleton";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /** @param {{ search: ReturnType<typeof import("@/lib/order-search").useOrderSearch> }} props */
 export function OrderSearchField({ search }) {
@@ -89,7 +90,7 @@ export function OrderSearchResults({ search, onChanged, board = [], payLink = nu
         <SkeletonRows count={2} lines={3} rowClassName="rounded-lg border border-border bg-surface p-4" className="space-y-3" label={t("loading")} testId="orders-search-loading" />
       </div>
     );
-  } else if (search.failed) body = <Note text={t("failed")} testId="orders-search-failed" />;
+  } else if (search.failed) body = <ListLoadError message={t("failed")} onRetry={search.retry} testId="orders-search-failed" className="py-6" />;
   else if (search.orders.length === 0) body = <Note text={t("empty")} testId="orders-search-empty" />;
   else {
     body = (

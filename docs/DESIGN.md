@@ -1825,6 +1825,15 @@ of time-boxed interface elements»; approved 24/12/2026): a plain confirmation
 longer and never shorter. It also waits while a pointer or the focus is on it.
 Guard: `__tests__/toast.test.js`.
 
+**A load error offers «נסו שוב»** (Apple HIG «Writing»: an error is
+«clear about what someone can do to fix it»; Sapir 24/12/2026): a read that failed says so where the content would be, with a
+button that reads again, and never sends the reader to refresh the page. It is
+`components/ui/ListLoadError.jsx`: centred with room around it in place of a
+whole list, `inline` inside a card or a form. The caller re-sends its own
+request in `onRetry`; nothing retries by itself. Guards:
+`__tests__/LoadRetryGuard.test.js` (every «לא הצלחנו לטעון» message) and
+`__tests__/LoadRetry.test.jsx`.
+
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the

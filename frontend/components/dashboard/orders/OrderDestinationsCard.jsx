@@ -143,6 +143,7 @@ function useDestinations(active) {
 export default function OrderDestinationsCard({ active }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
+  const tList = useTranslations("registration.list");
   const { rows, failed, reload, recordAdded } = useDestinations(active);
   const [adding, setAdding] = useState(false);
   // One next step at a time, shown in its own row; a resend replaces it.
@@ -161,12 +162,13 @@ export default function OrderDestinationsCard({ active }) {
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="block w-fit text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
+      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
         {t("guide_link")}
       </Link>
       {failed && (
-        <InlineMessage>
-          {t("failed")}
+        // A text button: «הוספת מישהו» under it is the card's one outlined action.
+        <InlineMessage data-testid="destinations-load-error">
+          {tList("load_error")}
           <Button variant="text" size="sm" onClick={reload}>{tError("retry")}</Button>
         </InlineMessage>
       )}

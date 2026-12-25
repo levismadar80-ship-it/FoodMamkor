@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
@@ -101,7 +102,7 @@ export function VideoCard() {
       </div>
 
       {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}
-      {loadError && <InlineMessage size="xs">{t("load_error")}</InlineMessage>}
+      {loadError && <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="video-load-error" />}
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (

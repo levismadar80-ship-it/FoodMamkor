@@ -171,12 +171,12 @@ describe("OrderDestinationsCard", () => {
     const form = screen.getByTestId("destinations-form");
     fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
     fireEvent.submit(form);
-    await screen.findByText(D.failed);
+    await screen.findByText(he.registration.list.load_error);
     const destination = screen.getByTestId("destinations-row");
     expect(within(destination).getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(screen.queryByTestId("destinations-empty")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
-    await waitFor(() => expect(screen.queryByText(D.failed)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(he.registration.list.load_error)).toBeNull());
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
     expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(3);
@@ -306,7 +306,7 @@ describe("OrderDestinationsCard", () => {
   it("a failed read says so", async () => {
     api.get.mockRejectedValue(new Error("down"));
     renderIt();
-    expect(await screen.findByText(D.failed)).toBeTruthy();
+    expect(await screen.findByText(he.registration.list.load_error)).toBeTruthy();
   });
 
   it("a refused add shows the server's sentence and keeps the form", async () => {

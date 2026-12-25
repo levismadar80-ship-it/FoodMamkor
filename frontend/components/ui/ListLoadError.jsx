@@ -15,25 +15,40 @@
  *           reminder (CartReminderSetting.jsx); a business's reviews.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
+ *           `inline` is the same thing inside a card or a form: at the start of
+ *           the line, a small button, no empty space around it.
+ *
  * @example
  * <ListLoadError message={loadFailedText} onRetry={retry} testId="producers-load-error" />
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
- * @param {{ message: import("react").ReactNode, onRetry?: (() => void) | null,
- *   testId: string, retryTestId?: string, className?: string }} props
+ * @param {{ message: import("react").ReactNode, onRetry?: (() => unknown) | null,
+ *   testId: string, retryTestId?: string, inline?: boolean, className?: string }} props
  */
-export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12" }) {
+export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, inline = false, className = inline ? "" : "py-12" }) {
   const t = useTranslations("error");
+  const [busy, setBusy] = useState(false);
+  // A request that is handed back keeps the button busy until it answers, so a
+  // second failure does not look like a tap that did nothing.
+  const retry = async () => {
+    setBusy(true);
+    try {
+      await onRetry?.();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <div data-testid={testId} className={`text-center ${className}`}>
-      <InlineMessage size="inherit" className="mb-3">{message}</InlineMessage>
+    <div data-testid={testId} className={`${inline ? "text-start" : "text-center"} ${className}`.trim()}>
+      <InlineMessage size={inline ? "sm" : "inherit"} className={inline ? "mb-2" : "mb-3"}>{message}</InlineMessage>
       {onRetry && (
-        <Button variant="outlined" onClick={onRetry} data-testid={retryTestId}>{t("retry")}</Button>
+        <Button type="button" variant="outlined" size={inline ? "sm" : undefined} className="print:hidden" onClick={retry} loading={busy} data-testid={retryTestId}>{t("retry")}</Button>
       )}
     </div>
   );

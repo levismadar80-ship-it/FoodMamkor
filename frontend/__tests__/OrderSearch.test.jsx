@@ -167,7 +167,13 @@ describe("order search", () => {
     wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
     type("0541234567");
     await settle();
-    expect(screen.getByTestId("orders-search-failed").textContent).toBe(T.failed);
+    expect(screen.getByTestId("orders-search-failed")).toHaveTextContent(T.failed);
+    // «נסו שוב» sends the same words again.
+    const searches = () => vi.mocked(api.get).mock.calls.filter(([, config]) => config?.params?.q).length;
+    const before = searches();
+    fireEvent.click(screen.getByTestId("orders-search-failed-retry"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    expect(searches()).toBe(before + 1);
   });
 
   it("no orders at all: the empty board, no search field", () => {
