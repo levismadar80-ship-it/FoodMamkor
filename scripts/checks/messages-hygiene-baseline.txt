@@ -16,6 +16,7 @@ duplicate	11	הכול
 duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
+duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
 duplicate	12	סגירה
 duplicate	13	אינסטגרם
@@ -24,7 +25,6 @@ duplicate	14	נשמר
 duplicate	15	בטעינה…
 duplicate	15	טלפון
 duplicate	15	שמירה
-duplicate	16	חזרה לדף הבית
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
@@ -195,7 +195,6 @@ duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
 duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
-duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
@@ -262,6 +261,7 @@ duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
 duplicate	2	מחוברים בתור <addr>{email}</addr>.
+duplicate	2	מחיקת החשבון
 duplicate	2	מחיר ליחידה
 duplicate	2	מחירים
 duplicate	2	מחפשת…
@@ -303,6 +303,7 @@ duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
+duplicate	2	סה״כ: {total} ₪
 duplicate	2	סויה
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
@@ -314,6 +315,7 @@ duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	ספיר שנפ
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שאישרנו אותו.
 duplicate	2	סרטון
+duplicate	2	עגלה
 duplicate	2	עד {date}
 duplicate	2	עדכון
 duplicate	2	עדכונים בוואטסאפ
@@ -531,7 +533,6 @@ duplicate	4	ללא סוכר מוסף
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
-duplicate	4	משלוחים
 duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
@@ -555,6 +556,7 @@ duplicate	5	כותרת
 duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
 duplicate	5	משלוח חינם
+duplicate	5	משלוחים
 duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
@@ -571,11 +573,11 @@ duplicate	6	היום
 duplicate	6	חיפוש
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סגור
+duplicate	6	סיסמה
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אשרי
 duplicate	7	מאומת
-duplicate	7	סיסמה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	אירועים
