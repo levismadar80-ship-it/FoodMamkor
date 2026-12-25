@@ -55,6 +55,7 @@ import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /**
  * @param {object} props
@@ -770,7 +771,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // only on display:-webkit-box; never add a display utility here.
           <p className="min-h-[2lh] text-sm leading-snug text-text/85 line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
             {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
-            <bdi>{leadText}</bdi>
+            <bdi>{keepNumbersWhole(leadText)}</bdi>
           </p>
         ) : category ? (
           <p className="min-h-[2lh] text-sm leading-snug text-text/85" data-testid="location-line">{category}</p>

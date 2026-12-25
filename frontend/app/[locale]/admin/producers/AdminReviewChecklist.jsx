@@ -68,7 +68,7 @@ export default function AdminReviewChecklist({
         type="button"
         onClick={onToggleOpen}
         aria-expanded={open}
-        className="inline-flex min-h-touch md:min-h-0 items-center gap-2 text-xs font-medium text-primary hover:underline"
+        className="inline-flex min-h-touch md:min-h-8 items-center gap-2 text-xs font-medium text-primary hover:underline"
       >
         <Caret size={CARET_SIZE} weight="bold" aria-hidden="true" />
         <ClipboardText size={HEADER_ICON_SIZE} aria-hidden="true" />

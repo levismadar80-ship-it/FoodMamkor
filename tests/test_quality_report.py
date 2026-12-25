@@ -47,6 +47,11 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
     })
     _commit(tmp_path, "2026-12-20T12:00:00Z", {
         "backend/app/a.py": tangled,
+        "tests/test_a.py": "x\n" * 500,
+        "tests/_test_b__p01.py": "x\n",
+        "tests/conftest.py": "x\n" * 90,
+        "frontend/__tests__/a.test.js": "x\n" * 9,
+        "frontend/e2e/flows/a.spec.ts": "x\n" * 12,
         "frontend/app/big.jsx": "//\n" * 1001,
         "frontend/lib/generated/api.ts": "//\n" * 5000,
         CLONES: "# header\n2 a|b\n",
@@ -58,6 +63,8 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
 
     assert code == 0
     assert _row(report, "קבצים מעל") == ["0", "1", "עלה ב-1, הורע"]  # the generated file is not counted
+    assert _row(report, "קבצי בדיקה") == ["0", "4", "עלה ב-4"]  # conftest is not a test file
+    assert _row(report, "שורות בדיקה") == ["0", "50", "עלה ב-50"]  # 522 of 1,044
     assert _row(report, "פונקציות מסובכות") == ["0", "1", "עלה ב-1, הורע"]
     assert _row(report, "זוגות קבצים") == ["2", "1", "ירד ב-1, השתפר"]
     assert _row(report, "חריגות ישנות") == ["5", "3", "ירד ב-2, השתפר"]  # new/rule and the tests brought their own debt
@@ -96,5 +103,5 @@ def test_real_baselines_still_have_the_shape_the_report_reads():
     snap = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in (ROOT / "scripts/checks").glob("*baseline*") if p.is_file()}
     snap[".github/workflows/pr-checks.yml"] = (ROOT / ".github/workflows/pr-checks.yml").read_text(encoding="utf-8")
     now = mod.metrics(snap, set(mod.by_rule(snap, "eslint-ratchet-baseline.tsv")))
-    missing = {k for k, v in now.items() if v is None} - {"frontend_complex"}  # its rows land with the complexity ratchet
+    missing = {k for k, v in now.items() if v is None} - {"frontend_complex", "test_ratio"}  # lands with the complexity ratchet; needs source, this reads baselines only
     assert not missing

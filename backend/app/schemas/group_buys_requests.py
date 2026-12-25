@@ -109,6 +109,7 @@ class GroupBuyOut(BaseModel):
     pickup_note: str | None = None
     delivery_note: str | None = None
     status: str
+    missed_deadline: bool = False
     commits_count: int = 0
     # MEH-3254 (grill retro D7): total units the participants asked for — a
     # number, never a roster (MEH-1651). Filled only on the business's own list
