@@ -428,6 +428,19 @@ describe("recommend form: focus and the website field", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it("brings the missing field to the middle, clear of the sticky header", () => {
+    const seen = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) { seen.push([this.id, options]); };
+    try {
+      render(<RecommendClient />);
+      send();
+      expect(seen).toEqual([["recommend-name", { block: "center" }]]);
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
+  });
+
   it("does not send words as a website", () => {
     render(<RecommendClient />);
     type("שם בית העסק", "משק");

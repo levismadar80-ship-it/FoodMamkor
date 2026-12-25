@@ -110,6 +110,14 @@ function looksLikeSite(url) {
   }
 }
 
+// focus() alone may leave a field it takes to be in view under the sticky
+// header, so the field is also brought to the middle, as the event form does.
+function showField(form, id) {
+  const field = form.querySelector(`#${id}`);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView?.({ block: "center" });
+}
+
 export default function RecommendClient() {
   const t = useTranslations("recommend");
   // REUSES contact's approved strings rather than adding copy: the submitting
@@ -186,11 +194,11 @@ export default function RecommendClient() {
     setMissing(empty);
     if (empty.name || empty.city) {
       const id = empty.name ? "recommend-name" : "recommend-city";
-      e.currentTarget.querySelector(`#${id}`)?.focus();
+      showField(e.currentTarget, id);
       return;
     }
     if (!hasContact) {
-      e.currentTarget.querySelector("#recommend-instagram")?.focus();
+      showField(e.currentTarget, "recommend-instagram");
       return;
     }
 
@@ -201,7 +209,7 @@ export default function RecommendClient() {
     const siteWrong = Boolean(site) && !looksLikeSite(website);
     setBadSite(siteWrong);
     if (siteWrong) {
-      e.currentTarget.querySelector("#recommend-website")?.focus();
+      showField(e.currentTarget, "recommend-website");
       return;
     }
 
