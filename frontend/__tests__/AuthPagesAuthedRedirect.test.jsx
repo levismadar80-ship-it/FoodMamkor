@@ -40,9 +40,6 @@ vi.mock("@/lib/env", () => ({
 
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
 vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => <span />,
   ArrowRight: () => null,

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createElement } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -60,9 +61,8 @@ vi.mock("@phosphor-icons/react", () => ({
 // The real buttons call onSuccess(credential, me) once the server signed her in.
 const oauthMe = vi.hoisted(() => ({ current: /** @type {any} */ (null) }));
 const oauthStub = vi.hoisted(() => (/** @type {string} */ id) => {
-  const Stub = (/** @type {any} */ { onSuccess }) => (
-    <button type="button" data-testid={id} onClick={() => onSuccess("credential", oauthMe.current)} />
-  );
+  const Stub = (/** @type {any} */ { onSuccess }) =>
+    createElement("button", { type: "button", "data-testid": id, onClick: () => onSuccess("credential", oauthMe.current) });
   return Stub;
 });
 vi.mock("@/components/GoogleAuthButton", () => ({ default: oauthStub("google-stub") }));
