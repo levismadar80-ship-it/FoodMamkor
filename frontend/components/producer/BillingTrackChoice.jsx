@@ -64,8 +64,8 @@ export function ThresholdNote({ account, track }) {
   const { prices } = account;
   const percent = paysLess(account, track) ? prices.subscriber_booking_percent : prices.paid_booking_percent;
   const amount = prices.threshold_paid_bookings_agorot;
-  // A little over the amount, like the price page's example (lib/pricing.js).
-  const above = Math.round(amount * 1.2);
+  // Like the price page's example (lib/pricing.js `monthAbove`).
+  const above = amount * 3;
   return (
     <p className="my-4 text-text" data-testid="billing-threshold">
       {t("threshold", {

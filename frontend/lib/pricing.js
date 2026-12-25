@@ -145,9 +145,10 @@ function subscriptionBreakEvenFees(list) {
  * Pass the whole object to `t()` — a message uses the ones it names.
  */
 export function pricingCopyValues(list = currentPriceList()) {
-  // The month of the «when do I pay» example, a little over the threshold.
+  // The month of the «when do I pay» example: far enough over the threshold for
+  // its commission to be collected at either rate (over minCharge).
   // Computed, so it stays true when a price changes.
-  const monthAbove = list.thresholdPaidBookingsPerMonth * 1.2;
+  const monthAbove = list.thresholdPaidBookingsPerMonth * 3;
   const bigMonth = list.exampleBusyMonth;
   // The commission is only on the part above the threshold.
   const commissionOn = (/** @type {number} */ month, /** @type {number} */ percent) =>

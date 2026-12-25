@@ -286,7 +286,7 @@ def test_notice_and_reminder_say_what_the_commission_is_on():
     assert "- מנוי חודשי: 49 ₪ לחודש" in reminder  # the options, not only the ask
     # No track picked: the plain rate, and only on the part above the amount.
     assert "על 1,000 ₪ הראשונים בכל חודש אין עמלה" in reminder
-    assert "כשהעמלה 5%: על הזמנות ב-1,200 ₪ משלמים 10 ₪." in reminder
+    assert "כשהעמלה 5%: על הזמנות ב-3,000 ₪ משלמים 100 ₪." in reminder
     free = "החנות שלכם נשארת בחינם. העמלה היא רק על"
     assert free in reminder
     for joiner in (True, False):
@@ -297,10 +297,10 @@ def test_notice_and_reminder_say_what_the_commission_is_on():
 @pytest.mark.parametrize(
     ("track", "joiner", "example"),
     [
-        ("monthly", False, "כשהעמלה 3%: על הזמנות ב-600 ₪ משלמים 3 ₪."),
-        ("yearly", False, "כשהעמלה 3%: על הזמנות ב-600 ₪ משלמים 3 ₪."),
-        ("commission", True, "כשהעמלה 3%: על הזמנות ב-600 ₪ משלמים 3 ₪."),
-        ("commission", False, "כשהעמלה 5%: על הזמנות ב-600 ₪ משלמים 5 ₪."),
+        ("monthly", False, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("yearly", False, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("commission", True, "כשהעמלה 3%: על הזמנות ב-1,500 ₪ משלמים 30 ₪."),
+        ("commission", False, "כשהעמלה 5%: על הזמנות ב-1,500 ₪ משלמים 50 ₪."),
     ],
 )
 def test_the_example_is_at_the_rate_the_business_pays(track, joiner, example):

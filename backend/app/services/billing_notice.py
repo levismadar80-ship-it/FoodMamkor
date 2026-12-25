@@ -189,7 +189,7 @@ def _threshold_words(pl: PriceList, *, reduced: bool) -> str:
     example amount is the price page's (lib/pricing.js monthAbove)."""
     threshold = pl.threshold_paid_bookings_agorot
     percent = pl.subscriber_booking_percent if reduced else pl.paid_booking_percent
-    above = threshold * 12 // 10
+    above = threshold * 3
     booking = [("event_registration", 1, above, pricing.percent_of(above, percent))]
     (fee,) = pricing.fees_above_threshold(booking, threshold)
     return (

@@ -385,7 +385,7 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "the example: a month a little over the free amount pays only on the part above it", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; return n(v.monthAbove) > free && n(v.monthAboveFee) === ((n(v.monthAbove) - free) * l.commission.paidBookingPercent) / 100; } },
+      { says: "the example: a month over the free amount pays only on the part above it, and enough to be collected", check: () => { const n = (s) => Number(s.replace(/,/g, "")); const v = pricingCopyValues(); const l = currentPriceList(); const free = l.thresholdPaidBookingsPerMonth; return n(v.monthAboveFee) >= l.minCharge && n(v.monthAboveFee) === ((n(v.monthAbove) - free) * l.commission.paidBookingPercent) / 100; } },
     ],
   },
   "pricing.page.fee_off": {
