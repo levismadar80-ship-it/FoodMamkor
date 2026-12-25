@@ -34,6 +34,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Warning, X } from "@phosphor-icons/react";
 
+import { isolate } from "@/lib/bidi";
 import { DAY_KEYS } from "@/lib/hours";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
@@ -153,7 +154,7 @@ export default function LocationHoursField({
       {unreadable && (
         <p className="mb-2 flex items-start gap-1.5 text-xs text-text" role="status" data-testid="location-hours-unreadable">
           <Warning size={16} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-          <span>{tForm("hours_unreadable", { value: stored })}</span>
+          <span>{tForm("hours_unreadable", { value: isolate(stored) })}</span>
         </p>
       )}
 

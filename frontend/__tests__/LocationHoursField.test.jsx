@@ -12,6 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
+import { isolate } from "@/lib/bidi";
 import { parseHours } from "@/lib/hours";
 import LocationHoursField, { WHERE_KEY_BY_KIND } from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
 import { LocationInputSchema } from "@/lib/schemas";
@@ -79,8 +80,10 @@ describe("LocationHoursField — prefill (MEH-2805 AC 3)", () => {
   it("an unreadable value: rows empty, the stored text shown verbatim, and nothing reported upward", () => {
     const { onChange } = renderField("בתיאום מראש");
     expect(openDays()).toEqual([]);
+    // The stored text is isolated: an English value inside the Hebrew sentence
+    // otherwise takes the sentence's full stop and its parts change order.
     expect(screen.getByTestId("location-hours-unreadable").textContent).toBe(
-      "settings.locations.form.hours_unreadable(value=בתיאום מראש)",
+      `settings.locations.form.hours_unreadable(value=${isolate("בתיאום מראש")})`,
     );
     expect(onChange).not.toHaveBeenCalled();
   });
