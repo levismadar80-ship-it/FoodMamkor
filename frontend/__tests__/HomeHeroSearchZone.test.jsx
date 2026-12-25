@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, within } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -326,9 +326,8 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
     renderSheet();
     fireEvent.change(screen.getByTestId("hero-search"), { target: { value: "לחם" } });
     const option = await waitFor(() => {
-      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="group"] [role="option"]');
-      if (!el) throw new Error("no option yet");
-      return el;
+      const cities = within(screen.getByTestId("hero-search-dropdown")).getByRole("group");
+      return within(cities).getByRole("option");
     });
     expect(option.textContent).toBe("בית לחם הגלילית");
     const kids = [...option.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
