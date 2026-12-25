@@ -33,6 +33,18 @@ const header = pieces.shift() ?? "";
 const importLine = header.match(/^import \* as zod from .*$/m)?.[0];
 if (!importLine) throw new Error("split-generated: orval's file no longer starts with its zod import");
 
+// Each file gets zod and nothing else, so a schema that uses another
+// operation's schema would only fail once a page loads it. Stop here instead.
+const owner = new Map();
+for (const block of pieces) for (const [, name] of block.matchAll(/^export const (\w+)/gm)) owner.set(name, block);
+for (const block of pieces) {
+  // Comments and quoted texts may say another schema's name; only code counts.
+  const code = block.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+  for (const [name] of code.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:)\b/g)) {
+    if (owner.has(name) && owner.get(name) !== block) throw new Error(`split-generated: a schema uses ${name} of another operation`);
+  }
+}
+
 mkdirSync(parts, { recursive: true });
 const kept = new Set();
 const lines = pieces.map((block) => {
