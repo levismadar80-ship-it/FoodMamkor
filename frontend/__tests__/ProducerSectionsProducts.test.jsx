@@ -1226,3 +1226,57 @@ describe("MEH-4572 — «הכי מוזמנים» and the product search", () => 
     expect(rows()).toEqual(["פריט 10"]);
   });
 });
+
+// Sapir 23/12: photos when every product has one, else today's rows.
+describe("ProducerSections products — photos or rows", () => {
+  const PHOTO = "https://res.cloudinary.com/x/a.jpg";
+  const show = (products, over = {}) =>
+    render(<ProducerSections {...baseProps} producer={{ ...producerWith(products), ...over }} />);
+
+  it("every product has a photo: the photo grid", () => {
+    show([{ id: 1, name: "חלה", image_url: PHOTO }, { id: 2, name: "עוגה", image_url: PHOTO }]);
+    expect(screen.getByTestId("product-photo-grid")).toBeInTheDocument();
+    expect(screen.getAllByTestId("product-row")).toHaveLength(2);
+  });
+
+  it("one product without a photo keeps the rows for all of them", () => {
+    show([{ id: 1, name: "חלה", image_url: PHOTO }, { id: 2, name: "עוגה", image_url: null }]);
+    expect(screen.queryByTestId("product-photo-grid")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("product-row")).toHaveLength(2);
+  });
+
+  it("the leading product is drawn once, large, with its label", () => {
+    show([{ id: 1, name: "חלה", image_url: PHOTO }, { id: 2, name: "עוגה", image_url: PHOTO }], { top_product_id: 1, top_product_name: "חלה" });
+    expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("חלה");
+    expect(screen.getAllByText("חלה")).toHaveLength(1);
+    expect(screen.getByText("producer.detail.sections.products.signature_label")).toBeInTheDocument();
+  });
+
+  it("a leading product named in free text keeps its card; a bare price does not make one", () => {
+    const two = [{ id: 1, name: "חלה", image_url: PHOTO, price_min: 12 }, { id: 2, name: "עוגה", image_url: PHOTO }];
+    show(two, { price_range: "10 ₪" });
+    expect(screen.queryByTestId("signature-image-missing")).not.toBeInTheDocument();
+    show(two, { top_product_name: "סלסלת בוקר" });
+    expect(screen.getByTestId("signature-image-missing")).toBeInTheDocument();
+  });
+
+  it("the business's price stays when no product has one of its own", () => {
+    show([{ id: 1, name: "חלה", image_url: PHOTO }, { id: 2, name: "עוגה", image_url: PHOTO }], { price_range: "10 ₪" });
+    expect(screen.getByText(/10 ₪/)).toBeInTheDocument();
+  });
+
+  it("an only product is full width, with no «leading» label", () => {
+    show([{ id: 1, name: "חלה", image_url: PHOTO }]);
+    expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("חלה");
+    expect(screen.queryByText("producer.detail.sections.products.signature_label")).not.toBeInTheDocument();
+  });
+
+  it("ten photos: six on a phone and nine from md, until «הצגת כל המוצרים»", () => {
+    show(Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `מוצר ${i + 1}`, image_url: PHOTO })));
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(9);
+    expect(items.filter((li) => li.classList.contains("hidden"))).toHaveLength(3);
+    fireEvent.click(screen.getByTestId("products-toggle"));
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
+  });
+});

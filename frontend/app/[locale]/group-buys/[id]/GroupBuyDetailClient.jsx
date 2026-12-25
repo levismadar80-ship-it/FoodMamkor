@@ -534,9 +534,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           />
         )}
 
-        {/* MEH-3287: the daily job cancels a group that missed its minimum by the
-            deadline — that page says the deadline passed, not «בוטלה». */}
-        {expired && (open || cancelled) && (
+        {expired && open && (
           <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center">
             {t("deadline_passed")}
           </div>
@@ -604,8 +602,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </p>
           </div>
         )}
-        {cancelled && !expired && (
-          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-fg-muted text-sm">{t("cancelled")}</div>
+        {/* One banner for any cancelled group. The daily job cancels a group
+            that missed its minimum (MEH-3287), and that one says why. */}
+        {cancelled && (
+          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
+            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
+          </div>
         )}
         {fulfilled && (
           <div className="mb-5 rounded-md bg-green-50 border border-primary/20 px-5 py-3 text-center text-primary text-sm font-medium">{t("fulfilled")}</div>
@@ -714,7 +716,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               )}
 
               {/* MEH-3949: the rest of the questions live on the hub page. */}
-              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5" />
+              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
             </div>
 
             {/* MEH-4182: last, small and grey. */}
