@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1382 columns.
+108 tables, 1383 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -105,7 +105,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 19 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 48 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 49 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -2378,6 +2378,7 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
 | `arrival_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `arrival_asked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `arrival_cant_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
@@ -2411,6 +2412,7 @@
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
+- `product_orders_prepay_timing_check`: `prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_source_check`: `source IN ('site', 'owner')`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
