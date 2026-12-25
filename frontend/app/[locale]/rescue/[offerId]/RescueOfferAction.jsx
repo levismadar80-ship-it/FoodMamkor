@@ -168,6 +168,9 @@ function Notice({ testId, children, innerRef = undefined }) {
 /** Price, the worth (a range when the business gave one), and the stock. */
 function PriceRow({ offer, price, t }) {
   const low = worthAgorot(offer);
+  // An item has a real regular price: struck. A bag's worth is an estimate that
+  // was never a price, so it is a line of words (MEH-4467).
+  const struck = low !== null && Boolean(offer.item_name);
   const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
   return (
     <div className="flex items-start gap-3">
@@ -175,13 +178,13 @@ function PriceRow({ offer, price, t }) {
         <b dir="ltr" className="block font-headline-display font-bold text-3xl text-primary numeric" data-testid="rescue-offer-price">
           {t("row.price", { price })}
         </b>
-        {low !== null && high === null && (
+        {struck && (
           <StruckPrice className="block text-sm numeric" testId="rescue-offer-worth">
             {t("row.price", { price: shekels(low) })}
           </StruckPrice>
         )}
         {low !== null && (
-          <span className={high === null ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
+          <span className={struck ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
             {high === null
               ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
               : t("offer_page.worth_range", { min: shekels(low), max: shekels(high) })}

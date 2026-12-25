@@ -11,8 +11,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import OfferListMedia from "@/components/ui/OfferListMedia";
-import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
-import StruckPrice from "@/components/ui/StruckPrice";
+import { israelTime, walkingMinutes } from "@/lib/rescue";
+import RescueRowPrice from "@/components/rescue/RescueRowPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
@@ -21,6 +21,9 @@ import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
+
+// The no-break space keeps the dot on the line it ends: a line never opens with one.
+const DOT = "\u00A0· ";
 
 /** True when pickup starts within the next hour (and has not started yet). */
 function startsSoon(iso, now) {
@@ -68,8 +71,6 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const logo = useImageLoads(producer?.logo_url ? optimizeCloudinary(producer.logo_url, { width: 96 }) : null);
   if (!producer) return null;
 
-  const price = shekels(offer.price_agorot);
-  const worth = shekels(worthAgorot(offer));
   const from = israelTime(offer.pickup_start);
   const until = israelTime(offer.pickup_end);
   const soon = startsSoon(offer.pickup_start, now.getTime());
@@ -79,7 +80,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const itemName = typeof offer.item_name === "string" && offer.item_name ? offer.item_name : null;
   const reason = itemName && offer.reason ? t(`reason.${offer.reason}`) : null;
   const items = itemName
-    ? [producer.name, reason].filter(Boolean).join(" · ")
+    ? [producer.name, reason].filter(Boolean).join(DOT)
     : (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;
   const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
@@ -92,7 +93,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
       <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
@@ -104,7 +105,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
         {from && (
-          <span dir="ltr" className="font-headline-display font-bold text-2xl md:text-3xl leading-none text-text numeric">
+          <span dir="ltr" className="font-headline-display font-bold text-xl md:text-2xl leading-none text-text numeric">
             {from}
           </span>
         )}
@@ -126,12 +127,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
             contents mid-word («בער…»). */}
         <p className="text-sm text-fg-muted mt-1 line-clamp-2 break-words" data-testid="rescue-row-where">
           {keepNumbersWhole(items)}
-          {items && (hasDistance || where) ? " · " : null}
+          {items && (hasDistance || where) ? DOT : null}
           {hasDistance ? (
             <span data-testid="rescue-row-distance">
               {/* A km figure is LTR inside RTL text, or "2.4" renders reversed. */}
               <bdi dir="ltr">{offer.distance_km}</bdi> {t("row.km")}
-              {minutes !== null ? ` · ${t("row.walk", { minutes })}` : null}
+              {minutes !== null ? `${DOT}${t("row.walk", { minutes })}` : null}
             </span>
           ) : (
             // A town is one name: «הוד השרון» never splits across the two lines; a
@@ -156,32 +157,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
             </span>
           )}
-          {price !== null && (
-            <span className="ms-auto md:ms-4 flex items-baseline gap-1.5">
-              {worth !== null && (
-                // aria-hidden: read aloud as two bare prices it says nothing
-                // useful; the price actually paid is the one announced.
-                <StruckPrice className="text-xs numeric" testId="rescue-row-worth">
-                  {t("row.price", { price: worth })}
-                </StruckPrice>
-              )}
-              <span
-                dir="ltr"
-                aria-hidden={worth !== null ? "true" : undefined}
-                className="font-headline-display font-bold text-primary numeric"
-                data-testid="rescue-row-price"
-              >
-                {t("row.price", { price })}
-              </span>
-              {/* MEH-3823: a screen reader hears «שווי 45 ₪, משלמים 15 ₪», not
-                  two bare prices. */}
-              {worth !== null && (
-                <span className="sr-only" data-testid="rescue-row-worth-sr">
-                  {t("row.worth_and_price", { worth: t("row.price", { price: worth }), price: t("row.price", { price }) })}
-                </span>
-              )}
-            </span>
-          )}
+          <RescueRowPrice
+            offer={offer}
+            testId="rescue-row"
+            className="ms-auto md:ms-4"
+            priceClass="font-headline-display font-bold text-primary numeric"
+          />
         </div>
       </div>
 
