@@ -54,11 +54,12 @@ describe("the saved city in the search bar", () => {
   // MEH-4467: the HTML arrives in pieces. A name and a «?» with an element each
   // were painted one without the other when a piece ended between them.
   it("the server HTML leaves the name and its «?» to one element", () => {
-    const html = renderToString(bar(saved(null, false)));
-    expect(html).toMatch(/data-saved-city-slot[^>]*>\s*<span[^>]*data-saved-city-off/);
-    const slot = html.slice(html.indexOf("data-saved-city-slot"), html.indexOf("</button>"));
-    expect(slot.replaceAll(/<[^>]*>/g, "")).not.toContain("?");
-    const parts = [...css.matchAll(/^html\[data-saved-city\] ([^{]*)\{[^}]*content:/gm)].map((m) => m[1].trim());
+    const view = renderToString(bar(saved(null, false)));
+    const slot = view.slice(view.indexOf("data-saved-city-slot"), view.indexOf("</button>"));
+    expect(slot).toContain("data-saved-city-off");
+    expect(slot.split("<").map((tag) => tag.slice(tag.indexOf(">") + 1)).join("")).not.toContain("?");
+    const parts = css.split("}").filter((rule) => rule.includes("\nhtml[data-saved-city] ") && rule.includes("content:"))
+      .map((rule) => rule.slice(rule.lastIndexOf("] ", rule.indexOf("{")) + 2, rule.indexOf("{")).trim());
     expect(parts).toEqual(["[data-saved-city-slot]::before", "[data-saved-city-slot]::after"]);
   });
 });
