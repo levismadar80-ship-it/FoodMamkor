@@ -40,10 +40,12 @@ import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { COMPARE_CLAIMS } from "./ledger-compare";
 import { GUIDE_CLAIMS } from "./ledger-guides";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 
 export const SITE_CLAIMS = {
+  ...COMPARE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
@@ -1078,16 +1080,6 @@ export const SITE_CLAIMS = {
   "join.compare.col_page": {
     sha: "61b185ed4bef",
     noClaim: "a column heading",
-  },
-  "join.compare.heading": {
-    sha: "e27f5c9a989b",
-    noClaim: "a heading; the rows under it carry the claims",
-  },
-  "join.compare.note": {
-    sha: "e6eda8be55af",
-    claims: [
-      { says: "each business has a short link to put in a bio", check: () => hasFeature("vanity_link") },
-    ],
   },
   "join.features.heading": {
     sha: "ee804368001c",
