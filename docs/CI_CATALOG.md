@@ -123,13 +123,13 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1853 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1854 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
 | L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1733 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1734 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1082 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
@@ -205,7 +205,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`fee-promise-guard.sh`](../scripts/checks/fee-promise-guard.sh) | Keep the retired «בלי עמלות / no commissions» promise out of the texts that agents and outreach read before writing to a business. | Repo guards |
 | [`file-size-ratchet.sh`](../scripts/checks/file-size-ratchet.sh) | Keep source files small enough for an AI agent (and a person) to read whole. | Repo guards |
 | [`first-image-guard.sh`](../scripts/checks/first-image-guard.sh) | Hold MEH-3894: "which photo stands for this business" is picked ONLY by backend/app/services/producer_images.py first_image(), which skips blank entries. | Repo guards |
-| [`fix-proof-guard.sh`](../scripts/checks/fix-proof-guard.sh) | A bug-fix PR (title starts with "fix" or "hotfix") that changes product code says two things in its body: that its test fails without the fix, and what stops the same bug from coming back. | Repo guards |
+| [`fix-proof-guard.sh`](../scripts/checks/fix-proof-guard.sh) | A bug-fix PR (title starts with "fix" or "hotfix") that changes product code says three things in its body: that its test fails without the fix, what stops the same bug from coming back, and where else the same bug was looked for (`Siblings:`, 24/12/2026). | Repo guards |
 | [`gate-wiring-guard.sh`](../scripts/checks/gate-wiring-guard.sh) | fail when a required aggregator (ci-gate, deploy-gate, e2e-gate) drifts from the jobs it votes on: a needs: entry that is not a job, a needs.X read that is not in needs:, a needed job with no R_* vote, or an R_* the script never checks. docs/DEPLOYMENT.md… | Repo guards |
 | [`handoff-retention-guard.sh`](../scripts/checks/handoff-retention-guard.sh) | HANDOFF.md keeps ~7 days (ADR-035, CONTEXT §3); warn when a dated section is older than 14 days or the file passes 1500 lines. | Repo guards |
 | [`heavy-media-guard.sh`](../scripts/checks/heavy-media-guard.sh) | Fail when the tree tracks an image or video outside the few folders that ship or test it, so screenshots and recordings stop piling up in git (MEH-3534). | Repo guards |

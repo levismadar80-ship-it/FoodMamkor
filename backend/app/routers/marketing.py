@@ -21,6 +21,7 @@ from app.config import settings
 from app.utils.clock import utc_now
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
+from app.services.holiday_campaigns import campaign_unsubscribe_headers
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
 from app.services.weekly_owner_summary import (
@@ -321,7 +322,12 @@ def _send_newsletter_welcome(email: str) -> None:
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
     send_email(
-        email, "ברוכים הבאים למהמקור", plain, html=html_body, kind="newsletter_welcome"
+        email,
+        "ברוכים הבאים למהמקור",
+        plain,
+        html=html_body,
+        headers=campaign_unsubscribe_headers(token),
+        kind="newsletter_welcome",
     )
 
 
@@ -410,11 +416,9 @@ def submit_contact(
     db.add(msg)
     db.commit()
 
-    # Always log so the message is visible in Railway logs even if Resend
-    # is unconfigured or fails.
-    logger.info(
-        "New contact message: name=%s email=%s topic=%s", msg.name, msg.email, label
-    )
+    # Always log, so a message is noticed even if the email about it fails. The
+    # row has who wrote and what; the log only says that somebody did.
+    logger.info("New contact message: id=%s topic=%s", msg.id, label)
 
     # Send an email to CONTACT_EMAIL (or fall back to ADMIN_EMAIL when
     # unset). Fail-open per CLAUDE.md: the DB row is the source of truth,
@@ -491,5 +495,6 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         recipient,
         f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
         body,
+        reply_to=msg.email,  # type: ignore[arg-type]
         kind="contact_message",
     )
