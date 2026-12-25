@@ -14,7 +14,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export const adminMenuToggle = (page: Page) => page.locator('[data-testid="admin-menu-toggle"]:visible');
+const adminMenuToggle = (page: Page) => page.locator('[data-testid="admin-menu-toggle"]:visible');
 
 export async function openAdminNav(page: Page): Promise<Locator> {
   const bar = page.locator("aside nav:visible, div.md\\:hidden > nav:visible");
