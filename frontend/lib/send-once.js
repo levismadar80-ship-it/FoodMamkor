@@ -12,11 +12,13 @@
  *           order never comes back as the old one. Every unsettled order keeps
  *           its own key: one edited, sent, and changed back is still the first
  *           one, and two tabs with two carts do not erase each other's.
- * Touches:  localStorage `meh_send_<kind>_<producerId>`: a list of the unsettled
- *           sends, each with its key, when it was made and a short number
- *           computed from the content. Never the content itself (it holds a
- *           name, a phone and an address). With storage blocked the same is
- *           kept in memory, until a reload.
+ * Touches:  localStorage `meh_send_<kind>_<producerId>_<number>`: one entry for
+ *           each unsettled send, with its key and when it was made. The number
+ *           is computed from the content and is never the content itself (it
+ *           holds a name, a phone and an address). An entry each, not one list:
+ *           two tabs that send at the same moment write two entries, so
+ *           neither can overwrite the other's. With storage blocked the same
+ *           is kept in memory, until a reload.
  * Does NOT: decide that two orders are the same; the server does, by the key,
  *           for the same phone and business
  *           (backend/app/services/product_order_create.py `_replayed`): for
@@ -47,31 +49,72 @@ const memory = new Map();
 /** Tests only: what a reload does to this module. */
 export const forgetSendMemory = () => memory.clear();
 
-/** @typedef {{ key: string, at: number, what: string }} Kept one unsettled send */
+/** @typedef {{ key: string, at: number }} Kept one unsettled send */
 
-/** @param {string} slot @returns {Kept[]} */
-function readKept(slot) {
+/**
+ * The send kept under `name`; null when there is none, when it is too old, or
+ * when the stored value is not one (an unreadable value never stops an order).
+ * @param {string} name @param {number} now @returns {Kept | null}
+ */
+function readKept(name, now) {
   try {
     // Memory holds only what the storage refused, so it is the newer one.
     // eslint-disable-next-line no-restricted-syntax -- read when she taps send; never painted
-    const list = JSON.parse(memory.get(slot) ?? localStorage.getItem(slot) ?? "[]");
-    return Array.isArray(list) ? list : [];
+    const one = JSON.parse(memory.get(name) ?? localStorage.getItem(name) ?? "null");
+    // `abs`: a device clock moved back must not keep a key for ever.
+    const usable = typeof one?.key === "string" && one.key !== "" && Math.abs(now - one.at) < SEND_KEY_MAX_AGE_MS;
+    return usable ? one : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-/** @param {string} slot @param {Kept[]} list */
-function writeKept(slot, list) {
-  memory.delete(slot);
-  const text = JSON.stringify(list);
+/** @param {string} name */
+function drop(name) {
+  memory.delete(name);
   try {
-    if (list.length === 0) localStorage.removeItem(slot);
-    else localStorage.setItem(slot, text);
+    localStorage.removeItem(name);
+  } catch {
+    // Blocked: there was nothing in it.
+  }
+}
+
+/** @param {string} name @param {Kept} one */
+function writeKept(name, one) {
+  const text = JSON.stringify(one);
+  try {
+    localStorage.setItem(name, text);
+    memory.delete(name);
   } catch {
     // Blocked or full: the copy in memory holds until a reload.
-    memory.set(slot, text);
+    memory.set(name, text);
   }
+}
+
+/** @param {string} slot */
+function namesIn(slot) {
+  const names = new Set(memory.keys());
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) names.add(localStorage.key(i) ?? "");
+  } catch {
+    // Blocked: only the memory holds sends.
+  }
+  return [...names].filter((name) => name.startsWith(slot));
+}
+
+/**
+ * Drop what is too old or unreadable, and the oldest above the limit.
+ * @param {string} slot @param {number} now
+ */
+function tidy(slot, now) {
+  const kept = [];
+  for (const name of namesIn(slot)) {
+    const one = readKept(name, now);
+    if (one) kept.push({ name, at: one.at });
+    else drop(name);
+  }
+  const oldestFirst = kept.toSorted((a, b) => a.at - b.at);
+  for (const { name } of oldestFirst.slice(0, Math.max(0, kept.length - MAX_KEPT))) drop(name);
 }
 
 /**
@@ -112,14 +155,17 @@ const SERVER_ERROR = 500;
  */
 export async function sendOnce({ kind, body, now = Date.now() }, post) {
   const slot = `${PREFIX}${kind}_${body.producer_id}`;
-  const what = whatIsSent(body);
-  // `abs`: a device clock moved back must not keep a key for ever.
-  const kept = readKept(slot).filter((one) => Math.abs(now - one.at) < SEND_KEY_MAX_AGE_MS);
-  const same = kept.find((one) => one.what === what);
+  const name = `${slot}_${whatIsSent(body)}`;
+  const same = readKept(name, now);
   const key = same?.key ?? crypto.randomUUID();
-  if (!same) writeKept(slot, [...kept, { key, at: now, what }].slice(-MAX_KEPT));
-  // Other orders may still be waiting for their answer: only this key goes.
-  const settle = () => writeKept(slot, readKept(slot).filter((one) => one.key !== key));
+  if (!same) {
+    writeKept(name, { key, at: now });
+    tidy(slot, now);
+  }
+  // Another tab may have started this order again meanwhile: only this key goes.
+  const settle = () => {
+    if (readKept(name, now)?.key === key) drop(name);
+  };
   try {
     const result = await post({ ...body, idempotency_key: key });
     settle();

@@ -274,9 +274,59 @@ describe("sendOnce", () => {
     expect([...saved.values()]).toEqual(["א", "ב"]);
   });
 
-  it("does not stumble over a stored value it cannot read", async () => {
-    localStorage.setItem(`meh_send_order_${PRODUCER}`, '{"key":"x"}');
-    expect(await keyOf()).toBe(await keyOf());
+  it("two tabs that send at the same moment keep both keys, also when their writes interleave", async () => {
+    vi.resetModules();
+    const otherTab = await import("@/lib/send-once");
+    const { saved } = server();
+    const order = (name) => ({ kind: "order", body: { ...body, customer_name: name } });
+    const record = async (sent) => saved.set(sent.idempotency_key, sent.customer_name);
+    const lose = async (sent) => {
+      await record(sent);
+      throw fails();
+    };
+    // The other tab sends between this tab's read and its write: the worst order there is.
+    const realSet = Storage.prototype.setItem;
+    let other = null;
+    let started = false;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function set(...args) {
+      if (!started) {
+        started = true;
+        other = otherTab.sendOnce(order("ב"), lose).catch(() => {});
+      }
+      return realSet.apply(this, args);
+    });
+    await sendOnce(order("א"), record);
+    await other;
+    spy.mockRestore();
+    // Only the second tab's answer was lost; its second try is the same order.
+    await otherTab.sendOnce(order("ב"), record);
+    expect([...saved.values()].toSorted()).toEqual(["א", "ב"]);
+  });
+
+  it.each([
+    ["an older shape", '{"key":"x"}'],
+    ["null", "null"],
+    ["a list with a missing member", "[null]"],
+    ["an empty key", '{"key":"","at":9999999999999}'],
+    ["cut text", '{"key":'],
+  ])("sends, and keeps a key, over a stored value it cannot use: %s", async (_, value) => {
+    const first = await keyOf();
+    const [name] = Object.keys(localStorage);
+    localStorage.setItem(name, value);
+    localStorage.setItem(`meh_send_order_${PRODUCER}`, value);
+    const second = await keyOf();
+    expect(second).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).not.toBe(first);
+    expect(await keyOf()).toBe(second);
+  });
+
+  it("keeps ten unsettled orders at a business, and drops the oldest", async () => {
+    const now = Date.UTC(2026, 10, 20, 8);
+    const keys = [];
+    for (let i = 0; i < 11; i += 1) keys.push(await keyOf({ customer_name: `לקוחה ${i}` }, { now: now + i }));
+    expect(Object.keys(localStorage)).toHaveLength(10);
+    expect(await keyOf({ customer_name: "לקוחה 10" }, { now: now + 20 })).toBe(keys[10]);
+    expect(await keyOf({ customer_name: "לקוחה 0" }, { now: now + 21 })).not.toBe(keys[0]);
   });
 
   it("keeps nothing personal in the browser", async () => {
