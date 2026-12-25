@@ -487,7 +487,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           // reads on green surfaces (footer, closing bands). Focus keeps the
           // cream ring and adds a dark outline outside it — the old
           // ring-primary/40 vanished on green and replaced the cream ring.
-          "vv-pin print:hidden flex items-center justify-center bg-primary text-white rounded-full ring-2 ring-background shadow-lg hover:bg-primary-dark transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
+          "vv-pin print:hidden flex items-center justify-center rounded-full shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
+          // MEH-4821: on a phone it sits right above the bottom bar's cart, which is
+          // green when it holds something. Two green circles one over the other
+          // read as a pair, so here the chat is the quiet one.
+          isDesktop
+            ? "bg-primary text-white ring-2 ring-background hover:bg-primary-dark"
+            : "bg-surface text-primary ring-1 ring-primary/40",
           "w-12 h-12",
         ].join(" ")}
         aria-label={open ? t("launcher_close_label") : t("launcher_open_label")}

@@ -26,7 +26,9 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-const gates = { groupBuys: false, rescue: false };
+const gates = { events: false, experiences: false, groupBuys: false, rescue: false };
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
@@ -39,14 +41,25 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
-  gates.groupBuys = false;
-  gates.rescue = false;
+  for (const key of Object.keys(gates)) gates[key] = false;
 });
 
 describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
-  it("events group: «אירועים · חוויות» only, whatever the other group's supply", () => {
-    gates.groupBuys = true;
-    gates.rescue = true;
+  // MEH-4821: one tab in the phone's bottom bar serves both groups when both
+  // have supply, so this row is the way between them. 1 and 2 of the others.
+  it.each([
+    ["events", ["rescue"], ["events", "experiences", "rescue"]],
+    ["events", ["groupBuys", "rescue"], ["events", "experiences", "groupBuys", "rescue"]],
+    ["rescue", ["events", "rescue"], ["events", "rescue"]],
+    ["groupBuys", ["experiences", "groupBuys"], ["experiences", "groupBuys"]],
+  ])("on %s, with supply in %j: the row is %j", (active, open, expected) => {
+    for (const hub of open) gates[hub] = true;
+    render(<ListingHubTabs active={active} />);
+    expect(values()).toEqual(expected);
+    expect(screen.getAllByRole("tab", { selected: true }).map((el) => el.getAttribute("data-tab-value"))).toEqual([active]);
+  });
+
+  it("events group, nothing in the other group: «אירועים · חוויות» only", () => {
     render(<ListingHubTabs active="events" />);
     expect(values()).toEqual(["events", "experiences"]);
     expect(labels()).toEqual([
