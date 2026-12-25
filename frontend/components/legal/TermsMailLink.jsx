@@ -16,7 +16,7 @@ export default function TermsMailLink({ email }) {
   return (
     <ExternalLink
       href={`mailto:${email}`}
-      className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+      className="whitespace-nowrap text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
       dir="ltr"
     >
       <EmailAddress email={email} />

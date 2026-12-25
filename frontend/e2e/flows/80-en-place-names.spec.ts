@@ -20,6 +20,11 @@ import serverConstants from "../../lib/server-constants.json";
  * A street address stays in Hebrew on purpose: it is what a driver types into
  * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
  * neither is a business's own name that has a town in it («משק חיפה»).
+ *
+ * One owner's text can hold a town on its own after a dash: the name of a
+ * pickup point («איסוף — גן שמואל»), shown as typed. It stopped a merge batch
+ * on 25/12, in the runs that happened to pick that business. Only that text, in
+ * the pickup rows only, is left out (`pickupLabels`).
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
@@ -33,30 +38,43 @@ async function openTownField(page: Page, isMobile: boolean) {
 
 const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
 
+const isPlaceOrTag = (run: string) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run));
+
+/**
+ * The names an owner gave the pickup points of a business record. A name that is
+ * only a town is left out: the page translates it, so it stays checked.
+ */
+function pickupLabels(record: { locations?: { label?: string | null }[] | null }): string[] {
+  return (record.locations ?? []).map((l) => l.label?.trim() ?? "").filter((label) => label && !Object.hasOwn(names, foldPlace(label)));
+}
+
 /** The runs of Hebrew in `texts` that are a town, a region or a tag. */
 function hebrewLeft(texts: string[]): string[] {
   return texts.flatMap((text) =>
     [...text.matchAll(HEBREW_RUN)]
       .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
       .map((run) => run[0].trim())
-      .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
+      .filter(isPlaceOrTag),
   );
 }
 
 const ENGLISH = new Set(Object.values(names));
 const hasEnglishTown = (texts: string[]) => texts.flatMap((t) => t.split("·")).some((t) => ENGLISH.has(t.trim()));
 
-async function shownTexts(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/** What a visitor reads, without the pickup rows' own names in `labels`. */
+async function shownTexts(page: Page, labels: string[] = []): Promise<string[]> {
+  return page.evaluate((ownLabels) => {
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.parentElement?.closest("script,style,noscript")) out.push(n.textContent ?? "");
+      if (n.parentElement?.closest("script,style,noscript")) continue;
+      if (n.parentElement?.closest('[data-testid="info-pickup"]') && ownLabels.includes((n.textContent ?? "").trim())) continue;
+      out.push(n.textContent ?? "");
     }
     out.push(document.title, document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "");
     for (const el of document.querySelectorAll("[aria-label]")) out.push(el.getAttribute("aria-label") ?? "");
     return out;
-  });
+  }, labels);
 }
 
 type Row = { id: string; slug?: string | null; city?: string | null; category?: string | null };
@@ -72,6 +90,21 @@ test("the finder reports a Hebrew town and tag, and not an address, a business n
   expect(
     hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "Delivery to חיפה", "Haifa, עכו", "הרצל 5, חיפה", "משק חיפה", "Haifa · Market"]),
   ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
+});
+
+test("only a pickup point's own name, in its row, is left out: the same town anywhere else is reported", async ({ page }) => {
+  const label = "איסוף — גן שמואל";
+  const labels = pickupLabels({ locations: [{ label }, { label: "גן שמואל" }, { label: null }] });
+  expect(labels, "a name that is only a town stays checked").toEqual([label]);
+  const left = async (pickup: string, rest: string) => {
+    await page.setContent(`<ul data-testid="info-pickup"><li>${pickup}</li></ul><main>${rest}</main>`);
+    return hebrewLeft(await shownTexts(page, labels));
+  };
+  expect(await left(`<p>${label}</p>`, "")).toEqual([]);
+  expect(await left("<p>גן שמואל</p>", ""), "a town of its own in the row").toEqual(["גן שמואל"]);
+  expect(await left(`<p>${label}</p><p>גן שמואל</p>`, ""), "beside the name").toEqual(["גן שמואל"]);
+  expect(await left(`<p>${label}</p>`, `<p>${label}</p>`), "the same words outside the rows").toEqual(["גן שמואל"]);
+  expect(await left(`<p>${label}</p>`, '<a aria-label="Pickup in גן שמואל">x</a>'), "an aria-label").toEqual(["גן שמואל"]);
 });
 
 /** The map's cards name the business only, so its control is a drawn element. */
@@ -92,6 +125,9 @@ async function rowsDrawn(page: Page, card: string | null) {
 }
 for (const { path, card } of PAGES) {
   test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
+    // /map asks OpenStreetMap where the city is: an outside service that
+    // refuses a busy address (24/12). «Not found» draws the same page.
+    await page.route("**/nominatim.openstreetmap.org/**", (route) => route.fulfill({ json: [] }));
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
@@ -105,11 +141,17 @@ test("a business page and an event page show their town in English", async ({ pa
   const event = (await rows(request, "/api/events/upcoming?limit=20")).find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business with a known town").toBeTruthy();
   expect(event, "control: an event with a known town").toBeTruthy();
-  for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
+  const detail = await request.get(`/api/producers/by-slug/${business!.slug}`);
+  expect(detail.ok(), "control: the business record must answer").toBe(true);
+  const pages = [
+    { path: `/en/${business!.slug}`, row: business!, labels: pickupLabels(await detail.json()) },
+    { path: `/en/events/${event!.id}`, row: event!, labels: [] },
+  ];
+  for (const { path, row, labels } of pages) {
     await page.goto(path);
     await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
     expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
-    await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
+    await expect.poll(async () => hebrewLeft(await shownTexts(page, labels)), { message: path }).toEqual([]);
   }
 });
 
@@ -160,9 +202,14 @@ test("a town typed another way becomes the town when the field is left", async (
 
 // English names are longer than the Hebrew ones: «Pardes Hanna-Karkur» did not
 // fit beside the category on a phone card, and both were cut with «…».
-test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page }) => {
+test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/en/producers");
+  // The list changes order every day, so the first screen may hold no long
+  // town: open the list of the longest-named town that has a business.
+  const towns = (await rows(request, "/api/producers?limit=50")).map((r) => r.city ?? "").filter((city) => Object.hasOwn(names, foldPlace(city)));
+  const longest = towns.sort((a, b) => names[foldPlace(b)].length - names[foldPlace(a)].length)[0];
+  expect(longest, "control: a business in a town on the list").toBeTruthy();
+  await page.goto(`/en/producers?city=${encodeURIComponent(longest)}`);
   const read = () =>
     page.getByTestId("card-context").evaluateAll((lines) =>
       lines.map((line) => {

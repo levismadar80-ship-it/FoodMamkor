@@ -336,7 +336,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       kosher: {
         key: "kosher",
         label: "כשרות מאומתת",
-        tooltip: "המוצרים תחת השגחת כשרות.",
+        tooltip: "בית העסק הציג תעודת כשרות.",
         color: "muted",
         aboutHref: null,
       },

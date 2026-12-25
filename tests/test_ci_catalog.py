@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("ci_catalog", REPO / "scripts" / "ci" / "ci_catalog.py")
 assert _spec and _spec.loader
@@ -104,8 +106,6 @@ def test_catalog_doc_matches_the_workflows() -> None:
 def test_an_unknown_trigger_shape_is_an_error_not_a_silent_drop(tmp_path: Path) -> None:
     """Both sides of the drift test come from this parser, so a shape it skips
     would leave the page wrong and the test green. It must raise instead."""
-    import pytest
-
     shapes = {
         "flow.yml": "on: {push: {branches: [staging]}}\njobs: {}\n",
         "tags.yml": "on:\n  push:\n    tags: ['v*']\njobs: {}\n",
@@ -186,24 +186,24 @@ def test_test_layer_counts_are_read_from_the_real_tree() -> None:
 
 
 def test_test_layers_doc_matches_the_tree() -> None:
-    """Counts are masked: a PR that adds a test file must not go red here."""
     current = cat.DOC.read_text(encoding="utf-8")
     block = cat.generated_block(current, cat.TL_BEGIN, cat.TL_END)
-    assert cat.mask_counts(block) == cat.mask_counts(cat.build_test_layers()), (
+    assert block == cat.build_test_layers(), (
         "the test-layers table in docs/CI_CATALOG.md is out of date. Regenerate with:\n"
         "  python scripts/ci/ci_catalog.py"
     )
 
 
-def test_mask_counts_hides_numbers_and_nothing_else() -> None:
-    block = cat.build_test_layers()
-    n = next(c for c in map(cat.layer_files, cat.layer_rows()) if c)
-    bumped = block.replace(f"| {n} |", f"| {n + 1} |", 1)
-    assert bumped != block and cat.mask_counts(bumped) == cat.mask_counts(block)
-    renamed = block.replace("Repo guards", "Repo guardz")
-    assert cat.mask_counts(renamed) != cat.mask_counts(block)
-    dashed = block.replace(f"| {n} |", "| — |", 1)
-    assert cat.mask_counts(dashed) != cat.mask_counts(block)  # a count becoming «—» is drift
+def test_the_doc_does_not_change_with_the_number_of_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Counts in the doc put every PR with a new test on the same lines: on
+    25/12/2026 one batch of seven landed and ten queued PRs conflicted on them."""
+    docs, printed = [], []
+    for n in (11, 12):
+        monkeypatch.setattr(cat, "layer_files", lambda *_args, n=n, **_kw: n)
+        docs.append(cat.build_test_layers())
+        printed.append(cat.layer_counts(cat.layer_rows()))
+    assert docs[0] == docs[1]
+    assert ": 11\n" in printed[0] and ": 12\n" in printed[1]
 
 
 # ── the guards table (every script in scripts/checks/) ──────────────────────

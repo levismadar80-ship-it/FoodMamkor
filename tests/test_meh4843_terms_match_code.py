@@ -60,5 +60,5 @@ def test_a_new_declaration_is_read_against_the_texts_that_describe_it():
     assert (DECLARATION_VERSION, _sha(declaration), _sha(*described)) == (
         "2026-12-v5",
         "a1443e05792e",
-        "0c524837be50",
+        "7be82b895129",
     )

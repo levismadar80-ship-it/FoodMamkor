@@ -41,7 +41,7 @@ ROUTE_FILE = re.compile(
     r"^(page|layout|loading|error|not-found|route|template|default|global-error|"
     r"opengraph-image|twitter-image|sitemap|robots|manifest|icon|apple-icon)\.(js|jsx|ts|tsx)$"
 )
-SKIP_DIRS = {"__tests__", "__pycache__", "node_modules"}
+SKIP_DIRS = {"generated", "__tests__", "__pycache__", "node_modules"}
 # Tool pragmas are not a header: skipped, so a file whose only top comment is
 # one of these counts as headerless (reviewer finding, MEH-3604).
 JS_PRAGMA = re.compile(

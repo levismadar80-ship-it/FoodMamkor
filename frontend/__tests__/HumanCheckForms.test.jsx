@@ -61,6 +61,7 @@ const FORMS = {
     send: () => {
       render(<RecommendClient />);
       type("field_name_label", "מאפיית השדה");
+      fireEvent.change(screen.getByTestId("recommend-city"), { target: { value: "חיפה" } });
       type("field_instagram_label", "field");
       fireEvent.submit(screen.getByTestId("recommend-form"));
     },

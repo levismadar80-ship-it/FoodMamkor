@@ -33,7 +33,7 @@ export default function DirectoryDisclaimer({ className = "" }) {
     // MEH-2592: plain small grey text at the page end, no box — fine print
     // reads as fine print. The words are untouched (legal copy, see above).
     <div
-      className={`text-xs text-fg-muted leading-relaxed ${className}`}
+      className={`max-w-read text-xs text-fg-muted leading-relaxed ${className}`}
       role="note"
     >
       <span className="font-semibold">{brandNameFor(locale)}</span> {t("body")}{" "}

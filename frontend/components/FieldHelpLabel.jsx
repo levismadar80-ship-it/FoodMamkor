@@ -68,7 +68,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, he
       <p
         id={panelId}
         hidden={!open}
-        className="mt-1 max-w-prose rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
+        className="mt-1 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
       >
         {help}
       </p>

@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
+import LanguageToggle from "@/components/LanguageToggle";
 
 /**
  * DashboardFooter (MEH-1954) — slim footer for the producer dashboard.
@@ -23,20 +24,20 @@ import CookieSettingsButton from "@/components/CookieSettingsButton";
  *           audit) and is consumer navigation — «גלו עסקים», newsletter —
  *           inside a management tool. Dashboard routes render this single
  *           row instead: logo, ©, and the utility links only.
- * Does NOT: replace the consumer Footer on any public route — FooterSlot
- *           owns the routing; this component renders nothing conditionally.
+ * Does NOT: choose its routes — FooterSlot does. On the public one-task pages
+ *           (`publicPage`) it also carries the language switch.
  * Related:  components/FooterSlot.jsx (route conditional),
  *           components/Footer.jsx:250-292 (the copyright bar this mirrors —
  *           same tokens, same 13px/44px link treatment).
  * History:  MEH-1954 (creation); MEH-4112 (data-after-page: hidden while a
  *           dashboard loader is on screen, globals.css).
  */
-/** @param {{ year?: number }} props */
-export default function DashboardFooter({ year }) {
+/** @param {{ year?: number, publicPage?: boolean }} props */
+export default function DashboardFooter({ year, publicPage = false }) {
   const t = useTranslations();
 
   return (
-    <footer data-testid="dashboard-footer" data-after-page="" className="bg-primary-dark">
+    <footer data-testid="dashboard-footer" data-after-page="" data-site-footer={publicPage ? "" : undefined} className="bg-primary-dark">
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
         <p className="inline-flex items-center gap-2 text-green-100" style={{ fontSize: "11px" }}>
           <Image
@@ -49,6 +50,14 @@ export default function DashboardFooter({ year }) {
           © {year ?? currentIsraelYear()} {t("footer.copyright")}
         </p>
         <ul className="flex flex-wrap items-center justify-center gap-4">
+          {publicPage && (
+            <li>
+              <LanguageToggle
+                variant="text"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
+              />
+            </li>
+          )}
           {[
             { href: "/terms", label: t("nav.footer.terms") },
             // MEH-4815: the owner's own terms (licensing, pricing) sit one tap away.

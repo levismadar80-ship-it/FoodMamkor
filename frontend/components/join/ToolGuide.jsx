@@ -20,6 +20,7 @@ import { getTranslations } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -107,7 +108,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** @param {{ ctx: Ctx, eyebrow: string }} props */
 function GuideHeader({ ctx, eyebrow }) {
-  const { t, testId, ctaHref, linkTo } = ctx;
+  const { t, testId, ctaHref } = ctx;
   return (
     <header className="mb-8 text-center">
       <SeedMark size={48} className="mx-auto mb-4" />
@@ -122,7 +123,7 @@ function GuideHeader({ ctx, eyebrow }) {
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", `${testId}-register`) })}</p>
+      <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <JoinLink href="/register/producer" placement={testId} className={GUIDE_LINK} data-testid={`${testId}-register`}>{chunks}</JoinLink> })}</p>
       <p className="mt-5">
         <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
       </p>

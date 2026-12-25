@@ -4,7 +4,8 @@ Purpose:  Daily-scheduler entry point for the nudge emails sent to a business
           that registered but has not reached the review queue. A DRAFT gets a
           behavioural sequence at day 1 / 3 / 7; every other nudgeable status
           keeps a single day-1 send. Each email names exactly what that
-          business is missing and links to the dashboard.
+          business is missing and links to the dashboard; a draft that misses
+          nothing is told that only the submit button is left (MEH-4467).
 Touches:  reads producers + users via SQLAlchemy Session; writes
           `email_pending_nudge_sent_at` on the producer row; dispatches via
           app.services.email.send_email (Resend, fail-open).
@@ -56,6 +57,7 @@ from app.services.submission_gate import (
     MISSING_PRODUCT,
     ORGANIZER_MISSING_DESCRIPTION,
     ORGANIZER_MISSING_EVENT,
+    is_host_page,
     submission_missing_items,
 )
 
@@ -165,6 +167,23 @@ _BODY = """\
 {frontend_url}/producer/dashboard
 
 צריך עזרה או משהו לא ברור? אפשר פשוט לענות למייל הזה, וכל מייל נקרא.
+
+צוות מהמקור
+"""
+
+# MEH-4467: the draft has everything and was never sent for review. Until
+# 24/12/2026 she was stamped and mailed nothing, though only she can move it.
+# {page} is «החנות», or «העמוד» for a market organizer or a workshop host.
+_SUBMIT_SUBJECT = "נשאר רק לשלוח את {page} לבדיקה"
+_SUBMIT_BODY = """\
+{greeting}
+
+מילאתם את כל פרטי החובה של «{name}», אבל {page} עוד לא {sent} לבדיקה. בלוח הבקרה לוחצים «שליחה לבדיקה».
+
+אחרי השליחה אנחנו עונים בדרך כלל תוך 3 ימי עסקים.
+
+ללוח הבקרה:
+{frontend_url}/producer/dashboard
 
 צוות מהמקור
 """
@@ -410,6 +429,20 @@ def _build_email(
     )
 
 
+def _build_submit_email(
+    first_name: str, name: str, *, host_page: bool = False
+) -> tuple[str, str]:
+    """(subject, body) for a draft that has everything and was not submitted."""
+    page, sent = ("העמוד", "נשלח") if host_page else ("החנות", "נשלחה")
+    return _SUBMIT_SUBJECT.format(page=page), _SUBMIT_BODY.format(
+        greeting=_greeting(first_name),
+        name=name,
+        page=page,
+        sent=sent,
+        frontend_url=settings.frontend_url,
+    )
+
+
 # ---------- public entry point ----------
 
 
@@ -434,11 +467,14 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     for `pending`: a stamped-but-empty DRAFT is re-evaluated at the later
     marks. That is the intended reading of the sequence — this module's own
     MEH-2100 note already records that "waiting on Sapir" is false for a draft,
-    since nobody but the owner can move it. She is not emailed while she has
-    nothing missing; she is simply still in the candidate set.
+    since nobody but the owner can move it.
 
-    A producer with NOTHING missing is stamped WITHOUT being emailed. The empty
-    check runs on the COPY list, not the gate's code list, and the difference is
+    MEH-4467: a DRAFT for which the submit gate itself returns nothing gets
+    the submit email at that mark instead: everything is filled in and only
+    the button is left.
+
+    Any other producer with nothing to name is stamped WITHOUT being emailed.
+    The empty check runs on the COPY list, not the gate's code list, and the difference is
     load-bearing: a producer missing only a code with no approved Hebrew
     (category / location) would otherwise be mailed a body whose items block is
     blank. Skipping is the correct read of "there is nothing we can tell her
@@ -499,7 +535,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 continue
 
             items = _missing_items(p)
-            if not items:
+            # The gate's own list, not `items`: a draft missing only a code
+            # with no line would be told that everything is filled in.
+            ready = p.status == "draft" and not submission_missing_items(p)
+            if not items and not ready:
                 # Nothing to nudge about — stamp and move on, no email.
                 p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
                 db.commit()
@@ -521,13 +560,25 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
 
             parts = (user.name or "").strip().split()
             first_name = parts[0] if parts else ""
-            subject, body = _build_email(
-                first_name,
-                items,
-                mark,
-                organizer=p.kind == "organizer",  # type: ignore[arg-type]
+            host_page = is_host_page(p)
+            if ready:
+                subject, body = _build_submit_email(
+                    first_name,
+                    str(p.name),
+                    host_page=host_page,
+                )
+            else:
+                subject, body = _build_email(
+                    first_name,
+                    items,
+                    mark,
+                    organizer=p.kind == "organizer",  # type: ignore[arg-type]
+                )
+            stop_line, stop_headers = prefs.stop_footer(
+                p.id,  # type: ignore[arg-type]
+                prefs.TIPS,
+                host_page=host_page,
             )
-            stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
                 user.email,  # type: ignore[arg-type]
@@ -535,7 +586,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or user.is_test),
                 headers=stop_headers,
-                kind="pending_nudge",
+                kind="submit_nudge" if ready else "pending_nudge",
             )
             p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
             db.commit()
