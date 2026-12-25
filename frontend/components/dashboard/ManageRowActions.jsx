@@ -8,8 +8,8 @@
  *           «הפעלה» and «מחיקה» move into the row's ⋮ (Eventbrite and Airbnb
  *           keep cancel and delete behind the listing's overflow menu). At 390
  *           the four boxed buttons wrapped and «מחיקה» sat next to «ביטול».
- * Does NOT: confirm or call the API — the page's handlers do (delete keeps
- *           its window.confirm).
+ * Does NOT: confirm or call the API — the page's handlers do (cancel and
+ *           delete ask first, lib/use-ask-first.jsx).
  * Related:  app/[locale]/producer/dashboard/events/page.js ·
  *           app/[locale]/producer/dashboard/experiences/page.js ·
  *           components/admin/AdminRowMenu.jsx (the ⋮, `touch` = 44px).

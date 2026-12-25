@@ -925,6 +925,17 @@ it on purpose: Dialog footers (`ui/DialogFooter`, end-aligned), back/next
 navigation around a label, and the small tools on one row of a list (a staff
 member, an order destination), which stay beside their row's text.
 
+**Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
+that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
+holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
+question, with the name of the thing; the body says what happens to whom; the
+button names the action («מחיקת המתכון»), never «כן» or «אישור». The action comes
+first and «ביטול» after it, both one width; red only when something is deleted,
+removed or stopped, and the focus starts on «ביטול». A delete that can be taken
+back uses `lib/use-undo-delete.js` instead. The browser's own grey box
+(`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
+is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
+
 _As-of 03/11: the front-matter `button-primary` binding still reads
 `{rounded.sm}`, because the token scale has no `full` step. Adding one changes
 `frontend/tailwind.tokens.json` (the design-token drift gate re-exports it), so

@@ -4,9 +4,10 @@
  * «אישור כל הטיוטות» approves them all. States: 0 drafts · many drafts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { confirmAsked } from "./helpers/ask-first";
 import api from "@/lib/api";
 import AdminProductImport from "@/components/admin/AdminProductImport";
 
@@ -99,6 +100,17 @@ describe("AdminProductImport (MEH-2312)", () => {
       }),
     );
     expect(await screen.findByTestId("drafts-empty")).toBeInTheDocument();
+  });
+
+  it("deleting a draft asks first", async () => {
+    api.get.mockResolvedValue({ data: DRAFTS });
+    api.delete.mockResolvedValue({ status: 204 });
+    wrap();
+    const row = (await screen.findAllByRole("listitem"))[0];
+    fireEvent.click(within(row).getAllByRole("button").at(-1));
+    expect(screen.getByRole("dialog")).toHaveTextContent(DRAFTS[0].name);
+    confirmAsked(api.delete);
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(`/admin/producers/p-1/product-drafts/${DRAFTS[0].id}`));
   });
 
   // MEH-3472: a draft shows its group; a draft without one shows no line.

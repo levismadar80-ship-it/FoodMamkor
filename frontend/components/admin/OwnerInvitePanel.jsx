@@ -14,6 +14,8 @@ import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
+import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -81,6 +83,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const t = useTranslations("admin.producers.owner_invite");
   // MEH-4273: the one name shared with the draft panel (title + button).
   const account = useTranslations("admin.producers.account_link");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
 
   const [form, setForm] = useState({ email: "", name: "", note: "", consent: false });
@@ -136,7 +140,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   // refusal the link on screen may belong to an invite that no longer exists,
   // and a dead link that still looks copyable is worse than none), then let
   // the caller do its own call.
-  const run = async (call, { reload = false } = {}) => {
+  const run = async (call, { reload = false, onFail = setError } = {}) => {
     setBusy(true);
     setError(null);
     setMinted(null);
@@ -151,7 +155,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       if (reload) onChanged?.();
       return true;
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("error"));
+      onFail(detailToMessage(err?.response?.data?.detail) || t("error"));
       return false;
     } finally {
       setBusy(false);
@@ -209,7 +213,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       // The only action with nothing to preserve, so it is the only one that
       // asks the page to reload — which is also what re-reads `owner` in case
       // the invite was accepted while this tab sat open.
-      { reload: true },
+      // Asked in a dialog, so a failure is a toast: the panel's line may be off screen.
+      { reload: true, onFail: showToast.error },
     );
 
   const copy = () => {
@@ -462,12 +467,13 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             </Button>
           )}
           {pending && (
-            <Button type="button" data-testid="owner-invite-cancel" onClick={cancel} disabled={busy} variant="secondary" size="sm">
+            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), cancels: true, run: cancel })} disabled={busy} variant="secondary" size="sm">
               {t("cancel_invite")}
             </Button>
           )}
         </div>
       )}
+      {question}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
 import { useAdminList } from "@/lib/use-admin-list";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -67,6 +68,8 @@ const PAGE_SIZE = 25;
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -150,7 +153,6 @@ export default function AdminOutreachPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm(t("outreach.confirm_delete"))) return;
     try {
       await api.delete(`/admin/outreach/${id}`);
       showToast.success(t("outreach.toasts.lead_deleted"));
@@ -167,6 +169,7 @@ export default function AdminOutreachPage() {
 
   return (
     <div className="space-y-6">
+      {question}
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
@@ -391,7 +394,7 @@ export default function AdminOutreachPage() {
                         )}
                         <Pressable
                           type="button"
-                          onClick={() => handleDelete(lead.id)}
+                          onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}

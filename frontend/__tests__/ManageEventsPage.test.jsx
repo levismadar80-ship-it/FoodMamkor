@@ -3,7 +3,7 @@
  *
  * Covers the new logic: renders GET /events/mine (incl. inactive), the
  * cancel/reactivate toggle (PUT is_active flip, optimistic), and delete
- * (window.confirm → DELETE → row removed). AddressSearch/forms are not
+ * (our own question → DELETE → row removed). AddressSearch/forms are not
  * involved here. Mirrors the mocking style of EventExperienceAddress.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -11,6 +11,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { confirmAsked } from "./helpers/ask-first";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -83,31 +84,32 @@ describe("MEH-1405 — ManageEventsPage", () => {
     expect(screen.queryByRole("button", { name: L.action_cancel })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_cancel);
+    confirmAsked(api.put);
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/events/e1", { is_active: false }),
     );
   });
 
   it("delete confirms then DELETEs and removes the row", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action_delete })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
+    expect(await screen.findByTestId("ask-first")).toHaveTextContent("אירוע פעיל");
+    confirmAsked(api.delete);
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/events/e1"));
     await waitFor(() => expect(screen.queryByText("אירוע פעיל")).not.toBeInTheDocument());
-    confirmSpy.mockRestore();
   });
 
-  it("delete does nothing when confirm is dismissed", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("delete does nothing when the question is cancelled", async () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
+    fireEvent.click(await screen.findByTestId("ask-first-cancel"));
+    expect(screen.queryByTestId("ask-first")).toBeNull();
     expect(api.delete).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   // MEH-1655 — create-CTA count per list state. Numeric assertions on purpose:

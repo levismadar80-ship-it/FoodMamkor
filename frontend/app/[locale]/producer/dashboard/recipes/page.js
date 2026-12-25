@@ -32,10 +32,13 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
+import { useAskFirst } from "@/lib/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [showForm, setShowForm] = useState(false);
@@ -55,7 +58,6 @@ export default function ProducerRecipesPage() {
   const load = list.reload;
 
   const handleDelete = async (recipeId) => {
-    if (!window.confirm(t("delete_confirm"))) return;
     try {
       await api.delete(`/producers/me/recipes/${recipeId}`);
       showToast.success(t("toast_deleted"));
@@ -184,7 +186,7 @@ export default function ProducerRecipesPage() {
                 {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
                 <Pressable
-                  onClick={() => handleDelete(r.id)}
+                  onClick={() => ask({ title: tAsk("recipe.title", { title: r.title }), body: tAsk("no_restore"), confirm: tAsk("recipe.confirm"), run: () => handleDelete(r.id) })}
                   className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
@@ -194,6 +196,7 @@ export default function ProducerRecipesPage() {
           ))}
         </div>
       )}
+      {question}
     </DashboardPage>
   );
 }

@@ -56,6 +56,7 @@ import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
+import { useAskFirst } from "@/lib/use-ask-first";
 // MEH-4467: location_has_reserved_bags (409 while a customer holds a bag to collect there).
 const LOCATION_ERROR_CODES = new Set([
   "one_primary_required",
@@ -74,7 +75,7 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
-import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { addressLine, labelNamesCity } from "@/lib/address-line"; // MEH-3959
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -220,6 +221,12 @@ function toEditForm(loc) {
   };
 }
 
+/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel */
+function locationLabel(loc, kindLabel) {
+  const name = loc.label || kindLabel;
+  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${loc.city}` : name;
+}
+
 // MEH-3333: the admin edit page mounts this editor against
 // /admin/producers/{id}/locations; the owner dashboard keeps the default.
 const OWNER_BASE = "/producers/me/locations";
@@ -249,6 +256,8 @@ export default function LocationsEditor({
 } = {}) {
   const t = useTranslations("settings.locations");
   const tKind = useTranslations("settings.locations.kind");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [reloadKey, setReloadKey] = useState(0);
   // One read per (path, reload, parent refresh); a retry starts without the
   // old error, and the list on screen stays while a re-read after a save runs.
@@ -486,6 +495,7 @@ export default function LocationsEditor({
 
   return (
     <div className="space-y-3" data-testid="locations-editor">
+      {question}
       {/* MEH-1563: card-level intro — what a location point is + where it renders.
           Under the MEH-1539 standard a card-level "where" line covers every field
           below it, so it stays visible in all three list states (0 / 1 / many). */}
@@ -544,7 +554,12 @@ export default function LocationsEditor({
                   seen.open(loc);
                   setEditingId(loc.id);
                 }}
-                onDelete={() => handleDelete(loc.id)}
+                onDelete={() => ask({
+                  title: tAsk("location.title", { name: locationLabel(loc, tKind(loc.kind)) }),
+                  body: tAsk("location.body"),
+                  confirm: tAsk("location.confirm"),
+                  run: () => handleDelete(loc.id),
+                })}
                 onSetPrimary={() => handleSetPrimary(loc.id)}
               />
             </li>

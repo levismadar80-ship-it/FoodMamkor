@@ -15,6 +15,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import heMessages from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
+import { confirmAsked } from "./helpers/ask-first";
 
 function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
@@ -155,6 +156,7 @@ describe("«לא הגיע» and the pickup window", () => {
     mockOrders([order({ pickup_end: new Date(Date.now() - 60_000).toISOString() })]);
     render(<RescueTab />);
     fireEvent.click(await screen.findByTestId("rescue-order-noshow"));
+    confirmAsked(post);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/no-show"));
   });
 });

@@ -12,6 +12,7 @@ vi.mock("@/lib/auth-context", () => {
 });
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import { confirmAsked } from "./helpers/ask-first";
 
 // Mock api
 const listRef = { current: { data: [] } };
@@ -310,26 +311,24 @@ describe("AdminOutreachPage", () => {
 
   it("delete row is confirm-gated", async () => {
     const api = (await import("@/lib/api")).default;
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
+    confirmAsked(api.delete);
     await waitFor(() =>
       expect(api.delete).toHaveBeenCalledWith("/admin/outreach/lead-1"),
     );
-    confirmSpy.mockRestore();
   });
 
   it("delete is a no-op when confirm is cancelled", async () => {
     const api = (await import("@/lib/api")).default;
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
+    fireEvent.click(screen.getByTestId("ask-first-cancel"));
     expect(api.delete).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 });
 
