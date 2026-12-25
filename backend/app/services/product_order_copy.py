@@ -39,6 +39,79 @@ BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
     "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
 )
+# MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
+# by email, about a move it did not make. A custom request got a price, not a
+# change, and has its own words. «ההזמנה … בוטלה כי» names the reason, so the
+# owner knows if an answer of hers was missing or the buyer's.
+ORDER_NEWS = {
+    "change_accepted": {
+        "order": (
+            "השינוי שהצעתם אושר",
+            (
+                "השינוי שהצעתם להזמנה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "המחיר שהצעתם אושר",
+            (
+                "המחיר שהצעתם לבקשה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+    },
+    "expired": {
+        "order": (
+            "הזמנה בוטלה כי לא נענתה בזמן",
+            (
+                "ההזמנה של {customer} ל{day} לא נענתה בזמן, ולכן בוטלה. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה כי לא נענתה בזמן",
+            (
+                "הבקשה האישית של {customer} ל{day} לא קיבלה מחיר בזמן, ולכן בוטלה. "
+                "לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+    "change_unanswered": {
+        "order": (
+            "הזמנה בוטלה: אין תשובה על השינוי שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על השינוי שהצעתם להזמנה שנקבעה ל{day}, "
+                "ולכן ההזמנה בוטלה. לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה: אין תשובה על המחיר שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על המחיר שהצעתם לבקשה ל{day}, "
+                "ולכן הבקשה בוטלה. לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+}
+# The buyer's email when the «change» WhatsApp cannot reach her (same approval).
+CHANGE_EMAIL = {
+    "order": (
+        "{business_name} הציעו שינוי בהזמנה שלכם",
+        (
+            "{business_name} הציעו שינוי בהזמנה שלכם, שנקבעה ל{day}. "
+            "צריך לאשר את השינוי או לבטל את ההזמנה עד {deadline}. "
+            "בלי תשובה עד אז, ההזמנה תתבטל. לצפייה בשינוי: {link}"
+        ),
+    ),
+    "custom": (
+        "{business_name} שלחו מחיר לבקשה שלכם",
+        (
+            "{business_name} שלחו מחיר לבקשה שלכם ל{day}. "
+            "צריך לאשר את המחיר או לוותר על הבקשה עד {deadline}. "
+            "בלי תשובה עד אז, הבקשה תתבטל. לצפייה במחיר: {link}"
+        ),
+    ),
+}
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).
 NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
