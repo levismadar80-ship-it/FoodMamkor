@@ -79,6 +79,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       await expectNoSmallTarget(page, path, baseURL);
     });
   }
+
   // The two lines are 28px apart, so 44px centred on each would overlap, and
   // the check above skips a link with words beside it (MEH-4821).
   test("/contact: WhatsApp and email each answer 44px, neither over the other", async ({ page }) => {
