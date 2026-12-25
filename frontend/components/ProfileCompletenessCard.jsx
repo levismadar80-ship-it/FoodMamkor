@@ -69,7 +69,7 @@ import { useSavedGaps } from "@/lib/presence-saved";
  *                          (the WhatsApp row hosts the OTP card); the submit
  *                          button (footer) shows once every row is done.
  *   improve, complete    — collapses to a single confirmation line.
- *   improve, incomplete  — «לשפר את העמוד», «N מתוך M» over the steps, the
+ *   improve, incomplete  — «לשפר את העמוד», «N מתוך M» over the 7 steps, the
  *                          first undone row open with one «להשלמה» link.
  *                          Never red (MEH-1092).
  */
@@ -114,10 +114,6 @@ function buildSteps(producer, missingLabels) {
   const productsCount = Array.isArray(producer.products)
     ? producer.products.length
     : producer.products_count ?? 0;
-
-  // Only what the public sees: the relation leaves out import drafts and
-  // products the admin hid (Producer.products in models.py).
-  const publicProducts = Array.isArray(producer.products) ? producer.products : [];
 
   const has = (slug) => !missingLabels.has(COMPLETENESS_FIELDS[slug]);
 
@@ -221,18 +217,6 @@ function buildSteps(producer, missingLabels) {
       // hours — «לא רלוונטי לעסק שלנו» takes the row out of the count.
       dismissKey: "checklist:hours",
     },
-    // MEH-4823 (25/12/2026): a photo on every product. Same rule as the insights
-    // card and the weekly email (page_payoffs.py): a blank image_url = no photo. No row while there is no product to photograph; the
-    // «products» step above already asks for the first one.
-    ...(publicProducts.length > 0
-      ? [{
-          key: "product_photos",
-          done: publicProducts.every((p) => !!p.image_url?.trim()),
-          required: false,
-          href: `${EDIT_HUB}#profile-products`,
-          dismissKey: "checklist:product_photos",
-        }]
-      : []),
     // MEH-3032: the owner's own photo — the face on the public OwnerCard
     // (Airbnb «meet your host», Etsy «meet the owner»). Recommended, and
     // card-only like products (MEH-1106 B1): it never enters the shared

@@ -19,7 +19,8 @@
  *           MEH-4467 (the menu and allergens rows carry the ⋮ «לא רלוונטי
  *           לעסק שלנו», saved with the other dismissed hints; orders,
  *           reviews and the rest are someone waiting and never hide);
- *           MEH-3180 (the billing notice, while it runs).
+ *           MEH-3180 (the billing notice, while it runs); MEH-4823 (products
+ *           with no photo, last row, hidden and returning like allergens).
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -32,17 +33,21 @@ import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
 
 const ALLERGENS_HINT = "attention:allergens:";
+const PHOTOS_HINT = "attention:photos:";
+// Rows hidden with the count they had; each comes back when the count grows.
+const COUNTED_HINTS = [ALLERGENS_HINT, PHOTOS_HINT];
 
 /**
  * MEH-4467: is a suggestion row hidden? The menu row by its key; the
- * allergens row while no more products are unmarked than when it was hidden.
+ * allergens and photos rows while their count is no higher than when hidden.
  * @param {string[]} hints @param {string | undefined} key
  */
 function isHidden(hints, key) {
   if (!key) return false;
-  if (!key.startsWith(ALLERGENS_HINT)) return hints.includes(key);
-  const now = Number(key.slice(ALLERGENS_HINT.length));
-  return hints.some((hint) => hint.startsWith(ALLERGENS_HINT) && Number(hint.slice(ALLERGENS_HINT.length)) >= now);
+  const prefix = COUNTED_HINTS.find((p) => key.startsWith(p));
+  if (!prefix) return hints.includes(key);
+  const now = Number(key.slice(prefix.length));
+  return hints.some((hint) => hint.startsWith(prefix) && Number(hint.slice(prefix.length)) >= now);
 }
 
 const SIGNUP_HREF = {
@@ -53,7 +58,7 @@ const SIGNUP_HREF = {
 /**
  * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), a billing notice under way (MEH-3180), reviews, the item with the most new
  * sign-ups, funded group buys, no products yet (MEH-3430), products with no allergens
- * marked (MEH-3445). At most 7: «menu» needs 0 products and «allergens» needs some.
+ * marked (MEH-3445), products with no photo (MEH-4823). At most 8: «menu» needs 0 products and «allergens» needs some.
  * @param {any} attention
  * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean, locale?: string }} [who]
  * `hideKey`: only on a suggestion row (MEH-4467), the dismissed-hint key it is hidden under.
@@ -124,6 +129,17 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
       hideKey: `${ALLERGENS_HINT}${unmarked}`,
     });
   }
+  // MEH-4823: products the public sees with no photo (page_payoffs.py).
+  const noPhoto = Number(attention.products_no_photo) || 0;
+  if (!isOrganizer && noPhoto > 0) {
+    rows.push({
+      key: "photos",
+      text: ["photos", { count: noPhoto }],
+      cta: "photos_cta",
+      href: "/producer/dashboard/edit?group=products#products",
+      hideKey: `${PHOTOS_HINT}${noPhoto}`,
+    });
+  }
   return rows;
 }
 
@@ -137,6 +153,12 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
 export function hasAttention(attention, producer, who) {
   const hints = Array.isArray(producer?.dismissed_hints) ? producer.dismissed_hints : [];
   return attentionRows(attention, who).some((row) => !isHidden(hints, row.hideKey));
+}
+
+/** The «הסתרנו» line for the row just hidden. @param {string} key */
+function hiddenTextKey(key) {
+  if (key.startsWith(ALLERGENS_HINT)) return "allergens_hidden";
+  return key.startsWith(PHOTOS_HINT) ? "photos_hidden" : "menu_hidden";
 }
 
 /**
@@ -198,7 +220,7 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
       )}
       {justHid && (
         <DismissHintNotice
-          text={t(justHid.startsWith(ALLERGENS_HINT) ? "allergens_hidden" : "menu_hidden")}
+          text={t(hiddenTextKey(justHid))}
           onUndo={dh.undo}
           testId="attention-hidden"
         />

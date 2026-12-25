@@ -7642,6 +7642,9 @@
         "allergens": "{count, plural, one {One product has no allergens marked} other {# products have no allergens marked}}",
         "allergens_cta": "Mark them",
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
+        "photos": "{count, plural, one {# product has no photo} other {# products have no photo}}",
+        "photos_cta": "Add",
+        "photos_hidden": "We hid this line. It comes back if more products are added without a photo.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
         "rescue_cta": "Manage",
         "billing": "Choose by {until} how to continue when the commission starts",
@@ -8097,7 +8100,6 @@
           "contact": "Contact details",
           "phone_verified": "WhatsApp verification",
           "hours": "Hours open to visitors",
-          "product_photos": "A photo for every product",
           "owner_photo": "Your photo"
         },
         "fields": {

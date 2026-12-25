@@ -220,16 +220,15 @@ def photo_line(missing: int, total: int) -> str | None:
     if missing <= 0 or total <= 0:
         return None
     if missing >= total:
-        if total == 1:
-            return "למוצר שבחנות שלכם עוד אין תמונה."
-        if total == 2:
-            return "לשני המוצרים בחנות שלכם עוד אין תמונה."
-        return f"לאף אחד מ-{total} המוצרים בחנות שלכם עוד אין תמונה."
-    if missing == 1:
-        return f"למוצר אחד מתוך {total} בחנות שלכם עוד אין תמונה."
-    if missing == 2:
-        return f"לשני מוצרים מתוך {total} בחנות שלכם עוד אין תמונה."
-    return f"ל-{missing} מתוך {total} המוצרים בחנות שלכם עוד אין תמונה."
+        words = {1: "למוצר שבחנות", 2: "לשני המוצרים בחנות"}
+        who = words.get(total, f"לאף אחד מ-{total} המוצרים בחנות")
+    else:
+        words = {
+            1: f"למוצר אחד מתוך {total} בחנות",
+            2: f"לשני מוצרים מתוך {total} בחנות",
+        }
+        who = words.get(missing, f"ל-{missing} מתוך {total} המוצרים בחנות")
+    return f"{who} שלכם עוד אין תמונה."
 
 
 PHOTO_LINK_TEXT = "להוספת תמונות למוצרים"
