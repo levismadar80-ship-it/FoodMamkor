@@ -248,3 +248,20 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.queryByText(he.experiences.detail.all_experiences)).toBeNull();
   });
 });
+
+describe("the price says it is for one person", () => {
+  it("a price → «לאדם»", async () => {
+    await renderWith();
+    expect(screen.getByTestId("experience-price").textContent).toBe(`120\u00A0₪ ${he.price_unit.person}`);
+  });
+
+  it("free or price on request → no unit", async () => {
+    await renderWith({ price_per_person: 0 });
+    expect(screen.getByTestId("experience-price").textContent).not.toContain(he.price_unit.person);
+  });
+
+  it("price on request → no unit", async () => {
+    await renderWith({ price_per_person: null, price_on_request: true });
+    expect(screen.getByTestId("experience-price").textContent).toBe(he.product_price.varies);
+  });
+});
