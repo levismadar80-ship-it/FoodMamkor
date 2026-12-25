@@ -251,7 +251,7 @@ export function ProducerTags({ producer }) {
   const t = useTranslations("admin");
   const kosherBadge = useBadgeCopy()(BADGE_CONFIG.kosher);
   return (
-    <div className="flex gap-1 flex-wrap">
+    <div className="flex gap-2 flex-wrap">
       {/* MEH-2459: an organizer (markets / events, sells nothing) stays in the
           queue so the admin can approve it, but it is not a business — no
           license, no products, never «מאומת». The chip says so up front. */}

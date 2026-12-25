@@ -243,7 +243,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
           <ModerationStatusChip status={status} />
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}

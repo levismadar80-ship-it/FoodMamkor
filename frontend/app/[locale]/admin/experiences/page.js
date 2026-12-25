@@ -285,7 +285,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           </span>
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {ex.status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
