@@ -18,9 +18,9 @@ import { useTranslations } from "next-intl";
 import { Basket, CaretRight } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import { israelTime, rescueToday, shekels, worthAgorot } from "@/lib/rescue";
+import { pickupEnds, rescueToday } from "@/lib/rescue";
 import { rescueOfferPath } from "@/lib/producer-path";
-import StruckPrice from "@/components/ui/StruckPrice";
+import RescueRowPrice from "@/components/rescue/RescueRowPrice";
 
 /** @param {{ producer: { rescue_today?: object|null } | null }} props */
 export default function MapRescueRow({ producer }) {
@@ -28,10 +28,7 @@ export default function MapRescueRow({ producer }) {
   const bag = rescueToday(producer);
   if (!bag) return null;
 
-  const from = israelTime(bag.pickup_start);
-  const until = israelTime(bag.pickup_end);
-  const price = shekels(bag.price_agorot);
-  const worth = shekels(worthAgorot(bag));
+  const ends = pickupEnds(bag);
   const href = rescueOfferPath({ id: bag.offer_id });
   if (!href) return null;
 
@@ -45,36 +42,13 @@ export default function MapRescueRow({ producer }) {
       <span className="flex min-w-0 flex-1 flex-col">
         {/* MEH-4421: a single item is named by itself, not «סל הפתעה». */}
         <span className="text-sm font-bold leading-5 truncate">{bag.item_name || t("section.title")}</span>
-        {from && until && (
+        {ends && (
           <span className="text-xs leading-4 text-fg-muted" data-testid="map-rescue-row-window">
-            {/* LRI … PDI around the whole window: «19:00–21:00» inside Hebrew
-                text otherwise reads backwards (the MEH-3823 cancel-row bug). */}
-            {t("section.pickup_today", { from: `\u2066${from}`, until: `${until}\u2069` })}
+            {t("section.pickup_today", ends)}
           </span>
         )}
       </span>
-      {price !== null && (
-        <span className="flex shrink-0 items-baseline gap-1.5">
-          {worth !== null && (
-            <StruckPrice className="text-xs numeric" testId="map-rescue-row-worth">
-              {t("row.price", { price: worth })}
-            </StruckPrice>
-          )}
-          <span
-            dir="ltr"
-            aria-hidden={worth !== null ? "true" : undefined}
-            className="font-semibold text-primary numeric"
-            data-testid="map-rescue-row-price"
-          >
-            {t("row.price", { price })}
-          </span>
-          {worth !== null && (
-            <span className="sr-only">
-              {t("row.worth_and_price", { worth: t("row.price", { price: worth }), price: t("row.price", { price }) })}
-            </span>
-          )}
-        </span>
-      )}
+      <RescueRowPrice offer={bag} testId="map-rescue-row" className="shrink-0" priceClass="font-semibold text-primary numeric" />
       <CaretRight size={16} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted rtl:rotate-180" />
     </Link>
   );
