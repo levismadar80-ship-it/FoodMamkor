@@ -42,6 +42,7 @@ import { costErrors, costFormFields, costPayload } from "@/components/dashboard/
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
+import { Link } from "@/i18n/navigation";
 import MenuImport from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
@@ -146,6 +147,7 @@ function clearFieldError(setErrors, field) {
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
+ *   hasWorkshops?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
@@ -164,6 +166,7 @@ export default function ProductsSection({
   onDelivery = null,
   onOpenDelivery = null,
   accountEmail = null,
+  hasWorkshops = false, // MEH-4467: she already found the other way to start
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -683,6 +686,7 @@ export default function ProductsSection({
       )}
 
       {products?.length === 0 && !adding && (
+        <>
         <EmptyState
           title={t("empty.title")}
           description={t("empty.description")}
@@ -705,6 +709,16 @@ export default function ProductsSection({
             </div>
           }
         />
+        {/* MEH-4467: a workshop counts like a first product (submission_gate
+            `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
+        {!hasWorkshops && (
+          <p className="text-center -mt-6 mb-4">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus-ring rounded">
+              {t("empty.workshop_link")}
+            </Link>
+          </p>
+        )}
+        </>
       )}
 
       <div className="space-y-3 mb-4">

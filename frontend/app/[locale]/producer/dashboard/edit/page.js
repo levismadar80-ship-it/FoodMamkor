@@ -57,6 +57,7 @@ import {
   CaretLeft,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -471,7 +472,7 @@ function EditPageInner() {
         ? "categories"
         : !(profile.description || "").trim() || isDefaultDescription(profile.description)
           ? "bio"
-          : !isOrganizer && productsForMarker < 3
+          : !isOrganizer && productsForMarker < 3 && (productsForMarker > 0 || !hasWorkshops(profile))
             ? "products"
             : !(profile.phone || "").trim()
               ? "contact"
@@ -946,6 +947,7 @@ function EditPageInner() {
           })}
           preview={previews.products}
           marker={nextStepKey === "products" ? nextStepDot : undefined}
+          metElsewhere={hasWorkshops(profile)}
           open={openKey === "products"}
           onToggle={() => toggleKey("products")}
         >
@@ -967,6 +969,7 @@ function EditPageInner() {
             onDelivery={takeCatalogDelivery}
             onOpenDelivery={openDelivery}
             accountEmail={user.email}
+            hasWorkshops={hasWorkshops(profile)}
           />
         </EditAccordionCard>
 
