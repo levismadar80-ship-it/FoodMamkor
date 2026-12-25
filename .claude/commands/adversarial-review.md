@@ -28,6 +28,10 @@ let through (measured 24/12/2026, `docs/evals/reviewer.md`):
   (`w-*`, `max-w-*`, `truncate`): take the longest text it can hold from
   `messages/he.json`, with its padding and arrow, at 390 px.
 
+For a bug fix, repeat the search its `Siblings:` line names (rule 50) and add
+one of your own, by the cause and not by the words of the report. Check two of
+the places it left. A place it missed is a finding.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---
