@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 
+import LoadFailedPage from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import ImageGallery from "@/components/ImageGallery";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -49,6 +50,17 @@ const OrderSheet = dynamic(() => import("@/components/public/OrderSheet"), { ssr
 
 // Layout effect on the client, plain effect on the server (no layout there).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Nothing to draw: the read failed (with a retry), or there is no such business. */
+function NoProducer({ failed, onRetry }) {
+  const t = useTranslations();
+  if (failed) return <LoadFailedPage testid="producer-load-failed" onRetry={onRetry} />;
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
+      {t("producer.detail.not_found")}
+    </div>
+  );
+}
 
 /**
  * Producer detail page (docs/archive/ALL_PAGES_DESIGN.md עמוד 2).
@@ -103,7 +115,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     setFromMap(new URLSearchParams(window.location.search).get("from") === MAP_REFERRER);
   }, []);
 
-  const { producer, loading, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
+  const { producer, loading, failed, retry, attempt, similarProducers, nearbyProducers, setReviewsCount } = useProducerData({
     params,
     fetchPath,
     initialProducer,
@@ -118,6 +130,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     // MEH-3836: recipes are read by slug, so they start once the producer is in.
     slug: producer ? (producer.slug ?? "") : null,
     initial: initialActivities,
+    attempt, // «נסו שוב» reads the lists again too: they failed with the page
   });
   const events = activities.events;
   // MEH-3819: the client route shows the loading line until its activities
@@ -195,13 +208,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     );
   }
 
-  if (!producer) {
-    return (
-      <div key="not-found" className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
-        {t("producer.detail.not_found")}
-      </div>
-    );
-  }
+  if (!producer) return <NoProducer key="no-producer" failed={failed} onRetry={retry} />;
 
   const shareUrl = buildShareUrl(producer);
   const navItems = getSectionNavItems(producer, t, { today, locale });

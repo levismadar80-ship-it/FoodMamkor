@@ -8,7 +8,7 @@
  *           keeps «the request failed» apart from «the list is empty».
  * Does NOT: change rows (the page edits them through `setItems`) or retry on
  *           its own (`retry` is the owner's tap on «נסו שוב»).
- * Used by:  producer/dashboard/events/page.js · producer/dashboard/experiences/page.js.
+ * Used by:  producer/dashboard/events/page.js · producer/dashboard/experiences/page.js · lib/use-owner-item.js.
  */
 
 import { useEffect, useState } from "react";
@@ -21,11 +21,11 @@ export function useOwnerList(path) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(/** @type {any[] | null} */ (null));
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState(/** @type {unknown} */ (null));
 
   const [attempt, setAttempt] = useState(0);
   const retry = () => {
-    setLoadFailed(false);
+    setLoadError(null);
     setAttempt((n) => n + 1);
   };
 
@@ -41,10 +41,10 @@ export function useOwnerList(path) {
       .then((r) => {
         if (cancelled) return;
         setItems(r.data);
-        setLoadFailed(false);
+        setLoadError(null);
       })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
+      .catch((error) => {
+        if (!cancelled) setLoadError(error);
       });
     return () => {
       cancelled = true;
@@ -52,5 +52,5 @@ export function useOwnerList(path) {
   }, [user, authLoading, router, path, attempt]);
 
   const allowed = !authLoading && user?.role === "producer";
-  return { user, allowed, items, setItems, loadFailed, retry };
+  return { user, allowed, items, setItems, loadError, loadFailed: loadError !== null, retry };
 }

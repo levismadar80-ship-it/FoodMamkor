@@ -348,6 +348,7 @@ export default [
   {
     files: ["{app,components}/**/*.{js,jsx,mjs,ts,tsx}"],
     rules: {
+      "structural/failed-is-not-missing": "warn",
       "structural/dialog-contract": "warn",
       "structural/date-format-owner": "warn",
       "structural/tel-href-owner": "warn",

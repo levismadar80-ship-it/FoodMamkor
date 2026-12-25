@@ -26,10 +26,11 @@ import { CheckCircle, LinkBreak, PlugsConnected } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, isRefusal } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { getPasskeyAssertion } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
 import BrandLoader from "@/components/BrandLoader";
@@ -95,9 +96,11 @@ function readParams(search) {
   return out;
 }
 
-// The server's verdict on the request: "loading" | "invalid" | the check body.
+// The server's verdict on the request: "loading" | "invalid" | "failed" (no
+// verdict: the check itself did not go through) | the check body.
 function useCheck(params) {
   const [check, setCheck] = useState(/** @type {any} */ ("loading"));
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     api
@@ -108,12 +111,16 @@ function useCheck(params) {
         if (parsed.success && parsed.data.redirect_to) window.location.assign(parsed.data.redirect_to);
         else setCheck(parsed.success && parsed.data.ok ? parsed.data : "invalid");
       })
-      .catch(() => live && setCheck("invalid"));
+      .catch((error) => live && setCheck(isRefusal(error) ? "invalid" : "failed"));
     return () => {
       live = false;
     };
-  }, [params]);
-  return check;
+  }, [params, attempt]);
+  const retry = () => {
+    setCheck("loading");
+    setAttempt((n) => n + 1);
+  };
+  return { check, retry };
 }
 
 /**
@@ -244,9 +251,10 @@ function AuthorizeBody() {
   const t = useTranslations("oauth_authorize");
   const search = useSearchParams();
   const [params] = useState(() => readParams(search));
-  const check = useCheck(params);
+  const { check, retry } = useCheck(params);
   const { user, loading, authUnreachable } = useAuth();
   if (check === "loading" || loading) return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-200px)]" />;
+  if (check === "failed") return <LoadFailedPage testid="oauth-load-failed" onRetry={retry} />;
   if (check === "invalid") {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
