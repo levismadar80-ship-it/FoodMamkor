@@ -27,6 +27,7 @@ import { FONT_VARIABLES } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { buildEntityTitle } from "@/lib/i18n-seo";
+import { rootClientMessages } from "@/lib/client-messages";
 import { AuthProvider } from "@/lib/auth-context";
 import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
@@ -101,7 +102,7 @@ async function GlobalNotFoundContent() {
 
   return (
     <div lang={locale} dir={dir} className="contents">
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={rootClientMessages(messages)}>
         <AuthProvider>
           <Header />
           <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
