@@ -1,11 +1,5 @@
 // @ts-check
 "use client";
-
-import { useTranslations } from "next-intl";
-
-import StruckPrice from "@/components/ui/StruckPrice";
-import { shekels, worthAgorot } from "@/lib/rescue";
-
 /**
  * Module:   RescueRowPrice
  * Purpose:  The price of one rescue offer in a list row, against what it is
@@ -18,7 +12,14 @@ import { shekels, worthAgorot } from "@/lib/rescue";
  *           render this); the business page card and the bag page say
  *           «שווי משוער» beside a larger price.
  *           Guard: __tests__/RescueWorthNotStruck.test.jsx.
- *
+ */
+
+import { useTranslations } from "next-intl";
+
+import StruckPrice from "@/components/ui/StruckPrice";
+import { shekels, worthAgorot } from "@/lib/rescue";
+
+/**
  * @param {{ offer: any, testId: string, className?: string, priceClass: string }} props
  */
 export default function RescueRowPrice({ offer, testId, className = "", priceClass }) {
