@@ -49,6 +49,8 @@ describe("BagRow: a single item", () => {
     const where = screen.getByTestId("rescue-row-where").textContent;
     expect(where).toContain("קונדיטוריה רוזה");
     expect(where).toContain("הזמנה בוטלה");
+    // Every dot is glued to the word before it: a wrapped line never opens with one.
+    expect(where).toBe("קונדיטוריה רוזה\u00A0· הזמנה בוטלה\u00A0· בית שמש");
     expect(screen.getByTestId("rescue-row-image").style.backgroundImage).toContain("cake.jpg");
     expect(screen.getByTestId("rescue-row-stock").textContent).toBe("נשאר 1");
     // A real regular price, so it is struck (a bag's worth is not).

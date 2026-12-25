@@ -147,6 +147,8 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     renderEditor([FRIDGE_24_7, kitchen]);
     const rows = screen.getAllByTestId("extra-hours-row");
     expect(rows.map((r) => r.dataset.kind)).toEqual(["self_service", "kitchen"]);
+    // Isolated, or Hebrew draws 06:00–20:00 as 20:00–06:00.
+    expect(screen.getByText("06:00–20:00").getAttribute("dir")).toBe("ltr");
   });
 
   it("many, open (edit the second): only that row turns into the form; saving keeps the first", async () => {

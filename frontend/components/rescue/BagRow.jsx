@@ -21,6 +21,9 @@ import { useCityLabel } from "@/lib/place-names-context";
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
 
+// The no-break space keeps the dot on the line it ends: a line never opens with one.
+const DOT = "\u00A0· ";
+
 /** True when pickup starts within the next hour (and has not started yet). */
 function startsSoon(iso, now) {
   if (!iso) return false;
@@ -76,7 +79,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const itemName = typeof offer.item_name === "string" && offer.item_name ? offer.item_name : null;
   const reason = itemName && offer.reason ? t(`reason.${offer.reason}`) : null;
   const items = itemName
-    ? [producer.name, reason].filter(Boolean).join(" · ")
+    ? [producer.name, reason].filter(Boolean).join(DOT)
     : (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;
   const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
@@ -101,7 +104,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
         {from && (
-          <span dir="ltr" className="font-headline-display font-bold text-2xl md:text-3xl leading-none text-text numeric">
+          <span dir="ltr" className="font-headline-display font-bold text-xl md:text-2xl leading-none text-text numeric">
             {from}
           </span>
         )}
@@ -123,12 +126,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
             contents mid-word («בער…»). */}
         <p className="text-sm text-fg-muted mt-1 line-clamp-2 break-words" data-testid="rescue-row-where">
           {items}
-          {items && (hasDistance || where) ? " · " : null}
+          {items && (hasDistance || where) ? DOT : null}
           {hasDistance ? (
             <span data-testid="rescue-row-distance">
               {/* A km figure is LTR inside RTL text, or "2.4" renders reversed. */}
               <bdi dir="ltr">{offer.distance_km}</bdi> {t("row.km")}
-              {minutes !== null ? ` · ${t("row.walk", { minutes })}` : null}
+              {minutes !== null ? `${DOT}${t("row.walk", { minutes })}` : null}
             </span>
           ) : (
             // A town is one name: «הוד השרון» never splits across the two lines; a

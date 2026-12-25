@@ -181,6 +181,19 @@ export function israelTime(iso) {
 }
 
 /**
+ * The two ends of a bag's pickup window, for the {from}–{until} of a message
+ * or a line. Marked as ONE left-to-right run (LRI … PDI): without it «17:00–19:00»
+ * is drawn «19:00–17:00» inside Hebrew text. null when an end is missing.
+ * @param {{ pickup_start?: string | null, pickup_end?: string | null } | null | undefined} row
+ * @returns {{ from: string, until: string } | null}
+ */
+export function pickupEnds(row) {
+  const from = israelTime(row?.pickup_start);
+  const until = israelTime(row?.pickup_end);
+  return from && until ? { from: `\u2066${from}`, until: `${until}\u2069` } : null;
+}
+
+/**
  * The free-cancel deadline as the screen says it: «18:30» when it is today,
  * «מחר ב-18:30» when it falls on the next Israel day (MEH-3702 — a bag for
  * tomorrow usually has its deadline tomorrow, and a bare time reads as today).

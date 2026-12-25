@@ -527,7 +527,7 @@ describe("the business-page section — the bag card", () => {
   it("puts the pickup window in the status band with the stock, and the address under the title", async () => {
     render(<RescueSection producer={PRODUCER} />);
     const pickup = await screen.findByTestId("rescue-section-pickup");
-    expect(pickup.textContent).toMatch(/^איסוף היום \d{2}:\d{2}–\d{2}:\d{2}$/);
+    expect(pickup.textContent).toMatch(/^איסוף היום \u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
     expect(pickup.querySelector("svg")).not.toBeNull();
     // Same band: stock on its start side, pickup on its end side.
     const band = screen.getByTestId("rescue-section-stock").parentElement.parentElement;
@@ -571,6 +571,11 @@ describe("the business-page section — the bag card", () => {
     fetchOffers.mockResolvedValue([offer({ producer: { ...PRODUCER, id: "someone-else" } })]);
     const { container } = render(<RescueSection producer={PRODUCER} />);
     await waitFor(() => expect(container.firstChild).toBeNull());
+  });
+
+  it("the confirmation's pickup window is one left-to-right run, so Hebrew never swaps the hours", () => {
+    render(<RescueConfirmation order={order()} />);
+    expect(screen.getByTestId("rescue-confirmation-window").textContent).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
 
   it("there is no countdown anywhere in the confirmation", async () => {
