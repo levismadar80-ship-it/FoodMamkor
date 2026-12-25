@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -146,7 +147,7 @@ export default async function OrdersGuidePage({ params }) {
             ))}
           </ul>
           <p className="mt-5 text-sm text-text/85 sm:max-w-none">
-            {t.rich("fit", { link: (chunks) => <span className="whitespace-nowrap">{linkTo("/register/producer", "orders-guide-register")(chunks)}</span> })}
+            {t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <span className="whitespace-nowrap"><JoinLink href="/register/producer" placement="orders-guide" className={LINK} data-testid="orders-guide-register">{chunks}</JoinLink></span> })}
           </p>
           <p className="mt-5">
             <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta">{t("cta")}</Link>

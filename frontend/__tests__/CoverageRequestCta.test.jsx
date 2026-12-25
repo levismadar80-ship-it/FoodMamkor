@@ -44,7 +44,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const ping = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/contact-tracking", () => ({ pingWhatsAppBeacon: ping }));
+vi.mock("@/lib/contact-tracking", () => ({ pingWhatsAppBeacon: ping, markWhatsAppClickedLocal: vi.fn() }));
 
 import DeliveryChecker from "@/components/DeliveryChecker";
 
