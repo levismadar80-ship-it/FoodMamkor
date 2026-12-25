@@ -384,7 +384,7 @@ export default function ProducerHeader({
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
         <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
-          {producer.short_description}
+          <bdi>{producer.short_description}</bdi>
         </p>
       )}
 

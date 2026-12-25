@@ -1583,6 +1583,7 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
+        "lines_fold": "{count, plural, one {# product} other {# products}} in your order",
         "free_line": {
           "open": "Add an item that is not on the menu",
           "hint": "Ordered something special? Add it here, with the price you agreed.",
@@ -1657,6 +1658,7 @@
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
+        "menu_failed": "We couldn't load ordering.",
         "cancel_passed_line": "Once the order is confirmed it can't be cancelled or changed on the site, only with the business.",
         "refund_line": "Once you have your order, fresh food can't be returned. If something arrives damaged or not as ordered, contact the business.",
         "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
@@ -12490,6 +12492,8 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "instead_of": "Instead of {value}",
+    "instead_of_total": "Instead of ₪{total}",
     "title": "Your order",
     "progress": {
       "label": "Order progress",
@@ -12536,6 +12540,7 @@
     "declined": "The business can't fill this order.",
     "cancelled": "Your order from {business_name} was cancelled.",
     "expired": "The business didn't answer in time, so the request was cancelled. You were not charged.",
+    "expired_proposal": "The proposed change wasn't answered in time, so the order was cancelled. You weren't charged.",
     "handed": "Handed over. Enjoy.",
     "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
     "business_note": "What the business wrote: {note}",

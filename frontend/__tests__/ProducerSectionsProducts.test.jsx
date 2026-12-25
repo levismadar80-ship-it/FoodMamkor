@@ -140,7 +140,10 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     render(
       <ProducerSections
         {...baseProps}
-        producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])}
+        producer={producerWith([
+          { id: 11, name: "גרנולה ביתית", image_url: null },
+          { id: 12, name: "דבש", image_url: "https://res.cloudinary.com/demo/image/upload/h.jpg" },
+        ])}
       />,
     );
     // The product initial carries the grid's no-photo state on a
@@ -153,6 +156,13 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     expect(placeholder.getAttribute("aria-label")).toContain("גרנולה ביתית");
     // MEH-1168 P1: the brand wordmark stays gone from the product placeholder.
     expect(screen.queryByText("מהמקור")).not.toBeInTheDocument();
+  });
+
+  it("MEH-4467: no product with a photo → text rows, no letter squares", () => {
+    render(<ProducerSections {...baseProps} producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])} />);
+    expect(screen.queryByTestId("product-thumb")).toBeNull();
+    expect(screen.queryByText("ג")).toBeNull();
+    expect(screen.getByText("גרנולה ביתית")).toBeInTheDocument();
   });
 
   it("imageless card still shows the product name in the card body", () => {

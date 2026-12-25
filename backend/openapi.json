@@ -304,7 +304,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -517,7 +517,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -675,8 +675,8 @@
           "duration_minutes": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 15.0,
+                "maximum": 1440,
+                "minimum": 15,
                 "type": "integer"
               },
               {
@@ -755,8 +755,8 @@
           "max_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -768,8 +768,8 @@
           "min_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -956,8 +956,8 @@
           "duration_minutes": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 15.0,
+                "maximum": 1440,
+                "minimum": 15,
                 "type": "integer"
               },
               {
@@ -1060,8 +1060,8 @@
           "max_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -1073,8 +1073,8 @@
           "min_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -1091,8 +1091,8 @@
           "participants_count": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 0.0,
+                "maximum": 500,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -1796,8 +1796,8 @@
           "price_max": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -1812,8 +1812,8 @@
           "price_min": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -4457,6 +4457,11 @@
             "title": "Items",
             "type": "array"
           },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
+          },
           "note": {
             "anyOf": [
               {
@@ -5415,8 +5420,8 @@
           "final_total_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
-                "minimum": 0.0,
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -6835,7 +6840,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -7520,7 +7525,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 0.0,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -7680,8 +7685,8 @@
           "duration_minutes": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 15.0,
+                "maximum": 1440,
+                "minimum": 15,
                 "type": "integer"
               },
               {
@@ -7760,8 +7765,8 @@
           "max_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -7773,8 +7778,8 @@
           "min_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -8547,8 +8552,8 @@
           },
           "participants_count": {
             "default": 0,
-            "maximum": 500.0,
-            "minimum": 0.0,
+            "maximum": 500,
+            "minimum": 0,
             "title": "Participants Count",
             "type": "integer"
           },
@@ -8691,8 +8696,8 @@
           "duration_minutes": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 15.0,
+                "maximum": 1440,
+                "minimum": 15,
                 "type": "integer"
               },
               {
@@ -8795,8 +8800,8 @@
           "max_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -8808,8 +8813,8 @@
           "min_participants": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -8821,8 +8826,8 @@
           "participants_count": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 0.0,
+                "maximum": 500,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -9244,14 +9249,14 @@
             "type": "string"
           },
           "qty": {
-            "maximum": 99.0,
-            "minimum": 1.0,
+            "maximum": 99,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           },
           "unit_price_agorot": {
-            "maximum": 10000000.0,
-            "minimum": 0.0,
+            "maximum": 10000000,
+            "minimum": 0,
             "title": "Unit Price Agorot",
             "type": "integer"
           }
@@ -9641,8 +9646,8 @@
         "properties": {
           "quantity": {
             "default": 1,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Quantity",
             "type": "integer"
           }
@@ -9681,7 +9686,7 @@
           "bulk_price_per_unit": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -9748,7 +9753,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 2.0,
+                "minimum": 2,
                 "type": "integer"
               },
               {
@@ -9760,8 +9765,8 @@
           "max_units": {
             "anyOf": [
               {
-                "maximum": 100000.0,
-                "minimum": 1.0,
+                "maximum": 100000,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -9771,7 +9776,7 @@
             "title": "Max Units"
           },
           "min_participants": {
-            "minimum": 2.0,
+            "minimum": 2,
             "title": "Min Participants",
             "type": "integer"
           },
@@ -9826,7 +9831,7 @@
           "price_per_unit_group": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -9838,7 +9843,7 @@
           "price_per_unit_regular": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -10764,8 +10769,8 @@
         "description": "MEH-3592: a participant changes her quantity until the deadline\n(Kickstarter lets a backer change a pledge until the campaign ends).",
         "properties": {
           "quantity": {
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Quantity",
             "type": "integer"
           }
@@ -10808,7 +10813,7 @@
           "max_participants": {
             "anyOf": [
               {
-                "minimum": 2.0,
+                "minimum": 2,
                 "type": "integer"
               },
               {
@@ -10820,8 +10825,8 @@
           "max_units": {
             "anyOf": [
               {
-                "maximum": 100000.0,
-                "minimum": 1.0,
+                "maximum": 100000,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -10959,8 +10964,8 @@
         "properties": {
           "quantity": {
             "default": 1,
-            "maximum": 100.0,
-            "minimum": 1.0,
+            "maximum": 100,
+            "minimum": 1,
             "title": "Quantity",
             "type": "integer"
           }
@@ -12764,8 +12769,8 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -12777,8 +12782,8 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -12926,8 +12931,8 @@
           "price_max": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -12942,8 +12947,8 @@
           "price_min": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -13235,8 +13240,8 @@
           "price": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -14169,6 +14174,11 @@
             "title": "Items",
             "type": "array"
           },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
+          },
           "note": {
             "anyOf": [
               {
@@ -14717,8 +14727,8 @@
             "type": "string"
           },
           "qty": {
-            "maximum": 99.0,
-            "minimum": 1.0,
+            "maximum": 99,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           },
@@ -15367,8 +15377,8 @@
         "description": "One payment. No day = today in Israel.",
         "properties": {
           "amount_agorot": {
-            "maximum": 10000000.0,
-            "minimum": 1.0,
+            "maximum": 10000000,
+            "minimum": 1,
             "title": "Amount Agorot",
             "type": "integer"
           },
@@ -15549,8 +15559,8 @@
             "type": "string"
           },
           "weekday": {
-            "maximum": 6.0,
-            "minimum": 0.0,
+            "maximum": 6,
+            "minimum": 0,
             "title": "Weekday",
             "type": "integer"
           },
@@ -18954,15 +18964,15 @@
       "PriceTierIn": {
         "properties": {
           "min_units": {
-            "maximum": 100000.0,
-            "minimum": 1.0,
+            "maximum": 100000,
+            "minimum": 1,
             "title": "Min Units",
             "type": "integer"
           },
           "price": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               {
@@ -19206,8 +19216,8 @@
           "delivery": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19219,8 +19229,8 @@
           "fee_pct": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
+                "maximum": 100,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19232,8 +19242,8 @@
           "hourly_rate": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19245,8 +19255,8 @@
           "ingredients": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19258,8 +19268,8 @@
           "minutes": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19271,8 +19281,8 @@
           "overhead_pct": {
             "anyOf": [
               {
-                "maximum": 1000.0,
-                "minimum": 0.0,
+                "maximum": 1000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19284,8 +19294,8 @@
           "pack_size": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19297,8 +19307,8 @@
           "packaging": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19310,8 +19320,8 @@
           "profit_pct": {
             "anyOf": [
               {
-                "maximum": 1000.0,
-                "minimum": 0.0,
+                "maximum": 1000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19323,8 +19333,8 @@
           "quantity": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19336,8 +19346,8 @@
           "units": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -19349,8 +19359,8 @@
           "waste_pct": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
+                "maximum": 100,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -24619,8 +24629,8 @@
           "lat": {
             "anyOf": [
               {
-                "maximum": 90.0,
-                "minimum": -90.0,
+                "maximum": 90,
+                "minimum": -90,
                 "type": "number"
               },
               {
@@ -24632,8 +24642,8 @@
           "lng": {
             "anyOf": [
               {
-                "maximum": 180.0,
-                "minimum": -180.0,
+                "maximum": 180,
+                "minimum": -180,
                 "type": "number"
               },
               {
@@ -25165,8 +25175,8 @@
           "lat": {
             "anyOf": [
               {
-                "maximum": 90.0,
-                "minimum": -90.0,
+                "maximum": 90,
+                "minimum": -90,
                 "type": "number"
               },
               {
@@ -25178,8 +25188,8 @@
           "lng": {
             "anyOf": [
               {
-                "maximum": 180.0,
-                "minimum": -180.0,
+                "maximum": 180,
+                "minimum": -180,
                 "type": "number"
               },
               {
@@ -25666,8 +25676,8 @@
           "auto_confirm_slot_cap": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 1.0,
+                "maximum": 500,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -25689,15 +25699,15 @@
             "title": "Business Id Number"
           },
           "cancel_cutoff_hours": {
-            "maximum": 168.0,
-            "minimum": 0.0,
+            "maximum": 168,
+            "minimum": 0,
             "title": "Cancel Cutoff Hours",
             "type": "integer"
           },
           "custom_lead_days": {
             "default": 3,
-            "maximum": 30.0,
-            "minimum": 1.0,
+            "maximum": 30,
+            "minimum": 1,
             "title": "Custom Lead Days",
             "type": "integer"
           },
@@ -25712,22 +25722,22 @@
           },
           "horizon_days": {
             "default": 14,
-            "maximum": 60.0,
-            "minimum": 14.0,
+            "maximum": 60,
+            "minimum": 14,
             "title": "Horizon Days",
             "type": "integer"
           },
           "lead_time_hours": {
-            "maximum": 168.0,
-            "minimum": 0.0,
+            "maximum": 168,
+            "minimum": 0,
             "title": "Lead Time Hours",
             "type": "integer"
           },
           "min_order_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
-                "minimum": 0.0,
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -25748,8 +25758,8 @@
           "shipping_fee_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
-                "minimum": 0.0,
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -25761,8 +25771,8 @@
           "shipping_free_above_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
-                "minimum": 1.0,
+                "maximum": 10000000,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -25774,8 +25784,8 @@
           "shipping_transit_days": {
             "anyOf": [
               {
-                "maximum": 14.0,
-                "minimum": 1.0,
+                "maximum": 14,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -27331,8 +27341,8 @@
           "cook_time_min": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 0.0,
+                "maximum": 1440,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -27376,8 +27386,8 @@
           "prep_time_min": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 0.0,
+                "maximum": 1440,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -27398,8 +27408,8 @@
           "servings": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 1.0,
+                "maximum": 100,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -27579,8 +27589,8 @@
           "cook_time_min": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 0.0,
+                "maximum": 1440,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -27638,8 +27648,8 @@
           "prep_time_min": {
             "anyOf": [
               {
-                "maximum": 1440.0,
-                "minimum": 0.0,
+                "maximum": 1440,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -27679,8 +27689,8 @@
           "servings": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 1.0,
+                "maximum": 100,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -29271,8 +29281,8 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -29284,8 +29294,8 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -29433,8 +29443,8 @@
           "price_max": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -29449,8 +29459,8 @@
           "price_min": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -29546,8 +29556,8 @@
           "price_min": {
             "anyOf": [
               {
-                "maximum": 100000.0,
-                "minimum": 0.0,
+                "maximum": 100000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -30047,22 +30057,22 @@
         "properties": {
           "max_per_option": {
             "default": 1,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Max Per Option",
             "type": "integer"
           },
           "max_select": {
             "default": 1,
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Max Select",
             "type": "integer"
           },
           "min_select": {
             "default": 0,
-            "maximum": 20.0,
-            "minimum": 0.0,
+            "maximum": 20,
+            "minimum": 0,
             "title": "Min Select",
             "type": "integer"
           },
@@ -30163,8 +30173,8 @@
           },
           "price_agorot": {
             "default": 0,
-            "maximum": 100000.0,
-            "minimum": 0.0,
+            "maximum": 100000,
+            "minimum": 0,
             "title": "Price Agorot",
             "type": "integer"
           },
@@ -30270,8 +30280,8 @@
           "daily_limit": {
             "anyOf": [
               {
-                "maximum": 999.0,
-                "minimum": 1.0,
+                "maximum": 999,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -30291,8 +30301,8 @@
           "lead_days": {
             "anyOf": [
               {
-                "maximum": 30.0,
-                "minimum": 1.0,
+                "maximum": 30,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -30799,8 +30809,8 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -30812,8 +30822,8 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -31010,8 +31020,8 @@
           "price_max": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -31026,8 +31036,8 @@
           "price_min": {
             "anyOf": [
               {
-                "maximum": 10000.0,
-                "minimum": 1.0,
+                "maximum": 10000,
+                "minimum": 1,
                 "type": "number"
               },
               {
@@ -31126,8 +31136,8 @@
           "price_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 100.0,
+                "maximum": 1000000,
+                "minimum": 100,
                 "type": "integer"
               },
               {
@@ -31251,8 +31261,8 @@
           "lead_days": {
             "anyOf": [
               {
-                "maximum": 30.0,
-                "minimum": 1.0,
+                "maximum": 30,
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -31500,8 +31510,8 @@
           "total_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
-                "minimum": 0.0,
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -31787,8 +31797,8 @@
           },
           "party_size": {
             "default": 1,
-            "maximum": 10.0,
-            "minimum": 1.0,
+            "maximum": 10,
+            "minimum": 1,
             "title": "Party Size",
             "type": "integer"
           },
@@ -32017,14 +32027,14 @@
             "type": "string"
           },
           "qty": {
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           },
           "weekday": {
-            "maximum": 64.0,
-            "minimum": 1.0,
+            "maximum": 64,
+            "minimum": 1,
             "title": "Weekday",
             "type": "integer"
           }
@@ -32042,8 +32052,8 @@
         "description": "How many uncollected bags were given away free. A set, not an\nincrement: a second tap with the same number is a no-op, and a mistake is\ncorrected by sending the right number.",
         "properties": {
           "qty": {
-            "maximum": 20.0,
-            "minimum": 0.0,
+            "maximum": 20,
+            "minimum": 0,
             "title": "Qty",
             "type": "integer"
           }
@@ -32575,8 +32585,8 @@
             "type": "string"
           },
           "price_agorot": {
-            "maximum": 1000000.0,
-            "minimum": 0.0,
+            "maximum": 1000000,
+            "minimum": 0,
             "title": "Price Agorot",
             "type": "integer"
           },
@@ -32598,8 +32608,8 @@
             "title": "Product Id"
           },
           "qty_total": {
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Qty Total",
             "type": "integer"
           },
@@ -32622,8 +32632,8 @@
           "value_max_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -32635,8 +32645,8 @@
           "value_min_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -33192,8 +33202,8 @@
           },
           "qty": {
             "default": 1,
-            "maximum": 2.0,
-            "minimum": 1.0,
+            "maximum": 2,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           }
@@ -34097,8 +34107,8 @@
             "title": "Photo Url"
           },
           "rating": {
-            "maximum": 5.0,
-            "minimum": 1.0,
+            "maximum": 5,
+            "minimum": 1,
             "title": "Rating",
             "type": "integer"
           }
@@ -34195,8 +34205,8 @@
         "properties": {
           "cancel_minutes": {
             "default": 60,
-            "maximum": 720.0,
-            "minimum": 0.0,
+            "maximum": 720,
+            "minimum": 0,
             "title": "Cancel Minutes",
             "type": "integer"
           },
@@ -34224,22 +34234,22 @@
             "type": "string"
           },
           "price_agorot": {
-            "maximum": 1000000.0,
-            "minimum": 0.0,
+            "maximum": 1000000,
+            "minimum": 0,
             "title": "Price Agorot",
             "type": "integer"
           },
           "qty": {
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           },
           "value_max_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -34251,8 +34261,8 @@
           "value_min_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -34262,8 +34272,8 @@
             "title": "Value Min Agorot"
           },
           "weekdays": {
-            "maximum": 127.0,
-            "minimum": 1.0,
+            "maximum": 127,
+            "minimum": 1,
             "title": "Weekdays",
             "type": "integer"
           }
@@ -34359,8 +34369,8 @@
         "properties": {
           "cancel_minutes": {
             "default": 60,
-            "maximum": 720.0,
-            "minimum": 0.0,
+            "maximum": 720,
+            "minimum": 0,
             "title": "Cancel Minutes",
             "type": "integer"
           },
@@ -34388,14 +34398,14 @@
             "type": "string"
           },
           "price_agorot": {
-            "maximum": 1000000.0,
-            "minimum": 0.0,
+            "maximum": 1000000,
+            "minimum": 0,
             "title": "Price Agorot",
             "type": "integer"
           },
           "qty": {
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "maximum": 20,
+            "minimum": 1,
             "title": "Qty",
             "type": "integer"
           },
@@ -34411,8 +34421,8 @@
           "value_max_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -34424,8 +34434,8 @@
           "value_min_agorot": {
             "anyOf": [
               {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -34435,8 +34445,8 @@
             "title": "Value Min Agorot"
           },
           "weekdays": {
-            "maximum": 127.0,
-            "minimum": 1.0,
+            "maximum": 127,
+            "minimum": 1,
             "title": "Weekdays",
             "type": "integer"
           }
@@ -34684,8 +34694,8 @@
             "title": "Review Token"
           },
           "stars": {
-            "maximum": 5.0,
-            "minimum": 1.0,
+            "maximum": 5,
+            "minimum": 1,
             "title": "Stars",
             "type": "integer"
           }
@@ -34939,8 +34949,8 @@
         "properties": {
           "repeats": {
             "default": 2,
-            "maximum": 3.0,
-            "minimum": 1.0,
+            "maximum": 3,
+            "minimum": 1,
             "title": "Repeats",
             "type": "integer"
           },
@@ -37357,8 +37367,8 @@
           "daily_limit": {
             "anyOf": [
               {
-                "maximum": 999.0,
-                "minimum": 1.0,
+                "maximum": 999,
+                "minimum": 1,
                 "type": "integer"
               },
               {
