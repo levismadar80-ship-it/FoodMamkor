@@ -2195,7 +2195,7 @@ GET    /producer-preview/{token}                   public — 60/min. {token} = 
                                                      Unknown or bad code, bad signature, expired, wrong scope, no longer an ownerless draft → the same 404 «הקישור לא תקף או שפג תוקפו».
 GET    /producer-preview/{token}/events            public — 60/min. MEH-4181: the draft's events for the preview — active, today (Israel) onward, soonest first → list[EventOut].
                                                      Same 404 as above for a dead link. GET /events keeps leaving a draft's events out (approved businesses only).
-POST   /admin/producers/{id}/publish-with-consent  admin  — 30/hour. Body {consent_confirmed: true, consent_note (1–500, non-blank), consent_screenshot_url? (https res.cloudinary.com image URL, else 422)}. Optional ?slug= and the 422 slug_required gate, as on approve (MEH-3914).
+POST   /admin/producers/{id}/publish-with-consent  admin  — 30/hour. Body {consent_confirmed: true, consent_note (1–500, non-blank), consent_screenshot_url? (a URL from POST /upload/person-photo/consent, MEH-4839, else 422)}. Optional ?slug= and the 422 slug_required gate, as on approve (MEH-3914).
                                                      Ownerless draft only (409). Row FOR UPDATE. Runs the same gates as an approval (`_assert_approvable`:
                                                      photo; a missing licence is logged, not blocked, and the business gets no verified badge — MEH-3026), with the
                                                      phone-verified gate overridden — there is no owner to verify it yet. Sets status "approved", stores the
@@ -3969,13 +3969,19 @@ POST /upload/image               auth — Cloudinary direct upload with magic-by
                                  40/hour per IP (MEH-4229, was 20); an admin is exempt from that bucket and has her own,
                                  200/hour per admin user (MEH-3906: admin threads share one browser IP)
 POST /upload/owner-photo         auth+producer — MEH-1335 owner photo; no freemium gate, square crop,
-                                 folder mehamakor/owner, public_id=owner_{producer_id} overwrite=True,
-                                 writes producers.owner_photo_url atomically
+                                 in our R2 under people/owners/<owner_key of the business>/ (MEH-4839),
+                                 no metadata, HEIC → 400; writes producers.owner_photo_url atomically
+                                 and deletes the photo it replaces
 POST /upload/owner-photo/{producer_id}  admin — MEH-3338: the same upload for the business in the PATH
                                  (admin builds the page on the owner's behalf). Shared helper
-                                 `_store_owner_photo`: same size cap, magic-byte sniff, fixed slot.
+                                 `_store_owner_photo`: same size cap, magic-byte sniff, the business's folder.
                                  Owner → 403 (she has the route above); unknown business → 404. 30/hr.
                                  `ProducerAdminCreate` also accepts `owner_bio` (sanitized, ≤300).
+POST /upload/person-photo/orders   auth — MEH-4839, 30/hour per IP: the buyer's photo on a custom order.
+                                 Same size cap + magic bytes; no metadata, HEIC → 400; our R2 under
+                                 people/orders/<owner_key>/ → {url}. The order takes only the buyer's own.
+POST /upload/person-photo/consent  admin — MEH-4839, 30/hour per IP: the screenshot of an owner's
+                                 written consent, the same way, under people/consent/ → {url}
 POST /upload/product-image/{product_id}  admin — MEH-3456: the admin uploads or replaces the photo
                                  of ANY business's product (live page or ownerless draft). Same
                                  `read_validated_image` (5MB cap + magic-byte sniff) as every upload

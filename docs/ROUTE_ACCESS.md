@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-571 routes. admin: 178 · verified business owner: 17 · business owner: 111 · signed in: 115 · anyone (sign-in optional): 25 · anyone: 125
+572 routes. admin: 179 · verified business owner: 17 · business owner: 111 · signed in: 115 · anyone (sign-in optional): 25 · anyone: 125
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -563,7 +563,8 @@
 | POST | `/upload/kashrut-cert` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo/{producer_id}` | admin | 30 per 1 hour |
-| POST | `/upload/person-photo/{kind}` | signed in | 30 per 1 hour |
+| POST | `/upload/person-photo/consent` | admin | 30 per 1 hour |
+| POST | `/upload/person-photo/orders` | signed in | 30 per 1 hour |
 | POST | `/upload/product-image/{product_id}` | admin | 60 per 1 hour |
 | POST | `/upload/request-photo` | anyone | 10 per 1 hour |
 | POST | `/upload/review-photo` | signed in | 15 per 1 hour |

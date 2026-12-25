@@ -685,7 +685,7 @@ producers.avg_rating	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page
-producers.consent_screenshot_url	business	a business page
+producers.consent_screenshot_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
@@ -767,7 +767,7 @@ producers.owner_invite_expires_at	business	a business page
 producers.owner_invite_name	identity	name of the invited owner
 producers.owner_invite_sent_at	business	a business page
 producers.owner_invite_token_hash	business	a business page
-producers.owner_photo_url	business	a business page
+producers.owner_photo_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.payment_info	business	a business page
 producers.phone	business	a business page
 producers.phone_verified	business	a business page
@@ -777,7 +777,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
-producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271) (kept in our Cloudflare R2, MEH-4839)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page
@@ -876,7 +876,7 @@ product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
 product_orders.guests	orders	an order from a business
-product_orders.inspiration_image_url	orders	an order from a business
+product_orders.inspiration_image_url	orders	an order from a business (kept in our Cloudflare R2, MEH-4839)
 product_orders.is_custom	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for

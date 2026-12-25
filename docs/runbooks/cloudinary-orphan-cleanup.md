@@ -92,9 +92,10 @@ Story-card assets under `mehamakor/producers/*` are excluded from cleanup by the
 
 ---
 
-## Photos of people (MEH-4837)
+## Photos of people (MEH-4837, MEH-4839)
 
-Customer review photos and profile photos live in our Cloudflare R2 bucket
+Customer review photos, profile photos, owner photos, praise screenshots,
+custom-order photos and consent screenshots live in our Cloudflare R2 bucket
 under `people/` and this script does not see them. After the nightly job moves
 the old ones, their originals stay in Cloudinary with no database row pointing
 at them, so a dry run lists them as orphans and `--apply` **deletes them for

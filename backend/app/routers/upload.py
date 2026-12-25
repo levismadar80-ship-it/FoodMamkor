@@ -10,7 +10,7 @@ This version:
   4. Tells Cloudinary resource_type="image" which adds a server-side check
 """
 
-from typing import Any, Literal
+from typing import Any
 import asyncio  # MEH-2551: Cloudinary's SDK is sync — every upload runs in to_thread
 import logging
 import uuid
@@ -528,23 +528,28 @@ async def keep_person_photo(contents: bytes, kind: str, whose: object) -> str:
     return await _store_person_photo(jpeg, kind, whose)
 
 
-@router.post("/person-photo/{kind}", response_model=None)
+@router.post("/person-photo/orders", response_model=None)
 @limiter.limit("30/hour")
-async def upload_person_photo(
-    request: Request,
-    kind: Literal["orders", "consent"],
-    file: UploadFile,
-    user: User = Depends(get_current_user),
+async def upload_order_photo(
+    request: Request, file: UploadFile, user: User = Depends(get_current_user)
 ) -> dict[str, Any]:
-    """MEH-4839: a photo that is sent with something else right after it: the
-    buyer's photo on a custom order (`orders`), or the screenshot of an owner's
-    written consent (`consent`, admin only). Same size cap and magic-byte check
-    as /upload/image, no metadata, our own R2 bucket. One that is never sent is
-    deleted at night (people_photos_cleanup.py)."""
-    if kind == people_photos.CONSENT:
-        require_admin(user)
+    """MEH-4839: the buyer's photo on a custom order, sent with the order right
+    after. Same size cap and magic-byte check as /upload/image, no metadata, our
+    own R2 bucket. One that is never sent is deleted at night
+    (people_photos_cleanup.py)."""
     contents = await read_validated_image(file)
-    return {"url": await keep_person_photo(contents, kind, user.id)}
+    return {"url": await keep_person_photo(contents, people_photos.ORDERS, user.id)}
+
+
+@router.post("/person-photo/consent", response_model=None)
+@limiter.limit("30/hour")
+async def upload_consent_screenshot(
+    request: Request, file: UploadFile, user: User = Depends(require_admin)
+) -> dict[str, Any]:
+    """MEH-4839: the screenshot of an owner's written consent (MEH-3377), kept
+    the same way; only an admin uploads one."""
+    contents = await read_validated_image(file)
+    return {"url": await keep_person_photo(contents, people_photos.CONSENT, user.id)}
 
 
 async def _store_clean_photo(contents: bytes, folder: str) -> str:
