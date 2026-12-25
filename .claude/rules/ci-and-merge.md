@@ -306,6 +306,12 @@ the audits when a manifest changed. `CI gate` is green on those and prints the
 heavy legs (build, AI scan, pytest, vitest, seed coverage) as `NOT RUN`. The
 `merge-queue` or `run-e2e` label, a Mergify batch, a release PR and a manual
 run are full runs: every heavy leg runs and `CI gate` enforces it as before.
+On a PR's own full run, pytest and vitest run only the files its change can
+affect (`scripts/ci/select-unit-tests.mjs`, step `pick`, Sapir 25/12/2026); any
+backend code, manifest or shared test file runs the whole suite. The batch, a
+release PR and a manual run always run every test, and only there do the
+coverage floors apply. So a red unit test or a coverage drop can first show on
+the batch: fix it in the PR that caused it.
 The batch and a release PR also ignore the path lists: every stack runs
 whatever changed (step `stacks`), because tests read files the lists miss
 (pytest reads `frontend/messages`, `docs/`, `scripts/`).
