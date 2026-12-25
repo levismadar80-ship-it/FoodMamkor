@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { forwardReal } from "./_forward-real";
 // @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
 import { hydrated } from "./_hydrated";
@@ -106,6 +105,9 @@ async function plantHiddenTextInRows(page: Page): Promise<number> {
 
 const NOT_HYDRATED = -1;
 
+/** The part of a React fiber the lookup below walks. */
+type Fiber = { stateNode: unknown; child: Fiber | null; sibling: Fiber | null };
+
 /** Checks and plants in one step, so nothing can change in between. */
 function plantOnce(page: Page): Promise<number> {
   return page.evaluate((notHydrated) => {
@@ -114,9 +116,23 @@ function plantOnce(page: Page): Promise<number> {
       const ox = getComputedStyle(el).overflowX;
       return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.lastElementChild;
     });
-    // The key flows/_hydrated.ts reads; the last item is owned after the row is.
-    const owned = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
-    if (!rows.every((row) => owned(row) && owned(row.lastElementChild))) return notHydrated;
+    // Not the `__reactProps$` key of flows/_hydrated.ts: React writes it while
+    // it renders, and a render it interrupts starts over and then meets the
+    // planted item (2 of 12 runs of /producers still gave error 418). So the
+    // rows are looked up in the tree React has committed.
+    const doc = document as unknown as Record<string, { stateNode: { current: Fiber } }>;
+    const rootKey = Object.keys(doc).find((k) => k.startsWith("__reactContainer$"));
+    if (!rootKey) return notHydrated;
+    // The last item too: a committed row can still hold a part React has not reached.
+    const waiting = new Set<unknown>(rows.flatMap((row) => [row, row.lastElementChild]));
+    const stack: Fiber[] = [doc[rootKey].stateNode.current];
+    while (stack.length > 0 && waiting.size > 0) {
+      const fiber = stack.pop()!;
+      waiting.delete(fiber.stateNode);
+      if (fiber.sibling) stack.push(fiber.sibling);
+      if (fiber.child) stack.push(fiber.child);
+    }
+    if (waiting.size > 0) return notHydrated;
     for (const row of rows) {
       const hidden = document.createElement("p");
       hidden.className = "sr-only";
@@ -225,9 +241,14 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           url.searchParams.delete("q");
           url.searchParams.delete("category");
           url.searchParams.set("limit", "3");
-          // Body read at once (flows/_forward-real.ts); unreadable → the real route.
-          if (await forwardReal(route, await route.fetch({ url: url.toString() }))) return;
-          return route.fallback();
+          // Every shelf card gets a favorites count: from 5 up the card carries
+          // a hidden line for screen readers, which used to widen the page when
+          // the card sat off-screen in the shelf (24/12: red only on the runs
+          // whose first three businesses included a popular one).
+          const real = await route.fetch({ url: url.toString() });
+          const rows = await real.json().catch(() => null);
+          if (!Array.isArray(rows)) return route.fallback();
+          return route.fulfill({ json: rows.map((row) => ({ ...row, favorites_count: 9 })) });
         });
       }
       await page.goto(path);
@@ -327,6 +348,9 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
     await expect(page.locator("[data-planted]"), "nothing is planted in the server's copy").toHaveCount(0);
     release();
     expect(await planting).toBeGreaterThan(0);
+    // Unmarked, it is a last item that is not in React's tree.
+    await page.locator("[data-planted]").first().evaluate((el) => el.removeAttribute("data-planted"));
+    expect(await plantOnce(page), "a last item React does not own yet is waited for").toBe(NOT_HYDRATED);
     // A mismatch fails this test through the load guard.
     await hydrated(page.locator("main h1").first(), "the page's title");
   });

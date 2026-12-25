@@ -59,6 +59,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
+import { expectBackCloses, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 
@@ -188,5 +189,15 @@ describe("MEH-2844 · /favorites cards hold both top corners", () => {
     const cards = screen.getAllByTestId("card");
     expect(cards).toHaveLength(3);
     for (const c of cards) expect(c.getAttribute("data-start-corner-control")).toBe("true");
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  it("closes the alerts sheet and stays on the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    await renderWith(1);
+    fireEvent.click(screen.getByTestId("favorites-bell"));
+    await expectBackCloses(() => screen.queryByTestId("alert-panel") !== null);
   });
 });

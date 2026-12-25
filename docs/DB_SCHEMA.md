@@ -2145,7 +2145,7 @@
 
 **CHECK**
 
-- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled')`
+- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled', 'change_accepted', 'expired', 'change_unanswered')`
 - `product_order_destination_deliveries_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2234,7 +2234,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**

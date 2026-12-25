@@ -245,4 +245,24 @@ describe("InfoTooltip — real pointer sequences (MEH-2178)", () => {
     fireEvent.mouseEnter(btn);
     expect(screen.queryAllByRole("tooltip")).toHaveLength(1);
   });
+
+  // MEH-4467: at 390 the help on /admin/settings ran 10px past the edge.
+  it.each([
+    ["past the right edge", 176, "-18px"],
+    ["past the left edge", -30, "38px"],
+    ["inside the screen", 100, ""],
+  ])("a bubble %s is moved until it fits", (_where, left, translate) => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(/** @type {DOMRect} */ ({ left, width: 224 }));
+    const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(390);
+    try {
+      render(<InfoTooltip content="עזרה" position="bottom" />);
+      fireEvent.click(screen.getByRole("button"));
+      expect(screen.getByRole("tooltip").style.translate).toBe(translate);
+    } finally {
+      rect.mockRestore();
+      width.mockRestore();
+    }
+  });
 });

@@ -7,7 +7,7 @@
 //   flagged: joining and the page stay free under ADR-042 §1, so that phrase
 //   may appear anywhere.
 //   1. A message that uses pricing vocabulary lives under `pricing.*`, or is
-//      named in PRICING_COPY_KEYS (lib/pricing.js), or is in OTHER_MEANING
+//      named in PRICING_COPY_KEYS (lib/pricing-copy-keys.js), or is in OTHER_MEANING
 //      below with the reason the word means something else there.
 //   2. No digit is written into a pricing message — numbers arrive as ICU
 //      values from lib/pricing.js, and every placeholder is one it supplies.
@@ -21,7 +21,8 @@ import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { PRICING_COPY_KEYS, priceListOn, pricingCopyValues } from "../lib/pricing";
+import { priceListOn, pricingCopyValues } from "../lib/pricing";
+import { PRICING_COPY_KEYS } from "../lib/pricing-copy-keys";
 
 const VOCAB = {
   he: /עמלה|עמלות|עמלת|דמי מנוי|מנוי|לתמיד|לעולם|חינם,? תמיד|תמיד חינם|אחוז מ/,

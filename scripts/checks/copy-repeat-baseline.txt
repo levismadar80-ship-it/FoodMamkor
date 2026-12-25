@@ -47,7 +47,9 @@ pair	privacy.sections.data.items.orders.value
 pair	privacy.sections.retention.body
 pair	privacy.sections.third_parties.items.anthropic
 pair	privacy.sections.third_parties.items.google
+pair	process.badge.absence_body
 pair	process.matrix.groupA_desc
+pair	process.matrix.groupB_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
 pair	shopper_faq.items.how.a
@@ -123,7 +125,6 @@ sibling	auth.register.producer.fields.license_optional_label	auth.register.produ
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.heading	auth.register.producer.default_description
 sibling	business_features.groups.page.card_title	business_features.groups.page.lead
-sibling	category_pages.h1	category_pages.meta_description
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
@@ -176,8 +177,6 @@ sibling	privacy.meta_title	privacy.meta_description
 sibling	process.meta.og_title	process.meta.description
 sibling	process.meta.title	process.meta.description
 sibling	recommend.field_name_label	recommend.subtitle
-sibling	region_only_pages.h1	region_only_pages.meta_description
-sibling	region_pages.meta_title	region_pages.meta_description
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint
 sibling	terms.sections.business.title	terms.sections.business.body

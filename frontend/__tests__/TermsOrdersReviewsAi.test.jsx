@@ -30,7 +30,7 @@ describe("terms page — §10–12", () => {
     render(await TermsPage({ params: Promise.resolve({ locale }) }));
     const s = MESSAGES[locale].terms.sections;
     for (const [id, n] of Object.entries(SECTIONS)) {
-      expect(screen.getByText(s[id].title)).toBeTruthy();
+      expect(screen.getByRole("heading", { name: s[id].title })).toBeTruthy();
       for (let i = 1; i <= n; i += 1) expect(screen.getByText(s[id][`p${i}`])).toBeTruthy();
       expect(s[id][`p${n + 1}`]).toBeUndefined();
     }
@@ -54,7 +54,7 @@ describe("privacy page — what the browser keeps", () => {
     );
     const c = MESSAGES[locale].privacy.sections.cookies;
     expect(screen.getByText(c.storage_intro)).toBeTruthy();
-    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => screen.getByText(c[`storage_${n}`]));
+    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => screen.getByText(c[`storage_${n}`]));
     expect(items.every((el) => el.tagName === "LI")).toBe(true);
     expect(screen.getByText(c.storage_outro)).toBeTruthy();
   });

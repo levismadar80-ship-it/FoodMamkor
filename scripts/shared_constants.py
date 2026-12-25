@@ -310,6 +310,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.group_buys_requests": {
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
+        "ProducerNameChangeRequestUpdate": ("reason_for_business",),
         "GroupBuyCreate": ("pickup_note", "delivery_note"),
         "CategoryRequestCreate": ("requested_name", "examples"),
     },

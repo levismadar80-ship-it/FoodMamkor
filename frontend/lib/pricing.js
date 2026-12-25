@@ -22,7 +22,7 @@
  * separate strings and once more in the chat prompt, so changing the model
  * meant searching the whole site and hoping nothing was missed. The rule from
  * here on: a number is written once, here; a sentence about price lives under
- * `pricing.*` or in a key listed in PRICING_COPY_KEYS; the guard fails on
+ * `pricing.*` or in a key listed in PRICING_COPY_KEYS (pricing-copy-keys.js); the guard fails on
  * anything else.
  *
  * CHANGING A PRICE. Prices are set in backend/app/pricing.py, then
@@ -95,6 +95,11 @@ const PRICE_LISTS = Object.freeze(
  */
 export function priceListOn(day, lists = PRICE_LISTS) {
   return lists.filter((pl) => pl.effectiveFrom <= day).at(-1) ?? lists[0];
+}
+
+/** The newest price list, in force or announced: for a sentence about future charges. */
+export function latestPriceList(lists = PRICE_LISTS) {
+  return lists.at(-1);
 }
 
 /** The price list in force today. */
@@ -188,41 +193,6 @@ export function pricingCopyValues(list = currentPriceList()) {
 
 /** Where the public price list lives. One constant, so a move is one edit. */
 export const PRICING_PATH = "/join/pricing";
-
-/**
- * Message keys OUTSIDE the `pricing.*` namespace that may talk about price
- * (fees, a subscription, what is free for how long). This is the list to
- * re-read when the model changes: every sentence the site says about money is
- * either under `pricing.*` or named here. PricingCopyGuard fails on a message
- * that uses pricing vocabulary and is in neither place.
- *
- * The chat's own answer is not a message key — it is in
- * backend/app/routers/chat.py and guarded by tests/test_chat_no_premium_promise.py.
- */
-export const PRICING_COPY_KEYS = Object.freeze([
-  "join.faq.a_cost",
-  "about_business.faq.cost.q",
-  "about_business.faq.cost.a",
-  "about_business.faq.revenue_model.a",
-  // MEH-3197: the terms state the same promises as the price list (since MEH-4815 in the business terms).
-  "terms_business.sections.pricing.free",
-  "terms_business.sections.pricing.launch",
-  "terms_business.sections.pricing.scope",
-  "terms_business.sections.pricing.dispute",
-  "terms_business.sections.pricing.early",
-  "terms_business.sections.pricing.change",
-  "terms_business.sections.pricing.threshold",
-  "terms_business.sections.pricing.nochoice",
-  "terms_business.sections.pricing.trial",
-  "terms_business.sections.pricing.cancel",
-  "terms_business.sections.pricing.unpaid",
-  "terms_business.sections.pricing.vat",
-  // MEH-3216: the order settings say a commission applies and send to the terms.
-  "dashboard.producer.orders.settings.commission",
-  // MEH-4423: the getting-paid guide says a fee applies per the price list and sends to the terms.
-  "guides.getting_paid.body.s5",
-  "guides.getting_paid.body.s6",
-]);
 
 /**
  * MEH-3219 (B16): pricing sentences that mention rescue bags each have a twin

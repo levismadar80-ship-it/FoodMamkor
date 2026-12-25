@@ -94,9 +94,11 @@ export default async function BusinessTermsPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms_business" });
   const tTerms = await getTranslations({ locale, namespace: "terms" });
+  const common = await getTranslations({ locale, namespace: "common" });
   const pricingValues = await pricingCopyValuesToday();
   return (
     <LegalPage
+      contentsLabel={common("contents")}
       testId="business-terms-page"
       heading={t("heading")}
       dateLines={[tTerms("date_label", { date: pageUpdated("terms_business", locale) })]}
