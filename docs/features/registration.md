@@ -41,7 +41,7 @@
 * `backend/app/services/share_links.py` · `backend/app/models/share_links.py` — הקוד הקצר: נוצר באקראי, נשמר רק כ-hash, ונבדק מול הסוג (תצוגה או בעלות) ומול התוקף (MEH-3896).
 * `backend/app/routers/producer_draft_preview.py` · `backend/app/services/draft_preview.py` · `frontend/components/admin/DraftPreviewLinkPanel.jsx` (also renders `frontend/components/admin/AdminLinkPanel.jsx`) · `frontend/components/admin/PublishWithConsentPanel.jsx` · `frontend/scripts/capture-page-video.mjs`
 * `frontend/app/[locale]/owner-invite/OwnerInviteConsents.jsx` — תיבת ההסכמה האחת (תנאים + הצהרת רישוי, ההצהרה המלאה נפתחת בלחיצה) והצהרת החקלאית, משותפת להזמנת בעלים ול-claim. בהזמנת בעלים הטופס נפתח שלב אחרי שלב (מייל, קוד, סיסמה ותיבה), ומתחת לכרטיס נשמר מקום ריק לשלבים שעוד יגיעו כדי שהפוטר לא יקפוץ (`reserveBelowCard`, MEH-4624), ויש «המשך עם Google» שמעביר לטופס של חשבון קיים (MEH-3662). כניסה עם Google שנעשתה בדף הזה לפני פחות מ-5 דקות מחליפה שם את הקוד במייל (MEH-3675, `backend/app/services/owner_invite_google.py`, `frontend/app/[locale]/owner-invite/useFreshGoogleCredential.js`).
-* `backend/app/services/pending_nudge.py` — מיילי ההמשך לעסק שלא סיים.
+* `backend/app/services/pending_nudge.py` — מיילי ההמשך לעסק שלא סיים, ובאותם ימים (1, 3, 7) תזכורת לעסק שמילא הכול ולא לחץ «שליחה לבדיקה» (MEH-4467).
 * `frontend/lib/business-features.js` — ממנו `/join/tools` מרנדר את רשימת הכלים (`frontend/components/join/JoinFeatures.jsx`); ב-`/join` עצמו יש שלושה יתרונות (`frontend/components/join/JoinBenefits.jsx`).
 
 **פוסט באינסטגרם של מהמקור.** תיבה לא מסומנת בשלב ההסכמות ובשיוך העמוד: [brand-posts.md](./brand-posts.md).

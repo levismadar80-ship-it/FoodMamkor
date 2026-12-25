@@ -4018,6 +4018,7 @@
         "holiday_hours": "Holiday hours question",
         "page_freshness": "Request to check the page is up to date",
         "pending_nudge": "Reminder to finish signing up",
+        "submit_nudge": "Reminder to send the shop for review",
         "weekly_summary": "Weekly business summary",
         "onboarding_2": "New business tips, email 2",
         "onboarding_3": "New business tips, email 3",
@@ -4033,6 +4034,8 @@
         "kashrut_rejected": "Kashrut certificate not approved",
         "video_approved": "Video approved",
         "video_rejected": "Video not approved",
+        "name_change_approved": "New name approved",
+        "name_change_rejected": "New name not approved",
         "review_new": "New review for a business",
         "review_reply": "Business replied to a review",
         "brand_post_live": "Post about a business went live",
@@ -4414,7 +4417,8 @@
           "q": "How do I approve a business name change?",
           "steps": [
             "Each request shows the current name, the requested name and the reason.",
-            "“Approve” updates the name on the site at once. “Reject” keeps the current name."
+            "“Approve” updates the name on the site at once. “Reject” keeps the current name.",
+            "Either way the business gets an email. A reason written before rejecting appears in it."
           ]
         },
         "whatsapp_failures": {
@@ -4569,6 +4573,7 @@
       "current_label": "Current name",
       "requested_label": "Requested name",
       "reason_label": "Reason from the owner",
+      "reject_reason_label": "Reason for rejecting (optional). The business reads it in the email",
       "approve": "Approve",
       "reject": "Reject",
       "status": {

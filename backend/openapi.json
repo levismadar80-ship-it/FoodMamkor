@@ -25418,6 +25418,18 @@
             ],
             "title": "Admin Notes"
           },
+          "reason_for_business": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Business"
+          },
           "status": {
             "pattern": "^(approved|rejected)$",
             "title": "Status",
