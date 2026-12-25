@@ -151,7 +151,7 @@ function SavedRecipeCard({ recipe }) {
     <div className="relative h-full" data-testid="saved-recipe">
       <RecipeCard slug={recipe.producer_slug} recipe={recipe} />
       <div className="absolute top-1 start-1 z-10">
-        <SaveButton itemType="recipe" itemId={recipe.id} variant="row" />
+        <SaveButton itemType="recipe" itemId={recipe.id} itemName={recipe.title} variant="row" />
       </div>
     </div>
   );

@@ -1905,7 +1905,7 @@
       "servings_less": "פחות מנות",
       "servings_more": "יותר מנות",
       "servings_note": "הכמויות חושבו ל{n, plural, one {מנה אחת} two {שתי מנות} other {-{n} מנות}}. שורה בלי מספר נשארת כמו שנכתבה.",
-      "minutes_unit": "דק",
+      "minutes_unit": "דק׳",
       "ingredients_heading": "רכיבים",
       "instructions_heading": "הוראות הכנה",
       "related_products_heading": "המוצרים שלנו במתכון",
