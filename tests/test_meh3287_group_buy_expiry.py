@@ -120,7 +120,55 @@ def test_test_business_mail_carries_test_cause(db, mails):
     assert [m[3] for m in mails] == [True]
 
 
-def test_group_with_no_participants_is_closed_silently(db, mails):
+def _owned(db):
+    producer = make_producer(db, name="מאפיית הגליל")
+    owner = make_user(db, role="producer", email="owner3287@example.com")
+    owner.producer_id = producer.id
+    db.commit()
+    return producer
+
+
+@pytest.mark.parametrize(
+    ("joins", "text"),
+    [
+        (
+            2,
+            "המועד האחרון להצטרפות עבר, והיו בקבוצה שתי הצטרפויות מתוך 5 הנדרשות. "
+            "היא לא יוצאת לפועל, ואין מה להכין. שלחנו על זה מייל למי שהצטרפו.",
+        ),
+        (
+            1,
+            "המועד האחרון להצטרפות עבר, והייתה בקבוצה הצטרפות אחת מתוך 5 הנדרשות. "
+            "היא לא יוצאת לפועל, ואין מה להכין. שלחנו על זה מייל למי שהצטרפו.",
+        ),
+        (
+            0,
+            "המועד האחרון להצטרפות עבר, ולא היו הצטרפויות לקבוצה. היא לא יוצאת לפועל.",
+        ),
+    ],
+)
+def test_the_business_hears_that_its_group_closed(db, mails, joins, text):
+    # MEH-4467: before, only the participants were told.
+    gb = _group(db, _owned(db))
+    for i in range(joins):
+        _join(db, gb, f"m{i}@example.com")
+    expiry.expire_unfunded_group_buys(db, now=NOW)
+    ((_, subject, body, _cause),) = [m for m in mails if m[0].startswith("owner")]
+    assert subject == 'מהמקור: קבוצת הרכישה "רכש קמח מלא" נסגרה בלי להגיע ליעד'
+    assert body == f"שלום,\n\n{text}\n\nבברכה,\nצוות מהמקור"
+
+
+def test_a_refund_note_is_the_only_email_about_the_close(db, mails, monkeypatch):
+    # MEH-3897's note already opens with «נסגרה בלי להגיע למינימום».
+    monkeypatch.setattr(expiry, "group_buy_cancel_mails", lambda *a: ["a note"])
+    monkeypatch.setattr(expiry, "send_mails", lambda notes: None)
+    gb = _group(db, _owned(db))
+    _join(db, gb, "a@example.com")
+    expiry.expire_unfunded_group_buys(db, now=NOW)
+    assert [m[0] for m in mails] == ["a@example.com"]
+
+
+def test_group_with_no_participants_and_no_owner_is_closed_silently(db, mails):
     gb = _group(db, make_producer(db))
     assert expiry.expire_unfunded_group_buys(db, now=NOW) == 1
     db.refresh(gb)
