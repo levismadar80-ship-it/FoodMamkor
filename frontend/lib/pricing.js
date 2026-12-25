@@ -229,7 +229,7 @@ export const PRICING_COPY_KEYS = Object.freeze([
  * without them, used while the rescue-bag pilot is off. PricingCopyGuard
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
-export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "early_body"]);
+export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "early_body", "stay_body", "unpaid_body"]);
 
 /**
  * @param {string} key a key under `pricing.page`

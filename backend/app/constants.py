@@ -87,7 +87,11 @@ PRODUCER_LICENSE_MAX_LENGTH: int = 20
 #   v4 ("2026-11-v4") — MEH-3721 (Sapir 22/11, shorter signup step): the same
 #     three elements in fewer words ("…בודקת רישיונות רק לבתי עסק עם תג
 #     «מאומת»…"). Rows signed on v3 keep v3.
-DECLARATION_VERSION: str = "2026-11-v4"
+#   v5 ("2026-12-v5") — MEH-4843: the licence sentence says what is checked (a
+#     document the business presented, when it presented it) and that the badge
+#     is given only after that; v4 named the badge before saying what it is. Same three elements. Rows
+#     signed on v4 keep v4.
+DECLARATION_VERSION: str = "2026-12-v5"
 
 # MEH-1995: the version string stamped into users.terms_version when a user
 # ticks the terms checkbox at registration. Same reasoning as
@@ -141,7 +145,17 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      pricing, word for word except cross-references and numbering. The
 #      business sign-up and owner-invite consent now link both pages. No
 #      re-consent: no obligation changed; stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12-v8"
+#   v9 ("2026-12-v9") — MEH-4843: business terms §3 and §4 in clearer words, same
+#      numbers and deadlines. New in §4: a page-only or unpaid business cannot
+#      publish a new surprise bag either (capabilities.PAID_TOOL_ROUTES already
+#      closed it; see SWITCH_ON_BLOCKERS "terms-bag-closing-not-accepted"). Terms
+#      §4 «declared» describes the declaration signed since v3 of
+#      DECLARATION_VERSION, not the older «operates lawfully» one. §4 «threshold» now says outright that the
+#      commission is on the whole month once it reached the amount, which is what
+#      billing_statement.py computes; «nochoice» names the launch joiner, who
+#      goes on without choosing (billing_track.must_choose). No re-consent; stamped on the next
+#      acceptance only.
+TERMS_VERSION: str = "2026-12-v9"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;

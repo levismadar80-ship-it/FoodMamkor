@@ -75,6 +75,7 @@ pair	terms_business.sections.licensing.outro
 pair	terms_business.sections.pricing.dispute
 pair	terms_business.sections.pricing.early
 pair	terms_business.sections.pricing.launch
+pair	terms_business.sections.pricing.nochoice
 pair	terms_business.sections.pricing.scope
 pair	whats_this.order_window
 sibling	about_badges.meta_title	about_badges.intro
@@ -182,10 +183,7 @@ sibling	settings.products.organize.order_heading	settings.products.organize.open
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint
 sibling	terms.sections.business.title	terms.sections.business.body
 sibling	terms.sections.verified.certificates_title	terms.sections.verified.certificates_body
-sibling	terms.sections.verified.declared_title	terms.sections.verified.certificates_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.declared_body
-sibling	terms.sections.verified.declared_title	terms.sections.verified.intro
-sibling	terms.sections.verified.declared_title	terms.sections.verified.verified_badge_body
 sibling	terms_business.heading	terms_business.intro
 sibling	terms_business.heading	terms_business.meta_description
 sibling	terms_business.meta_title	terms_business.intro

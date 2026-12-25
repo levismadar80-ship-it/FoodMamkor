@@ -99,7 +99,7 @@ duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
-duplicate	2	המחירים כוללים מע״מ, אם יחול.
+duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי

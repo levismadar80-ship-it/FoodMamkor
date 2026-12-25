@@ -223,7 +223,7 @@ export default async function PricingPage({ params }) {
             </p>
             <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
             <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
-              <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
+              <p className="leading-relaxed text-text/85">{t(pricingCopyKey("stay_body", bags))}</p>
             </MoreDetails>
           </div>
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
