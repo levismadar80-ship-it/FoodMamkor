@@ -17,12 +17,14 @@ import { test, expect } from "./_cloudinary-stub";
  * means taking one out, or raising the number in the same PR, where the
  * reviewer sees it. NN/g: about 74% of viewing time is spent in the first
  * two screens (nngroup.com/articles/scrolling-and-attention).
+ * 25/12: /join 5.5 → 5.75. No section was added: the video went from 240px to
+ * the column's width, because its text could not be read (148px longer).
  *
  * NOT COVERED: the desktop length (shorter, two columns), other landing pages.
  */
 
 const VIEWPORT = { width: 390, height: 844 };
-const BUDGET_SCREENS = { "/join": 5.5, "/join/tools": 4.25, "/join/pricing": 5.5 };
+const BUDGET_SCREENS = { "/join": 5.75, "/join/tools": 4.25, "/join/pricing": 5.5 };
 
 test.use({ viewport: VIEWPORT, hasTouch: true, isMobile: true });
 

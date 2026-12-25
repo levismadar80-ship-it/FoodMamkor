@@ -1399,7 +1399,7 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 - **OAuth email match also checks the provider id** (`auth.py` Google / Apple upsert): an address that matches an account bound to a different provider id → 409, never a sign-in.
 - **Per-account cap (MEH-3425):** besides the route's 10/hour per IP, 5 WRONG passwords an hour per account lock the change for that account (429), even for the right password; a right password spends nothing. Counter in `backend/app/services/email_change_guard.py`, fail-open like `resend_verify_cap.py`. The user row is locked (`SELECT … FOR UPDATE`) before the check, so parallel guesses are counted one at a time (measured: 10 parallel wrong guesses → 5×403, 5×429). An absent password spends nothing. Limits: the window is fixed, not moving (up to 10 guesses around a window edge), and the counter is in process memory, so a deploy resets it.
 - **Other devices signed out (MEH-3425):** a real change bumps `token_version`, as `/auth/logout-all-devices` does; the caller's device gets fresh refresh + fingerprint cookies and recovers via `/auth/refresh`.
-- **No password on the account (MEH-3425):** a non-OAuth account with no `password_hash` gets its own 403, which points to «שכחת סיסמה?», instead of «הסיסמה הנוכחית שגויה».
+- **No password on the account (MEH-3425):** a non-OAuth account with no `password_hash` gets its own 403, which points to «שכחתם סיסמה?», instead of «הסיסמה הנוכחית שגויה».
 
 ## 17d-1. One address in any letter case is one account (Refs MEH-4259, 09/12/2026)
 
@@ -1481,8 +1481,8 @@ Authorship of the 83 skills (after MEH-397):
    max — `[DESC-BLOAT-FAIL]` (>1024) is critical, `[DESC-BLOAT-WARN]`
    (>500) plus first-person/vague flags are info-only — curbing
    per-startup context overhead (every description loads into the system
-   prompt). Top 10 offenders summarised; baseline 0 over 1024 / 44 over
-   500.
+   prompt). Since 24/12/2026 a description over 350 characters, or all of
+   them together over 20,800, blocks in `skills-layout-guard.sh`.
 4. **CI gate + lock enforcement** (`.github/workflows/skills-audit.yml`)
    — runs on every PR touching skills, the lock, the audit / hash /
    backfill scripts, or the workflow. Three-stage: self-test must
@@ -1857,7 +1857,7 @@ Stage 2b of on-site ordering adds the first routes where a **guest** writes data
 - **A verified account phone is a second key to a guest order (MEH-4070):** a signed-in buyer whose account phone is verified (a WhatsApp code to it) sees guest orders placed to that phone, through `backend/app/services/product_order_buyer_scope.py`, and can cancel or accept a change on them. Two limits close the obvious holes: an order another account placed is never matched, and only guest orders placed **before** her verification match, because a verification stamp never expires and the number may since have passed to someone else. **Accepted risk:** a new holder of a recycled number who verifies it sees the previous holder's guest orders on that number that are still within 30 days of closing (name, items, note, and the pickup code while confirmed/ready; never the street address or the full phone). Israeli carriers hold a released number for months before reissuing it, which is longer than that window in almost every case.
 - **The 30-day window after close binds the token and the phone match, not the account (MEH-4122):** an order whose `user_id` is the signed-in buyer is listed and readable by id for good (`visible_after_close`), like any shop's order history. A token is a link that may have been forwarded and a phone number may change hands, so a token read and a phone-matched guest order keep `BUYER_VIEW_AFTER_CLOSE`. A request carrying a token is judged by the token even when signed in.
 - **10-minute replay window:** a repeat of `POST /product-orders` with the same idempotency key, phone and business within 10 minutes returns the same order and token **without a new code** (a lost answer must not cost the buyer her order). For those 10 minutes the key is a credential. It is a client-made UUID that appears in no response, view or log. **The frontend must never put it in a URL or an analytics event.**
-- **What a business may do alone:** confirm at or below the total the buyer saw, and only before the slot starts. Anything else needs the buyer's acceptance. Two no-shows in 90 days block a phone, so a no-show can be reported only after the slot of an order that was confirmed in time.
+- **What a business may do alone:** confirm at or below the total the buyer saw, and only before the slot starts. Anything else needs the buyer's acceptance. Two no-shows in 90 days that the business's own account marked block a phone (a mark by its order staff closes the order and does not count, MEH-4467), so a no-show can be reported only after the slot of an order that was confirmed in time.
 - **Ownership:** a business reaches only its own orders (404 otherwise); there is no admin path yet (stage 6).
 
 ### Owner invite on an existing account: a fresh Google sign-in replaces the email code (MEH-3675)

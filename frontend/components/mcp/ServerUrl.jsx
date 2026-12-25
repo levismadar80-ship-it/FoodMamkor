@@ -4,8 +4,9 @@
  * Purpose:  An MCP server's address on the /mcp docs page, in a box that
  *           selects whole on tap, and that wraps on a phone only before a
  *           "/" of the path, never inside a word.
- *           Under it, «העתקה» (ui/CopyButton), at the start of the line in
- *           the page's direction.
+ *           At the end of the same box, a copy icon (ui/CopyButton
+ *           `iconOnly`): a button of its own row cost the step a line on a
+ *           phone (design review 24/12).
  * Does NOT: hold the addresses (app/[locale]/mcp/page.js builds them) or the
  *           button's words (the page passes them).
  * Related:  app/[locale]/mcp/page.js (the one caller), components/ui/CopyButton.jsx;
@@ -40,11 +41,11 @@ export function urlParts(url) {
 export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
   const parts = urlParts(url);
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <div className={`flex flex-wrap items-center bg-background-alt border border-border rounded-md ${className}`}>
       <p
         id={testId}
         dir="ltr"
-        className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-words select-all"
+        className="grow basis-0 min-w-0 max-w-none font-mono text-sm sm:text-base px-4 py-3 break-words select-all"
         data-testid={testId}
       >
         {parts.map((part, i) => (
@@ -57,7 +58,7 @@ export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
           </Fragment>
         ))}
       </p>
-      <CopyButton value={url} testId={testId} labels={copyLabels} describedBy={testId} className="self-start" />
+      <CopyButton value={url} testId={testId} labels={copyLabels} describedBy={testId} variant="ghost" iconOnly className="shrink-0 me-1 min-w-touch" />
     </div>
   );
 }

@@ -8,7 +8,10 @@ import he from "../messages/he.json";
 import { splitOwnerEvents, splitOwnerExperiences, splitOwnerGroupBuys } from "@/lib/owner-lists";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: USER, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: USER, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 // The page's day is fixed, so the dates below never go stale.
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-23" }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));

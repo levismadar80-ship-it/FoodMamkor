@@ -45,9 +45,10 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: stableUser, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 // Mutable fixture the api mock reads — set per test before render.
 const fixture = { status: "approved", groupBuys: [] };

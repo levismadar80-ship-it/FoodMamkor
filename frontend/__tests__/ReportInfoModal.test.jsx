@@ -16,7 +16,7 @@ vi.mock("next-intl", () => ({
       submit: "שליחה",
       submit_loading: "בשליחה…",
       close: "סגרו",
-      "toasts.success": "תודה, נבדוק ונעדכן בהקדם",
+      "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
       "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
     return flat[key] ?? key;

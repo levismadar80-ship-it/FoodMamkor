@@ -38,6 +38,7 @@ import { revealSection } from "../lib/reveal-section";
 import useIsraelToday from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
+import { MenuFailed } from "@/components/public/OrderErrors";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -74,6 +75,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
@@ -229,6 +231,8 @@ export default function ProducerSections({
     ? (producer.products || []).filter((p) => p.id !== signatureProduct.id)
     : producer.products || [];
   const gridAll = orderProducts(gridUnsorted, productGroups);
+  // MEH-4467: a list with no photo at all is text rows, with no letter squares.
+  const anyPhoto = (producer.products || []).some((p) => p.image_url);
   // MEH-3666: «המוצר המוביל» needs something to lead. With no other product
   // beside the signature card, the card stays and only the eyebrow goes.
   const showSignatureLabel = gridAll.length > 0;
@@ -428,6 +432,7 @@ export default function ProducerSections({
               {t("producer.detail.sections.products.allergens_note")}
             </p>
           )}
+          {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
               MEH-1233 B4: rendered as a real highlight CARD (thumbnail + name +
@@ -480,12 +485,12 @@ export default function ProducerSections({
                   </p>
                 )}
                 {producer.top_product_name && (
-                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}>{producer.top_product_name}</p>
+                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}><bdi>{producer.top_product_name}</bdi></p>
                 )}
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{signatureProduct.description}</p>
+                  <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{keepNumbersWhole(signatureProduct.description)}</bdi></p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -498,7 +503,7 @@ export default function ProducerSections({
               {/* Forward chevron points LEFT in RTL — same convention as
                   ReviewExcerpt.jsx:86. Only when the card actually opens. */}
               {signatureProduct && (
-                <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+                <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
               )}
             </SignatureShell>
           )}
@@ -602,9 +607,9 @@ export default function ProducerSections({
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
                         package icon. MEH-4002: shared with the order sheet. */}
-                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
+                    {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-text" lang={hebrewLang(product.name)}>{product.name}</p>
+                      <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth
@@ -612,7 +617,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
+                        <p className="max-w-read text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
@@ -647,7 +652,7 @@ export default function ProducerSections({
                     </div>
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         A row with «הוספה» drops it: the control sits there. */}
-                    {!orderable && <CaretLeft size={14} className="shrink-0 text-fg-muted" aria-hidden="true" />}
+                    {!orderable && <CaretLeft size={14} className="ltr:rotate-180 shrink-0 text-fg-muted" aria-hidden="true" />}
                   </Pressable>
                 );
                 if (!orderable) return row;
@@ -705,12 +710,12 @@ export default function ProducerSections({
               string and plain-text styling (MEH-1508 ch2: no badge/icon). The
               header keeps it only when there are no products to sit under. */}
           {producer.products?.length > 0 && producer.gluten_free_facility === "shared" && (
-            <p className="text-xs text-fg-muted leading-relaxed max-w-prose mt-3" data-testid="gluten-facility-shared">
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="gluten-facility-shared">
               {t("producer.detail.header.gluten_facility.shared")}
             </p>
           )}
           {producer.products?.length > 0 && producer.gluten_free_facility === "dedicated" && (
-            <p className="text-xs text-fg-muted leading-relaxed max-w-prose mt-3" data-testid="gluten-facility-dedicated">
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="gluten-facility-dedicated">
               {t("producer.detail.header.gluten_facility.dedicated")}
             </p>
           )}
@@ -766,7 +771,7 @@ export default function ProducerSections({
       <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* The practical facts, before the business's own story (Sapir 23/12):
-          delivery, pickup, hours and getting there as one card of rows. Until
+          delivery, pickup, hours and getting there as one list of rows. Until
           then they closed the page, five to six phone screens down (MEH-2592
           had put the reviews ahead of them). */}
       <BusinessInfo producer={producer} />

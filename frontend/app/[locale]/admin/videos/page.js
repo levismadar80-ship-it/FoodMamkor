@@ -29,6 +29,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-constants.json";
@@ -58,7 +59,7 @@ function VideoPreview({ video, title }) {
   }
   return (
     // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
-    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
+    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
       {video.url}
     </a>
   );
@@ -105,7 +106,7 @@ function VideoRow({ row, onDone }) {
           <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
           {row.live ? (
             // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
-            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
+            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
               {row.live.url}
             </a>
           ) : (
@@ -155,9 +156,11 @@ export default function AdminVideosPage() {
     <div className="space-y-6">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
+        {!error && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
       </div>
-      {error && <p className="text-sm text-error">{t("load_error")}</p>}
+      {error && (
+        <AdminLoadError testId="admin-videos-load-error" message={t("load_error")} onRetry={() => mutate()} />
+      )}
       {!error && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
           {t("empty")}

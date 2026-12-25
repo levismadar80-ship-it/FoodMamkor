@@ -41,7 +41,7 @@ COVERED: dict[str, str] = {
     "recipes": "**איפה יש מתכונים?**",
     "offer": "**יש הטבות?**",
     "delivery_areas": "**יש משלוחים?**",
-    "delivery_checker": "«יש משלוח אליי?»",
+    "delivery_checker": "«בדיקת משלוח לפי עיר»",
     "waitlist": "אפשר להצטרף לרשימת המתנה ולקבל מייל",
     "save_share": "**איך שומרים בית עסק ומקבלים עדכונים?**",
     "follower_updates": "אפשר גם לבחור שם לקבל עדכונים",
