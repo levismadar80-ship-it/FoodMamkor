@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
+import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
 import SHARED from "@/lib/server-constants.json";
@@ -55,7 +56,7 @@ export function NextStep({ started }) {
     return (
       <div role="status" className="space-y-2 rounded-md bg-background p-3" data-testid="destinations-next-whatsapp">
         <p className="text-sm text-text">{t("wa_after")}</p>
-        <ShareMessageActions text={t("forward_message", { link: started.verify_link })} phone={dest.address} testIdPrefix="destinations-share" />
+        <ShareMessageActions text={t("forward_message", { link: started.verify_link, privacy: `${SITE_URL}/privacy` })} phone={dest.address} testIdPrefix="destinations-share" />
       </div>
     );
   }

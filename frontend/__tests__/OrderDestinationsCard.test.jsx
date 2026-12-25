@@ -153,7 +153,10 @@ describe("OrderDestinationsCard", () => {
     expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null });
     fireEvent.click(screen.getByTestId("destinations-share-whatsapp"));
     expect(open.mock.calls[0][0]).toContain("972501234567");
-    expect(decodeURIComponent(open.mock.calls[0][0])).toContain("https://wa.me/972?text=x");
+    const message = decodeURIComponent(open.mock.calls[0][0]);
+    expect(message).toContain("https://wa.me/972?text=x");
+    // What is kept is said before the person confirms, not after (MEH-4467).
+    expect(message).toMatch(/מהמקור שומרת את המספר שלכם.*https:\/\/\S+\/privacy$/s);
     open.mockRestore();
   });
 
