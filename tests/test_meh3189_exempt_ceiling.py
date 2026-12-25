@@ -14,10 +14,12 @@ from uuid import uuid4
 
 from app import pricing
 from app.models.billing import BillableEvent
-from app.pricing import current_price_list
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from conftest import auth_header, make_producer, make_user
+
+# The list of the months these tests ask about, not of the day they run on.
+PL = pricing.PRICE_LISTS[1]
 
 
 def _row(db, producer, at, base, fee):
@@ -50,7 +52,7 @@ class TestYearToDate:
         assert y["year"] == 2026
 
     def test_counts_only_months_over_threshold_this_year_up_to_month(self, db):
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         p = make_producer(db)
         _row(db, p, _at(2026, 3), 2 * threshold, 222)  # over → counts
         _row(db, p, _at(2026, 4), threshold - 1, 222)  # under → not billed
@@ -61,7 +63,7 @@ class TestYearToDate:
         assert y["income_agorot"] == 111 + 333
 
     def test_warning_levels(self, db, monkeypatch):
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         p = make_producer(db)
         _row(db, p, _at(2026, 2), 2 * threshold, 150)
         monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100})
@@ -112,7 +114,7 @@ class TestYearToDate:
 
     def test_israel_month_edges(self, db):
         """1/3 00:30 Israel is March; 28/2 23:30 Israel is February."""
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         p = make_producer(db)
         # Israel is UTC+2 in winter: 22:30 UTC on 28/2 = 00:30 on 1/3 Israel.
         _row(
@@ -126,7 +128,7 @@ class TestYearToDate:
         assert billing_summary.year_to_date(db, Month(2026, 3))["income_agorot"] == 12
 
     def test_the_overview_carries_the_year(self, client, db):
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         p = make_producer(db)
         _row(db, p, _at(2026, 11), 2 * threshold, 10000)
         admin = make_user(db, role="admin", email="ceiling-admin@example.com")

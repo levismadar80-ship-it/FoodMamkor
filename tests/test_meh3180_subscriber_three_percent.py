@@ -26,7 +26,7 @@ def test_list_2_changes_the_subscriber_percent_and_the_free_amount_only():
     expected = replace(
         V1,
         version=2,
-        effective_from="2027-01-01",
+        effective_from="2026-12-01",
         subscriber_booking_percent=3,
         threshold_paid_bookings_agorot=50_000,
     )

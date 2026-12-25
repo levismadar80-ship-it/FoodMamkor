@@ -82,11 +82,13 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
     # is charged yet, and the notice before billing starts (notice_days, §11
     # «launch») names the prices of the list charged, so 3% is told in writing
     # before anyone pays it. A change after billing starts has no such notice.
-    # Sapir 25/12/2026, before this list was in force: the first 500 shekels of a
-    # month carry no commission, not 1,000.
+    # Sapir 25/12/2026, before this list was released: the first 500 shekels of a
+    # month carry no commission, not 1,000, and the site shows this list from the
+    # release on, not from 1/1/2027. A list starts on the 1st of a month, so it is
+    # dated 1/12; nothing was charged in December.
     2: PriceList(
         version=2,
-        effective_from="2027-01-01",
+        effective_from="2026-12-01",
         subscription_monthly_agorot=49 * AGOROT_PER_SHEKEL,
         subscription_yearly_agorot=490 * AGOROT_PER_SHEKEL,
         paid_booking_percent=5,

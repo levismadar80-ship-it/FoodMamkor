@@ -15,13 +15,15 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models.billing import BILLABLE_KINDS, BillableEvent
-from app.pricing import current_price_list
+from app.pricing import PRICE_LISTS
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from conftest import auth_header, make_producer, make_user
 from uuid import uuid4
 
 NOV = Month(2026, 11)
+# The list of the months these tests ask about, not of the day they run on.
+PL = PRICE_LISTS[1]
 MID_NOV = datetime(2026, 11, 14, 10, 0, tzinfo=timezone.utc)
 
 
@@ -133,12 +135,11 @@ class TestSummarize:
         producer = make_producer(db)
         _row(db, producer, base=200000, fee=10000)
         s = billing_summary.summarize(db, producer.id, NOV)
-        pl = current_price_list()
         assert s["fee_without_subscription_agorot"] > 0  # control: a fee exists
         assert (s["phase"], s["charged_agorot"]) == ("launch", 0)
         assert (s["threshold_agorot"], s["price_list_version"]) == (
-            pl.threshold_paid_bookings_agorot,
-            pl.version,
+            PL.threshold_paid_bookings_agorot,
+            PL.version,
         )
 
     def test_the_subscriber_fee_is_rounded_per_booking(self, db):
@@ -173,7 +174,7 @@ class TestSummarize:
 
     def test_the_threshold_is_an_amount_reached_at_exactly_its_value(self, db):
         producer = make_producer(db)
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         _row(db, producer, base=threshold - 1, fee=0)
         assert (
             billing_summary.summarize(db, producer.id, NOV)["over_threshold"] is False
@@ -245,7 +246,7 @@ class TestAdminOverview:
         _row(db, producer, at=month_start + timedelta(days=5), base=value_agorot, fee=0)
 
     def test_who_passed_the_threshold_and_for_how_long(self, client, db):
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         nov = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
         octo = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
         sep = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
@@ -457,10 +458,7 @@ class TestAdminOverview:
         assert r.status_code == 200
         assert r.json()["rows"] == []
         assert r.json()["businesses_over_threshold"] == 0
-        assert (
-            r.json()["threshold_agorot"]
-            == current_price_list().threshold_paid_bookings_agorot
-        )
+        assert r.json()["threshold_agorot"] == PL.threshold_paid_bookings_agorot
 
 
 class TestMonth:
