@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-115 send sites · 112 on a single channel.
+116 send sites · 113 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -96,6 +96,7 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
+| `services/group_buy_notifications.py` | `send_business_news` | מייל | בעלת העסק |
 | `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
 | `services/holiday_hours.py` | `send_holiday_hours_emails` | מייל | בעלת העסק |
 | `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
