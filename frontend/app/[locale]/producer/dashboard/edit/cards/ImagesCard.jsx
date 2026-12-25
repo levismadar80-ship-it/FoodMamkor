@@ -152,6 +152,14 @@ function SaveStatus({ saved = false, error }) {
   ) : null;
 }
 
+/** @param {{ atCap: boolean, checking: boolean, uploading: boolean, dragOver: boolean }} zone */
+function zoneKey({ atCap, checking, uploading, dragOver }) {
+  if (atCap) return "zone_full";
+  if (checking) return "coach.checking";
+  if (uploading) return "uploading";
+  return dragOver ? "drop_here" : "add_cta";
+}
+
 /** @param {{ show: boolean }} props */
 function LastPhotoNote({ show }) {
   const t = useTranslations("dashboard.producer.images");
@@ -466,15 +474,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           disabled={uploading || atCap}
           onChange={handleUpload}
         />
-        {atCap
-          ? t("zone_full")
-          : checking
-            ? t("coach.checking")
-            : uploading
-              ? t("uploading")
-              : dragOver
-                ? t("drop_here")
-                : t("add_cta")}
+        {t(zoneKey({ atCap, checking, uploading, dragOver }))}
       </label>
 
       {/* MEH-4826: ideas by business type below five photos, the photography
