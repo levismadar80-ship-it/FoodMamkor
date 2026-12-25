@@ -50,6 +50,7 @@ import { tabStops } from "@/lib/tab-stops";
  *           green-900 one, the site's light chrome like the desktop UserMenu;
  *           z tokens raised above the phone chat launcher, which covered the
  *           last row).
+ *           MEH-4821 (follows the page's direction; sits on the flat bar).
  *           MEH-4315 (row icons come from components/account-menu-icons.js,
  *           shared with the desktop UserMenu).
  */
@@ -173,10 +174,10 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("nav.account")}
-        // MEH-868: clear the floating pill AND the safe-area inset (the pill
-        // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
-        // so a flat 88px overlapped it on notched devices).
-        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet max-h-[calc(100dvh-104px-env(safe-area-inset-bottom))] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
+        // MEH-4821: 8px above the flat bar, by the height the bar itself
+        // publishes (safe area included), as the alerts sheet does; 16px stay
+        // free at the top. No `dir` here: the page's own direction holds.
+        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-account-sheet max-h-[calc(100dvh-var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))-24px)] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
