@@ -35,7 +35,9 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -686,7 +688,7 @@ export default function ProducerGroupBuysPage() {
     const viewLink = (
       <Link
         href={`/group-buys/${gb.id}?preview=1`}
-        className="inline-flex items-center min-h-touch text-primary hover:underline"
+        className={buttonLook("outlined", "sm")}
       >
         {t("view_public")}
       </Link>
@@ -769,22 +771,20 @@ export default function ProducerGroupBuysPage() {
           // lone «סגירת הקבוצה» no longer sits by itself under a divider.
           <div
             data-testid="group-buy-actions"
-            className={`flex flex-wrap items-center gap-2 mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
+            className={`flex items-start gap-2 mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
           >
             {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
                 («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
-                card; a lone cancel/close stays a visible button. */}
-            {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
-              action === "deliver" ? (
-                <Button
-                  key={action}
-                  size="sm"
-                  data-testid={`group-buy-action-${action}`}
-                  onClick={() => openAction(gb, action)}
-                >
-                  {tActions(action)}
+                card; a lone cancel/close stays a visible button, after
+                the public page and as wide as it. */}
+            <ActionRow className="flex-1 sm:flex-none">
+              {actions.includes("deliver") && (
+                <Button size="sm" data-testid="group-buy-action-deliver" onClick={() => openAction(gb, "deliver")}>
+                  {tActions("deliver")}
                 </Button>
-              ) : (
+              )}
+              {viewLink}
+              {!actions.includes("deliver") && actions.map((action) => (
                 <Pressable
                   key={action}
                   data-testid={`group-buy-action-${action}`}
@@ -793,8 +793,8 @@ export default function ProducerGroupBuysPage() {
                 >
                   {tActions(action)}
                 </Pressable>
-              )
-            ))}
+              ))}
+            </ActionRow>
             {actions.includes("deliver") && actions.length > 1 && (
               <AdminRowMenu
                 touch
@@ -817,7 +817,6 @@ export default function ProducerGroupBuysPage() {
                   }))}
               />
             )}
-            <span className="ms-auto text-xs">{viewLink}</span>
           </div>
         )}
       </div>

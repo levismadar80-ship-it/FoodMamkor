@@ -528,8 +528,10 @@ export default function ProducerDashboardPage() {
   // `??` covers the render that sets the latch, before the new state is read.
   // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
   // setup checklist lives inside it — one card, not a welcome above a list.
+  // A live business on a break: «באוויר, כדאי לשתף» would contradict the break.
+  const liveOnBreak = isApproved && savedAvailability === "on_vacation";
   const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
-  const welcomeShown = slotOpen && welcome.show && !stopped;
+  const welcomeShown = slotOpen && welcome.show && !stopped && !liveOnBreak;
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
   // A stopped page keeps its checklist while a detail or a submit-gate item (a

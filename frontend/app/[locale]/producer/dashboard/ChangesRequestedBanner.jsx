@@ -113,7 +113,7 @@ export default function ChangesRequestedBanner({ profile }) {
       <p className="whitespace-pre-wrap">{feedback}</p>
       {date && (
         <p className="text-fg-muted text-sm">
-          <span dir="ltr" className="tabular-nums">{date}</span>
+          {t.rich("asked_on", { date: () => <span dir="ltr" className="tabular-nums">{date}</span> })}
         </p>
       )}
       {status === "error" && errorMsg && (

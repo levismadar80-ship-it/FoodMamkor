@@ -74,7 +74,7 @@ class OwnerAttention(_PageRows):
     new_signups: list[SignupItem]
     funded_group_buys: int
     pending_orders: int
-    products: int  # MEH-3430: 0 → the «העלו תפריט» row
+    products: int  # MEH-3430: 0 → the «העלאת תפריט» row
     products_no_allergens: int  # MEH-3445: > 0 → the «לסימון» row
     live_rescue_offers: int  # MEH-3767: > 0 → the rescue-bags row
     billing_notice: BillingNoticeItem | None  # MEH-3180: a notice runs

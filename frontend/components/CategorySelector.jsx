@@ -169,7 +169,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       ? ordered
       : popularCats;
 
-  const sectionLabel = q ? t("section_results") : t("section_popular");
+  // Open, the groups below carry their own titles («מזון», …): «פופולריות» above them would name every category popular.
+  const sectionLabel = q ? t("section_results") : expanded ? null : t("section_popular");
 
   // B1: in the expanded (non-search) state, split the full grid into
   // food / home-and-care groups with presentational subheaders. Every other
@@ -244,7 +245,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>
+          {sectionLabel && <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>}
           <div className="grid grid-cols-2 gap-2 md:gap-3">
             {gridItems.map((item) => {
               if (item.header) {

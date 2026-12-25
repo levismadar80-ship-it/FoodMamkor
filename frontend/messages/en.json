@@ -2224,7 +2224,7 @@
       "units_requested": "{count, plural, one {Requested so far: 1 unit} other {Requested so far: # units}}",
       "units_requested_with_unit": "Requested so far: {count} (unit: {unit})",
       "deadline_prefix": "Deadline: {date}",
-      "view_public": "View public page →",
+      "view_public": "View public page",
       "form": {
         "heading": "New group buy",
         "concept_intro": "A group buy: once enough customers join, everyone gets the wholesale price.",
@@ -5922,7 +5922,7 @@
     "submit": "Send",
     "submit_loading": "Sending…",
     "open_mail_fallback": "Open email directly →",
-    "error_default": "The form failed to send. You can email us directly at the address below.",
+    "error_default": "The form failed to send. You can email us directly.",
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
     "mailto_body_email": "Email:",
@@ -8090,8 +8090,10 @@
       "changes_requested": {
         "title": "One detail left to complete",
         "cta": "Complete the details",
+        "asked_on": "Asked on <date></date>",
         "aria": "Completion request from the Mehamakor team",
         "resubmit_cta": "I'm done, send for review",
+        "resubmit_cta": "Send for review",
         "resubmit_error": "Couldn't send. Please try again.",
         "sent_title": "Sent for review",
         "sent_body": "Your details were sent. We'll update you after the Mehamakor team reviews them."
@@ -8177,6 +8179,7 @@
           "on_vacation": "On a break"
         },
         "vacation_return_label": "Returning on:",
+        "returning": "back on <date></date>",
         "remove_vacation_date_aria": "Remove return date",
         "pause": "Take a break",
         "resume": "Start taking orders again",
@@ -10458,7 +10461,7 @@
       },
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
-        "confirm": "Add product",
+        "confirm": "Add anyway",
         "cancel": "Cancel"
       },
       "menu_import": {
@@ -11921,7 +11924,7 @@
       "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
     },
     "cancel": {
-      "title": "Cancel sign-up for \"{title}\"",
+      "title": "Cancel sign-up for the {kind, select, event {event} other {workshop}} \"{title}\"",
       "confirm": "Cancel the sign-up",
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",

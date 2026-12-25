@@ -102,12 +102,12 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     expect(screen.getByTestId("owner-attention-billing")).not.toHaveTextContent("צריך לבחור");
   });
 
-  // MEH-3430: no products yet → «העלו תפריט», for a business, never an organizer.
+  // MEH-3430: no products yet → «העלאת תפריט», for a business, never an organizer.
   it("0 products: the menu row, linking to the products card", () => {
     renderCard({ ...none, products: 0 });
     const row = screen.getByTestId("owner-attention-menu");
     expect(row).toHaveTextContent(he.dashboard.producer.attention.menu);
-    expect(within(row).getByRole("link", { name: "העלו תפריט" })).toHaveAttribute("href", "/producer/dashboard/edit#products");
+    expect(within(row).getByRole("link", { name: "העלאת תפריט" })).toHaveAttribute("href", "/producer/dashboard/edit#products");
   });
 
   it("products, a failed count (-1) or an organizer: no menu row", () => {

@@ -40,7 +40,7 @@ function PackList({ lines, tools, failed, onRetry }) {
   const withTools = hasToolLines({ day: tools });
   if (!failed && rows.length === 0 && !withTools) return null;
   return (
-    <section className="space-y-2 break-inside-avoid rounded-xl bg-background px-4 py-3" aria-labelledby="order-day-pack" data-testid="order-day-pack">
+    <section className="space-y-2 break-inside-avoid" aria-labelledby="order-day-pack" data-testid="order-day-pack">
       <Heading level={2} variant="sans" id="order-day-pack" className={SECTION_HEADING}>{t("day.pack")}</Heading>
       {failed ? (
         <ListLoadError inline message={t("prep.load_error")} onRetry={onRetry} testId="order-day-pack-error" />

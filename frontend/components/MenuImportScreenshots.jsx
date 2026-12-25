@@ -3,7 +3,7 @@
 
 /**
  * Module:   MenuImportScreenshots
- * Purpose:  «ייבוא מוולט» and «ייבוא מקטלוג וואטסאפ» beside «העלו תפריט»
+ * Purpose:  «ייבוא מוולט» and «ייבוא מקטלוג וואטסאפ» beside «העלאת תפריט»
  *           (MEH-4590). Two buttons and one panel: the open one says how to
  *           screenshot the owner's own Wolt store or WhatsApp catalog and
  *           picks the screenshots, which MenuImport reads through the same

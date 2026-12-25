@@ -20,9 +20,9 @@ duplicate	12	וואטסאפ
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
 duplicate	14	נשמר
-duplicate	14	שמירה
 duplicate	15	בטעינה…
 duplicate	15	טלפון
+duplicate	15	שמירה
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
@@ -94,6 +94,7 @@ duplicate	2	ההזמנה שלכם
 duplicate	2	ההזמנות שלי
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
+duplicate	2	הוספת מוצר
 duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
@@ -118,7 +119,7 @@ duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
 duplicate	2	העלאת תמונה
-duplicate	2	העלו תפריט
+duplicate	2	העלאת תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
@@ -367,6 +368,7 @@ duplicate	2	שישי
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
+duplicate	2	שליחה לבדיקה
 duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
@@ -407,7 +409,6 @@ duplicate	3	ברוכים הבאים למהמקור
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
-duplicate	3	הוסיפו מוצר
 duplicate	3	הוספה
 duplicate	3	הושלמה
 duplicate	3	החלפת חשבון
@@ -443,7 +444,6 @@ duplicate	3	לחמים ואפייה
 duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה
 duplicate	3	למה מקומי?
-duplicate	3	לנסות שוב
 duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאושרות
@@ -547,8 +547,6 @@ duplicate	5	לא הצלחנו לשמור. נסו שוב.
 duplicate	5	לא חובה
 duplicate	5	משלוח חינם
 duplicate	5	נדחה
-duplicate	5	נסו שוב
-duplicate	5	סגרו
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות

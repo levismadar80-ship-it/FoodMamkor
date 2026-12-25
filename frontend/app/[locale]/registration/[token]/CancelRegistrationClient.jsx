@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * MEH-2768 — «ביטול הרשמה ל-"{title}"». Loads what the token points at
+ * MEH-2768 — «ביטול ההרשמה לסדנה / לאירוע «{title}»». Loads what the token points at
  * (GET /registrations/{token}) and cancels on one explicit tap
  * (POST /registrations/{token}/cancel) — never on page load, so a mail
  * scanner that pre-fetches the link cannot cancel anyone. Both routes are
@@ -138,7 +138,7 @@ export default function CancelRegistrationClient({ token }) {
     <StatusPage
       testid="registration-cancel"
       icon="seed"
-      title={t("title", { title: info.title })}
+      title={t("title", { kind: info.kind, title: info.title })}
       body={
         <span className="numeric" data-testid="registration-cancel-when">
           {info.status === "interested" || leftInterest

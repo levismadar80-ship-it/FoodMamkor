@@ -22,8 +22,9 @@ import { Printer } from "@phosphor-icons/react";
 import BackLink from "@/components/ui/BackLink";
 import SeedMark from "@/components/brand/SeedMark";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
+import { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
+import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -135,7 +136,7 @@ export default function DaySheetClient() {
   const handover = groups && groups.count > 0 && user?.role === "producer" ? handoverListOf(day, scope) : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
+    <div className={`${TEMPLATE_WIDTH.day} mx-auto px-4 py-10 print:p-0 space-y-4`} data-testid="order-day-page">
       {/* MEH-4299: A4 with a 12mm margin; the brand green prints as shown;
           the phone-nav padding on body is zeroed (as qr-card, MEH-3557). */}
       <style>
@@ -151,9 +152,10 @@ export default function DaySheetClient() {
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3 print:border-b-2 print:border-primary print:pb-3">
         <div>
-          <Heading level={1} variant="sans" className="font-bold text-2xl print:text-3xl !text-primary">
+          {/* The same title as every owner page; on paper it stays large and green. */}
+          <PageTitle kind="tool" className="print:text-3xl print:!text-primary">
             {t("day.title", { day: prepDayName(day, locale, t) })}
-          </Heading>
+          </PageTitle>
           {groups && groups.count > 0 && <p className="text-sm text-fg-muted" data-testid="order-day-count">{t("day.count", { count: groups.count })}</p>}
         </div>
         {hasWork && (

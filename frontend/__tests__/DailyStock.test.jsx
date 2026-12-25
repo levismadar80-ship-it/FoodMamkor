@@ -325,7 +325,7 @@ describe("«מה להכין» from the server", () => {
     expect(container.querySelector('[data-testid="orders-prep"]')).toBeNull();
   });
 
-  it("a failed read says so, and «לנסות שוב» reads again", async () => {
+  it("a failed read says so, and «נסו שוב» reads again", async () => {
     api.get.mockRejectedValueOnce(new Error("down"));
     await act(async () => {
       render(wrap(<OrderPrepList orders={[]} />));
