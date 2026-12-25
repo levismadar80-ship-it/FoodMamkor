@@ -26,7 +26,7 @@ from app.services.auto_reply_watchdog import (
     is_within_business_hours,
     run_watchdog,
 )
-from app.services.whatsapp_templates import AfterHoursResponseHe, VacationResponseHeV2
+from app.services.whatsapp_templates import AfterHoursResponseHeV2, VacationResponseHeV3
 
 IL = ZoneInfo("Asia/Jerusalem")
 
@@ -80,7 +80,7 @@ def test_decide_template_vacation_wins_over_business_hours():
         vacation_return_date=date(2026, 6, 1),
         now=moment,
     )
-    assert isinstance(template, VacationResponseHeV2)
+    assert isinstance(template, VacationResponseHeV3)
     assert template.name == TEMPLATE_VACATION
     # «הודעתך ל{{1}} התקבלה» — a name, never the ISO date (bug until 9/12).
     assert template.recipient == "מהמקור"
@@ -95,7 +95,7 @@ def test_decide_template_vacation_ends_after_its_return_date():
     lapsed = _decide_template(
         vacation_active=True, vacation_return_date=date(2026, 6, 1), now=evening
     )
-    assert isinstance(lapsed, AfterHoursResponseHe)
+    assert isinstance(lapsed, AfterHoursResponseHeV2)
     morning = datetime(2026, 6, 2, 10, 0, tzinfo=IL)
     assert _decide_template(
         vacation_active=True, vacation_return_date=date(2026, 6, 1), now=morning
@@ -103,7 +103,7 @@ def test_decide_template_vacation_ends_after_its_return_date():
     on_the_day = _decide_template(
         vacation_active=True, vacation_return_date=date(2026, 6, 2), now=morning
     )
-    assert isinstance(on_the_day, VacationResponseHeV2)
+    assert isinstance(on_the_day, VacationResponseHeV3)
 
 
 def test_decide_template_after_hours():
@@ -111,7 +111,7 @@ def test_decide_template_after_hours():
     template = _decide_template(
         vacation_active=False, vacation_return_date=None, now=moment
     )
-    assert isinstance(template, AfterHoursResponseHe)
+    assert isinstance(template, AfterHoursResponseHeV2)
     assert template.name == TEMPLATE_AFTER_HOURS
 
 
@@ -179,7 +179,7 @@ def test_run_watchdog_vacation_active_sends_vacation_template(db):
     args, _ = send_mock.call_args
     assert args[0] == "+972501112222"
     # MEH-672: second positional arg is now a typed template instance.
-    assert isinstance(args[1], VacationResponseHeV2)
+    assert isinstance(args[1], VacationResponseHeV3)
     assert args[1].name == TEMPLATE_VACATION
     assert args[1].recipient == "מהמקור"
     assert counters["sent_vacation"] == 1
@@ -199,7 +199,7 @@ def test_run_watchdog_outside_hours_sends_after_hours_template(db):
     send_mock.assert_called_once()
     args, _ = send_mock.call_args
     # MEH-672: second positional arg is now a typed template instance.
-    assert isinstance(args[1], AfterHoursResponseHe)
+    assert isinstance(args[1], AfterHoursResponseHeV2)
     assert args[1].name == TEMPLATE_AFTER_HOURS
     assert counters["sent_after_hours"] == 1
     db.refresh(msg)
