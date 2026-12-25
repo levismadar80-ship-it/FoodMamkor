@@ -27,6 +27,8 @@ import { contactHref } from "@/lib/contact-method";
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
+import { settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
@@ -114,18 +116,31 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const [ex, setEx] = useState(initialExperience);
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!id) return;
     api
       .get(`/experiences/${id}`)
       .then((r) => setEx(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialExperience) setNotFound(true);
-      })
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the workshop is no longer public.
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialExperience),
+          onGone: () => setNotFound(true),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [id, initialExperience]);
+  }, [id, initialExperience, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
   // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
@@ -144,15 +159,17 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
   if (notFound || !ex) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="experience-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/experiences" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/experiences" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 

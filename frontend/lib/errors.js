@@ -329,6 +329,39 @@ export function errorKind(err) {
   return "invalid_request";
 }
 
+const HTTP_REQUEST_TIMEOUT = 408;
+
+/**
+ * Did the server answer "no" (gone, not hers, a bad id), or did the read itself
+ * fail? Only an answer may be shown as «לא נמצא» or «הקישור לא תקף»: a dropped
+ * connection, a 429 or a 5xx says nothing about whether the thing exists.
+ * Neither does a 401 on a public page (her session ended; asked again without
+ * it, the page is there) or a 408 (a slow request). Nor does an answer that is
+ * a web page: our API writes JSON, so HTML is a proxy talking (Vercel's bot
+ * challenge is a 403 with a page, lib/session-verdict.js).
+ *
+ * @param {any} err
+ * @returns {boolean} true = show the not-found / dead-link state;
+ *   false = show «did not load» with a retry (components/LoadFailedPage.jsx).
+ */
+export function isRefusal(err) {
+  if (errorKind(err) !== "invalid_request" || err.response.status === HTTP_REQUEST_TIMEOUT) return false;
+  return typeof err.response.data !== "string" || err.response.data === "";
+}
+
+/**
+ * What a detail page does when its read failed: one place for the choice, so
+ * no page draws «לא נמצא» for a dropped connection.
+ *
+ * @param {any} error
+ * @param {{ drawn?: boolean, onGone: () => void, onFailed: () => void }} page
+ *   drawn = the server already drew the page, so a mere failure changes nothing.
+ */
+export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
+  if (isRefusal(error)) onGone();
+  else if (!drawn) onFailed();
+}
+
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */
 const REF_LENGTH = 8;
 

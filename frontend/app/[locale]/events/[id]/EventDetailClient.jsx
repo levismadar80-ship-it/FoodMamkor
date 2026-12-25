@@ -17,6 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
+import { settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -81,6 +83,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const today = useIsraelToday();
   const [event, setEvent] = useState(initialEvent);
   const [loading, setLoading] = useState(!initialEvent);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
   // Which owner the list answers: a new owner (client-side navigation) never
@@ -91,12 +95,23 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     api
       .get(`/events/${id}`)
       .then((r) => setEvent(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialEvent) setEvent(null);
-      })
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the event is no longer public.
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialEvent),
+          onGone: () => setEvent(null),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [id, initialEvent]);
+  }, [id, initialEvent, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const ownerId = event?.producer_id;
   const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
@@ -121,15 +136,17 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   if (!event) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="event-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/events" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/events" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 
