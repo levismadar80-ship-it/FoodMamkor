@@ -197,6 +197,7 @@ def test_the_summary_is_emailed_before_anything_is_due(db, sent, mail):
     assert "מרץ 2027" in subject and "50 ₪" in subject
     assert "עוד לא חויבתם" in body
     assert "15.04.2027, כולל" in body
+    assert "הסיכום הזה הוא לא קבלה. קבלה תישלח אחרי התשלום." in body
 
 
 def test_running_again_sends_nothing_more(db, sent, mail):

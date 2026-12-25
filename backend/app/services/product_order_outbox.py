@@ -209,6 +209,7 @@ _BUYER_EMAIL_KINDS = (
     "closed_email",
     "ready_email",
     "change_email",
+    "no_show_email",  # MEH-3180
 )
 
 _BUSINESS_KINDS = (
@@ -1314,12 +1315,15 @@ def _compose(
         row.kind == "confirmed" and row.channel == "email"
     )
     if buyer_email:
+        from app.services import product_order_no_show_email as no_show_email  # cycle
+
         writer = {
             "review_request": _review_request,
             "received": _received_email,
             "closed_email": _closed_email,
             "ready_email": _ready_email,
             "change_email": _change_proposal_email,
+            "no_show_email": no_show_email.write_no_show,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:

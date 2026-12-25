@@ -66,6 +66,7 @@ claim.has_business.body	26
 claim.invalid.body	16
 dashboard.producer.availability.intro	19
 dashboard.producer.billing.notice_lead	20
+dashboard.producer.billing.receipts.intro	19
 dashboard.producer.certificates.intro	28
 dashboard.producer.days_share.intro	15
 dashboard.producer.delivery.catalog_intro	15

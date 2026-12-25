@@ -260,7 +260,10 @@ export const PRICING_PATH = "/join/pricing";
  * without them, used while the rescue-bag pilot is off. PricingCopyGuard
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
-export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "early_body"]);
+export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "counted_unmarked", "early_body"]);
+
+/** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
+export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
 
 /**
  * @param {string} key a key under `pricing.page`

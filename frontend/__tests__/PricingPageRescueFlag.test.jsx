@@ -15,7 +15,7 @@ import { RESCUE_COPY_KEYS, pricingCopyKey, pricingCopyValues } from "../lib/pric
 
 const MESSAGES = { he, en };
 // MEH-4320: the price list names the product «סל הפתעה», as the rest of the site does.
-const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה/, en: /\bbags?\b/i };
+const BAG_WORDS = { he: /שקית|שקיות|סל הפתעה|סלי הפתעה|סל ששמור/, en: /\bbags?\b/i };
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
@@ -84,9 +84,11 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
   // commission by what subscribers pay, never a per-bag fee. The places a
   // bag is named are the list of what «paid bookings» are and the day each kind
   // is counted on (approved 24/12/2026), and that a bag's fee is a fixed amount
-  // (approved 25/12/2026), without the amount.
+  // (approved 25/12/2026), without the amount, and what happens to one nobody
+  // marked (approved 25/12/2026).
   const NAMED_BAGS = /** @type {Record<string, RegExp>} */ ({
     nochoice: /ושמירת סלי הפתעה|סל הפתעה ביום שבו נאסף|and reserving surprise bags|a surprise bag on the day it is collected/g,
+    unmarked: /על סל הפתעה שנשמר ללקוח|הסל ייחשב סל שנאסף|a surprise bag kept for a customer|the bag as collected/g,
     threshold: /על סל הפתעה העמלה היא סכום קבוע|On a surprise bag the commission is a fixed amount/g,
   });
   it.each(["he", "en"])("%s: the terms' pricing section names no bag fee", (locale) => {

@@ -264,6 +264,9 @@ export default function BillingStatements() {
   return (
     <section className="mt-8" aria-labelledby={titleId} data-testid="billing-summaries">
       <SectionHeading id={titleId} size="tool" className="mb-3">{t("title")}</SectionHeading>
+      {read.data.some((summary) => summary.total_agorot > 0) && (
+        <p className="mb-3 text-sm text-text" data-testid="billing-not-a-receipt">{t("not_a_receipt")}</p>
+      )}
       <ul className="space-y-3">
         {read.data.map((summary, index) => (
           <SummaryCard key={summary.id} summary={summary} startOpen={index === 0 && summary.can_report} onChange={change} />

@@ -162,7 +162,10 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "expired",  # to the business: cancelled because it did not answer in time
     "change_unanswered",  # to the business: the buyer did not answer its change
     "change_email",  # to the buyer: the «change» WhatsApp could not reach her
+    "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
 )
+# MEH-3180: what the buyer may say happened with her order.
+PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
 
@@ -514,6 +517,14 @@ class ProductOrder(OrderBuyerColumns, Base):
             f"{CUSTOM_REQUEST_MAX_GUESTS}) OR (NOT is_custom AND guests IS NULL)",
             name="product_orders_custom_guests_check",
         ),
+        CheckConstraint(
+            _check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
+            name="product_orders_buyer_answer_check",
+        ),
+        CheckConstraint(
+            "(buyer_answer IS NULL) = (buyer_answer_at IS NULL)",
+            name="product_orders_buyer_answer_dated",
+        ),
         Index("ix_product_orders_producer_status", "producer_id", "status"),
         Index("ix_product_orders_user_id", "user_id"),
         Index("ix_product_orders_customer_phone", "customer_phone"),
@@ -638,6 +649,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     # Not a cancel: the business is emailed and decides. Written only by
     # services/product_order_arrival.py.
     arrival_cant_at = Column(UtcDateTime, nullable=True)
+    # MEH-3180: what the buyer says happened, one of
+    # PRODUCT_ORDER_BUYER_ANSWERS, and when; both NULL = she said nothing.
+    # Written by services/product_order_buyer_answer.py. Not a status.
+    buyer_answer = Column(String(20), nullable=True)
+    buyer_answer_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(

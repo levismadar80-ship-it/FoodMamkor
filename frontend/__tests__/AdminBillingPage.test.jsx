@@ -19,7 +19,11 @@ const { fetchState } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({
   default: {
-    get: (...args) => (fetchState.calls.push(args), fetchState.reply()),
+    // The list of what is worth a look has its own test (BillingSignals.test.jsx).
+    get: (...args) =>
+      args[0] === "/admin/billing/signals"
+        ? Promise.resolve({ data: { days: 90, rows: [] } })
+        : (fetchState.calls.push(args), fetchState.reply()),
     post: (...args) => (fetchState.posts.push(args), fetchState.postReply()),
   },
 }));
@@ -309,6 +313,7 @@ describe("the written billing notice (MEH-3180)", () => {
   it("offers no button while the server keeps notices closed", async () => {
     await showRows([row("מאפייה", true)], { notices_open: false });
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+    expect(screen.queryByTestId("admin-billing-signals")).toBeNull();
   });
 
   const ended = { history: [past("2026-11", 1, 0, 0), past("2026-10", 1, 0, 0)] };
@@ -316,6 +321,7 @@ describe("the written billing notice (MEH-3180)", () => {
   it("shows the reports and summaries once notices are open and a month has ended", async () => {
     await showRows([row("מאפייה", true)], { ...ended, notices_open: true });
     expect(screen.getByTestId("admin-billing-statements")).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-billing-signals")).toBeInTheDocument();
   });
 
   it.each([

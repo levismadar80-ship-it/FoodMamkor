@@ -35,6 +35,11 @@ from app.models.product_orders import (
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cancel_until
+from app.services.product_order_buyer_answer import (  # MEH-3180
+    answer_options,
+    contests_no_show,
+    standing_answer,
+)
 from app.services.product_order_paid import (
     cancelled_after_paying,
     is_owed,
@@ -370,6 +375,11 @@ class _BuyerFacts:
             "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
             "lapsed_proposal": self.lapsed_proposal(order),
+            # MEH-3180: what she may say about the order now, and what she said.
+            "answer_options": answer_options(
+                order, self.closing.get(order.id), utc_now()
+            ),
+            "buyer_answer": standing_answer(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "refund_note": cancelled_after_paying(
@@ -521,6 +531,9 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # «עוד לא ענו» until a tap), and the buyer tapped «לא מסתדר לי».
         "arrival_asked_at": _aware(order.arrival_asked_at),  # type: ignore[arg-type]
         "arrival_cant_at": _aware(order.arrival_cant_at),  # type: ignore[arg-type]
+        # MEH-3180: only this one answer; «not received» and «paid more» are
+        # for the admin, and the page tells the buyer so.
+        "buyer_says_came": contests_no_show(order),
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,

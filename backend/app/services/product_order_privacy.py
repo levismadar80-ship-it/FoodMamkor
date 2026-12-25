@@ -81,6 +81,9 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         # MEH-4390: the photo she attached to a custom request is hers too.
         order.inspiration_image_url = None  # type: ignore[assignment]
         order.owner_note = None  # type: ignore[assignment]  # MEH-4038
+        # MEH-3180: what she told us about the order is hers too.
+        order.buyer_answer = None  # type: ignore[assignment]
+        order.buyer_answer_at = None  # type: ignore[assignment]
         for line in order.items:  # MEH-4073: her note on each dish
             line.note = None
         order.status_token_hash = None  # type: ignore[assignment]

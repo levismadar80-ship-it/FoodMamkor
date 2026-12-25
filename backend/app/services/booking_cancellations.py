@@ -595,6 +595,16 @@ def cancel_item_signups(
     if not _signups_live(item):
         return 0
     host_name = _host_name_for(item)
+    # In one statement, before the row-by-row cancel below finds them already
+    # void: the shared `voided_at` is how billing_signals tells an item called
+    # off from people who cancelled one by one.
+    billing_ledger.void_item_registrations(
+        db,
+        item,
+        kind="event_registration"
+        if isinstance(item, Event)
+        else "experience_registration",
+    )
     regs = [
         (r, item, host_name)
         for r in _active_registrations(db, _column_for(item), [item.id])

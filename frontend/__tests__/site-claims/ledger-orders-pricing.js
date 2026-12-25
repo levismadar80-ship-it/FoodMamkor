@@ -66,6 +66,27 @@ export const ORDER_AND_PRICE_CLAIMS = {
       { says: "a free sign-up is not counted", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
     ],
   },
+  "pricing.page.counted_unmarked": {
+    sha: "c9cbaef6097f",
+    claims: [
+      { says: "an approved order nobody marked is counted two days after the reminder", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_reminded_first_and_counted_two_days_later" },
+      { says: "Shabbat and holidays are not counted in the two days", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_shabbat_does_not_eat_the_two_days" },
+      { says: "marking it «לא הגיע» later takes it out", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_no_show_marked_late_takes_the_count_back" },
+      { says: "so does cancelling it", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_late_cancel_takes_the_count_back" },
+      { says: "a bag kept for a customer is counted too", check: "pytest:tests/test_meh3180_unmarked_bags_groups.py::test_a_bag_is_reminded_then_counted_with_the_fixed_fee" },
+      { says: "and a group buy that reached its goal", check: "pytest:tests/test_meh3180_unmarked_bags_groups.py::test_a_group_is_reminded_once_then_each_order_counts" },
+    ],
+  },
+  "pricing.page.counted_unmarked_no_rescue": {
+    sha: "807364f27266",
+    claims: [
+      { says: "an approved order nobody marked is counted two days after the reminder", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_reminded_first_and_counted_two_days_later" },
+      { says: "Shabbat and holidays are not counted in the two days", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_shabbat_does_not_eat_the_two_days" },
+      { says: "marking it «לא הגיע» later takes it out", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_no_show_marked_late_takes_the_count_back" },
+      { says: "so does cancelling it", check: "pytest:tests/test_meh3180_unmarked_orders.py::test_a_late_cancel_takes_the_count_back" },
+      { says: "and a group buy that reached its goal", check: "pytest:tests/test_meh3180_unmarked_bags_groups.py::test_a_group_is_reminded_once_then_each_order_counts" },
+    ],
+  },
   "pricing.page.coming_title": {
     sha: "8a74009ecbf8",
     noClaim: "a heading over the next list's changes; it renders only while a list waits",

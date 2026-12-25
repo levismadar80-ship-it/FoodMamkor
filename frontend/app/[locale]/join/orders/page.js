@@ -16,6 +16,7 @@ import { ORDER_STYLE_IDS } from "@/lib/order-style";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
 
 /**
@@ -305,6 +306,7 @@ export default async function OrdersGuidePage({ params }) {
             {FAQ.map((key) => (
               <FaqRow key={key} question={t(`faq_${key}_q`)} testId="orders-guide-faq-item">
                 {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
+                {key === "no_show" && SHARED.buyer_reports_open && ` ${tActions("no_show_contest")}`}
               </FaqRow>
             ))}
           </FaqList>

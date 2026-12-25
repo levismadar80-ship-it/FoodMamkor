@@ -249,6 +249,27 @@ READY_BODY = {
 NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
+# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
+NO_SHOW_BODY = (
+    "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} שלא מגיעים בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהגעתם, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
+
+
+def no_show_text(
+    name: str, day: str, link: str, limit: int, days: int
+) -> tuple[str, str]:
+    """Subject and body of the «לא הגיע» email (MEH-3180)."""
+    times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
+    body = NO_SHOW_BODY.format(
+        business_name=name, day=day, link=link, times=times, days=days
+    )
+    return NO_SHOW_SUBJECT.format(business_name=name), body
 
 
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:

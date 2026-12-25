@@ -10,8 +10,9 @@
  *           stage 3, terms §11).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
- *           BillingTrackChoice.jsx), charge, or hold the monthly summaries
- *           (components/producer/BillingStatements.jsx).
+ *           BillingTrackChoice.jsx), charge, or hold the receipt details
+ *           (BillingReceiptDetails.jsx) or the monthly summaries
+ *           (BillingStatements.jsx, both in components/producer).
  * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
  *           that opens it); backend/app/services/billing_notice.py (the
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
@@ -36,6 +37,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
+import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
 import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -185,6 +187,7 @@ function AccountState({ account, onSaved }) {
         </SavedMessage>
       )}
       {body}
+      {account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />}
       {/* Nothing was ever charged at «launch», so there is no summary to read. */}
       {charged && <BillingStatements />}
       <p className="mt-6 text-sm">
@@ -221,7 +224,8 @@ export default function ProducerDashboardBillingPage() {
         <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="pb-5" align="start" />
       ) : null}
       {read.loading && <SkeletonRows lines={2} label={t("loading_data")} testId="billing-loading" />}
-      {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
+      {/* Keyed: another account signing in never meets the last one's details. */}
+      {read.data && !read.error && !read.loading && <AccountState key={user.id} account={read.data} onSaved={read.setData} />}
     </DashboardPage>
   );
 }

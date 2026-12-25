@@ -13,7 +13,7 @@
  * Related:  app/[locale]/join/pricing/page.js · lib/pricing.js · ADR-042.
  * History:  MEH-2109 (creation).
  */
-import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/env";
 
 // What a business pays, by time: the three steps at the top of the page.
@@ -33,6 +33,8 @@ const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "tria
  */
 export function buildPricingMd(t, bagsOn, v, coming = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
+  const bodyOf = (/** @type {string} */ k) =>
+    k === "counted" && UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say(`${k}_body`);
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
   const lines = [
@@ -75,7 +77,7 @@ export function buildPricingMd(t, bagsOn, v, coming = null) {
           "",
         ]
       : []),
-    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
+    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", bodyOf(k), ""]),
     `## ${say("never_title")}`,
     "",
     say("never_body"),

@@ -69,6 +69,13 @@ beforeEach(() => {
 });
 
 describe("the summaries", () => {
+  it.each([[6000, 1], [0, 0]])("say once that a summary is not a receipt, when there is something to pay (%i)", async (total, times) => {
+    server.list = [{ ...MARCH, total_agorot: total }, { ...MARCH, id: uuid(2), month: "2027-02", total_agorot: total }];
+    show();
+    await screen.findAllByTestId("billing-summary");
+    expect(screen.queryAllByText(words.not_a_receipt)).toHaveLength(times);
+  });
+
   it("shows nothing before the first one", async () => {
     server.list = [];
     const { container } = show();
@@ -176,6 +183,19 @@ describe("reporting a booking", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "ביטול" }));
     expect(screen.queryByTestId("billing-report-dialog")).toBeNull();
     expect(server.posts).toEqual([]);
+  });
+
+  it("keeps the words when the window is closed, and drops them on «ביטול»", async () => {
+    const dialog = await openDialog();
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "לא הגיעו" } });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("billing-report-dialog")).toBeNull());
+    fireEvent.click(screen.getAllByTestId("billing-report-open")[0]);
+    const again = await screen.findByTestId("billing-report-dialog");
+    expect(within(again).getByRole("textbox")).toHaveValue("לא הגיעו");
+    fireEvent.click(within(again).getByRole("button", { name: "ביטול" }));
+    fireEvent.click(screen.getAllByTestId("billing-report-open")[0]);
+    expect(within(await screen.findByTestId("billing-report-dialog")).getByRole("textbox")).toHaveValue("");
   });
 
   it("asks what happened before it sends", async () => {

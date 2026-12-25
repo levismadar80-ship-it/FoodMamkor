@@ -785,7 +785,8 @@ notice, `notice_days` ahead.
   when the email did not leave.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
   stopped_since, reduced_ended, offered, approved, reduced_rate, track,
-  track_starts_on, prices }`. `offered`: what can be approved now; one entry for
+  track_starts_on, prices, receipts_open,
+  receipt_details }`. `offered`: what can be approved now; one entry for
   a launch joiner, who picks no track. `stopped_since`: the first day without
   paid orders, after a notice that ended with no approval; `reduced_ended`: that
   notice was the end of the reduced months. `reduced_rate`: the prices to show
@@ -794,6 +795,13 @@ notice, `notice_days` ahead.
   `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
+- 👤 `POST /producers/me/billing/receipt-details` `{ payer_name, email, consent:
+  true, consent_version }` (20/hour, verified email) → the same shape
+  (`services/billing_receipt_details.py`). On whose name receipts are issued and
+  where they are emailed. 409 while `receipts_open` is false (the notices switch
+  is off, or the business is neither under notice nor charged), and when the
+  consent sentence changed since the page was opened. Unchanged details write
+  nothing; a change closes the old row. At most 50 rows a business.
 - 👤 `POST /producers/me/billing/track` `{ track, price_list_version,
   terms_accepted: true }` (20/hour, verified email) → the same shape. 422 without
   the tick. Only while a notice runs or after one ended with no approval, and
@@ -830,7 +838,8 @@ charge, and `dispute_days` to report a booking that did not take place.
   a reserved rescue bag and a funded group buy (no pickup time, or delivery
   only: from 14 days after joining closed); past unmarked bags then also show
   in `GET /producers/me/rescue/orders`. Nothing while
-  `pricing.UNMARKED_ORDERS_COUNT` is False.
+  `pricing.UNMARKED_ORDERS_COUNT` is False; the sentences that say so are shown by
+  the same switch (docs/PRICING.md «הנוסחים»).
 - 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
   summaries, newest first, drafts left out.
 - 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
@@ -848,6 +857,14 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
   seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
+  the last 90 days, orders it cancelled after accepting, those it entered again
+  itself for the same phone, orders whose delivery fee is higher than the goods,
+  no-shows and how many the
+  customer contests, what customers answered, events and workshops cancelled or
+  deleted with sign-ups on them, and which other selling businesses share its phone or email
+  (`services/billing_signals.py`). Names and counts of businesses, no customer.
+  Nothing else reads it, and it changes no charge.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -895,9 +912,13 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 **Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
 and state changes are written by the notice and track routes; statements and
 adjustments by the monthly summary and its reports (above).
-All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
-same id, kept), so they outlive the business like the ledger. No card, bank
-account, email address or provider id.
+The receipt details (`billing_receipt_details`, migration `c4e7a1d9b3f6`) are
+written by their own route (above).
+All six carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+same id, kept), so they outlive the business like the ledger; the receipt
+details of a business that was never asked to pay are deleted with it. No card,
+bank account or provider id; the only name and email address are the receipt
+details.
 
 ```sql
 billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
@@ -922,6 +943,11 @@ billing_adjustments (   -- FK billing_statements and billable_events, both RESTR
   billable_event_id NULL, amount_agorot, reason, answer, answered_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
+billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another
+  payer_name varchar(200), email,
+  consent_version,      -- the sentence that was ticked (app/pricing.py RECEIPT_CONSENT_VERSION)
+  consented_at, consented_by_user_id FK users SET NULL, replaced_at NULL
+)
 ```
 
 `business_billing` is its own table, not columns on `producers`: the page and the billing account are
@@ -1522,6 +1548,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **Pickup arrival confirmation (15/12/2026, Sapir; Refs MEH-4467):** `product_orders.arrival_confirmed_at` (timestamp, nullable; NULL = the buyer did not confirm), migration `c5c6b6e6da62` on `5c1e9a7d3b20`, expand-only. The day-before WhatsApp of a pickup order is `product_order_tomorrow_v3` (UTILITY): v2's text plus «מגיעים לאסוף? אשרו בכפתור למטה, וכך בית העסק יידע.» and a quick-reply button «אני מגיע/ה לאסוף» whose payload is `arrive:<order id>`; a delivery order keeps v2. It is sent while `product_order_outbox.PICKUP_CONFIRM_LIVE` is on (on since 15/12, Sapir); a 4xx from Meta on v3 (still in review, rejected) sends v2 at once. A tap arrives at `POST /webhook/whatsapp` as a `button` message; `services/product_order_arrival.py` sets the column once, only when the sender's phone is the order's and the order is `confirmed` / `ready`, marks that inbound row `bot_replied` (no after-hours auto-reply), and answers in the 24-hour window («תודה, בית העסק … יודע שאתם מגיעים.», or for a closed order «ההזמנה שלכם מבית העסק … כבר לא פעילה. לכל הפרטים: <link>»). Not a status: `status` and `product_order_events` are untouched. The business view carries `arrival_confirmed_at`; the buyer view does not.
 
 > **«לא מסתדר לי» and «עוד לא ענו» (16/12/2026, Sapir; Refs MEH-4467):** migration `26028fa95662` on `c5c6b6e6da62`, expand-only: `product_orders.arrival_asked_at` and `product_orders.arrival_cant_at` (timestamps, nullable), and the `product_order_notifications` kind CHECK gains `buyer_cant_come`. The day-before WhatsApp of a pickup order is now `product_order_tomorrow_v4` (UTILITY) while `PICKUP_CANT_LIVE` and `PICKUP_CONFIRM_LIVE` are on: v3's text with the last line «מגיעים לאסוף? אשרו בכפתור «אני מגיע/ה לאסוף». אם לא מסתדר לכם, לחצו על «לא מסתדר לי» ובית העסק יחזור אליכם.» and two quick-reply buttons, payloads `arrive:<order id>` and `cant:<order id>`. A 4xx from Meta on v4 sends v3, then v2. When Meta accepts v3 or v4, `arrival_asked_at` is set (the business card says «עוד לא ענו לתזכורת בוואטסאפ» until a tap). A `cant:` tap, under the same phone and open-order rules as `arrive:`, sets `arrival_cant_at`, clears `arrival_confirmed_at` (the latest tap wins; an `arrive:` tap clears `arrival_cant_at`), answers «קיבלנו. ההזמנה עדיין שמורה, ובית העסק … יחזור אליכם כדי לתאם מועד אחר.», and owes the business one `buyer_cant_come` email at once (subject «<business>: בקשה לתאם מועד איסוף אחר»; once per order by the outbox key). It does not cancel and writes no `product_order_events` row. Order destinations (MEH-4424) are not told. The business view carries both columns; the buyer view does not.
+
+> **The customer's answer (24/12/2026, Sapir; MEH-3180):** migration `f3b8d1c6e4a7` on `a6d2f8b4c1e7`, expand-only: `product_orders.buyer_answer` (`came` · `received` · `not_received` · `paid_more`) and `buyer_answer_at`, both or neither, and the `product_order_notifications` kind CHECK gains `no_show_email`. `POST /product-orders/status/report` (the order's token or the buyer's login, 30/hour) `{answer}` → the buyer's view, which now carries `answer_options` and `buyer_answer`; an answer the order does not take now → 409, everything 404 while `pricing.BUYER_REPORTS_OPEN` is False. Which answers fit: `services/product_order_buyer_answer.py`. On an order marked «לא הגיע», `came` or `received` takes the mark out of the phone block's count, and the business's view says `buyer_says_came`; the other answers are never sent to the business. A buyer with an account is owed one `no_show_email` an hour after the mark, dropped if the mark is undone or already contested.
 >
 > **Pickup-day reminder (22/12/2026, Sapir; MEH-4772):** migration `d4b7e1c93a58` on `e842bbe84449`, expand-only: the `product_order_notifications` kind CHECK gains `day_of`. Owed together with `day_before` when a pickup is confirmed (window from 10:00 Israel on), due 3 hours before the window and never before 08:00. Sent as `product_order_today_v1` (UTILITY, v4's two buttons and payloads) only while the order is `confirmed`, `arrival_asked_at` is from an earlier Israel day, both `arrival_confirmed_at` and `arrival_cant_at` are empty, and the window is later that day. No new column and no new data about the buyer.
 

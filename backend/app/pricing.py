@@ -133,18 +133,30 @@ BILLING_PHASES: Final = ("launch", "billing")
 # MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
-# change. False = the admin's button answers 409 and no email leaves.
+# change. False = the admin's button answers 409 and no email leaves. It stays
+# False while NOTICE_BLOCKERS, below, lists anything.
 BILLING_NOTICES_OPEN: bool = False
 
 # MEH-3180: does «סיכום החודש» tell a business how many orders it accepted and
 # then cancelled? Opens together with the charging (Sapir, 24/12/2026).
 CANCELLATIONS_SHOWN: bool = False
 
+# The wording a business ticks to get its receipts by email
+# (dashboard.producer.billing.receipts.consent in frontend/messages). Kept on
+# each consent (billing_receipt_details). Change it with the sentence, never
+# alone: frontend/__tests__/ReceiptConsentVersion.test.js holds the two together.
+RECEIPT_CONSENT_VERSION: Final = "2026-12-24"
+
 # A confirmed order the business never marked is counted two days after a
-# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). False until
-# the price page and terms §11 say so in the words Sapir approved, and while
+# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). The price
+# page and terms §11 say so only while this is True. False while
 # SWITCH_ON_BLOCKERS lists the reminder text.
 UNMARKED_ORDERS_COUNT: bool = False
+
+# May the customer say what happened with an order, and is she emailed when it
+# is marked «לא הגיע» (services/product_order_buyer_answer.py; Sapir,
+# 24/12/2026)? False = the page asks nothing, the route is 404, no email.
+BUYER_REPORTS_OPEN: bool = False
 
 # The first day after the launch period (Israel date). None = it still runs, so
 # every business is a launch joiner (§11 «early»). Set once, with the date the
@@ -196,10 +208,20 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
+    # A yearly plan whose year is over: nothing renews or closes its track, so
+    # the month after it would be charged at the rate without a subscription,
+    # which the business never approved (services/billing_statement.py).
+    "yearly-plan-ends-or-renews",
     # §11 «launch»: nobody is charged without the notice. /admin/billing lists
     # only the businesses with bookings this month, so the others have no
     # button for it.
     "terms11-notice-reaches-every-business",
+    # §11 «receipts»: a receipt after every payment, by email with consent and
+    # by post without it. The details and the consent are kept
+    # (services/billing_receipt_details.py); nothing issues a receipt yet. A
+    # receipt that leaves by email is signed electronically, so it comes from
+    # the receipts provider once one is chosen.
+    "terms11-receipt-after-every-payment",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # A business that did not approve takes no new paid order: every place that
@@ -215,6 +237,21 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
     # would give or take the reduced rate by the wrong date.
     "launch-joiner-date-after-draft-merge",
+    # /privacy says the receipt details are kept seven years from the end of
+    # the tax year (billing_receipts in frontend/messages). Nothing deletes a
+    # row after that; the only delete is of a business never asked to pay
+    # (services/billing_receipt_details.py forget_unused).
+    "receipt-details-deleted-after-seven-years",
+)
+
+# What the first written notice still lacks. It leaves notice_days BEFORE the
+# phase moves, so SWITCH_ON_BLOCKERS does not hold it back; a test keeps
+# BILLING_NOTICES_OPEN False while this is not empty.
+NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
+    # The words about approving the payment terms (services/billing_notice.py,
+    # dashboard.producer.billing) were written on 24/12/2026 without Sapir
+    # reading them. They are read before the first business gets them.
+    "owner-reads-the-notice-emails-and-the-billing-page",
 )
 
 

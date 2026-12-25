@@ -291,6 +291,10 @@ function OrderHead({ order, hideStatus }) {
       {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
           line under the time (not beside «מאושרת», which read as a second approval). */}
       <OrderArrivalLine order={order} />
+      {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
+      {order.buyer_says_came && (
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t("buyer_says_came")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
         {!hideStatus && <StatusPill status={order.status} />}
         <OrderMeta order={order} />

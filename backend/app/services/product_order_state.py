@@ -31,6 +31,7 @@ from app.models.product_orders import (
 )
 from app.models.models import Producer
 from app.schemas.payment_link import reservation_timing
+from app.services import product_order_no_show_email as no_show_email
 from app.services import product_order_outbox as outbox
 from app.utils.clock import utc_now
 
@@ -204,6 +205,8 @@ def apply_transition(
     db.add(event)
     # MEH-3296: the messages this move owes, in the same transaction.
     outbox.on_status(db, order, to_status, actor.kind, note, from_status=from_status)
+    if to_status == "no_show":
+        no_show_email.owe_no_show(db, order)  # MEH-3180
     return event
 
 
@@ -238,6 +241,7 @@ def reopen_no_show(db: Session, order: ProductOrder, actor: Actor) -> ProductOrd
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     order.status = marked_from
     order.closed_at = None  # type: ignore[assignment]
+    no_show_email.forget_no_show(db, order)  # MEH-3180: a later mark owes its own
     event = ProductOrderEvent(
         order_id=order.id,
         from_status="no_show",

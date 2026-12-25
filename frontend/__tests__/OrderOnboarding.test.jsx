@@ -194,7 +194,7 @@ describe("OrderSettingsCard cost line", () => {
   it("once billing is on: a commission applies, linked to the terms", () => {
     SHARED.billing_phase = "billing";
     const el = line();
-    expect(el.textContent).toBe("על הזמנות דרך האתר חלה עמלה לפי המסלול שלכם. הפרטים בתקנון.");
+    expect(el.textContent).toBe("עמלה על הזמנות דרך האתר חלה רק אחרי שאישרתם את תנאי התשלום, ולפי המסלול שלכם. הפרטים בתנאי השימוש.");
     expect(within(el).getByRole("link")).toHaveAttribute("href", "/terms#pricing");
   });
 
