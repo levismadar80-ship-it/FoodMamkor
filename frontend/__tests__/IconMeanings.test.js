@@ -21,6 +21,7 @@ const ALLOWED = {
     "app/[locale]/cart/CartClient.jsx",
     "components/BottomNavCart.jsx",
     "components/HeaderCartLink.jsx",
+    "components/join/JoinCompareScene.jsx",
   ],
   // Reads as a second cart: a group buy is UsersThree, a delivery is Truck.
   ShoppingCart: [],
