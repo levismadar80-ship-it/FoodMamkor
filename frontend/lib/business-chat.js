@@ -39,7 +39,7 @@ const REPLAY_MS = 10_000;
 let pending = null;
 
 /** @param {{ id: string, name: string, prompts?: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} business
- * @param {"page" | "header"} [from] where it was opened, for the count (never which business) */
+ * @param {"page" | "header" | "search"} [from] where it was opened, for the count (never which business) */
 export function openBusinessChat(business, from = "page") {
   if (typeof window === "undefined" || !business?.id) return;
   trackEvent("assistant_opened", { from, about: "business" });

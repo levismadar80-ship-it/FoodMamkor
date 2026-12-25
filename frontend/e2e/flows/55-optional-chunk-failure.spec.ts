@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { routeChunks } from "./_chunk-route";
-import { openAndCloseAssistant } from "./_assistant";
+import { assistantEntry, openAndCloseAssistant } from "./_assistant";
 
 /**
  * MEH-3946 — when the chat widget's code fails to download, the page stays.
@@ -93,5 +93,6 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
   test("control: nothing blocked, the assistant opens (the marker finds the chat chunk)", async ({ page }) => {
     await page.goto("/producers", { waitUntil: "load" });
     await openAndCloseAssistant(page);
+    await expect(assistantEntry(page), "the way in stays after closing").toBeVisible();
   });
 });
