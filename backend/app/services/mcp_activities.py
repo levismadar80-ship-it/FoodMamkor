@@ -876,6 +876,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "status": _FILTERED,
             "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
             "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
+            "missed_deadline": "Set only on a cancelled buy; the tool lists open buys only.",
             "max_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",

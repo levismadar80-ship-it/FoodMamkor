@@ -17,6 +17,7 @@ import { PreviewModeProvider } from "@/lib/preview-mode";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
+import MoreDetails from "@/components/join/MoreDetails";
 
 /**
  * Module:   DraftPreviewClient
@@ -144,8 +145,8 @@ function AboutMehamakor({ token }) {
         {t("title")}
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>
+      {/* Stays in the open: it says the business can ask to delete the page. */}
       <p className="leading-relaxed mt-2">{t("built")}</p>
-      <PriceLine />
       <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
       {/* MEH-4370: only a short /v/ code claims; an old JWT link gets no button. */}
       {isClaimCode(token) && (
@@ -160,14 +161,19 @@ function AboutMehamakor({ token }) {
           </NavLink>
         </div>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <Link href="/about">
-          {t("who")}
-        </Link>
-        <Link href="/join">
-          {tJoin("how.eyebrow")}
-        </Link>
-      </p>
+      {/* The store itself has to show on the first phone screen: what it costs
+          is one tap away. */}
+      <MoreDetails label={t("more")} testId="draft-preview-more">
+        <PriceLine />
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <Link href="/about" className="tap-area">
+            {t("who")}
+          </Link>
+          <Link href="/join" className="tap-area">
+            {tJoin("how.eyebrow")}
+          </Link>
+        </p>
+      </MoreDetails>
     </section>
   );
 }
