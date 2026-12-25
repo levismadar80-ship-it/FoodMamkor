@@ -29,6 +29,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-constants.json";
@@ -155,9 +156,11 @@ export default function AdminVideosPage() {
     <div className="space-y-6">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
+        {!error && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
       </div>
-      {error && <p className="text-sm text-error">{t("load_error")}</p>}
+      {error && (
+        <AdminLoadError testId="admin-videos-load-error" message={t("load_error")} onRetry={() => mutate()} />
+      )}
       {!error && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
           {t("empty")}

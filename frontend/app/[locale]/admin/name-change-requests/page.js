@@ -21,13 +21,14 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
@@ -52,14 +53,35 @@ export default function AdminNameChangeRequestsPage() {
     rejected: "bg-danger-100 text-danger-800",
   };
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/name-change-requests", { params: { status: "pending" } })
       .then((r) => setRequests(Array.isArray(r.data) ? r.data : []))
-      .catch(() => showToast.error(t("load_error")))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(load, [load]);
+
+  if (loadFailed) {
+    return (
+      <div className="space-y-6" dir="rtl">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        <AdminLoadError
+          testId="name-change-load-error"
+          message={t("load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
 
   const review = async (requestId, status) => {
     setActionLoading(requestId);
