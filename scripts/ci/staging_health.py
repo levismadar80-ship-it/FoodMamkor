@@ -26,6 +26,8 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -287,10 +289,16 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "post-all":
         prs = open_prs(repo)
+        failed = []
         for pr in prs:
-            post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
-        print(f"posted on {len(prs)} open PR(s)")
-        return 0
+            # One refused write must not leave every later PR on its old status.
+            try:
+                post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
+            except urllib.error.URLError as exc:
+                failed.append(pr["number"])
+                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
+        print(f"posted on {len(prs) - len(failed)} of {len(prs)} open PR(s)")
+        return 1 if failed else 0
     print(f"unknown command {cmd}", file=sys.stderr)
     return 2
 
@@ -486,6 +494,28 @@ def _paging_self_test() -> int:
                   and len(calls) == want_calls and (not total or got[0]["number"] == total))
             status |= not ok
             print(f"  [{'ok' if ok else 'XX'}] paging: {total} open PRs → {len(got)} read, waiting ones first")
+
+        # The whole command: 204 PRs, the second write refused → 203 posted, exit 1.
+        rows = [{"number": n, "labels": [], "head": {"sha": f"{n:040d}"}} for n in range(1, 205)]
+        posted = []
+
+        def _site(req, timeout=None):
+            if req.get_method() == "POST":
+                posted.append(req.full_url)
+                if len(posted) == 2:
+                    raise urllib.error.HTTPError(req.full_url, 403, "x", {}, None)
+                return _Page({})
+            if "/pulls?" in req.full_url:
+                page = int(re.search(r"[?&]page=(\d+)", req.full_url + "&page=1").group(1))
+                return _Page(rows[(page - 1) * 100:page * 100])
+            return _Page({"workflow_runs": []})
+
+        _urlopen = _site
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["x", "post-all"])
+        ok = code == 1 and len(set(posted)) == 204
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 tried after a refused write")
     finally:
         _urlopen = saved
     return status
