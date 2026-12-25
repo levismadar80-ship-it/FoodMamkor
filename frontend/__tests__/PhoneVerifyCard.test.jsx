@@ -578,6 +578,6 @@ describe("PhoneVerifyCard — after a send (MEH-4467)", () => {
   it("the focus moves to the code box", async () => {
     render(<PhoneVerifyCard />);
     await click(sendBtn());
-    expect(document.activeElement).toBe(codeInput());
+    expect(codeInput()).toHaveFocus();
   });
 });

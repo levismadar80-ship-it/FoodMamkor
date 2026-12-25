@@ -13,7 +13,7 @@ function Card({ href, top = 0 }) {
   const { card, intent } = useCardPrefetch(router, href);
   return (
     <article {...card} data-testid={href} data-top={top}>
-      <button type="button" data-testid={`link ${href}`} {...intent}>name</button>
+      <span data-testid={`link ${href}`} {...intent}>name</span>
     </article>
   );
 }

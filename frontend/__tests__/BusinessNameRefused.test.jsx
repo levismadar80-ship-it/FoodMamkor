@@ -20,7 +20,7 @@ const show = async (requests) => {
       <BusinessNameCard profile={{ name: "מאפיית הבוקר" }} />
     </NextIntlClientProvider>,
   );
-  await waitFor(() => expect(screen.getByTestId("name-change-card")).toBeInTheDocument());
+  expect(await screen.findByTestId("name-change-card")).toBeInTheDocument();
 };
 
 beforeEach(() => {

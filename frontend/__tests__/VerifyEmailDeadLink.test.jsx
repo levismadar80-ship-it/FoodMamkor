@@ -13,8 +13,8 @@ const apiPost = vi.fn((url) =>
   url === "/auth/verify-email" ? Promise.reject({ response: { status: 410 } }) : Promise.resolve({}),
 );
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: (...a) => apiPost(...a) } }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 
 describe("verify-email dead link", () => {

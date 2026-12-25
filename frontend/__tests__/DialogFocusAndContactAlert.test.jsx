@@ -34,7 +34,7 @@ describe.each([
     opener.focus();
     fireEvent.click(opener);
     expect(screen.getByRole("dialog")).toContainElement(document.activeElement);
-    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
   });
