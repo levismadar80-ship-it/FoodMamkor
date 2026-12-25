@@ -181,6 +181,7 @@ export default function AdminExperiencesPage() {
                 t("experiences.columns.host"),
                 t("experiences.columns.date"),
                 t("experiences.columns.city"),
+                t("recipes.columns.status"),
                 t("experiences.columns.claude"),
                 t("experiences.columns.actions"),
               ]}
@@ -322,7 +323,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       </tr>
       {expanded && (
         <tr className="bg-green-50/20">
-          <td colSpan={6} className="p-4">
+          <td colSpan={7} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
               {ex.address && (

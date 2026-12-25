@@ -91,6 +91,22 @@ function unlabelledColumns(src) {
   return Math.max(0, headers - tables - covered);
 }
 
+// The other way round: a cell whose name is not among the headings has none
+// above it, and every heading after it stands over the wrong column (MEH-4467:
+// the status of /admin/experiences read as Claude's opinion). Seen only on a
+// computer; on a phone the cell carries its own name.
+function cellsWithoutHeading(src) {
+  const lists = dataTableColumns(src);
+  if (lists.length === 0) return [];
+  // The last part of a message key: a page may build the keys (`columns.${name}`).
+  const texts = (value) => [...value.matchAll(/["'`]([^"'`]+)["'`]/g)].map((m) => m[1].split(".").at(-1));
+  const headings = new Set(lists.flat().flatMap((node) => (node ? texts(src.slice(node.start, node.end)) : [])));
+  return [...src.matchAll(/data-label=(\{[^}]*\}|"[^"]*")/g)]
+    .map((m) => texts(m[1]))
+    .filter((names) => names.length > 0 && !names.some((name) => headings.has(name)))
+    .map((names) => names.join(" "));
+}
+
 // An `overflow-hidden` className that reaches a <table> without an
 // `overflow-x-auto` element in between is the experiences bug: whatever
 // overflows is clipped with no way to scroll to it. Comments are ignored —
@@ -135,6 +151,13 @@ describe("guard self-test (MEH-1619 — the checks must be able to fail)", () =>
     expect(() => unlabelledColumns(page("columnsFor(tab)"))).toThrow(/spells out/);
   });
 
+  it("finds a cell that no heading names", () => {
+    const page = (columns) =>
+      `const T = () => <DataTable columns={${columns}}><tbody><tr><td>x</td><td data-label={t("status")}>y</td><td data-label="City">z</td></tr></tbody></DataTable>;`;
+    expect(cellsWithoutHeading(page('[t("title"), "City"]'))).toEqual(["status"]);
+    expect(cellsWithoutHeading(page('[t("title"), on && t("status"), "City"]'))).toEqual([]);
+  });
+
   it("finds a control in a column heading, also behind a condition", () => {
     const page = (cell) => `const T = () => <DataTable columns={["a", ${cell}]}><tbody /></DataTable>;`;
     expect(headingsWithMarkup(page("<span>b<InfoTooltip /></span>"))).toBe(1);
@@ -159,6 +182,10 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
 
   it.each(files.map((f) => [f.rel, f.src]))("%s: a column heading is words only", (_rel, src) => {
     expect(headingsWithMarkup(src)).toBe(0);
+  });
+
+  it.each(files.map((f) => [f.rel, f.src]))("%s: every named cell has its heading", (_rel, src) => {
+    expect(cellsWithoutHeading(src)).toEqual([]);
   });
 
   it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {
