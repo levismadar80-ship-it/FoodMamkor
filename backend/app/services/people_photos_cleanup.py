@@ -20,10 +20,17 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import Text, cast
+
 from app.cloudinary_utils import destroy_image
 from app.config import settings
-from app.models import ReviewPhoto, User
 from app.services import image_mirror, people_photos
+from app.services.image_refs import (
+    ARRAY_URL_SOURCES,
+    JSONB_URL_SOURCES,
+    SCALAR_URL_SOURCES,
+    jsonb_urls,
+)
 
 log = logging.getLogger("app.people_photos")
 
@@ -50,12 +57,18 @@ def _photos_in_bucket(client: Any) -> dict[str, datetime]:
 
 
 def _used() -> set[str | None]:
+    """The photos any image column shows, also one that is not meant to."""
     from app.database import SessionLocal
 
+    used: set[str | None] = set()
     with SessionLocal() as db:
-        urls = [u for (u,) in db.query(ReviewPhoto.url)]
-        urls += [u for (u,) in db.query(User.avatar_url)]
-    return {people_photos.photo_id(u) for u in urls}
+        for column in (*SCALAR_URL_SOURCES, *ARRAY_URL_SOURCES, *JSONB_URL_SOURCES):
+            query = db.query(column).filter(cast(column, Text).contains("/people/"))
+            for (value,) in query:
+                urls = value if isinstance(value, list) else [value]
+                urls = [*urls, *jsonb_urls(value)]
+                used |= {people_photos.photo_id(url) for url in urls}
+    return used
 
 
 def _delete_unused(pid: str) -> bool:

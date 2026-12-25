@@ -103,13 +103,13 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
                         MAX_AVATAR_BYTES,
                     )
                     return None
-        clean = review_photos.strip_metadata(bytes(contents), "google")
-        if clean is None:
+        square = people_photos.clean(bytes(contents), "google", people_photos.AVATARS)
+        if square is None:
             raise review_photos.Unreadable("google")
         # No account exists yet, so the owner part of the id is random; a later
         # change of photo compares URLs and does not need it.
         pid = people_photos.new_id(people_photos.AVATARS, secrets.token_hex(10))
-        return people_photos.store(pid, people_photos.avatar_jpeg(clean))
+        return people_photos.store(pid, square)
     except Exception as exc:  # noqa: BLE001 — a photo never blocks sign-in
         # The type only: an httpx error prints the address of her photo.
         logger.warning(

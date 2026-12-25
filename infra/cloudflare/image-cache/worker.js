@@ -20,12 +20,12 @@
  *           /tiles/<version>/<he|en>/<z>/<x>/<y>.webp  →  one entry inside
  *           tiles/<version>/<he|en>/<z>/<x>>6>_<y>>6>.bin, written by
  *           scripts/map-tiles/pack.mjs. frontend/lib/basemap.js builds it.
- *           /people/<reviews|avatars>/<20 hex>/<32 hex>[-320].jpg  →  the same
- *           R2 key: a customer's photo. It exists nowhere else, so a missing
+ *           /people/<reviews|avatars|owners|praise|orders|consent>/<20 hex>/<32 hex>[-320].jpg  →  the same
+ *           R2 key: a photo of a person, or a screenshot of what one wrote. It exists nowhere else, so a missing
  *           one is a 404. Staging's photos are under /people/test/. Written by backend/app/services/people_photos.py.
  * History:  MEH-4190 (02/12 a Cloudinary proxy, never used by the site; 03/12
  *           replaced by this R2 reader; 14/12 the og crop); MEH-953 (map tiles);
- *           MEH-4837 (photos of people).
+ *           MEH-4837, MEH-4839 (photos of people).
  */
 const CLOUD = "dfzpscjks";
 const CLOUDINARY = `https://res.cloudinary.com/${CLOUD}/image/upload`;
@@ -132,7 +132,7 @@ async function serveTile(request, key, env, ctx) {
 }
 
 // A photo of a person. A day in the browser, not a year: she can delete it.
-const PERSON = /^\/(people\/(?:test\/)?(?:reviews|avatars)\/[0-9a-f]{20}\/[0-9a-f]{32}(?:-320)?\.jpg)$/;
+const PERSON = /^\/(people\/(?:test\/)?(?:reviews|avatars|owners|praise|orders|consent)\/[0-9a-f]{20}\/[0-9a-f]{32}(?:-320)?\.jpg)$/;
 const ONE_DAY = 86400;
 
 async function servePerson(request, key, env) {

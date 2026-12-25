@@ -33,6 +33,7 @@ from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services.hebrew_calendar import is_rest_day
 from app.services.one_time_secret import token_hash
+from app.services.people_photos import ORDERS  # MEH-4839
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.product_order_create import (
     KEY_REUSED_DETAIL,
@@ -124,11 +125,13 @@ def _check_day(producer: Producer, row: ProducerOrderSettings, day: date) -> Non
 
 
 def _check_image(body: CustomRequestIn, user: User | None) -> str | None:
-    """A photo only from a logged-in buyer, and only her own upload to our
-    cloud (image_ownership.is_own_upload): never a URL that points elsewhere."""
+    """A photo only from a logged-in buyer, and only one she uploaded for an
+    order (MEH-4839): never a URL that points elsewhere."""
     if body.image_url is None:
         return None
-    if user is None or not image_ownership.is_own_upload(user, body.image_url):
+    if user is None or not image_ownership.is_own_person_photo(
+        user, body.image_url, ORDERS
+    ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=IMAGE_DETAIL
         )
@@ -195,8 +198,8 @@ def create_custom_request(
         return Created(replay, token)
     image_url = _check_image(body, user)
     # The site-wide ownership check too (MEH-3247), which every route that
-    # stores an image calls; _check_image's is_own_upload is the stricter one.
-    image_ownership.assert_own_new_images(user, body.image_url)
+    # stores an image calls; _check_image is the stricter one.
+    image_ownership.assert_own_new_images(user, body.image_url, kind=ORDERS)
     code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
 
     producer, row = _locked_business(db, body.producer_id, user)

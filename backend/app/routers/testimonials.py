@@ -31,7 +31,7 @@ from app.routers.product_organize import (  # REUSES: the owner's business, 404 
     _my_producer,
 )
 from app.routers.upload import (  # REUSES: one size cap, one sniff, one folder rule
-    _upload_to_own_folder,
+    keep_person_photo,
     read_validated_image,
 )
 from app.schemas.testimonials import (
@@ -39,7 +39,7 @@ from app.schemas.testimonials import (
     TestimonialQueueRow,
     TestimonialStatusIn,
 )
-from app.services import admin_audit
+from app.services import admin_audit, people_photos
 from app.utils.db_worker import run_db_worker_anyio
 from app.services import testimonials as svc
 
@@ -67,7 +67,7 @@ async def upload_my_testimonial(
     # the route stays async to await the upload.
     producer = await run_db_worker_anyio(_room_for_one_more, user, db)
     contents = await read_validated_image(file)
-    url = await _upload_to_own_folder(contents, user)
+    url = await keep_person_photo(contents, people_photos.PRAISE, producer.id)
     try:
         return await run_db_worker_anyio(svc.add, db, producer, url)
     except HTTPException:
@@ -81,7 +81,7 @@ async def upload_my_testimonial(
 
 def _room_for_one_more(user: User, db: Session) -> Producer:
     producer = _my_producer(user, db)
-    svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
+    svc.check_room(producer)  # before the upload, so a full list orphans nothing
     return producer
 
 

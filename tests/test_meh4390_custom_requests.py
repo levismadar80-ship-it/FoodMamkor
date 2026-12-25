@@ -22,8 +22,10 @@ guests, what she wants, maybe a photo. The business answers with a price
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from app.models.models import DeliveryArea
@@ -32,7 +34,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderNotification,
 )
-from app.services import image_ownership
+from app.services import image_ownership, people_photos
 from app.services import product_order_actions as actions
 from app.services import product_order_create as order_create
 from app.services import product_order_custom as custom
@@ -185,7 +187,7 @@ def test_a_request_without_guests_or_words_is_refused(client, db, flag_on, sent,
 
 
 def test_a_photo_is_taken_only_from_a_logged_in_buyers_own_upload(
-    client, db, flag_on, sent, monkeypatch
+    client, db, flag_on, sent
 ):
     shop = _shop(db)
     guest = _send(client, shop, sent, image_url=OWN_PHOTO)
@@ -199,12 +201,20 @@ def test_a_photo_is_taken_only_from_a_logged_in_buyers_own_upload(
     )
     assert elsewhere.status_code == 422
 
-    monkeypatch.setattr(
-        image_ownership, "is_own_upload", lambda user, url: url == OWN_PHOTO
-    )
-    taken = _send(client, shop, sent, headers=headers, image_url=OWN_PHOTO)
+    def photo(kind, of):
+        folder = image_ownership.owner_key(of.id)
+        return people_photos.url_of(people_photos.new_id(kind, folder))
+
+    other = make_user(db, email=f"o{uuid.uuid4().hex[:8]}@example.com")
+    for wrong in (photo("orders", other), photo("reviews", buyer), OWN_PHOTO):
+        with pytest.raises(HTTPException) as refused:
+            custom._check_image(SimpleNamespace(image_url=wrong), buyer)
+        assert refused.value.status_code == 422, wrong
+
+    hers = photo("orders", buyer)
+    taken = _send(client, shop, sent, headers=headers, image_url=hers)
     assert taken.status_code == 201, taken.text
-    assert _row(db, taken.json()["id"]).inspiration_image_url == OWN_PHOTO
+    assert _row(db, taken.json()["id"]).inspiration_image_url == hers
 
 
 # --- the price ----------------------------------------------------------------

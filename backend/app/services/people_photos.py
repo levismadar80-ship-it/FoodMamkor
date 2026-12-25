@@ -1,9 +1,9 @@
 # guard-ok: [tool.mypy].files is in pyproject.toml, Sapir's; mypy --strict run by hand
 """
 Module:   people_photos
-Purpose:  Keep photos of people (a customer's review photos and every profile
-          photo) in our own Cloudflare R2 bucket and nowhere else (Sapir,
-          25/12/2026). Builds and reads their URLs, stores the cleaned JPEG,
+Purpose:  Keep photos of people, and screenshots of what people wrote, in our
+          own Cloudflare R2 bucket and nowhere else (Sapir, 25/12/2026). Which
+          columns hold them: people_photo_columns.py. Builds and reads their URLs, stores the cleaned JPEG,
           and deletes it.
 Touches:  Cloudflare R2 (S3 API PutObject / HeadObject / DeleteObjects) through
           image_mirror's client and settings; no new variable.
@@ -16,7 +16,7 @@ Related:  backend/app/cloudinary_utils.py (extract_public_id and destroy_image
           backend/app/services/image_ownership.py (whose photo it is),
           backend/app/services/people_photos_move.py (the photos from before),
           backend/app/services/people_photos_cleanup.py (photos no row uses).
-History:  MEH-4837 (creation).
+History:  MEH-4837 (creation: reviews and profiles); MEH-4839 (the other four).
 """
 
 import hashlib
@@ -43,12 +43,23 @@ log = logging.getLogger("app.people_photos")
 PREFIX = "people/" if is_production() else "people/test/"
 REVIEWS = "reviews"
 AVATARS = "avatars"
+OWNERS = "owners"  # the owner photo on a business page
+PRAISE = "praise"  # screenshots of customers' messages (MEH-4271)
+ORDERS = "orders"  # the buyer's photo on a custom order (MEH-4390)
+CONSENT = "consent"  # the owner's written consent, admin only (MEH-3377)
+KINDS = (REVIEWS, AVATARS, OWNERS, PRAISE, ORDERS, CONSENT)
+SQUARE = (AVATARS, OWNERS)
+WITH_THUMB = (REVIEWS, PRAISE, ORDERS)
+# A phone screenshot is tall: cut to the size of a photo, its text gets too
+# small to read.
+SCREENSHOTS = (PRAISE, CONSENT)
+SCREENSHOT_BOX = (1200, 4000)
 AVATAR_SIDE = 400
 # A person's face sits above the middle of a portrait photo.
 AVATAR_CENTERING = (0.5, 0.35)
 # The site shows a review photo at 72px and full screen; the small copy keeps
-# the row light. frontend/lib/cloudinary.js asks for it by this suffix.
-THUMB_SIDE = 320
+# the row light. 320 wide, also when the photo is a tall screenshot. frontend/lib/cloudinary.js asks for it by this suffix.
+THUMB_BOX = (320, 1280)
 THUMB_SUFFIX = "-320"
 JPEG_QUALITY = 85
 # A day, not the year of a business photo: a deleted photo of a person also
@@ -60,7 +71,7 @@ ORIGINAL_META = "original"
 
 _HOST = f"https://img.{MARKET.site_domain}/"
 _URL = re.compile(
-    rf"^{re.escape(_HOST)}(?P<id>{PREFIX}(?P<kind>{REVIEWS}|{AVATARS})/"
+    rf"^{re.escape(_HOST)}(?P<id>{PREFIX}(?P<kind>{'|'.join(KINDS)})/"
     r"(?P<owner>[0-9a-f]{20})/[0-9a-f]{32})\.jpg\Z"
 )
 
@@ -74,6 +85,10 @@ def photo_id(url: object) -> str | None:
     else None. This is the asset id the rest of the code compares photos by."""
     match = _URL.match(url) if isinstance(url, str) else None
     return match["id"] if match else None
+
+
+def is_kind(url: object, kind: str) -> bool:
+    return (photo_id(url) or "").startswith(f"{PREFIX}{kind}/")
 
 
 def url_of(pid: str) -> str:
@@ -101,7 +116,7 @@ def id_of_key(key: str) -> str | None:
 def keys_of(pid: str) -> list[str]:
     """Every object one photo has."""
     keys = [f"{pid}.jpg"]
-    if pid.startswith(f"{PREFIX}{REVIEWS}/"):
+    if pid.startswith(tuple(f"{PREFIX}{kind}/" for kind in WITH_THUMB)):
         keys.append(f"{pid}{THUMB_SUFFIX}.jpg")
     return keys
 
@@ -114,7 +129,7 @@ def _jpeg(img: Image.Image) -> bytes:
 
 def _thumb(jpeg: bytes) -> bytes:
     with Image.open(io.BytesIO(jpeg), formats=("JPEG",)) as img:
-        img.thumbnail((THUMB_SIDE, THUMB_SIDE))
+        img.thumbnail(THUMB_BOX)
         return _jpeg(img)
 
 
@@ -128,6 +143,17 @@ def avatar_jpeg(clean: bytes) -> bytes:
             centering=AVATAR_CENTERING,
         )
     return _jpeg(square)
+
+
+def clean(contents: bytes, sniffed: str, kind: str) -> bytes | None:
+    """The photo as we keep it for this kind: a JPEG with no metadata, at the
+    size of the kind. None for a HEIC; raises review_photos.Unreadable."""
+    from app.services import review_photos
+
+    if kind in SCREENSHOTS:
+        return review_photos.strip_metadata(contents, sniffed, box=SCREENSHOT_BOX)
+    jpeg = review_photos.strip_metadata(contents, sniffed)
+    return avatar_jpeg(jpeg) if jpeg and kind in SQUARE else jpeg
 
 
 def store(pid: str, jpeg: bytes, *, original: str | None = None) -> str:

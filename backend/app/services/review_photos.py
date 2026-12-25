@@ -69,7 +69,9 @@ class Unreadable(ValueError):
 REVIEWS_SUBFOLDER = "reviews"
 
 
-def strip_metadata(contents: bytes, kind: str) -> bytes | None:
+def strip_metadata(
+    contents: bytes, kind: str, box: tuple[int, int] = (MAX_SIDE, MAX_SIDE)
+) -> bytes | None:
     """Re-encode as a JPEG with no metadata (EXIF, GPS, XMP, ICC).
 
     `kind` is upload.py's magic-byte sniff. A HEIC, which Pillow cannot open,
@@ -84,14 +86,14 @@ def strip_metadata(contents: bytes, kind: str) -> bytes | None:
         return None
     with _DECODE_SLOTS:
         try:
-            return _reencode(contents)
+            return _reencode(contents, box)
         except Unreadable:
             raise
         except Exception as exc:  # any decoder error is «not an image»
             raise Unreadable(str(exc)) from exc
 
 
-def _reencode(contents: bytes) -> bytes:
+def _reencode(contents: bytes, box: tuple[int, int]) -> bytes:
     # Only the four kinds the sniff lets through: no other Pillow decoder
     # (EPS, FlashPix, TIFF, JPEG 2000, MPO frames) ever sees an upload.
     with Image.open(io.BytesIO(contents), formats=_FORMATS) as opened:
@@ -99,13 +101,13 @@ def _reencode(contents: bytes) -> bytes:
         if w * h > MAX_PIXELS:
             raise Unreadable(f"{w}x{h}")
         # A JPEG decodes straight at 1/2, 1/4 or 1/8 scale (no-op otherwise).
-        opened.draft("RGB", (MAX_SIDE, MAX_SIDE))
+        opened.draft("RGB", box)
         opened.seek(0)  # a GIF: its first frame
         try:
             img = ImageOps.exif_transpose(opened)
         except Exception:  # a corrupt EXIF block: keep the photo, untransposed
             img = opened.copy()
-    img.thumbnail((MAX_SIDE, MAX_SIDE))
+    img.thumbnail(box)
     # Pixels only, into a fresh image: no info dict rides along, so nothing
     # Pillow would write by default (a JPEG or GIF comment) reaches the file.
     clean = Image.new("RGB", img.size, "white")

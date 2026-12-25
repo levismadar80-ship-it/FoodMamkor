@@ -105,18 +105,18 @@ def _mentions_people_photo(url: str) -> bool:
 
 
 def is_own_person_photo(user: Any, url: object, kind: str) -> bool:
-    """MEH-4837: exactly a photo she uploaded, of this kind (`reviews` or
-    `avatars`), in our R2 bucket."""
+    """MEH-4837: exactly a photo she uploaded, of this kind
+    (people_photos.KINDS), in our R2 bucket."""
     pid = people_photos.photo_id(url)
     folder = f"{people_photos.PREFIX}{kind}/{owner_key(user.id)}/"
     return pid is not None and pid.startswith(folder)
 
 
-def is_allowed_new_url(user: Any, url: object) -> bool:
+def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
     if isinstance(url, str) and _mentions_people_photo(url):
-        # A profile photo of hers, and nothing else: a review photo goes in
-        # through review_photos, never into another image field.
-        return is_own_person_photo(user, url, people_photos.AVATARS)
+        # Only hers, and only in the field of its kind: a photo of a person
+        # never moves to a gallery or a product.
+        return kind is not None and is_own_person_photo(user, url, kind)
     if not isinstance(url, str) or not _mentions_cloudinary(url):
         return True  # not a Cloudinary asset: today's behaviour
     match = _CANONICAL.match(url)
@@ -186,15 +186,18 @@ def _as_list(value: object) -> list[object]:
     return [value]
 
 
-def assert_own_new_images(user: Any, new: object, old: object = None) -> None:
+def assert_own_new_images(
+    user: Any, new: object, old: object = None, *, kind: str | None = None
+) -> None:
     """403 if `new` adds a Cloudinary URL the caller did not upload.
 
     `new` / `old` are a URL, a list of URLs, or None. URLs already in `old`
-    pass unchecked (grandfathered). Admins may store any URL.
+    pass unchecked (grandfathered). Admins may store any URL. `kind`: the field
+    holds photos of people of this kind (people_photos.KINDS).
     """
     if getattr(user, "role", None) == "admin":
         return
     previous = set(_as_list(old))
     added: Iterable[object] = (u for u in _as_list(new) if u not in previous)
-    if not all(is_allowed_new_url(user, url) for url in added):
+    if not all(is_allowed_new_url(user, url, kind) for url in added):
         raise _not_hers()

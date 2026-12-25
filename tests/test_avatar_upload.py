@@ -42,7 +42,7 @@ class TestAvatarUpload:
         user = make_user(db)
         resp = _upload(client, auth_header(user))
         assert resp.status_code == 200
-        assert resp.json()["url"].startswith("/placeholder-image.png?avatar=")
+        assert resp.json()["url"].startswith("/placeholder-image.png?avatars=")
         db.refresh(user)
         assert user.avatar_url == resp.json()["url"]
 

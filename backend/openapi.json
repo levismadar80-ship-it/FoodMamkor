@@ -3536,6 +3536,21 @@
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
         "type": "object"
       },
+      "Body_upload_person_photo_upload_person_photo__kind__post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_person_photo_upload_person_photo__kind__post",
+        "type": "object"
+      },
       "Body_upload_request_photo_upload_request_photo_post": {
         "properties": {
           "file": {
@@ -62660,7 +62675,7 @@
     },
     "/upload/owner-photo": {
       "post": {
-        "description": "Upload the producer-owner's photo to Cloudinary (MEH-1335).\n\nMirrors /upload/avatar: same magic-byte validation, square 400px\nface-gravity crop, dedicated folder — but writes\n`producer.owner_photo_url` (the /avatar endpoint writes\n`users.avatar_url`, the wrong table for this field). Deliberately NO\nfreemium gate: the /upload/image 3-image cap is a GALLERY cap, and a\nfree-plan producer with a full gallery must still be able to upload\nher owner photo — that gap is the reason this endpoint exists.\nFixed public_id per producer + overwrite=True (MEH-375: a re-upload\nreuses the same Cloudinary slot, zero orphaned assets). Saves the URL\natomically so the dashboard needs no separate PUT /producers/me call.",
+        "description": "Store the business owner's photo in our R2 bucket (MEH-1335, MEH-4839).\n\nMirrors /upload/avatar: same magic-byte validation, square 400px\ncrop — but writes\n`producer.owner_photo_url` (the /avatar endpoint writes\n`users.avatar_url`, the wrong table for this field). Deliberately NO\nfreemium gate: the /upload/image 3-image cap is a GALLERY cap, and a\nfree-plan producer with a full gallery must still be able to upload\nher owner photo — that gap is the reason this endpoint exists.\nThe photo it replaces is deleted (MEH-375). Saves the URL\natomically so the dashboard needs no separate PUT /producers/me call.",
         "operationId": "upload_owner_photo_upload_owner_photo_post",
         "requestBody": {
           "content": {
@@ -62705,7 +62720,7 @@
     },
     "/upload/owner-photo/{producer_id}": {
       "post": {
-        "description": "MEH-3338: the admin uploads the owner photo for a business she builds\non the owner's behalf. Same validation, same fixed Cloudinary slot\n(`owner_{producer_id}`, overwrite) as the owner route — the business comes\nfrom the PATH, and only an admin reaches it (403 for anyone else, the owner\nincluded: she has her own route).",
+        "description": "MEH-3338: the admin uploads the owner photo for a business she builds\non the owner's behalf. Same validation and storage as the owner route — the business comes\nfrom the PATH, and only an admin reaches it (403 for anyone else, the owner\nincluded: she has her own route).",
         "operationId": "admin_upload_owner_photo_upload_owner_photo__producer_id__post",
         "parameters": [
           {
@@ -62755,6 +62770,66 @@
           }
         ],
         "summary": "Admin Upload Owner Photo",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/person-photo/{kind}": {
+      "post": {
+        "description": "MEH-4839: a photo that is sent with something else right after it: the\nbuyer's photo on a custom order (`orders`), or the screenshot of an owner's\nwritten consent (`consent`, admin only). Same size cap and magic-byte check\nas /upload/image, no metadata, our own R2 bucket. One that is never sent is\ndeleted at night (people_photos_cleanup.py).",
+        "operationId": "upload_person_photo_upload_person_photo__kind__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "orders",
+                "consent"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_person_photo_upload_person_photo__kind__post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Person Photo",
         "tags": [
           "upload"
         ]

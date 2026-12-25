@@ -19,6 +19,7 @@ from app.models import ProducerReview, ReviewPhoto
 from app.services import (
     image_mirror,
     image_ownership,
+    people_photo_columns,
     people_photos,
     people_photos_cleanup,
     people_photos_move,
@@ -141,10 +142,14 @@ def test_a_profile_never_takes_another_persons_photo(client, db, spell):
     assert me.avatar_url is None
 
 
-def test_her_own_photo_is_allowed_only_as_a_profile_photo(db):
+def test_her_own_photo_is_allowed_only_in_the_field_of_its_kind(db):
     me = make_user(db)
-    assert image_ownership.is_allowed_new_url(me, _url(me))
-    assert not image_ownership.is_allowed_new_url(me, _url(me, "reviews"))
+    for kind in people_photos.KINDS:
+        url = _url(me, kind)
+        assert image_ownership.is_allowed_new_url(me, url, kind)
+        assert not image_ownership.is_allowed_new_url(me, url)  # a gallery
+        other = "reviews" if kind != "reviews" else "avatars"
+        assert not image_ownership.is_allowed_new_url(me, url, other)
 
 
 # --- the nightly move -------------------------------------------------------
@@ -264,8 +269,12 @@ def test_a_lost_answer_to_the_commit_never_deletes_a_photo_in_use(
 
 def test_the_move_gives_up_when_a_service_is_down(db, web, monkeypatch):
     user = _before(db)
-    rows = [("avatars", f"{OLD}/{n}.jpg", user.id) for n in range(12)]
-    web["bad"].update(url for _, url, _ in rows)
+    source = people_photo_columns.PEOPLE[1]
+    rows = [
+        people_photos_move.Move(source, user.id, f"{OLD}/{n}.jpg", user.id)
+        for n in range(12)
+    ]
+    web["bad"].update(move.url for move in rows)
     monkeypatch.setattr(people_photos_move, "_to_move", lambda: rows)
     failed = people_photos_move.STOP_AFTER
     assert people_photos_move.move_people_photos() == (0, failed)
@@ -382,3 +391,131 @@ def test_an_outside_photo_is_not_moved(db, web):
     db.commit()
     assert people_photos_move.move_people_photos() == (0, 0)
     assert web["asked"] == []
+
+
+# --- the other four kinds (MEH-4839) ----------------------------------------
+
+
+def _business(db):
+    """A business whose three photos of people are still on Cloudinary, and a
+    custom order with the buyer's photo."""
+    shop = make_producer(db)
+    shop.owner_photo_url = f"{OLD}/owner/owner_1.jpg"
+    shop.consent_screenshot_url = f"{OLD}/u/admin/shot.png"
+    shop.testimonial_images = [
+        {"id": "1", "url": f"{OLD}/u/k/one.png", "status": "approved"},
+        {"id": "2", "url": f"{OLD}/u/k/two.png", "status": "pending"},
+    ]
+    shop.images = [f"{OLD}/u/k/bread.jpg"]
+    db.commit()
+    return shop
+
+
+def test_the_move_takes_every_photo_of_a_person_and_leaves_the_gallery(
+    db, web, people_r2
+):
+    shop = _business(db)
+    before = shop.updated_at
+    assert people_photos_move.move_people_photos() == (4, 0)
+    db.expire_all()
+    folder = image_ownership.owner_key(shop.id)
+    urls = {
+        "owners": [shop.owner_photo_url],
+        "consent": [shop.consent_screenshot_url],
+        "praise": [e["url"] for e in shop.testimonial_images],
+    }
+    for kind, moved in urls.items():
+        for url in moved:
+            pid = people_photos.photo_id(url)
+            assert pid.startswith(f"people/test/{kind}/{folder}/")
+            assert set(people_photos.keys_of(pid)) <= set(people_r2.objects)
+    assert [(e["id"], e["status"]) for e in shop.testimonial_images] == [
+        ("1", "approved"),
+        ("2", "pending"),
+    ]
+    assert shop.images == [f"{OLD}/u/k/bread.jpg"]
+    assert shop.updated_at == before  # nobody edited the page
+    assert people_r2.deleted == []
+    # All of them count as used, whatever column they are in.
+    for key in people_r2.objects:
+        people_r2.written[key] -= timedelta(days=9)
+    assert people_photos_cleanup.delete_unused_people_photos() == 0
+    assert people_photos_move.move_people_photos() == (0, 0)
+
+
+def test_a_screenshot_deleted_during_the_copy_does_not_come_back(
+    db, web, people_r2, monkeypatch
+):
+    monkeypatch.setattr("cloudinary.uploader.destroy", lambda pid, **k: {"result": "ok"})
+    shop = _business(db)
+    rows = [m for m in people_photos_move._to_move() if m.source.kind == "praise"]
+    shop.testimonial_images = [e for e in shop.testimonial_images if e["id"] == "2"]
+    db.commit()
+    monkeypatch.setattr(people_photos_move, "_to_move", lambda: rows)
+    assert people_photos_move.move_people_photos() == (1, 0)
+    db.expire_all()
+    assert [e["id"] for e in shop.testimonial_images] == ["2"]
+    assert len(people_r2.objects) == 2  # one photo: full and small
+
+
+def test_a_tall_screenshot_stays_wide_enough_to_read(people_r2):
+    out = io.BytesIO()
+    Image.new("RGB", (1080, 2400), "white").save(out, format="PNG")
+    jpeg = people_photos.clean(out.getvalue(), "png", people_photos.PRAISE)
+    people_photos.store(people_photos.new_id("praise", OWNER), jpeg)
+    sizes = sorted(
+        Image.open(io.BytesIO(o["Body"])).size for o in people_r2.objects.values()
+    )
+    assert sizes == [(320, 711), (1080, 2400)]
+
+
+def _send(client, path, user, size=(900, 600)):
+    return client.post(
+        path, files={"file": ("a.jpg", _jpeg(size), "image/jpeg")}, headers=auth_header(user)
+    )
+
+
+def test_an_owner_photo_replaces_the_one_before(client, db, people_r2):
+    shop = make_producer(db)
+    owner = make_user(db, role="producer", email="owner4839@example.com")
+    owner.producer_id = shop.id
+    db.commit()
+    first = _send(client, "/upload/owner-photo", owner)
+    assert first.status_code == 200, first.text
+    second = _send(client, "/upload/owner-photo", owner).json()["url"]
+    db.expire_all()
+    assert shop.owner_photo_url == second != first.json()["url"]
+    assert list(people_r2.objects) == [f"{people_photos.photo_id(second)}.jpg"]
+    body = people_r2.objects[f"{people_photos.photo_id(second)}.jpg"]["Body"]
+    assert Image.open(io.BytesIO(body)).size == (400, 400)
+
+
+def test_an_order_photo_is_stored_under_the_buyer(client, db, people_r2):
+    buyer = make_user(db)
+    r = _send(client, "/upload/person-photo/orders", buyer)
+    assert r.status_code == 200, r.text
+    assert image_ownership.is_own_person_photo(buyer, r.json()["url"], "orders")
+    assert len(people_r2.objects) == 2
+
+
+@pytest.mark.parametrize(
+    ("kind", "role", "status"),
+    [
+        ("consent", "consumer", 403),
+        ("consent", "admin", 200),
+        ("reviews", "admin", 422),  # has a route of its own, with the AI check
+    ],
+)
+def test_who_may_upload_which_kind(client, db, people_r2, kind, role, status):
+    user = make_user(db, role=role)
+    assert _send(client, f"/upload/person-photo/{kind}", user).status_code == status
+    assert bool(people_r2.objects) is (status == 200)
+
+
+def test_a_photo_upload_needs_a_signed_in_person(client, people_r2):
+    r = client.post(
+        "/upload/person-photo/orders",
+        files={"file": ("a.jpg", _jpeg(), "image/jpeg")},
+    )
+    assert r.status_code == 401
+    assert people_r2.objects == {}

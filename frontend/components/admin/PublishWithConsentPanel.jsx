@@ -60,7 +60,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const r = await api.post("/upload/image", fd, {
+      const r = await api.post("/upload/person-photo/consent", fd, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setShotUrl(r.data.url);

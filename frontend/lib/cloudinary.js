@@ -134,21 +134,22 @@ export function r2OgUrl(url) {
   return `${R2_IMAGE_HOST}/og/w1200/${m[1]}`;
 }
 
-// MEH-4837: a customer's review photo is ours only (never on Cloudinary), in
-// two sizes written by backend/app/services/people_photos.py: the photo, and a
-// 320px copy beside it. A profile photo has one size, 400px.
-const REVIEW_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/people/(?:test/)?reviews/[0-9a-f]{20}/[0-9a-f]{32})\\.jpg$`);
-const REVIEW_THUMB_WIDTH = 320;
+// MEH-4837, MEH-4839: a review photo, a praise screenshot and an order photo are
+// ours only (never on Cloudinary), in two sizes written by
+// backend/app/services/people_photos.py: the photo, and a copy 320px wide beside
+// it. A profile photo and an owner photo have one size, 400px.
+const PEOPLE_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/people/(?:test/)?(?:reviews|praise|orders)/[0-9a-f]{20}/[0-9a-f]{32})\\.jpg$`);
+const PEOPLE_THUMB_WIDTH = 320;
 
 /** @param {string} url @param {number | null} width */
-function reviewPhotoUrl(url, width) {
-  const m = REVIEW_PHOTO.exec(url);
-  return m && width && width <= REVIEW_THUMB_WIDTH ? `${m[1]}-${REVIEW_THUMB_WIDTH}.jpg` : url;
+function peoplePhotoUrl(url, width) {
+  const m = PEOPLE_PHOTO.exec(url);
+  return m && width && width <= PEOPLE_THUMB_WIDTH ? `${m[1]}-${PEOPLE_THUMB_WIDTH}.jpg` : url;
 }
 
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
-  if (!isCloudinaryUrl(url)) return reviewPhotoUrl(url, usableWidth(opts.width));
+  if (!isCloudinaryUrl(url)) return peoplePhotoUrl(url, usableWidth(opts.width));
   // Already transformed — leave it alone.
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
   // MEH-4190: one of the allowed widths from here on, so the R2 copy and the
@@ -198,7 +199,7 @@ export function optimizeCloudinary(url, opts = {}) {
 const PREVIEW_WIDTH = 320;
 
 /** @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts] */
-export function previewPhotoUrl(url, opts = {}) {
+export function ppeoplePhotoUrl(url, opts = {}) {
   const small = optimizeCloudinary(url, { aspectRatio: opts.aspectRatio, width: PREVIEW_WIDTH });
   return typeof small === "string" && small.startsWith(`${R2_IMAGE_HOST}/`) ? small : null;
 }
@@ -214,7 +215,7 @@ export function previewPhotoUrl(url, opts = {}) {
 // Brand LOCK (05-photography-style + onboarding email #3): consistency here
 // means crop + f_auto/q_auto/dpr ONLY. No auto color-grade / filters — that
 // is a separate brand-book decision (brand-book-precedes-code). The blur on
-// a card's loading preview (previewPhotoUrl) is not a filter on the photo:
+// a card's loading preview (ppeoplePhotoUrl) is not a filter on the photo:
 // it shows only until the photo itself has loaded, then it is removed.
 //
 // Surfaces that intentionally OPT OUT (full/intrinsic photo, no fixed crop) —

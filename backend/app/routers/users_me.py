@@ -214,8 +214,9 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     sent = data.model_fields_set
     email_changed: str | None = None  # the raw verify token when it changed
     from app.services.image_ownership import assert_own_new_images  # MEH-3247
+    from app.services.people_photos import AVATARS
 
-    assert_own_new_images(user, data.avatar_url, old_avatar)
+    assert_own_new_images(user, data.avatar_url, old_avatar, kind=AVATARS)
 
     if "name" in sent and data.name is not None:
         user.name = data.name  # type: ignore[assignment]

@@ -7,7 +7,7 @@
  *           uploads with it; a guest's tap sends her to sign in (onSignIn),
  *           because the route takes only the buyer's own upload, and a line
  *           under it says so.
- * Does NOT: check the file (POST /upload/image does, by its first bytes) or
+ * Does NOT: check the file (POST /upload/person-photo/orders does, by its first bytes) or
  *           decide who may attach (product_order_custom._check_image).
  * Related:  components/public/CustomRequestSheet.jsx
  * History:  MEH-4389 step 2ד (creation); Sapir 07/12: the photo is a clear
@@ -54,7 +54,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await api.post("/upload/image", fd);
+      const res = await api.post("/upload/person-photo/orders", fd);
       onChange(res.data.url);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("photo_failed"));
