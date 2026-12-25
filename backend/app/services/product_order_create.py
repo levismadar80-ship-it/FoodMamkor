@@ -425,6 +425,13 @@ def _delivery_fee(
     return fee, city, body.delivery_address
 
 
+def _repeat_price_changed(db: Session, order: ProductOrder) -> bool:
+    """Refs MEH-4467: a weekly order at a new price waits for the business."""
+    from app.services.product_order_repeat import price_change  # import cycle
+
+    return price_change(db, order) is not None
+
+
 def _may_auto_confirm(
     db: Session, row: ProducerOrderSettings, order: ProductOrder, has_estimate: bool
 ) -> bool:
@@ -434,6 +441,8 @@ def _may_auto_confirm(
         return False
     if order.time_coordinated:
         # MEH-4012: a day order waits for the business to agree an hour.
+        return False
+    if _repeat_price_changed(db, order):
         return False
     # MEH-4196: counted at the order's own place, as the menu counts it.
     load = order_places.load_between(

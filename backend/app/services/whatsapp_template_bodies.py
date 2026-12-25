@@ -44,6 +44,17 @@ _HE: dict[str, str] = {
         "כדי לאשר או לדחות את ההזמנה, היכנסו ללוח הבקרה באתר: {{8}}\n"
         "תודה, צוות מהמקור"
     ),
+    # Sapir approved the wording 24/12/2026 (decision card, Refs MEH-4467).
+    "product_order_auto_v1": (
+        "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור, והיא אושרה אוטומטית.\n"
+        "שם הלקוח: {{1}}\n"
+        "מספר פריטים: {{2}}\n"
+        "סכום לתשלום: {{3}} ₪\n"  # guard-ok: the body as submitted to Meta
+        "אופן קבלה: {{4}}\n"
+        "מועד: {{5}}, בין השעות {{6}} ל-{{7}}\n"
+        "אין צורך לאשר אותה. כל פרטי ההזמנה בלוח הבקרה באתר: {{8}}\n"
+        "תודה, צוות מהמקור"
+    ),
     # 8/12/2026 (Refs MEH-4423): a custom request waits for the business's
     # price; until now it reached the business by email only.
     "product_order_custom_v1": (

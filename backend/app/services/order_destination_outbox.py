@@ -51,6 +51,7 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
+    ProductOrderEvent,
     ProductOrder,
     ProductOrderNotification,
 )
@@ -192,6 +193,27 @@ def _staff_still_active(db: Session, destination: ProducerOrderDestination) -> b
     return bool(status == "active")
 
 
+# On since Meta approved product_order_auto_v1 (UTILITY, seen in WhatsApp Manager
+# 25/12/2026). Set it to False if Meta pauses the template: the email still goes.
+AUTO_APPROVED_LIVE = True
+
+
+def auto_approved_template(
+    db: Session, order: ProductOrder, template: wt.WhatsAppTemplate
+) -> wt.WhatsAppTemplate | None:
+    """The WhatsApp for an order the site approved in the business's name, or
+    None: the switch is off, or the business itself answered. Both lanes use
+    it; it lives here because product_order_outbox is over the size it may grow."""
+    if not AUTO_APPROVED_LIVE or type(template) is not wt.ProductOrderNewV1:
+        return None
+    by_site = db.query(ProductOrderEvent.id).filter_by(
+        order_id=order.id, to_status="confirmed", actor="system"
+    )
+    if by_site.first() is None:
+        return None
+    return wt.ProductOrderAutoV1(**template.model_dump())
+
+
 def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
@@ -208,6 +230,7 @@ def _compose_copy(
     )
     if email:
         if row.kind == "new_order":
+            body = owner_lane.price_line(db, order, body, "business")
             body += owner_lane.sold_out_line(db, order)
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
@@ -228,7 +251,10 @@ def _compose_copy(
     if row.kind != "new_order":
         return "no_template"
     if str(order.status) != "pending":
-        return "auto_confirmed"  # the template asks for approval
+        approved = auto_approved_template(db, order, template)
+        if approved is None:
+            return "auto_confirmed"  # the template asks for approval
+        template = approved
     return owner_lane._Message(
         owner_lane._wa(f"+{destination.address}", template, test)
     )
