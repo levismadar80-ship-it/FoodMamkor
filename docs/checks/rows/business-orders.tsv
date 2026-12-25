@@ -39,3 +39,4 @@ state	לוח ההזמנות של העסק: סימון כמה יחד	look	2	unche
 state	התראה על חזרה למלאי: אחרי הרשמה	look	2	unchecked					
 state	התראה על שעה שהתפנתה: אחרי הרשמה	look	2	unchecked					
 state	בקשה מיוחדת: נשלחה	look	2	unchecked					
+state	הורדת קבצי ההזמנות: חודש מלא, חודש ריק, אין מה להוריד, מוריד, שגיאה, קבצים בלבד	look	2	unchecked					נראה 25/12 עם arrange ו-screenshot-review, Chromium, 390 ו-1280, נתוני דמה, לפני שהקוד עלה. מסמנים אחרי שהוא ב-staging: project-files:billing-stack-2026-12-25/shots/

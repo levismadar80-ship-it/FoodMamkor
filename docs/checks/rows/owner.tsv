@@ -100,7 +100,7 @@ state	צוות: הוסר	look	2	unchecked				producer_staff.status=revoked
 state	דשבורד כפי שאיש צוות רואה	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md		אחרי סבב תיקונים, נתוני דמה
 state	תשלום לאתר: תקופת השקה	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=launch	אחרי סבב תיקונים, נתוני דמה
 state	תשלום לאתר: הודעה מוקדמת	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=notice	אחרי סבב תיקונים, נתוני דמה
-state	תשלום לאתר: פעיל	look	2	unchecked				business_billing.state=active	
+state	תשלום לאתר: פעיל	look	2	unchecked				business_billing.state=active	נראה 25/12 עם arrange ו-screenshot-review, Chromium, 390 ו-1280, נתוני דמה, לפני שהקוד עלה. מסמנים אחרי שהוא ב-staging: project-files:billing-stack-2026-12-25/shots/
 state	תשלום לאתר: עמוד בלבד	look	2	unchecked				business_billing.state=page_only	
 state	תשלום לאתר: לא שולם	look	2	passed	2026-12-25	9e3cc8a97	project-files:audits/fable-design-check/owner-round-2.md	business_billing.state=unpaid	אחרי סבב תיקונים, נתוני דמה
 state	רשימות בדשבורד: 0 שורות	look	2	unchecked					
