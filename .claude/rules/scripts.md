@@ -32,6 +32,7 @@ Why: every hand step is a tool call whose output the model reads in full. A scri
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]`; after changing a skill description `python3 scripts/skills/pick_check.py` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731); hits per run on 28 tasks (10 from past PRs), base against yours |
 | See what was checked on the site and what was not, or record a check; check that one page sweep covered every route | `python scripts/ops/check_tracker.py report [--runs]`; `… mark "<item>" <check> passed\|found --evidence <link> --commit <sha>`; `… add <area> page\|state\|site "<item>" <check>`; the sweep: `node scripts/qa/sweep-coverage.mjs <list>` | counts, what failed or expired, the next 10 to check, a table per area ([docs/checks/README.md](../../docs/checks/README.md)); routes with no URL and no skip reason |
 | Try a changed review brief, checklist or model on past PRs and screenshots with a known answer | `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a set, ids), then `answers` | one folder with a `brief.md` per case; steps and last result in [docs/evals/reviewer.md](../../docs/evals/reviewer.md) |
+| Check a business's photos before they go on a page (bars of a screen capture, small, blurry, dark, logo, repeats, a better first photo) | `python3 scripts/photos/check_photos.py <file or link>… --out DIR` or `--list photos.tsv` (`--fix` writes cut, lightened copies; uploads nothing) | per business: each photo's size and problems, and one sheet to look at (MEH-4816) |
 
 ## The rules
 
@@ -44,9 +45,8 @@ Why: every hand step is a tool call whose output the model reads in full. A scri
   finish, run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
   unless the script printed no error lines for a failed check. Threads do not
   subscribe to PR activity (bot comments cost tokens); they schedule one check.
-- **The third time, write the script.** A step a thread did by hand for the third time
-  (in this thread or one it knows of) becomes a script in the same PR or the next, with
-  a row in this table. One-off work stays in the scratchpad (rule 42).
+- **The third time, write the script.** A step done by hand for the third time (in this thread
+  or one it knows of) becomes a script in this PR or the next. One-off work stays in the scratchpad (rule 42).
 - **A script is safe to run twice.** It checks the state before it acts and
   says «already done» instead of failing or acting again. It prints a short
   summary, not raw output, and its header says what it does and why.
