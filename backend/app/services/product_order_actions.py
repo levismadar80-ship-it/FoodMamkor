@@ -459,7 +459,7 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
     _move(db, order, "no_show", actor, None)
-    billing_ledger.take_back_product_order(db, order.id)
+    billing_ledger.take_back(db, "product_order", order.id)
     return order
 
 
@@ -492,7 +492,7 @@ def business_simple_move(
     order = lock_order(db, order_id)
     _move(db, order, to_status, actor, note)
     if to_status == "cancelled":
-        billing_ledger.take_back_product_order(db, order.id)
+        billing_ledger.take_back(db, "product_order", order.id)
     clear_proposal(order)
     return order
 

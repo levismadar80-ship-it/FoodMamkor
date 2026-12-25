@@ -132,7 +132,8 @@ BILLING_NOTICES_OPEN: bool = False
 
 # A confirmed order the business never marked is counted two days after a
 # reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). False until
-# the price page and terms §11 say so in the words Sapir approved.
+# the price page and terms §11 say so in the words Sapir approved, and while
+# SWITCH_ON_BLOCKERS lists the reminder text.
 UNMARKED_ORDERS_COUNT: bool = False
 
 # The first day after the launch period (Israel date). None = it still runs, so
@@ -155,6 +156,10 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # person, and an accountant has to confirm that arrangement first
     # (23/12/2026). Remove this line only once both hold.
     "operator-name-matches-dealer-and-provider",
+    # The reminder about surprise bags and group buys the business never marked
+    # (build_unmarked_email in services/billing_unmarked_orders.py) is a draft.
+    # Remove this line only once Sapir approved its text.
+    "owner-approves-the-unmarked-bags-and-groups-email",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
     # voids sign-ups that did take place. The ledger row does not hold the

@@ -40,6 +40,7 @@ from app.models.models import (
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import (
+    billing_ledger,
     billing_report,
     email_log,  # MEH-3404
     retired_slugs,  # MEH-2528
@@ -88,6 +89,8 @@ def _release_reserved_bags(db: Session, user: User) -> None:
             continue
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
+        # MEH-3180: a past bag nobody marked may have been counted.
+        billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
     db.flush()
 

@@ -193,13 +193,11 @@ def _count_again(db: Session, booking: _Booking) -> None:
     db.flush()
 
 
-def product_order_is_settled(db: Session, order_id: Any) -> bool:
+def is_settled(db: Session, kind: str, source_id: Any) -> bool:
     """Counted already, or taken off after a report: nothing left to count."""
     row: Any = (
         db.query(BillableEvent)
-        .filter(
-            BillableEvent.kind == "product_order", BillableEvent.source_id == order_id
-        )
+        .filter(BillableEvent.kind == kind, BillableEvent.source_id == source_id)
         .first()
     )
     return row is not None and (row.status == "counted" or _report_stands(db, row.id))
@@ -236,7 +234,9 @@ def record_experience_registration(
 
 
 def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> None:
-    """One row per participant's order, when the business marks the group fulfilled."""
+    """One row per participant's order, when the business marks the group fulfilled,
+    or never marked it although it was reminded (billing_unmarked_orders.py). An
+    order whose customer did not come (`no_show_at`) is not counted."""
     # slk item 2: the frozen price, else tiers; no tiers = price_per_unit_group.
     units = committed_units(commits)
     # MEH-4416 review: a business may mark a tiered group fulfilled before the
@@ -245,6 +245,8 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
     # without tiers).
     freeze_final_price(group_buy, units)
     for commit in commits:
+        if commit.no_show_at is not None:
+            continue
         # MEH-4439: each order at its own price (big-buyer price when reached).
         unit = shekels_to_agorot(
             participant_unit_price(group_buy, units, int(commit.quantity or 1))
@@ -290,12 +292,9 @@ def record_product_order_handed(db: Session, order: Any) -> None:
     )
 
 
-def count_bag_and_commit(db: Session, order: Any) -> None:
-    """Count a rescue order that was just marked handed, then commit.
-
-    The commit lives here only because routers/rescue.py sits at the 1,500-line
-    file cap (exec §16) and has room for one line, not two.
-    """
+def record_bag(db: Session, order: Any) -> None:
+    """Count a reserved bag that was handed, or never marked although the
+    business was reminded (services/billing_unmarked_orders.py)."""
     offer = order.offer
     location = offer.location if offer is not None else None
     qty = max(order.qty or 1, 1)
@@ -310,6 +309,15 @@ def count_bag_and_commit(db: Session, order: Any) -> None:
             placed_at=order.created_at,
         ),
     )
+
+
+def count_bag_and_commit(db: Session, order: Any) -> None:
+    """Count a rescue order that was just marked handed, then commit.
+
+    The commit lives here only because routers/rescue.py sits at the 1,500-line
+    file cap (exec §16) and has room for one line, not two.
+    """
+    record_bag(db, order)
     db.commit()
 
 
@@ -349,8 +357,8 @@ def _month_is_closed(db: Session, event: Any) -> bool:
     return statement is not None and statement.status not in ("draft", "sent")
 
 
-def take_back_product_order(db: Session, order_id: Any) -> None:
-    """An order counted while it was unmarked did not take place after all.
+def take_back(db: Session, kind: str, source_id: Any) -> None:
+    """A booking counted while it was unmarked did not take place after all.
 
     After its month closed the row stays counted: the charge stands, and a row
     taken back then could be counted, and charged, once more in a later month.
@@ -361,8 +369,8 @@ def take_back_product_order(db: Session, order_id: Any) -> None:
             event: Any = (
                 db.query(BillableEvent)
                 .filter(
-                    BillableEvent.kind == "product_order",
-                    BillableEvent.source_id == order_id,
+                    BillableEvent.kind == kind,
+                    BillableEvent.source_id == source_id,
                     BillableEvent.status == "counted",
                 )
                 .first()
@@ -371,8 +379,14 @@ def take_back_product_order(db: Session, order_id: Any) -> None:
                 event.status, event.voided_at = "voided", _now()
                 db.flush()
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
-        logger.exception("billing ledger: could not take back order %s", order_id)
+        logger.exception("billing ledger: could not take back %s %s", kind, source_id)
         capture_background_exception(exc, task="billing_ledger.take_back")
+
+
+def take_back_group_buy(db: Session, commits: Any) -> None:
+    """A group counted while it was unmarked was cancelled after all."""
+    for commit in sorted(commits, key=lambda c: str(c.id)):
+        take_back(db, "group_buy_order", commit.id)
 
 
 def void_reported(db: Session, event: Any) -> None:

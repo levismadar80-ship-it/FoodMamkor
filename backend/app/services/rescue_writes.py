@@ -568,6 +568,8 @@ def record_no_show(
         {User.rescue_no_show_count: func.coalesce(User.rescue_no_show_count, 0) + 1},
         synchronize_session=False,
     )
+    # MEH-3180: counted while nobody had marked it.
+    billing_ledger.take_back(db, "rescue_bag", order.id)
     db.commit()
     db.refresh(order)
     return order

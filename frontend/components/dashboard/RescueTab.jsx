@@ -587,6 +587,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {day.cards.map((card) => (
             <RescueTodayCard key={card.id} card={card} place={pointName(card.offer?.producer_location_id)} actions={actions} cancel={cancel} notice={notice} />
           ))}
+          {/* MEH-3180: past bags still waiting for «אשר מסירה» or «לא הגיע». */}
+          {day.earlier.map((card) => (
+            <RescueTodayCard key={card.id} card={card} place="" actions={actions} cancel={cancel} notice={notice} />
+          ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
           {!settled && <div data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}

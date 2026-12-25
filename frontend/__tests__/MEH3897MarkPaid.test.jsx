@@ -14,6 +14,7 @@ function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
 }
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (key, values = {}) => {
     const raw = lookup(ns ? `${ns}.${key}` : key);
     return typeof raw === "string" ? raw.replace(/\{(\w+)\}/g, (_m, k) => String(values[k] ?? `{${k}}`)) : raw;

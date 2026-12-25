@@ -90,7 +90,7 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     # MEH-3180: each one may lock its business's monthly summary, so in one fixed
     # order: two accounts deleted together must not wait for each other.
     for order in sorted(cancelled, key=lambda o: (o.producer_id, o.slot_end, o.id)):
-        billing_ledger.take_back_product_order(db, order.id)
+        billing_ledger.take_back(db, "product_order", order.id)
     # MEH-3933: her weekly repeats go with her: they are a promise of future
     # orders, not a record, and they hold her name, phone and address.
     db.query(ProductOrderRepeat).filter(ProductOrderRepeat.user_id == user_id).delete(

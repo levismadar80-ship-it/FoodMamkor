@@ -880,6 +880,8 @@ def change_group_buy_status(
     gb.status = data.status  # type: ignore[assignment]
     if data.status == "fulfilled":  # MEH-3179: each participant's order counts
         billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+    else:  # MEH-3180: it may have been counted while nobody had marked it
+        billing_ledger.take_back_group_buy(db, gb.commits)
     db.commit()
     # MEH-2852: cancelled / fulfilled — the public page changed.
     if is_public:
@@ -1014,6 +1016,8 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
     gb.status = status  # type: ignore[assignment]
     if status == "fulfilled":  # MEH-3179
         billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+    else:  # MEH-3180: it may have been counted while nobody had marked it
+        billing_ledger.take_back_group_buy(db, gb.commits)
     db.commit()
     if is_public:
         indexnow.schedule(background_tasks, indexnow.group_buy_urls(gb.id))

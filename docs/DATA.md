@@ -825,7 +825,10 @@ charge, and `dispute_days` to report a booking that did not take place.
   never marked (`services/billing_unmarked_orders.py`): one email a day, and 48
   hours without Shabbat or a festival after it left, a ledger row. The order
   itself does not move. A no-show or a cancel takes the row back until its month
-  closes; after that the charge stands. Nothing while
+  closes; after that the charge stands. The same for
+  a reserved rescue bag and a funded group buy (no pickup time, or delivery
+  only: from 14 days after joining closed); past unmarked bags then also show
+  in `GET /producers/me/rescue/orders`. Nothing while
   `pricing.UNMARKED_ORDERS_COUNT` is False.
 - 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
   summaries, newest first, drafts left out.
