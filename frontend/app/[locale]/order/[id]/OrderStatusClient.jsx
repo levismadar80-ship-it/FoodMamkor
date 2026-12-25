@@ -67,6 +67,7 @@ import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
+import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
@@ -362,6 +363,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
           )}
         </div>
       </div>
+      <OrderClosedNote order={order} />
       {/* MEH-4119: where the order is, in four steps. */}
       <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
@@ -430,7 +432,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {view.toPay && (
         <p className="font-medium text-text">
           {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
-          {t(estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
+          {/* MEH-4467: once handed over the site cannot know it is still owed. */}
+          {t(order.status === "handed" ? "total_sum" : estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
             total: shekelsText(toPayAgorot(order)),
           })}
         </p>
@@ -559,7 +562,11 @@ export default function OrderStatusClient({ orderId }) {
   // and a screen reader hears the new headline.
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
-    if (fresh.status !== order.status) setNews(t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) }));
+    if (fresh.status !== order.status) {
+      const said = t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) });
+      // MEH-4467: these two headlines no longer carry the whole message.
+      setNews(["expired", "no_show"].includes(fresh.status) ? `${said}. ${t(`${fresh.status}_body`)}` : said);
+    }
     setOrder(fresh);
   });
 

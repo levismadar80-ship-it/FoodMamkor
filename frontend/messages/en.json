@@ -12806,8 +12806,11 @@
     "cancelled": "Your order from {business_name} was cancelled.",
     "expired": "The business didn't answer in time, so the request was cancelled. You were not charged.",
     "expired_proposal": "The proposed change wasn't answered in time, so the order was cancelled. You weren't charged.",
+    "expired": "The request was not approved in time",
+    "expired_body": "The request was cancelled. You were not charged.",
     "handed": "Handed over. Enjoy.",
-    "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
+    "no_show": "The business marked the order as not handed over",
+    "no_show_body": "If that is a mistake, you can contact the business.",
     "business_note": "What the business wrote: {note}",
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "change": "Change the order",
@@ -12839,7 +12842,9 @@
     "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
     "confirmed_pickup_guidance": "You can come at this time, even without another message from the business.",
     "cancel_until": "You can cancel until {cutoff}.",
-    "cancel_until_after_confirm": "You can still cancel after the order is confirmed, until {cutoff}."
+    "cancel_until_after_confirm": "You can still cancel after the order is confirmed, until {cutoff}.",
+    "was_for": "The order was for {day}.",
+    "total_sum": "Total: ₪{total}"
   },
   "order_again": {
     "button": "Order again",
