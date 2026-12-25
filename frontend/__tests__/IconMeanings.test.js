@@ -21,6 +21,7 @@ const ALLOWED = {
     "app/[locale]/cart/CartClient.jsx",
     "components/BottomNavCart.jsx",
     "components/HeaderCartLink.jsx",
+    "components/join/JoinCompareScene.jsx",
   ],
   // Reads as a second cart: a group buy is UsersThree, a delivery is Truck.
   ShoppingCart: [],
@@ -29,14 +30,12 @@ const ALLOWED = {
   // Surprise bags.
   ShoppingBagOpen: [
     "app/[locale]/map/components/MapRescueRow.jsx",
-    "app/[locale]/producer/dashboard/rescue/counter-card/page.js",
     "app/[locale]/producer/dashboard/tools/page.js",
     "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx",
     "components/AlertPrefsPanel.jsx",
     "components/BottomNav.jsx",
     "components/ListingHubTabs.jsx",
     "components/SearchOffers.jsx",
-    "components/join/JoinFeatures.jsx",
     "components/rescue/BagRow.jsx",
     "components/rescue/RescueList.jsx",
     "lib/chip-icons.js",
