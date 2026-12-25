@@ -157,79 +157,6 @@ export default function AdminKashrutPage() {
           {t("kashrut.portal_link")}
         </ExternalLink>
       </div>
-      {/* MEH-4254: product package stamps — a product fact, not the badge below. */}
-      <AdminPackagingStamps />
-      {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
-          only appears once a preview exists, so nobody can fire the batch
-          without having seen exactly who receives it. */}
-      <div className="mb-6 rounded-md border border-border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-text">{t("kashrut.reminders.title")}</h2>
-            <p className="text-xs text-fg-muted mt-0.5">{t("kashrut.reminders.subtitle")}</p>
-          </div>
-          <Pressable
-            type="button"
-            onClick={() => runReminders(false)}
-            disabled={remindersBusy}
-            className="min-h-touch md:min-h-0 bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
-          >
-            {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
-          </Pressable>
-        </div>
-
-        {reminders && (
-          <div className="mt-4" data-testid="expiry-reminders-result">
-            {reminders.total === 0 ? (
-              <p className="text-sm text-fg-muted">{t("kashrut.reminders.none")}</p>
-            ) : (
-              <>
-                <p className="text-sm text-text mb-2">
-                  {remindersSent
-                    ? t("kashrut.reminders.result_summary", {
-                        sent: reminders.sent_count,
-                        failed: reminders.failed_count,
-                      })
-                    : t("kashrut.reminders.preview_summary", { count: reminders.total })}
-                </p>
-                <ul className="divide-y divide-border border-y border-border text-sm">
-                  {reminders.rows.map((row) => (
-                    <li
-                      key={row.producer_id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
-                    >
-                      <span className="font-medium">{row.name}</span>
-                      <span className="text-fg-muted text-xs flex items-center gap-3">
-                        <span dir="ltr">{row.phone_masked}</span>
-                        <span>{shortDate(row.expires_at, locale)}</span>
-                        {row.sent === true && (
-                          <span className="text-primary">{t("kashrut.reminders.row_sent")}</span>
-                        )}
-                        {row.sent === false && (
-                          <span className="text-danger-600">
-                            {row.error || t("kashrut.reminders.row_failed")}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {!remindersSent && (
-                  <Button
-                    type="button"
-                    onClick={() => runReminders(true)}
-                    disabled={remindersBusy}
-                    variant="primary" size="sm" className="mt-3"
-                  >
-                    {t("kashrut.reminders.send_now")}
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
       <div className="mb-6">
         <Select inline size="sm"
           value={statusFilter}
@@ -462,6 +389,80 @@ export default function AdminKashrutPage() {
             </div>
         </Dialog>
       )}
+      <div className="mt-8">
+      {/* MEH-4254: product package stamps — a product fact, not the badge above. */}
+      <AdminPackagingStamps />
+      {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
+          only appears once a preview exists, so nobody can fire the batch
+          without having seen exactly who receives it. */}
+      <div className="mb-6 rounded-md border border-border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-text">{t("kashrut.reminders.title")}</h2>
+            <p className="text-xs text-fg-muted mt-0.5">{t("kashrut.reminders.subtitle")}</p>
+          </div>
+          <Pressable
+            type="button"
+            onClick={() => runReminders(false)}
+            disabled={remindersBusy}
+            className="min-h-touch md:min-h-0 bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+          >
+            {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
+          </Pressable>
+        </div>
+
+        {reminders && (
+          <div className="mt-4" data-testid="expiry-reminders-result">
+            {reminders.total === 0 ? (
+              <p className="text-sm text-fg-muted">{t("kashrut.reminders.none")}</p>
+            ) : (
+              <>
+                <p className="text-sm text-text mb-2">
+                  {remindersSent
+                    ? t("kashrut.reminders.result_summary", {
+                        sent: reminders.sent_count,
+                        failed: reminders.failed_count,
+                      })
+                    : t("kashrut.reminders.preview_summary", { count: reminders.total })}
+                </p>
+                <ul className="divide-y divide-border border-y border-border text-sm">
+                  {reminders.rows.map((row) => (
+                    <li
+                      key={row.producer_id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <span className="font-medium">{row.name}</span>
+                      <span className="text-fg-muted text-xs flex items-center gap-3">
+                        <span dir="ltr">{row.phone_masked}</span>
+                        <span>{shortDate(row.expires_at, locale)}</span>
+                        {row.sent === true && (
+                          <span className="text-primary">{t("kashrut.reminders.row_sent")}</span>
+                        )}
+                        {row.sent === false && (
+                          <span className="text-danger-600">
+                            {row.error || t("kashrut.reminders.row_failed")}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {!remindersSent && (
+                  <Button
+                    type="button"
+                    onClick={() => runReminders(true)}
+                    disabled={remindersBusy}
+                    variant="primary" size="sm" className="mt-3"
+                  >
+                    {t("kashrut.reminders.send_now")}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      </div>
     </div>
   );
 }

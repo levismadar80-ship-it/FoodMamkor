@@ -195,3 +195,11 @@ class TestNameChangeAuth:
             "/admin/name-change-requests", headers=auth_header(consumer)
         )
         assert resp.status_code == 403
+
+
+def test_owner_never_reads_the_admin_note():
+    """The reject window calls it an internal note, so the owner's shape drops it."""
+    from app.schemas import schemas
+
+    assert "admin_notes" not in schemas.ProducerNameChangeRequestOwnerOut.model_fields
+    assert "admin_notes" in schemas.ProducerNameChangeRequestOut.model_fields
