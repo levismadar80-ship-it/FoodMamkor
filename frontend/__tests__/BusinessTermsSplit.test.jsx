@@ -33,7 +33,7 @@ const numbers = (sections) =>
 describe("terms split (MEH-4815)", () => {
   it.each(["he", "en"])("%s: /terms points to the business terms", async (locale) => {
     render(await TermsPage({ params: Promise.resolve({ locale }) }));
-    expect(screen.getByText(MESSAGES[locale].terms.sections.business.title)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: MESSAGES[locale].terms.sections.business.title })).toBeTruthy();
     expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === BUSINESS_TERMS_PATH)).toBe(true);
   });
 
