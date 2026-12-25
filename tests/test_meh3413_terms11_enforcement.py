@@ -151,6 +151,7 @@ def _keepers(kind):
 PRICE_LIST_1 = {
     "version": 1,
     "effective_from": "2026-11-14",
+    "published_on": None,
     "subscription_monthly_agorot": 4900,
     "subscription_yearly_agorot": 49000,
     "paid_booking_percent": 5,
