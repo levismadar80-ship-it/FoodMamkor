@@ -63,7 +63,7 @@ class OutreachLead(Base):
     status = Column(
         String(20), default="new"
     )  # new | contacted | replied | registered | declined
-    # Prefill token — minted on demand for "הכן פרופיל". Single-use is
+    # Prefill token — minted on demand for "קישור הרשמה". Single-use is
     # not enforced; the token expires 30 days after mint and is rotated
     # whenever the admin clicks the button again.
     prefill_token = Column(String(64), unique=True, nullable=True, index=True)

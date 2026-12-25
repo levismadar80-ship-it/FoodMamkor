@@ -2,7 +2,7 @@
  * MEH-2238 — the outreach prefill link, end to end.
  *
  * THE FLOW UNDER TEST, in Sapir's words: she picks a real business out of the
- * outreach spreadsheet, saves it as a lead, clicks «הכן פרופיל», and sends the
+ * outreach spreadsheet, saves it as a lead, clicks «קישור הרשמה», and sends the
  * copied link on WhatsApp. The owner taps it on her phone and lands on a
  * registration form that already knows who she is.
  *
@@ -313,7 +313,7 @@ test.describe("MEH-2238 — admin outreach list", () => {
     const lead = await createLead({ ...LEAD });
     const token = await mintToken(lead.id);
 
-    // The URL the «הכן פרופיל» button builds — admin/outreach/page.jsx:103.
+    // The URL the «קישור הרשמה» button builds — admin/outreach/page.jsx, handleMintToken.
     // Read from the app's own construction; deliberately NOT re-derived from
     // the backend route, which lives under a different prefix entirely.
     const prefillUrl = `${baseURL}/register/producer?prefill=${token}`;
@@ -556,10 +556,13 @@ test.describe("MEH-2238 — the owner opens the link", () => {
    */
   test(
     "FINDING-7 (current behaviour): the «filled in for you» notice appears even when the token 404s",
-    async ({ browser }) => {
+    async ({ browser }, info) => {
+      // Its own token per repeat and project: the lookup is 30/hour per address,
+      // and the burn-in's x10 on one shared token got 429 from the eighth on.
+      const unknown = `${info.project.name}-${info.repeatEachIndex}-${info.retry}-`.padEnd(43, "z");
       const { context, page, errors } = await openPrefillAsGuest(
         browser,
-        "z".repeat(43),
+        unknown,
       );
       try {
         await expect(page.getByTestId("register-frame-account")).toBeVisible({
@@ -568,7 +571,7 @@ test.describe("MEH-2238 — the owner opens the link", () => {
         // The lookup 404s (proven independently, so this test cannot be green
         // because the token accidentally resolved).
         const api = await page.request.get(
-          `/api/register/producer/prefill/${"z".repeat(43)}`,
+          `/api/register/producer/prefill/${unknown}`,
         );
         expect(api.status()).toBe(404);
         // …and the success notice is rendered anyway.

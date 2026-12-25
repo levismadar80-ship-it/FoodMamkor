@@ -55,18 +55,14 @@ vi.mock("next-intl", () => {
     "admin.outreach.status.replied": "ענו",
     "admin.outreach.status.registered": "נרשמה",
     "admin.outreach.status.declined": "סירבה",
-    "admin.outreach.actions.prefill": "הכן פרופיל",
+    "admin.outreach.actions.prefill": "קישור הרשמה",
     "admin.outreach.actions.whatsapp": "וואטסאפ", // MEH-2837 PR 2
     "admin.outreach.actions.delete": "מחקי",
     "admin.outreach.confirm_delete": "למחוק את הליד הזה לצמיתות?",
     "admin.outreach.modal_script.title": "תסריט שיחה",
     "admin.outreach.modal_script.close": "סגור",
-    "admin.outreach.wa_templates.warm_title": "חמותה",
-    "admin.outreach.wa_templates.professional_title": "מקצועי",
-    "admin.outreach.wa_templates.short_title": "קצר",
-    "admin.outreach.wa_templates.warm_body": "היי {name},\n{prefillUrl}",
-    "admin.outreach.wa_templates.professional_body": "שלום {name}\n{prefillUrl}",
-    "admin.outreach.wa_templates.short_body": "{name}, {prefillUrl}",
+    "admin.outreach.wa_templates.signup_title": "הרשמה",
+    "admin.outreach.wa_templates.signup_body": "היי {name},\n{prefillUrl}",
     "admin.outreach.empty": 'אין לידים להצגה. לחצי על "+ ליד חדש" כדי להתחיל.',
     "admin.outreach.modal_add.title": "ליד חדש",
     "admin.outreach.modal_add.name_placeholder": "שם העסק *",
@@ -249,12 +245,12 @@ describe("AdminOutreachPage", () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("וואטסאפ"));
     fireEvent.click(screen.getByText("וואטסאפ"));
-    // All three templates appear in the modal
-    await waitFor(() => {
-      expect(screen.getByText("חמותה")).toBeInTheDocument();
-      expect(screen.getByText("מקצועי")).toBeInTheDocument();
-      expect(screen.getByText("קצר")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("הרשמה")).toBeInTheDocument();
+    expect(screen.getAllByText("העתק")).toHaveLength(1);
+    // The preview reads like the message that goes out, never with raw {name}.
+    const preview = screen.getByText(/register\/producer\?prefill=/);
+    expect(preview).toHaveTextContent(`היי ${sampleLead.name},`);
+    expect(preview.textContent).not.toMatch(/[{}]/);
   });
 
   it("both template buttons send the public site's link (MEH-4467)", async () => {
@@ -273,17 +269,17 @@ describe("AdminOutreachPage", () => {
     api.post.mockResolvedValue({ data: {} });
   });
 
-  // MEH-3103: «הכן פרופיל» used to toast «הקישור הועתק» even when the copy
+  // MEH-3103: «קישור הרשמה» used to toast «הקישור הועתק» even when the copy
   // had failed (the rejection was swallowed). The toast now follows the copy.
-  describe("«הכן פרופיל» copy feedback", () => {
+  describe("«קישור הרשמה» copy feedback", () => {
     const setClipboard = (value) =>
       Object.defineProperty(navigator, "clipboard", { value, configurable: true });
     const mint = async () => {
       const api = (await import("@/lib/api")).default;
       api.post.mockResolvedValueOnce({ data: { ...sampleLead, prefill_token: "tok-1" } });
       render(<AdminOutreachPage />, { wrapper: FreshSwr });
-      await waitFor(() => screen.getByText("הכן פרופיל"));
-      fireEvent.click(screen.getByText("הכן פרופיל"));
+      await waitFor(() => screen.getByText("קישור הרשמה"));
+      fireEvent.click(screen.getByText("קישור הרשמה"));
     };
     beforeEach(() => {
       showToast.success.mockClear();
@@ -294,7 +290,7 @@ describe("AdminOutreachPage", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       setClipboard({ writeText });
       await mint();
-      await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("admin.outreach.toasts.link_copied"));
+      await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("share.copied_toast"));
       expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/public\.example\/register\/producer\?prefill=/));
       expect(showToast.error).not.toHaveBeenCalled();
     });
@@ -303,7 +299,7 @@ describe("AdminOutreachPage", () => {
       setClipboard(undefined);
       await mint();
       await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("admin.outreach.toasts.copy_failed"));
-      expect(showToast.success).not.toHaveBeenCalledWith("admin.outreach.toasts.link_copied");
+      expect(showToast.success).not.toHaveBeenCalledWith("share.copied_toast");
     });
   });
 

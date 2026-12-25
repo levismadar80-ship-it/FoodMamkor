@@ -3515,15 +3515,14 @@
       "loading_leads": "Loading leads…",
       "empty": "No leads to display. Click \"+ New lead\" to start.",
       "actions": {
-        "prefill": "Prep profile",
-        "prefill_title": "Prepares a profile and copies a link",
+        "prefill": "Signup link",
+        "prefill_title": "Prepares a signup with the details and copies the link",
         "whatsapp": "WhatsApp",
         "delete": "Delete"
       },
       "toasts": {
         "status_updated": "Status updated",
         "status_failed": "Could not update. Try again",
-        "link_copied": "Link copied to clipboard",
         "prefill_failed": "Could not prepare link. Try again",
         "lead_deleted": "Lead deleted",
         "delete_failed": "Could not delete. Try again",
@@ -3559,14 +3558,10 @@
         "close": "Close"
       },
       "wa_templates": {
-        "warm_title": "Warm",
-        "warm_body": "Hi {name},\nI saw you and I really love what you do. I'm from Mehamakor, a site that connects small business owners with consumers looking for local food.\nYou're welcome to join us for free. Just click the link and your details are waiting:\n{prefillUrl}\n\nOne-time message from Mehamakor, local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
-        "professional_title": "Professional",
-        "professional_body": "Hello {name}, I'm reaching out from Mehamakor. We present local food businesses in Israel to the people looking for them. If you're after repeat customers, we'd love to feature your business.\nWe've prepared a full profile for you, all that's left is to set a password:\n{prefillUrl}\nFree registration, no obligation.\n\nOne-time message from Mehamakor, local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
-        "short_title": "Short",
-        "short_body": "{name}, adding you to Mehamakor\n{prefillUrl}\n\nOne-time message from Mehamakor, local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again."
+        "signup_title": "Message with the signup link",
+        "signup_body": "Hi {name}, this is Sapir from Mehamakor (mehamakor.co.il), a site where people find food from local businesses.\nI prepared a signup form for an online shop on Mehamakor for you, with your details already filled in: {prefillUrl}\nThe shop is free. If something is wrong you can fix it in the form, and if you get stuck, write to me here.\n\nTo be removed: write \"remove\" or contact@mehamakor.co.il"
       },
-      "call_script": "1. Opening (10 s): \"Hi, this is [name] from Mehamakor. I work with Sapir, who is building a site for local food businesses. Free to join. Do you have a minute?\" If she is busy: \"When is a good time to call back?\"\n2. Personal connection (20 s): \"I saw your [product / stall] at [where]. A business that makes its own food, not a reseller.\" Let her talk. Take notes.\n3. Permission: \"Can I take five minutes to explain, and you decide?\"\n4. The three things (60 s): \"One: free to join, and the page stays free. Two: customers contact you directly on WhatsApp. Three: a permanent page Google finds. A post disappears, the page stays.\" No numbers about businesses or visitors.\n5. The ask: \"I'm sending you a WhatsApp link now, your details are already filled in. Registration takes about 3 minutes, and Sapir reviews and approves every business herself, usually within 3 business days. Sound good?\" Yes → \"Prepare profile\" and send during the call. Maybe → link + one reminder in a week. No → \"Thanks for listening\", status \"Declined\", never contact again.",
+      "call_script": "1. Opening (10 s): \"Hi, this is [name] from Mehamakor. I work with Sapir, who is building a site for local food businesses. Free to join. Do you have a minute?\" If she is busy: \"When is a good time to call back?\"\n2. Personal connection (20 s): \"I saw your [product / stall] at [where]. A business that makes its own food, not a reseller.\" Let her talk. Take notes.\n3. Permission: \"Can I take five minutes to explain, and you decide?\"\n4. The three things (60 s): \"One: the shop is free. Two: customers contact you directly, as they do today. Three: a permanent shop Google finds. A post disappears, the shop stays.\" No numbers about businesses or visitors.\n5. The ask: \"I'm sending you a WhatsApp link now, your details are already filled in. Registration takes about 3 minutes, and Sapir reviews and approves every business herself, usually within 3 business days. Sound good?\" Yes → \"Signup link\" and send during the call. Maybe → link + one reminder in a week. No → \"Thanks for listening\", status \"Declined\", never contact again.",
       "badge_community": "Community pick",
       "thank_suggester": "Send thanks",
       "thank_disabled": {
