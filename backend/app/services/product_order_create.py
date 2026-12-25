@@ -412,7 +412,7 @@ def _pick(
     if body.fulfilment != "delivery":
         return _slot(slots, body)
     city = order_delivery_days.city_days(db, producer_id, body.delivery_city)
-    fitting = order_delivery_days.for_city(slots, city)
+    fitting = order_delivery_days.for_city(slots, city, utc_now())
     try:
         return _slot(fitting, body)
     except HTTPException:

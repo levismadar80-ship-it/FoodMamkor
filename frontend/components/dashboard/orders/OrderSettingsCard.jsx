@@ -40,10 +40,11 @@ import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
 import { useSeen } from "@/lib/use-seen";
-import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
+import { applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import ShippingSettings, { shippingBody, shippingForm } from "./ShippingSettings"; // MEH-4293
+import OrderApprovalChoice, { applyApproval, capAskedHere } from "./OrderApprovalChoice";
 import { Helped, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
@@ -63,11 +64,6 @@ const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
 // The draft fields that land under «הגדרות מתקדמות» (lead time is in view).
 const ADVANCED_DRAFT_KEYS = ["slot_cap", "cancel_cutoff_hours", "min_order", "slot_minutes"];
 
-/** The cap she typed as a whole number of 1 or more, or null. */
-function namedCap(typed) {
-  const cap = Number(typed);
-  return String(typed ?? "").trim() !== "" && Number.isInteger(cap) && cap >= 1 ? cap : null;
-}
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
@@ -128,17 +124,19 @@ export function toBody(form) {
 }
 
 /**
- * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any }} props
+ * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any, page?: any }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
  *   draft: an order-setup draft (MEH-3752); each new one fills the numbers,
  *   and she saves with the usual button.
  *   style: an «איך מזמינים אצלכם?» answer (MEH-4011, lib/order-style.js);
  *   each new one fills the timings and auto-confirm, which she then saves.
+ *   page: the delivery terms on the business page (lib/order-delivery-terms.js).
  */
-export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null }) {
+export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null, page = null }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
+  const tDelivery = useTranslations("dashboard.producer.delivery");
   const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
     return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
   };
@@ -169,7 +167,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const save = async () => {
     const { body, problem } = toBody(form);
     if (problem) {
-      if (ADVANCED_PROBLEMS.has(problem)) setAdvanced(true);
+      if (ADVANCED_PROBLEMS.has(problem) && !(problem === "cap_required" && capAskedHere(form))) setAdvanced(true);
       return setState({ error: t(problem) });
     }
     setState({ busy: true });
@@ -184,9 +182,6 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     }
   };
 
-  // Refs MEH-4467: only for a business that approves by hand and picks hours;
-  // with the general switch on, weekly orders are already covered.
-  const repeatsShown = !form.auto_confirm && form.time_mode !== "day";
   return (
     <details
       open={!collapsed}
@@ -210,37 +205,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
-      <SettingsGroup title={t("group_approval")}>
-        <SwitchRow
-          id="orders-auto"
-          // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
-          label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
-          checked={form.auto_confirm}
-          // The on-line names the cap it applies, or says every order confirms
-          // itself when the field is empty (no limit).
-          state={
-            !form.auto_confirm
-              ? t(repeatsShown && form.auto_confirm_repeats ? "state_auto_off_repeats" : "state_auto_off")
-              : namedCap(form.cap)
-                ? t("state_auto_on", { count: namedCap(form.cap) })
-                : t("state_auto_on_any")
-          }
-          onChange={(on) =>
-            setForm((old) =>
-              on
-                ? { ...old, auto_confirm: true, capBefore: old.cap, cap: old.cap || String(DEFAULT_CAP) }
-                : // Off again: give back the cap she had before, so the default
-                  // filled in for auto-confirm never becomes a silent limit.
-                  { ...old, auto_confirm: false, cap: old.capBefore ?? old.cap }
-            )
-          }
-        />
-        {repeatsShown ? (
-          <SwitchRow id="orders-auto-repeats" label={t("auto_repeats")} checked={Boolean(form.auto_confirm_repeats)}
-            onChange={(on) => set("auto_confirm_repeats", on)}
-            state={t(form.auto_confirm_repeats ? "state_repeats_on" : "state_repeats_off")} />
-        ) : null}
-      </SettingsGroup>
+      <OrderApprovalChoice form={form} set={set} onPick={(picked) => setForm((old) => applyApproval(old, picked))} />
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
           <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
@@ -263,10 +228,10 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           </div>
         ) : null}
       </SettingsGroup>
-      <SettingsGroup title={t("group_shipping")}>
-        <ShippingSettings form={form} set={set} />
+      <SettingsGroup title={tDelivery("offers_delivery")}>
+        <ShippingSettings form={form} set={set} page={page} />
       </SettingsGroup>
-      <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
+      <OrderSettingsAdvanced form={form} set={set} minimums={page?.minimums} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>

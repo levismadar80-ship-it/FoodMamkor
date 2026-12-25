@@ -38,36 +38,52 @@ const showCard = (extra = {}) =>
       <OrderSettingsCard settings={{ ...SETTINGS, ...extra }} onSaved={() => {}} />
     </NextIntlClientProvider>,
   );
-const repeats = () => screen.queryByTestId("orders-auto-repeats");
+const radio = (id) => document.getElementById(`orders-approval-${id}`);
+const saved = async () => {
+  fireEvent.click(screen.getByTestId("orders-settings-save"));
+  await screen.findByText(S.saved);
+  return apiMock.put.mock.calls[0][1];
+};
 
 beforeEach(() => {
   apiMock.put.mockReset();
   apiMock.put.mockResolvedValue({ data: SETTINGS });
 });
 
-describe("weekly orders approved by themselves", () => {
-  it("is off by default, and turning it on says what still waits and is saved", async () => {
+describe("«מי מאשר הזמנות?» — one question, three answers (MEH-4467)", () => {
+  it.each([
+    ["hand", {}],
+    ["repeats", { auto_confirm_repeats: true }],
+    ["all", { auto_confirm: true, auto_confirm_slot_cap: 5 }],
+    // Both stored on: every order is approved by itself, weekly ones included.
+    ["all", { auto_confirm: true, auto_confirm_slot_cap: 5, auto_confirm_repeats: true }],
+  ])("shows «%s» for what is stored, and only it", (id, stored) => {
+    showCard(stored);
+    expect(["hand", "repeats", "all"].filter((one) => radio(one).checked)).toEqual([id]);
+  });
+
+  it("weekly orders only: saved without automatic approval of the rest", async () => {
     showCard();
-    expect(screen.getByText(S.state_repeats_off)).toBeTruthy();
-    fireEvent.click(repeats());
-    expect(screen.getByText(S.state_repeats_on)).toBeTruthy();
-    // The general switch above may no longer say «every order».
-    expect(screen.getByText(S.state_auto_off_repeats)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("orders-settings-save"));
-    await screen.findByText(S.saved);
-    expect(apiMock.put.mock.calls[0][1].auto_confirm_repeats).toBe(true);
+    fireEvent.click(radio("repeats"));
+    expect(await saved()).toMatchObject({ auto_confirm: false, auto_confirm_repeats: true, auto_confirm_slot_cap: null });
   });
 
-  it("is hidden while every order is approved by itself, and keeps the choice", async () => {
+  it("every order: saved with the cap that is on screen", async () => {
+    showCard();
+    fireEvent.click(radio("all"));
+    expect(await saved()).toMatchObject({ auto_confirm: true, auto_confirm_slot_cap: 3 });
+  });
+
+  it("back to by hand turns both off", async () => {
     showCard({ auto_confirm: true, auto_confirm_slot_cap: 5, auto_confirm_repeats: true });
-    expect(repeats()).toBeNull();
-    fireEvent.click(screen.getByTestId("orders-settings-save"));
-    await screen.findByText(S.saved);
-    expect(apiMock.put.mock.calls[0][1].auto_confirm_repeats).toBe(true);
+    fireEvent.click(radio("hand"));
+    expect(await saved()).toMatchObject({ auto_confirm: false, auto_confirm_repeats: false, auto_confirm_slot_cap: 5 });
   });
 
-  it("is hidden in whole-day mode, where the hour is arranged by hand", () => {
+  it("whole-day mode: no choice, a sentence says why, and what is stored is kept", async () => {
     showCard({ time_mode: "day", auto_confirm_repeats: true });
-    expect(repeats()).toBeNull();
+    expect(radio("hand")).toBeNull();
+    expect(screen.getByTestId("orders-approval-day")).toHaveTextContent(S.approval_day);
+    expect(await saved()).toMatchObject({ auto_confirm_repeats: true });
   });
 });

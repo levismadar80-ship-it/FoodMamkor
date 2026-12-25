@@ -42,6 +42,7 @@ from app.services.availability_validation import opening_soon  # MEH-4571
 from app.services.mcp_business_out import price_span
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
+from app.services.product_order_menu import closed_days
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -429,8 +430,9 @@ def _availability(producer: Any) -> tuple[str | None, str | None]:
     return state, until.isoformat() if until else None
 
 
-def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]:
+def _delivery(producer: Any, now: datetime) -> dict[str, Any]:
     window = getattr(producer, "order_window", None)
+    closed = closed_days(producer)
     return {
         "offers_delivery": bool(producer.offers_delivery),
         "nationwide": bool(producer.delivery_nationwide),
@@ -441,9 +443,7 @@ def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]
                 # MEH-3510: every day (MEH-3484), and the next date computed
                 # here — the model never counts days itself.
                 "days": extras.row_days(a) or None,
-                "next_delivery": extras.next_delivery(
-                    extras.row_days(a), window, on_vacation, now
-                ),
+                "next_delivery": extras.next_delivery(a, window, closed, now),
                 "zone": getattr(a, "zone_name", None),
                 "min_order": _money(a.min_order),
                 "fee": _money(a.delivery_fee),
@@ -610,7 +610,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
-        "delivery": _delivery(producer, state == "on_vacation", now),
+        "delivery": _delivery(producer, now),
         "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.

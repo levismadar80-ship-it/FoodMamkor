@@ -151,7 +151,7 @@ describe("the «?» on the seven order-setup fields (MEH-3752)", () => {
 
   it("keeps each visible label tied to its control", async () => {
     await renderPage();
-    expect(screen.getByLabelText(O.settings.slot_cap, { selector: "input" })).toBe(cap());
+    expect(screen.getByLabelText(O.settings.slot_cap_optional, { selector: "input" })).toBe(cap());
     expect(screen.getByLabelText(O.settings.min_order, { selector: "input" })).toBe(screen.getByTestId("orders-min-order"));
     for (const label of [O.settings.cutoff_label, O.settings.slot_minutes, O.settings.lead_time]) {
       expect(screen.getByLabelText(label, { selector: "select" })).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await fillFrom({ ...EMPTY, slot_cap: 20, business_id_number: "999999999", businessId: "999999999" });
     await waitFor(() => expect(cap().value).toBe("20"));
     expect(screen.getByTestId("orders-enabled")).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "false");
+    expect(document.getElementById("orders-approval-all")).not.toBeChecked();
     expect(screen.getByTestId("orders-business-id")).toHaveValue("512345678");
     apiMock.put.mockResolvedValue({ data: settings({ auto_confirm_slot_cap: 20, business_id_number: "512345678" }) });
     fireEvent.click(screen.getByTestId("orders-settings-save"));

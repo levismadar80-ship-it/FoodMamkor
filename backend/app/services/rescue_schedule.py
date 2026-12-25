@@ -12,7 +12,8 @@ Does NOT: email anyone. Cancelling a day that is already published goes
 Related:  app/schemas/rescue_schedule.py (the JSON shape) ·
           app/services/rescue_writes.py:193 publish_offer (the same rules for a
           bag published by hand) · app/startup.py _run_rescue_schedule_job
-History:  MEH-3703 (creation)
+History:  MEH-3703 (creation); Refs MEH-4467 (no bag on the business's
+          vacation or closed dates: she had to set the same holiday twice)
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from app.schemas.rescue_schedule import (
 )
 from app.services.capabilities import billing_state, paid_tools_open
 from app.services.hebrew_calendar import rest_windows
+from app.services.product_order_menu import closed_days
 from app.services.rescue_reads import RESERVE_CLOSES_BEFORE_END, reserve_days
 from app.services.rescue_writes import lock_offer_publishing
 from app.utils.clock import ISRAEL_TZ
@@ -159,6 +161,17 @@ def cancelled_days_in_reach(db: Session, location_id: Any, today: date) -> list[
     return sorted(day for (day,) in rows)
 
 
+def days_without_bag(
+    db: Session, location: ProducerLocation, today: date
+) -> list[date]:
+    """The days in reach the routine leaves alone: a cancelled bag, the
+    business's vacation, a date it marked closed."""
+    first, last = reserve_days(today)
+    closed = closed_days(location.producer)
+    shut = {day for day in (first, last) if closed.covers(day)}
+    return sorted(shut.union(cancelled_days_in_reach(db, location.id, today)))
+
+
 def _has_offer(db: Session, location_id: Any, day: date) -> bool:
     """Any offer on that day, cancelled ones included: a day the business
     cancelled by hand must not come back on the next run."""
@@ -232,7 +245,11 @@ def _publish_point(
     # routine on Shabbat, a festival, or a Friday / eve window inside the rest
     # time (a festival on a Tuesday is the case a weekday tick cannot avoid).
     observant = _keeps_shabbat(db, location.producer_id)
+    # Refs MEH-4467: her vacation and closed dates, the ones site orders obey.
+    closed = closed_days(location.producer)
     for day in _due_days(routine, today):
+        if closed.covers(day):
+            continue
         if observant and _window_touches_rest(day, routine):
             continue
         bag = _bag_for(location, routine, day)

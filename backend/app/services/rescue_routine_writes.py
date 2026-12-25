@@ -44,7 +44,7 @@ from app.services.edit_conflict import (  # MEH-3625
 )
 from app.services.rescue_schedule import (  # MEH-3703
     can_host,
-    cancelled_days_in_reach,
+    days_without_bag,
     publish_due,
     save_routine,
     set_skip,
@@ -96,7 +96,7 @@ def schedule_row(
         city=location.city,
         exact=location.location_precision == "exact",
         publishing=can_host(db, location, call.in_pilot),
-        closed_days=cancelled_days_in_reach(db, location.id, call.today),
+        closed_days=days_without_bag(db, location, call.today),
         schedule=stored_routine(location),
     )
 

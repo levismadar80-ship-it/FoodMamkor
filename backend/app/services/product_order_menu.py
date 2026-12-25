@@ -36,6 +36,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
 from app.pricing import billing_is_on
 from app.services.capabilities import orders_stopped, stopped_among
@@ -485,8 +486,8 @@ def offered_slots(
     """The slots the business offers at `now_utc`.
 
     `as_business=True` is the business proposing a new time to a buyer: she
-    is bound neither by the notice she asks of buyers (lead time 0) nor by
-    her own cap per slot — she may choose to take one more."""
+    is bound neither by the notice she asks of buyers (lead time 0), nor by
+    «מקבלים הזמנות עד», nor by her own cap per slot — she may choose to take one more."""
     return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
 
 
@@ -552,6 +553,8 @@ def open_and_full_slots(
         key=lambda s: (s.start, s.fulfilment, s.place()),
     )
     if not as_business:
+        cutoffs = order_cutoffs.place_cutoffs(db, [producer])[producer.id]
+        slots = order_cutoffs.still_open(slots, cutoffs, now_utc)
         slots = _reachable_slots(db, producer, slots, bool(point_ids))
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
