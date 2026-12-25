@@ -199,3 +199,41 @@ def test_the_owner_email_says_how_many_people(monkeypatch):
     em.send_owner_new_registration("o@example.com", em.OwnerNewEmail(**base))
     assert "כמה אנשים: 4" in sent[0]
     assert "כמה אנשים" not in sent[1]
+
+
+def test_every_button_in_an_event_email_says_what_it_opens(monkeypatch):
+    """MEH-4467: the owner's button carried the event's name, and the only
+    button in the waitlist email was the one that leaves the list."""
+    from app.services import experience_interest as interest
+    from app.services import registration_emails as em
+
+    sent = []
+    monkeypatch.setattr(em, "send_email", lambda to, subject, body, **k: sent.append(k["html"]))
+    title = "סדנת לחם"
+    em.send_owner_new_registration(
+        "o@example.com",
+        em.OwnerNewEmail(
+            title=title, name="דנה", phone="050", email="d@example.com", spots_left=3, manage_url="https://x/m"
+        ),
+    )
+    em.send_owner_cancellation("o@example.com", em.OwnerCancelEmail(title=title, name="דנה", manage_url="https://x/m"))
+    for html in sent:
+        assert "לרשימת הנרשמים</a>" in html
+        assert f"{title}</a>" not in html
+
+    mail = interest.compose_owner_new_interest(
+        interest.OwnerInterestEmail(
+            title=title, name="דנה", phone="050", email="d@example.com", party_size=1, manage_url="https://x/m"
+        )
+    )
+    assert "לרשימת המתעניינים</a>" in mail.html
+    assert f"{title}</a>" not in mail.html
+
+    waitlist = em.compose_waitlist_confirmation(
+        em.VisitorEmail(
+            title=title, date_text="17.11.2026", time_text="10:00", place="חדרה",
+            host_name="מאפיית הגליל", item_url="https://x/events/1", cancel_url="https://x/registration/t",
+        )
+    ).html
+    assert waitlist.index("https://x/events/1") < waitlist.index("https://x/registration/t")
+    assert "לכל הפרטים</a>" in waitlist
