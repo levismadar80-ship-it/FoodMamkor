@@ -94,7 +94,7 @@ export const GUIDE_CLAIMS = {
   },
   "about_business.faq.similar.q": { sha: "69009793316b", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.similar.a": {
-    sha: "4fcf2d9ee01a",
+    sha: "b11df2cb4d82",
     claims: [
       { says: "the row is by category, then same town, for every business alike", check: "vitest:__tests__/OtherBusinesses.test.jsx::similar and nearby: ONE row, similar cards first, filled from the area up to 6" },
       {
