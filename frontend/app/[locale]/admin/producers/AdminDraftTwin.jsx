@@ -4,8 +4,8 @@
  * Purpose:  On a row of the admin producers list, say that a draft the admin
  *           prepared and a business its owner registered herself look like one
  *           business, why (same phone, same Instagram, a similar name in the
- *           same city…), and move the draft to the owner after an in-page
- *           confirmation (MEH-3865).
+ *           same city…), and move the draft to the owner after a
+ *           confirmation dialog (MEH-3865).
  * Touches:  POST /admin/producers/{draft_id}/merge-owner
  *           (routers/admin_draft_merge.py). Reloads the list after it.
  * Does NOT: decide what matches (services/draft_twins.py, the server sends
@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -26,6 +26,7 @@ import { DraftMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
 
 const REASONS = [
   "phone", "email", "instagram", "website", "facebook", "name_city", "name_contains_city",
@@ -41,6 +42,7 @@ export function DraftTwinNotice({ producer, onMerged }) {
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const titleId = useId(); // both rows of a pair can be on screen
   const twin = producer.draft_twin;
   if (!twin || typeof twin !== "object") return null;
 
@@ -82,28 +84,37 @@ export function DraftTwinNotice({ producer, onMerged }) {
       <span className="text-2xs text-muted" data-testid="draft-twin-detail">
         {otherName} · {reasons}
       </span>
-      {!confirming && (
-        <Button variant="outlined" size="sm" onClick={() => setConfirming(true)}>
-          {t("merge")}
-        </Button>
-      )}
-      {confirming && (
-        <div
-          role="group"
-          aria-label={t("merge")}
-          className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs"
-        >
-          <p>{t("confirm", { draft: twin.draft_name, own: twin.target_name })}</p>
-          <ActionRow>
-            <Button variant="danger" size="sm" loading={busy} disabled={busy} onClick={merge}>
-              {t("confirm_yes")}
-            </Button>
-            <Button variant="outlined" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
+      <Button variant="outlined" size="sm" className="whitespace-nowrap" onClick={() => setConfirming(true)}>
+        {t("merge")}
+      </Button>
+      {/* The site's own dialog: inside the table cell the question was a
+          column 140px wide on a phone. */}
+      <Dialog
+        open={confirming}
+        labelledBy={titleId}
+        size="sm"
+        dismissible={!busy}
+        onClose={() => setConfirming(false)}
+        className="space-y-4"
+      >
+        <div className="space-y-2">
+          <p id={titleId} className="font-medium text-base [overflow-wrap:anywhere]">
+            {/* One name when both rows carry it; both when they differ. */}
+            {twin.draft_name === twin.target_name
+              ? t("question", { own: twin.target_name })
+              : t("question_named", { draft: twin.draft_name, own: twin.target_name })}
+          </p>
+          <p className="text-sm text-fg-muted">{t("confirm")}</p>
         </div>
-      )}
+        <ActionRow>
+          <Button variant="primary" loading={busy} disabled={busy} onClick={merge}>
+            {t("confirm_yes")}
+          </Button>
+          <Button variant="outlined" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>
+            {tCommon("cancel")}
+          </Button>
+        </ActionRow>
+      </Dialog>
     </div>
   );
 }

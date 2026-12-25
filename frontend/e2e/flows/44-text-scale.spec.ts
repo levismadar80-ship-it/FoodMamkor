@@ -82,6 +82,36 @@ async function scale(page: Page, size: string): Promise<void> {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
+/**
+ * 24/12: words for screen readers only (`sr-only`) are position:absolute. In a
+ * row that scrolls sideways and is not itself positioned, they belong to the
+ * page and not to the row, so a card far along the row widens the whole page.
+ * Which card carries such words is data (run 51588882926: the third one did),
+ * so every run plants them at the end of every such row and then measures.
+ * Returns how many rows it planted in.
+ */
+function plantHiddenTextInRows(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    document.querySelectorAll("[data-planted]").forEach((el) => el.remove());
+    const rows = [...document.querySelectorAll("main *")].filter((el) => {
+      const ox = getComputedStyle(el).overflowX;
+      return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.lastElementChild;
+    });
+    for (const row of rows) {
+      const hidden = document.createElement("p");
+      hidden.className = "sr-only";
+      hidden.textContent = "x";
+      // In an item of its own: a card that is itself positioned would hold the
+      // text, and the row would pass for the wrong reason.
+      const item = document.createElement(row.matches("ul, ol") ? "li" : "div");
+      item.dataset.planted = "";
+      item.append(hidden);
+      row.append(item);
+    }
+    return rows.length;
+  });
+}
+
 function probe(page: Page): Promise<Probe> {
   return page.evaluate(() => {
     const W = document.documentElement.clientWidth;
@@ -89,7 +119,9 @@ function probe(page: Page): Promise<Probe> {
       rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
       controls: 0,
       offscreen: [] as string[],
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      // Against clientWidth: a phone grows innerWidth to fit a page that is too
+      // wide, so innerWidth said 0 while the page was 214 px wider (24/12).
+      overflowX: document.documentElement.scrollWidth - W,
       wide: [] as string[],
     };
     const inScroller = (el: Element) => {
@@ -206,6 +238,11 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           r = await probe(page);
           expect(r.rootPx, `control (${tag}): the root font size scaled`).toBe(wantPx);
         }).toPass({ timeout: SETTLE_MS });
+        const planted = await plantHiddenTextInRows(page);
+        // eslint-disable-next-line playwright/no-conditional-in-test -- the phone home always has the category row and the shelf
+        if (path === "/" && p.width === 375) {
+          expect(planted, "control: the home page's sideways rows were found").toBeGreaterThan(1);
+        }
         expect(r.controls, `control (${tag}): the probe measured controls`).toBeGreaterThan(3);
         // Settled, not sampled once — see "Settle" in the header. One attempt
         // is two probes STABLE_MS apart: the second must be clean AND equal to

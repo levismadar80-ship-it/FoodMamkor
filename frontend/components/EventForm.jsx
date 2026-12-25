@@ -31,7 +31,6 @@
  */
 
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -43,8 +42,7 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
-import ActionRow from "@/components/ui/ActionRow";
-import Button, { buttonLook } from "@/components/ui/Button";
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import FormFillBox from "@/components/FormFillBox";
@@ -593,27 +591,13 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
         )}
 
-        <ActionRow className="pt-4">
-          <Button
-            type="submit"
-            disabled={submitting || uploading}
-            variant="primary" size="lg"
-          >
-            {submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
-          </Button>
-          {onCancel ? (
-            <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
-              {t("cancel")}
-            </Button>
-          ) : (
-            <Link
-              href={cancelHref}
-              className={buttonLook("outlined", "lg")}
-            >
-              {t("cancel")}
-            </Link>
-          )}
-        </ActionRow>
+        <SubmitCancelRow
+          submitLabel={submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
+          disabled={submitting || uploading}
+          cancelLabel={t("cancel")}
+          onCancel={onCancel}
+          cancelHref={cancelHref}
+        />
       </form>
     </>
   );

@@ -38,7 +38,6 @@
 
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -52,8 +51,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
-import ActionRow from "@/components/ui/ActionRow";
-import Button, { buttonLook } from "@/components/ui/Button";
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
@@ -991,35 +989,24 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         </div>
       )}
 
-      <ActionRow className="pt-2">
-        <Button
-          type="submit"
-          // MEH-2012: `uploading` joins the gate. Submitting mid-upload would
-          // save the PREVIOUS image_url while the owner watches a new one
-          // upload — which reads as the upload having been ignored.
-          disabled={submitting || uploading || verdict?.status === "REJECTED"}
-          variant="primary" size="lg"
-        >
-          {submitting
-            ? t("submitting")
-            : uploading
-              ? t("field_image_uploading")
-              : verdict?.status === "REJECTED"
-                ? t("cannot_publish")
-                : isEdit
-                  ? t("save_cta")
-                  : t("submit_cta")}
-        </Button>
-        {onCancel ? (
-          <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
-            {t("cancel")}
-          </Button>
-        ) : (
-          <Link href={cancelHref} className={buttonLook("outlined", "lg")}>
-            {t("cancel")}
-          </Link>
-        )}
-      </ActionRow>
+      {/* MEH-2012: `uploading` joins the gate. Submitting mid-upload would
+          save the PREVIOUS image_url while the owner watches a new one
+          upload — which reads as the upload having been ignored. */}
+      <SubmitCancelRow
+        submitLabel={submitting
+          ? t("submitting")
+          : uploading
+          ? t("field_image_uploading")
+          : verdict?.status === "REJECTED"
+          ? t("cannot_publish")
+          : isEdit
+          ? t("save_cta")
+          : t("submit_cta")}
+        disabled={submitting || uploading || verdict?.status === "REJECTED"}
+        cancelLabel={t("cancel")}
+        onCancel={onCancel}
+        cancelHref={cancelHref}
+      />
     </form>
   );
 }
