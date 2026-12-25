@@ -469,12 +469,17 @@ function LoginPageBody() {
                 )}
               </Pressable>
             </div>
+            {/* The line keeps its height while empty. The message appears on
+                leaving the field, and that is the press on «כניסה»: a button
+                that moved under the finger missed the press (MEH-4467). */}
+            <div className="-mb-2 min-h-5 md:min-h-4">
             {passwordInvalid && (
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
             )}
             {passwordValidLength && !error && (
               <p className="text-xs text-primary text-start" data-testid="login-password-valid">{t("valid")}</p>
             )}
+            </div>
           </div>
 
           {error && (
