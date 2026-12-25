@@ -231,7 +231,9 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   const res = await page.goto(target);
   // A page that moved or 404s would scan clean and prove nothing.
   expect(res?.status(), `${target} answers 200`).toBe(200);
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // The page's own title, not any heading: the footer's h2 is there while
+  // /oauth/authorize still shows its loader, and that scan found no h1 (24/12).
+  await expect(page.locator("h1").filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
   // The title is up before the rows: scan the loaded page, not its skeleton.
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
   expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
