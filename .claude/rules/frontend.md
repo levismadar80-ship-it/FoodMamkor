@@ -86,6 +86,8 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | A sideways swipe between photos, in the page's direction (/he: finger right = next) (MEH-4467) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
 | A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) (MEH-4467) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 
+A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry`, and `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»»).
+
 ---
 
 ## A server limit or list is read, never copied (03/12/2026)
