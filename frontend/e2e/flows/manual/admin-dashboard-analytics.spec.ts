@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "../_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "../_cloudinary-stub";
+import { openAdminNav } from "../_admin-nav";
 import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { pickDate, expectDate } from "../_pick-date";
@@ -253,15 +254,15 @@ const moreGroup = (page: Page) => page.getByTestId("admin-nav-more");
  */
 const card = (page: Page, heading: string) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: heading, exact: true }) }).last();
-/** The pills that are actually rendered — the desktop sidebar and the mobile nav each carry a set; the other is display:none.
+/** The pills of the open admin nav, or anywhere on the page.
  *  MEH-2359: the pending-businesses count sits on BOTH approvals entries («מה מחכה לטיפול» + «בתי עסק»), so a count resolves to two. */
 // he.json admin.common.items_pending_label is an ICU plural (one / two / other).
 const pendingLabel = (count: number) =>
   count === 1 ? "פריט אחד לאישור" : count === 2 ? "שני פריטים לאישור" : `${count} פריטים לאישור`;
-const pill = (page: Page, count: number) => page.locator(`[aria-label="${pendingLabel(count)}"]:visible`);
-/** A visible ADMIN-nav link (sidebar or phone strip, never the home's queue rows) by its accessible-name prefix — the pill text is part of the name. */
-const navLink = (page: Page, label: string) =>
-  page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: new RegExp(`^${label}`) }).locator("visible=true");
+const pill = (scope: Page | Locator, count: number) => scope.locator(`[aria-label="${pendingLabel(count)}"]:visible`);
+/** A visible link of the open admin nav (never the home's queue rows) by its accessible-name prefix — the pill text is part of the name. */
+const navLink = (nav: Locator, label: string) =>
+  nav.getByRole("link", { name: new RegExp(`^${label}`) }).locator("visible=true");
 
 // ── MT:ANALYTICS:19-22 → MEH-2359 — /admin «מה מחכה לטיפול» ───────────────
 
@@ -449,7 +450,8 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("«מה מחכה לטיפול» and «בתי עסק» each carry a yellow pill with the pending-businesses count", async ({ page }) => {
     await stubAdmin(page, { dashboard: dashboard({ stats: { pending_producers: 3, pending_moderation_count: 9 } }) });
     await openDashboard(page);
-    const pills = pill(page, 3);
+    const nav = await openAdminNav(page);
+    const pills = pill(nav, 3);
     await expect(pills).toHaveCount(2);
     for (const [i, href] of [[0, /\/admin$/], [1, /\/admin\/producers$/]] as const) {
       await expect(pills.nth(i)).toHaveText("3");
@@ -466,14 +468,12 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     const stub = await stubAdmin(page, { dashboard: dashboard({ stats: { open_reports: 0 } }) });
     await openDashboard(page);
     const before = stub.dashboardCalls();
-    // getByRole excludes hidden elements, so of the two navs (sidebar hidden on the
-    // phone, mobile strip hidden on desktop) exactly one «בתי עסק» link resolves.
-    const producersLink = navLink(page, "בתי עסק");
+    const producersLink = navLink(await openAdminNav(page), "בתי עסק");
     await expect(producersLink, "the nav link to the queue is visible").toBeVisible();
     await producersLink.click();
     await expect(page).toHaveURL(/\/admin\/producers$/);
     await expect(page.getByRole("heading", { name: /בתי עסק/ }).first()).toBeVisible();
-    await expect(pill(page, 1)).toHaveCount(2);
+    await expect(pill(await openAdminNav(page), 1)).toHaveCount(2);
     // MEH-3090: polled, not read once. The provider keeps the old `data`
     // while it re-reads (admin/dashboard-data.js), so every assertion above is
     // already true BEFORE the new request is sent — the read fires from an
@@ -488,14 +488,14 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("when the count is 0 the next load renders no pill", async ({ page }) => {
     const stub = await stubAdmin(page, { dashboard: dashboard({ stats: { open_reports: 0 } }) });
     await openDashboard(page);
-    await expect(pill(page, 1)).toHaveCount(2);
+    await expect(pill(await openAdminNav(page), 1)).toHaveCount(2);
     stub.setDashboard(dashboard({ stats: { pending_producers: 0, open_reports: 0 }, pending_producers: [] }));
     // MEH-3153: openDashboard() is itself a full document load (page.goto), so it is
     // the reload. A page.reload() right before it raced two navigations: on
     // WebKit the reloaded page's in-flight /auth/me was aborted by the goto,
     // and the layout pushed /login over it (MEH-3172).
     await openDashboard(page);
-    await expect(navLink(page, "מה מחכה לטיפול"), "the nav is rendered").toBeVisible();
+    await expect(navLink(await openAdminNav(page), "מה מחכה לטיפול"), "the nav is rendered").toBeVisible();
     await expect(page.locator('[aria-label$="לאישור"]')).toHaveCount(0);
   });
 
@@ -503,11 +503,12 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("the queues section lists «דיווחים» at 0 and every other queue only while it has items", async ({ page }) => {
     await stubAdmin(page, { dashboard: dashboard({ stats: { open_reports: 0, pending_kashrut_requests: 0, recipes_awaiting_review: 4 } }) });
     await openDashboard(page);
-    await expect(navLink(page, "דיווחים")).toBeVisible();
-    await expect(navLink(page, "מתכונים")).toBeVisible();
-    await expect(pill(page, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
+    const nav = await openAdminNav(page);
+    await expect(navLink(nav, "דיווחים")).toBeVisible();
+    await expect(navLink(nav, "מתכונים")).toBeVisible();
+    await expect(pill(nav, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
     for (const label of ["תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
-      await expect(navLink(page, label), `«${label}» is hidden at 0`).toHaveCount(0);
+      await expect(navLink(nav, label), `«${label}» is hidden at 0`).toHaveCount(0);
     }
   });
 
@@ -515,11 +516,12 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
   test("when /admin/dashboard fails the approvals entries show «!» and every queue is listed without a count", async ({ page }) => {
     await stubAdmin(page, { dashboardStatus: 500 });
     await page.goto("/he/admin");
-    const unknown = page.locator('[aria-label="שגיאה בטעינת המידע"]:visible');
+    const nav = await openAdminNav(page);
+    const unknown = nav.locator('[aria-label="שגיאה בטעינת המידע"]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
     for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
-      await expect(navLink(page, label), `«${label}» stays listed`).toBeVisible();
+      await expect(navLink(nav, label), `«${label}» stays listed`).toBeVisible();
     }
     await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);
   });
