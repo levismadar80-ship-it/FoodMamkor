@@ -83,7 +83,6 @@ about_business.faq.customer_ownership.a 0a5c24202573
 about_business.faq.customer_ownership.q 043ae847b3ef
 about_business.faq.difference.q 54836cb67aec
 about_business.faq.google_how_source fab39c1b9198
-about_business.faq.new_site.q f08df5ea8565
 about_business.faq.organizers.a 0ff17ea645e8
 about_business.faq.organizers.q 57d63ed06bfa
 about_business.faq.repeat_customers.a de580fc41e4b

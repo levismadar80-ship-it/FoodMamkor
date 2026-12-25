@@ -446,7 +446,7 @@ test.describe("/admin/users — pagination", () => {
     expect(writes, "the «חסום» click alone must not block").toEqual([]);
     await confirmBlock.click();
     await expect.poll(() => writes.map((w) => `${w.method} ${w.url}`)).toEqual([`POST /admin/users/${uuid(130)}/block`]);
-    await expect(row.getByRole("button", { name: "שחרר חסימה" }), "the reload shows the blocked state").toBeVisible();
+    await expect(row.getByRole("button", { name: "שחרור חסימה" }), "the reload shows the blocked state").toBeVisible();
     await expect(row).toHaveClass(/bg-danger-50/);
     await expect(page.getByText("עמוד 2 מתוך 3"), "still on page 2 after the reload").toBeVisible();
     await openKebab(row);
