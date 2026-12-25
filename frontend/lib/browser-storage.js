@@ -28,6 +28,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_my_orders_nav",
   "mehamakor:delivery-address:v1:*",
   "meh_cart_*",
+  "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
   "group_buy_draft_qty_*",
   "review_draft_stars_*",

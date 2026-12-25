@@ -1750,6 +1750,7 @@
         "send_total_estimate": "Send the request · up to ₪{total}",
         "close": "Close",
         "failed": "The request was not sent. Please try again.",
+        "no_answer": "We're not sure your request was sent. You can press send again, and it won't create a second order.",
         "day_conflict": "No time suits every product in the order. «{name}»: {when}.",
         "day_conflict_remove": "Remove «{name}» from the order",
         "preview_send": "Sending is off in the preview",
