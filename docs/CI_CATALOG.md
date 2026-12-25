@@ -118,24 +118,24 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **איפה לשים טסט חדש:** ברמה הנמוכה ביותר שיכולה לתפוס את הבאג. פונקציה או
 רכיב → L0. נתיב API או הרשאה → L1. מסלול שעובר בין כמה מסכים → L2.
 
-מספר הקבצים נספר מהעץ בכל הרצה של הסקריפט, ולכן הוא נכון ליום הרצתו האחרונה; טסט חדש לא מכשיל PR בגלל מספר ישן. ההסבר, ה-glob וה-job נכתבים ביד ב-`docs/ci/test-layers.tsv`.
+מספר הקבצים לא נשמר כאן: כל PR עם טסט חדש היה משנה את אותן שורות ומתנגש עם האחרים. ההסבר, ה-glob וה-job נכתבים ביד ב-`docs/ci/test-layers.tsv`.
 ‏`tests/test_ci_catalog.py` נכשל כש-glob לא מוצא אף קובץ, כש-job ששורה מצביעה
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1853 (58%) · L1 1082 (34%) · L2 251 (8%) · L3 8 (0%).
+כמה קבצים בכל רמה: `python scripts/ci/ci_catalog.py --counts`.
 
-| רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
-|---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 120 | `Repo guards` | כל PR, גם מסמכים בלבד |
-| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1733 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1082 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 180 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
-| L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
-| L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
-| L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
-| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
+| רמה | שכבה | מה היא תופסת | איפה בקוד | איזה job מריץ | מתי |
+|---|---|---|---|---|---|
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
+| L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
+| L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | — | ידני (--project=golden), לפני גרסה |
+| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
 <!-- END GENERATED: test-layers -->
 
 ## כל שומרי הקוד
