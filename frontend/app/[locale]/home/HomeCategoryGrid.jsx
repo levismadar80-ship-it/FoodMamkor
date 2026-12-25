@@ -78,7 +78,7 @@ export const HomeCategoryGrid = forwardRef(
               4px, and Chrome counted a 254px jump when the HTML arrived in
               pieces (e2e/flows/64). -mx-1: the tiles keep the page's edge. */}
           <div role="group" aria-label={t("producers.filters.category_label")}
-            className="-mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-3 overflow-x-auto p-1 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            className="relative -mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-3 overflow-x-auto p-1 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}

@@ -284,6 +284,19 @@ describe("RecommendClient", () => {
     expect(burst.getAttribute("data-variant")).toBe("light");
   });
 
+  // The form was taller than the panel that replaces it, so the thank-you
+  // could sit above the screen on a phone.
+  it("success brings the thank-you panel into view", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<RecommendClient />);
+    fillValid();
+    fireEvent.submit(screen.getByTestId("recommend-form"));
+    const panel = await screen.findByTestId("recommend-success");
+    expect(scroll.mock.contexts).toContain(panel);
+    delete Element.prototype.scrollIntoView;
+  });
+
   // MEH-2844 (Sapir 08/11): one success mark — the burst. The ✓ that sat in
   // the panel under it is gone; heading and text unchanged.
   it("success shows ONE mark: the burst, no ✓ in the panel", async () => {

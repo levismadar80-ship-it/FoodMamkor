@@ -96,6 +96,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const t = useTranslations("experiences.detail");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tUnit = useTranslations("price_unit");
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
@@ -131,7 +132,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const priceDisplay = (p, onRequest) => {
     if (onRequest) return tPrice("varies");
     if (p == null || Number(p) === 0) return t("free");
-    return formatPrice(p);
+    // «לאדם»: the number alone reads as the price of the whole booking.
+    return `${formatPrice(p)} ${tUnit("person")}`;
   };
 
   if (loading) {
@@ -430,7 +432,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
+              <p className="font-semibold text-accent" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>
@@ -482,6 +484,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     url={ex.registration_url}
                     isFull={isFull}
                     sessions={ex.sessions ?? []}
+                    maxParty={ex.max_participants}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}

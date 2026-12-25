@@ -122,7 +122,10 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
   // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
   const tile = (/** @type {Slot} */ slot) => {
     const { weekday, date, rel } = dayTile(slot.start, { locale, today });
-    return { top: rel ? tDay(rel) : weekday, label: date, ariaLabel: name(slot) };
+    // The message is written for mid-sentence («opens tomorrow»); on its own tile
+    // it starts with a capital like the «Today» beside it. Hebrew is unchanged.
+    const word = rel ? tDay(rel) : weekday;
+    return { top: word.replace(/^./u, (c) => c.toLocaleUpperCase(locale)), label: date, ariaLabel: name(slot) };
   };
   const one = days.length === 1 && !dayOnly;
   const timesShown = !dayOnly || day.slots.length > 1;

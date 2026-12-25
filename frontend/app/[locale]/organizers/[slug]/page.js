@@ -42,7 +42,7 @@ import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences } from "@/lib/seo"; // MEH-3348
+import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences, ogImage } from "@/lib/seo"; // MEH-3348
 import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -112,6 +112,8 @@ export async function generateMetadata(props) {
   const ownText = joinSentences([organizer.short_description, organizer.description]);
   const description =
     clampDescription(ownText) || t("meta_description_fallback", { name: organizer.name });
+  // MEH-2590: site image when none (an omitted key is not inherited).
+  const shareImage = [ogImage(organizer.images?.[0]) || siteOgImageUrl(locale)];
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: organizer.name,
@@ -124,9 +126,10 @@ export async function generateMetadata(props) {
       url: alternates.canonical,
       siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
-      // MEH-2590: site image when none (an omitted key is not inherited).
-      images: organizer.images?.[0] ? [{ url: organizer.images[0] }] : [siteOgImageUrl(locale)],
+      images: shareImage,
     },
+    // Without its own block X shows the layout's site card (MEH-1062).
+    twitter: { card: "summary_large_image", title: buildEntityTitle(organizer.name, locale), description, images: shareImage },
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };
