@@ -38,28 +38,31 @@ export function savedCityOffer(savedCity, chosen) {
 }
 
 /**
- * The button's text. While `pending` (server HTML, hydration) it holds both
- * texts and globals.css shows the right one from the first frame. The «?» sits
- * outside the truncated name: a long city keeps the mark that says «offered,
- * not chosen».
+ * The button's text. While `pending` (server HTML, hydration) it holds the
+ * empty label, and for a visitor with a saved city globals.css hides it and
+ * draws the offer from the first frame. The name and the «?» are the two
+ * pseudo-elements of ONE element (data-saved-city-slot): the HTML arrives in
+ * pieces, and with an element each, a piece that ended between them painted
+ * «חיפה» with no mark, as if it were chosen (MEH-4467). The «?» sits outside
+ * the cut name: a long city keeps the mark that says «offered, not chosen».
  * `pointer-events-none`: these spans are swapped when `pending` ends. A mouse
  * press on one of them at that moment was lost, because a browser sends no
  * click when the pressed element is gone. The press belongs to the button,
  * which stays (e2e/flows/86-press-while-loading.spec.ts).
- * `maxWidth` caps the offered name where a long one would push out what stands
- * beside it. `twoLines` lets a chosen long city wrap to a second line, as the
- * search bar does, instead of being cut.
+ * `maxWidth` (a CSS width) caps the offered name where a long one would push
+ * out what stands beside it. `twoLines` lets a chosen long city wrap to a
+ * second line, as the search bar does, instead of being cut.
  * @param {{ place: string, offered: string | null, pending: boolean, maxWidth?: string, twoLines?: boolean }} props
  */
-export default function SavedCityPlace({ place, offered, pending, maxWidth = "max-w-full", twoLines = false }) {
-  const nameClass = `inline-block truncate align-bottom ${maxWidth}`;
+export default function SavedCityPlace({ place, offered, pending, maxWidth = "100%", twoLines = false }) {
+  const slotStyle = /** @type {import("react").CSSProperties} */ ({ "--saved-city-max": maxWidth });
   return (
-    <span className="pointer-events-none flex min-w-0 items-center">
-      <span className={twoLines ? "min-w-0 text-start leading-tight line-clamp-2" : "min-w-0 truncate"}>
-        {pending && <><span data-saved-city-off="">{place}</span><span data-saved-city-on="name" className={nameClass} /></>}
-        {!pending && (offered ? <span className={nameClass}>{offered}</span> : place)}
+    <span className="pointer-events-none flex min-w-0 items-center"
+      data-saved-city-slot={pending ? "" : undefined} style={pending ? slotStyle : undefined}>
+      <span className={twoLines ? "min-w-0 text-start leading-tight line-clamp-2" : "min-w-0 truncate"} data-saved-city-off={pending ? "" : undefined}>
+        {offered ? <span className="inline-block truncate align-bottom" style={{ maxWidth }}>{offered}</span> : place}
       </span>
-      {(offered || pending) && <span className="shrink-0" data-saved-city-on={offered ? undefined : "mark"}>?</span>}
+      {offered && <span className="shrink-0">?</span>}
     </span>
   );
 }
