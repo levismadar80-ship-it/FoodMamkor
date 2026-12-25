@@ -28,7 +28,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
 import { MARKET } from "@/lib/site-region";
-import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
+import { PIN_SHADOW, addBasemap, nameMap } from "@/lib/basemap";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
@@ -452,6 +452,7 @@ export default function MapComponent({
   offerMarks = [],
 }) {
   const t = useTranslations("map.component");
+  const mapNameRef = useLatestRef(useTranslations("nav")("map"));
   const localeRef = useLatestRef(useLocale());
   const containerRef = useRef(null); // DOM node for L.map()
   const mapInstanceRef = useRef(null);
@@ -821,6 +822,7 @@ export default function MapComponent({
     if (typeof window !== "undefined") window.__MAP_CENTER__ = initialCenter;
     // MEH-953: our own quiet tiles; OpenStreetMap's when ours do not load.
     addBasemap(L, mapInstanceRef.current, localeRef.current);
+    nameMap(mapInstanceRef.current, mapNameRef.current);
 
     // MEH-58 Phase 1: cluster below zoom 11, green circle + white count.
     clusterGroupRef.current = L.markerClusterGroup({
@@ -1002,7 +1004,7 @@ export default function MapComponent({
     // Every dependency is a ref object with a fixed identity (useLatestRef's,
     // and the caller's useRef from useMapSync, or undefined when none is
     // passed), so the map is still built once.
-  }, [localeRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
+  }, [localeRef, mapNameRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {

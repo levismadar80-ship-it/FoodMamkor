@@ -113,3 +113,17 @@ export function addBasemap(L, map, locale) {
   );
   layer.addTo(map);
 }
+
+/**
+ * Leaflet makes the map itself a Tab stop (the arrow keys move it) and gives it
+ * no role and no name, so a screen reader reads nothing on it. Every map gets
+ * both here (MEH-4467).
+ * @param {{ getContainer?: () => HTMLElement } | null | undefined} map
+ * @param {string} name
+ */
+export function nameMap(map, name) {
+  const el = map?.getContainer?.();
+  if (!el) return;
+  el.setAttribute("role", "region");
+  el.setAttribute("aria-label", name);
+}
