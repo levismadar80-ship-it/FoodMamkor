@@ -198,7 +198,9 @@ def _req(method: str, path: str, body: dict | None = None):
     attempts = GET_ATTEMPTS if method == "GET" else 1
     for attempt in range(1, attempts + 1):
         try:
-            with _urlopen(req, timeout=30) as r:  # noqa: S310 — fixed https host
+            # 15 s: three reads that time out on every try still end inside the
+            # job's 5 minutes, so the failure status gets posted.
+            with _urlopen(req, timeout=15) as r:  # noqa: S310 — fixed https host
                 return json.loads(r.read() or b"null")
         except urllib.error.HTTPError as exc:
             if exc.code < 500 or attempt == attempts:
