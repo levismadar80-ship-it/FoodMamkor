@@ -240,3 +240,10 @@ describe("the «לא שולמו» filter", () => {
   });
 });
 
+
+// The button is drawn once per owed order, so its words repeat down the page.
+// e2e/flows/68-repeated-copy.spec.ts counts 20 characters and up as a sentence
+// said again; three owed orders on staging turned it red on 24/12.
+it("the per-order reminder label is short enough to repeat", () => {
+  expect(T.remind.length).toBeLessThan(20);
+});

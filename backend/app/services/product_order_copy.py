@@ -17,6 +17,8 @@ History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
 from app.market import MARKET  # MEH-4443
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
+FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
 # Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so
 # the email frame draws them as a details card (email_layout.text_to_html),
 # like the business's new-order email. The labels are that email's.
