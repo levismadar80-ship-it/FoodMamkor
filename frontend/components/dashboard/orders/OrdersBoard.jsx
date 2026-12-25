@@ -42,6 +42,7 @@ import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
+import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
 const Empty = /** @type {any} */ (EmptyState);
@@ -57,21 +58,9 @@ const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists
 function ListTabs({ lists, current, onPick }) {
   const t = useTranslations("dashboard.producer.orders");
   const keys = tabKeys(lists);
-  // Roving tabindex (WAI-ARIA tabs): arrows move between tabs. The page is
-  // RTL, so ArrowLeft is the NEXT tab. The handler sits on each tab, the
-  // element that holds focus, not on the tablist (jsx-a11y
-  // interactive-supports-focus, MEH-4467).
-  const onKeyDown = (/** @type {React.KeyboardEvent<HTMLButtonElement>} */ e) => {
-    const at = keys.indexOf(/** @type {any} */ (current));
-    const last = keys.length - 1;
-    const moves = { ArrowLeft: at + 1, ArrowRight: at - 1, Home: 0, End: last };
-    const to = /** @type {Record<string, number>} */ (moves)[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    const key = keys[(to + keys.length) % keys.length];
-    onPick(key);
-    document.getElementById(tabId(key))?.focus();
-  };
+  // The handler sits on each tab, the element that holds focus, not on the
+  // tablist (jsx-a11y interactive-supports-focus, MEH-4467).
+  const onKeyDown = useTabsKeyboard(onPick);
   return (
     <div role="tablist" aria-label={t("tabs.aria")} className="flex gap-1 overflow-x-auto border-b border-border">
       {keys.map((key) => (
@@ -83,6 +72,7 @@ function ListTabs({ lists, current, onPick }) {
           aria-selected={current === key}
           aria-controls={PANEL_ID}
           tabIndex={current === key ? 0 : -1}
+          data-tab-value={key}
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
           onKeyDown={onKeyDown}
