@@ -29,16 +29,19 @@ vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("next-intl", async () => {
   const he = (await import("../messages/he.json")).default;
   const lookup = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
-  return {
-    useTranslations: (ns) => (key, vars) => {
+  const translator = (ns) => {
+    const t = (key, vars) => {
       const full = ns ? `${ns}.${key}` : key;
       const raw = lookup(full);
       if (typeof raw !== "string") return full;
       return vars
         ? Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), raw)
         : raw;
-    },
+    };
+    t.rich = (key) => t(key);
+    return t;
   };
+  return { useTranslations: translator };
 });
 vi.mock("framer-motion", () => {
   const strip = ({ children, initial, animate, whileInView, viewport, transition, ...p }, Tag) => (
@@ -323,7 +326,7 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
     renderSheet();
     fireEvent.change(screen.getByTestId("hero-search"), { target: { value: "לחם" } });
     const option = await waitFor(() => {
-      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="option"]');
+      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="group"] [role="option"]');
       if (!el) throw new Error("no option yet");
       return el;
     });

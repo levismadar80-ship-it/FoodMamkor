@@ -97,8 +97,67 @@ describe("hero search empty dropdown with categories (Sapir 13/12)", () => {
     expect(within(within(list).getByRole("group", { name: "section_categories" })).getAllByRole("option")).toHaveLength(5);
     expect(options[0].textContent.replace("×", "")).toBe("מחמצת");
     const input = screen.getByRole("combobox");
+    // Nothing is marked on opening, and Enter opens nothing by itself (MEH-4821).
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(push).toHaveBeenCalledWith(`/producers?q=${encodeURIComponent("ירקות")}`);
+  });
+});
+
+describe("one typed letter (MEH-4821)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(api.get).mockClear();
+    push.mockClear();
+  });
+
+  const type = async (text) => {
+    await focusEmpty();
+    await screen.findAllByTestId("hero-search-popular");
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: text } });
+    return input;
+  };
+  const names = () => screen.queryAllByTestId("hero-search-popular").map((el) => el.textContent);
+
+  it("Enter searches the letter, not the first category", async () => {
+    const input = await type("ח");
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("ח")}`);
+  });
+
+  it("many: only categories with the letter, those that start with it first", async () => {
+    await type("ח");
+    // «אחר» holds the letter too; «ירקות», «בשר» and «שמנים» do not.
+    expect(names()).toEqual(["חלב", "לחמים", "אחר"]);
+  });
+
+  it("0 matching: the search row alone", async () => {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(["מחמצת"]));
+    await type("ג");
+    expect(names()).toEqual([]);
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByTestId("hero-search-query")).toBeVisible();
+  });
+
+  it("1 recent search that starts with it is kept, and the keyboard reaches it", async () => {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(["גבינה", "מחמצת"]));
+    const input = await type("ג");
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("גבינה")}`);
+  });
+
+  it("the search row is the way to search the words by touch", async () => {
+    await type("ח");
+    fireEvent.mouseDown(screen.getByTestId("hero-search-query"));
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("ח")}`);
   });
 });
