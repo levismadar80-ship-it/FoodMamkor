@@ -93,3 +93,14 @@ def refund_timing(stored: str | None, info: Any) -> str | None:
     if stored in PREPAY_TIMINGS:
         return stored
     return str(info["timing"]) if prepay_link(info) is not None else None
+
+
+def shown_timing(stored: str | None, info: Any, paid: bool) -> str | None:
+    """MEH-4467: refund_timing as a screen or a reminder shows it. A bag that
+    was marked paid and kept no terms (reserved before the column) reads the
+    business's own timing even with its link gone, as its refund email does."""
+    timing = refund_timing(stored, info)
+    if timing is None and paid and isinstance(info, dict):
+        live = info.get("timing")
+        return live if live in PREPAY_TIMINGS else None
+    return timing
