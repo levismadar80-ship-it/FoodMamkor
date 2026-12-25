@@ -22,6 +22,7 @@ vi.mock("@/components/ImageWithFallback", () => ({
       data-src={props.src}
       data-loading={props.loading ?? ""}
       data-priority={String(Boolean(props.priority))}
+      data-fetch-priority={props.fetchPriority ?? ""}
       aria-hidden={props["aria-hidden"]}
       className={props.className}
     />
@@ -124,5 +125,12 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
   it("not one of our uploads: no background (it would be the full original)", () => {
     render(<ImageGallery images={["https://images.unsplash.com/photo-1"]} producerName="x" />);
     expect(carousel().style.backgroundImage).toBe("");
+  });
+
+  // MEH-4467: Next 16 preloads a `priority` photo but no longer asks for it
+  // ahead of the scripts; only the first photo asks.
+  it("only the first photo is fetched ahead of the rest", () => {
+    render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+    expect(slides().filter((el) => el.dataset.fetchPriority === "high").map((el) => el.dataset.src)).toEqual([OUR(0)]);
   });
 });

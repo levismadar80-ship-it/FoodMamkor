@@ -450,6 +450,11 @@ export default [
               message:
                 "Import captureException / captureMessage / setTag from @/lib/sentry-capture: a static import of the SDK puts it back in every page's first load (MEH-4277). A server-only file goes in this block's ignores.",
             },
+            ...["@/components/Lightbox", "./Lightbox"].map((name) => ({
+              name,
+              message:
+                "Import @/components/LazyLightbox: one direct import puts the photo viewer back in the first load of every page that uses the file (MEH-4467).",
+            })),
           ],
         },
       ],
