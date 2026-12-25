@@ -106,6 +106,9 @@ async function plantHiddenTextInRows(page: Page): Promise<number> {
 
 const NOT_HYDRATED = -1;
 
+/** The part of a React fiber the lookup below walks. */
+type Fiber = { stateNode: unknown; child: Fiber | null; sibling: Fiber | null };
+
 /** Checks and plants in one step, so nothing can change in between. */
 function plantOnce(page: Page): Promise<number> {
   return page.evaluate((notHydrated) => {
@@ -114,9 +117,22 @@ function plantOnce(page: Page): Promise<number> {
       const ox = getComputedStyle(el).overflowX;
       return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.lastElementChild;
     });
-    // The key flows/_hydrated.ts reads; the last item is owned after the row is.
-    const owned = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
-    if (!rows.every((row) => owned(row) && owned(row.lastElementChild))) return notHydrated;
+    // Not the `__reactProps$` key of flows/_hydrated.ts: React writes it while
+    // it renders, and a render it interrupts starts over and then meets the
+    // planted item (2 of 12 runs of /producers still gave error 418). So the
+    // rows are looked up in the tree React has committed.
+    const doc = document as unknown as Record<string, { stateNode: { current: Fiber } }>;
+    const rootKey = Object.keys(doc).find((k) => k.startsWith("__reactContainer$"));
+    if (!rootKey) return notHydrated;
+    const waiting = new Set<unknown>(rows);
+    const stack: Fiber[] = [doc[rootKey].stateNode.current];
+    while (stack.length > 0 && waiting.size > 0) {
+      const fiber = stack.pop()!;
+      waiting.delete(fiber.stateNode);
+      if (fiber.sibling) stack.push(fiber.sibling);
+      if (fiber.child) stack.push(fiber.child);
+    }
+    if (waiting.size > 0) return notHydrated;
     for (const row of rows) {
       const hidden = document.createElement("p");
       hidden.className = "sr-only";
