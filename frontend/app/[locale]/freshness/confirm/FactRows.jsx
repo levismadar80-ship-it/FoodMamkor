@@ -1,6 +1,14 @@
 // @ts-check
 "use client";
 
+/**
+ * Module:   FactRows
+ * Purpose:  One group of shop facts on /freshness/confirm: the first rows, the
+ *           rest on a tap.
+ * Related:  ./ShopFacts.jsx · components/ui/ShowMore.jsx
+ * History:  MEH-4467.
+ */
+
 import { useState } from "react";
 import HoursText from "@/components/HoursText";
 import ShowMore from "@/components/ui/ShowMore";

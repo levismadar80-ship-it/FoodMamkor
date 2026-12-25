@@ -100,7 +100,7 @@ LABELS: dict[str, Any] = {
     "progress": "{commits} מתוך {min} הצטרפו",
     "until": "עד {time}",
     "worth_price": "שווי {worth}, משלמים {price}",
-    "pickup_window": "איסוף {from}–{until}",
+    "pickup_window": "איסוף \u2066{from}–{until}\u2069",
     "all_events": "→ כל האירועים",
     "all_experiences": "→ כל החוויות",
     "all_group_buys": "קבוצות רכישה",

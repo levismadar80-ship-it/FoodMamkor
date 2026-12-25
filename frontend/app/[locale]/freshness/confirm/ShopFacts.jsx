@@ -1,4 +1,11 @@
 // @ts-check
+/**
+ * Module:   ShopFacts
+ * Purpose:  The facts customers see in a shop now, as a short list above the
+ *           two answers on /freshness/confirm.
+ * Related:  ./page.js · ./FactRows.jsx · lib/shop-facts-server.js
+ * History:  MEH-4467.
+ */
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/Link";
 import FactRows from "./FactRows";

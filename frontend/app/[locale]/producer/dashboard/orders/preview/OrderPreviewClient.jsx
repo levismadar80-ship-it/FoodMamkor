@@ -90,7 +90,7 @@ function MissingStepText({ step }) {
   );
 }
 
-/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
+/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots", className?: string }} props */
 export function MissingStepLine({ step, className = "mx-4 mt-2" }) {
   const failed = step === "failed";
   const Icon = failed ? Warning : Info;

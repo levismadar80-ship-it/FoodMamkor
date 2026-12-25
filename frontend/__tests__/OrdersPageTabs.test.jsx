@@ -9,7 +9,7 @@
  * REUSES: __tests__/OrderSettingsSetupSteps.test.jsx (page mocks and reads).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -107,19 +107,15 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["settings"]);
   });
 
-  it("MEH-4467: no order yet → the list without the sort and the search; one order → with both", async () => {
+  it.each([
+    ["no order yet: the list without the sort and the search", [], []],
+    ["one order: with both", [ORDER], ["orders-mode", "orders-search"]],
+  ])("MEH-4467: %s", async (_name, orders, extras) => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-08T07:00:00Z") });
-    const bag = [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T10:00:00", deadline: "2026-12-07T20:00:00" }];
-    const extras = () => ["orders-mode", "orders-search"].filter((id) => panel("orders").querySelector(`[data-testid="${id}"]`));
-    reads({ groupBuys: bag });
+    reads({ groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T10:00:00", deadline: "2026-12-07T20:00:00" }], orders });
     await renderPage();
     await screen.findByTestId("orders-board");
-    expect(extras()).toEqual([]);
-    cleanup();
-    reads({ groupBuys: bag, orders: [ORDER] });
-    await renderPage();
-    await screen.findByTestId("orders-board");
-    expect(extras()).toEqual(["orders-mode", "orders-search"]);
+    expect(["orders-mode", "orders-search"].filter((id) => panel("orders").querySelector(`[data-testid="${id}"]`))).toEqual(extras);
     vi.useRealTimers();
   });
 

@@ -1,9 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { factsToConfirm } from "@/lib/business-twin-facts";
-import { producerPath } from "@/lib/producer-path";
-import { ProducerDetailSchema } from "@/lib/schemas";
-import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
+import { readShopFacts } from "@/lib/shop-facts-server";
 import ConfirmClient from "./ConfirmClient";
 import ShopFacts from "./ShopFacts";
 
@@ -30,18 +27,6 @@ function producerIdOf(token) {
   }
 }
 
-/** Her shop's facts, or null (a bad link, a shop not public, a failed read):
- * the question then stands alone, as before. @param {string} token */
-async function readShop(token) {
-  const id = producerIdOf(token);
-  if (!id) return null;
-  try {
-    return await fetchSsrEntity({ path: "/producers", id, route: "/freshness/confirm", noun: "producer", schema: ProducerDetailSchema, fresh: true });
-  } catch {
-    return null; // reported by fetchSsrEntity
-  }
-}
-
 /** @param {{ params: Promise<{ locale: string }> }} props */
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -63,11 +48,11 @@ export default async function PageFreshnessConfirmPage({ params, searchParams })
   setRequestLocale(locale);
   const sp = await searchParams;
   const token = typeof sp?.token === "string" ? sp.token : "";
-  const shop = await readShop(token);
-  const facts = shop ? factsToConfirm(shop, locale === "en" ? "en" : "he", new Date()) : [];
+  const id = producerIdOf(token);
+  const shop = id ? await readShopFacts(id, locale) : null;
   return (
     <ConfirmClient token={token}>
-      {facts.length > 0 ? <ShopFacts facts={facts} href={producerPath(shop)} /> : null}
+      {shop ? <ShopFacts facts={shop.facts} href={shop.href} /> : null}
     </ConfirmClient>
   );
 }
