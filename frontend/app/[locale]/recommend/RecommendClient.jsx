@@ -56,6 +56,7 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
+import revealOnMount from "@/lib/reveal-on-mount";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -190,7 +191,7 @@ export default function RecommendClient() {
               MEH-2844 (Sapir 08/11): the burst is the one success mark — the
               ✓ (CheckCircle) under it made two, so it is gone. */}
           <SeedBurst variant="light" className="mb-2" />
-          <div className="text-center" data-testid="recommend-success">
+          <div ref={revealOnMount} className="text-center" data-testid="recommend-success">
             <p className="text-fg-muted" role="status">
               {thanked ? t("success_wants_update") : t("success")}
             </p>

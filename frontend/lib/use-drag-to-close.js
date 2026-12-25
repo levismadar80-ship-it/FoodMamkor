@@ -6,7 +6,8 @@
  * Does NOT: replace the visible close button (a drag always needs a non-drag
  *           way out, WCAG 2.2 2.5.7), nor decide what a release means
  *           (lib/drag-release.js).
- * Related:  components/FilterSheet.jsx, components/LocationModal.jsx.
+ * Related:  components/FilterSheet.jsx, components/LocationModal.jsx,
+ *           components/ui/Dialog.jsx, components/public/ProductSheet.jsx.
  * History:  MEH-4467.
  */
 import { useEffect, useRef } from "react";
