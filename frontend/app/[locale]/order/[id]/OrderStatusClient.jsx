@@ -69,6 +69,7 @@ const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
 const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
 import PageTitle from "@/components/ui/PageTitle";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
@@ -187,7 +188,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {totalBefore !== null && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
-      {p.note && <p className="text-fg-muted">{p.note}</p>}
+      {p.note && <p className="text-fg-muted" lang={hebrewLang(p.note)}>{p.note}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>

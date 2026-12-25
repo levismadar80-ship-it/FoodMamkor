@@ -95,6 +95,7 @@ import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 
 /**
@@ -370,7 +371,7 @@ export function OrderWindowScheduleBlock({
               >
                 <span className="flex shrink-0 flex-col">
                   <span>{formatSpecialDate(d.date, locale)}</span>
-                  {d.note && <span className="text-xs">{d.note}</span>}
+                  {d.note && <span className="text-xs" lang={hebrewLang(d.note)}>{d.note}</span>}
                   {d.asUsual && <span className="text-xs">{t("special_as_usual")}</span>}
                 </span>
                 {d.closed ? (

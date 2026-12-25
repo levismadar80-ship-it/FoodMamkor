@@ -36,6 +36,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerInviteClient
@@ -600,7 +601,7 @@ function Preview({ preview }) {
       </p>
       {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && (
-        <p className="text-text mt-3">{preview.short_description}</p>
+        <p className="text-text mt-3" lang={hebrewLang(preview.short_description)}>{preview.short_description}</p>
       )}
     </div>
   );

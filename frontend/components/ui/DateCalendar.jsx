@@ -4,7 +4,7 @@
 /**
  * Module:   DateCalendar
  * Purpose:  The month grid inside ui/DateField's dialog: React DayPicker
- *           (MIT) in Hebrew, right to left, week starting on Sunday.
+ *           (MIT) in the page's language and direction, week starting on Sunday.
  * Why:      its own module so DateField can load it on first open. DayPicker,
  *           date-fns and their CSS are ~22 KB gzip (one chunk, local build),
  *           which sat in the first load of every page with a date field,
@@ -20,6 +20,7 @@
  *   maxDate?: Date,
  * }} props
  */
+import { useLocale } from "next-intl";
 import { DayPicker } from "react-day-picker";
 // The one locale, not "react-day-picker/locale": that entry re-exports every
 // date-fns locale (~190 modules), which a test runner loads in full.
@@ -50,6 +51,7 @@ const ACCENT = /** @type {import("react").CSSProperties} */ ({
 
 /** @param {{ selected?: Date, onSelect: (d: Date | undefined) => void, minDate?: Date, maxDate?: Date }} props */
 export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
+  const isEn = useLocale() === "en";
   /** @type {any[]} */
   const disabledDays = [];
   if (minDate) disabledDays.push({ before: minDate });
@@ -57,8 +59,9 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
   return (
     <DayPicker
       mode="single"
-      locale={he}
-      dir="rtl"
+      // The library's own default is English.
+      locale={isEn ? undefined : he}
+      dir={isEn ? "ltr" : "rtl"}
       weekStartsOn={0}
       selected={selected}
       onSelect={onSelect}

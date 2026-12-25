@@ -239,7 +239,7 @@ describe("RescueOfferPage — pickup note (MEH-3593)", () => {
   it("a note → one line with it", async () => {
     await renderWith(offer({ pickup_note: "דלת אחורית" }));
     expect(screen.getByTestId("rescue-offer-pickup-note").textContent).toBe(
-      lookup("rescue.offer_page.pickup_note").replace("{note}", "דלת אחורית"),
+      lookup("rescue.offer_page.pickup_note").replace("{note}", "\u2068דלת אחורית\u2069"),
     );
   });
 });

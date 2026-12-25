@@ -52,9 +52,10 @@ const END_FADE_PX = 48;
 // MEH-2199 chunk 1: ArrowLeft = next, ArrowRight = prev. The VISUAL mapping for
 // Hebrew reading order, and the same one Lightbox.jsx:58 and
 // hooks/useTabsKeyboard.js:35 use, so a keyboard user meets one convention
-// across the site. Deliberately NOT the LTR mapping — this is the documented
-// arrow-mirroring exception in .claude/rules/rtl.md, not an oversight.
+// across the site (the arrow-mirroring exception of .claude/rules/rtl.md).
 const CHIP_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 };
+// /en runs left to right, so the same two keys swap there.
+const CHIP_ARROW_DELTA_LTR = { ArrowLeft: -1, ArrowRight: 1 };
 
 // MEH-3911: the row snaps (snap-proximity, snap-start on every chip). A
 // "nearest" landing for a chip cut off at the END edge is then re-snapped to
@@ -176,7 +177,7 @@ export default function ChipScrollRow({
   const affordance = useScrollAffordance({
     trailingFillerPx: spacerMounted ? TRAILING_FILLER_PX : 0,
   });
-  const { scrollRef, showArrows, canScrollStart, canScrollEnd, hasOverflow } = affordance;
+  const { scrollRef, showArrows, canScrollStart, canScrollEnd, hasOverflow, rtl } = affordance;
   if (spacerMounted !== hasOverflow) setSpacerMounted(hasOverflow);
   const prevActiveKeysRef = useRef(null);
 
@@ -236,11 +237,9 @@ export default function ChipScrollRow({
     let to;
     // Object.hasOwn, not `in` — same defensive choice, and same honest caveat,
     // as hooks/useTabsKeyboard.js: the two are indistinguishable here today.
-    if (Object.hasOwn(CHIP_ARROW_DELTA, e.key)) {
-      // /en reads left to right, so the visual mapping mirrors there.
-      const ltr = e.currentTarget.closest("[dir]")?.getAttribute("dir") === "ltr";
-      const delta = CHIP_ARROW_DELTA[e.key] * (ltr ? -1 : 1);
-      to = (from + delta + buttons.length) % buttons.length;
+    const arrows = rtl ? CHIP_ARROW_DELTA : CHIP_ARROW_DELTA_LTR;
+    if (Object.hasOwn(arrows, e.key)) {
+      to = (from + arrows[e.key] + buttons.length) % buttons.length;
     } else if (e.key === "Home") {
       to = 0;
     } else if (e.key === "End") {
@@ -391,32 +390,33 @@ export default function ChipScrollRow({
       const maxScroll = el.scrollWidth - el.clientWidth;
       if (maxScroll <= 0) return;
       const dy = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * WHEEL_LINE_PX : e.deltaY;
-      // dir="rtl": scrollLeft is 0 at inline-start and grows NEGATIVE
-      // toward inline-end (Chrome/Firefox), hence Math.abs + negated delta.
+      // RTL: scrollLeft is 0 at inline-start and grows NEGATIVE toward
+      // inline-end (Chrome/Firefox), hence Math.abs + negated delta. On /en
+      // it grows positive.
       const scrolled = Math.abs(el.scrollLeft);
       const towardEnd = dy > 0;
       if (towardEnd ? scrolled >= maxScroll - 1 : scrolled <= 1) return;
       e.preventDefault();
-      scrollRowBy(el, -dy);
+      scrollRowBy(el, rtl ? -dy : dy);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [showArrows, scrollRef]);
+  }, [showArrows, scrollRef, rtl]);
 
   // MEH-1572: edge fades. The gradient itself lives in globals.css
   // (.chip-scroll-fade-mask); this component publishes only the two stop
   // depths. A side with nothing hidden past it publishes 0px, which collapses
   // that end of the mask to fully opaque — so a non-overflowing row shows no
   // fade at all, exactly as the MEH-1340 conditional divs did.
-  // The mask's gradient runs `to left`, so on a left-to-right page (/en) the
-  // two depths swap sides (same as SectionAnchorNav).
   const startPx = canScrollStart ? START_FADE_PX : 0;
   const endPx = canScrollEnd ? END_FADE_PX : 0;
+  // The gradient runs `to left`, so its start stop is the physical RIGHT edge:
+  // the row's start in Hebrew, its end on /en (as in SectionAnchorNav).
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */
   const fadeVars = {
     "--chip-category-clearance": `${END_FADE_PX}px`,
-    "--chip-fade-start": `${affordance.rtl ? startPx : endPx}px`,
-    "--chip-fade-end": `${affordance.rtl ? endPx : startPx}px`,
+    "--chip-fade-start": `${rtl ? startPx : endPx}px`,
+    "--chip-fade-end": `${rtl ? endPx : startPx}px`,
   };
 
   return (

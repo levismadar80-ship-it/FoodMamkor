@@ -173,7 +173,6 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("nav.account")}
-        dir="rtl"
         // MEH-868: clear the floating pill AND the safe-area inset (the pill
         // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
         // so a flat 88px overlapped it on notched devices).
@@ -270,12 +269,10 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
                 <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
-                    onward diagonal; ms-auto pins it to the row end).
-                    MEH-877: KEPT (not bidi-flipped) — design intent is a diagonal
-                    outbound/external-link arrow, direction-neutral by convention
-                    (not an rtl.md-listed exception). */}
-                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep" aria-hidden="true" />}
+                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
+                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
+                    the row ends on the right, so it points up-right there. */}
+                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
               </JoinLink>
             </li>
           )}

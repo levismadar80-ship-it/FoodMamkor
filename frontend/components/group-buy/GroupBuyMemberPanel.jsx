@@ -119,7 +119,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
               value={qty}
               onChange={(e) => setQty(e.target.value)}
               // rtl-ok — dir="ltr" numeric field, same exception as the join form.
-              className="text-right"
+              className="rtl:text-right"
               dir="ltr"
             />
           </div>

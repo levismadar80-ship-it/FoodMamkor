@@ -171,7 +171,7 @@ export default function PasswordInput({
           aria-invalid={invalid || undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
           dir="ltr"
-          className={`w-full min-h-touch border ${invalid ? "border-error" : "border-control"} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
+          className={`w-full min-h-touch border ${invalid ? "border-error" : "border-control"} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-left rtl:text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
         <Pressable
           type="button"

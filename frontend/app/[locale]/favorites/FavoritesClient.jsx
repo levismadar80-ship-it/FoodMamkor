@@ -387,7 +387,7 @@ export default function FavoritesClient() {
               REUSES: frontend/app/[locale]/admin/help/page.jsx:86 (t.rich).
               Block (not flex) so the sentence wraps around the icon at 375px —
               flex would make the two text runs unbreakable siblings. */}
-          <p className="text-xs text-fg-muted mb-4" dir="rtl">
+          <p className="text-xs text-fg-muted mb-4">
             {t.rich("list_alerts_hint", {
               icon: () => (
                 <Bell size={14} aria-hidden="true" className="inline align-text-bottom" />

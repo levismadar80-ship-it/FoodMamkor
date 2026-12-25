@@ -224,6 +224,17 @@ html[dir="rtl"] {
   direction: rtl;
 }
 
+/* Text a business wrote stays Hebrew on /en (hebrewLang marks it). Its own
+   direction decides where the full stop and the brackets go; its side of the
+   page stays the page's. An element with a dir of its own keeps it. Text cut to a few
+   lines (line-clamp) is left out: the browser draws its «…» past the end of
+   the last line, which for Hebrew set on the left is outside the box. */
+:where(html[dir="ltr"] [lang="he"]:not([dir], [class*="line-clamp-"])) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* MEH-4353 — light is the default; dark mode is a choice (Sapir 06/12).
    With no choice the root still says `only light` (MEH-3927): that is the
    signal Chrome's Auto Dark Theme honours, so a phone in dark mode does not
@@ -1063,9 +1074,9 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    nothing hidden past it publishes 0px, which collapses that end of the
    gradient to fully opaque (= no fade).
 
-   Direction: ChipScrollRow pins dir="rtl" on its own wrapper, so inline-start
-   is always the physical RIGHT edge and `to left` runs start → end. If that
-   wrapper ever stops hard-coding dir, revisit this gradient with it. */
+   Direction: the gradient always runs `to left`, so its first stop is the
+   physical RIGHT edge. In Hebrew that is the row's start; on /en it is the
+   row's end, and the callers swap the two depths there. */
 .chip-scroll-fade-mask {
   --chip-fade-start: 0px;
   --chip-fade-end: 0px;

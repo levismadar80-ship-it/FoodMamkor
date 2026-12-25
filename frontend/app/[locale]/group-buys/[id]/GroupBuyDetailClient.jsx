@@ -522,8 +522,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               // documented exception as the licence number in
               // RegisterProducerClient.jsx:815. MEH-1721 P7 filed this under
               // F-1 (locale-breaking); it belongs in F-5 (correct use, marker
-              // missing) — swapping to text-start would misalign it.
-              className="text-right"
+              // missing) — swapping to text-start would misalign it. Only in
+              // the Hebrew form: on /en the fields start on the left.
+              className="rtl:text-right"
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
