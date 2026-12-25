@@ -501,7 +501,7 @@ export default function HeroSearch({
   // card there was a box in a box, scrolling inside a page that scrolls. It
   // stays opaque and at least a screen tall, so nothing of the sheet shows
   // through, and its padding lets the last row clear the keyboard.
-  const panelClass = `absolute z-hero-suggestions top-full mt-2 inset-x-0 text-start ${
+  const panelClass = `absolute top-full mt-2 inset-x-0 text-start ${
     fillScreen
       ? "bg-background min-h-dvh pb-[45dvh] md:min-h-0 md:pb-0 md:bg-surface md:border md:border-border md:rounded-md md:shadow-xl"
       : "bg-surface border border-border rounded-md shadow-xl"
@@ -597,7 +597,7 @@ export default function HeroSearch({
       {showAutocomplete && (
         <div
           data-testid="hero-search-dropdown"
-          className={`${panelClass} md:max-h-[70vh] md:overflow-auto ${fillScreen ? "" : "max-h-[70vh] overflow-auto"}`}
+          className={`z-hero-suggestions ${panelClass} md:max-h-[70vh] md:overflow-auto ${fillScreen ? "" : "max-h-[70vh] overflow-auto"}`}
         >
           {corrected && (
             <SearchCorrectionNote
@@ -787,7 +787,7 @@ export default function HeroSearch({
           id={listboxId}
           role="listbox"
           data-testid="hero-search-discovery"
-          className={panelClass}
+          className={`z-hero-suggestions ${panelClass}`}
         >
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (
