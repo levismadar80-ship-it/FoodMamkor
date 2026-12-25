@@ -748,6 +748,10 @@ box, or the box shrinks to it (`w-fit`), never an empty end; stacked boxes that 
 close keep one width. Check:
 `node scripts/qa/line-length.mjs --routes <file>`.
 
+**Centred text (24/12/2026).** Text of three lines or more is aligned to the
+start, heading and button included. An opening that is short on a computer and
+long on a phone is `sm:text-center`: start-aligned under 640px.
+
 Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
