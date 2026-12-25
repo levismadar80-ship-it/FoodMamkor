@@ -65,7 +65,8 @@ export default function MapCardList({
   // (no flash), and a genuine empty (loading resolved) still shows the pin.
   loading = false,
   // MEH-3198: the newest load failed. An empty list then means "could not
-  // load", not "no results", so it gets its own state with «נסו שוב».
+  // load", not "no results", so it gets its own state with «נסו שוב». With no
+  // `onRetry` the host says it already (the phone's sheet) and nothing is drawn.
   loadError = false,
   onRetry = null,
 }) {
@@ -82,7 +83,7 @@ export default function MapCardList({
     );
   }
   if (loadError && visibleProducers.length === 0) {
-    return (
+    return onRetry && (
       <ListLoadError message={t("map.errors.load_failed")} onRetry={onRetry} testId="map-card-list-error" retryTestId="map-card-list-retry" />
     );
   }

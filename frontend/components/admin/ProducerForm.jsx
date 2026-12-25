@@ -44,6 +44,7 @@ import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -324,7 +325,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // first paint instead of being inserted into it a moment later and pushing
   // every field below it down (CLS 0.12–0.20, MEH-3809 guard; field p75
   // 0.28 on edit and 1.0 on new, Sentry 25/11).
-  const { data: categoriesData } = useApi("/categories");
+  const categoriesRead = useApi("/categories");
+  const categoriesData = categoriesRead.data;
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
   // MEH-1242 PR2: free-text address backing the AddressSearch combobox.
   const [addressText, setAddressText] = useState("");
@@ -856,6 +858,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <p className="text-xs text-fg-muted mb-2">
           {t("producers.form.category_cap_hint")}
         </p>
+        {categoriesData === undefined && categoriesRead.error && !categoriesRead.isValidating && (
+          // Not the owner's «רעננו את הדף»: a refresh here loses what was typed.
+          <div className="mb-4">
+            <AdminLoadError onRetry={() => categoriesRead.mutate()} testId="admin-categories-error" />
+          </div>
+        )}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {
             // MEH-1297: first-selected = primary; cap blocks new picks at 3.

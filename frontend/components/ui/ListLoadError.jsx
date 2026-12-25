@@ -13,7 +13,7 @@
  *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx);
  *           a customer's alert choices (AlertPrefsPanel.jsx) and cart
  *           reminder (CartReminderSetting.jsx); a business's reviews; the
- *           owner's billing track.
+ *           owner's billing track; ui/ListFirstLoad.jsx and a group buy's categories.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  *           `inline` is the same thing inside a card or a form: one tinted

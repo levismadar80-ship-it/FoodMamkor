@@ -2,7 +2,7 @@
  * Module:   _every-page
  * Purpose:  Open any page of ../axe-routes.ts as the role that uses it, for a
  *           spec that checks the same thing on every page (12: accessibility,
- *           94: large text). The pages, their addresses and the signed-in
+ *           94: large text, 95: slow and failed reads). The pages, their addresses and the signed-in
  *           sessions are here once, so such a spec holds only its own check.
  * Does NOT: check the page; the spec does. Name the pages; ../axe-routes.ts
  *           does, and AxeRouteCoverage.test.js fails a new page that is not

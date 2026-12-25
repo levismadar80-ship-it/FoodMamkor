@@ -13,6 +13,7 @@ import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
+import { SkeletonList } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
@@ -88,6 +89,8 @@ export default function AdminReportsPage() {
         <h2 className="font-semibold text-lg mb-3">{t("reports.section_open")}</h2>
         {loadError ? (
           <AdminLoadError onRetry={loadReports} testId="admin-reports-load-error" />
+        ) : list.loading ? (
+          <SkeletonList count={3} label={t("common.loading")} />
         ) : reports.length === 0 ? (
           <p className="text-sm text-fg-muted bg-surface border border-border rounded-md p-5">
             {t("reports.no_reports")}

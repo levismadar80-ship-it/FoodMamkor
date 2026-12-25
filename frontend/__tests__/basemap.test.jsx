@@ -112,7 +112,11 @@ describe("when our tiles do not load", () => {
       return urls;
     };
     expect(layers().map((l) => l._url)).toEqual([ownBasemap("he").url]);
-    settle({ tileerror: () => layers()[0].fire("tileerror"), load: () => layers()[0].fire("load") }, 0, 2);
+    const [own] = layers();
+    settle({ tileerror: () => own.fire("tileerror"), load: () => own.fire("load") }, 0, 2);
+    // Leaflet reads the layer's map once more after `load`; null crashed it.
+    expect(own._map).toBe(map);
+    await Promise.resolve();
     expect(layers().map((l) => l._url)).toEqual([OSM_BASEMAP.url]);
     expect(map.attributionControl.getContainer().textContent.match(/OpenStreetMap/g)).toHaveLength(1);
     map.remove();

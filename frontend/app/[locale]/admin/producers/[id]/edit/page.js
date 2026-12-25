@@ -153,7 +153,7 @@ export default function EditProducerPage() {
   // MEH-4141: the «הוסף למהמקור» extension's details for THIS draft — only its
   // empty fields, plus its photos for the gallery; saved with «שמרו שינויים».
   const draftImport = useDraftImport({ producer, ready: !loading && user?.role === "admin", categories: categories.data, t, formKey: fillKey });
-  if (loading || !user || fetching || categories.isLoading) {
+  if (loading || !user || fetching || (categories.isLoading && !categories.error)) {
     return (
       <SkeletonForm fields={6} label={t("common.loading")} className="max-w-4xl mx-auto px-4 py-12" />
     );
