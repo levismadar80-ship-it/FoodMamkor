@@ -22,6 +22,7 @@
  *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
  *           MEH-4518 (the owner's free lines count in the bar);
  *           MEH-2109 (cart link from an AI assistant);
+ *           MEH-4821 (`?order=open` from /cart, `openRequests`);
  *           MEH-4575 (remembers how she reached the page, lib/order-channel.js)
  */
 
@@ -29,7 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
-import { takeCartLink } from "@/lib/order-link";
+import { takeCartLink, takeOpenOrder } from "@/lib/order-link";
 import { rememberChannel } from "@/lib/order-channel";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
@@ -50,6 +51,7 @@ import { useManualOrder, useOwnerOrderMenu } from "@/lib/preview-mode";
  *   reload: () => void,
  *   count: number,
  *   totalAgorot: number,
+ *   openRequests: number,
  * }} OrderCart
  */
 
@@ -122,6 +124,9 @@ export function useOrderCart(producer) {
   // picks and the page shows «אזל כרגע» (fresh review of #4837).
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
+  // MEH-4821: how many times this page was reached with `?order=open`
+  // (lib/use-order-sheet-open.js opens the sheet when it goes up).
+  const [openRequests, setOpenRequests] = useState(0);
   // The saved cart is read once, on the first menu load of this business;
   // until then nothing is written, or the empty first render would erase it.
   const restoredFor = useRef(/** @type {string | null} */ (null));
@@ -144,6 +149,10 @@ export function useOrderCart(producer) {
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
       setReadFor(producerId);
+      // Read with the menu, so the sheet opens in the same render that brings
+      // the restored cart; a menu read that failed leaves it for a reload.
+      const fromCart = Boolean(loaded) && takeOpenOrder();
+      if (fromCart) setOpenRequests((n) => n + 1);
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       // MEH-2109: or a cart link an AI assistant handed her (lib/order-link.js).
@@ -152,7 +161,9 @@ export function useOrderCart(producer) {
       // (generation) keeps what is in memory.
       // The first load of a business replaces whatever the hook held, so a
       // cart never carries over from one business to the next.
-      const first = Boolean(loaded) && !preview && restoredFor.current !== producerId;
+      // So does an arrival from /cart: this page may be the one kept behind it
+      // (MEH-3987), still holding the picks from before she changed them there.
+      const first = Boolean(loaded) && !preview && (fromCart || restoredFor.current !== producerId);
       const saved = first ? readSavedCart(producerId) : null;
       if (first) restoredFor.current = producerId;
       const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
@@ -198,6 +209,7 @@ export function useOrderCart(producer) {
     // Refs MEH-4467: a hidden test business (`noindex`) says "no orders" until
     // an admin's browser has asked again; the stash waits for that answer.
     if (!producerId || takesOrders || producer?.noindex) return;
+    takeOpenOrder(); // nothing to open: only clean the address
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
@@ -227,5 +239,6 @@ export function useOrderCart(producer) {
     reload,
     count: pickedCount(shown) + (open ? freeCount(free) : 0),
     totalAgorot: open ? pickedTotalAgorot(shown, open.products) + freeTotalAgorot(free) : 0,
+    openRequests,
   };
 }

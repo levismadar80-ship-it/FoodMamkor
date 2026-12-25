@@ -18,7 +18,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Icon = () => null;
   return Object.fromEntries(
     ["WhatsappLogo", "X", "CaretLeft", "CaretRight", "CaretDown", "Phone", "Globe", "EnvelopeSimple",
-      "InstagramLogo", "FacebookLogo", "Receipt", "CalendarCheck", "ShareNetwork", "Check", "Plus", "Minus",
+      "InstagramLogo", "FacebookLogo", "Receipt", "CalendarCheck", "ShareNetwork", "Check", "Plus", "Minus", "Trash",
       "Bell", "BellRinging", "Info"].map((n) => [n, Icon]),
   );
 });
@@ -129,5 +129,61 @@ describe("ProductSheet — what the footer offers", () => {
     renderSheet(null);
     expect(screen.queryByTestId("product-sheet-order")).toBeNull();
     expect(screen.getByTestId("product-sheet-wa-cta")).toBeTruthy();
+  });
+
+  // MEH-4821: the order bar of the page is behind the sheet, so once this
+  // product is in the cart the sheet carries the same «להזמנה · N · ₪».
+  describe("the way on to the order", () => {
+    const cart = { count: 3, totalAgorot: 8400 };
+
+    it("not in the cart yet: no order button, even with other products in the cart", () => {
+      renderSheet({ orderable, picks: { other: 3 }, onChange: () => {}, ...cart, onOpenOrder: () => {} });
+      expect(screen.queryByTestId("product-sheet-open-order")).toBeNull();
+      expect(screen.getByTestId("product-sheet-contact-secondary")).toBeTruthy();
+    });
+
+    it("in the cart: the button opens the order, the stepper stays, the contact is a circle about this product", () => {
+      const onOpenOrder = vi.fn();
+      renderSheet({ orderable, picks: { "11": 1 }, onChange: () => {}, ...cart, onOpenOrder });
+      expect(within(screen.getByTestId("product-sheet-order")).getByTestId("order-qty").textContent).toBe("1");
+      const button = screen.getByTestId("product-sheet-open-order");
+      expect(button.textContent).toContain("producer.detail.order_cart.bar");
+      fireEvent.click(button);
+      expect(onOpenOrder).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("product-sheet-contact-secondary")).toBeNull();
+      const contact = screen.getByTestId("product-sheet-contact-circle");
+      expect(contact.getAttribute("aria-label")).toBe("producer.detail.sections.products.sheet_cta");
+      expect(decodeURIComponent(contact.getAttribute("href") ?? "")).toContain("sheet_wa_prefill");
+    });
+
+    it("a product with sizes, one of them in the cart: the button is there too", () => {
+      const variants = [
+        { id: "a", name: "קטנה", price_agorot: 2000, in_stock: true },
+        { id: "b", name: "גדולה", price_agorot: 3000, in_stock: true },
+      ];
+      render(
+        <ProductSheet
+          product={{ ...product, variants }}
+          producer={producer}
+          onClose={() => {}}
+          order={{ orderable: { ...orderable, variants }, picks: { "11~a": 1 }, onChange: () => {}, ...cart, onOpenOrder: () => {} }}
+        />,
+      );
+      expect(screen.getByTestId("product-sheet-open-order")).toBeTruthy();
+      expect(screen.getByTestId("order-add")).toBeTruthy(); // the other size can still be added
+    });
+
+    it("no phone, no other channel: the order button stands alone", () => {
+      render(
+        <ProductSheet
+          product={product}
+          producer={{ ...producer, phone: null }}
+          onClose={() => {}}
+          order={{ orderable, picks: { "11": 1 }, onChange: () => {}, ...cart, onOpenOrder: () => {} }}
+        />,
+      );
+      expect(screen.getByTestId("product-sheet-open-order")).toBeTruthy();
+      expect(screen.queryByTestId("product-sheet-contact-circle")).toBeNull();
+    });
   });
 });
