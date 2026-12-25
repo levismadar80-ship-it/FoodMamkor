@@ -113,6 +113,18 @@ describe("the calendar on /en", () => {
     expect(container.innerHTML).not.toContain(`dir="${dir === "ltr" ? "rtl" : "ltr"}"`);
     expect(container).toHaveTextContent(name);
   });
+
+  // WCAG 2.5.3: the number on the day is a whole word of its spoken name.
+  it.each(["en", "he"])("%s: every day's name says the number it shows", (locale) => {
+    render(
+      <NextIntlClientProvider locale={locale} messages={{}} timeZone="Asia/Jerusalem">
+        <DateCalendar selected={month} onSelect={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    const names = screen.getAllByRole("button", { name: /2026/ }).map((b) => [b.textContent, b.getAttribute("aria-label")]);
+    expect(names).toHaveLength(31);
+    expect(names.filter(([day, name]) => !name?.split(/[\s,]+/).includes(day || ""))).toEqual([]);
+  });
 });
 
 // globals.css gives a Hebrew sentence on /en its own direction by this mark; without

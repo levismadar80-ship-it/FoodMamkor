@@ -25,6 +25,7 @@ import { DayPicker } from "react-day-picker";
 // The one locale, not "react-day-picker/locale": that entry re-exports every
 // date-fns locale (~190 modules), which a test runner loads in full.
 import { he } from "react-day-picker/locale/he";
+import { enGB } from "react-day-picker/locale/en-GB";
 import "react-day-picker/style.css";
 
 // WAI-ARIA date picker dialog: focus opens on the chosen day, else today.
@@ -59,8 +60,10 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
   return (
     <DayPicker
       mode="single"
-      // The library's own default is English.
-      locale={isEn ? undefined : he}
+      // en-GB names a day «Tuesday, 1 December 2026»: the visible «1» is a word
+      // of it, so "tap 1" works by voice (WCAG 2.5.3). The library's default
+      // English says «December 1st», which hides it.
+      locale={isEn ? enGB : he}
       dir={isEn ? "ltr" : "rtl"}
       weekStartsOn={0}
       selected={selected}
