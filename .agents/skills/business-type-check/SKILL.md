@@ -39,6 +39,9 @@ finds them.
      «kitchen», «grew it myself»)?
    - Does the customer see something false (free, open now, delivers, exact
      address of a private home)?
+   For a text that addresses owners, first read only its title, first paragraph
+   and first choice as each type: does she see herself there? An answer deeper
+   on the page does not fix an opening that leaves her out (24/12/2026).
 3. **Check the cross-cutting traits** in the roster: no licence, private
    address, Shabbat-observant, no products, no hours, unknown price, missing
    unit.

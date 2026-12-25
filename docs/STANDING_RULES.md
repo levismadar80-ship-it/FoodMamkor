@@ -236,7 +236,7 @@ load only then (code.claude.com/docs/en/memory). So:
   lines) and the PR's own required checks (`CI gate`, `Deploy gate`,
   `Staging health`, `Repo guards`) are green on its head; `Full checks` follows
   the label (MEH-4782). Apply `merge-queue`
-  last. Mergify then tests up to 5 queued PRs together on one
+  last. Mergify then tests up to 10 queued PRs together on one
   `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
   runs the full E2E (WebKit core included) once for that batch; it merges
   them only when `Staging health`, `CI gate`, `Deploy gate`, `E2E gate` and
