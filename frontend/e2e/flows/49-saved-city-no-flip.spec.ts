@@ -109,6 +109,20 @@ const wordsShown = (el: Element): string => {
   return walk(el).trim();
 };
 
+const homeCityButton = (page: import("@playwright/test").Page) =>
+  page.viewportSize()!.width < 768 ? "home-entry-location" : "home-bar-location";
+
+/** What the button shows each time the HTML stops, from its opening tag to its closing one. */
+async function wordsAtEveryStop(page: import("@playwright/test").Page, home: Awaited<ReturnType<typeof homeInPieces>>, testId: string) {
+  const shown: string[] = [];
+  for (let piece = 0; piece < home.pieces; piece += 1) {
+    if (piece > 0) home.next();
+    await page.waitForFunction((mark) => document.documentElement?.outerHTML.includes(mark), `<!--piece ${piece}-->`);
+    shown.push(await page.getByTestId(testId).evaluate(wordsShown));
+  }
+  return shown;
+}
+
 /**
  * GET /producers is 120/minute per IP, and the PR burn-in repeats this spec ×10
  * from one IP: 2 of 310 runs got 429 on /map (23/12). So the two pages that read
@@ -175,19 +189,13 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     test.skip(browserName !== "chromium", "small pieces are drawn as they come in Chromium");
     const city = "מודיעין-מכבים-רעות";
     await saveCity(page, city);
-    const testId = page.viewportSize()!.width < 768 ? "home-entry-location" : "home-bar-location";
+    const testId = homeCityButton(page);
     const home = await homeInPieces(request, testId);
     try {
       await page.goto(home.url, { waitUntil: "commit" });
-      const shown: string[] = [];
-      for (let piece = 0; piece < home.pieces; piece += 1) {
-        if (piece > 0) home.next();
-        await page.waitForFunction((mark) => document.documentElement?.outerHTML.includes(mark), `<!--piece ${piece}-->`);
-        shown.push(await page.getByTestId(testId).evaluate(wordsShown));
-      }
+      const shown = await wordsAtEveryStop(page, home, testId);
       await expect(page.getByTestId(testId)).toBeVisible();
-      expect(shown.at(-1), "the whole button offers the city").toBe(`${city}?`);
-      expect(shown.filter((text) => text !== "" && text !== `${city}?`), "words shown at a stop").toEqual([]);
+      expect([...new Set(shown)], "nothing yet, then the whole offer").toEqual(["", `${city}?`]);
     } finally {
       home.close();
     }
