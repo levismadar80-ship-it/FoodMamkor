@@ -57,7 +57,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
             <>
               <p className="text-text">{t("business_first", { business_name: isolate(producer.name) })}</p>
               {/* Not a new lead: she is already their customer (no contact-click count). */}
-              <PrimaryContactButton producer={producer} waMessage={waMessage} track={false} />
+              <PrimaryContactButton producer={producer} waMessage={waMessage} track={false} quiet />
             </>
           )}
           <p className="text-fg-muted">

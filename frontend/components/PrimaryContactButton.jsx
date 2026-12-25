@@ -9,7 +9,7 @@ import {
   isPrimaryExternal,
 } from "@/lib/contact-method";
 import { withReferralParams } from "@/lib/utils";
-import { getCtaVariant } from "@/components/ContactCtaVariants";
+import { getCtaVariant, QUIET_ROW_CTA } from "@/components/ContactCtaVariants";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-3999
 import { waGreeting } from "@/lib/wa-greeting";
@@ -38,6 +38,7 @@ export { waGreeting };
  *   waMessage?: string,
  *   track?: boolean,
  *   askHandover?: boolean,
+ *   quiet?: boolean,
  * }} props
  * `waMessage`: the WhatsApp prefill instead of the referral greeting — the
  * order page's «יש בעיה בהזמנה» names the order (MEH-4118). Other channels
@@ -47,8 +48,10 @@ export { waGreeting };
  * `askHandover`: the business page's own button (ContactCard) names the pickup
  * point or zone, or asks which one first. Off everywhere else (the order page,
  * a recipe), where a buyer is not starting an order (MEH-4157).
+ * `quiet`: a white full-width button, only its icon coloured, on a page that
+ * already has a filled main button (the order page, MEH-4467).
  */
-export default function PrimaryContactButton({ producer, onClick, waMessage, track = true, askHandover = false }) {
+export default function PrimaryContactButton({ producer, onClick, waMessage, track = true, askHandover = false, quiet = false }) {
   const t = useTranslations();
   // MEH-3999: in the owner's preview the button is a look, not a link (the
   // MEH-2916 ruling for the circles): no href, no click counted.
@@ -100,9 +103,15 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
         : {})}
       data-testid="primary-contact-button"
       data-method={method}
-      className={`flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl transition font-semibold mb-2.5 focus-visible:ring-2 ${variant.className}`}
+      className={quiet ? QUIET_ROW_CTA : `flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl transition font-semibold mb-2.5 focus-visible:ring-2 ${variant.className}`}
     >
-      <Icon size={20} />
+      {quiet ? (
+        <span className={`shrink-0 ${method === "whatsapp" ? "text-whatsapp" : "text-primary"}`}>
+          <Icon size={20} />
+        </span>
+      ) : (
+        <Icon size={20} />
+      )}
       {label}
     </ExternalLink>
     {handover.dialog}
