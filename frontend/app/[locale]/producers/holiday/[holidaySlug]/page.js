@@ -194,7 +194,7 @@ export default async function HolidayLandingPage({ params }) {
       )}
       {listHref && items.length > 0 && (
         <p className="mt-4">
-          <Link href={listHref} className="text-sm font-semibold text-primary underline underline-offset-4">
+          <Link href={listHref} className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
             {tH(`${entry.key}.cta`)}
           </Link>
         </p>
@@ -202,7 +202,7 @@ export default async function HolidayLandingPage({ params }) {
       <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       {/* MEH-4406: every season and holiday, gathered on one page. */}
       <p className="mt-8">
-        <Link href="/producers/season" className="text-sm font-semibold text-primary underline underline-offset-4">
+        <Link href="/producers/season" className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
           {tSeason("all_link")}
         </Link>
       </p>

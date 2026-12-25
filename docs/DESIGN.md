@@ -1526,7 +1526,7 @@ the drawn padding is the same, the box is 44px tall on a phone. A column of
 stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
 Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
-md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
+md:min-h-8` (height only), not `.tap-area`, whose 44px-wide `::before` would
 overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
 every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px

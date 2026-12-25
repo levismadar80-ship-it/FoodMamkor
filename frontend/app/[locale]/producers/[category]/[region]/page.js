@@ -195,7 +195,7 @@ export default async function RegionLandingPage({ params }) {
               <li key={key}>
                 <Link
                   href={regionPagePath(categorySlug, key)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {/* Anchor text is the TARGET's full H1 (MEH-1204 §B): a chip
                       reading only «בשרון» tells a crawler nothing about what it
@@ -222,7 +222,7 @@ export default async function RegionLandingPage({ params }) {
               <li key={cat.id}>
                 <Link
                   href={regionPagePath(cat.slug, regionKey)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn })}
                 </Link>
