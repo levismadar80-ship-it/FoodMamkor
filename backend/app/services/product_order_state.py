@@ -187,7 +187,7 @@ def apply_transition(
     )
     db.add(event)
     # MEH-3296: the messages this move owes, in the same transaction.
-    outbox.on_status(db, order, to_status, actor.kind, note)
+    outbox.on_status(db, order, to_status, actor.kind, note, from_status=from_status)
     return event
 
 

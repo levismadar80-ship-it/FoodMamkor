@@ -538,6 +538,19 @@
             ],
             "title": "Owner Consent"
           },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
+          },
           "price": {
             "anyOf": [
               {
@@ -7060,6 +7073,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7304,6 +7322,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7528,6 +7551,19 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
           },
           "price": {
             "anyOf": [
@@ -35088,6 +35124,11 @@
               }
             ],
             "title": "Owner Slug"
+          },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
           },
           "price": {
             "title": "Price",

@@ -801,6 +801,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "producer_id": "An internal id; business.url names the business.",
             "max_participants": "spots_left already says how many places are left.",
             "registered_count": "spots_left already says how many places are left.",
+            "participants_count": "spots_left already says how many places are left.",
         },
     ),
     ToolFields(

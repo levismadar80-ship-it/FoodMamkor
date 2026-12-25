@@ -956,6 +956,7 @@ def update_experience_row(
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
+    sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
     before = item_state(ex)
     old_meetings = ex.course_meetings  # MEH-3898
     for field, value in payload.items():

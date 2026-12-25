@@ -167,6 +167,8 @@ class EventUpdate(SeenMixin):
     price: int | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = Field(default=None, ge=0)  # MEH-4467
+    # MEH-4800: sign-ups made off the site (WhatsApp, phone); null = unchanged.
+    participants_count: int | None = Field(default=None, ge=0, le=10000)
     registration_url: str | None = Field(default=None, max_length=500)
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
@@ -251,6 +253,7 @@ class EventOut(BaseModel):
     producer_phone: str | None = None
     registration_method: str = "site_form"
     registered_count: int = 0
+    participants_count: int = 0  # MEH-4800: signed up off the site
     spots_left: int | None = None
     is_active: bool
     created_at: datetime
