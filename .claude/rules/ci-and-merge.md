@@ -230,6 +230,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     shadow job makes the run read `cancelled`). Rule 39 = when a red may be
     passed; this = there must be a run at all. Unit-test-only PRs still need
     the rule-5a reviewer.
+    **A PR that left the queue (label `dequeued`) is handled in the turn that
+    shows it (MEH-4844):** read why, fix it or bring the branch up to date with
+    staging, check its new CI, and see it `queued` again (a `do-not-merge` or
+    another hold still wins, rule 30). If it cannot go back, tell Sapir in one
+    line. On 25/12 a thread saw the label on #7767 and ended the turn.
 
 ---
 
