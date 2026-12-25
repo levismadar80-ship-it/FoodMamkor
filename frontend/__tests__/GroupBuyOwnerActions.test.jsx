@@ -159,6 +159,16 @@ describe("which buttons each card shows", () => {
     expect(within(card).queryByTestId("group-buy-actions")).toBeNull();
   });
 
+  // MEH-4467: the move shares its row with the public-page link; a card with
+  // no move keeps the link beside the deadline.
+  it("the public-page link sits in the action row when there is one", async () => {
+    await renderWith([groupBuy({ id: "a" }), groupBuy({ id: "b", status: "cancelled" })]);
+    const rows = screen.getAllByTestId("group-buy-actions");
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByRole("link", { name: /view_public/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /view_public/ })).toHaveLength(2);
+  });
+
   it("no group buys: no action row and no dialog", async () => {
     await renderWith([]);
     expect(screen.queryByTestId("group-buy-actions")).toBeNull();
