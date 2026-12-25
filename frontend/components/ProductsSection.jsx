@@ -145,6 +145,7 @@ function clearFieldError(setErrors, field) {
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
+ *   hasWorkshops?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
