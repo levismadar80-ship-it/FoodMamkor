@@ -80,6 +80,7 @@ SETTING_ARGS = (
     "business_id_number",
     "auto_confirm",
     "auto_confirm_slot_cap",
+    "auto_confirm_repeats",
     "cancel_cutoff_hours",
     "shabbat_observant",
     "min_order_ils",
@@ -369,6 +370,10 @@ _SETTING_PROPS: dict[str, Any] = {
         "type": "integer",
         "minimum": 1,
         "maximum": MAX_AUTO_CONFIRM_SLOT_CAP,
+    },
+    "auto_confirm_repeats": {
+        "type": "boolean",
+        "description": "With auto_confirm off: approve the later weeks of a weekly order she approved once.",
     },
     "cancel_cutoff_hours": {
         "type": "integer",

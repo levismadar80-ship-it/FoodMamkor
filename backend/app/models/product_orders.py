@@ -269,6 +269,11 @@ class ProducerOrderSettings(Base):
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     auto_confirm_slot_cap = Column(Integer, nullable=True)
+    # Refs MEH-4467: with auto_confirm off, the weeks of a weekly order the
+    # business approved once are approved by themselves (product_order_repeat).
+    auto_confirm_repeats = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
     cancel_cutoff_hours = Column(
         Integer,
         default=PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,

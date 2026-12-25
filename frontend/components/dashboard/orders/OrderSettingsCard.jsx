@@ -108,6 +108,7 @@ export function toBody(form) {
       enabled: form.enabled,
       auto_confirm: form.auto_confirm,
       auto_confirm_slot_cap: cap !== null && cap >= 1 ? cap : null,
+      auto_confirm_repeats: Boolean(form.auto_confirm_repeats),
       cancel_cutoff_hours: form.cancel_cutoff_hours,
       shabbat_observant: form.shabbat_observant,
       min_order_agorot: minimum,
@@ -182,6 +183,9 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     }
   };
 
+  // Refs MEH-4467: only for a business that approves by hand and picks hours;
+  // with the general switch on, weekly orders are already covered.
+  const repeatsShown = !form.auto_confirm && form.time_mode !== "day";
   return (
     <details
       open={!collapsed}
@@ -218,7 +222,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         // itself when the field is empty (no limit).
         state={
           !form.auto_confirm
-            ? t("state_auto_off")
+            ? t(repeatsShown && form.auto_confirm_repeats ? "state_auto_off_repeats" : "state_auto_off")
             : namedCap(form.cap)
               ? t("state_auto_on", { count: namedCap(form.cap) })
               : t("state_auto_on_any")
@@ -233,6 +237,11 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           )
         }
       />
+      {repeatsShown ? (
+        <SwitchRow id="orders-auto-repeats" label={t("auto_repeats")} checked={Boolean(form.auto_confirm_repeats)}
+          onChange={(on) => set("auto_confirm_repeats", on)}
+          state={t(form.auto_confirm_repeats ? "state_repeats_on" : "state_repeats_off")} />
+      ) : null}
       {/* MEH-4389: a custom request, answered with a price. In view: a business
           that takes event orders looks for it here, not under «מתקדמות». */}
       <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}

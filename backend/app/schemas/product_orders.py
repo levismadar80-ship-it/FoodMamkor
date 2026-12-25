@@ -111,6 +111,9 @@ class ProducerOrderSettingsIn(SeenMixin):
     custom_lead_days: int = Field(
         CUSTOM_REQUEST_DEFAULT_LEAD_DAYS, ge=1, le=CUSTOM_REQUEST_MAX_LEAD_DAYS
     )
+    # Refs MEH-4467: only weekly orders she approved once. Optional like the
+    # ones above: a form from before it leaves it as saved.
+    auto_confirm_repeats: bool = False
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
     business_id_number: str | None = Field(..., max_length=20)
@@ -171,6 +174,7 @@ class ProducerOrderSettingsOut(BaseModel):
     enabled: bool
     auto_confirm: bool
     auto_confirm_slot_cap: int | None
+    auto_confirm_repeats: bool = False
     cancel_cutoff_hours: int
     shabbat_observant: bool
     min_order_agorot: int | None

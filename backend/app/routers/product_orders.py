@@ -83,6 +83,7 @@ def _defaults(db: Session, producer_id: Any) -> dict[str, Any]:
         "enabled": False,
         "auto_confirm": False,
         "auto_confirm_slot_cap": None,
+        "auto_confirm_repeats": False,
         "cancel_cutoff_hours": PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
         "shabbat_observant": False,
         "min_order_agorot": None,

@@ -140,6 +140,10 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      «refunded», «several_pages» and «early»: the commission is only on what
 #      is above the free amount, and the rest of Sapir's rules of 25/12. Not a v8: v7 was never
 #      released. No re-consent: like v3–v6, stamped on the next acceptance only.
+#      Also in v7 — MEH-4467 (Sapir 25/12): §12.2 says a business may let its
+#      weekly orders be approved automatically after it approved one, and when
+#      such an order waits all the same (product_order_repeat). No re-consent:
+#      like v3–v6, stamped on the next acceptance only.
 TERMS_VERSION: str = "2026-12-v7"
 
 # Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
