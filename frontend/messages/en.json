@@ -8898,6 +8898,15 @@
           "make_main": "Make main photo",
           "moved": "Main photo changed",
           "undo": "Undo"
+        },
+        "reorder": {
+          "open_cta": "Reorder photos",
+          "done_cta": "Done",
+          "list_aria": "Photo order",
+          "drag_aria": "Drag photo {number}",
+          "move_up_aria": "Move photo {number} up",
+          "move_down_aria": "Move photo {number} down",
+          "moved_live": "Photo {number} moved to place {position} of {total}"
         }
       },
       "logo": {

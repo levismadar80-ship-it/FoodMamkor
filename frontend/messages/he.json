@@ -8892,6 +8892,15 @@
           "make_main": "הפיכה לתמונה ראשית",
           "moved": "התמונה הראשית הוחלפה",
           "undo": "ביטול"
+        },
+        "reorder": {
+          "open_cta": "סידור התמונות",
+          "done_cta": "סיום",
+          "list_aria": "סדר התמונות",
+          "drag_aria": "גרירת תמונה {number}",
+          "move_up_aria": "הזזת תמונה {number} למעלה",
+          "move_down_aria": "הזזת תמונה {number} למטה",
+          "moved_live": "תמונה {number} עברה למקום {position} מתוך {total}"
         }
       },
       "logo": {
