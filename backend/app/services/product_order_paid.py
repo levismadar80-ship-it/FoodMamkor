@@ -14,6 +14,7 @@ History:  MEH-3962 (creation, 27/11/2026; idea taken from KAMA; review round 1:
           handed orders owed only from OWED_HANDED_SINCE, one is_owed)
 """
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -22,8 +23,10 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Query, Session
 
 from app.api_errors import api_error_detail
+from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
+from app.schemas.payment_link import refund_timing
 from app.utils.clock import utc_now
 
 # An order the business has taken on. Before that (pending, a proposed change)
@@ -92,3 +95,24 @@ def only_unpaid(query: "Query[ProductOrder]") -> "Query[ProductOrder]":
             ),
         ),
     )
+
+
+def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> set[Any]:
+    """The cancelled orders among `orders` with a payment the business logged:
+    one query for a whole list."""
+    ids = [o.id for o in orders if o.status == "cancelled"]
+    if not ids:
+        return set()
+    rows = db.query(ProductOrderPayment.order_id).filter(
+        ProductOrderPayment.order_id.in_(ids)
+    )
+    return {order_id for (order_id,) in rows}
+
+
+def cancelled_after_paying(order: ProductOrder, info: Any, logged: bool) -> bool:
+    """A cancelled order whose buyer may already have paid: the business had
+    taken it on, and it marked or logged a payment, or it asks for the money
+    ahead, with a link or without (we never know who paid)."""
+    if order.status != "cancelled" or order.confirmed_at is None:
+        return False
+    return order.paid_at is not None or logged or refund_timing(None, info) is not None

@@ -33,10 +33,25 @@ from app.services.group_buy_pricing import (
     freeze_final_price,
     participant_unit_price,
 )
-from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
+from app.services.prepay_refunds import (
+    Mail,
+    group_buy_cancel_mails,
+    group_payers,
+    send_mails,
+)
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
+
+
+def member_emails(db: Session, gb: GroupBuy) -> list[str]:
+    """The address of everyone who joined, for an email sent after the commit."""
+    rows = (
+        db.query(User.email)
+        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+        .filter(GroupBuyCommit.group_buy_id == gb.id)
+    )
+    return [email for (email,) in rows if email]
 
 
 def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
@@ -55,27 +70,38 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         .with_for_update(skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, bool]] = []
+    outbox: list[tuple[str, str, str, bool, bool, str]] = []
     refunds: list[Mail] = []
     for gb in due:
         # MEH-3897: a group that was funded and fell back may hold payments.
         refunds += group_buy_cancel_mails(db, gb, "expired")
+        payers = group_payers(db, gb)
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append((email, gb.title, name, test_cause))  # type: ignore[arg-type]
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    gb.title,  # type: ignore[arg-type]
+                    name,
+                    test_cause,
+                    email in payers,
+                    str(gb.producer_id),
+                )
+            )
         gb.status = "cancelled"  # type: ignore[assignment]
     db.commit()
-    for email, title, name, test_cause in outbox:
+    for email, title, name, test_cause, paid, producer_id in outbox:
         try:
-            notify_participant_expired(email, title, name, test_cause=test_cause)
+            notify_participant_expired(
+                email,
+                title,
+                name,
+                test_cause=test_cause,
+                may_have_paid=paid,
+                producer_id=producer_id,
+            )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] expiry email to a participant failed")
     send_mails(refunds)

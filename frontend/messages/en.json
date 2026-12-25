@@ -2104,7 +2104,9 @@
       "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
-      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect."
+      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
+      "missed": "The group did not reach its goal by the deadline, so it was cancelled.",
+      "member_off": "Your join was cancelled."
     },
     "dashboard": {
       "status": {
@@ -12539,6 +12541,7 @@
     "error": "We couldn't add you. You can try again."
   },
   "prepay": {
+    "refund_note": "If you already paid, the money went straight to {name}. Contact them about a refund.",
     "cta": "Pay",
     "via": "Payment goes straight to the business, via {host}",
     "note": "In the payment note, write the code {code} so the business knows who paid",

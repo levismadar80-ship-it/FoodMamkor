@@ -20,13 +20,20 @@ History:  MEH-2715 (creation) · MEH-3897 (a prepaid bag: the business's link)
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from html import escape as html_escape
+from typing import Any
 
 from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
-from app.services.email_layout import button_table, frame
-from app.services.prepay_copy import Prepay, buyer_pay_lines
+from app.services.email_layout import button_table
+from app.services.registration_emails import (
+    GREETING,
+    _button,
+    customer_shell,
+    linked_name,
+)
+from app.services.prepay_copy import Prepay, buyer_pay_lines, buyer_refund_line
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
 
@@ -127,7 +134,7 @@ def render_reservation_email(
         else f"הקוד שלכם: {m.pickup_code}. אומרים אותו באיסוף ומשלמים {price} {MARKET.currency_symbol}.\n"
     )
     body = (
-        f"{subject}\n\n"
+        f"{subject}\n\n{GREETING}\n"
         f"{pay_text}"
         f"איסוף {m.pickup_day} {m.pickup_from}–{m.pickup_until}{where}.\n"
         f"{note_text}"
@@ -161,13 +168,13 @@ def render_reservation_email(
         else f"""\
             <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו באיסוף ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
     )
-    html_body = frame(
+    html_body = customer_shell(
         subject_html,
         "",
         f"""\
-          <tr><td style="padding:22px 22px 6px;text-align:center;">
+          <tr><td style="padding:2px 22px 6px;text-align:center;">
             <div style="font-size:14px;color:#5c584f;margin:0 0 8px;">הקוד שלכם:</div>
-            <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Georgia,'Times New Roman',serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
+            <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
 {pay_html}
           </td></tr>
           <tr><td style="padding:16px 22px 4px;">
@@ -204,22 +211,37 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
             <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 
-def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> None:
+def business_page(producer_id: Any) -> str:
+    """The business's public page, for a sentence that sends her to it."""
+    return f"{settings.frontend_url}/producer/{producer_id}"
+
+
+def _page_line(name: str, page_url: str) -> str:
+    """The text part of a sentence whose business name is a link."""
+    return f"\nלדף של {name}: {page_url}" if page_url else ""
+
+
+def send_cancel_email(
+    to: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
+    page_url: str = "",
+) -> None:
     """MEH-2737 — the buyer cancelled; confirm it. Copy approved word for word
     by Sapir on 6/11 (text 4). No code in it: the code is no longer valid."""
     name = " ".join(producer_name.split())
     subject = f"השריון ב{name} בוטל"
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
-    body = f"{line1}\n{line2}\n\nצוות מהמקור"
+    if may_have_paid:
+        line2 = f"{line2} {buyer_refund_line(name)}"
+    page_url = page_url if may_have_paid else ""
+    body = f"{GREETING}\n{line1}\n{line2}{_page_line(name, page_url)}\n\nצוות מהמקור"
 
     e = html_escape
-    html_body = frame(
-        e(subject),
-        "",
-        f"""\
-          <tr><td style="padding:20px 22px 24px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">{e(line1)}<br>{e(line2)}</td></tr>
-""",
+    html_body = customer_shell(
+        e(subject), f"{e(line1)}<br>{linked_name(line2, name, page_url)}"
     )
     send_email(
         to,
@@ -231,22 +253,32 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
     )
 
 
-def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> None:
-    """The «הסל ב… בוטל» card: one reason line, then the link to today's bags."""
+def _nothing_to_do(name: str, may_have_paid: bool, off_site: bool = False) -> str:
+    """«אין מה לשלם» only to a buyer who could not have paid already."""
+    if may_have_paid:
+        return f"אין צורך להגיע. {buyer_refund_line(name, off_site=off_site)}"
+    return "אין צורך להגיע ואין מה לשלם."
+
+
+def _send_bag_cancelled(
+    to: str, name: str, line1: str, test_cause: bool, page_url: str = ""
+) -> None:
+    """The «הסל ב… בוטל» card: one reason line, then the way to today's bags.
+    `page_url` = the business's page, when the reason line sends her to it."""
     subject = f"הסל ב{name} בוטל"
     line2 = "מצטערים. אולי יש סל אחר באזור:"
     link_text = "לסלים של היום"
     list_url = f"{settings.frontend_url}/rescue"
-    body = f"{line1}\n\n{line2} {link_text}\n{list_url}\n\nצוות מהמקור"
+    body = (
+        f"{GREETING}\n{line1}{_page_line(name, page_url)}\n\n"
+        f"{line2} {link_text}\n{list_url}\n\nצוות מהמקור"
+    )
 
     e = html_escape
-    html_body = frame(
+    html_body = customer_shell(
         e(subject),
-        "",
-        f"""\
-          <tr><td style="padding:20px 22px 8px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">{e(line1)}</td></tr>
-          <tr><td style="padding:8px 22px 24px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">{e(line2)} <a href="{e(list_url)}" style="color:#2e6853;font-weight:bold;">{e(link_text)}</a></td></tr>
-""",
+        f"{linked_name(line1, name, page_url)}<br><br>\n{e(line2)}",
+        _button(list_url, link_text, primary=True),
     )
     send_email(
         to,
@@ -258,8 +290,13 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
     )
 
 
-def send_business_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False, tomorrow: bool = False
+def send_business_cancel_email(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
+    to: str,
+    producer_name: str,
+    test_cause: bool = False,
+    tomorrow: bool = False,
+    may_have_paid: bool = False,
+    page_url: str = "",
 ) -> None:
     """MEH-2738 — the business cancelled today's bag, so the buyer's
     reservation went with it. Copy approved word for word by Sapir on 6/11
@@ -269,13 +306,19 @@ def send_business_cancel_email(
     day = "מחר" if tomorrow else "היום"
     line1 = (
         f"בית העסק {name} ביטל את סל ההפתעה של {day}, ולכן גם השריון שלכם בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid)}"
     )
-    _send_bag_cancelled(to, name, line1, test_cause=test_cause)
+    _send_bag_cancelled(
+        to,
+        name,
+        line1,
+        test_cause=test_cause,
+        page_url=page_url if may_have_paid else "",
+    )
 
 
 def send_delisted_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False
+    to: str, producer_name: str, test_cause: bool = False, may_have_paid: bool = False
 ) -> None:
     """MEH-3227 (D1) — the SITE took the business off (suspended, rejected,
     deleted), so its live bags went with it. «בית העסק ביטל» would be false
@@ -284,6 +327,6 @@ def send_delisted_cancel_email(
     name = " ".join(producer_name.split())
     line1 = (
         f"בית העסק {name} כבר לא מופיע במהמקור, ולכן השריון שלכם לסל בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid, off_site=True)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)

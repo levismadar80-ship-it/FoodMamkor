@@ -26,7 +26,7 @@ from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services.email import send_email
 from app.services.group_buy_notifications import send_funded_notifications
-from app.services.group_buy_pickup_text import pickup_lines
+from app.services.group_buy_pickup_place import pickup_text
 from app.utils.clock import utc_now
 
 # DO NOT interpolate a participant list, phone, or email into the body below
@@ -66,14 +66,14 @@ def send_below_goal_emails(
 ) -> None:
     """BackgroundTask: one email per participant who stayed. Never raises
     past one recipient — send_email is fail-open."""
-    subject = f'מהמקור: הקבוצה "{title}" ירדה מתחת ליעד'
+    subject = f"מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
     url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
     body = (
         "שלום,\n\n"
-        f'מישהו עזב את הקבוצה "{title}" של {producer_name}, ועכשיו יש בה פחות '
+        f"מישהו עזב את הקבוצה «{title}» של {producer_name}, ועכשיו יש בה פחות "
         "משתתפים מהמינימום. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
         "ונעדכן אתכם כשזה יקרה.\n\n"
-        f"ההצטרפות שלכם נשארת בתוקף. לפרטי הקבוצה: {url}\n\n"
+        f"ההצטרפות שלכם נשארת בתוקף.\n\nלדף הקבוצה: {url}\n\n"
         "בברכה,\nצוות מהמקור"
     )
     for to in emails:
@@ -129,8 +129,6 @@ def notify_back_at_goal(
             f["group_buy_id"],
             str(gb.producer_id),
             test_cause=f["test_cause"],
-            pickup=pickup_lines(
-                gb.pickup_starts_at, gb.pickup_ends_at, gb.pickup_note, gb.delivery_note
-            ),  # MEH-3597
+            pickup=pickup_text(gb),  # MEH-3597
         )
     return len(emails)

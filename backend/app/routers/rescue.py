@@ -137,6 +137,7 @@ from app.services.rescue_routine_writes import (  # MEH-3537
 from app.services.rescue_no_show import (  # MEH-3226
     NO_SHOW_BLOCK_AT,  # noqa: F401 — re-exported for tests/test_rescue.py
     NO_SHOW_WINDOW_DAYS,  # noqa: F401 — re-exported for tests/test_rescue.py
+    block_ends_on,
     queue_no_show_email,
 )
 from app.utils.clock import israel_today, utc_now
@@ -615,7 +616,12 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
     )
     try:  # MEH-3226: the mark is committed; a mail-side failure must not 500 it
         active = active_no_shows(db, order.user)
-        queue_no_show_email(background_tasks, order, active=active)
+        queue_no_show_email(
+            background_tasks,
+            order,
+            active=active,
+            open_again=block_ends_on(db, order.user),
+        )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
     return order
@@ -641,13 +647,15 @@ def cancel_order(
     # Committed. A failure preparing the email must not turn a done cancel
     # into a 500 the buyer would read as "still reserved".
     try:
-        queue_cancel_email(background_tasks, current_user, offer)
+        queue_cancel_email(background_tasks, current_user, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, as the reservation email
         capture_background_exception(exc, task="rescue_cancel_email")
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(background_tasks, db, offer, order)
+        queue_business_refund_email(
+            background_tasks, db, offer, order, by_customer=True
+        )
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)

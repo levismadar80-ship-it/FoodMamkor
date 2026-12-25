@@ -109,6 +109,7 @@ class GroupBuyOut(BaseModel):
     pickup_note: str | None = None
     delivery_note: str | None = None
     status: str
+    missed_deadline: bool = False
     commits_count: int = 0
     # MEH-3254 (grill retro D7): total units the participants asked for — a
     # number, never a roster (MEH-1651). Filled only on the business's own list
@@ -151,6 +152,8 @@ class GroupBuyDetail(GroupBuyOut):
 
     user_committed: bool = False
     user_commit: GroupBuyCommitOut | None = None
+    # A cancelled group she may have paid ahead for: the page says whom to ask.
+    refund_note: bool = False
     # MEH-3592: she is on this group's waitlist.
     user_waitlisted: bool = False
 

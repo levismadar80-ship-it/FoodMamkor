@@ -19,7 +19,7 @@ History:  MEH-3735 (creation)
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from html import escape as html_escape
 from typing import Any
 from uuid import UUID
@@ -33,9 +33,11 @@ from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services.email import send_email
 from app.services.group_buy_pickup_text import is_delivery_only
-from app.services.registration_emails import _shell
+from app.services.registration_emails import GREETING, customer_shell
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, NO_SHOW_WINDOW_DAYS
-from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
+from app.services.email_dates import day_he
+from app.utils.clock import ISRAEL_TZ, utc_now
 from app.api_errors import api_error_detail
 
 # REUSES: backend/app/services/rescue_writes.py:72 — secrets, 4 digits.
@@ -111,14 +113,12 @@ def can_mark(gb: GroupBuy) -> bool:
     return mark_state(gb) == "open"
 
 
-def group_buy_active_no_show_counts(db: Session, user_ids: list[Any]) -> dict[Any, int]:
-    """No-shows still counting against each user: marked inside the window and
-    after her last admin release. Users with none are absent."""
-    if not user_ids:
-        return {}
+def _counting_marks(db: Session, user_ids: list[Any], *columns: Any) -> Any:
+    """`columns` of every no-show still counting: marked inside the window and
+    after her last admin release."""
     cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
-    rows = (
-        db.query(GroupBuyCommit.user_id, func.count(GroupBuyCommit.id))
+    return (
+        db.query(*columns)
         .join(User, GroupBuyCommit.user_id == User.id)
         .join(GroupBuy, GroupBuyCommit.group_buy_id == GroupBuy.id)
         .filter(
@@ -131,6 +131,17 @@ def group_buy_active_no_show_counts(db: Session, user_ids: list[Any]) -> dict[An
                 User.group_buy_block_cleared_at.is_(None),
                 GroupBuyCommit.no_show_at > User.group_buy_block_cleared_at,
             ),
+        )
+    )
+
+
+def group_buy_active_no_show_counts(db: Session, user_ids: list[Any]) -> dict[Any, int]:
+    """No-shows still counting against each user. Users with none are absent."""
+    if not user_ids:
+        return {}
+    rows = (
+        _counting_marks(
+            db, user_ids, GroupBuyCommit.user_id, func.count(GroupBuyCommit.id)
         )
         .group_by(GroupBuyCommit.user_id)
         .all()
@@ -239,8 +250,28 @@ def release_group_buy_block(db: Session, user_id: UUID) -> dict[str, Any]:
     }
 
 
-def send_group_buy_no_show_email(
-    to: str, business: str, title: str, *, active: int, test_cause: bool = False
+def join_block_ends_on(db: Session, user_id: Any) -> date | None:
+    """MEH-4467: the first whole Israel day on which she may join again, or
+    None when nothing blocks her: the day after the NO_SHOW_BLOCK_AT-th newest
+    counting mark leaves the window."""
+    marks = [at for (at,) in _counting_marks(db, [user_id], GroupBuyCommit.no_show_at)]
+    if len(marks) < NO_SHOW_BLOCK_AT:
+        return None
+    leaves = sorted(marks, reverse=True)[NO_SHOW_BLOCK_AT - 1] + timedelta(
+        days=NO_SHOW_WINDOW_DAYS
+    )
+    day: date = as_utc(leaves).astimezone(ISRAEL_TZ).date()
+    return day + timedelta(days=1)
+
+
+def send_group_buy_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
+    to: str,
+    business: str,
+    title: str,
+    *,
+    active: int,
+    open_again: str = "",
+    test_cause: bool = False,
 ) -> None:
     """One mail per no-show; `active` = no-shows counting after this one.
     Copy: MEH-3735 table, rows 7-11."""
@@ -252,6 +283,8 @@ def send_group_buy_no_show_email(
             "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר להצטרף "
             "לקבוצות רכישה חדשות."
         )
+        if open_again:
+            lines.append(f"אפשר יהיה להצטרף שוב מ{open_again}.")
     else:
         lines.append(
             # MEH-4337: states the rule, does not invite a cancel.
@@ -269,8 +302,8 @@ def send_group_buy_no_show_email(
     send_email(
         to,
         subject,
-        "\n\n".join(lines),
-        html=_shell(html_escape(subject), body_html),
+        "\n\n".join([GREETING, *lines]),
+        html=customer_shell(html_escape(subject), body_html),
         test_cause=test_cause,
         kind="group_buy_no_show",
     )
@@ -292,5 +325,6 @@ def queue_group_buy_no_show_email(
         str(business.name or "") if business else "",
         str(gb.title or ""),
         active=group_buy_active_no_shows_of(db, buyer.id),
+        open_again=day_he(join_block_ends_on(db, buyer.id)),
         test_cause=bool((business and business.is_test) or buyer.is_test),
     )

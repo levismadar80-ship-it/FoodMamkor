@@ -849,5 +849,5 @@ class TestFundedNotificationPrivacy:
         assert f"/group-buys/{_FIXED_GB_ID}" in sent["body"]
         # MEH-2453: the business page is where its delivery areas and pickup
         # points live. A link, never the business's contact details.
-        business_line = f"לדף העסק: {settings.frontend_url}/producer/{_FIXED_PRODUCER_ID}"
+        business_line = f"לדף של מאפיית הגליל: {settings.frontend_url}/producer/{_FIXED_PRODUCER_ID}"
         assert business_line in sent["body"]

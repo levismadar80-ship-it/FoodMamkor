@@ -1,22 +1,30 @@
 # guard-ok: mypy --strict reads this file through product_order_repeat.py, which imports it and is in [tool.mypy].files
 """
 Module:   email_dates
-Purpose:  A day with its year, for an email about a week ahead (the weekly
-          order): «יום שישי, 08.01.2027» (Fable's check, 24/12/2026). An order
-          email names a near day, without the year: product_order_outbox._day.
+Purpose:  The one way a customer email writes a day: «יום שישי, 08.01.2027».
+          Before it, the same day read «8.1» in group buys and «08.01.2027»
+          without a weekday in events and bags (Fable's check, 24/12/2026).
 Touches:  nothing (pure string building).
-Does NOT: convert time zones. The caller passes an Israel day.
-Related:  services/email_layout.py (the frame of every email)
+Does NOT: convert time zones; the caller passes an Israel day.
+Related:  services/hour_ranges.py (the hours beside it), registration_emails.py,
+          group_buy_pickup_text.py, rescue_no_show.py. An order email
+          names a near day, without the year: product_order_outbox._day.
 History:  MEH-4467 (creation)
 """
 
-from __future__ import annotations
+from datetime import date, time
 
-from datetime import date
-
+# Python's weekday(): Monday = 0.
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 
 
-def day_he(day: date) -> str:
-    """«יום שישי, 08.01.2027»."""
+def day_he(day: date | None) -> str:
+    """«יום שישי, 08.01.2027»; "" without a date."""
+    if day is None:
+        return ""
     return f"יום {_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
+
+
+def day_time_he(day: date, at: time | None) -> str:
+    """«יום שישי, 08.01.2027, 10:00»; the day alone when there is no hour."""
+    return day_he(day) + (f", {at:%H:%M}" if at else "")

@@ -39,6 +39,8 @@ from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
     group_buy_leave_mails,
+    group_payers,
+    member_may_have_paid,
     queue_mails,
 )
 from app.services.group_buy_goal_flap import notify_back_at_goal, notify_below_goal
@@ -54,12 +56,11 @@ from app.services import group_buy_no_show as no_show  # MEH-3735
 from app.services.producer_listing import is_business
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
-    pickup_lines,
 )  # MEH-3597
 from app.services.group_buy_pickup_place import (  # MEH-3610
     location_out,
     own_location,
-    place_line,
+    pickup_text,
 )
 from app.services.producer_images import first_image  # MEH-3894
 from app.utils.clock import utc_now
@@ -104,6 +105,11 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         if _delivery_only(gb)
         else location_out(gb.pickup_location),
         "status": gb.status,
+        # Cancelled at or after the deadline = it ran out of time; an earlier
+        # cancel was somebody's decision (the page words the two differently).
+        "missed_deadline": bool(
+            gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
+        ),
         "commits_count": commits_count,
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
@@ -128,6 +134,9 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         base["user_committed"] = commit is not None
         base["user_commit"] = commit
         base["user_waitlisted"] = capacity.is_waitlisted(gb, current_user.id)
+        base["refund_note"] = bool(
+            commit and gb.status == "cancelled" and member_may_have_paid(gb, commit)
+        )
     else:
         base["user_committed"] = False
         base["user_commit"] = None
@@ -352,24 +361,12 @@ def _maybe_notify_funded(
         str(gb.producer_id),
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
     )
 
 
 def _delivery_only(gb: GroupBuy) -> bool:
     return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
-
-
-def _pickup_text(gb: GroupBuy) -> str:
-    # MEH-3610: the branch first, then the time and the notes. A
-    # delivery-only group names no branch (same rule as the page).
-    place = "" if _delivery_only(gb) else place_line(gb.pickup_location)
-    return place + pickup_lines(
-        gb.pickup_starts_at,  # type: ignore[arg-type]
-        gb.pickup_ends_at,  # type: ignore[arg-type]
-        gb.pickup_note,  # type: ignore[arg-type]
-        gb.delivery_note,  # type: ignore[arg-type]
-    )
 
 
 def _notify_late_joiner(
@@ -390,7 +387,7 @@ def _notify_late_joiner(
         str(gb.id),
         str(gb.producer_id),
         test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
         late_joiner=True,
     )
 
@@ -851,9 +848,11 @@ def change_group_buy_status(
     # An admin's cancel (admin route) sends the same email since MEH-2866.
     participant_emails: list[str] = []
     refund: list[Mail] = []
+    payers: list[str] = []
     if data.status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, actor_id)
         refund = group_buy_cancel_mails(db, gb, "owner")  # MEH-3897
+        payers = group_payers(db, gb)
 
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
@@ -877,6 +876,8 @@ def change_group_buy_status(
             producer_name,
             str(gb.id),
             test_cause=producer_is_test,
+            payers=payers,
+            producer_id=str(gb.producer_id),
         )
 
 
@@ -986,9 +987,11 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
 
     participant_emails: list[str] = []
     refund: list[Mail] = []
+    payers: list[str] = []
     if status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, admin.id)  # type: ignore[arg-type]
         refund = group_buy_cancel_mails(db, gb, "admin")  # MEH-3897
+        payers = group_payers(db, gb)
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
     producer_is_test = bool(gb.producer and gb.producer.is_test)  # MEH-2952
@@ -1009,5 +1012,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
             producer_name,
             str(group_buy_id),
             test_cause=producer_is_test,
+            payers=payers,
+            producer_id=str(gb.producer_id),
         )
     return {"detail": "סטטוס עודכן", "status": gb.status}

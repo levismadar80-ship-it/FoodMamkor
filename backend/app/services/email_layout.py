@@ -240,22 +240,48 @@ def _card_html(
     )
 
 
+def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
+    e = html_escape
+    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    return (
+        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
+        f"border:2px solid {BRAND};border-radius:10px;"
+        'mso-padding-alt:11px 28px;">'
+        f'<a href="{e(url)}" style="display:{display};background:{fill};'
+        f"color:{ink};text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;"
+        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td>'
+    )
+
+
+_BUTTON_TABLE = (
+    '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
+    ' style="margin:0 auto;border-collapse:separate;">'
+)
+
+
 def button_table(url: str, label: str, primary: bool = True) -> str:
     """The button itself, for every email of ours. Classic Outlook (Word's
     engine) ignores padding on a link, so there the colour, the border and the
     space come from the table cell (`mso-padding-alt`), and elsewhere from the
-    link, which keeps the whole button tappable (real-screens check 23/12)."""
-    e = html_escape
-    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    link, which keeps the whole button tappable (real-screens check 23/12).
+    The line height is fixed: inherited, one button was 44px high under the
+    text and 52px inside it (24/12)."""
+    cell = _button_cell(url, label, primary, "inline-block")
+    return f"{_BUTTON_TABLE}<tr>{cell}</tr></table>"
+
+
+def _button_group(buttons: Sequence[tuple[str, str, bool]]) -> str:
+    """Buttons that stand together share one table, so the longest label sets
+    the width of all of them (24/12: two buttons, two widths). The gap is a
+    row of its own because Outlook ignores border-spacing."""
+    gap = (
+        '<tr><td height="14" style="height:14px;font-size:0;line-height:14px;">'
+        "&nbsp;</td></tr>"
+    )
+    rows = gap.join(f"<tr>{_button_cell(*b, 'block')}</tr>" for b in buttons)
     return (
-        '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
-        ' style="margin:0 auto;border-collapse:separate;"><tr>'
-        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
-        f"border:2px solid {BRAND};border-radius:10px;"
-        'mso-padding-alt:11px 28px;">'
-        f'<a href="{e(url)}" style="display:inline-block;background:{fill};'
-        f"color:{ink};text-decoration:none;font-size:15px;font-weight:bold;"
-        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td></tr></table>'
+        '<tr><td style="padding:8px 22px 8px;text-align:center;">'
+        f"{_BUTTON_TABLE}{rows}</table></td></tr>"
     )
 
 
@@ -443,7 +469,7 @@ class _BodyRows:
     def __init__(self, item_images: Sequence[str | None]) -> None:
         self.rows: list[str] = []
         self.text: list[str] = []
-        self.buttons: list[str] = []
+        self.buttons: list[tuple[str, str, bool]] = []
         self.card: list[tuple[str, str | None, str]] = []
         self.first_text: list[str] = []
         self.primary_used = False
@@ -459,9 +485,13 @@ class _BodyRows:
             )
             self.text.clear()
         if self.buttons:
+            only = self.buttons[0]
+            rows = (
+                button(*only) if len(self.buttons) == 1 else _button_group(self.buttons)
+            )
             self.rows.append(
                 '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
-                f'style="margin:0 0 14px;">{"".join(self.buttons)}</table>'
+                f'style="margin:0 0 14px;">{rows}</table>'
             )
             self.buttons.clear()
 
@@ -485,7 +515,15 @@ class _BodyRows:
         self.primary_used = self.primary_used or primary
         if self.text and not self.buttons:
             self.flush()
-        self.buttons.append(button(value, label, primary=primary))
+        self.buttons.append((value, label, primary))
+
+
+def _last_block(html: str) -> str:
+    """The last block drops its own space below: the card's 22px edge is
+    enough (44px under a button here, 24 in the hand-built emails)."""
+    return html.replace("margin:0 0 14px;", "margin:0;").replace(
+        "padding:8px 22px 8px;", "padding:8px 22px 2px;"
+    )
 
 
 def text_to_html(
@@ -502,6 +540,8 @@ def text_to_html(
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()
+    if out.rows:
+        out.rows[-1] = _last_block(out.rows[-1])
     return frame(
         html_escape(heading_from_subject(subject)),
         "".join(out.rows),

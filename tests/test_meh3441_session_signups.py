@@ -13,6 +13,7 @@ import pytest
 
 import app.routers.registrations as r
 import app.services.booking_cancellations as bc
+from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import Experience, Registration
 from app.utils.clock import israel_today
 
@@ -192,10 +193,10 @@ class TestSignupPerDate:
         visitor = next(m for k, to, m in mail if k == "send_visitor_confirmation")
         owner = next(m for k, to, m in mail if k == "send_owner_new_registration")
         assert (visitor.date_text, visitor.time_text) == (
-            D2.strftime("%d.%m.%Y"),
+            day_he(D2),
             "10:00",
         )
-        assert owner.session_text == f"{D2.strftime('%d.%m.%Y')}, 10:00"
+        assert owner.session_text == f"{day_he(D2)}, 10:00"
 
 
 # ---------- the waitlist per date ----------
@@ -293,7 +294,7 @@ def test_the_evening_before_a_date_its_sign_ups_are_reminded(
     )
     assert rr.send_registration_reminders(db) == 1
     assert [to for to, _ in got] == ["soon@example.com"]
-    assert got[0][1].date_text == tomorrow.strftime("%d.%m.%Y")
+    assert got[0][1].date_text == day_he(tomorrow)
 
 
 # ---------- review round 1: what the dates broke elsewhere ----------

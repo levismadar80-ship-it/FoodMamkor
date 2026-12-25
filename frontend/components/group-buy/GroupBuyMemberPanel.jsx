@@ -19,6 +19,7 @@ import { showToast } from "@/lib/toast";
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3610 · MEH-3734
 import { Link } from "@/i18n/navigation";
 import PrepayButton from "@/components/ui/PrepayButton";
+import RefundNote from "@/components/ui/RefundNote";
 
 const QTY_MIN = 1;
 const QTY_MAX = 100;
@@ -50,6 +51,10 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   // A cancelled or closed group has nothing left to pay for (edge-case audit).
   const stillOn = gb.status === "open" || gb.status === "funded";
 
+  // A cancelled group is not one she «joined» any more: say so, and keep the
+  // way to her other groups.
+  const off = gb.status === "cancelled";
+
   const save = async () => {
     setError("");
     setSaving(true);
@@ -66,6 +71,12 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
 
   return (
     <div className="space-y-3" data-testid="group-buy-member">
+      {off ? (
+        <p className="rounded-md bg-border px-4 py-3 text-text text-sm text-center" data-testid="group-buy-member-off">
+          {t("member_off")}
+          {gb.refund_note && <RefundNote name={gb.producer_name} className="mt-1" testId="group-buy-refund-note" />}
+        </p>
+      ) : (
       <div className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center">
         {t("committed_confirm")}
         {gb.unit
@@ -77,6 +88,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           </span>
         )}
       </div>
+      )}
       {next && (
         <p className="text-sm text-text text-center" data-testid="group-buy-member-next">{next}</p>
       )}

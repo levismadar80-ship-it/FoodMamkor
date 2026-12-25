@@ -26,6 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.models import Experience, Registration
+from app.services.email_dates import day_time_he
 from app.utils.clock import israel_now, israel_today
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
@@ -216,5 +217,5 @@ def removed(
 
 
 def text(d: date, t: time | None) -> str:
-    """«04.12.2026, 10:00» — the date line the emails carry."""
-    return d.strftime("%d.%m.%Y") + (f", {t.strftime('%H:%M')}" if t else "")
+    """«יום שישי, 04.12.2026, 10:00» — the date line the emails carry."""
+    return day_time_he(d, t)

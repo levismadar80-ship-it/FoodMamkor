@@ -32,7 +32,7 @@ def _visible_text(html: str) -> str:
 
 def _buttons(html: str) -> list[tuple[str, str]]:
     return re.findall(
-        r'<a href="([^"]+)"[^>]*display:inline-block[^>]*>([^<]+)</a>', html
+        r'<a href="([^"]+)"[^>]*display:(?:inline-)?block[^>]*>([^<]+)</a>', html
     )
 
 
@@ -80,7 +80,7 @@ def test_group_buy_funded_email_her_screenshot(resend):
     html = _payload(resend)["html"]
     assert LOGO in html
     labels = [label for _, label in _buttons(html)]
-    assert labels == ["לדף העסק", "לצפייה בקבוצה ובפרטי ההזמנה"], labels
+    assert labels == ["לפרטי ההזמנה בקבוצה", "לדף של מאפיית רוח השדה"], labels
     assert "http" not in _visible_text(html), "a raw address is still shown as text"
     assert _visible_text(html).count("צוות מהמקור") == 1, "sign-off printed twice"
 

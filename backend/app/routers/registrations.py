@@ -72,6 +72,7 @@ from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.email_dates import day_he  # MEH-4467
 from app.services.booking_cancellations import experience_place  # MEH-4361
 
 _log = logging.getLogger(__name__)
@@ -184,10 +185,6 @@ def _owner_email_for_event(db: Session, event: Event) -> str | None:
     return row[0] if row else None
 
 
-def _date_text(d: date) -> str:
-    return d.strftime("%d.%m.%Y")
-
-
 def _time_text(t: time | None) -> str:
     return t.strftime("%H:%M") if t else ""
 
@@ -196,7 +193,7 @@ def _experience_when(ex: Experience) -> str:
     if ex.is_recurring:
         schedule = (ex.recurring_schedule or "").strip()
         return f"מתקיימת באופן קבוע: {schedule}" if schedule else "מתקיימת באופן קבוע"
-    return _date_text(ex.event_date)  # type: ignore[arg-type]
+    return day_he(ex.event_date)  # type: ignore[arg-type]
 
 
 # ---------- sign-up ----------
@@ -359,7 +356,7 @@ def register_for_event(
         reg.email,  # type: ignore[arg-type]
         VisitorEmail(
             title=event.title,  # type: ignore[arg-type]
-            date_text=_date_text(event.event_date),  # type: ignore[arg-type]
+            date_text=day_he(event.event_date),  # type: ignore[arg-type]
             time_text=_time_text(event.event_time),  # type: ignore[arg-type]
             place=place,
             host_name=producer.name if producer else "",  # type: ignore[arg-type]
@@ -420,7 +417,7 @@ def _experience_places(
 def _session_when(ex: Experience, on: dict[str, Any]) -> tuple[str, str]:
     """The date and the time the visitor's email names."""
     if on:
-        return _date_text(on["session_date"]), _time_text(on["session_time"])
+        return day_he(on["session_date"]), _time_text(on["session_time"])
     # MEH-3250: a recurring experience's event_date is its FIRST
     # occasion, often long past — the email gives the host's schedule
     # (approved page copy «מתקיימת באופן קבוע» when she left none).
