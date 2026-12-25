@@ -126,6 +126,19 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(api.post.mock.calls[0][1].party_size).toBe(4);
   });
 
+  it.each([
+    [8, 8],
+    [1, 1],
+    [30, 10],
+    [null, 10],
+  ])("max %s participants → the party list ends at %s", (maxParty, last) => {
+    cta({ method: "site_form", maxParty });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    const party = screen.getByLabelText(S.party_size, { exact: false });
+    const values = within(party).getAllByRole("option").map((o) => o.textContent);
+    expect(values).toEqual(Array.from({ length: last }, (_, i) => String(i + 1)));
+  });
+
   it("not enough places → the server's «נשארו רק 2 מקומות» in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
     cta({ method: "site_form" });
