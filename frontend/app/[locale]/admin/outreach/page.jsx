@@ -118,7 +118,7 @@ export default function AdminOutreachPage() {
       await api.post(`/admin/outreach/${id}/thank-suggester`);
       load();
     } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail));
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("outreach.toasts.generic_error"));
     }
   };
 

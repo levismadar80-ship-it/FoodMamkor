@@ -619,18 +619,21 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             value={form.instagram}
             onChange={(e) => update("instagram", e.target.value)}
             placeholder={t("producers.form.fields.instagram_placeholder")}
+            dir="ltr"
           />
           <Input
             label={t("producers.form.fields.website")}
             value={form.website}
             onChange={(e) => update("website", e.target.value)}
             placeholder={t("producers.form.fields.website_placeholder")}
+            dir="ltr"
           />
           <Input
             label={t("producers.form.fields.whatsapp_group")}
             value={form.whatsapp_group}
             onChange={(e) => update("whatsapp_group", e.target.value)}
             placeholder={t("producers.form.fields.whatsapp_group_placeholder")}
+            dir="ltr"
             // MEH-2626: group OR channel; the hint recommends a channel.
             helperText={t("producers.form.fields.whatsapp_group_hint")}
           />
