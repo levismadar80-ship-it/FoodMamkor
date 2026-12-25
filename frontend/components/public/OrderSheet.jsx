@@ -51,6 +51,7 @@ import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder";
 import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
@@ -375,7 +376,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      <OrderSheetFold count={Object.keys(picks).length} products={new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size} fold={!manual}>
+        <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />

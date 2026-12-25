@@ -1572,6 +1572,7 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
+        "lines_fold": "{count, plural, one {# product} other {# products}} in your order",
         "free_line": {
           "open": "Add an item that is not on the menu",
           "hint": "Ordered something special? Add it here, with the price you agreed.",
@@ -12241,6 +12242,8 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "instead_of": "Instead of {value}",
+    "instead_of_total": "Instead of ₪{total}",
     "title": "Your order",
     "progress": {
       "label": "Order progress",
