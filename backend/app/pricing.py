@@ -112,6 +112,10 @@ BILLING_PHASES: Final = ("launch", "billing")
 # change. False = the admin's button answers 409 and no email leaves.
 BILLING_NOTICES_OPEN: bool = False
 
+# MEH-3180: does «סיכום החודש» tell a business how many orders it accepted and
+# then cancelled? Opens together with the charging (Sapir, 24/12/2026).
+CANCELLATIONS_SHOWN: bool = False
+
 # The first day after the launch period (Israel date). None = it still runs, so
 # every business is a launch joiner (§11 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
