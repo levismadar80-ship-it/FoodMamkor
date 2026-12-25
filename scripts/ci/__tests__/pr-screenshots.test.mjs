@@ -16,6 +16,13 @@ const verdict = fileURLToPath(new URL("../pr-screenshots-verdict.py", import.met
 const stub = `
 const { appendFileSync, writeFileSync } = require("node:fs");
 const ORIGIN = "http://127.0.0.1:3000";
+// Runs the page's own question about its photos on a 390×844 screen, one photo at a time.
+const askAboutPhotos = (fn) => {
+  const photo = (complete, left, top, width = 100) => ({ complete, getBoundingClientRect: () => ({ left, top, width, right: left + width, bottom: top + 100 }) });
+  const cases = { loaded: photo(true, 0, 0), belowTheFold: photo(false, 0, 6000), hidden: photo(false, 0, 0, 0), offToTheSide: photo(false, 900, 0) };
+  globalThis.window = { innerWidth: 390, innerHeight: 844 };
+  return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img] }; return !fn(); }).map(([k]) => k).join() || "nothing";
+};
 const browser = (name) => ({
   name: () => name,
   async launch() {
@@ -102,7 +109,7 @@ const browser = (name) => ({
               return { status: () => 200 };
             },
             async waitForLoadState() {},
-            async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("__builtUnread") && env.STUB_UNREAD) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos"); },
+            async waitForFunction(fn) { if (String(fn).includes("__frameCrashed") && env.STUB_NO_CRASH) throw new Error("timeout"); if (String(fn).includes("__builtUnread") && env.STUB_UNREAD) throw new Error("timeout"); if (String(fn).includes("document.images")) log("photos" + (env.STUB_PHOTOS ? " " + askAboutPhotos(fn) : "")); },
             async waitForTimeout() {},
             async evaluate(fn) { if (String(fn).includes("localStorage.clear")) log("storage cleared"); },
             locator: (selector) => ({ first: () => steps(selector) }),
@@ -230,6 +237,11 @@ for (const [bad, unread] of [["fill #city", "fill #city"], ["click #a fill #n wi
   });
 }
 
+test("a whole page is shot only after the photos below the fold loaded", (t) => {
+  const { lines } = capture(t, "Screenshot pages: /about", { STUB_PHOTOS: "1" });
+  assert.deepEqual(lines.filter((l) => /^(photos|shot)/.test(l)), ["photos belowTheFold", "shot whole page"]);
+});
+
 test("an answer step fills in only for a route the server does not have", (t) => {
   const { shots, steps } = runState(t, '/map answer /api/new with {"center":{"lat":32.9,"lng":35}} click #go', { STUB_ANSWER: "1" });
   assert.equal(shots[0].error, null);
@@ -241,7 +253,7 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`, { STUB_ANSWER: "1" });
   assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
   assert.deepEqual(lines, [
-    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "storage cleared", "shot whole page",
+    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "storage cleared", "photos", "shot whole page",
   ]);
 });
 
@@ -262,7 +274,7 @@ test("a build setting is in place before the page opens, in a tab of its own", (
   const line = "built with NEXT_PUBLIC_APPLE_CLIENT_ID=capture show .apple";
   const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`);
   assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
-  assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "storage cleared", "tab closed", "shot whole page"]);
+  assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "storage cleared", "tab closed", "photos", "shot whole page"]);
   assert.match(runState(t, `/map ${line}`, { STUB_UNREAD: "1" }).shots[0].error, /never read that build setting/);
 });
 
