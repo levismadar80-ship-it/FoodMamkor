@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -41,7 +41,7 @@ describe("useAskFirst", () => {
     open({ run: vi.fn() });
     const row = screen.getByTestId("ask-first-confirm").parentElement;
     expect(row).toHaveAttribute("data-action-row");
-    expect([...row.children].map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.settings.security.common.cancel]);
+    expect(within(row).getAllByRole("button").map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.settings.security.common.cancel]);
   });
 
   it("«ביטול» and Escape close it, nothing runs and the focus goes back", () => {

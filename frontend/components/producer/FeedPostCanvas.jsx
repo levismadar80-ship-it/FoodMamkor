@@ -327,7 +327,7 @@ export default function FeedPostCanvas({ producer }) {
               <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
           </div>
-          <CaptionPreview data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
+          <CaptionPreview dir="rtl" data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>
       )}
     </div>

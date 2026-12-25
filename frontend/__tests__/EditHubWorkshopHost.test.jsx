@@ -18,10 +18,10 @@ vi.mock("@/lib/api", () => ({
 const authStub = { user: { id: 1, role: "producer" }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authStub }));
 const routerStub = { push: vi.fn(), replace: vi.fn() };
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => routerStub,
   usePathname: () => "/producer/dashboard/edit",
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (k) => (k === "group" ? "products" : null) }),

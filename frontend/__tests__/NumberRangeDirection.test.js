@@ -15,6 +15,11 @@ const VALUES_ISOLATE = [
   /^dashboard\.producer\.orders\.card\.slot$/,
   /^order_status\.(when|requested|proposed)_/,
   /^rescue\.schedule\.strip_on$/,
+  // rangePair (lib/bidi.js) and pickupEnds (lib/rescue.js).
+  /^group_buys\.delivery\.business_days_range$/,
+  /^dashboard\.producer\.analytics\.busy_times\.top$/,
+  /^settings\.products\.organize\.group_hours_set$/,
+  /^rescue\.(row\.pickup(_tomorrow)?|section\.pickup_today|offer_page\.worth_range)$/,
 ];
 const RANGE = /(?:\d|\})\s?–\s?(?:\d|\{)/;
 const ISOLATED = /\u2066[^\u2066\u2069]*\u2069/g;

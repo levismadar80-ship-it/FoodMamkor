@@ -523,7 +523,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       )}
 
       {/* Caption preview */}
-      <CaptionPreview text={caption} data-testid="story-card-caption" />
+      <CaptionPreview dir="rtl" text={caption} data-testid="story-card-caption" />
     </div>
   );
 }

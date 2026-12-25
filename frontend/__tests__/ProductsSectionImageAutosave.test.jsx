@@ -72,6 +72,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const fileInput = () => document.querySelector('input[type="file"]');
+
 describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
   it("upload in the edit form auto-persists ONLY the image via partial PUT", async () => {
     await openEditForm();
@@ -80,7 +82,7 @@ describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
       data: { ...PRODUCT, image_url: "https://cdn.example/new.png" },
     });
 
-    uploadFile(document.querySelector('input[type="file"]'));
+    uploadFile(fileInput());
 
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me/products/7", {
@@ -97,7 +99,7 @@ describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
     api.post.mockResolvedValueOnce({ data: { url: "https://cdn.example/new.png" } });
     api.put.mockRejectedValueOnce(new Error("boom"));
 
-    uploadFile(document.querySelector('input[type="file"]'));
+    uploadFile(fileInput());
 
     expect(
       await screen.findByText(P.errors.image_autosave_failed),
@@ -116,7 +118,7 @@ describe("ProductsSection edit-form image auto-persist (MEH-1261 F3)", () => {
     fireEvent.click(screen.getByText(P.empty.cta));
 
     api.post.mockResolvedValueOnce({ data: { url: "https://cdn.example/new.png" } });
-    uploadFile(document.querySelector('input[type="file"]'));
+    uploadFile(fileInput());
 
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
@@ -133,7 +135,6 @@ describe("ProductsSection: the owner moves to another product during an upload (
   const B = { ...PRODUCT, id: 8, name: "חלה", image_url: "https://cdn.example/b.png" };
   const NEW_URL = "https://cdn.example/new.png";
   const edit = (name) => fireEvent.click(screen.getByRole("button", { name: P.card.edit_aria_template.replace("{name}", name) }));
-  const fileInput = () => document.querySelector('input[type="file"]');
 
   /** Starts an upload in A's form, moves to B, and hands back how to end it. */
   async function moveToBWhileAUploads() {

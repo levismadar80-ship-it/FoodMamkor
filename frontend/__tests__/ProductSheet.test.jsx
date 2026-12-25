@@ -203,7 +203,7 @@ describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
   it("numeric price → formatPriceRange, with no forced direction", () => {
     renderSheet({ ...baseProduct, price_min: 35, price_max: 50 });
     const price = screen.getByTestId("product-sheet-price");
-    expect(price.textContent).toContain("35\u00A0₪–50\u00A0₪");
+    expect(price.textContent).toContain("\u206635–50\u2069\u00A0₪");
     expect(price.querySelector("[dir]")).toBeNull();
   });
 
