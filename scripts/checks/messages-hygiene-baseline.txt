@@ -9,7 +9,9 @@
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
+duplicate	10	סגירה
 duplicate	10	פייסבוק
+duplicate	11	הכול
 duplicate	11	וואטסאפ
 duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
@@ -51,7 +53,7 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדוק
+duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -451,7 +453,7 @@ duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
 duplicate	3	מתכונים
 duplicate	3	נדחו
-duplicate	3	ניקוי הכל
+duplicate	3	ניקוי הכול
 duplicate	3	ניתוק
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
@@ -542,7 +544,6 @@ duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
-duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
@@ -551,8 +552,10 @@ duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	אישור
+duplicate	7	אשרי
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
+duplicate	7	סגור
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	עריכה
@@ -561,14 +564,12 @@ duplicate	7	שם מלא
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
-duplicate	8	סגירה
-duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
-duplicate	9	סגור
 duplicate	9	פעולות
+duplicate	9	צרו קשר
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct

@@ -142,7 +142,7 @@ export const GUIDE_CLAIMS = {
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "d98aefbff588",
+    sha: "91af4af432d9",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
@@ -612,7 +612,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.setup_4_see": {
-    sha: "fbd2334406f5",
+    sha: "83be2de1cf21",
     claims: [
       { says: "the dashboard shows this exact line when setup is done", check: () => `«${he.dashboard.producer.orders.checklist.done}»` === he.orders_guide.setup_4_see },
     ],
@@ -739,6 +739,38 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a link opens the list of saved businesses to whoever holds it", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_guest_with_the_link_sees_the_list_newest_first_and_it_stays_live" },
       { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
+    ],
+  },
+
+  // small wording pass (MEH-4467)
+  "about.consumer.contact.success_toast": {
+    sha: "06aabbc14f70",
+    claims: [
+      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים" && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message) },
+    ],
+  },
+  "guides.article.eyebrow": {
+    sha: "e3c5b8c49131",
+    claims: [
+      { says: "the minutes come from the length of the guide", check: "vitest:__tests__/GuideArticleCopy.test.jsx::he: neutral eyebrow with the minutes, byline and back link from messages" },
+    ],
+  },
+  "guides.pricing_calculator.empty": {
+    sha: "8a313872b201",
+    claims: [
+      { says: "an empty batch yield shows this line instead of a price", check: "vitest:__tests__/PricingCalculator.test.jsx::an empty batch yield shows the hint instead of a price" },
+    ],
+  },
+  "guides.pricing_calculator.empty_event": {
+    sha: "26b205cdfd64",
+    claims: [
+      { says: "an event order needs a quantity as well", check: "vitest:__tests__/PricingCalculator.test.jsx::no price without a batch yield, or without a quantity in an event order; empty and negative costs count as 0" },
+    ],
+  },
+  "guides.pricing_calculator.fields.units.label": {
+    sha: "52eb1aa52322",
+    claims: [
+      { says: "the costs of one batch are split over the units it yields", check: "vitest:__tests__/PricingCalculator.test.jsx::splits a batch: 120 ingredients and 90 min at 60/h for 12 cookies, 1 packaging, 50%" },
     ],
   },
 };
