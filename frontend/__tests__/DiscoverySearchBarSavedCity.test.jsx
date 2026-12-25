@@ -3,6 +3,8 @@
  * visit: one tap applies it, no dialog. With no saved city, with a chosen
  * place, or on a page that passes no savedCity, the bar is as before.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -10,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 
+const css = readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
 const onLocation = vi.fn();
 const onPick = vi.fn();
 const bar = (props) => (
@@ -48,7 +51,14 @@ describe("the saved city in the search bar", () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it("the server HTML holds both texts, for globals.css to choose from", () => {
-    expect(renderToString(bar(saved(null, false)))).toMatch(/data-saved-city-off[^]*data-saved-city-on/);
+  // MEH-4467: the HTML arrives in pieces. A name and a «?» with an element each
+  // were painted one without the other when a piece ended between them.
+  it("the server HTML leaves the name and its «?» to one element", () => {
+    const html = renderToString(bar(saved(null, false)));
+    expect(html).toMatch(/data-saved-city-slot[^>]*>\s*<span[^>]*data-saved-city-off/);
+    const slot = html.slice(html.indexOf("data-saved-city-slot"), html.indexOf("</button>"));
+    expect(slot.replaceAll(/<[^>]*>/g, "")).not.toContain("?");
+    const parts = [...css.matchAll(/^html\[data-saved-city\] ([^{]*)\{[^}]*content:/gm)].map((m) => m[1].trim());
+    expect(parts).toEqual(["[data-saved-city-slot]::before", "[data-saved-city-slot]::after"]);
   });
 });

@@ -43,10 +43,13 @@ async function recordCityButton(page: import("@playwright/test").Page, ids: stri
     const tick = () => {
       for (const el of document.querySelectorAll<HTMLElement>(selector)) {
         if (!el.offsetParent) continue;
-        // Before React is ready the name is a CSS string, which innerText leaves out.
-        const name = el.querySelector<HTMLElement>('[data-saved-city-on="name"]');
-        const drawn = name?.offsetParent ? getComputedStyle(name, "::after").content.replaceAll('"', "") : "";
-        seen.push((drawn + el.innerText).replaceAll(/\s/g, ""));
+        // Before React is ready the offer is drawn by CSS, which innerText leaves out.
+        const slot = el.querySelector("[data-saved-city-slot]");
+        const drawn = (part: string) => (slot ? getComputedStyle(slot, part).content.match(/^"(.*)"$/)?.[1] ?? "" : "");
+        const text = (drawn("::before") + el.innerText + drawn("::after")).replaceAll(/\s/g, "");
+        // The HTML can end, for a moment, before the button's words: that is
+        // no text yet, not a second one.
+        if (text) seen.push(text);
       }
       requestAnimationFrame(tick);
     };
@@ -86,11 +89,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await page.route("**/_next/static/chunks/**/*.js", async (route) => { await held; await route.continue(); });
     await page.goto("/", { waitUntil: "commit" });
     const bar = page.getByTestId(/^home-(entry|bar)-location$/).filter({ visible: true });
-    const offer = bar.locator('[data-saved-city-on="name"]');
+    const offer = bar.locator("[data-saved-city-slot]");
     await expect(offer).toBeVisible();
     await expect(bar.locator("[data-saved-city-off]")).toBeHidden();
-    expect(await offer.evaluate((el) => getComputedStyle(el, "::after").content)).toBe(`"${city}"`);
-    await expect(bar.locator('[data-saved-city-on="mark"]')).toBeVisible();
+    expect(await offer.evaluate((el) => ["::before", "::after"].map((part) => getComputedStyle(el, part).content))).toEqual([`"${city}"`, '"?"']);
     const before = await bar.boundingBox();
     release();
     await expect(bar).toHaveText(`${city}?`);
