@@ -102,7 +102,7 @@ function WorkAreaAccount({ user, authLoading, logout }) {
   if (user) return <HeaderAccountButton user={user} logout={logout} />;
   if (!authLoading) return null;
   // Its place while /auth/me answers, so the search beside it does not shrink.
-  return <span aria-hidden="true" data-testid="header-account-slot" className="size-[44px] shrink-0 md:hidden" />;
+  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }
 
 /**
