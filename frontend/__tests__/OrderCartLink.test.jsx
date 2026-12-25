@@ -285,6 +285,17 @@ describe("«להמשך ההזמנה» opens the order sheet (?order=open)", () =
     expect(result.current.cart.picks).toEqual({ [BREAD]: 4 });
   });
 
+  it("an old «להזמין שוב» left behind does not replace the cart she saw on /cart", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    stashOrderAgain(SHOP, [{ product_id: CHEESE, variant_id: BIG, name: "גבינה", qty: 1 }]);
+    saveCart(SHOP, { [BREAD]: 4 });
+    openAt("?order=open");
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(result.current.open).toBe(true));
+    expect(result.current.cart.picks).toEqual({ [BREAD]: 4 });
+    expect(takeOrderAgain(SHOP)).toBeNull(); // spent, so it does not come back later
+  });
+
   it("no parameter: a restored cart shows the bar only", async () => {
     menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
     saveCart(SHOP, { [BREAD]: 2 });

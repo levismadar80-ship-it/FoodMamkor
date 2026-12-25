@@ -184,6 +184,11 @@ describe("ProductSheet — what the footer offers", () => {
       );
       expect(screen.getByTestId("product-sheet-open-order")).toBeTruthy();
       expect(screen.queryByTestId("product-sheet-contact-circle")).toBeNull();
+      // The footer grows upwards here, so the button goes above the stepper: a
+      // second quick tap on «הוספה» must not land on it.
+      const open = screen.getByTestId("product-sheet-open-order");
+      const stepper = screen.getByTestId("product-sheet-order");
+      expect(open.compareDocumentPosition(stepper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 });

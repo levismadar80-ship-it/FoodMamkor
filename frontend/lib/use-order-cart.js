@@ -156,7 +156,10 @@ export function useOrderCart(producer) {
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       // MEH-2109: or a cart link an AI assistant handed her (lib/order-link.js).
-      const stash = loaded ? takeCartFill(producerId) : null;
+      // From /cart the saved cart is what she just saw, so a stash left from
+      // an earlier read that failed is dropped, not used (MEH-4821).
+      const waiting = loaded ? takeCartFill(producerId) : null;
+      const stash = fromCart ? null : waiting;
       // The saved cart joins on the first load only; a reload of the menu
       // (generation) keeps what is in memory.
       // The first load of a business replaces whatever the hook held, so a

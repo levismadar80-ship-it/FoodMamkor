@@ -416,13 +416,42 @@ export default function ProductSheet({
   // the cart the footer carries the bar's own button and contact circle. The
   // sheet stays open after «הוספה» on purpose: that is where she sets the
   // quantity, adds a second size, or the same dish with other add-ons
-  // (DishChoiceBlock). Both rows are 48px, so the stepper does not move under
-  // a second tap.
+  // (DishChoiceBlock). The stepper does not move under a second tap: this row
+  // takes the place of the contact link (both 48px), and with no contact to
+  // replace it goes above the stepper, since the sheet grows upwards.
   const goToOrder = inCart && Boolean(order.onOpenOrder);
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
+
+  const orderRow = goToOrder && (
+    <div className={`${footerOrder ? (primaryHref ? "mt-3 " : "mb-3 ") : ""}flex gap-3`}>
+      {primaryHref && (
+        <ContactCircle
+          producer={producer}
+          testId="product-sheet-contact-circle"
+          contact={{
+            method: primaryMethod,
+            href: primaryHref,
+            label: waIsPrimary
+              ? t("producer.detail.sections.products.sheet_cta")
+              : getPrimaryContactLabel(producer, t),
+            external: waIsPrimary || primaryExternal,
+          }}
+        />
+      )}
+      <OpenOrderButton
+        count={order.count}
+        totalAgorot={order.totalAgorot}
+        onOpen={order.onOpenOrder}
+        testId="product-sheet-open-order"
+        // A dish keeps its own filled «הוספה להזמנה» right above.
+        variant={hasOptions(order.orderable) ? "outlined" : "primary"}
+        className="min-w-0 flex-1"
+      />
+    </div>
+  );
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
   // GLYPHS do not — a caret is a picture, so it has to be chosen per direction
@@ -715,6 +744,7 @@ export default function ProductSheet({
             phone are missing — the one state with genuinely nothing to offer. */}
         {orderHere && (footerOrder || primaryHref || goToOrder) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+            {!primaryHref && orderRow}
             {footerOrder && (
               <div className="flex justify-center" data-testid="product-sheet-order">
                 <RowOrderControl
@@ -726,33 +756,7 @@ export default function ProductSheet({
                 />
               </div>
             )}
-            {goToOrder && (
-              <div className={`${footerOrder ? "mt-3 " : ""}flex gap-3`}>
-                {primaryHref && (
-                  <ContactCircle
-                    producer={producer}
-                    testId="product-sheet-contact-circle"
-                    contact={{
-                      method: primaryMethod,
-                      href: primaryHref,
-                      label: waIsPrimary
-                        ? t("producer.detail.sections.products.sheet_cta")
-                        : getPrimaryContactLabel(producer, t),
-                      external: waIsPrimary || primaryExternal,
-                    }}
-                  />
-                )}
-                <OpenOrderButton
-                  count={order.count}
-                  totalAgorot={order.totalAgorot}
-                  onOpen={order.onOpenOrder}
-                  testId="product-sheet-open-order"
-                  // A dish keeps its own filled «הוספה להזמנה» right above.
-                  variant={hasOptions(order.orderable) ? "outlined" : "primary"}
-                  className="min-w-0 flex-1"
-                />
-              </div>
-            )}
+            {primaryHref && orderRow}
             {primaryHref && !goToOrder && (
               <ExternalLink
                 href={primaryFinalHref}
