@@ -101,6 +101,8 @@ jobs:
   branch-name-gate:
     name: Branch name gate
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: 2 s.
+    timeout-minutes: 5
     # Skip for staging → main release PRs (MEH-1105): the head branch is always
     # `staging`, which cannot match the feature/meh-* convention by design.
     # Feature-branch enforcement (the grep below) is untouched.
