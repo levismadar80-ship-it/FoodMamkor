@@ -81,7 +81,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
 }
 
 /**
- * «להזמנה · N פריטים · X ₪»: opens the order sheet. In the bar above, and in
+ * «להזמנה · N פריטים» and the total: opens the order sheet. In the bar above, and in
  * the product sheet, which covers the bar (MEH-4821).
  * @param {{ count: number, totalAgorot: number, onOpen: () => void, testId: string, variant?: string, className?: string }} props
  */
