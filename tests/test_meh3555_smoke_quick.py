@@ -19,6 +19,7 @@ import pytest
 CHECKS = Path(__file__).resolve().parents[1] / "scripts" / "checks"
 BASE = "https://example.test"
 SLUG = "real-business"
+TILES = "https://img.mehamakor.co.il/tiles/"
 IMAGE = "https://res.cloudinary.com/demo/image/upload/x.jpg"
 PAGE = (
     b"<html><head><meta property='og:title' content='t'>"
@@ -65,6 +66,7 @@ def fake_site(broken: set[str] = frozenset()):
             b"\xff\xd8",
             {"content-type": "image/jpeg"},
         ),
+        TILES: (200, b"R" * 3000, {"content-type": "image/webp"}),
     }
 
     def fetch(url, user_agent="x"):
@@ -98,6 +100,7 @@ def test_quick_run_fetches_the_journey_and_not_the_sitemap(smoke, monkeypatch):
         f"/api/producers/by-slug/{SLUG}",
     ):
         assert path in paths, f"quick run did not fetch {path}"
+    assert any(u.startswith(TILES) for u in asked), "quick run did not fetch a map tile"
     assert IMAGE in asked, "quick run did not fetch the Cloudinary image"
     # The per-row parts: none of these.
     assert "/sitemap.xml" not in paths
@@ -168,3 +171,30 @@ def test_quick_run_fails_when_the_cloudinary_image_breaks(smoke, monkeypatch):
     monkeypatch.setattr(smoke, "fetch", fetch)
 
     assert smoke.main(["--base-url", BASE, "--quick"]) == 1
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (404, b"Not found", {"content-type": "text/plain"}),
+        (503, b"Storage error", {"content-type": "text/plain"}),
+        (200, b"R" * 100, {"content-type": "image/webp"}),  # the Worker's blank tile
+        (503, b"R" * 3000, {"content-type": "image/webp"}),
+        (200, b"R" * 3000, {"content-type": "text/html"}),
+    ],
+    ids=["gone", "storage-down", "blank", "error-with-a-picture", "a-page-not-a-picture"],
+)
+def test_quick_run_fails_when_our_map_background_breaks(smoke, monkeypatch, answer):
+    inner, _ = fake_site()
+    monkeypatch.setattr(
+        smoke, "fetch", lambda url, user_agent="x": answer if url.startswith(TILES) else inner(url)
+    )
+
+    assert smoke.main(["--base-url", BASE, "--quick"]) == 1
+
+
+def test_each_half_hour_asks_for_another_map_tile(smoke):
+    """One fixed tile would be answered from Cloudflare's edge for a year."""
+    ticks = smoke.MAP_TILE_COLUMNS * smoke.MAP_TILE_ROWS
+
+    assert len({smoke.map_tile_url(n * 1800) for n in range(ticks)}) == ticks
