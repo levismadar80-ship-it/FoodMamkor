@@ -334,3 +334,27 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.queryByText("events.detail.all_events")).toBeNull();
   });
 });
+
+describe("a cancelled event says so", () => {
+  it("shows the notice and no add-to-calendar", async () => {
+    await renderEvent({ is_active: false });
+    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    expect(screen.queryByTestId("event-past-notice")).toBeNull();
+    expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});
+
+describe("few places left", () => {
+  it.each([
+    [2, "experiences.detail.spots_left_few"],
+    [12, "events.detail.participants_limit"],
+  ])("%i free → %s", async (spots_left, key) => {
+    await renderEvent({ max_participants: 20, spots_left });
+    expect(screen.getByTestId("event-info").textContent).toContain(key);
+  });
+
+  it("a cancelled event does not count places left", async () => {
+    await renderEvent({ is_active: false, max_participants: 20, spots_left: 2 });
+    expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
+  });
+});

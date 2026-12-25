@@ -69,11 +69,14 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
+const FEW_SPOTS = 3;
+
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -161,8 +164,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
   const others = moreEvents.filter((e) => String(e.id) !== String(event.id));
-  const nextEvent = isPast ? others[0] : null;
-  const moreList = (isPast ? others.slice(1) : others).slice(0, 3);
+  // A cancelled event keeps its page (Google is told EventCancelled), so it
+  // says so, and points on to the owner's next one like a finished event.
+  const isCancelled = event.is_active === false;
+  const isOver = isPast || isCancelled;
+  const nextEvent = isOver ? others[0] : null;
+  const moreList = (isOver ? others.slice(1) : others).slice(0, 3);
 
   const day = formatEventDate(event.event_date, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
@@ -172,13 +179,14 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
   // (site_form by default), and the on-site form carries «או שאלה למארחת».
   const isFull = event.max_participants != null && event.spots_left === 0;
+  const fewLeft = !isOver && !isFull && event.max_participants != null && event.spots_left != null && event.spots_left <= FEW_SPOTS;
   // MEH-3043: the date beside the sign-up button on the sticky phone bar.
   const barNote = [
     formatEventDate(event.event_date, locale, BAR_DATE_OPTIONS),
     formatTimeRange(event.event_time) || null,
   ].filter(Boolean).join(" · ");
   const cta =
-    isPast || event.is_active === false ? null : (
+    isOver ? null : (
       <RegistrationCta
         kind="events"
         itemId={event.id}
@@ -267,10 +275,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
           {/* MEH-2548: an old link (a share, a search result) to a finished
               event points at the owner's next one instead of a dead end. */}
-          {isPast && (
-            <div className={`mt-5 rounded-md bg-surface-card overflow-hidden px-4 pt-3 ${nextEvent ? "" : "pb-3"}`} data-testid="event-past-notice">
+          {isOver && (
+            <div className={`mt-5 rounded-md bg-surface-card overflow-hidden px-4 pt-3 ${nextEvent ? "" : "pb-3"}`} data-testid={isCancelled ? "event-cancelled-notice" : "event-past-notice"}>
               <p className="text-sm text-text">
-                {t("past_notice")}
+                {t(isCancelled ? "cancelled_notice" : "past_notice")}
                 {nextEvent && event.producer_name && <> {t("past_next", { name: event.producer_name })}</>}
               </p>
               {nextEvent && (
@@ -340,7 +348,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             {event.max_participants && (
               <div className={`${infoRow} border-t border-border`}>
                 <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
-                <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>
+                <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
+                  {/* As on a workshop page: the free places are named only when few are left. */}
+                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
+                </p>
               </div>
             )}
             <div className="border-t border-border p-4 space-y-3">
@@ -356,7 +367,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   city={event.city}
                   category={eventCategoryLabel(tEvents, event.category, "event", locale)}
                 />
-                {!isPast && (
+                {!isOver && (
                   <Button
                     type="button"
                     onClick={() => downloadIcs(event, { url: pageUrl })}
