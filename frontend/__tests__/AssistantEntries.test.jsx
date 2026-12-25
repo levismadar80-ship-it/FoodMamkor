@@ -9,6 +9,7 @@ import he from "../messages/he.json";
  * about, and is counted by where it was tapped.
  */
 vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
