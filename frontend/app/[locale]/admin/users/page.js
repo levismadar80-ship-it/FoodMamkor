@@ -21,6 +21,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -235,49 +236,40 @@ export default function AdminUsersPage() {
                         {u.role === "admin" ? (
                           isSuperAdmin(u) ? (
                             <>
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
+                              <StatePill tone="neutral">
                                 {t("users.roles.admin")}
-                              </span>
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent font-medium">
+                              </StatePill>
+                              <StatePill tone="neutral">
                                 {t("users.roles.admin_protected")}
-                              </span>
+                              </StatePill>
                             </>
                           ) : (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
+                            <StatePill tone="neutral">
                               {t("users.roles.admin")}
-                            </span>
+                            </StatePill>
                           )
                         ) : (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-background-alt text-fg-muted">
+                          <StatePill tone="neutral">
                             {u.role === "producer" ? t("users.roles.producer") : t("users.roles.consumer")}
-                          </span>
+                          </StatePill>
                         )}
 
                         {u.rescue_blocked && (
-                          <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
-                            data-testid="admin-user-rescue-blocked"
-                          >
+                          <StatePill tone="error" testId="admin-user-rescue-blocked">
                             {t("users.rescue.blocked_badge", { count: u.rescue_active_no_shows })}
-                          </span>
+                          </StatePill>
                         )}
 
                         {u.email_undeliverable && (
-                          <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent"
-                            data-testid="admin-user-email-bounced"
-                          >
+                          <StatePill tone="error" testId="admin-user-email-bounced">
                             {t("users.email_bounced_badge")}
-                          </span>
+                          </StatePill>
                         )}
 
                         {u.group_buy_blocked && (
-                          <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
-                            data-testid="admin-user-group-buy-blocked"
-                          >
+                          <StatePill tone="error" testId="admin-user-group-buy-blocked">
                             {t("users.group_buy.blocked_badge", { count: u.group_buy_active_no_shows })}
-                          </span>
+                          </StatePill>
                         )}
 
                         {/* Promote/demote moved to the actions-cell overflow menu (MEH-1023). */}
@@ -308,7 +300,7 @@ export default function AdminUsersPage() {
                           disabled={isBusy(`block:${u.id}`)}
                           className={`inline-flex min-h-touch items-center text-xs px-2 py-1 rounded-lg md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed ${
                             u.is_blocked
-                              ? "bg-danger-100 text-danger-700"
+                              ? "border border-primary bg-surface text-primary hover:bg-green-50"
                               : "text-muted hover:text-danger-600"
                           }`}
                         >

@@ -24,10 +24,11 @@ import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
-const STATUS_COLORS = {
-  failed: "bg-danger-100 text-danger-800",
-  window_expired: "bg-warning-100 text-warning-800",
+const STATUS_TONE = {
+  failed: "error",
+  window_expired: "error",
 };
 
 export default function AdminWhatsappFailuresPage() {
@@ -88,13 +89,7 @@ export default function AdminWhatsappFailuresPage() {
                       <td className="px-5 py-3 font-mono text-xs">{row.to_phone}</td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
-                        <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                          }`}
-                        >
-                          {t(`whatsapp_failures.status.${row.status}`)}
-                        </span>
+                        <StatePill tone={STATUS_TONE[row.status]}>{t(`whatsapp_failures.status.${row.status}`)}</StatePill>
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("whatsapp_failures.columns.error_code")}>
                         {row.error_code ?? "—"}

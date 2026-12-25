@@ -14,6 +14,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -105,9 +106,7 @@ export default function AdminReportsPage() {
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{r.producer_name}</h3>
                         {r.auto_flagged && (
-                          <span className="bg-danger-100 text-danger-700 px-2 py-0.5 rounded-full text-xs font-medium">
-                            {t("reports.auto_flag_badge")}
-                          </span>
+                          <StatePill tone="error">{t("reports.auto_flag_badge")}</StatePill>
                         )}
                       </div>
                       <p className={`text-sm font-medium ${r.auto_flagged ? "text-danger-600" : "text-fg-muted"}`}>

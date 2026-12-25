@@ -31,6 +31,7 @@ import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -46,10 +47,10 @@ export default function AdminNameChangeRequestsPage() {
     rejected: t("status.rejected"),
   };
 
-  const STATUS_COLORS = {
-    pending: "bg-warning-100 text-warning-800",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-danger-100 text-danger-800",
+  const STATUS_TONE = {
+    pending: "warning",
+    approved: "success",
+    rejected: "error",
   };
 
   useEffect(() => {
@@ -144,11 +145,7 @@ export default function AdminNameChangeRequestsPage() {
               )}
 
               <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
-                >
-                  {STATUS_LABELS[r.status] || r.status}
-                </span>
+                <StatePill tone={STATUS_TONE[r.status]}>{STATUS_LABELS[r.status] || r.status}</StatePill>
                 {formatEventDate(r.created_at, locale) && (
                   <span className="text-xs text-fg-muted">
                     {formatEventDate(r.created_at, locale)}

@@ -19,13 +19,14 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
+import StatePill from "@/components/ui/StatePill";
 
 // Status class map; labels resolved via t() in render
-const STATUS_CLS = {
-  open: "bg-gold-on-dark/30 text-gold-deep",
-  funded: "bg-green-50 text-primary",
-  cancelled: "bg-background-alt text-fg-muted",
-  fulfilled: "bg-green-50 text-primary",
+const STATUS_TONE = {
+  open: "info",
+  funded: "success",
+  cancelled: "neutral",
+  fulfilled: "success",
 };
 
 const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
@@ -127,7 +128,6 @@ export default function AdminGroupBuysPage() {
           {(shown) => (
             <div className="space-y-4">
               {shown.map((gb) => {
-                const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
                 return (
                   <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
                     <div className="flex items-start justify-between gap-3 mb-2">
@@ -135,9 +135,7 @@ export default function AdminGroupBuysPage() {
                         <h2 className="font-semibold text-text">{gb.title}</h2>
                         <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
                       </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
-                        {statusLabel(gb.status)}
-                      </span>
+                      <StatePill tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
                     </div>
 
                     <div className="flex items-center gap-4 text-sm mb-3">

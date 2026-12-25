@@ -261,6 +261,37 @@ const dashboardPageTemplate = {
   },
 };
 
+// A state in a coloured pill, drawn by hand: a <span> that is a small round (or
+// md) label with a status colour, or with a colour picked from a list by status.
+// The colour list is recognised by name (STATUS_…, TONE_…, or a cls / colour /
+// tone variable). Not seen: a list under another name, or a small-text class that
+// sits on the parent of a pill with a fixed colour.
+const PILL_SHAPE = /\brounded-(?:full|md)\b/;
+const PILL_COLOR = /\bbg-(?:warning|danger|success)-\d+\b|\bbg-green-(?:50|100) text-/;
+const PILL_COLOR_LIST = /\b(?:STATUS|TONE)_[A-Z_]+\b|\$\{\s*(?:\w*(?:[cC]ls|[cC]olou?r|[tT]one)\w*)\b/;
+const noHtmlStatusPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A state in a hand-made coloured pill. Use ui/StatePill with a tone (success, warning, error, info, neutral).",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = tagName(node) === "span" && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (!PILL_SHAPE.test(text) || !/\bpx-/.test(text)) return;
+        if (PILL_COLOR_LIST.test(text) || (/\btext-2?xs\b/.test(text) && PILL_COLOR.test(text))) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -278,6 +309,7 @@ const plugin = {
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,
     "dashboard-page-template": dashboardPageTemplate,
+    "no-html-status-pill": noHtmlStatusPill,
   },
 };
 

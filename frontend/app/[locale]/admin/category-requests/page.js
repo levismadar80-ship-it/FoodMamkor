@@ -11,6 +11,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -26,11 +27,11 @@ export default function AdminCategoryRequestsPage() {
     merged: t("category_requests.status.merged"),
   };
 
-  const STATUS_COLORS = {
-    pending: "bg-warning-100 text-warning-800",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-danger-100 text-danger-800",
-    merged: "bg-gold-on-dark/40 text-gold-deep",
+  const STATUS_TONE = {
+    pending: "warning",
+    approved: "success",
+    rejected: "error",
+    merged: "info",
   };
 
   useEffect(() => {
@@ -126,13 +127,7 @@ export default function AdminCategoryRequestsPage() {
                         {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
                       </td>
                       <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
-                        <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                            STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
-                          }`}
-                        >
-                          {STATUS_LABELS[req.status] || req.status}
-                        </span>
+                        <StatePill tone={STATUS_TONE[req.status]}>{STATUS_LABELS[req.status] || req.status}</StatePill>
                       </td>
                       <td className="px-5 py-3" data-cell="actions">
                         <div className="flex flex-wrap gap-2">

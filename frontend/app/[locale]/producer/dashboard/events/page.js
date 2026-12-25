@@ -24,8 +24,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
+import StatePill from "@/components/ui/StatePill";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
@@ -104,15 +104,11 @@ export default function ManageEventsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ev.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                {t("badge_past")}
-              </span>
+              <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : (
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
-              >
+              <StatePill tone={ev.is_active ? "success" : "warning"}>
                 {ev.is_active ? t("badge_active") : t("badge_inactive")}
-              </span>
+              </StatePill>
             )}
           </div>
           <p className="text-xs text-fg-muted mt-1">
