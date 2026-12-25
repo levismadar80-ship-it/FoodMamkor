@@ -45,7 +45,7 @@ describe("photoIdeasGroup", () => {
     for (const messages of [he, en]) {
       const { title, ...groups } = messages.dashboard.producer.images.ideas;
       expect(title).toBeTruthy();
-      expect(Object.keys(groups).sort()).toEqual(["baked", "care", "fresh", "general", "kitchen", "market", "shelf"]);
+      expect(Object.keys(groups).sort()).toEqual(["baked", "care", "eggs", "fresh", "general", "kitchen", "market", "shelf"]);
       for (const group of Object.values(groups)) expect(Object.keys(group)).toEqual(["first", "second", "third"]);
     }
   });

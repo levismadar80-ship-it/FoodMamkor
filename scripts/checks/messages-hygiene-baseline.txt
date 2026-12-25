@@ -181,6 +181,7 @@ duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו 
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
+duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -238,6 +239,7 @@ duplicate	2	מוכנה לאיסוף
 duplicate	2	מומלץ
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
+duplicate	2	מוצר אחד מקרוב, עם התווית אם יש
 duplicate	2	מוצר חדש
 duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
