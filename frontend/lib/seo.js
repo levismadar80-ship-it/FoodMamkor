@@ -562,6 +562,8 @@ export function producerEventRefs(activities) {
       .filter((it) => it && it.id && it.title && it.is_active !== false)
       .filter((it) => typeof it.event_date === "string" && ISO_DATE.test(it.event_date))
       .filter((it) => typeof it.city === "string" && it.city.trim())
+      // MEH-4020: a by-arrangement workshop's date is a placeholder (often past).
+      .filter((it) => !it.by_arrangement)
       .map((it) => {
         const url = `${SITE_URL}/${base}/${it.id}`;
         return {

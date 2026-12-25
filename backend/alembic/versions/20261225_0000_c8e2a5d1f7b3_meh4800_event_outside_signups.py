@@ -1,7 +1,7 @@
 """events.participants_count: people who signed up off the site
 
 Revision ID: c8e2a5d1f7b3
-Revises: a6d2f8b4c1e7
+Revises: b3f7c9e2a4d6
 Create Date: 2026-12-25 00:00:00.000000+00:00
 
 MEH-4800. A business that takes sign-ups on WhatsApp or by phone had nowhere to
@@ -23,7 +23,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c8e2a5d1f7b3"
-down_revision: Union[str, None] = "a6d2f8b4c1e7"
+down_revision: Union[str, None] = "b3f7c9e2a4d6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
