@@ -28,8 +28,7 @@ const END_FADE_PX = 48;
  * jump instead of a smooth scroll.
  *
  * `stickyTop` is the CSS `top` the bar sticks at. The default clears the site
- * header; the admin edit page passes one that also clears its own sticky tab
- * strip (`--admin-strip-h`, AdminLayoutClient.jsx).
+ * header.
  *
  * @param {{ items: Array<{id: string, label: string, show?: boolean}>,
  *           ariaLabel: string, className?: string, stickyTop?: string }} props
