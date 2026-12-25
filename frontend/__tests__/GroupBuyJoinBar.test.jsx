@@ -2,8 +2,8 @@
  * MEH-4821 — on a phone the join button of a group buy starts below the first
  * screen, so a bar at the bottom carries it. Cells: in the server HTML · gone
  * while the card's own button is on screen, back when it is not · the states
- * with nothing to join (closed, full, stopped, joined, the owner) · what a tap
- * does, for a guest and for someone signed in · the chat button's mark.
+ * with nothing to join (closed, full, stopped, joined, the owner) · a tap
+ * shows the form and never joins, for a guest and for someone signed in · the chat button's mark.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
@@ -80,7 +80,7 @@ describe("the join bar of a group buy", () => {
     const el = doc.querySelector('[data-testid="registration-bar"]');
     expect(el?.className).toContain("lg:hidden");
     expect(el?.textContent).toContain("80");
-    expect(el?.querySelector("button")?.textContent).toBe("group_buys.detail.submit_login");
+    expect(el?.querySelector("button")?.textContent).toBe("group_buys.detail.submit_join");
   });
 
   it("goes while the card's button is on screen and comes back after it", async () => {
@@ -111,54 +111,34 @@ describe("the join bar of a group buy", () => {
     expect(bar()).toBeNull();
   });
 
-  it("a guest's tap opens the sign-in window, as the card's button does", async () => {
-    await show();
-    fireEvent.click(barButton());
-    expect(screen.getByTestId("login-window")).toBeTruthy();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("signed in: waits for her own read, joins once with the card's quantity, and brings the answer into view", async () => {
-    auth.user = { id: "u-1", role: "customer" };
+  it.each([
+    ["a guest", null],
+    ["signed in", { id: "u-1", role: "customer" }],
+  ])("%s: a tap brings the form into view, joins nothing and opens nothing; the card's button joins once", async (_name, user) => {
+    auth.user = user;
     await show();
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
-    post.mockResolvedValue({ data: {} });
     fireEvent.click(barButton());
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
-    expect(post).toHaveBeenCalledTimes(1);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(cardButton());
+    await act(() => Promise.resolve());
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("login-window")).toBeNull();
+
+    post.mockResolvedValue({ data: {} });
+    fireEvent.click(cardButton());
+    if (!user) {
+      expect(screen.getByTestId("login-window")).toBeTruthy();
+      return;
+    }
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 3 });
   });
 
-  it("beside the button: the quantity and the sum she joins for, at the price reached so far", async () => {
+  it("beside the button: the quantity and the sum in the form, at the price reached so far", async () => {
     await show({ price_tiers: [{ min_units: 10, price: "70.00" }], current_unit_price: "70.00" });
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
     expect(bar().textContent).toMatch(/^3 מארז · \D*210\D*group_buys/);
-  });
-
-  it("more than what is left: the field's own check stops the bar too", async () => {
-    auth.user = { id: "u-1", role: "customer" };
-    await show({ units_left: 3 });
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "5" } });
-    fireEvent.click(barButton());
-    await act(() => Promise.resolve());
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("the bar's button is off while it is not known who is looking", async () => {
-    auth.loading = true;
-    await show();
-    expect(barButton()).toBeDisabled();
-  });
-
-  it("a refused join is brought into view too; the card's own button does not scroll", async () => {
-    auth.user = { id: "u-1", role: "customer" };
-    await show();
-    post.mockRejectedValue({ response: { status: 409, data: { detail: "הקבוצה מלאה" } } });
-    fireEvent.click(cardButton());
-    await screen.findByText("הקבוצה מלאה");
-    expect(scrolled).not.toHaveBeenCalled();
-    fireEvent.click(barButton());
-    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
   });
 });
 
