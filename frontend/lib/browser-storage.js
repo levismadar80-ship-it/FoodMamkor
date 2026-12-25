@@ -96,6 +96,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.presence_score",
   // Which tips and lists an owner closed or ticked; keyed by business
   "mehamakor.link-everywhere.*",
+  "mehamakor:cover-suggest-dismissed",
   "mehamakor.orders_intro_closed",
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.whats_new.seen",

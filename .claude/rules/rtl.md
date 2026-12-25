@@ -128,7 +128,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `cart-fly` | 1054 | 1 | `lib/fly-to-cart.js` (inline style) | the product photo on its way to the bag in the header: over the header it lands on, under the account sheet, the product sheet and every other sheet or modal, and a sheet that covers the bag stops it (Sapir 23/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
-| `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |
+| `hero-suggestions` | 1000 | 1 | `components/HeroSearch.jsx` | home hero search dropdowns |
 | `map-legend` | 800 | 1 | `map/components/MapPane.jsx` | /map desktop legend |
 | `row-menu` | 800 | 1 | `components/admin/AdminRowMenu.jsx` | admin table row menu |
 | `popover` | 800 | 2 | `components/ui/Popover.jsx` | Popover desktop panel (fixed and absolute forms) |
