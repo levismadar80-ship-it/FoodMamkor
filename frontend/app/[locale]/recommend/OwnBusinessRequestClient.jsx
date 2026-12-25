@@ -36,6 +36,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
+import revealOnMount from "@/lib/reveal-on-mount";
 
 // The server's cap (backend services/request_photos.py), read, never copied.
 const MAX_REQUEST_PHOTOS = serverConstants.max_request_photos;
@@ -91,7 +92,7 @@ export default function OwnBusinessRequestClient() {
   if (status === "success") {
     return (
       <section>
-        <div className="max-w-2xl mx-auto px-4 py-16 text-center" data-testid="own-request-success">
+        <div className="max-w-2xl mx-auto px-4 py-16 text-center" data-testid="own-request-success" ref={revealOnMount}>
           <SeedBurst variant="light" className="mb-2" />
           <p className="text-fg-muted" role="status">
             {t("own.success")}
