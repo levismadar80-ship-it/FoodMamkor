@@ -144,6 +144,7 @@
 | `TRUSTED_PROXY` | `rate_limit.py` |
 | `TURNSTILE_SECRET_KEY` | `services/human_check.py` |
 | `UVICORN_WORKERS` | `startup.py` |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `services/page_revalidate.py` |
 | `WEB_CONCURRENCY` | `startup.py` |
 
 קבצים שקוראים שם שנקבע רק בזמן ריצה: אין.
