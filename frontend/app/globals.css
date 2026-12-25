@@ -483,6 +483,12 @@ html {
 
   scroll-padding-bottom: var(--bottom-inset);
 }
+/* MEH-4467 (WCAG 2.4.11): a page with a bar of its own above the navigation
+   (order bar, contact pill, price calculator) needs that bar's height too, or
+   Tab stops with the focused control under it. */
+html:has(.z-sticky-bar, [data-bottom-bar]) {
+  scroll-padding-bottom: calc(var(--bottom-inset) + 5.5rem);
+}
 
 /* iOS drift pin: fixed-bottom layers that opt in follow the visual viewport when
    iOS 26 Safari leaves them drifted above the screen bottom. --vv-shift is

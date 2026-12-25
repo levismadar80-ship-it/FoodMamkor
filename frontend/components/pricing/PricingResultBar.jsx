@@ -24,6 +24,7 @@ export default function PricingResultBar({ result, emptyText, t }) {
   return (
     <div
       data-testid="pricing-bar"
+      data-bottom-bar=""
       className="sticky bottom-[var(--bottom-inset,5.5rem)] md:bottom-[calc(var(--cookie-banner-h,0px)+1rem)] mt-4 rounded-lg border border-border border-t-2 border-t-primary bg-surface-card px-4 py-2.5 shadow-lg"
     >
       {/* One live region that stays mounted; only its text changes. */}

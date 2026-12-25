@@ -161,7 +161,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       <div
         ref={rowRef}
         data-testid="section-nav-row"
-        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity chip-scroll-fade-mask"
+        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity scroll-pe-12 [@media(hover:hover)]:scroll-ps-10 chip-scroll-fade-mask"
         style={fadeVars}
       >
         {visible.map(({ id, label }) => {
