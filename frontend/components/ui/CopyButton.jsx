@@ -34,9 +34,10 @@ export const COPIED_MS = 2000;
  *   describedBy?: string,
  *   variant?: string,
  *   className?: string,
+ *   iconOnly?: boolean,
  * }} props
  */
-export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "" }) {
+export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "", iconOnly = false }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
@@ -67,14 +68,19 @@ export default function CopyButton({ value, testId, labels, describedBy, variant
         data-testid={`${testId}-copy`}
         className={className}
       >
-        <CopyLabel copied={copied} label={labels.copy} copiedLabel={labels.copied} />
+        {/* `iconOnly`: the words stay as the button's name, unseen. */}
+        <CopyLabel
+          copied={copied}
+          label={iconOnly ? <span className="sr-only">{labels.copy}</span> : labels.copy}
+          copiedLabel={iconOnly ? <span className="sr-only">{labels.copied}</span> : labels.copied}
+        />
       </Button>
       {/* Announced on change; the button's own name changes too, but a
           name change is not read out by every screen reader. */}
       <span className="sr-only" aria-live="polite">
         {copied ? labels.copied : ""}
       </span>
-      {failed && <InlineMessage data-testid={`${testId}-copy-failed`}>{labels.copyFailed}</InlineMessage>}
+      {failed && <InlineMessage className={iconOnly ? "basis-full px-3 pb-2" : ""} data-testid={`${testId}-copy-failed`}>{labels.copyFailed}</InlineMessage>}
     </>
   );
 }

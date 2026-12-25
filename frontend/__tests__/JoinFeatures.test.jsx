@@ -696,5 +696,7 @@ describe("MEH-4619 · JoinFeatures lead slot", () => {
     expect(follows(screen.getByRole("heading", { level: 1 }), lead)).toBe(true);
     expect(follows(lead, screen.getByTestId("join-features-count"))).toBe(true);
     expect(follows(lead, screen.getByTestId("join-shelf"))).toBe(true);
+    // MEH-4467: under the h1 the open group is an h2, no skipped level.
+    expect(within(screen.getByTestId("join-panel")).getByRole("heading", { level: 2 })).toBeTruthy();
   });
 });

@@ -139,7 +139,7 @@ describe("DraftProductsPanel — add", () => {
     fill({ name: "לחם", price_min: "30" });
     fireEvent.click(screen.getByTestId("draft-product-add"));
     expect(await screen.findByTestId("draft-products-error")).toHaveTextContent(
-      P.errors.save_failed,
+      P.errors.saved_not_shown,
     );
     expect(screen.queryByTestId("draft-product-row")).not.toBeInTheDocument();
   });

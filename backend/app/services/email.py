@@ -35,6 +35,7 @@ from html import escape
 from typing import Any, Literal
 
 from app.config import settings
+from app.market import MARKET
 from app.sentry import capture_background_exception
 from app.services.email_layout import text_to_html
 from app.services.email_log import record_send
@@ -43,7 +44,9 @@ from app.services.outbound_guard import (
     route_email,
     scheduled_send_blocked,
 )
+from app.services.hour_ranges import text_ranges_ltr  # MEH-4467
 from app.services.resend_client import configure_resend
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +60,12 @@ _SENTRY_TASK = "email_send"
 # anything else would make the send fail, so it goes out as "other" instead.
 DEFAULT_KIND = "other"
 KIND_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
+
+# MEH-2113: the address the site promises publicly: the contact page renders it
+# (frontend/messages/he.json "item_email") and the dashboard's support window
+# offers it. Its test reads he.json, so the two cannot drift. Not an env var:
+# it is already hardcoded on the surfaces it mirrors (regression rule 8).
+SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
 
 
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
@@ -72,19 +81,7 @@ def _kind_tag(kind: str | None) -> list[dict[str, str]]:
 _missing_key_reported = False
 
 
-def _mask(to: str | None) -> str:
-    """Domain-only rendering of a recipient, for logs and Sentry.
-
-    MEH-1613 privacy bar: presence and domain, never the full address and
-    never the local part (local parts are frequently a person's full name).
-    This is deliberately stricter than the pre-MEH-1613 lines it replaces —
-    :28 and :55 logged the address in FULL, and the success line rendered
-    the local part with the DOMAIN masked, which is the wrong half.
-    """
-    if not to:
-        return "<no-recipient>"
-    _, _, domain = to.rpartition("@")
-    return f"***@{domain}" if domain else "***"
+_mask = mask_email_for_log
 
 
 _RESERVED_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
@@ -240,16 +237,11 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
 
     MEH-3587: `html` defaults to the branded frame built from `body`.
 
-    MEH-2112: `reply_to` is OPTIONAL and defaults to None, so all 20 existing
-    call sites keep their exact current behaviour — nothing is added to the
-    Resend payload unless a caller asks for it.
-
-    It exists because the sender is a `noreply@` address
-    (config.py:88 — `.co.il` since MEH-2123; the TLD is not the point, the
-    `noreply` mailbox is). Any email whose copy invites a reply — as the submission
-    confirmation's "אפשר פשוט להשיב למייל הזה" does — is making a promise the
-    default sender cannot keep, and a bounced reply from a business owner is
-    worse than never having invited one.
+    MEH-2112, MEH-4467: an answer to any email reaches SUPPORT_REPLY_TO
+    unless `reply_to` names someone else (the visitor who wrote to us). The
+    sender is a `noreply@` address, and until 24/12/2026 each email had to ask
+    for a reply address itself: one did, while about ten others said «אפשר
+    להשיב למייל הזה» and their answers went nowhere.
 
     MEH-2952: `test_cause=True` means the send was caused by a test business
     or a test user (`producers.is_test` / `users.is_test`). Nothing is sent —
@@ -259,7 +251,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     unchanged.
 
     MEH-3212: `headers` adds extra MIME headers (List-Unsubscribe). Omitted
-    from the payload when unset, like `reply_to`.
+    from the payload when unset.
 
     MEH-3839: `kind` names the email ("order_new", "weekly_summary") and is
     sent as a Resend tag; omitted or invalid → "other".
@@ -380,13 +372,16 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
 
     # MEH-3587: every email goes out in the one branded frame. A caller that
     # wrote only text gets it built from the text (links become buttons);
-    # the text part itself is sent unchanged. DO NOT make this opt-in per
+    # the text part keeps its words. DO NOT make this opt-in per
     # caller — 49 of 73 call sites were text-only when this landed.
     html = html or _branded_html(to, subject, body)
+    body = text_ranges_ltr(body)  # MEH-4467: «10:00–11:00» in reading order
 
     # MEH-3402: outside production a real person never receives mail.
     # DO NOT move this below the Resend call or make it opt-in per caller.
-    routed = _route_outside_production(to, subject, reply_to, body, html)
+    routed = _route_outside_production(
+        to, subject, reply_to or SUPPORT_REPLY_TO, body, html
+    )
     if routed is None:
         return "skipped"
     # MEH-3404: the log names whom the email was for, not the redirect target.
@@ -406,9 +401,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
             "text": body,
             "tags": tags,
         }
-        # MEH-2112: omitted entirely when unset, rather than sent as None —
-        # the key's absence is what keeps every pre-existing caller's payload
-        # byte-identical to what it sent before this parameter existed.
+        # Empty only outside production, where the guard above dropped it.
         if reply_to:
             params["reply_to"] = reply_to
         if html:

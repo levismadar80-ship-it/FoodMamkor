@@ -1,0 +1,29 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/about	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/admin-info.md		
+page	/about/badges	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/asking-for-reviews	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/business-story	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/customer-messages	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/delivery-days	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/events-workshops	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/getting-found	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/getting-paid	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/product-photography	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/product-pricing	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/seasonal-calendar	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/self-check	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/for-businesses/guides/whatsapp-replies	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/process	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/about/why-local	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/accessibility	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/admin-info.md		
+page	/contact	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/admin-info.md		
+page	/dev/components	look	3	na					עמוד למפתחים, לא מוצג באתר החי
+page	/dev/viewport	look	3	na					עמוד למפתחים, לא מוצג באתר החי
+page	/dev/viewport-home	look	3	na					עמוד למפתחים, לא מוצג באתר החי
+page	/help	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/mcp	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/privacy	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/stories/[slug]	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/terms	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		

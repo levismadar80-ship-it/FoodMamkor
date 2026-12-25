@@ -1,8 +1,8 @@
-"""MEH-509 PR1 — producer_welcome_v1 + producer_approved_v1 WhatsApp hooks.
+"""MEH-509 PR1 — producer_welcome_v1 + producer_approved_v2 WhatsApp hooks.
 
 Replaces the free-text welcome (MEH-287/508) with the Meta-approved
 ``producer_welcome_v1`` template at signup, and adds a symmetric
-``producer_approved_v1`` send on admin approval.
+``producer_approved_v2`` send on admin approval.
 
 Both calls must be fail-open: WhatsApp failure (HTTP error, raise, etc.)
 must never break the signup or approval flow.
@@ -78,7 +78,7 @@ def test_signup_with_phone_fires_welcome_template(client, db, monkeypatch):
     assert payload["type"] == "template"
     # MEH-2320: registration sends v2 (v1's Meta copy said "in review"
     # before the owner had submitted anything).
-    assert payload["template"]["name"] == "producer_welcome_v2"
+    assert payload["template"]["name"] == "producer_welcome_v3"
     assert payload["template"]["language"]["code"] == "he"
     params = payload["template"]["components"][0]["parameters"]
     # MEH-509 PR1 prod-fix: template signature is 1 param (name only).
@@ -188,7 +188,7 @@ def test_approve_fires_approval_template(client, db, monkeypatch):
     # short-circuits without an HTTP call.
     assert len(captured) == 1
     payload = captured[0]["json"]
-    assert payload["template"]["name"] == "producer_approved_v1"
+    assert payload["template"]["name"] == "producer_approved_v2"
     assert payload["template"]["language"]["code"] == "he"
     params = payload["template"]["components"][0]["parameters"]
     # MEH-509 PR1 prod-fix: template signature is 1 param (name only).
@@ -240,7 +240,7 @@ def test_welcome_sends_exactly_one_body_param(client, db, monkeypatch):
     assert len(captured) == 1
     params = captured[0]["json"]["template"]["components"][0]["parameters"]
     assert len(params) == 1, (
-        f"producer_welcome_v2 expects exactly 1 body param; got {len(params)}. "
+        f"producer_welcome_v3 expects exactly 1 body param; got {len(params)}. "
         "Adding/removing params requires a matching template update in Meta."
     )
 
@@ -253,6 +253,6 @@ def test_approval_sends_exactly_one_body_param(client, db, monkeypatch):
     assert len(captured) == 1
     params = captured[0]["json"]["template"]["components"][0]["parameters"]
     assert len(params) == 1, (
-        f"producer_approved_v1 expects exactly 1 body param; got {len(params)}. "
+        f"producer_approved_v2 expects exactly 1 body param; got {len(params)}. "
         "Adding/removing params requires a matching template update in Meta."
     )

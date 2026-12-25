@@ -222,7 +222,7 @@ export default async function McpDocsPage({ params }) {
   const address = (url, testId) => ({ url, box: <ServerUrl url={url} testId={testId} copyLabels={labels} /> });
   return (
     <section className="min-h-svh" data-testid="mcp-docs-page">
-      <div className="max-w-3xl mx-auto px-4 pt-8 pb-12 md:py-16 space-y-5">
+      <div className="read-lines max-w-3xl mx-auto px-4 pt-8 pb-12 md:py-16 space-y-5">
         <div>
           <PageTitle kind="page" className="mb-3">
             {tr("heading", { assistants: formatAiAssistants(locale) })}

@@ -161,8 +161,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
   const others = moreEvents.filter((e) => String(e.id) !== String(event.id));
-  const nextEvent = isPast ? others[0] : null;
-  const moreList = (isPast ? others.slice(1) : others).slice(0, 3);
+  // A cancelled event keeps its page (Google is told EventCancelled), so it
+  // says so, and points on to the owner's next one like a finished event.
+  const isCancelled = event.is_active === false;
+  const isOver = isPast || isCancelled;
+  const nextEvent = isOver ? others[0] : null;
+  const moreList = (isOver ? others.slice(1) : others).slice(0, 3);
 
   const day = formatEventDate(event.event_date, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
@@ -178,7 +182,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     formatTimeRange(event.event_time) || null,
   ].filter(Boolean).join(" · ");
   const cta =
-    isPast || event.is_active === false ? null : (
+    isOver ? null : (
       <RegistrationCta
         kind="events"
         itemId={event.id}
@@ -267,10 +271,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
           {/* MEH-2548: an old link (a share, a search result) to a finished
               event points at the owner's next one instead of a dead end. */}
-          {isPast && (
-            <div className={`mt-5 rounded-md bg-surface-card overflow-hidden px-4 pt-3 ${nextEvent ? "" : "pb-3"}`} data-testid="event-past-notice">
+          {isOver && (
+            <div className={`mt-5 rounded-md bg-surface-card overflow-hidden px-4 pt-3 ${nextEvent ? "" : "pb-3"}`} data-testid={isCancelled ? "event-cancelled-notice" : "event-past-notice"}>
               <p className="text-sm text-text">
-                {t("past_notice")}
+                {t(isCancelled ? "cancelled_notice" : "past_notice")}
                 {nextEvent && event.producer_name && <> {t("past_next", { name: event.producer_name })}</>}
               </p>
               {nextEvent && (
@@ -357,7 +361,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   city={event.city}
                   category={eventCategoryLabel(tEvents, event.category, "event", locale)}
                 />
-                {!isPast && (
+                {!isOver && (
                   <Button
                     type="button"
                     onClick={() => downloadIcs(event, { url: pageUrl })}
@@ -376,8 +380,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
           {event.description && (
-            <div data-testid="event-description" className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
-              {event.description}
+            <div data-testid="event-description" className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
+              <div className="max-w-read">{event.description}</div>
             </div>
           )}
 

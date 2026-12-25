@@ -14,6 +14,7 @@ import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 import { currentPriceList, PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
 import { sortValuesFor } from "@/lib/producers-sort";
+import SHARED from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -118,16 +119,20 @@ export const GUIDE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.revenue_model.a": {
-    sha: "9985a05b6486",
+    sha: "884f35a39c35",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
         check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
       },
+      { says: "the commission is on orders placed through the site", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "and on paid sign-ups", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
+      { says: "an order the business typed in itself is not charged", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+      { says: "nothing is charged today", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
   "about_business.faq.new_site.a": {
-    sha: "4fc175e148e1",
+    sha: "a3ba8a412890",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -138,7 +143,7 @@ export const GUIDE_CLAIMS = {
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "d98aefbff588",
+    sha: "91af4af432d9",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
@@ -185,6 +190,14 @@ export const GUIDE_CLAIMS = {
       { says: "and the business gets a message that there is something to prepare", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "by arrangement it waits for approval", check: () => ORDER_STYLES.coordinated.auto_confirm === false },
       { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
+    ],
+  },
+  "orders_guide.faq_no_show_a": {
+    sha: "67a6cda2512d",
+    claims: [
+      { says: "marking «הלקוח לא הגיע» closes the order", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_a_no_show_can_only_be_reported_after_the_slot" },
+      { says: "two within the window stop orders from that phone, on the whole site", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_two_recent_no_shows_close_ordering_to_that_phone" },
+      { says: "a mark by the staff closes the order and is not counted", check: "pytest:tests/test_undo_no_show.py::test_staff_marks_close_the_order_but_never_block_the_phone" },
     ],
   },
   "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
@@ -268,7 +281,7 @@ export const GUIDE_CLAIMS = {
   },
   // «אין שליחים שלנו» states an absence; nothing to run (reported).
   "orders_guide.faq_wolt_a": {
-    sha: "dae6ca012cce",
+    sha: "636f538859ec",
     claims: [
       { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -332,6 +345,7 @@ export const GUIDE_CLAIMS = {
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
     ],
   },
+  "about_business.faq.new_site.q": { sha: "3c78cd87e68e", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.revenue_model.q": { sha: "6edb0d77776a", noClaim: "a question; its answer carries the claims" },
   "guides.seasonal_calendar.body.s4.i0": {
     sha: "2685885f20e1",
@@ -454,6 +468,12 @@ export const GUIDE_CLAIMS = {
   "guides.delivery_days.body.s4": {
     sha: "e4923edb2c0c",
     noClaim: "a section heading; the paragraph under it carries the claims",
+  },
+  "guides.business_story.body.s0.i4": {
+    sha: "576eb5e9cadb",
+    claims: [
+      { says: "the description holds the number of letters the guide names", check: () => he.guides.business_story.body.s0.i4.includes(`${SHARED.business_description_max} תווים`) },
+    ],
   },
   "guides.delivery_days.body.s5": {
     sha: "f27d3ce8ff54",
@@ -607,7 +627,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.setup_4_see": {
-    sha: "fbd2334406f5",
+    sha: "83be2de1cf21",
     claims: [
       { says: "the dashboard shows this exact line when setup is done", check: () => `«${he.dashboard.producer.orders.checklist.done}»` === he.orders_guide.setup_4_see },
     ],
@@ -650,6 +670,21 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the group shows on the business page", check: "vitest:__tests__/ProducerActivities.test.jsx::1 group buy: a compact card with no photo and no business name" },
       { says: "and in the group-buy list", check: "pytest:tests/_test_group_buys_api__p01.py::TestListAndGet::test_list_returns_open_by_default" },
+    ],
+  },
+  "group_buys_guide.answer_no_goal_a": {
+    sha: "401c141df091",
+    claims: [
+      { says: "the group closes by itself and those who joined get an email", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+      { says: "the business gets an email too", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_the_business_hears_that_its_group_closed" },
+      { says: "nobody pays: a group that closed short of its goal is cancelled, not funded", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+    ],
+  },
+  "group_buys_guide.owner_email_body": {
+    sha: "3ecf69268e57",
+    claims: [
+      { says: "an email about whoever joins after the goal", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_a_join_after_the_goal_tells_the_business_count_and_units" },
+      { says: "and when the group drops below its goal", check: "pytest:tests/test_meh3311_group_buy_below_goal.py::test_the_business_hears_the_count_and_the_goal" },
     ],
   },
   "group_buys_guide.setup_2_body": {
@@ -734,6 +769,87 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "a link opens the list of saved businesses to whoever holds it", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_guest_with_the_link_sees_the_list_newest_first_and_it_stays_live" },
       { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
+    ],
+  },
+
+  // small wording pass (MEH-4467)
+  "about.consumer.contact.success_toast": {
+    sha: "06aabbc14f70",
+    claims: [
+      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים" && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message) },
+    ],
+  },
+  "guides.article.eyebrow": {
+    sha: "e3c5b8c49131",
+    claims: [
+      { says: "the minutes come from the length of the guide", check: "vitest:__tests__/GuideArticleCopy.test.jsx::he: neutral eyebrow with the minutes, byline and back link from messages" },
+    ],
+  },
+  "guides.pricing_calculator.empty": {
+    sha: "8a313872b201",
+    claims: [
+      { says: "an empty batch yield shows this line instead of a price", check: "vitest:__tests__/PricingCalculator.test.jsx::an empty batch yield shows the hint instead of a price" },
+    ],
+  },
+  "guides.pricing_calculator.empty_event": {
+    sha: "26b205cdfd64",
+    claims: [
+      { says: "an event order needs a quantity as well", check: "vitest:__tests__/PricingCalculator.test.jsx::no price without a batch yield, or without a quantity in an event order; empty and negative costs count as 0" },
+    ],
+  },
+  "guides.pricing_calculator.fields.units.label": {
+    sha: "52eb1aa52322",
+    claims: [
+      { says: "the costs of one batch are split over the units it yields", check: "vitest:__tests__/PricingCalculator.test.jsx::splits a batch: 120 ingredients and 90 min at 60/h for 12 cookies, 1 packaging, 50%" },
+    ],
+  },
+  "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
+  "process.matrix.intro": {
+    sha: "c48c94f799f5",
+    claims: [
+      { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
+  "process.matrix.groupA_desc": {
+    sha: "52257295e792",
+    claims: [
+      { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+  "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
+  "process.matrix.groupB_desc": {
+    sha: "0d3e3ae375f2",
+    claims: [
+      { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "every owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+    ],
+  },
+  "process.matrix.catB.oils.doc": {
+    sha: "34469f4e9a5c",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "process.matrix.catB.spices.doc": {
+    sha: "f24227f14293",
+    claims: [
+      { says: "either document, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "badges.kosher.tooltip": {
+    sha: "80bf7c8c64d5",
+    claims: [
+      { says: "the badge goes on only through a certificate an admin approved", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_admin_grant_turns_the_badge_on_with_the_printed_date" },
+    ],
+  },
+  "badges.kosher.tooltip_dated": {
+    sha: "924eb636efde",
+    claims: [
+      { says: "the date is the day our team checked the certificate", check: "vitest:__tests__/TransparencySources.test.jsx::shows the check date when the admin stamped one" },
     ],
   },
 };

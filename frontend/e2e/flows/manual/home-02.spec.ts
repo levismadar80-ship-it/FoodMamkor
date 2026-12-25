@@ -651,20 +651,16 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     expect(lineBox.x + lineBox.width, "…and ends inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   });
 
-  // MEH-2487 — the description under the card is at most two lines on desktop.
+  // MEH-2487 — the description under the card is at most two lines, on a phone too (23/12).
   //   `sm:block` used to replace line-clamp's display:-webkit-box, so the clamp
-  //   never applied and the text wrapped without limit. Mobile hides the row.
-  test("the card description is clamped to two lines on desktop and hidden on mobile", async ({ page }, testInfo) => {
+  //   never applied and the text wrapped without limit.
+  test("the card description is clamped to two lines", async ({ page }) => {
     await gotoFixtureFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const long = cards(page).filter({ has: page.getByRole("heading", { level: 3, name: P5.name, exact: true }) });
     await expect(long).toHaveCount(1);
     const desc = long.getByTestId("card-description");
     await expect(desc).toHaveCount(1);
-    if (!isDesktop(testInfo)) {
-      await expect(desc).toBeHidden();
-      return;
-    }
     await desc.scrollIntoViewIfNeeded();
     const m = await desc.evaluate((el) => {
       const cs = getComputedStyle(el);

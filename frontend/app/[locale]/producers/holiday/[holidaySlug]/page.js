@@ -172,11 +172,11 @@ export default async function HolidayLandingPage({ params }) {
         items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: heading }]}
       />
       <PageTitle kind="page">{heading}</PageTitle>
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">{tagline}</p>
+      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{tagline}</p>
       {dateLine && <p className="mt-1 text-sm text-fg-muted" data-testid="holiday-date-line">{dateLine}</p>}
 
       {items.length === 0 ? (
-        <p className="mt-8 max-w-3xl text-base text-fg" data-testid="holiday-empty">
+        <p className="mt-8 max-w-read text-base text-fg" data-testid="holiday-empty">
           {tP("empty", { name })}
         </p>
       ) : (

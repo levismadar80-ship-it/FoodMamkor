@@ -7,6 +7,7 @@ import { GeoSearchSchema, GEO_SEARCH_ERROR_KEYS } from "@/lib/schemas";
 import { boundsToCenterRadius } from "@/lib/map-chips";
 import { PEEK } from "@/components/MapBottomSheet";
 import { trackEvent } from "@/lib/analytics";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Map ↔ list synchronization for /map. Owns Leaflet refs, marker /
@@ -202,7 +203,7 @@ export function useMapSync({
         if (n.offsetParent !== null) el = n;
       }
     }
-    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }), 100);
   }, [setActiveProducerId, setSelectedProducer, setSheetSnap]);
   // setSelectedLocation is a stable setState fn — omitted from deps intentionally.
 

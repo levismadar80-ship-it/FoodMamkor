@@ -272,7 +272,7 @@ export default async function DietLandingPage({ params }) {
       />
 
       <PageTitle kind="page">{label}</PageTitle>
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">
+      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">
         {intro}
       </p>
 
@@ -342,7 +342,7 @@ export default async function DietLandingPage({ params }) {
           {faq.map((f, i) => (
             <div key={i}>
               <dt className="font-semibold text-fg">{f.question}</dt>
-              <dd className="mt-1 leading-relaxed text-fg-muted">{f.answer}</dd>
+              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{f.answer}</dd>
             </div>
           ))}
         </dl>

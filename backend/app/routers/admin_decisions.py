@@ -15,9 +15,9 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
@@ -71,9 +71,9 @@ def pending_producers(
     results = (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
             # MEH-2060: see list_producers in admin.py — same derivation, same reason.
             selectinload(Producer.locations),
         )
@@ -94,7 +94,7 @@ def pending_producers(
 
 
 @router.post("/producers/{producer_id}/approve", response_model=None)
-def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus two query flags
+def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus three query flags
     producer_id: UUID,
     background_tasks: BackgroundTasks,
     # MEH-2121: the same shape, for the WhatsApp-verification gate. Default
@@ -103,10 +103,13 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-3914: the English address the admin confirmed after a 422
     # `slug_required` (assert_slug_decided).
     slug: str | None = Query(default=None, max_length=60),
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -176,7 +179,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     # MEH-3535: the owner's email was queued inside _persist_approval.
 
-    # MEH-509 PR1: fire producer_approved_v1 WhatsApp template to the
+    # MEH-509 PR1: fire producer_approved_v2 WhatsApp template to the
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
     notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
@@ -278,6 +281,7 @@ def reject_producer(
         )
 
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, body.expected_status, business=True)
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request
@@ -433,7 +437,7 @@ def request_producer_changes(
     # MEH-3535: the email above is queued in this same commit.
     db.commit()
 
-    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v1,
+    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v2,
     # Meta-approved). Post-commit + fail-open — a Meta outage or missing phone
     # must never affect the 200; the function handles skip/raise internally.
     notify_producer_changes_requested(
@@ -559,8 +563,7 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     changes-requested, and the approval site before this ticket) byte-identical
     on the wire: `send_email` only adds `params["html"]` when the argument is
     truthy (`services/email.py`), so an omitted argument produces the exact
-    payload it produced before this parameter existed. Same shape, and same
-    reasoning, as `reply_to` two parameters down in `send_email` (MEH-2112).
+    payload it produced before this parameter existed.
     """
     # MEH-3535: queued, not sent here, and NOT committed here: the caller
     # calls this before the decision's own commit, so the decision and its

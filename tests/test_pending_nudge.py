@@ -466,6 +466,9 @@ _SUBJECT_DAY_1 = "עוד צעד קטן והעסק עובר לבדיקה"
 _SUBJECT_DAY_3_TEMPLATE = "עוד [מספר] צעדים והעסק שלכם עולה לאתר"
 _SUBJECT_DAY_7_TEMPLATE = "המקום שלכם שמור. נשארו [מספר] צעדים"
 _COUNT_TOKEN = "[מספר]"
+# One missing step has its own words, never «עוד 1 צעדים» (MEH-4467).
+_SUBJECT_DAY_3_ONE = "עוד צעד אחד והעסק שלכם עולה לאתר"
+_SUBJECT_DAY_7_ONE = "המקום שלכם שמור. נשאר צעד אחד"
 
 
 def _backdate(db, producer, *, days_old: float, sent_days_after: float | None):
@@ -540,7 +543,7 @@ def test_draft_stamped_at_day_1_is_due_again_at_day_3(db, sent_log):
     assert len(sent_log) == 1
     to, subject, _body = sent_log[0]
     assert to == user.email
-    assert subject == _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "1")
+    assert subject == _SUBJECT_DAY_3_ONE
 
 
 def test_draft_is_not_due_before_the_day_3_boundary(db, sent_log):
@@ -566,7 +569,7 @@ def test_draft_stamped_at_day_3_is_due_again_at_day_7(db, sent_log):
     counts = pending_nudge.send_pending_nudges(db)
 
     assert counts == {"sent": 1, "stamped_nothing_missing": 0}
-    assert sent_log[0][1] == _SUBJECT_DAY_7_TEMPLATE.replace(_COUNT_TOKEN, "1")
+    assert sent_log[0][1] == _SUBJECT_DAY_7_ONE
 
 
 def test_the_sequence_ends_after_day_7(db, sent_log):
@@ -609,7 +612,7 @@ def test_a_draft_first_seen_late_gets_one_email_not_a_backlog(db, sent_log):
 
     assert counts == {"sent": 1, "stamped_nothing_missing": 0}
     assert len(sent_log) == 1
-    assert sent_log[0][1] == _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "1")
+    assert sent_log[0][1] == _SUBJECT_DAY_3_ONE
 
 
 def test_full_sequence_is_three_emails_in_order(db, sent_log):
@@ -630,8 +633,8 @@ def test_full_sequence_is_three_emails_in_order(db, sent_log):
     assert len(sent_log) == 3
     assert [s for _to, s, _b in sent_log] == [
         _SUBJECT_DAY_1,
-        _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "1"),
-        _SUBJECT_DAY_7_TEMPLATE.replace(_COUNT_TOKEN, "1"),
+        _SUBJECT_DAY_3_ONE,
+        _SUBJECT_DAY_7_ONE,
     ]
 
 
@@ -650,13 +653,10 @@ def test_a_draft_that_submitted_gets_no_further_nudge(db, sent_log):
     assert sent_log == []
 
 
-def test_a_complete_draft_is_stamped_at_the_later_mark_but_not_emailed(db, sent_log):
-    """Skip-on-empty holds at every mark, not just at day 1.
-
-    The stamp still moves — that is what carries the producer past this mark —
-    but the owner hears nothing, because "נשאר להשלים" above an empty list
-    would be a false statement.
-    """
+def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
+    """MEH-4467: only she can move a draft that has everything, so she hears
+    that the button is what is left, and never "נשאר להשלים" over an empty
+    list. The same mark does not send twice."""
     producer, _user = _make_producer_user(
         db,
         status="draft",
@@ -668,10 +668,69 @@ def test_a_complete_draft_is_stamped_at_the_later_mark_but_not_emailed(db, sent_
     _backdate(db, producer, days_old=3.1, sent_days_after=1)
 
     assert pending_nudge.send_pending_nudges(db) == {
+        "sent": 1,
+        "stamped_nothing_missing": 0,
+    }
+    [entry] = sent_log
+    subject, body = entry[1], entry[2]
+    assert subject == "נשאר רק לשלוח את החנות לבדיקה"
+    assert "מילאתם את כל פרטי החובה של «חוות הניסוי», אבל החנות עוד לא נשלחה" in body
+    assert "/producer/dashboard" in body
+    assert "נשאר להשלים" not in body
+
+    assert pending_nudge.send_pending_nudges(db)["sent"] == 0
+    assert len(sent_log) == 1
+
+
+def test_a_draft_missing_only_an_unnamed_item_is_not_told_it_is_complete(db, sent_log):
+    """An unconfirmed email has no line in this email, and it keeps the submit
+    button locked: «מילאתם את כל פרטי החובה» would be false."""
+    producer, user = _make_producer_user(
+        db,
+        status="draft",
+        images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
+        phone_verified=True,
+        with_product=True,
+        with_category=True,
+    )
+    user.email_verified = False
+    db.commit()
+    db.refresh(producer)
+
+    assert pending_nudge.send_pending_nudges(db) == {
         "sent": 0,
         "stamped_nothing_missing": 1,
     }
     assert sent_log == []
+
+
+def test_a_complete_organizer_draft_reads_page_and_not_shop(db, sent_log):
+    producer, _user = _make_producer_user(
+        db,
+        status="draft",
+        images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
+        phone_verified=True,
+        kind="organizer",
+    )
+    producer.description = "שוק איכרים שבועי בכיכר העיר"
+    db.add(
+        Event(
+            producer_id=producer.id,
+            title="שוק שישי",
+            event_date=israel_today() + timedelta(days=3),
+            category="שוק",
+            city="תל אביב",
+            is_active=True,
+        )
+    )
+    db.commit()
+
+    assert pending_nudge.send_pending_nudges(db)["sent"] == 1
+    subject, body = sent_log[0][1], sent_log[0][2]
+    assert subject == "נשאר רק לשלוח את העמוד לבדיקה"
+    assert "אבל העמוד עוד לא נשלח לבדיקה" in body
+    assert "החנות" not in subject + body
+    assert "להשלמת העמוד שלכם" in body  # the stop link, too
 
 
 def test_legacy_pending_still_gets_exactly_one_email_ever(db, sent_log):
@@ -730,7 +789,7 @@ def test_the_count_is_live_and_tracks_what_the_body_lists(db, sent_log):
     day7_subject, day7_body = sent_log[1][1], sent_log[1][2]
 
     assert day3_subject == _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "2")
-    assert day7_subject == _SUBJECT_DAY_7_TEMPLATE.replace(_COUNT_TOKEN, "1")
+    assert day7_subject == _SUBJECT_DAY_7_ONE
 
     # The count and the body must agree. Derived from the body, never restated.
     # MEH-4359: each missing item is a «• » line (the icons are gone).
@@ -750,6 +809,19 @@ def test_no_sent_subject_still_carries_the_placeholder(db, sent_log):
     assert sent_log, "control: nothing was sent, so this test proved nothing"
     for _to, subject, _body in sent_log:
         assert _COUNT_TOKEN not in subject
+
+
+@pytest.mark.parametrize("template", sorted(
+    {
+        *pending_nudge._SUBJECT_BY_MARK.values(),
+        *pending_nudge._SUBJECT_BY_MARK_ORGANIZER.values(),
+    }
+))
+def test_no_subject_says_one_steps(template):
+    """MEH-4467: every subject, today's and the next one, with a count of 1."""
+    assert "1 " not in pending_nudge._subject_with_count(template, 1)
+    if _COUNT_TOKEN in template:
+        assert "2 צעדים" in pending_nudge._subject_with_count(template, 2)
 
 
 # ---------- MEH-2340: a claimed draft counts from the claim ----------
@@ -813,8 +885,8 @@ def test_claimed_draft_runs_the_full_sequence_from_the_claim(db, sent_log):
 
     assert [s for _to, s, _b in sent_log] == [
         _SUBJECT_DAY_1,
-        _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "1"),
-        _SUBJECT_DAY_7_TEMPLATE.replace(_COUNT_TOKEN, "1"),
+        _SUBJECT_DAY_3_ONE,
+        _SUBJECT_DAY_7_ONE,
     ]
 
 
@@ -877,6 +949,7 @@ def test_organizer_without_description_or_event_is_emailed_both_lines(db, sent_l
     _to, subject, body = sent_log[0]
     assert pending_nudge._MISSING_ITEM_DESCRIPTION in body
     assert pending_nudge._MISSING_ITEM_UPCOMING_EVENT in body
+    assert "להשלמת העמוד שלכם" in body  # the stop link
     # review #3724: an organizer is not told about «העסק»
     assert subject == pending_nudge._SUBJECT_ORGANIZER
     assert "לאשר את העמוד" in body and "לאשר את העסק" not in body

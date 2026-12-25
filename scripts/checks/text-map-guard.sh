@@ -128,7 +128,7 @@ check() {
   fi
   number="$(pr_number 2>/dev/null)"
   while IFS=$'\t' read -r surface line; do
-    if printf '%s\n' "$body" | has_line "$line"; then
+    if has_line "$line" <<<"$body"; then
       echo "text-map-guard: OK — '$line:' answered ($surface)."
       continue
     fi

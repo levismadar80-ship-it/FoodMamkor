@@ -2,7 +2,7 @@
 """new-page.py — set up the paperwork of a new page in one command.
 
     python scripts/scaffold/new-page.py /producers/new-thing "What it is" \
-        --section "Visitors — discovery" [--feature discovery] [--dry-run]
+        --section "Visitors — discovery" [--feature discovery] [--area owner] [--dry-run]
 
 Why: a new page needs the same things every time, and each one is caught by a
 different guard after the push: a row in the route inventory of
@@ -18,7 +18,9 @@ What it does:
      **Routes** list of docs/features/<slug>.md, once the page folder exists
      (the file must exist; a new feature gets its file by hand, as
      .claude/rules/feature-docs.md says);
-  3. prints the PR body lines a new page needs, to paste and fill.
+  3. with --area <area>, adds the page as «not checked» to
+     docs/checks/rows/<area>.tsv (checks-tracker-guard.sh);
+  4. prints the PR body lines a new page needs, to paste and fill.
 
 It does not write the page itself: a page's shape (server or client, data,
 metadata) is a design choice, and the closest existing page is the template.
@@ -29,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -100,6 +103,7 @@ def main() -> int:
     ap.add_argument("desc", help="what the page is, one line")
     ap.add_argument("--section", required=True, help="a «### » heading of the route inventory")
     ap.add_argument("--feature", help="slug of docs/features/<slug>.md")
+    ap.add_argument("--area", help="file name in docs/checks/rows/, for the record of what was checked")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if not a.route.startswith("/") or re.match(r"^/(?:he|en)(?:/|$)", a.route):
@@ -126,6 +130,15 @@ def main() -> int:
             FEATURES.write_text(text, encoding="utf-8")
         if fp is not None and state == "added":
             fp.write_text(new, encoding="utf-8")
+
+    tracker = ["scripts/ops/check_tracker.py", "add", a.area or "<area>", "page", a.route, "look"]
+    if a.area and not a.dry_run:
+        added = subprocess.run([sys.executable, *tracker], cwd=ROOT, capture_output=True, text=True)
+        print(f"docs/checks/rows/{a.area}.tsv: {(added.stdout or added.stderr).strip()}")
+        if added.returncode:
+            return added.returncode
+    else:
+        print(f"record of checks: python {' '.join(tracker)}")
 
     folder = ROOT / "frontend" / "app" / "[locale]" / a.route.strip("/")
     found = [p for ext in ("js", "jsx", "ts", "tsx") if (p := folder / f"page.{ext}").exists()]

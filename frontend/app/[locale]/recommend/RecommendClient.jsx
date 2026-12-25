@@ -100,6 +100,24 @@ function prefillValue(raw, cap) {
     .trim();
 }
 
+/** A host with a dot and no spaces: «אין לי» is not a website. */
+function looksLikeSite(url) {
+  if (/\s/.test(url)) return false;
+  try {
+    return /[^.]\.[^.]{2,}$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+// focus() alone may leave a field it takes to be in view under the sticky
+// header, so the field is also brought to the middle, as the event form does.
+function showField(form, id) {
+  const field = form.querySelector(`#${id}`);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView?.({ block: "center" });
+}
+
 export default function RecommendClient() {
   const t = useTranslations("recommend");
   // REUSES contact's approved strings rather than adding copy: the submitting
@@ -127,6 +145,10 @@ export default function RecommendClient() {
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
   const [contactError, setContactError] = useState(false);
+  // 24/12/2026: our own message under an empty required field, in the page's
+  // language, instead of the browser's bubble.
+  const [missing, setMissing] = useState({ name: false, city: false });
+  const [badSite, setBadSite] = useState(false);
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
   const [thanked, setThanked] = useState(false);
@@ -134,7 +156,12 @@ export default function RecommendClient() {
   // fields were already emptied by the send).
   const sentRef = useResetAfterSend(() => setStatus("idle"));
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  // Typing in a field takes its message away.
+  const set = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (field === "name") setMissing((prev) => ({ ...prev, name: false }));
+    if (field === "website") setBadSite(false);
+  };
 
   // Seeded in render, not via useSearchParams: that
   // hook would need a Suspense boundary in page.js, which is outside this
@@ -163,12 +190,33 @@ export default function RecommendClient() {
       form.instagram.trim() || form.phone.trim() || form.website.trim()
     );
     setContactError(!hasContact);
-    if (!hasContact) return;
+    const empty = { name: !form.name.trim(), city: !form.city.trim() };
+    setMissing(empty);
+    if (empty.name || empty.city) {
+      const id = empty.name ? "recommend-name" : "recommend-city";
+      showField(e.currentTarget, id);
+      return;
+    }
+    if (!hasContact) {
+      showField(e.currentTarget, "recommend-instagram");
+      return;
+    }
+
+    // `noValidate` also drops the browser's address check, and an address
+    // typed without a scheme («example.co.il») is a website too.
+    const site = form.website.trim();
+    const website = site && !/^https?:\/\//i.test(site) ? `https://${site}` : site;
+    const siteWrong = Boolean(site) && !looksLikeSite(website);
+    setBadSite(siteWrong);
+    if (siteWrong) {
+      showField(e.currentTarget, "recommend-website");
+      return;
+    }
 
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
+      await api.post("/business-suggestions", { ...form, website, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
       sentRef.current = true;
       setStatus("success");
@@ -225,26 +273,20 @@ export default function RecommendClient() {
             </BusinessCtaLink>
           </p>
 
-          {/* No `noValidate` (adversarial review, finding 2). ui/Input
-              forwards `required` as the NATIVE attribute, and MEH-2015 records
-              that intercepting it was a measured regression: the browser gate
-              IS the empty-field gate on this repo's public forms. With
-              noValidate an empty business name posted and came back 422, which
-              surfaced the generic error instead of naming the field.
-              City is a separate matter: CitySearch sets aria-required only
-              (CitySearch.jsx:286), not the native attribute, so an empty city
-              still falls through to the server's 422 — the same behaviour
-              every other CitySearch form in the repo has. Not changed here;
-              it would mean editing the canonical component. */}
+          {/* `noValidate` (24/12/2026): handleSubmit is the empty-field gate for
+              the name and the city, so the two messages are ours and in Hebrew.
+              DO NOT drop that check: without it an empty name posts and comes
+              back 422 as the generic error (adversarial review, MEH-2015). */}
           {/* MEH-4467: the form is about ANOTHER business (name, city, phone, Instagram);
               the visitor's own name field sets autoComplete="name" and wins. */}
           <AutofillScope>
-          <form onSubmit={handleSubmit} data-testid="recommend-form" data-chat-hide="">
+          <form onSubmit={handleSubmit} noValidate data-testid="recommend-form" data-chat-hide="">
             <Input
               id="recommend-name"
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
+              error={missing.name ? t("error_name_missing") : undefined}
               {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
@@ -258,8 +300,18 @@ export default function RecommendClient() {
                 labelVisible
                 required
                 value={form.city}
-                onChange={(next) => setForm((prev) => ({ ...prev, city: next }))}
+                onChange={(next) => {
+                  setForm((prev) => ({ ...prev, city: next }));
+                  setMissing((prev) => ({ ...prev, city: false }));
+                }}
+                aria-invalid={missing.city || undefined}
+                aria-describedby={missing.city ? "recommend-city-error" : undefined}
               />
+              {missing.city && (
+                <InlineMessage id="recommend-city-error" className="mt-1">
+                  {t("error_city_missing")}
+                </InlineMessage>
+              )}
             </div>
 
             <fieldset
@@ -293,7 +345,9 @@ export default function RecommendClient() {
                   label={t("field_website_label")}
                   value={form.website}
                   onChange={set("website")}
-                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website}
+                  error={badSite ? t("error_website_invalid") : undefined}
+                  // Room for the «https://» added on send.
+                  maxLength={SHARED.field_max.BusinessSuggestionCreate.website - "https://".length}
                 />
               </div>
               {/* The rule is about the GROUP — any one of the three satisfies

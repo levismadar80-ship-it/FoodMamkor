@@ -85,8 +85,9 @@ export default function MyOrdersRow({ row }) {
           <span className="flex flex-wrap gap-1.5">
             <Badge size="sm">{tRoot(kind.tag)}</Badge>
             {/* A running row's status in the brand green; a past one quiet. */}
+            {/* MEH-4467: the one status that waits for an answer stands out. */}
             {statusKey && (
-              <Badge size="sm" variant={row.active ? "primary" : "muted"}>
+              <Badge size="sm" variant={statusKey.endsWith(".change_proposed") ? "accent" : row.active ? "primary" : "muted"}>
                 {tRoot(statusKey)}
               </Badge>
             )}

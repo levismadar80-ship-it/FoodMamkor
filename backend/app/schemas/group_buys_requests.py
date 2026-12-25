@@ -109,6 +109,7 @@ class GroupBuyOut(BaseModel):
     pickup_note: str | None = None
     delivery_note: str | None = None
     status: str
+    missed_deadline: bool = False
     commits_count: int = 0
     # MEH-3254 (grill retro D7): total units the participants asked for — a
     # number, never a roster (MEH-1651). Filled only on the business's own list
@@ -506,6 +507,14 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     # disposition. Narrower on purpose rather than copied wholesale.
     status: str = Field(..., pattern="^(approved|rejected)$")
     admin_notes: str | None = None
+    # MEH-4467: written for the business, which reads it in the email about a
+    # rejection. `admin_notes` is the team's own note and is never mailed.
+    reason_for_business: str | None = Field(None, max_length=300)
+
+    @field_validator("reason_for_business")
+    @classmethod
+    def _sanitize_reason_for_business(cls, v: str | None) -> str | None:
+        return sanitize_text(v, max_length=300)
 
     @field_validator("admin_notes")
     @classmethod

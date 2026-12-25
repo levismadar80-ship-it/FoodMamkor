@@ -11,7 +11,7 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | checks_tracker | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
         required: true
         default: weekly
 
@@ -129,6 +129,46 @@ jobs:
               else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
             }
 
+  # MEH-4467 (Sapir 24/12): what was never checked on the site, what expired
+  # and which automated check failed or stopped running. One issue whose text is
+  # replaced every week, so it is always the current picture; no AI.
+  checks_tracker:
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    name: What was not checked yet
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'checks_tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          python3 scripts/ops/check_tracker.py report --runs --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/tracker.md" || code=$?
+          cat "$RUNNER_TEMP/tracker.md"
+          # 4 = at least one automated check could not be read; the report says so and is
+          # still posted. Anything else is a broken report: fail the job.
+          [ "$code" = "0" ] || [ "$code" = "4" ]
+      - name: Update the issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const title = 'מה עוד לא נבדק באתר';
+            const body = [fs.readFileSync(process.env.RUNNER_TEMP + '/tracker.md', 'utf8').slice(0, 60000),
+              'איך מסמנים שבדקנו: `docs/checks/README.md`. הטקסט כאן מתחלף לבד פעם בשבוע.'].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+
   # MEH-4733: the report needs judgement, so the clock only reminds. One open
   # issue: an unanswered week adds a comment. No figures here, the repo is public.
   traffic_report:
@@ -200,6 +240,7 @@ jobs:
               '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
               '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
               '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',
+              '- [ ] זיכרון הפרויקט: גודל הרשימה הראשית וכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`)',
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
               '',

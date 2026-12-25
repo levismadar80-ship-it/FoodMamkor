@@ -47,7 +47,7 @@ const SETTLE_FRAMES = 20;
 
 /** The reset chip: «הכל» on /events and /favorites, «כל הקטגוריות» on
  *  /producers (filters.category_all). Always the row's first chip. */
-const ALL_LABEL = /^(הכל|כל הקטגוריות)/;
+const ALL_LABEL = /^(הכו?ל|כל הקטגוריות)/;
 
 type RowGeometry = {
   overflow: boolean;

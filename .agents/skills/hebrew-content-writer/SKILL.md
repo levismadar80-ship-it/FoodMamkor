@@ -1,6 +1,6 @@
 ---
 name: hebrew-content-writer
-description: Write and edit professional content in Hebrew including marketing copy, UX text, articles, emails, and social media posts. Use when user asks to write in Hebrew, "ktov b'ivrit", create Hebrew marketing content, edit Hebrew text, write Hebrew UX copy, or optimize Hebrew content for SEO. Covers grammar rules, formal vs informal register, gendered language handling, and Hebrew SEO best practices. Do NOT use for Hebrew NLP/ML tasks (use hebrew-nlp-toolkit) or translation (use a translation skill).
+description: "Write or edit Hebrew text: site and UX copy, marketing, articles, emails, Hebrew SEO; grammar, register and gendered address. Use for any new or changed Hebrew string and \"ktov b'ivrit\". For social replies and DMs, see hebrew-human-comments; for plurals and dates in code, see hebrew-i18n."
 license: MIT
 compatibility: No network required. Works with Claude Code, Claude.ai, Cursor.
 ---
